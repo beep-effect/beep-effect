@@ -14,41 +14,44 @@
  * @since 0.0.0
  */
 
-import { $GithubId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import githubAppJwt from "universal-github-app-jwt";
-import { GitHubClient, makeClientShape } from "./GitHubClient.ts";
-import { GitHubError } from "./GitHubError.ts";
-import { GitHubGraphQLError } from "./GraphQL.ts";
-import { numericId } from "./internal/ids.ts";
-import { FetchFunction, RetryPolicySchema } from "./internal/octokit.ts";
-import { PermissionLevel, TokenPermissions } from "./TokenPermissions.ts";
-import type * as Scope from "effect/Scope";
-import type { GitHubClientShape } from "./GitHubClient.ts";
-import type { GraphQLDocument } from "./GraphQL.ts";
-import type * as Rest from "./Rest.ts";
-import type { PageOptions } from "./Rest.ts";
-import type { TokenPermissionError } from "./TokenPermissions.ts";
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+import * as Semaphore from "effect/Semaphore"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
 
-const $I = $GithubId.create("GitHubApp");
+import githubAppJwt from "universal-github-app-jwt"
+
+import { $GithubId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+import { unstubbedFor } from "@beep/utils/TestDouble"
+
+import type { GitHubClientShape } from "./GitHubClient.ts"
+import { GitHubClient, makeClientShape } from "./GitHubClient.ts"
+import { GitHubError } from "./GitHubError.ts"
+import type { GraphQLDocument } from "./GraphQL.ts"
+import { GitHubGraphQLError } from "./GraphQL.ts"
+import type * as Rest from "./Rest.ts"
+import type { PageOptions } from "./Rest.ts"
+import type { TokenPermissionError } from "./TokenPermissions.ts"
+import { PermissionLevel, TokenPermissions } from "./TokenPermissions.ts"
+import { numericId } from "./internal/ids.ts"
+import { FetchFunction, RetryPolicySchema } from "./internal/octokit.ts"
+
+const $I = $GithubId.create("GitHubApp")
 
 /**
  * **Details**
@@ -87,7 +90,7 @@ export class GitHubAppError extends S.TaggedError<GitHubAppError, { readonly bra
     /** The underlying failure, when there is one. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("GitHubAppError.cause", { description: "The underlying failure, when there is one." })
-    ),
+    )
   },
   $I.annoteError<GitHubAppError>("GitHubAppError", { description: "A GitHub App call failed." })
 ) {
@@ -106,7 +109,7 @@ export class GitHubAppError extends S.TaggedError<GitHubAppError, { readonly bra
    * @since 0.0.0
    */
   override get message(): string {
-    return `GitHub App ${this.kind} failed: ${this.reason}`;
+    return `GitHub App ${this.kind} failed: ${this.reason}`
   }
 
   /**
@@ -125,7 +128,7 @@ export class GitHubAppError extends S.TaggedError<GitHubAppError, { readonly bra
    * @since 0.0.0
    */
   static of(kind: GitHubAppError["kind"], reason: string, cause?: unknown): GitHubAppError {
-    return GitHubAppError.make({ kind, reason, ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }) });
+    return GitHubAppError.make({ kind, reason, ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }) })
   }
 }
 
@@ -133,8 +136,8 @@ const AppCredentialsFields = {
   appId: S.String.pipe($I.annoteKey("AppCredentials.appId", { description: "The app id or client id." })),
   privateKey: S.Redacted(S.String).pipe(
     $I.annoteKey("AppCredentials.privateKey", { description: "The app's private key, in PEM." })
-  ),
-};
+  )
+}
 
 /**
  * **Details**
@@ -184,7 +187,7 @@ export declare namespace AppCredentials {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof AppCredentials.Encoded;
+  export type Encoded = typeof AppCredentials.Encoded
 }
 
 /**
@@ -211,18 +214,18 @@ export declare namespace AppCredentials {
  */
 export const PermissionName = S.NonEmptyString.check(S.isPattern(/^[a-z][a-z0-9_]*$/u)).pipe(
   $I.annoteSchema("PermissionName", {
-    description: "A permission name as GitHub spells it in an installation token request.",
+    description: "A permission name as GitHub spells it in an installation token request."
   })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type PermissionName = typeof PermissionName.Type;
+export type PermissionName = typeof PermissionName.Type
 
-const isPermissionName = S.is(PermissionName);
+const isPermissionName = S.is(PermissionName)
 
 // decision: permission-names-checked-by-filter
 const RequestedPermissions = S.Record(S.String, PermissionLevel)
@@ -236,15 +239,15 @@ const RequestedPermissions = S.Record(S.String, PermissionLevel)
         ),
       $I.annote("RequestedPermissionsNameCheck", {
         title: "Requested permission names",
-        description: "Every key is a lowercase snake_case permission name as GitHub spells it.",
+        description: "Every key is a lowercase snake_case permission name as GitHub spells it."
       })
     )
   )
   .pipe(
     $I.annoteSchema("RequestedPermissions", {
-      description: "The permissions a token request narrows to, keyed as GitHub spells them.",
+      description: "The permissions a token request narrows to, keyed as GitHub spells them."
     })
-  );
+  )
 
 /**
  * **Details**
@@ -269,16 +272,16 @@ const RequestedPermissions = S.Record(S.String, PermissionLevel)
  */
 export const RepositoryName = S.NonEmptyString.check(S.isPattern(/^[^/\s]+$/u)).pipe(
   $I.annoteSchema("RepositoryName", {
-    description: "A repository name without its owner, as the `access_tokens` body wants it.",
+    description: "A repository name without its owner, as the `access_tokens` body wants it."
   })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type RepositoryName = typeof RepositoryName.Type;
+export type RepositoryName = typeof RepositoryName.Type
 
 /**
  * **Details**
@@ -324,19 +327,19 @@ export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: uniqu
     /** The installation. Discovered from `owner` when omitted. */
     installationId: S.optionalKey(S.Int).pipe(
       $I.annoteKey("TokenRequest.installationId", {
-        description: "The installation. Discovered from `owner` when omitted.",
+        description: "The installation. Discovered from `owner` when omitted."
       })
     ),
     /** The account whose installation to use, when `installationId` is omitted. */
     owner: S.optionalKey(S.String).pipe(
       $I.annoteKey("TokenRequest.owner", {
-        description: "The account whose installation to use, when `installationId` is omitted.",
+        description: "The account whose installation to use, when `installationId` is omitted."
       })
     ),
     /** Permissions to narrow the token to, by GitHub's names. GitHub may grant less. */
     permissions: S.optionalKey(RequestedPermissions).pipe(
       $I.annoteKey("TokenRequest.permissions", {
-        description: "Permissions to narrow the token to, by GitHub's names. GitHub may grant less.",
+        description: "Permissions to narrow the token to, by GitHub's names. GitHub may grant less."
       })
     ),
     /** Repositories to narrow the token to, by name without owner. Exclusive with `repositoryIds`. */
@@ -344,7 +347,7 @@ export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: uniqu
       S.Array,
       S.optionalKey,
       $I.annoteKey("TokenRequest.repositories", {
-        description: "Repositories to narrow the token to, by name without owner. Exclusive with `repositoryIds`.",
+        description: "Repositories to narrow the token to, by name without owner. Exclusive with `repositoryIds`."
       })
     ),
     /** Repositories to narrow the token to, by numeric id. Exclusive with `repositories`. */
@@ -352,9 +355,9 @@ export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: uniqu
       S.Array,
       S.optionalKey,
       $I.annoteKey("TokenRequest.repositoryIds", {
-        description: "Repositories to narrow the token to, by numeric id. Exclusive with `repositories`.",
+        description: "Repositories to narrow the token to, by numeric id. Exclusive with `repositories`."
       })
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -362,7 +365,7 @@ export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: uniqu
         $I.annote("TokenRequestRepositorySelectorCheck", {
           title: "Token request repository selector",
           description: "GitHub accepts repositories by name or by id in one request, never both.",
-          message: "pass repositories or repositoryIds, not both",
+          message: "pass repositories or repositoryIds, not both"
         })
       )
     )
@@ -380,7 +383,7 @@ export declare namespace TokenRequest {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TokenRequest.Encoded;
+  export type Encoded = typeof TokenRequest.Encoded
 }
 
 /**
@@ -417,13 +420,13 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
     /** The token. Decodes to `Redacted`, encodes back to the raw string. */
     token: S.RedactedFromValue(S.String).pipe(
       $I.annoteKey("InstallationToken.token", {
-        description: "The token. Decodes to `Redacted`, encodes back to the raw string.",
+        description: "The token. Decodes to `Redacted`, encodes back to the raw string."
       })
     ),
     /** When GitHub will stop accepting it — about an hour out. */
     expiresAt: S.DateTimeUtcFromString.pipe(
       $I.annoteKey("InstallationToken.expiresAt", {
-        description: "When GitHub will stop accepting it — about an hour out.",
+        description: "When GitHub will stop accepting it — about an hour out."
       })
     ),
     /** The installation it is scoped to. */
@@ -433,7 +436,7 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
     /** The permissions GitHub actually granted, which may be narrower than requested. */
     permissions: S.Record(S.String, S.String).pipe(
       $I.annoteKey("InstallationToken.permissions", {
-        description: "The permissions GitHub actually granted, which may be narrower than requested.",
+        description: "The permissions GitHub actually granted, which may be narrower than requested."
       })
     ),
     /** The app's slug, when identity was resolved. */
@@ -447,7 +450,7 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
     /** The app's display name, when identity was resolved. */
     appName: S.optionalKey(S.String).pipe(
       $I.annoteKey("InstallationToken.appName", { description: "The app's display name, when identity was resolved." })
-    ),
+    )
   },
   $I.annote("InstallationToken", { description: "An installation access token and what GitHub said about it." })
 ) {
@@ -476,7 +479,7 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
    * @since 0.0.0
    */
   isExpired(nowMillis: number, skew: Duration.Duration = DEFAULT_SKEW): boolean {
-    return DateTime.toEpochMillis(this.expiresAt) - Duration.toMillis(skew) <= nowMillis;
+    return DateTime.toEpochMillis(this.expiresAt) - Duration.toMillis(skew) <= nowMillis
   }
 
   /**
@@ -503,17 +506,17 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
       ? BotIdentity.githubActions
       : BotIdentity.forApp({
           appSlug: this.appSlug,
-          ...O.getSomesStruct({ appUserId: O.fromUndefinedOr(this.appUserId) }),
-        });
+          ...O.getSomesStruct({ appUserId: O.fromUndefinedOr(this.appUserId) })
+        })
   }
 }
 
-const DEFAULT_SKEW = Duration.seconds(60);
+const DEFAULT_SKEW = Duration.seconds(60)
 
-const MAX_REFRESH_SKEW = Duration.minutes(30);
+const MAX_REFRESH_SKEW = Duration.minutes(30)
 
 const refreshSkewWithinCeiling = (skew: Duration.Duration): boolean =>
-  Duration.isGreaterThanOrEqualTo(skew, Duration.zero) && Duration.isLessThan(skew, MAX_REFRESH_SKEW);
+  Duration.isGreaterThanOrEqualTo(skew, Duration.zero) && Duration.isLessThan(skew, MAX_REFRESH_SKEW)
 
 /**
  * Fail closed when GitHub granted less than `required`.
@@ -555,10 +558,10 @@ export const assertPermissions: {
   (
     token: InstallationToken,
     required: Readonly<Record<string, PermissionLevel>>
-  ): Effect.Effect<InstallationToken, TokenPermissionError>;
+  ): Effect.Effect<InstallationToken, TokenPermissionError>
   (
     required: Readonly<Record<string, PermissionLevel>>
-  ): (token: InstallationToken) => Effect.Effect<InstallationToken, TokenPermissionError>;
+  ): (token: InstallationToken) => Effect.Effect<InstallationToken, TokenPermissionError>
 } = dual(
   2,
   (
@@ -566,11 +569,11 @@ export const assertPermissions: {
     required: Readonly<Record<string, PermissionLevel>>
   ): Effect.Effect<InstallationToken, TokenPermissionError> =>
     TokenPermissions.fromGitHub(token.permissions).assertSufficient(required).pipe(Effect.as(token))
-);
+)
 
 const CommitEmail = S.String.check(S.isPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)).pipe(
   $I.annoteSchema("CommitEmail", { description: "A git author address." })
-);
+)
 
 /**
  * **Details**
@@ -601,7 +604,7 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
     /** The no-reply address GitHub attributes to that account. */
     email: CommitEmail.pipe(
       $I.annoteKey("BotIdentity.email", { description: "The no-reply address GitHub attributes to that account." })
-    ),
+    )
   },
   $I.annote("BotIdentity", { description: "Who a bot commits as." })
 ) {
@@ -620,14 +623,14 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    * @since 0.0.0
    */
   static forApp(source: { readonly appSlug: string; readonly appUserId?: number | undefined }): BotIdentity {
-    const name = `${source.appSlug}[bot]`;
+    const name = `${source.appSlug}[bot]`
     return BotIdentity.make({
       name,
       email:
         source.appUserId === undefined
           ? `${name}@users.noreply.github.com`
-          : `${source.appUserId}+${name}@users.noreply.github.com`,
-    });
+          : `${source.appUserId}+${name}@users.noreply.github.com`
+    })
   }
 
   /**
@@ -646,8 +649,8 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    */
   static readonly githubActions: BotIdentity = BotIdentity.make({
     name: "github-actions[bot]",
-    email: "41898282+github-actions[bot]@users.noreply.github.com",
-  });
+    email: "41898282+github-actions[bot]@users.noreply.github.com"
+  })
 
   /**
    * The DCO sign-off trailer for this identity.
@@ -675,7 +678,7 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    * @since 0.0.0
    */
   get signoff(): string {
-    return `Signed-off-by: ${this.name} <${this.email}>`;
+    return `Signed-off-by: ${this.name} <${this.email}>`
   }
 }
 
@@ -702,7 +705,7 @@ export class AppIdentity extends S.Class<AppIdentity, { readonly brand: unique s
     /** The bot user's numeric id, when it could be resolved. */
     userId: S.optionalKey(S.Int).pipe(
       $I.annoteKey("AppIdentity.userId", { description: "The bot user's numeric id, when it could be resolved." })
-    ),
+    )
   },
   $I.annote("AppIdentity", { description: "What GitHub knows about the app itself." })
 ) {
@@ -724,8 +727,8 @@ export class AppIdentity extends S.Class<AppIdentity, { readonly brand: unique s
   botIdentity(): BotIdentity {
     return BotIdentity.forApp({
       appSlug: this.slug,
-      ...O.getSomesStruct({ appUserId: O.fromUndefinedOr(this.userId) }),
-    });
+      ...O.getSomesStruct({ appUserId: O.fromUndefinedOr(this.userId) })
+    })
   }
 }
 
@@ -751,9 +754,9 @@ export class Installation extends S.Opaque<Installation, { readonly brand: uniqu
     /** The account the app is installed on, when GitHub reported one. */
     account: S.optionalKey(S.String).pipe(
       $I.annoteKey("Installation.account", {
-        description: "The account the app is installed on, when GitHub reported one.",
+        description: "The account the app is installed on, when GitHub reported one."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("Installation", { description: "One installation of the app." }))
 ) {}
 
@@ -803,16 +806,16 @@ export class GitHubAppOptions extends S.Opaque<GitHubAppOptions, { readonly bran
             title: "Refresh skew ceiling",
             description:
               "Installation tokens live one hour; the skew must stay under thirty minutes. A skew at or past half the lifetime re-mints, revoking the previous token, on nearly every call, which can 401 a concurrent request still holding the old client.",
-            message: "refreshSkew must be at least zero and under thirty minutes",
+            message: "refreshSkew must be at least zero and under thirty minutes"
           })
         )
       )
     ).pipe(
       $I.annoteKey("GitHubAppOptions.refreshSkew", {
         description:
-          "How long before expiry `clientLayer` re-mints its token. Defaults to one minute; must stay under thirty minutes.",
+          "How long before expiry `clientLayer` re-mints its token. Defaults to one minute; must stay under thirty minutes."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("GitHubAppOptions", { description: "Transport settings for the app's own API calls." }))
 ) {}
 
@@ -827,17 +830,17 @@ export declare namespace GitHubAppOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GitHubAppOptions.Encoded;
+  export type Encoded = typeof GitHubAppOptions.Encoded
 }
 
 const makeApp: {
   (
     options: GitHubAppOptions.Encoded,
     observe?: (credential: Redacted.Redacted<string>) => Effect.Effect<void>
-  ): Effect.Effect<GitHubAppShape>;
+  ): Effect.Effect<GitHubAppShape>
   (
     observe?: (credential: Redacted.Redacted<string>) => Effect.Effect<void>
-  ): (options: GitHubAppOptions.Encoded) => Effect.Effect<GitHubAppShape>;
+  ): (options: GitHubAppOptions.Encoded) => Effect.Effect<GitHubAppShape>
 } = dual(
   (args) => P.isObjectKeyword(args[0]) && !P.isFunction(args[0]),
   (
@@ -846,36 +849,36 @@ const makeApp: {
   ): Effect.Effect<GitHubAppShape> =>
     Effect.sync(() => {
       const installations = Effect.fn("GitHubApp.installations")(function* (credentials: AppCredentials.Encoded) {
-        const client = yield* asApp(credentials, options);
-        const raw = yield* client.paginate("GET /app/installations", {}).pipe(Effect.catch(appFailure("installation")));
+        const client = yield* asApp(credentials, options)
+        const raw = yield* client.paginate("GET /app/installations", {}).pipe(Effect.catch(appFailure("installation")))
         return yield* Effect.forEach(
           raw,
           Effect.fnUntraced(
             function* (entry) {
-              const wire = yield* S.decodeEffect(InstallationResponse)(entry);
+              const wire = yield* S.decodeEffect(InstallationResponse)(entry)
               return yield* S.decodeEffect(Installation)({
                 id: numericId(wire.id),
-                ...O.getSomesStruct({ account: O.fromNullishOr(wire.account?.login) }),
-              });
+                ...O.getSomesStruct({ account: O.fromNullishOr(wire.account?.login) })
+              })
             },
             Effect.mapError(decodeFailure("installation"))
           ),
           { concurrency: 1 }
-        );
-      });
+        )
+      })
 
       const resolveInstallationId = (request: TokenRequest.Encoded): Effect.Effect<number, GitHubAppError> =>
         request.installationId !== undefined
           ? Effect.succeed(request.installationId)
           : Effect.gen(function* () {
-              const all = yield* installations(request);
+              const all = yield* installations(request)
               if (request.owner !== undefined) {
-                const wanted = Str.toLowerCase(request.owner);
+                const wanted = Str.toLowerCase(request.owner)
                 const match = A.findFirst(
                   all,
                   (entry) => entry.account !== undefined && Str.toLowerCase(entry.account) === wanted
-                );
-                if (O.isSome(match)) return match.value.id;
+                )
+                if (O.isSome(match)) return match.value.id
                 return yield* GitHubAppError.of(
                   "installation",
                   `the app is not installed on ${request.owner} (installed on: ${
@@ -885,24 +888,24 @@ const makeApp: {
                       A.join(", ")
                     ) || "nothing"
                   })`
-                );
+                )
               }
-              const only = all[0];
-              if (all.length === 1 && only !== undefined) return only.id;
+              const only = all[0]
+              if (all.length === 1 && only !== undefined) return only.id
               return yield* GitHubAppError.of(
                 "installation",
                 all.length === 0
                   ? "the app has no installations"
                   : `the app has ${all.length} installations; pass installationId or owner`
-              );
-            });
+              )
+            })
 
       const token = Effect.fn("GitHubApp.token")((raw: TokenRequest.Encoded) =>
         Effect.uninterruptibleMask(
           Effect.fnUntraced(function* (restore) {
-            const request = yield* restore(validateRequest(raw));
-            const installationId = yield* restore(resolveInstallationId(request));
-            const client = yield* restore(asApp(request, options));
+            const request = yield* restore(validateRequest(raw))
+            const installationId = yield* restore(resolveInstallationId(request))
+            const client = yield* restore(asApp(request, options))
             const minted = yield* restore(
               client
                 .requestDecoded(
@@ -911,67 +914,67 @@ const makeApp: {
                   S.Unknown
                 )
                 .pipe(Effect.catch(appFailure("token")))
-            );
+            )
             // decision: minted-token-ownership-masked
-            const observed = S.decodeUnknownOption(ObservedCredential)(minted);
+            const observed = S.decodeUnknownOption(ObservedCredential)(minted)
             if (O.isSome(observed)) {
-              yield* observe(Redacted.make(observed.value.token));
+              yield* observe(Redacted.make(observed.value.token))
             }
             return yield* restore(
               Effect.gen(function* () {
-                const wire = yield* S.decodeUnknownEffect(TokenResponse)(minted);
+                const wire = yield* S.decodeUnknownEffect(TokenResponse)(minted)
                 return yield* S.decodeEffect(InstallationToken)({
                   token: wire.token,
                   expiresAt: wire.expires_at,
                   installationId,
-                  permissions: normalizePermissions(wire.permissions),
-                });
+                  permissions: normalizePermissions(wire.permissions)
+                })
               }).pipe(Effect.mapError(decodeFailure("token")))
-            );
+            )
           })
         )
-      );
+      )
 
       const revoke = Effect.fn("GitHubApp.revoke")(function* (value: Redacted.Redacted<string>) {
-        const client = yield* asBearer(value, options);
-        yield* client.request("DELETE /installation/token", {}).pipe(Effect.catch(appFailure("revoke")));
-      });
+        const client = yield* asBearer(value, options)
+        yield* client.request("DELETE /installation/token", {}).pipe(Effect.catch(appFailure("revoke")))
+      })
 
       const scopedToken = (
         request: TokenRequest.Encoded
       ): Effect.Effect<InstallationToken, GitHubAppError, Scope.Scope> =>
-        Effect.acquireRelease(token(request), (minted) => minted.token.pipe(revoke, Effect.ignore));
+        Effect.acquireRelease(token(request), (minted) => minted.token.pipe(revoke, Effect.ignore))
 
       const identity = Effect.fn("GitHubApp.identity")(function* (
         request: AppCredentials.Encoded & { readonly installationToken?: Redacted.Redacted<string> | undefined }
       ) {
-        const appClient = yield* asApp(request, options);
-        const app = yield* appClient.request("GET /app", {}).pipe(Effect.catch(appFailure("identity")));
+        const appClient = yield* asApp(request, options)
+        const app = yield* appClient.request("GET /app", {}).pipe(Effect.catch(appFailure("identity")))
         if (app === null) {
-          return yield* GitHubAppError.of("identity", "GET /app returned no app");
+          return yield* GitHubAppError.of("identity", "GET /app returned no app")
         }
-        const wire = yield* S.decodeEffect(IdentityResponse)(app).pipe(Effect.mapError(decodeFailure("identity")));
-        const slug = wire.slug ?? "";
-        const name = wire.name;
-        const userClient = yield* asBearer(request.installationToken, options);
+        const wire = yield* S.decodeEffect(IdentityResponse)(app).pipe(Effect.mapError(decodeFailure("identity")))
+        const slug = wire.slug ?? ""
+        const name = wire.name
+        const userClient = yield* asBearer(request.installationToken, options)
         const user = yield* userClient
           .request("GET /users/{username}", { username: `${slug}[bot]` })
-          .pipe(Effect.option);
+          .pipe(Effect.option)
         const bot = O.isSome(user)
           ? yield* Effect.asSome(
               S.decodeEffect(BotResponse)(user.value).pipe(Effect.mapError(decodeFailure("identity")))
             )
-          : O.none();
+          : O.none()
         return yield* S.decodeEffect(AppIdentity)({
           slug,
           name,
-          ...O.getSomesStruct({ userId: O.map(bot, (value) => numericId(value.id)) }),
-        }).pipe(Effect.mapError(decodeFailure("identity")));
-      });
+          ...O.getSomesStruct({ userId: O.map(bot, (value) => numericId(value.id)) })
+        }).pipe(Effect.mapError(decodeFailure("identity")))
+      })
 
-      return { token, scopedToken, revoke, identity, installations };
+      return { token, scopedToken, revoke, identity, installations }
     })
-);
+)
 
 /**
  * GitHub App authentication: mint, revoke and identify.
@@ -1039,7 +1042,7 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * @category layers
    * @since 0.0.0
    */
-  static readonly layer: Layer.Layer<GitHubApp> = Layer.effect(this, makeApp({}));
+  static readonly layer: Layer.Layer<GitHubApp> = Layer.effect(this, makeApp({}))
 
   /**
    * A transport with custom settings.
@@ -1065,7 +1068,7 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * @since 0.0.0
    */
   static readonly layerWith = (options: GitHubAppOptions.Encoded): Layer.Layer<GitHubApp> =>
-    Layer.effect(GitHubApp, makeApp(options));
+    Layer.effect(GitHubApp, makeApp(options))
 
   /**
    * A {@link GitHubClient} authenticated as an app installation.
@@ -1113,15 +1116,15 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * @since 0.0.0
    */
   static readonly clientLayer: {
-    (request: TokenRequest.Encoded, options?: GitHubAppOptions.Encoded): Layer.Layer<GitHubClient, GitHubAppError>;
-    (options?: GitHubAppOptions.Encoded): (request: TokenRequest.Encoded) => Layer.Layer<GitHubClient, GitHubAppError>;
+    (request: TokenRequest.Encoded, options?: GitHubAppOptions.Encoded): Layer.Layer<GitHubClient, GitHubAppError>
+    (options?: GitHubAppOptions.Encoded): (request: TokenRequest.Encoded) => Layer.Layer<GitHubClient, GitHubAppError>
   } = dual(
     (args) => P.hasProperty(args[0], "appId"),
     (
       request: TokenRequest.Encoded,
       options: GitHubAppOptions.Encoded = {}
     ): Layer.Layer<GitHubClient, GitHubAppError> => Layer.effect(GitHubClient, makeRotatingClient(request, options))
-  );
+  )
 
   /**
    * An in-memory double; unstubbed members die naming themselves.
@@ -1147,8 +1150,8 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
     scopedToken: overrides.scopedToken ?? (() => unstubbed("scopedToken")),
     revoke: overrides.revoke ?? (() => unstubbed("revoke")),
     identity: overrides.identity ?? (() => unstubbed("identity")),
-    installations: overrides.installations ?? (() => unstubbed("installations")),
-  });
+    installations: overrides.installations ?? (() => unstubbed("installations"))
+  })
 
   /**
    * {@link GitHubApp.makeTest} behind a `Layer`.
@@ -1167,7 +1170,7 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitHubAppShape> = {}): Layer.Layer<GitHubApp> =>
-    Layer.succeed(GitHubApp, GitHubApp.makeTest(overrides));
+    Layer.succeed(GitHubApp, GitHubApp.makeTest(overrides))
 }
 
 /**
@@ -1195,15 +1198,15 @@ export interface GitHubAppShape {
    */
   readonly identity: (
     request: AppCredentials.Encoded & { readonly installationToken?: Redacted.Redacted<string> | undefined }
-  ) => Effect.Effect<AppIdentity, GitHubAppError>;
+  ) => Effect.Effect<AppIdentity, GitHubAppError>
   /** Every installation of the app. */
   readonly installations: (
     credentials: AppCredentials.Encoded
-  ) => Effect.Effect<ReadonlyArray<Installation>, GitHubAppError>;
+  ) => Effect.Effect<ReadonlyArray<Installation>, GitHubAppError>
   /**
    * Revoke a token now.
    */
-  readonly revoke: (token: Redacted.Redacted<string>) => Effect.Effect<void, GitHubAppError>;
+  readonly revoke: (token: Redacted.Redacted<string>) => Effect.Effect<void, GitHubAppError>
   /**
    * Mint a token that is revoked, best-effort, when the scope closes.
    *
@@ -1211,9 +1214,7 @@ export interface GitHubAppShape {
    *
    * Mints through `token` and releases through `revoke`.
    */
-  readonly scopedToken: (
-    request: TokenRequest.Encoded
-  ) => Effect.Effect<InstallationToken, GitHubAppError, Scope.Scope>;
+  readonly scopedToken: (request: TokenRequest.Encoded) => Effect.Effect<InstallationToken, GitHubAppError, Scope.Scope>
   /**
    * Mint an installation token.
    *
@@ -1225,25 +1226,25 @@ export interface GitHubAppShape {
    * `access_tokens` body; the request is validated first and an invalid one
    * fails with `kind: "request"` before any call is made.
    */
-  readonly token: (request: TokenRequest.Encoded) => Effect.Effect<InstallationToken, GitHubAppError>;
+  readonly token: (request: TokenRequest.Encoded) => Effect.Effect<InstallationToken, GitHubAppError>
 }
 
-const unstubbed = unstubbedFor({ service: "GitHubApp" });
+const unstubbed = unstubbedFor({ service: "GitHubApp" })
 
 const mintJwt = (credentials: AppCredentials.Encoded): Effect.Effect<Redacted.Redacted<string>, GitHubAppError> =>
   Effect.tryPromise({
     try: () => githubAppJwt({ id: credentials.appId, privateKey: Redacted.value(credentials.privateKey) }),
-    catch: (error) => GitHubAppError.of("jwt", P.isError(error) ? error.message : "could not sign the app JWT", error),
-  }).pipe(Effect.map((result) => Redacted.make(result.token)));
+    catch: (error) => GitHubAppError.of("jwt", P.isError(error) ? error.message : "could not sign the app JWT", error)
+  }).pipe(Effect.map((result) => Redacted.make(result.token)))
 
 const asApp: {
   (
     credentials: AppCredentials.Encoded,
     options: GitHubAppOptions.Encoded
-  ): Effect.Effect<GitHubClientShape, GitHubAppError>;
+  ): Effect.Effect<GitHubClientShape, GitHubAppError>
   (
     options: GitHubAppOptions.Encoded
-  ): (credentials: AppCredentials.Encoded) => Effect.Effect<GitHubClientShape, GitHubAppError>;
+  ): (credentials: AppCredentials.Encoded) => Effect.Effect<GitHubClientShape, GitHubAppError>
 } = dual(
   2,
   (
@@ -1251,140 +1252,140 @@ const asApp: {
     options: GitHubAppOptions.Encoded
   ): Effect.Effect<GitHubClientShape, GitHubAppError> =>
     Effect.flatMap(mintJwt(credentials), (jwt) => makeClientShape({ ...options, token: jwt }))
-);
+)
 
 const asBearer: {
-  (token: Redacted.Redacted<string> | undefined, options: GitHubAppOptions.Encoded): Effect.Effect<GitHubClientShape>;
+  (token: Redacted.Redacted<string> | undefined, options: GitHubAppOptions.Encoded): Effect.Effect<GitHubClientShape>
   (
     options: GitHubAppOptions.Encoded
-  ): (token: Redacted.Redacted<string> | undefined) => Effect.Effect<GitHubClientShape>;
+  ): (token: Redacted.Redacted<string> | undefined) => Effect.Effect<GitHubClientShape>
 } = dual(
   2,
   (token: Redacted.Redacted<string> | undefined, options: GitHubAppOptions.Encoded): Effect.Effect<GitHubClientShape> =>
     makeClientShape({ ...options, token: token ?? Redacted.make("") })
-);
+)
 
 const appFailure = (kind: GitHubAppError["kind"]) => (error: GitHubError) =>
-  Effect.fail(GitHubAppError.of(kind, error.reason, error));
+  Effect.fail(GitHubAppError.of(kind, error.reason, error))
 
 const InstallationResponse = S.Struct({
   id: S.Union([S.Finite, S.BigInt]),
-  account: S.Struct({ login: S.optionalKey(S.String) }).pipe(S.NullOr, S.optionalKey),
-}).pipe($I.annoteSchema("InstallationResponse", { description: "Selected GitHub installation fields." }));
+  account: S.Struct({ login: S.optionalKey(S.String) }).pipe(S.NullOr, S.optionalKey)
+}).pipe($I.annoteSchema("InstallationResponse", { description: "Selected GitHub installation fields." }))
 const IdentityResponse = S.Struct({
   slug: S.String.pipe(S.NullOr, S.optionalKey),
-  name: S.String,
-}).pipe($I.annoteSchema("IdentityResponse", { description: "Selected GitHub App identity fields." }));
+  name: S.String
+}).pipe($I.annoteSchema("IdentityResponse", { description: "Selected GitHub App identity fields." }))
 const BotResponse = S.Struct({ id: S.Union([S.Finite, S.BigInt]) }).pipe(
   $I.annoteSchema("BotResponse", { description: "The GitHub App bot identifier." })
-);
+)
 const ObservedCredential = S.Struct({ token: S.String }).pipe(
   $I.annoteSchema("ObservedCredential", { description: "A received credential that can be revoked." })
-);
+)
 const TokenResponse = S.Struct({
   token: S.String,
   expires_at: S.String,
-  permissions: S.optionalKey(S.Unknown),
-}).pipe($I.annoteSchema("TokenResponse", { description: "Selected installation-token response fields." }));
+  permissions: S.optionalKey(S.Unknown)
+}).pipe($I.annoteSchema("TokenResponse", { description: "Selected installation-token response fields." }))
 
 const decodeFailure = (kind: GitHubAppError["kind"]) => (error: S.SchemaError) =>
-  GitHubAppError.of(kind, `GitHub returned an unexpected ${kind} payload`, error);
+  GitHubAppError.of(kind, `GitHub returned an unexpected ${kind} payload`, error)
 
 const validateRequest = (raw: TokenRequest.Encoded): Effect.Effect<TokenRequest, GitHubAppError> =>
   S.decodeEffect(TokenRequest)(raw).pipe(
     Effect.mapError((error) => GitHubAppError.of("request", `invalid token request: ${error.message}`, error))
-  );
+  )
 
 const accessTokenBody = (request: TokenRequest.Encoded) =>
   O.getSomesStruct({
     permissions: O.fromUndefinedOr(request.permissions),
     repositories: O.fromUndefinedOr(request.repositories),
-    repository_ids: O.fromUndefinedOr(request.repositoryIds),
-  });
+    repository_ids: O.fromUndefinedOr(request.repositoryIds)
+  })
 
 const normalizePermissions = (raw: unknown): Record<string, string> => {
-  if (!P.isObjectOrArray(raw)) return {};
-  const entries = P.isObject(raw) ? R.toEntries(raw) : R.toEntries<keyof typeof raw & string, unknown>(raw);
-  return R.fromEntries(A.filter(entries, (entry): entry is [string, string] => P.isString(entry[1])));
-};
+  if (!P.isObjectOrArray(raw)) return {}
+  const entries = P.isObject(raw) ? R.toEntries(raw) : R.toEntries<keyof typeof raw & string, unknown>(raw)
+  return R.fromEntries(A.filter(entries, (entry): entry is [string, string] => P.isString(entry[1])))
+}
 
 const makeRotatingClient: {
   (
     request: TokenRequest.Encoded,
     options: GitHubAppOptions.Encoded
-  ): Effect.Effect<GitHubClientShape, GitHubAppError, Scope.Scope>;
+  ): Effect.Effect<GitHubClientShape, GitHubAppError, Scope.Scope>
   (
     options: GitHubAppOptions.Encoded
-  ): (request: TokenRequest.Encoded) => Effect.Effect<GitHubClientShape, GitHubAppError, Scope.Scope>;
+  ): (request: TokenRequest.Encoded) => Effect.Effect<GitHubClientShape, GitHubAppError, Scope.Scope>
 } = dual(
   2,
   Effect.fn("GitHubApp.makeRotatingClient")(function* (
     request: TokenRequest.Encoded,
     options: GitHubAppOptions.Encoded
   ): Effect.fn.Return<GitHubClientShape, GitHubAppError, Scope.Scope> {
-    const held = yield* Ref.make(O.none<{ token: InstallationToken; client: GitHubClientShape }>());
-    const owned = yield* Ref.make(O.none<Redacted.Redacted<string>>());
-    const app = yield* makeApp(options, (credential) => Ref.set(owned, O.some(credential)));
-    const inFlight = yield* Ref.make(O.none<Fiber.Fiber<GitHubClientShape, GitHubAppError>>());
-    const closed = yield* Ref.make(false);
-    const rotation = yield* Semaphore.make(1);
-    const skew = options.refreshSkew ?? DEFAULT_SKEW;
+    const held = yield* Ref.make(O.none<{ token: InstallationToken; client: GitHubClientShape }>())
+    const owned = yield* Ref.make(O.none<Redacted.Redacted<string>>())
+    const app = yield* makeApp(options, (credential) => Ref.set(owned, O.some(credential)))
+    const inFlight = yield* Ref.make(O.none<Fiber.Fiber<GitHubClientShape, GitHubAppError>>())
+    const closed = yield* Ref.make(false)
+    const rotation = yield* Semaphore.make(1)
+    const skew = options.refreshSkew ?? DEFAULT_SKEW
     if (!refreshSkewWithinCeiling(skew)) {
       return yield* GitHubAppError.of(
         "request",
         `refreshSkew must be at least zero and under thirty minutes, got ${Duration.format(skew)}`
-      );
+      )
     }
 
     const revokeHeld = Effect.flatMap(Ref.get(owned), (current) =>
       O.isSome(current) ? Effect.ignore(app.revoke(current.value)) : Effect.void
-    );
+    )
 
     const rotate = Effect.uninterruptibleMask(
       Effect.fnUntraced(function* (restore) {
-        yield* restore(revokeHeld);
-        yield* Ref.set(owned, O.none());
-        const minted = yield* restore(app.token(request));
-        const client = yield* restore(makeClientShape({ ...options, token: minted.token }));
-        yield* Ref.set(held, O.some({ token: minted, client }));
-        return client;
+        yield* restore(revokeHeld)
+        yield* Ref.set(owned, O.none())
+        const minted = yield* restore(app.token(request))
+        const client = yield* restore(makeClientShape({ ...options, token: minted.token }))
+        yield* Ref.set(held, O.some({ token: minted, client }))
+        return client
       })
-    );
+    )
 
     const refresh = Effect.gen(function* () {
-      const now = yield* Clock.currentTimeMillis;
-      const state = yield* Ref.get(held);
-      if (O.isSome(state) && !state.value.token.isExpired(now, skew)) return state.value.client;
-      return yield* rotate;
-    });
+      const now = yield* Clock.currentTimeMillis
+      const state = yield* Ref.get(held)
+      if (O.isSome(state) && !state.value.token.isExpired(now, skew)) return state.value.client
+      return yield* rotate
+    })
     const fresh = Effect.uninterruptibleMask(
       Effect.fnUntraced(function* (restore) {
         if (yield* Ref.get(closed)) {
-          return yield* Effect.interrupt;
+          return yield* Effect.interrupt
         }
-        const fiber = yield* Effect.forkChild(refresh, { uninterruptible: false });
-        yield* Ref.set(inFlight, O.some(fiber));
+        const fiber = yield* Effect.forkChild(refresh, { uninterruptible: false })
+        yield* Ref.set(inFlight, O.some(fiber))
         return yield* restore(Fiber.join(fiber)).pipe(
           Effect.ensuring(Fiber.interrupt(fiber)),
           Effect.ensuring(Ref.set(inFlight, O.none()))
-        );
+        )
       })
-    ).pipe(rotation.withPermits(1));
+    ).pipe(rotation.withPermits(1))
 
     // decision: minted-token-ownership-masked
     yield* Effect.addFinalizer(
       Effect.fnUntraced(function* () {
-        yield* Ref.set(closed, true);
-        const active = yield* Ref.get(inFlight);
+        yield* Ref.set(closed, true)
+        const active = yield* Ref.get(inFlight)
         if (O.isSome(active)) {
-          yield* Fiber.interrupt(active.value);
+          yield* Fiber.interrupt(active.value)
         }
-        yield* revokeHeld;
-        yield* Ref.set(owned, O.none());
+        yield* revokeHeld
+        yield* Ref.set(owned, O.none())
       })
-    );
+    )
 
-    yield* fresh;
+    yield* fresh
 
     const current: Effect.Effect<GitHubClientShape, GitHubError> = fresh.pipe(
       Effect.catchTag("GitHubAppError", (error) =>
@@ -1393,11 +1394,11 @@ const makeRotatingClient: {
             kind: "unauthorized",
             operation: "GitHubApp.clientLayer",
             reason: error.reason,
-            cause: error,
+            cause: error
           })
         )
       )
-    );
+    )
 
     const currentForGraphQL: Effect.Effect<GitHubClientShape, GitHubGraphQLError> = fresh.pipe(
       Effect.catchTag("GitHubAppError", (error) =>
@@ -1407,11 +1408,11 @@ const makeRotatingClient: {
             operation: "GitHubApp.clientLayer",
             reason: error.reason,
             errors: [],
-            cause: error,
+            cause: error
           })
         )
       )
-    );
+    )
 
     return {
       request: dual(
@@ -1454,7 +1455,7 @@ const makeRotatingClient: {
         ): Effect.Effect<A, GitHubGraphQLError> =>
           Effect.flatMap(currentForGraphQL, (client) => client.graphql(document, variables))
       ),
-      rateLimit: Effect.flatMap(Ref.get(held), (state) => O.getOrThrow(state).client.rateLimit),
-    } satisfies GitHubClientShape;
+      rateLimit: Effect.flatMap(Ref.get(held), (state) => O.getOrThrow(state).client.rateLimit)
+    } satisfies GitHubClientShape
   })
-);
+)

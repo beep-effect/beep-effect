@@ -5,14 +5,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { Audience, TerminalEnv } from "@beep/runtime-env";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { canPrompt } from "./internal/canPrompt.ts";
 
-const $I = $CliKitId.create("CliInteractive");
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
+import { $CliKitId } from "@beep/identity/packages"
+import { Audience, TerminalEnv } from "@beep/runtime-env"
+
+import { canPrompt } from "./internal/canPrompt.ts"
+
+const $I = $CliKitId.create("CliInteractive")
 
 /**
  * Whether this run may prompt a person: a human audience, with a terminal on
@@ -47,7 +50,7 @@ const $I = $CliKitId.create("CliInteractive");
  * @since 0.0.0
  */
 export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive`, {
-  defaultValue: () => false,
+  defaultValue: () => false
 }) {
   /**
    * Decide from the audience and the terminal: `true` only for a human audience with a terminal on both
@@ -77,11 +80,11 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
   static readonly layer: Layer.Layer<never, never, Audience | TerminalEnv> = Layer.effect(
     CliInteractive,
     Effect.gen(function* () {
-      const audience = yield* Audience;
-      const terminal = yield* TerminalEnv;
-      return audience.kind === "human" && (yield* canPrompt(terminal));
+      const audience = yield* Audience
+      const terminal = yield* TerminalEnv
+      return audience.kind === "human" && (yield* canPrompt(terminal))
     })
-  );
+  )
 
   /**
    * A fixed answer that needs nothing.
@@ -100,7 +103,7 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * @category layers
    * @since 0.0.0
    */
-  static readonly layerTest = (value: boolean): Layer.Layer<never> => Layer.succeed(CliInteractive, value);
+  static readonly layerTest = (value: boolean): Layer.Layer<never> => Layer.succeed(CliInteractive, value)
 
   /**
    * Run `self` with interactivity switched off when `condition` holds.
@@ -130,7 +133,7 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    */
   static readonly unless = (condition: boolean) =>
     Effect.fnUntraced(function* <A, E, R>(self: Effect.Effect<A, E, R>): Effect.fn.Return<A, E, R> {
-      const current = yield* CliInteractive;
-      return yield* Effect.provideService(self, CliInteractive, current && !condition);
-    });
+      const current = yield* CliInteractive
+      return yield* Effect.provideService(self, CliInteractive, current && !condition)
+    })
 }

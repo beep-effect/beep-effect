@@ -1,7 +1,7 @@
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
 
 export const STUB_EFFECT_MANIFEST = A.join(
   [
@@ -10,10 +10,10 @@ export const STUB_EFFECT_MANIFEST = A.join(
     '  "version": "0.0.0-stub",',
     '  "exports": { "./*": { "types": "./dist/*.d.ts" } }',
     "}",
-    "",
+    ""
   ],
   "\n"
-);
+)
 
 const STUB_DECLARATIONS: ReadonlyArray<readonly [string, string]> = [
   [
@@ -35,15 +35,15 @@ const STUB_DECLARATIONS: ReadonlyArray<readonly [string, string]> = [
         "export declare const annotations: { readonly a: 1 };",
         "export declare class Klass {}",
         "export type OnlyAType = string;",
-        "",
+        ""
       ],
       "\n"
-    ),
+    )
   ],
   ["SchemaAST", "export interface Check<in I> {\n  readonly run: (input: I) => boolean;\n}\n"],
   ["SchemaGetter", "export declare const trim: () => string;\nexport declare const Model: number;\n"],
-  ["SchemaTransformation", "export declare const durationFromMillis: number;\n"],
-];
+  ["SchemaTransformation", "export declare const durationFromMillis: number;\n"]
+]
 
 const STUB_SOURCES: ReadonlyArray<readonly [string, string]> = [
   [
@@ -75,30 +75,30 @@ const STUB_SOURCES: ReadonlyArray<readonly [string, string]> = [
         "export class Klass {}",
         "/** Anonymous default. */",
         "export default function () {}",
-        "",
+        ""
       ],
       "\n"
-    ),
+    )
   ],
   ["SchemaGetter", "/**\n * Trims a string.\n *\n * @category transforming\n */\nexport const trim = 1;\n"],
-  ["SchemaTransformation", "export const durationFromMillis = 1;\n"],
-];
+  ["SchemaTransformation", "export const durationFromMillis = 1;\n"]
+]
 
 export const writeStubEffect = Effect.fn(function* (root: string, withSources: boolean) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const effectRoot = path.join(root, "node_modules", "effect");
-  yield* fs.makeDirectory(path.join(effectRoot, "dist"), { recursive: true });
-  yield* fs.makeDirectory(path.join(effectRoot, "src"), { recursive: true });
-  yield* fs.writeFileString(path.join(effectRoot, "package.json"), STUB_EFFECT_MANIFEST);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const effectRoot = path.join(root, "node_modules", "effect")
+  yield* fs.makeDirectory(path.join(effectRoot, "dist"), { recursive: true })
+  yield* fs.makeDirectory(path.join(effectRoot, "src"), { recursive: true })
+  yield* fs.writeFileString(path.join(effectRoot, "package.json"), STUB_EFFECT_MANIFEST)
   yield* Effect.forEach(
     STUB_DECLARATIONS,
     ([module, text]) => fs.writeFileString(path.join(effectRoot, "dist", `${module}.d.ts`), text),
     { concurrency: 1, discard: true }
-  );
+  )
   yield* Effect.forEach(
     withSources ? STUB_SOURCES : [],
     ([module, text]) => fs.writeFileString(path.join(effectRoot, "src", `${module}.ts`), text),
     { concurrency: 1, discard: true }
-  );
-});
+  )
+})

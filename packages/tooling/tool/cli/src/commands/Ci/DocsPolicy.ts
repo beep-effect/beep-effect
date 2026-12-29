@@ -17,11 +17,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Ci/DocsPolicy");
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Ci/DocsPolicy")
 
 /**
  * Root Turbo tasks the Docs Policy lane runs on documentation-only pull requests.
@@ -45,8 +47,8 @@ export const DOCS_POLICY_ROOT_TASKS = [
   "lint:jsdoc-module-tags",
   "lint:judge-rubric",
   "lint:no-tracked-python",
-  "lint:typos",
-] as const;
+  "lint:typos"
+] as const
 
 /**
  * A root Turbo task the Docs Policy lane deliberately does not run, with the reason.
@@ -67,17 +69,17 @@ export class DocsPolicyExclusion extends S.Opaque<DocsPolicyExclusion, { readonl
   S.Struct({
     task: S.NonEmptyString.annotateKey({ description: "Root Turbo task name, without the `//#` prefix." }),
     reason: S.NonEmptyString.annotateKey({
-      description: "Why a documentation-only diff cannot fail the task, or which lane already runs it.",
-    }),
+      description: "Why a documentation-only diff cannot fail the task, or which lane already runs it."
+    })
   }).pipe(
     $I.annoteSchema("DocsPolicyExclusion", {
-      description: "A root Turbo task outside the Docs Policy lane and the reason it may stay out.",
+      description: "A root Turbo task outside the Docs Policy lane and the reason it may stay out."
     })
   )
 ) {}
 
 const FALLOW_REASON =
-  "Fallow parses JavaScript, TypeScript, JSON, HTML and CSS module sources of the workspace graph; its `.claude/skills/**` input glob covers skill scripts, and Markdown or prose under a docs root is no module source.";
+  "Fallow parses JavaScript, TypeScript, JSON, HTML and CSS module sources of the workspace graph; its `.claude/skills/**` input glob covers skill scripts, and Markdown or prose under a docs root is no module source."
 
 const fallowTasks = [
   "fallow:audit:check",
@@ -88,19 +90,19 @@ const fallowTasks = [
   "fallow:flags:advisory",
   "fallow:health:advisory",
   "fallow:health:check",
-  "fallow:security:advisory",
-] as const;
+  "fallow:security:advisory"
+] as const
 
 const MANIFEST_REASON =
-  "Reads package manifests, tsconfig files, version pins and code, which are all code-route files; Laws or Repo Sanity's code path runs it.";
+  "Reads package manifests, tsconfig files, version pins and code, which are all code-route files; Laws or Repo Sanity's code path runs it."
 
 const manifestTasks = [
   "config-sync:check",
   "lint:package-scripts",
   "lint:package-test-typecheck",
   "lint:tsconfig-overlay",
-  "repo-sanity:versions",
-] as const;
+  "repo-sanity:versions"
+] as const
 
 /**
  * Root Turbo tasks that read docs-classified paths or are uncached, kept out of Docs Policy.
@@ -119,21 +121,21 @@ const manifestTasks = [
 export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
   DocsPolicyExclusion.make({
     task: "lint:private-home-paths",
-    reason: "Repo Sanity's documentation path runs the law, so it stays on a required context.",
+    reason: "Repo Sanity's documentation path runs the law, so it stays on a required context."
   }),
   DocsPolicyExclusion.make({
     task: "lint:oxlint",
     reason:
-      "oxlint lints JavaScript and TypeScript sources and honors `.gitignore` files, all code-route shapes; Repo Sanity's code path runs it.",
+      "oxlint lints JavaScript and TypeScript sources and honors `.gitignore` files, all code-route shapes; Repo Sanity's code path runs it."
   }),
   DocsPolicyExclusion.make({
     task: "lint:shadcn",
-    reason: "Lints class names in apps/ and packages/ JSX, TSX and CSS against .oxlintrc.shadcn.json.",
+    reason: "Lints class names in apps/ and packages/ JSX, TSX and CSS against .oxlintrc.shadcn.json."
   }),
   DocsPolicyExclusion.make({
     task: "repo-sanity:bun-audit",
-    reason: "Audits bun.lock, a code-route manifest, against the live advisory database; main pushes keep that signal.",
+    reason: "Audits bun.lock, a code-route manifest, against the live advisory database; main pushes keep that signal."
   }),
   ...A.map(fallowTasks, (task) => DocsPolicyExclusion.make({ task, reason: FALLOW_REASON })),
-  ...A.map(manifestTasks, (task) => DocsPolicyExclusion.make({ task, reason: MANIFEST_REASON })),
-];
+  ...A.map(manifestTasks, (task) => DocsPolicyExclusion.make({ task, reason: MANIFEST_REASON }))
+]

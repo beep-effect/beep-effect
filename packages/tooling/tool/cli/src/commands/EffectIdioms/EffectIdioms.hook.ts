@@ -12,10 +12,10 @@
  * @since 0.0.0
  */
 
-import { effectIdiomHintsOfParse, isEffectIdiomHintPath } from "./EffectIdiomHints.ts";
-import { EFFECT_IDIOM_HINT_LIMIT, renderEffectIdiomHintMessage } from "./EffectIdioms.render.ts";
-import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
-import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts";
+import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts"
+import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts"
+import { effectIdiomHintsOfParse, isEffectIdiomHintPath } from "./EffectIdiomHints.ts"
+import { EFFECT_IDIOM_HINT_LIMIT, renderEffectIdiomHintMessage } from "./EffectIdioms.render.ts"
 
 /**
  * **Example** (Key a hint)
@@ -42,5 +42,5 @@ export const effectIdiomScanner: IdiomScanner<EffectIdiomHint> = {
   hints: effectIdiomHintsOfParse,
   keyParts: (hint) => ["effect-idiom", hint.name, hint.tell],
   detailLimit: EFFECT_IDIOM_HINT_LIMIT,
-  render: renderEffectIdiomHintMessage,
-};
+  render: renderEffectIdiomHintMessage
+}

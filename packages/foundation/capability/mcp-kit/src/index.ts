@@ -22,7 +22,7 @@
  * @since 0.0.0
  * @category errors
  */
-export * from "./ApiKeyRequired.ts";
+export * from "./ApiKeyRequired.ts"
 /**
  * Progressive field-tier projector and columnar reshaper: named
  * minimal/balanced/complete Schema tiers, null-stripping, columnar
@@ -31,7 +31,7 @@ export * from "./ApiKeyRequired.ts";
  * @since 0.0.0
  * @category schemas
  */
-export * from "./FieldTier.ts";
+export * from "./FieldTier.ts"
 /**
  * Request-local MCP caller identity (transport facts) and the product-neutral
  * dispatch anchor, both propagated during toolkit dispatch.
@@ -39,7 +39,7 @@ export * from "./FieldTier.ts";
  * @since 0.0.0
  * @category services
  */
-export * from "./McpCaller.ts";
+export * from "./McpCaller.ts"
 /**
  * Sanitized-span wrapper: suppresses raw tool `parameters` from reaching
  * span attributes.
@@ -47,7 +47,7 @@ export * from "./McpCaller.ts";
  * @since 0.0.0
  * @category observability
  */
-export * from "./SanitizedSpan.ts";
+export * from "./SanitizedSpan.ts"
 /**
  * Source authentication gate registry: schema-first per-source registration
  * records (name, envVar, gate, signupUrl) plus credential resolution and
@@ -56,7 +56,7 @@ export * from "./SanitizedSpan.ts";
  * @since 0.0.0
  * @category configuration
  */
-export * from "./SourceAuth.ts";
+export * from "./SourceAuth.ts"
 /**
  * Four-hint annotation helper: applies `readOnly`/`destructive`/`idempotent`/
  * `openWorld` MCP tool hints in one call.
@@ -64,7 +64,7 @@ export * from "./SourceAuth.ts";
  * @since 0.0.0
  * @category utilities
  */
-export * from "./ToolAnnotations.ts";
+export * from "./ToolAnnotations.ts"
 /**
  * Credential-keyed toolkit composition: folds gated layers, vanishing
  * `hard`-gated sources at composition time when their credential is absent.
@@ -72,7 +72,7 @@ export * from "./ToolAnnotations.ts";
  * @since 0.0.0
  * @category layers
  */
-export * from "./ToolkitComposition.ts";
+export * from "./ToolkitComposition.ts"
 /**
  * Kit pins: the package version, the MCP protocol revision every kit host
  * serves, and the protocol list hosts pass to `McpServer.layerStdio` /
@@ -81,4 +81,4 @@ export * from "./ToolkitComposition.ts";
  * @category constants
  * @since 0.0.0
  */
-export { handshakeMcpProtocols, MCP_PROTOCOL_VERSION, statelessMcpProtocols, VERSION } from "./Version.ts";
+export { handshakeMcpProtocols, MCP_PROTOCOL_VERSION, statelessMcpProtocols, VERSION } from "./Version.ts"

@@ -6,23 +6,26 @@
  * @since 0.0.0
  */
 
-import { createContainedFileString } from "@beep/repo-cli-kit/cli/FsGuards";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { CoverageRuntimeReceipt } from "../Quality/internal/CoverageArtifacts.schemas.ts";
-import { QualityTaskConfigurationError } from "../Quality/Quality.errors.ts";
-import type { Reporter, Vitest } from "vitest/node";
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
 
-const encodeReceipt = S.encodeEffect(S.fromJsonString(CoverageRuntimeReceipt));
+import type { Reporter, Vitest } from "vitest/node"
 
-const decodeProvider = S.decodeUnknownEffect(CoverageRuntimeReceipt.fields.provider);
+import { createContainedFileString } from "@beep/repo-cli-kit/cli/FsGuards"
+
+import { QualityTaskConfigurationError } from "../Quality/Quality.errors.ts"
+import { CoverageRuntimeReceipt } from "../Quality/internal/CoverageArtifacts.schemas.ts"
+
+const encodeReceipt = S.encodeEffect(S.fromJsonString(CoverageRuntimeReceipt))
+
+const decodeProvider = S.decodeUnknownEffect(CoverageRuntimeReceipt.fields.provider)
 
 const emitReceipt = Effect.fn("CiCoverageReporter.emitReceipt")(function* (
   success: boolean,
@@ -30,26 +33,26 @@ const emitReceipt = Effect.fn("CiCoverageReporter.emitReceipt")(function* (
 ) {
   const provider = yield* O.match(initializedProvider, {
     onSome: decodeProvider,
-    onNone: () => QualityTaskConfigurationError.new("Coverage runtime reporter was not initialized by Vitest."),
-  });
-  const invocationId = yield* Config.schema(S.NonEmptyString, "BEEP_COVERAGE_INVOCATION_ID");
-  const destination = yield* Config.schema(S.NonEmptyString, "BEEP_COVERAGE_RUNTIME_RECEIPT");
-  const path = yield* Path.Path;
+    onNone: () => QualityTaskConfigurationError.new("Coverage runtime reporter was not initialized by Vitest.")
+  })
+  const invocationId = yield* Config.schema(S.NonEmptyString, "BEEP_COVERAGE_INVOCATION_ID")
+  const destination = yield* Config.schema(S.NonEmptyString, "BEEP_COVERAGE_RUNTIME_RECEIPT")
+  const path = yield* Path.Path
   if (path.isAbsolute(destination)) {
-    return yield* QualityTaskConfigurationError.new("Coverage runtime receipt must be relative to the test cwd.");
+    return yield* QualityTaskConfigurationError.new("Coverage runtime receipt must be relative to the test cwd.")
   }
-  const bun = O.fromUndefinedOr(process.versions.bun);
+  const bun = O.fromUndefinedOr(process.versions.bun)
   const receipt = CoverageRuntimeReceipt.make({
     schemaVersion: "coverage-runtime/v1",
     invocationId,
     testRuntime: O.isSome(bun) ? "bun" : "node",
     runtimeVersion: O.getOrElse(bun, () => process.versions.node),
     provider,
-    success,
-  });
-  const text = yield* encodeReceipt(receipt);
-  yield* createContainedFileString(process.cwd(), destination, text);
-});
+    success
+  })
+  const text = yield* encodeReceipt(receipt)
+  yield* createContainedFileString(process.cwd(), destination, text)
+})
 
 /**
  * Attest the actual launcher runtime and resolved coverage provider when a Vitest invocation settles.
@@ -73,7 +76,7 @@ const emitReceipt = Effect.fn("CiCoverageReporter.emitReceipt")(function* (
  * @since 0.0.0
  */
 export default class CoverageRuntimeReporter implements Reporter {
-  #provider: O.Option<unknown> = O.none();
+  #provider: O.Option<unknown> = O.none()
 
   /**
    * Capture the provider from Vitest's resolved invocation configuration.
@@ -93,7 +96,7 @@ export default class CoverageRuntimeReporter implements Reporter {
    * @since 0.0.0
    */
   onInit(context: Vitest): void {
-    this.#provider = O.some(context.config.coverage.provider);
+    this.#provider = O.some(context.config.coverage.provider)
   }
 
   /**
@@ -112,13 +115,13 @@ export default class CoverageRuntimeReporter implements Reporter {
    * @since 0.0.0
    */
   onTestRunEnd(...[, errors, reason]: Parameters<NonNullable<Reporter["onTestRunEnd"]>>): Promise<void> {
-    const runtime = ManagedRuntime.make(NodeServices.layer);
+    const runtime = ManagedRuntime.make(NodeServices.layer)
     return runtime
       .runPromise(
         emitReceipt(reason === "passed" && A.isReadonlyArrayEmpty(errors), this.#provider).pipe(
           Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv())
         )
       )
-      .finally(runtime.dispose);
+      .finally(runtime.dispose)
   }
 }

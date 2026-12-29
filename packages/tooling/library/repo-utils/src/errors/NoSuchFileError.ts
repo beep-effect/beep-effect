@@ -8,10 +8,12 @@
  * @category error-handling
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $RepoUtilsId.create("errors/NoSuchFileError");
+import * as S from "effect/Schema"
+
+import { $RepoUtilsId } from "@beep/identity/packages"
+
+const $I = $RepoUtilsId.create("errors/NoSuchFileError")
 
 /**
  * Raised when a required file or directory cannot be located.
@@ -36,10 +38,10 @@ export class NoSuchFileError extends S.TaggedError<NoSuchFileError, { readonly b
   "NoSuchFileError",
   {
     path: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<NoSuchFileError>("NoSuchFileError", {
     title: "No Such File Error",
-    description: "Raised when a required file or directory cannot be located on the filesystem.",
+    description: "Raised when a required file or directory cannot be located on the filesystem."
   })
 ) {}

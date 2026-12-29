@@ -6,26 +6,28 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { GhActor, GhPageInfo } from "../../../internal/github/GhSchema.ts";
-import { gh } from "../Gh.ts";
-import { PrError } from "../Pr.errors.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { GhActor, GhPageInfo } from "../../../internal/github/GhSchema.ts"
+import { gh } from "../Gh.ts"
+import { PrError } from "../Pr.errors.ts"
 import {
-  deriveYeetReviewThreadState,
   YeetReviewThreadNewestComment,
   YeetReviewThreadStateSource,
+  deriveYeetReviewThreadState,
   yeetReviewCommentAuthorKind,
   yeetReviewThreadStateInput,
-  yeetReviewThreadStateOutstanding,
-} from "./ReviewThreadState.ts";
+  yeetReviewThreadStateOutstanding
+} from "./ReviewThreadState.ts"
 
-const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreads");
+const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreads")
 
 const THREADS_QUERY = `query ($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
@@ -44,13 +46,13 @@ const THREADS_QUERY = `query ($owner: String!, $name: String!, $number: Int!, $e
       }
     }
   }
-}`;
+}`
 
 class ThreadComment extends S.Opaque<ThreadComment, { readonly brand: unique symbol }>()(
   S.Struct({
     author: S.OptionFromNullOr(GhActor),
     body: S.String,
-    viewerDidAuthor: S.Boolean,
+    viewerDidAuthor: S.Boolean
   }).pipe($I.annoteSchema("ThreadComment", { description: "One comment of a review thread." }))
 ) {}
 
@@ -59,8 +61,8 @@ class ThreadNode extends S.Opaque<ThreadNode, { readonly brand: unique symbol }>
     ...YeetReviewThreadStateSource.fields,
     comments: S.Struct({
       nodes: S.Array(ThreadComment),
-      pageInfo: S.Struct({ hasPreviousPage: S.Boolean }),
-    }),
+      pageInfo: S.Struct({ hasPreviousPage: S.Boolean })
+    })
   }).pipe($I.annoteSchema("ThreadNode", { description: "One review thread with its newest hundred comments." }))
 ) {}
 
@@ -70,14 +72,14 @@ class ThreadsPage extends S.Opaque<ThreadsPage, { readonly brand: unique symbol 
       repository: S.Struct({
         pullRequest: S.Struct({
           author: S.OptionFromNullOr(GhActor),
-          reviewThreads: S.Struct({ nodes: S.Array(ThreadNode), pageInfo: GhPageInfo }),
-        }),
-      }),
-    }),
+          reviewThreads: S.Struct({ nodes: S.Array(ThreadNode), pageInfo: GhPageInfo })
+        })
+      })
+    })
   }).pipe($I.annoteSchema("ThreadsPage", { description: "One page of a pull request's review threads." }))
 ) {}
 
-const decodePages = S.decodeEffect(S.fromJsonString(S.NonEmptyArray(ThreadsPage)));
+const decodePages = S.decodeEffect(S.fromJsonString(S.NonEmptyArray(ThreadsPage)))
 
 const newestComment = (thread: ThreadNode): O.Option<YeetReviewThreadNewestComment> =>
   pipe(
@@ -86,10 +88,10 @@ const newestComment = (thread: ThreadNode): O.Option<YeetReviewThreadNewestComme
     O.map((author) =>
       YeetReviewThreadNewestComment.make({
         authorKind: yeetReviewCommentAuthorKind(O.fromUndefinedOr(author.__typename)),
-        authorLogin: author.login,
+        authorLogin: author.login
       })
     )
-  );
+  )
 
 /**
  * Reads every review thread of a pull request and says which ones wait for an answer.
@@ -108,19 +110,19 @@ export const readReviewThreads = Effect.fn("Pr.readReviewThreads")(function* (cw
     cwd,
     [
       ...["api", "graphql", "--paginate", "--slurp"],
-      ...["-F", "owner={owner}", "-F", "name={repo}", "-F", `number=${number}`, "-F", "query=@-"],
+      ...["-F", "owner={owner}", "-F", "name={repo}", "-F", `number=${number}`, "-F", "query=@-"]
     ],
     THREADS_QUERY
-  );
-  const pages = yield* decodePages(answer);
+  )
+  const pages = yield* decodePages(answer)
   if (A.lastNonEmpty(pages).data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage) {
     return yield* PrError.make({
-      message: `GitHub gave only a part of the review threads of #${number}. Run the command again.`,
-    });
+      message: `GitHub gave only a part of the review threads of #${number}. Run the command again.`
+    })
   }
   return A.flatMap(pages, ({ data }) => {
-    const { author, reviewThreads } = data.repository.pullRequest;
-    const pullRequestAuthor = O.map(author, ({ login }) => login);
+    const { author, reviewThreads } = data.repository.pullRequest
+    const pullRequestAuthor = O.map(author, ({ login }) => login)
     return A.map(reviewThreads.nodes, (thread) => ({
       comments: thread.comments.nodes,
       hasOlderComments: thread.comments.pageInfo.hasPreviousPage,
@@ -131,7 +133,7 @@ export const readReviewThreads = Effect.fn("Pr.readReviewThreads")(function* (cw
         deriveYeetReviewThreadState(
           yeetReviewThreadStateInput(YeetReviewThreadStateSource.make(thread), pullRequestAuthor, newestComment(thread))
         )
-      ),
-    }));
-  });
-});
+      )
+    }))
+  })
+})

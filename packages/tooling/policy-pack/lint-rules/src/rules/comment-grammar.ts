@@ -11,18 +11,19 @@
  * @since 0.0.0
  */
 
-import { $LintRulesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as F from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as F from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LintRulesId.create("rules/comment-grammar");
+import { $LintRulesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $LintRulesId.create("rules/comment-grammar")
 
 /**
  * **Details**
@@ -63,16 +64,14 @@ export const CommentKind = LiteralKit([
   "prose",
   "jsdoc-local",
   "law-disable",
-  "bad-suppression",
-]).pipe(
-  $I.annoteSchema("CommentKind", { description: "Syntactic class of one source comment under the comment law." })
-);
+  "bad-suppression"
+]).pipe($I.annoteSchema("CommentKind", { description: "Syntactic class of one source comment under the comment law." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CommentKind = typeof CommentKind.Type;
+export type CommentKind = typeof CommentKind.Type
 
 /**
  * **Example** (Check a banned kind)
@@ -90,13 +89,13 @@ export type CommentKind = typeof CommentKind.Type;
  */
 export const BannedCommentKind = LiteralKit(["prose", "jsdoc-local", "law-disable", "bad-suppression"]).pipe(
   $I.annoteSchema("BannedCommentKind", { description: "Comment kinds the comment law bans from source." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type BannedCommentKind = typeof BannedCommentKind.Type;
+export type BannedCommentKind = typeof BannedCommentKind.Type
 
 /**
  * Whether a comment kind is banned.
@@ -112,7 +111,7 @@ export type BannedCommentKind = typeof BannedCommentKind.Type;
  * @category predicates
  * @since 0.0.0
  */
-export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKind = S.is(BannedCommentKind);
+export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKind = S.is(BannedCommentKind)
 
 /**
  * **Example** (Recognize a line comment)
@@ -128,13 +127,13 @@ export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKi
  */
 export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
   $I.annoteSchema("CommentSyntax", { description: "Comment syntax reported by the oxc parser and oxlint." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CommentSyntax = typeof CommentSyntax.Type;
+export type CommentSyntax = typeof CommentSyntax.Type
 
 /**
  * One parser comment: syntax, raw value without delimiters, and source offsets.
@@ -157,10 +156,10 @@ export class SourceComment extends S.Opaque<SourceComment, { readonly brand: uni
     type: CommentSyntax,
     value: S.String,
     start: S.Int,
-    end: S.Int,
+    end: S.Int
   }).pipe(
     $I.annoteSchema("SourceComment", {
-      description: "One parser comment with its delimiter-free value and source offsets.",
+      description: "One parser comment with its delimiter-free value and source offsets."
     })
   )
 ) {}
@@ -186,10 +185,10 @@ export class ClassifiedComment extends S.Opaque<ClassifiedComment, { readonly br
     start: S.Int,
     end: S.Int,
     kind: CommentKind,
-    text: S.String,
+    text: S.String
   }).pipe(
     $I.annoteSchema("ClassifiedComment", {
-      description: "One source comment with its comment-law kind and whitespace-normalized text.",
+      description: "One source comment with its comment-law kind and whitespace-normalized text."
     })
   )
 ) {}
@@ -197,8 +196,8 @@ export class ClassifiedComment extends S.Opaque<ClassifiedComment, { readonly br
 const GrammarNodeShape = S.Struct({
   type: S.String,
   start: S.Int,
-  end: S.Int,
-});
+  end: S.Int
+})
 
 /**
  * **Details**
@@ -224,9 +223,9 @@ export const GrammarNode = GrammarNodeShape.pipe(
   S.is,
   S.declare,
   $I.annoteSchema("GrammarNode", {
-    description: "Structural ESTree node: the type and source offsets every oxc and oxlint node carries.",
+    description: "Structural ESTree node: the type and source offsets every oxc and oxlint node carries."
   })
-);
+)
 
 /**
  * **Details**
@@ -236,7 +235,7 @@ export const GrammarNode = GrammarNodeShape.pipe(
  * @category models
  * @since 0.0.0
  */
-export type GrammarNode = typeof GrammarNode.Type;
+export type GrammarNode = typeof GrammarNode.Type
 
 /**
  * **Example** (Recognize an export node)
@@ -256,14 +255,14 @@ export const ExportNodeType = LiteralKit([
   "ExportAllDeclaration",
   "TSExportAssignment",
   "TSNamespaceExportDeclaration",
-  "ExportSpecifier",
-]).pipe($I.annoteSchema("ExportNodeType", { description: "AST node types that put a JSDoc block in export context." }));
+  "ExportSpecifier"
+]).pipe($I.annoteSchema("ExportNodeType", { description: "AST node types that put a JSDoc block in export context." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ExportNodeType = typeof ExportNodeType.Type;
+export type ExportNodeType = typeof ExportNodeType.Type
 
 /**
  * **Example** (Recognize a declaration)
@@ -284,16 +283,16 @@ export const DeclarationNodeType = LiteralKit([
   "TSTypeAliasDeclaration",
   "TSInterfaceDeclaration",
   "TSEnumDeclaration",
-  "TSModuleDeclaration",
+  "TSModuleDeclaration"
 ]).pipe(
   $I.annoteSchema("DeclarationNodeType", { description: "Top-level declaration types an export specifier can name." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DeclarationNodeType = typeof DeclarationNodeType.Type;
+export type DeclarationNodeType = typeof DeclarationNodeType.Type
 
 /**
  * **Example** (Recognize a member)
@@ -320,37 +319,37 @@ export const MemberNodeType = LiteralKit([
   "TSAbstractAccessorProperty",
   "TSIndexSignature",
   "TSCallSignatureDeclaration",
-  "TSConstructSignatureDeclaration",
+  "TSConstructSignatureDeclaration"
 ]).pipe(
   $I.annoteSchema("MemberNodeType", {
-    description: "Member node types whose JSDoc follows the export status of their owner.",
+    description: "Member node types whose JSDoc follows the export status of their owner."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MemberNodeType = typeof MemberNodeType.Type;
+export type MemberNodeType = typeof MemberNodeType.Type
 
-const isExportNodeType = S.is(ExportNodeType);
-const isDeclarationNodeType = S.is(DeclarationNodeType);
-const isMemberNodeType = S.is(MemberNodeType);
-const SKIPPED_KEYS = HashSet.make("parent", "loc", "range");
-const LAW_RULE = "beep/no-comments";
+const isExportNodeType = S.is(ExportNodeType)
+const isDeclarationNodeType = S.is(DeclarationNodeType)
+const isMemberNodeType = S.is(MemberNodeType)
+const SKIPPED_KEYS = HashSet.make("parent", "loc", "range")
+const LAW_RULE = "beep/no-comments"
 
 const isNode = (value: unknown): value is GrammarNode =>
-  P.isObject(value) && P.hasProperty(value, "type") && P.isString(value.type);
-const field = (node: GrammarNode, key: string): unknown => (node as unknown as Readonly<Record<string, unknown>>)[key];
-const nodeField = (node: GrammarNode, key: string): O.Option<GrammarNode> => O.liftPredicate(field(node, key), isNode);
+  P.isObject(value) && P.hasProperty(value, "type") && P.isString(value.type)
+const field = (node: GrammarNode, key: string): unknown => (node as unknown as Readonly<Record<string, unknown>>)[key]
+const nodeField = (node: GrammarNode, key: string): O.Option<GrammarNode> => O.liftPredicate(field(node, key), isNode)
 const nodesField = (node: GrammarNode, key: string): ReadonlyArray<GrammarNode> => {
-  const value = field(node, key);
-  return P.isIterable(value) ? A.filter(A.fromIterable(value), isNode) : [];
-};
+  const value = field(node, key)
+  return P.isIterable(value) ? A.filter(A.fromIterable(value), isNode) : []
+}
 const identifierName = (node: GrammarNode): O.Option<string> => {
-  if (node.type === "ParenthesizedExpression") return O.flatMap(nodeField(node, "expression"), identifierName);
-  return node.type === "Identifier" ? O.liftPredicate(field(node, "name"), P.isString) : O.none();
-};
+  if (node.type === "ParenthesizedExpression") return O.flatMap(nodeField(node, "expression"), identifierName)
+  return node.type === "Identifier" ? O.liftPredicate(field(node, "name"), P.isString) : O.none()
+}
 
 const BINDING_CHILDREN = HashMap.make(
   ["ObjectPattern", "properties"],
@@ -358,24 +357,24 @@ const BINDING_CHILDREN = HashMap.make(
   ["Property", "value"],
   ["AssignmentPattern", "left"],
   ["RestElement", "argument"]
-);
+)
 
 const childNodes = (node: GrammarNode, key: string): ReadonlyArray<GrammarNode> =>
-  A.appendAll(nodesField(node, key), O.toArray(nodeField(node, key)));
+  A.appendAll(nodesField(node, key), O.toArray(nodeField(node, key)))
 
 const bindingNames = (node: GrammarNode): ReadonlyArray<string> =>
   O.match(HashMap.get(BINDING_CHILDREN, node.type), {
     onNone: () => O.toArray(identifierName(node)),
-    onSome: (key) => A.flatMap(childNodes(node, key), bindingNames),
-  });
+    onSome: (key) => A.flatMap(childNodes(node, key), bindingNames)
+  })
 
 const declaredNames = (statement: GrammarNode): ReadonlyArray<string> => {
   if (statement.type === "VariableDeclaration")
     return A.flatMap(nodesField(statement, "declarations"), (declarator) =>
       A.flatMap(O.toArray(nodeField(declarator, "id")), bindingNames)
-    );
-  return O.toArray(O.flatMap(nodeField(statement, "id"), identifierName));
-};
+    )
+  return O.toArray(O.flatMap(nodeField(statement, "id"), identifierName))
+}
 
 const specifierNames = (statement: GrammarNode): ReadonlyArray<string> => {
   if (statement.type === "ExportNamedDeclaration")
@@ -383,16 +382,16 @@ const specifierNames = (statement: GrammarNode): ReadonlyArray<string> => {
       ? []
       : A.flatMap(nodesField(statement, "specifiers"), (specifier) =>
           O.toArray(O.flatMap(nodeField(specifier, "local"), identifierName))
-        );
+        )
   if (statement.type === "ExportDefaultDeclaration" || statement.type === "TSExportAssignment")
     return O.toArray(
       O.flatMap(
         O.orElse(nodeField(statement, "declaration"), () => nodeField(statement, "expression")),
         identifierName
       )
-    );
-  return [];
-};
+    )
+  return []
+}
 
 const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
   A.map(
@@ -401,7 +400,7 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
       O.match(nodeField(node, "declaration"), { onNone: () => [], onSome: (inner) => nodesField(inner, "decorators") })
     ),
     (decorator) => decorator.start
-  );
+  )
 
 /**
  * Where JSDoc blocks may attach in one file: export anchors and members.
@@ -430,10 +429,10 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
 export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
     publicStarts: S.HashSet(S.Int),
-    memberStarts: S.HashMap(S.Int, S.Boolean),
+    memberStarts: S.HashMap(S.Int, S.Boolean)
   }).pipe(
     $I.annoteSchema("CommentAttachment", {
-      description: "Export anchor offsets and member offsets with their owner's export status for one file.",
+      description: "Export anchor offsets and member offsets with their owner's export status for one file."
     })
   )
 ) {}
@@ -462,9 +461,9 @@ export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly br
  * @since 0.0.0
  */
 export interface AttachmentIndex {
-  readonly enter: (node: GrammarNode) => void;
-  readonly exit: (node: GrammarNode) => void;
-  readonly result: () => CommentAttachment;
+  readonly enter: (node: GrammarNode) => void
+  readonly exit: (node: GrammarNode) => void
+  readonly result: () => CommentAttachment
 }
 
 /**
@@ -493,8 +492,8 @@ export interface AttachmentIndex {
  * @since 0.0.0
  */
 export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
-  const body = nodesField(program, "body");
-  const publicNames = HashSet.fromIterable(A.flatMap(body, specifierNames));
+  const body = nodesField(program, "body")
+  const publicNames = HashSet.fromIterable(A.flatMap(body, specifierNames))
   const publicStatements = HashSet.fromIterable(
     A.map(
       A.filter(
@@ -505,28 +504,28 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
       ),
       (statement) => statement.start
     )
-  );
+  )
   const isContext = (node: GrammarNode): boolean =>
-    isExportNodeType(node.type) || (isDeclarationNodeType(node.type) && HashSet.has(publicStatements, node.start));
-  let depth = 0;
-  let publicStarts = HashSet.empty<number>();
-  let memberStarts = HashMap.empty<number, boolean>();
+    isExportNodeType(node.type) || (isDeclarationNodeType(node.type) && HashSet.has(publicStatements, node.start))
+  let depth = 0
+  let publicStarts = HashSet.empty<number>()
+  let memberStarts = HashMap.empty<number, boolean>()
   return {
     enter: (node) => {
       if (isContext(node)) {
-        publicStarts = HashSet.add(publicStarts, node.start);
-        for (const start of decoratorStarts(node)) publicStarts = HashSet.add(publicStarts, start);
-        depth++;
+        publicStarts = HashSet.add(publicStarts, node.start)
+        for (const start of decoratorStarts(node)) publicStarts = HashSet.add(publicStarts, start)
+        depth++
       } else if (isMemberNodeType(node.type) && !HashMap.has(memberStarts, node.start)) {
-        memberStarts = HashMap.set(memberStarts, node.start, depth > 0);
+        memberStarts = HashMap.set(memberStarts, node.start, depth > 0)
       }
     },
     exit: (node) => {
-      if (isContext(node)) depth--;
+      if (isContext(node)) depth--
     },
-    result: () => CommentAttachment.make({ publicStarts, memberStarts }),
-  };
-};
+    result: () => CommentAttachment.make({ publicStarts, memberStarts })
+  }
+}
 
 /**
  * Build the attachment index by walking a plain parser tree.
@@ -552,36 +551,36 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
  * @since 0.0.0
  */
 export const attachmentOf = (program: GrammarNode): CommentAttachment => {
-  const index = makeAttachmentIndex(program);
+  const index = makeAttachmentIndex(program)
   const visitChild = (child: unknown): void => {
-    if (P.isObjectOrArray(child)) visit(child);
-  };
+    if (P.isObjectOrArray(child)) visit(child)
+  }
   const visitNode = (node: GrammarNode): void => {
-    index.enter(node);
-    for (const key in node) if (!HashSet.has(SKIPPED_KEYS, key)) visitChild(field(node, key));
-    index.exit(node);
-  };
+    index.enter(node)
+    for (const key in node) if (!HashSet.has(SKIPPED_KEYS, key)) visitChild(field(node, key))
+    index.exit(node)
+  }
   const visit = (value: unknown): void => {
-    if (P.isIterable(value) && !P.isString(value)) for (const item of value) visit(item);
-    else if (isNode(value)) visitNode(value);
-  };
-  visit(program);
-  return index.result();
-};
+    if (P.isIterable(value) && !P.isString(value)) for (const item of value) visit(item)
+    else if (isNode(value)) visitNode(value)
+  }
+  visit(program)
+  return index.result()
+}
 
-const BLANK = /^\s$/;
+const BLANK = /^\s$/
 const isBlankAt = (source: string, offset: number): boolean =>
-  O.exists(Str.charAt(source, offset), (character) => BLANK.test(character));
+  O.exists(Str.charAt(source, offset), (character) => BLANK.test(character))
 
 const nextCodeOffset = (source: string, from: number, commentEnds: HashMap.HashMap<number, number>): number => {
-  let offset = from;
+  let offset = from
   for (;;) {
-    while (isBlankAt(source, offset)) offset++;
-    const end = HashMap.get(commentEnds, offset);
-    if (O.isNone(end)) return offset;
-    offset = end.value;
+    while (isBlankAt(source, offset)) offset++
+    const end = HashMap.get(commentEnds, offset)
+    if (O.isNone(end)) return offset
+    offset = end.value
   }
-};
+}
 
 /**
  * Collapse a comment's value to the text the growth check compares.
@@ -609,8 +608,8 @@ const nextCodeOffset = (source: string, from: number, commentEnds: HashMap.HashM
  * @since 0.0.0
  */
 export const normalizeCommentText: {
-  (syntax: CommentSyntax): (value: string) => string;
-  (value: string, syntax: CommentSyntax): string;
+  (syntax: CommentSyntax): (value: string) => string
+  (value: string, syntax: CommentSyntax): string
 } = F.dual(2, (value: string, syntax: CommentSyntax): string =>
   Str.trim(
     Str.replace(
@@ -625,12 +624,11 @@ export const normalizeCommentText: {
         : value
     )
   )
-);
+)
 
 const DIRECTIVE_PATTERNS: ReadonlyArray<RegExp> = [
   /^@ts-expect-error\b/,
   /^@ts-(?:check|nocheck)$/,
-  /^biome-ignore(?:-all|-start|-end)?\s+\S/,
   /^fallow-ignore-(?:next-line|file)\s+\S/,
   /^@vitest-environment(?:-options)?\s+\S/,
   /^(?:istanbul|v8|c8) ignore\b/,
@@ -643,69 +641,69 @@ const DIRECTIVE_PATTERNS: ReadonlyArray<RegExp> = [
   /^(?:glsl|sql|html|css|graphql|gql)$/,
   /^@effect-diagnostics(?:-next-line)?\s+\S/,
   /^nosemgrep\b/,
-  /^gitleaks:allow$/,
-];
-const SUPPRESSION = /^(oxlint|eslint)-(disable|enable)(-next-line|-line)?(?:\s+(.*))?$/;
+  /^gitleaks:allow$/
+]
+const SUPPRESSION = /^(oxlint|eslint)-(disable|enable)(-next-line|-line)?(?:\s+(.*))?$/
 const LICENSE =
-  /SPDX-License-Identifier:\s*\S|\bCopyright(?:\s*(?:\([cC]\)|©|:)|\s+(?:\d{4}|[A-Z]))|\bLicensed under (?:the )?[A-Z]|\b(?:MIT|Apache) License\b|@license\b|@preserve\b/;
-const PROVENANCE = /^(?:Ported from|Port of|Adapted from) \S/;
+  /SPDX-License-Identifier:\s*\S|\bCopyright(?:\s*(?:\([cC]\)|©|:)|\s+(?:\d{4}|[A-Z]))|\bLicensed under (?:the )?[A-Z]|\b(?:MIT|Apache) License\b|@license\b|@preserve\b/
+const PROVENANCE = /^(?:Ported from|Port of|Adapted from) \S/
 const GENERATED =
-  /^(?:@generated\b|GENERATED FILE\b|DO NOT EDIT\b|Code generated by \S|Generated by \S|This file (?:is|was) (?:auto-?)?generated\b)/;
-const PORT_MARKER = /^beep:\s*\S/;
-const DECISION_POINTER = /^decision: [a-z0-9][a-z0-9-]*$/;
-const HEADER_FIRST_TYPES = /^(?:ImportDeclaration|TSImportEqualsDeclaration|ExportAllDeclaration)$/;
-const MODULE_TAG = /@packageDocumentation\b|@module\b|@fileoverview\b/;
-const LIVE_TAG = /@(?:internal|public|expected-unused|ignore|deprecated)\b|import\.meta\.vitest/;
+  /^(?:@generated\b|GENERATED FILE\b|DO NOT EDIT\b|Code generated by \S|Generated by \S|This file (?:is|was) (?:auto-?)?generated\b)/
+const PORT_MARKER = /^beep:\s*\S/
+const DECISION_POINTER = /^decision: [a-z0-9][a-z0-9-]*$/
+const HEADER_FIRST_TYPES = /^(?:ImportDeclaration|TSImportEqualsDeclaration|ExportAllDeclaration)$/
+const MODULE_TAG = /@packageDocumentation\b|@module\b|@fileoverview\b/
+const LIVE_TAG = /@(?:internal|public|expected-unused|ignore|deprecated)\b|import\.meta\.vitest/
 
 const suppressionKind = (text: string): O.Option<CommentKind> => {
-  const match = SUPPRESSION.exec(text);
-  if (match === null) return O.none();
-  const [, tool, verb, scope, rest = ""] = match;
-  const marker = O.getOrElse(Str.indexOf("--")(rest), () => Str.length(rest));
-  const rules = A.filter(Str.split(Str.slice(0, marker)(rest), /[\s,]+/), Str.isNonEmpty);
-  const reason = Str.trim(Str.slice(marker + 2)(rest));
-  const coversEveryRule = A.isReadonlyArrayEmpty(rules) || Str.startsWith("-")(rest);
-  if (coversEveryRule || A.contains(rules, LAW_RULE)) return O.some("law-disable");
+  const match = SUPPRESSION.exec(text)
+  if (match === null) return O.none()
+  const [, tool, verb, scope, rest = ""] = match
+  const marker = O.getOrElse(Str.indexOf("--")(rest), () => Str.length(rest))
+  const rules = A.filter(Str.split(Str.slice(0, marker)(rest), /[\s,]+/), Str.isNonEmpty)
+  const reason = Str.trim(Str.slice(marker + 2)(rest))
+  const coversEveryRule = A.isReadonlyArrayEmpty(rules) || Str.startsWith("-")(rest)
+  if (coversEveryRule || A.contains(rules, LAW_RULE)) return O.some("law-disable")
   if (tool === "oxlint" && verb === "disable" && scope === "-next-line" && Str.isNonEmpty(reason))
-    return O.some("directive");
-  return O.some("bad-suppression");
-};
+    return O.some("directive")
+  return O.some("bad-suppression")
+}
 
 const directiveKind = (comment: SourceComment, text: string, trailing: () => boolean): O.Option<CommentKind> => {
   if (comment.type === "Line" && /^\/\s*<(?:reference|amd-module|amd-dependency)\s/.test(comment.value))
-    return O.some("directive");
-  if (/^@ts-ignore\b/.test(text)) return O.some("bad-suppression");
-  const suppression = suppressionKind(text);
-  if (O.isSome(suppression)) return suppression;
-  if (A.some(DIRECTIVE_PATTERNS, (pattern) => pattern.test(text))) return O.some("directive");
-  if (comment.type === "Line" && Str.endsWith("gitleaks:allow")(text) && trailing()) return O.some("directive");
-  return O.none();
-};
+    return O.some("directive")
+  if (/^@ts-ignore\b/.test(text)) return O.some("bad-suppression")
+  const suppression = suppressionKind(text)
+  if (O.isSome(suppression)) return suppression
+  if (A.some(DIRECTIVE_PATTERNS, (pattern) => pattern.test(text))) return O.some("directive")
+  if (comment.type === "Line" && Str.endsWith("gitleaks:allow")(text) && trailing()) return O.some("directive")
+  return O.none()
+}
 
 const isJSDoc = (comment: SourceComment): boolean =>
   comment.type === "Block" &&
   Str.startsWith("*")(comment.value) &&
   !Str.startsWith("**")(comment.value) &&
-  comment.value !== "*";
+  comment.value !== "*"
 
 const leadingRuns = (
   source: string,
   comments: ReadonlyArray<SourceComment>,
   firstCode: number
 ): ReadonlyArray<ReadonlyArray<SourceComment>> => {
-  const leading = A.takeWhile(comments, (comment) => comment.end <= firstCode);
-  let runs: ReadonlyArray<ReadonlyArray<SourceComment>> = [];
-  let current: ReadonlyArray<SourceComment> = [];
+  const leading = A.takeWhile(comments, (comment) => comment.end <= firstCode)
+  let runs: ReadonlyArray<ReadonlyArray<SourceComment>> = []
+  let current: ReadonlyArray<SourceComment> = []
   for (const comment of leading) {
-    const previous = A.last(current);
+    const previous = A.last(current)
     if (O.isSome(previous) && /\n[ \t]*\r?\n/.test(Str.slice(previous.value.end, comment.start)(source))) {
-      runs = A.append(runs, current);
-      current = [];
+      runs = A.append(runs, current)
+      current = []
     }
-    current = A.append(current, comment);
+    current = A.append(current, comment)
   }
-  return A.isReadonlyArrayNonEmpty(current) ? A.append(runs, current) : runs;
-};
+  return A.isReadonlyArrayNonEmpty(current) ? A.append(runs, current) : runs
+}
 
 /**
  * **Details**
@@ -731,59 +729,59 @@ export class CommentGrammarInput extends S.Opaque<CommentGrammarInput, { readonl
     source: S.String,
     program: GrammarNode,
     comments: S.Array(SourceComment),
-    attachment: S.optionalKey(CommentAttachment),
+    attachment: S.optionalKey(CommentAttachment)
   }).pipe(
     $I.annoteSchema("CommentGrammarInput", {
-      description: "One parsed file: source text, ESTree program, parser comments and an optional attachment index.",
+      description: "One parsed file: source text, ESTree program, parser comments and an optional attachment index."
     })
   )
 ) {}
 
 const isHeaderFirst = (statement: GrammarNode): boolean =>
   HEADER_FIRST_TYPES.test(statement.type) ||
-  (statement.type === "ExpressionStatement" && P.isString(field(statement, "directive")));
+  (statement.type === "ExpressionStatement" && P.isString(field(statement, "directive")))
 
 const isTrailing = (source: string, comment: SourceComment): boolean => {
-  const before = Str.slice(0, comment.start)(source);
-  const lineStart = O.getOrElse(Str.lastIndexOf("\n")(before), () => -1) + 1;
-  return Str.isNonEmpty(Str.trim(Str.slice(lineStart)(before)));
-};
+  const before = Str.slice(0, comment.start)(source)
+  const lineStart = O.getOrElse(Str.lastIndexOf("\n")(before), () => -1) + 1
+  return Str.isNonEmpty(Str.trim(Str.slice(lineStart)(before)))
+}
 
 interface FileFacts {
-  readonly attachment: O.Option<CommentAttachment>;
-  readonly commentEnds: HashMap.HashMap<number, number>;
-  readonly headerFirst: boolean;
-  readonly licensed: HashSet.HashSet<number>;
-  readonly source: string;
+  readonly attachment: O.Option<CommentAttachment>
+  readonly commentEnds: HashMap.HashMap<number, number>
+  readonly headerFirst: boolean
+  readonly licensed: HashSet.HashSet<number>
+  readonly source: string
 }
 
 interface KindProbe {
-  readonly comment: SourceComment;
-  readonly file: FileFacts;
-  readonly leading: boolean;
-  readonly text: string;
+  readonly comment: SourceComment
+  readonly file: FileFacts
+  readonly leading: boolean
+  readonly text: string
 }
 
-type KindRule = (probe: KindProbe) => O.Option<CommentKind>;
+type KindRule = (probe: KindProbe) => O.Option<CommentKind>
 
 const when =
   (predicate: (probe: KindProbe) => boolean, kind: CommentKind): KindRule =>
   (probe) =>
-    O.as(O.liftPredicate(probe, predicate), kind);
+    O.as(O.liftPredicate(probe, predicate), kind)
 
 const isShebang = ({ comment, file }: KindProbe): boolean =>
-  comment.type === "Shebang" || (comment.start === 0 && Str.startsWith("#!")(file.source));
+  comment.type === "Shebang" || (comment.start === 0 && Str.startsWith("#!")(file.source))
 
 const directiveRule: KindRule = ({ comment, text, file }) =>
-  directiveKind(comment, text, () => isTrailing(file.source, comment));
+  directiveKind(comment, text, () => isTrailing(file.source, comment))
 
 const attachedRule: KindRule = ({ comment, file }) => {
-  const target = nextCodeOffset(file.source, comment.end, file.commentEnds);
-  const attached = O.getOrThrow(file.attachment);
+  const target = nextCodeOffset(file.source, comment.end, file.commentEnds)
+  const attached = O.getOrThrow(file.attachment)
   return HashSet.has(attached.publicStarts, target)
     ? O.some("jsdoc-export")
-    : O.as(O.filter(HashMap.get(attached.memberStarts, target), P.isTruthy), "jsdoc-member");
-};
+    : O.as(O.filter(HashMap.get(attached.memberStarts, target), P.isTruthy), "jsdoc-member")
+}
 
 const KIND_RULES: ReadonlyArray<KindRule> = [
   when(isShebang, "shebang"),
@@ -796,14 +794,14 @@ const KIND_RULES: ReadonlyArray<KindRule> = [
   when(({ comment }) => !isJSDoc(comment), "prose"),
   when(({ comment, leading, file }) => leading && (file.headerFirst || MODULE_TAG.test(comment.value)), "jsdoc-module"),
   attachedRule,
-  when(({ comment }) => LIVE_TAG.test(comment.value), "jsdoc-tagged"),
-];
+  when(({ comment }) => LIVE_TAG.test(comment.value), "jsdoc-tagged")
+]
 
 const kindOf = (probe: KindProbe): CommentKind =>
   O.getOrElse(
     A.findFirst(KIND_RULES, (rule) => rule(probe)),
     (): CommentKind => "jsdoc-local"
-  );
+  )
 
 /**
  * Classify every comment of one parsed source file.
@@ -837,35 +835,35 @@ const kindOf = (probe: KindProbe): CommentKind =>
  * @since 0.0.0
  */
 export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<ClassifiedComment> => {
-  const { source, program, comments } = input;
-  if (A.isReadonlyArrayEmpty(comments)) return [];
-  const body = nodesField(program, "body");
+  const { source, program, comments } = input
+  if (A.isReadonlyArrayEmpty(comments)) return []
+  const body = nodesField(program, "body")
   const firstCode = O.getOrElse(
     O.map(A.head(body), (statement) => statement.start),
     () => source.length
-  );
-  const headerFirst = O.exists(A.head(body), isHeaderFirst);
-  const runs = leadingRuns(source, comments, firstCode);
+  )
+  const headerFirst = O.exists(A.head(body), isHeaderFirst)
+  const runs = leadingRuns(source, comments, firstCode)
   const licensed = HashSet.fromIterable(
     A.flatMap(
       A.filter(runs, (run) => A.some(run, (comment) => LICENSE.test(comment.value))),
       (run: ReadonlyArray<SourceComment>) => A.map(run, (comment) => comment.start)
     )
-  );
-  const commentEnds = HashMap.fromIterable(A.map(comments, (comment) => [comment.start, comment.end] as const));
+  )
+  const commentEnds = HashMap.fromIterable(A.map(comments, (comment) => [comment.start, comment.end] as const))
   const attachment = A.some(comments, isJSDoc)
     ? O.some(O.getOrElse(O.fromUndefinedOr(input.attachment), () => attachmentOf(program)))
-    : O.none<CommentAttachment>();
-  const file: FileFacts = { source, headerFirst, licensed, commentEnds, attachment };
+    : O.none<CommentAttachment>()
+  const file: FileFacts = { source, headerFirst, licensed, commentEnds, attachment }
   return A.map(comments, (comment) => {
-    const text = normalizeCommentText(comment.value, comment.type);
+    const text = normalizeCommentText(comment.value, comment.type)
     return ClassifiedComment.make({
       ...comment,
       kind: kindOf({ comment, text, leading: comment.end <= firstCode, file }),
-      text,
-    });
-  });
-};
+      text
+    })
+  })
+}
 
 /**
  * Report text for a banned comment kind, in the package's `Rule/Why/Fix` shape.
@@ -892,5 +890,5 @@ export const commentLawMessage = (kind: BannedCommentKind): string =>
     "law-disable": () =>
       "Rule: beep/no-comments cannot be disabled in source. Why: a disable directive hides every comment after it. Fix: remove the directive.",
     "bad-suppression": () =>
-      "Rule: a suppression is one line with a reason and names a tool this repo runs. Fix: fix the finding, or write `oxlint-disable-next-line <rule> -- <reason>`; never `@ts-ignore` or `eslint-disable`.",
-  });
+      "Rule: a suppression is one line with a reason and names a tool this repo runs. Fix: fix the finding, or write `oxlint-disable-next-line <rule> -- <reason>`; never `@ts-ignore` or `eslint-disable`."
+  })

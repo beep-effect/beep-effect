@@ -1,9 +1,10 @@
-import * as NodeURL from "node:url";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import * as NodeURL from "node:url"
 
-const generatedRouteTreeOutsideSrc = "../generated/routeTree.gen.ts";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite"
+import react from "@vitejs/plugin-react"
+import { defineConfig } from "vite"
+
+const generatedRouteTreeOutsideSrc = "../generated/routeTree.gen.ts"
 
 /**
  * Vite configuration for the TanStack Start site.
@@ -20,10 +21,10 @@ export default defineConfig({
   plugins: [tanstackStart({ router: { generatedRouteTree: generatedRouteTreeOutsideSrc } }), react()],
   resolve: {
     alias: {
-      "@": NodeURL.fileURLToPath(new URL("./src", import.meta.url)),
-    },
+      "@": NodeURL.fileURLToPath(new URL("./src", import.meta.url))
+    }
   },
   server: {
-    host: "127.0.0.1",
-  },
-});
+    host: "127.0.0.1"
+  }
+})

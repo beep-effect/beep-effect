@@ -6,8 +6,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Str from "effect/String";
-import type { FoldFixes } from "@beep/gate-report/CauseFold";
+import * as Str from "effect/String"
+
+import type { FoldFixes } from "@beep/gate-report/CauseFold"
 
 /**
  * The subject of a run over the whole workspace rather than one package.
@@ -23,11 +24,11 @@ import type { FoldFixes } from "@beep/gate-report/CauseFold";
  * @category constants
  * @since 0.0.0
  */
-export const WORKSPACE_SUBJECT = "workspace";
+export const WORKSPACE_SUBJECT = "workspace"
 
-const isDirectory = (subject: string): boolean => !Str.startsWith("@")(subject) && Str.includes("/")(subject);
+const isDirectory = (subject: string): boolean => !Str.startsWith("@")(subject) && Str.includes("/")(subject)
 
-const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subject}` : subject);
+const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subject}` : subject)
 
 /**
  * The command that builds the declarations a package's check reads: its
@@ -55,7 +56,7 @@ const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subje
  * @since 0.0.0
  */
 export const buildClosureCommand = (subject: string): string =>
-  subject === WORKSPACE_SUBJECT ? "bun x turbo run build" : `bun x turbo run build --filter=${filterOf(subject)}^...`;
+  subject === WORKSPACE_SUBJECT ? "bun x turbo run build" : `bun x turbo run build --filter=${filterOf(subject)}^...`
 
 /**
  * The fix commands of the folding table for a run's subject: TS6305 is fixed
@@ -74,4 +75,4 @@ export const buildClosureCommand = (subject: string): string =>
  * @category utilities
  * @since 0.0.0
  */
-export const foldFixesFor = (subject: string): FoldFixes => ({ TS6305: buildClosureCommand(subject) });
+export const foldFixesFor = (subject: string): FoldFixes => ({ TS6305: buildClosureCommand(subject) })

@@ -1,5 +1,6 @@
-import { defineConfig, mergeConfig } from "vitest/config";
-import shared, { vitestCoverageReportOnly } from "../../../../vitest.shared.ts";
+import { defineConfig, mergeConfig } from "vitest/config"
+
+import shared, { vitestCoverageReportOnly } from "../../../../vitest.shared.ts"
 
 const coverageThresholds = vitestCoverageReportOnly
   ? {}
@@ -8,9 +9,9 @@ const coverageThresholds = vitestCoverageReportOnly
         branches: 100,
         functions: 100,
         lines: 100,
-        statements: 100,
-      },
-    };
+        statements: 100
+      }
+    }
 
 export default mergeConfig(
   shared,
@@ -18,8 +19,8 @@ export default mergeConfig(
     test: {
       coverage: {
         include: ["src/**/*.ts"],
-        ...coverageThresholds,
-      },
-    },
+        ...coverageThresholds
+      }
+    }
   })
-);
+)

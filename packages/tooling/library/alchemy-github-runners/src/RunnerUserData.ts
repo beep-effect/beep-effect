@@ -15,13 +15,14 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { RunnerTag } from "./RunnerInstance.models.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerUserData");
+import { RunnerTag } from "./RunnerInstance.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerUserData")
 
 /**
  * **Details**
@@ -51,10 +52,10 @@ export class RunnerUserDataInput extends S.Opaque<RunnerUserDataInput, { readonl
     preInstall: S.String.pipe(S.withConstructorDefault(Effect.succeed(""))),
     postInstall: S.String.pipe(S.withConstructorDefault(Effect.succeed(""))),
     ephemeral: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
-    jitConfig: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
+    jitConfig: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true)))
   }).pipe(
     $I.annoteSchema("RunnerUserDataInput", {
-      description: "What a pool's user data needs.",
+      description: "What a pool's user data needs."
     })
   )
 ) {}
@@ -71,8 +72,8 @@ const retryInstall = [
   '    echo "install of $* failed; retrying"',
   "    sleep 5",
   "  done",
-  "}",
-];
+  "}"
+]
 
 const imds = [
   'imds_token=""',
@@ -85,8 +86,8 @@ const imds = [
   'region="$(imds dynamic/instance-identity/document | jq -r .region)"',
   'instance_id="$(imds meta-data/instance-id)"',
   `token_path="$(imds meta-data/tags/instance/${RunnerTag.tokenPath})"`,
-  `runner_name_prefix="$(imds meta-data/tags/instance/${RunnerTag.runnerNamePrefix} || true)"`,
-];
+  `runner_name_prefix="$(imds meta-data/tags/instance/${RunnerTag.runnerNamePrefix} || true)"`
+]
 
 /**
  * Renders the user data script for a pool's launch template.
@@ -129,10 +130,10 @@ export const renderRunnerUserData = (input: RunnerUserDataInput): string => {
       : A.join(
           [
             'sudo -u "$run_as" -- ./config.sh --unattended --name "$runner_name_prefix$instance_id" --work _work $config',
-            'sudo -u "$run_as" -- ./run.sh',
+            'sudo -u "$run_as" -- ./run.sh'
           ],
           "\n"
-        );
+        )
   return A.join(
     [
       "#!/bin/bash -e",
@@ -187,8 +188,8 @@ export const renderRunnerUserData = (input: RunnerUserDataInput): string => {
       'aws ssm delete-parameter --name "$token_path/$instance_id" --region "$region"',
       "cd /opt/actions-runner",
       runCommand,
-      "",
+      ""
     ],
     "\n"
-  );
-};
+  )
+}

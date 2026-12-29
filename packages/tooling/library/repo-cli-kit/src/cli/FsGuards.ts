@@ -16,23 +16,26 @@
  * @since 0.0.0
  */
 
-import { isResolvedPathWithinRoot } from "@beep/file-processing/PathSafety";
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import { sha256 } from "@noble/hashes/sha2.js";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import * as Hex from "effect/encoding/Hex";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { OpaqueDefect } from "../schema/OpaqueDefect.ts";
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Hex from "effect/encoding/Hex"
 
-const $I = $RepoCliKitId.create("cli/FsGuards");
+import { sha256 } from "@noble/hashes/sha2.js"
+
+import { isResolvedPathWithinRoot } from "@beep/file-processing/PathSafety"
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+
+import { OpaqueDefect } from "../schema/OpaqueDefect.ts"
+
+const $I = $RepoCliKitId.create("cli/FsGuards")
 
 const FsGuardFailureReason = LiteralKit([
   "outside-root",
@@ -40,12 +43,12 @@ const FsGuardFailureReason = LiteralKit([
   "root-not-directory",
   "parent-not-directory",
   "target-not-file",
-  "filesystem-failure",
+  "filesystem-failure"
 ]).pipe(
   $I.annoteSchema("FsGuardFailureReason", {
-    description: "Why a contained filesystem read or write was refused.",
+    description: "Why a contained filesystem read or write was refused."
   })
-);
+)
 
 /**
  * **Example** (Describe a contained target)
@@ -64,10 +67,10 @@ export class ContainedTarget extends S.Opaque<ContainedTarget, { readonly brand:
   S.Struct({
     parent: S.NonEmptyString,
     root: S.NonEmptyString,
-    target: S.NonEmptyString,
+    target: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ContainedTarget", {
-      description: "Resolved root, parent, and target paths for one contained filesystem operation.",
+      description: "Resolved root, parent, and target paths for one contained filesystem operation."
     })
   )
 ) {}
@@ -109,10 +112,10 @@ export class FsGuardError extends S.TaggedError<FsGuardError, { readonly brand: 
     path: S.String,
     reason: FsGuardFailureReason,
     root: S.String,
-    target: S.String,
+    target: S.String
   },
   $I.annoteError<FsGuardError>("FsGuardError", {
-    description: "Typed refusal from a root-contained filesystem operation that never accepts symlink entries.",
+    description: "Typed refusal from a root-contained filesystem operation that never accepts symlink entries."
   })
 ) {}
 
@@ -140,10 +143,10 @@ export class FsGuardError extends S.TaggedError<FsGuardError, { readonly brand: 
 export class ContainedFileRead extends S.Opaque<ContainedFileRead, { readonly brand: unique symbol }>()(
   S.Struct({
     contents: S.Option(S.String),
-    exists: S.Boolean,
+    exists: S.Boolean
   }).pipe(
     $I.annoteSchema("ContainedFileRead", {
-      description: "Existence and optional text content from a contained no-follow file read.",
+      description: "Existence and optional text content from a contained no-follow file read."
     })
   )
 ) {}
@@ -166,7 +169,7 @@ export class ContainedFileRead extends S.Opaque<ContainedFileRead, { readonly br
 export class ContainedBytesRead extends S.Opaque<ContainedBytesRead, { readonly brand: unique symbol }>()(
   S.Struct({ contents: S.Option(S.Uint8Array), exists: S.Boolean }).pipe(
     $I.annoteSchema("ContainedBytesRead", {
-      description: "Existence and bounded original bytes from a contained no-follow file read.",
+      description: "Existence and bounded original bytes from a contained no-follow file read."
     })
   )
 ) {}
@@ -185,8 +188,8 @@ const fsGuardError = (
     path: entryPath,
     reason,
     root,
-    target,
-  });
+    target
+  })
 
 const inspectEntryNoFollow = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -197,9 +200,9 @@ const inspectEntryNoFollow = Effect.fnUntraced(function* (
   const link = yield* fs.readLink(entryPath).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false)
-  );
+  )
   if (link) {
-    return O.some("SymbolicLink");
+    return O.some("SymbolicLink")
   }
 
   return yield* fs.stat(entryPath).pipe(
@@ -218,8 +221,8 @@ const inspectEntryNoFollow = Effect.fnUntraced(function* (
             )
           )
     )
-  );
-});
+  )
+})
 
 const failForSymlink = (root: string, target: string, entryPath: string): Effect.Effect<never, FsGuardError> =>
   Effect.fail(
@@ -230,7 +233,7 @@ const failForSymlink = (root: string, target: string, entryPath: string): Effect
       "symlink",
       `Refused filesystem access because "${entryPath}" is a symbolic link beneath "${root}".`
     )
-  );
+  )
 
 const requireDirectory = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -239,9 +242,9 @@ const requireDirectory = Effect.fnUntraced(function* (
   directory: string,
   reason: "root-not-directory" | "parent-not-directory"
 ): Effect.fn.Return<void, FsGuardError> {
-  const kind = yield* inspectEntryNoFollow(fs, root, target, directory);
+  const kind = yield* inspectEntryNoFollow(fs, root, target, directory)
   if (O.isSome(kind) && Eq.equals(kind.value, "SymbolicLink")) {
-    return yield* failForSymlink(root, target, directory);
+    return yield* failForSymlink(root, target, directory)
   }
   if (O.isNone(kind) || !Eq.equals(kind.value, "Directory")) {
     return yield* fsGuardError(
@@ -250,9 +253,9 @@ const requireDirectory = Effect.fnUntraced(function* (
       directory,
       reason,
       `Required directory "${directory}" is missing or is not a directory.`
-    );
+    )
   }
-});
+})
 
 const ensureParentDirectory = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -260,10 +263,10 @@ const ensureParentDirectory = Effect.fnUntraced(function* (
   directory: string,
   createMissing: boolean
 ): Effect.fn.Return<boolean, FsGuardError> {
-  const kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, directory);
+  const kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, directory)
   if (O.isSome(kind)) {
     if (Eq.equals(kind.value, "SymbolicLink")) {
-      return yield* failForSymlink(prepared.root, prepared.target, directory);
+      return yield* failForSymlink(prepared.root, prepared.target, directory)
     }
     if (!Eq.equals(kind.value, "Directory")) {
       return yield* fsGuardError(
@@ -272,12 +275,12 @@ const ensureParentDirectory = Effect.fnUntraced(function* (
         directory,
         "parent-not-directory",
         `Refused filesystem access because parent entry "${directory}" is not a directory.`
-      );
+      )
     }
-    return true;
+    return true
   }
   if (!createMissing) {
-    return false;
+    return false
   }
   yield* fs.makeDirectory(directory).pipe(
     // Another guarded writer may have created it after our inspection. The
@@ -295,10 +298,10 @@ const ensureParentDirectory = Effect.fnUntraced(function* (
         cause
       )
     )
-  );
-  yield* requireDirectory(fs, prepared.root, prepared.target, directory, "parent-not-directory");
-  return true;
-});
+  )
+  yield* requireDirectory(fs, prepared.root, prepared.target, directory, "parent-not-directory")
+  return true
+})
 
 const ensureParentDirectories = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -306,20 +309,20 @@ const ensureParentDirectories = Effect.fnUntraced(function* (
   prepared: ContainedTarget,
   createMissing: boolean
 ): Effect.fn.Return<boolean, FsGuardError> {
-  const relative = path.relative(prepared.root, prepared.parent);
-  const segments = A.filter(Str.split(relative, path.sep), Str.isNonEmpty);
-  let current = prepared.root;
+  const relative = path.relative(prepared.root, prepared.parent)
+  const segments = A.filter(Str.split(relative, path.sep), Str.isNonEmpty)
+  let current = prepared.root
 
   for (const segment of segments) {
-    current = path.join(current, segment);
-    const ready = yield* ensureParentDirectory(fs, prepared, current, createMissing);
+    current = path.join(current, segment)
+    const ready = yield* ensureParentDirectory(fs, prepared, current, createMissing)
     if (!ready) {
-      return false;
+      return false
     }
   }
 
-  return true;
-});
+  return true
+})
 
 const prepareContainedTarget = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -328,8 +331,8 @@ const prepareContainedTarget = Effect.fnUntraced(function* (
   requestedTarget: string,
   createParents: boolean
 ): Effect.fn.Return<O.Option<ContainedTarget>, FsGuardError> {
-  const root = path.resolve(expectedRoot);
-  const target = path.resolve(root, requestedTarget);
+  const root = path.resolve(expectedRoot)
+  const target = path.resolve(root, requestedTarget)
   if (!isResolvedPathWithinRoot(path, { root, candidate: target }) || Eq.equals(root, target)) {
     return yield* fsGuardError(
       root,
@@ -337,15 +340,15 @@ const prepareContainedTarget = Effect.fnUntraced(function* (
       target,
       "outside-root",
       `Refused filesystem access because "${target}" is not a file path contained by "${root}".`
-    );
+    )
   }
 
-  yield* requireDirectory(fs, root, target, root, "root-not-directory");
-  const parent = path.dirname(target);
-  const prepared = ContainedTarget.make({ parent, root, target });
-  const parentReady = yield* ensureParentDirectories(fs, path, prepared, createParents);
+  yield* requireDirectory(fs, root, target, root, "root-not-directory")
+  const parent = path.dirname(target)
+  const prepared = ContainedTarget.make({ parent, root, target })
+  const parentReady = yield* ensureParentDirectories(fs, path, prepared, createParents)
   if (!parentReady) {
-    return O.none();
+    return O.none()
   }
 
   const canonicalRoot = yield* fs
@@ -354,7 +357,7 @@ const prepareContainedTarget = Effect.fnUntraced(function* (
       Effect.mapError((cause) =>
         fsGuardError(root, target, root, "filesystem-failure", `Failed to canonicalize allowed root "${root}".`, cause)
       )
-    );
+    )
   const canonicalParent = yield* fs
     .realPath(parent)
     .pipe(
@@ -368,7 +371,7 @@ const prepareContainedTarget = Effect.fnUntraced(function* (
           cause
         )
       )
-    );
+    )
   if (!isResolvedPathWithinRoot(path, { root: canonicalRoot, candidate: canonicalParent })) {
     return yield* fsGuardError(
       root,
@@ -376,11 +379,11 @@ const prepareContainedTarget = Effect.fnUntraced(function* (
       parent,
       "outside-root",
       `Refused filesystem access because parent "${canonicalParent}" escapes allowed root "${canonicalRoot}".`
-    );
+    )
   }
 
-  return O.some(prepared);
-});
+  return O.some(prepared)
+})
 
 const requirePreparedContainedTarget = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -388,32 +391,32 @@ const requirePreparedContainedTarget = Effect.fnUntraced(function* (
   expectedRoot: string,
   target: string
 ): Effect.fn.Return<ContainedTarget, FsGuardError> {
-  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, true);
+  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, true)
   if (O.isSome(prepared)) {
-    return prepared.value;
+    return prepared.value
   }
 
-  const root = path.resolve(expectedRoot);
-  const resolvedTarget = path.resolve(expectedRoot, target);
+  const root = path.resolve(expectedRoot)
+  const resolvedTarget = path.resolve(expectedRoot, target)
   return yield* fsGuardError(
     root,
     resolvedTarget,
     path.dirname(resolvedTarget),
     "parent-not-directory",
     `Target parent for "${target}" could not be prepared.`
-  );
-});
+  )
+})
 
 const requireWritableTarget = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
   prepared: ContainedTarget
 ): Effect.fn.Return<void, FsGuardError> {
-  const kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target);
+  const kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target)
   if (O.isNone(kind) || Eq.equals(kind.value, "File")) {
-    return;
+    return
   }
   if (Eq.equals(kind.value, "SymbolicLink")) {
-    return yield* failForSymlink(prepared.root, prepared.target, prepared.target);
+    return yield* failForSymlink(prepared.root, prepared.target, prepared.target)
   }
   return yield* fsGuardError(
     prepared.root,
@@ -421,8 +424,8 @@ const requireWritableTarget = Effect.fnUntraced(function* (
     prepared.target,
     "target-not-file",
     `Refused filesystem write because target "${prepared.target}" is not a regular file.`
-  );
-});
+  )
+})
 
 const recheckContainedTarget = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -431,7 +434,7 @@ const recheckContainedTarget = Effect.fnUntraced(function* (
   operation: string,
   requireWritable: boolean
 ): Effect.fn.Return<ContainedTarget, FsGuardError> {
-  const checked = yield* prepareContainedTarget(fs, path, prepared.root, prepared.target, false);
+  const checked = yield* prepareContainedTarget(fs, path, prepared.root, prepared.target, false)
   if (O.isNone(checked)) {
     return yield* fsGuardError(
       prepared.root,
@@ -439,11 +442,11 @@ const recheckContainedTarget = Effect.fnUntraced(function* (
       prepared.parent,
       "parent-not-directory",
       `Target parent "${prepared.parent}" disappeared before the ${operation}.`
-    );
+    )
   }
-  if (requireWritable) yield* requireWritableTarget(fs, checked.value);
-  return checked.value;
-});
+  if (requireWritable) yield* requireWritableTarget(fs, checked.value)
+  return checked.value
+})
 
 const writePreparedFileString = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -451,7 +454,7 @@ const writePreparedFileString = Effect.fnUntraced(function* (
   prepared: ContainedTarget,
   contents: string
 ): Effect.fn.Return<string, FsGuardError> {
-  yield* requireWritableTarget(fs, prepared);
+  yield* requireWritableTarget(fs, prepared)
 
   return yield* Effect.scoped(
     Effect.gen(function* () {
@@ -468,7 +471,7 @@ const writePreparedFileString = Effect.fnUntraced(function* (
               cause
             )
           )
-        );
+        )
       yield* fs.chmod(temporaryPath, 0o600).pipe(
         Effect.andThen(fs.writeFileString(temporaryPath, contents)),
         Effect.mapError((cause) =>
@@ -481,9 +484,9 @@ const writePreparedFileString = Effect.fnUntraced(function* (
             cause
           )
         )
-      );
+      )
 
-      const checked = yield* recheckContainedTarget(fs, path, prepared, "guarded write could commit", true);
+      const checked = yield* recheckContainedTarget(fs, path, prepared, "guarded write could commit", true)
       yield* fs
         .rename(temporaryPath, checked.target)
         .pipe(
@@ -497,11 +500,11 @@ const writePreparedFileString = Effect.fnUntraced(function* (
               cause
             )
           )
-        );
-      return checked.target;
+        )
+      return checked.target
     })
-  );
-});
+  )
+})
 
 const makeContainedFileStringOperation = (
   name: string,
@@ -517,11 +520,11 @@ const makeContainedFileStringOperation = (
     target: string,
     contents: string
   ): Effect.fn.Return<string, FsGuardError, FileSystem.FileSystem | Path.Path> {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const prepared = yield* requirePreparedContainedTarget(fs, path, expectedRoot, target);
-    return yield* operation(fs, path, prepared, contents);
-  });
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const prepared = yield* requirePreparedContainedTarget(fs, path, expectedRoot, target)
+    return yield* operation(fs, path, prepared, contents)
+  })
 
 /**
  * Write text atomically to a symlink-free path contained by an expected root.
@@ -558,7 +561,7 @@ const makeContainedFileStringOperation = (
 export const writeContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.writeContainedFileString",
   writePreparedFileString
-);
+)
 
 /**
  * Exclusively create a text file beneath a symlink-free root.
@@ -585,7 +588,7 @@ export const writeContainedFileString = makeContainedFileStringOperation(
 export const createContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.createContainedFileString",
   Effect.fnUntraced(function* (fs, path, prepared, contents) {
-    const checked = yield* recheckContainedTarget(fs, path, prepared, "exclusive write", false);
+    const checked = yield* recheckContainedTarget(fs, path, prepared, "exclusive write", false)
     yield* fs
       .writeFileString(checked.target, contents, { flag: "wx" })
       .pipe(
@@ -599,10 +602,10 @@ export const createContainedFileString = makeContainedFileStringOperation(
             cause
           )
         )
-      );
-    return checked.target;
+      )
+    return checked.target
   })
-);
+)
 
 const appendPreparedFileString = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -610,7 +613,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
   prepared: ContainedTarget,
   contents: string
 ): Effect.fn.Return<string, FsGuardError> {
-  let kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target);
+  let kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target)
   if (O.isNone(kind)) {
     const created = yield* fs.writeFileString(prepared.target, contents, { flag: "ax" }).pipe(
       Effect.as(true),
@@ -628,14 +631,14 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
               )
             )
       )
-    );
+    )
     if (created) {
-      return prepared.target;
+      return prepared.target
     }
-    kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target);
+    kind = yield* inspectEntryNoFollow(fs, prepared.root, prepared.target, prepared.target)
   }
   if (O.isSome(kind) && Eq.equals(kind.value, "SymbolicLink")) {
-    return yield* failForSymlink(prepared.root, prepared.target, prepared.target);
+    return yield* failForSymlink(prepared.root, prepared.target, prepared.target)
   }
   if (O.isNone(kind) || !Eq.equals(kind.value, "File")) {
     return yield* fsGuardError(
@@ -644,7 +647,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
       prepared.target,
       "target-not-file",
       `Refused filesystem append because target "${prepared.target}" is not a regular file.`
-    );
+    )
   }
 
   return yield* Effect.scoped(
@@ -652,7 +655,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
       const temporaryDirectory = yield* fs
         .makeTempDirectoryScoped({
           directory: prepared.parent,
-          prefix: `.${path.basename(prepared.target)}.safe-append-`,
+          prefix: `.${path.basename(prepared.target)}.safe-append-`
         })
         .pipe(
           Effect.mapError((cause) =>
@@ -665,9 +668,9 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
               cause
             )
           )
-        );
-      const checked = yield* recheckContainedTarget(fs, path, prepared, "guarded append could commit", true);
-      const aliasPath = path.join(temporaryDirectory, "target");
+        )
+      const checked = yield* recheckContainedTarget(fs, path, prepared, "guarded append could commit", true)
+      const aliasPath = path.join(temporaryDirectory, "target")
       yield* fs
         .link(checked.target, aliasPath)
         .pipe(
@@ -681,8 +684,8 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
               cause
             )
           )
-        );
-      const aliasKind = yield* inspectEntryNoFollow(fs, checked.root, checked.target, aliasPath);
+        )
+      const aliasKind = yield* inspectEntryNoFollow(fs, checked.root, checked.target, aliasPath)
       if (O.isNone(aliasKind) || !Eq.equals(aliasKind.value, "File")) {
         return yield* fsGuardError(
           checked.root,
@@ -690,7 +693,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
           aliasPath,
           O.exists(aliasKind, (entryKind) => Eq.equals(entryKind, "SymbolicLink")) ? "symlink" : "target-not-file",
           `Refused filesystem append because alias "${aliasPath}" is not a regular file.`
-        );
+        )
       }
       yield* fs
         .writeFileString(aliasPath, contents, { flag: "a" })
@@ -705,11 +708,11 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
               cause
             )
           )
-        );
-      return checked.target;
+        )
+      return checked.target
     })
-  );
-});
+  )
+})
 
 /**
  * Append text through the contained no-follow write path.
@@ -747,7 +750,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
 export const appendContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.appendContainedFileString",
   appendPreparedFileString
-);
+)
 
 /**
  * Read text from a contained path while rejecting symlinked entries.
@@ -776,27 +779,27 @@ export const readContainedFileStringNoFollow = Effect.fn("RepoCli.FsGuards.readC
   expectedRoot: string,
   target: string
 ): Effect.fn.Return<ContainedFileRead, FsGuardError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, false);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, false)
   if (O.isNone(prepared)) {
-    return ContainedFileRead.make({ contents: O.none(), exists: false });
+    return ContainedFileRead.make({ contents: O.none(), exists: false })
   }
 
-  const kind = yield* inspectEntryNoFollow(fs, prepared.value.root, prepared.value.target, prepared.value.target);
+  const kind = yield* inspectEntryNoFollow(fs, prepared.value.root, prepared.value.target, prepared.value.target)
   if (O.isNone(kind)) {
-    return ContainedFileRead.make({ contents: O.none(), exists: false });
+    return ContainedFileRead.make({ contents: O.none(), exists: false })
   }
   if (Eq.equals(kind.value, "SymbolicLink")) {
-    return yield* failForSymlink(prepared.value.root, prepared.value.target, prepared.value.target);
+    return yield* failForSymlink(prepared.value.root, prepared.value.target, prepared.value.target)
   }
   const contents = Eq.equals(kind.value, "File")
     ? yield* Effect.option(fs.readFileString(prepared.value.target))
-    : O.none<string>();
-  return ContainedFileRead.make({ contents, exists: true });
-});
-const isFsGuardError = S.is(FsGuardError);
-const decodeByteLimit = S.decodeEffect(S.Natural);
+    : O.none<string>()
+  return ContainedFileRead.make({ contents, exists: true })
+})
+const isFsGuardError = S.is(FsGuardError)
+const decodeByteLimit = S.decodeEffect(S.Natural)
 
 /**
  * Read at most the allowed number of original bytes, rejecting symlinks and oversized files.
@@ -844,29 +847,29 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
         cause
       )
     )
-  );
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, false);
-  if (O.isNone(prepared)) return ContainedBytesRead.make({ exists: false, contents: O.none() });
-  const { root, target: resolved } = prepared.value;
-  const kind = yield* inspectEntryNoFollow(fs, root, resolved, resolved);
-  if (O.isNone(kind)) return ContainedBytesRead.make({ exists: false, contents: O.none() });
-  if (kind.value === "SymbolicLink") return yield* failForSymlink(root, resolved, resolved);
-  if (kind.value !== "File") return ContainedBytesRead.make({ exists: true, contents: O.none() });
+  )
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const prepared = yield* prepareContainedTarget(fs, path, expectedRoot, target, false)
+  if (O.isNone(prepared)) return ContainedBytesRead.make({ exists: false, contents: O.none() })
+  const { root, target: resolved } = prepared.value
+  const kind = yield* inspectEntryNoFollow(fs, root, resolved, resolved)
+  if (O.isNone(kind)) return ContainedBytesRead.make({ exists: false, contents: O.none() })
+  if (kind.value === "SymbolicLink") return yield* failForSymlink(root, resolved, resolved)
+  if (kind.value !== "File") return ContainedBytesRead.make({ exists: true, contents: O.none() })
   const contents = yield* Effect.scoped(
     Effect.gen(function* () {
-      const file = yield* fs.open(resolved, { flag: "r" });
+      const file = yield* fs.open(resolved, { flag: "r" })
       const buffer = yield* Effect.try({
         try: () => new Uint8Array(byteLimit + 1),
         catch: (cause) =>
-          fsGuardError(root, resolved, resolved, "filesystem-failure", "Cannot allocate bounded file capture.", cause),
-      });
-      let length = 0;
+          fsGuardError(root, resolved, resolved, "filesystem-failure", "Cannot allocate bounded file capture.", cause)
+      })
+      let length = 0
       while (true) {
-        const sizeWithinBufferCapacity = yield* file.read(buffer.subarray(length));
-        const read = Number(sizeWithinBufferCapacity);
-        length += read;
+        const sizeWithinBufferCapacity = yield* file.read(buffer.subarray(length))
+        const read = Number(sizeWithinBufferCapacity)
+        length += read
         if (length > byteLimit)
           return yield* fsGuardError(
             root,
@@ -874,8 +877,8 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
             resolved,
             "filesystem-failure",
             "Contained file exceeds its maximum byte length."
-          );
-        if (read === 0) return buffer.slice(0, length);
+          )
+        if (read === 0) return buffer.slice(0, length)
       }
     })
   ).pipe(
@@ -884,9 +887,9 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
         ? cause
         : fsGuardError(root, resolved, resolved, "filesystem-failure", "Cannot read bounded file bytes.", cause)
     )
-  );
-  return ContainedBytesRead.make({ exists: true, contents: O.some(contents) });
-});
+  )
+  return ContainedBytesRead.make({ exists: true, contents: O.some(contents) })
+})
 
 /**
  * Structural equality of two byte arrays.
@@ -907,21 +910,21 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
  * @since 0.0.0
  */
 export const bytesEqual: {
-  (left: Uint8Array, right: Uint8Array): boolean;
-  (right: Uint8Array): (left: Uint8Array) => boolean;
+  (left: Uint8Array, right: Uint8Array): boolean
+  (right: Uint8Array): (left: Uint8Array) => boolean
 } = dual(2, (left: Uint8Array, right: Uint8Array): boolean => {
   if (left.length !== right.length) {
-    return false;
+    return false
   }
 
   for (let index = 0; index < left.length; index += 1) {
     if (left[index] !== right[index]) {
-      return false;
+      return false
     }
   }
 
-  return true;
-});
+  return true
+})
 
 /**
  * Bytes read per chunk while hashing a file: the memory bound of
@@ -938,7 +941,7 @@ export const bytesEqual: {
  * @category utilities
  * @since 0.0.0
  */
-export const hashFileChunkBytes = 1024 * 1024;
+export const hashFileChunkBytes = 1024 * 1024
 
 /**
  * Hash a file's bytes into a canonical lowercase SHA-256 hex digest.
@@ -973,10 +976,10 @@ export const hashFileSha256: {
   <E>(
     filePath: string,
     onError: (cause: unknown, filePath: string) => E
-  ): Effect.Effect<Sha256Hex, E, FileSystem.FileSystem>;
+  ): Effect.Effect<Sha256Hex, E, FileSystem.FileSystem>
   <E>(
     onError: (cause: unknown, filePath: string) => E
-  ): (filePath: string) => Effect.Effect<Sha256Hex, E, FileSystem.FileSystem>;
+  ): (filePath: string) => Effect.Effect<Sha256Hex, E, FileSystem.FileSystem>
 } = dual(
   2,
   <E>(
@@ -984,13 +987,13 @@ export const hashFileSha256: {
     onError: (cause: unknown, filePath: string) => E
   ): Effect.Effect<Sha256Hex, E, FileSystem.FileSystem> =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const hasher = sha256.create();
+      const fs = yield* FileSystem.FileSystem
+      const hasher = sha256.create()
       yield* Stream.runForEach(fs.stream(filePath, { chunkSize: hashFileChunkBytes }), (chunk) =>
         Effect.sync(() => {
-          hasher.update(chunk);
+          hasher.update(chunk)
         })
-      ).pipe(Effect.mapError((cause) => onError(cause, filePath)));
-      return Sha256Hex.make(Hex.encode(hasher.digest()));
+      ).pipe(Effect.mapError((cause) => onError(cause, filePath)))
+      return Sha256Hex.make(Hex.encode(hasher.digest()))
     }).pipe(Effect.withSpan("RepoCli.FsGuards.hashFileSha256"))
-);
+)

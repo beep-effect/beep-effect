@@ -5,18 +5,19 @@
  * @since 0.0.0
  */
 
-import { cast } from "effect/Function";
-import * as R from "effect/Record";
-import type * as O from "effect/Option";
-import type { Simplify } from "type-fest";
+import { cast } from "effect/Function"
+import type * as O from "effect/Option"
+import * as R from "effect/Record"
 
-type OptionStruct = Readonly<Record<string, O.Option<unknown>>>;
+import type { Simplify } from "type-fest"
+
+type OptionStruct = Readonly<Record<string, O.Option<unknown>>>
 
 type GetSomesStruct<Self extends OptionStruct> = Simplify<
   Partial<{
-    [K in keyof Self & string]: O.Option.Value<Self[K]>;
+    [K in keyof Self & string]: O.Option.Value<Self[K]>
   }>
->;
+>
 
 /**
  * Compact a struct of `Option` values into an object containing only `Some`
@@ -45,7 +46,7 @@ type GetSomesStruct<Self extends OptionStruct> = Simplify<
  * @since 0.0.0
  */
 export const getSomesStruct = <const Self extends OptionStruct>(self: Self): GetSomesStruct<Self> =>
-  cast<Record<string, unknown>, GetSomesStruct<Self>>(R.getSomes(self));
+  cast<Record<string, unknown>, GetSomesStruct<Self>>(R.getSomes(self))
 
 /**
  * **Example** (Import Option helpers)
@@ -60,4 +61,4 @@ export const getSomesStruct = <const Self extends OptionStruct>(self: Self): Get
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Option";
+export * from "effect/Option"

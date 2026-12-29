@@ -16,7 +16,7 @@
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./LegacyReviewItemImported.model.ts";
+export * from "./LegacyReviewItemImported.model.ts"
 /**
  * **Example** (Import ReviewItem)
  *
@@ -27,4 +27,4 @@ export * from "./LegacyReviewItemImported.model.ts";
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./ReviewItem.model.ts";
+export * from "./ReviewItem.model.ts"

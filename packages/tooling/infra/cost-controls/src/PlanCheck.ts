@@ -10,19 +10,21 @@
  * @since 0.0.0
  */
 
-import { $InfraCostControlsId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CostAllocationTagKey } from "./Config.ts";
-import { PhysicalNames, SingletonIds } from "./CostControls.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraCostControlsId.create("PlanCheck");
+import { $InfraCostControlsId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CostAllocationTagKey } from "./Config.ts"
+import { PhysicalNames, SingletonIds } from "./CostControls.ts"
+
+const $I = $InfraCostControlsId.create("PlanCheck")
 
 /**
  * **Example** (Read an action)
@@ -38,13 +40,13 @@ const $I = $InfraCostControlsId.create("PlanCheck");
  */
 export const PlanAction = LiteralKit(["create", "update", "adopted", "replace", "delete", "orphaned", "noop"]).pipe(
   $I.annoteSchema("PlanAction", { description: "The action alchemy plan prints for one resource." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PlanAction = typeof PlanAction.Type;
+export type PlanAction = typeof PlanAction.Type
 
 /**
  * One resource line of a plan, with the names (never the values) of the
@@ -67,7 +69,7 @@ export class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symb
   S.Struct({
     fqn: S.String,
     action: PlanAction,
-    changedProperties: S.Array(S.String),
+    changedProperties: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PlanEntry", { description: "One resource of an alchemy plan and the property names it changes." })
   )
@@ -94,7 +96,7 @@ export class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symb
 export class UnreadableResourceLine extends S.Opaque<UnreadableResourceLine, { readonly brand: unique symbol }>()(
   S.Struct({ fqn: S.String, action: S.String }).pipe(
     $I.annoteSchema("UnreadableResourceLine", {
-      description: "A plan resource line whose action word is not a known plan action.",
+      description: "A plan resource line whose action word is not a known plan action."
     })
   )
 ) {}
@@ -122,14 +124,14 @@ export class PlanLog extends S.Opaque<PlanLog, { readonly brand: unique symbol }
   )
 ) {}
 
-const TagStatus = S.Struct({ TagKey: S.String, Status: S.String });
-const ComputeOptimizerStatus = S.Struct({ status: S.String, memberAccountsEnrolled: S.optionalKey(S.Boolean) });
-const HubItem = S.Struct({ status: S.String });
+const TagStatus = S.Struct({ TagKey: S.String, Status: S.String })
+const ComputeOptimizerStatus = S.Struct({ status: S.String, memberAccountsEnrolled: S.optionalKey(S.Boolean) })
+const HubItem = S.Struct({ status: S.String })
 const MonitorSummary = S.Struct({
   MonitorName: S.String,
   MonitorType: S.String,
-  MonitorDimension: S.optionalKey(S.String),
-});
+  MonitorDimension: S.optionalKey(S.String)
+})
 
 /**
  * The live values of the nine adopted settings, shaped by
@@ -159,7 +161,7 @@ export class LiveSettings extends S.Opaque<LiveSettings, { readonly brand: uniqu
     costAllocationTags: S.Array(TagStatus),
     computeOptimizer: ComputeOptimizerStatus,
     costOptimizationHub: S.Struct({ includeMemberAccounts: S.optionalKey(S.Boolean), items: S.Array(HubItem) }),
-    anomalyMonitors: S.Array(MonitorSummary),
+    anomalyMonitors: S.Array(MonitorSummary)
   }).pipe(
     $I.annoteSchema("LiveSettings", { description: "Live values of the nine account settings the stack adopts." })
   )
@@ -197,12 +199,12 @@ export class AwsSettingsOutputs extends S.Opaque<AwsSettingsOutputs, { readonly 
     computeOptimizer: ComputeOptimizerStatus,
     costOptimizationHub: S.Struct({
       includeMemberAccounts: S.optionalKey(S.Boolean),
-      items: S.Array(HubItem).pipe(S.optionalKey),
+      items: S.Array(HubItem).pipe(S.optionalKey)
     }),
-    anomalyMonitors: S.Struct({ AnomalyMonitors: S.Array(MonitorSummary).pipe(S.optionalKey) }),
+    anomalyMonitors: S.Struct({ AnomalyMonitors: S.Array(MonitorSummary).pipe(S.optionalKey) })
   }).pipe(
     $I.annoteSchema("AwsSettingsOutputs", {
-      description: "Raw AWS CLI outputs for the nine adopted settings, before shaping.",
+      description: "Raw AWS CLI outputs for the nine adopted settings, before shaping."
     })
   )
 ) {}
@@ -236,26 +238,26 @@ export const liveSettingsFromAws = (raw: AwsSettingsOutputs): LiveSettings =>
   LiveSettings.make({
     costAllocationTags: A.map(raw.costAllocationTags.CostAllocationTags ?? [], ({ TagKey, Status }) => ({
       TagKey,
-      Status,
+      Status
     })),
     computeOptimizer: {
       status: raw.computeOptimizer.status,
       ...(raw.computeOptimizer.memberAccountsEnrolled === undefined
         ? {}
-        : { memberAccountsEnrolled: raw.computeOptimizer.memberAccountsEnrolled }),
+        : { memberAccountsEnrolled: raw.computeOptimizer.memberAccountsEnrolled })
     },
     costOptimizationHub: {
       items: A.map(raw.costOptimizationHub.items ?? [], ({ status }) => ({ status })),
       ...(raw.costOptimizationHub.includeMemberAccounts === undefined
         ? {}
-        : { includeMemberAccounts: raw.costOptimizationHub.includeMemberAccounts }),
+        : { includeMemberAccounts: raw.costOptimizationHub.includeMemberAccounts })
     },
     anomalyMonitors: A.map(raw.anomalyMonitors.AnomalyMonitors ?? [], (monitor) => ({
       MonitorName: monitor.MonitorName,
       MonitorType: monitor.MonitorType,
-      ...(monitor.MonitorDimension === undefined ? {} : { MonitorDimension: monitor.MonitorDimension }),
-    })),
-  });
+      ...(monitor.MonitorDimension === undefined ? {} : { MonitorDimension: monitor.MonitorDimension })
+    }))
+  })
 
 /**
  * **Example** (Read a reason)
@@ -276,14 +278,14 @@ export const ViolationReason = LiteralKit([
   "singleton-property-change",
   "live-setting-differs",
   "unexpected-resource",
-  "unreadable-action",
-]).pipe($I.annoteSchema("ViolationReason", { description: "Why the pre-deploy gate refuses a plan." }));
+  "unreadable-action"
+]).pipe($I.annoteSchema("ViolationReason", { description: "Why the pre-deploy gate refuses a plan." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ViolationReason = typeof ViolationReason.Type;
+export type ViolationReason = typeof ViolationReason.Type
 
 /**
  * One reason a plan may not deploy. Names resources and settings only,
@@ -305,7 +307,7 @@ export class PlanViolation extends S.Opaque<PlanViolation, { readonly brand: uni
   S.Struct({
     subject: S.String,
     reason: ViolationReason,
-    detail: S.String,
+    detail: S.String
   }).pipe($I.annoteSchema("PlanViolation", { description: "One reason the pre-deploy gate refuses a plan." }))
 ) {}
 
@@ -333,32 +335,32 @@ export class PlanCheckFailed extends S.TaggedError<PlanCheckFailed, { readonly b
   "PlanCheckFailed",
   {
     violations: S.Array(PlanViolation),
-    escalate: S.Boolean,
+    escalate: S.Boolean
   },
   $I.annoteError<PlanCheckFailed>("PlanCheckFailed", {
     title: "Plan refused",
-    description: "The pre-deploy gate refused the plan.",
+    description: "The pre-deploy gate refused the plan."
   })
 ) {}
 
-const ansi = /\u001b\[[0-9;]*m/gu;
-const logPrefix = /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] [A-Z]+: ?/u;
-const resourceLine = /^\[([^\]]+)\] ([a-z]+)\b(?! \[action\])/u;
-const changeLine = /^ {2}([+-]) ([^:]+)(:(?=\s|$))?/u;
-const propertyName = /^[A-Za-z_$][\w$.-]*$/u;
+const ansi = /\u001b\[[0-9;]*m/gu
+const logPrefix = /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] [A-Z]+: ?/u
+const resourceLine = /^\[([^\]]+)\] ([a-z]+)\b(?! \[action\])/u
+const changeLine = /^ {2}([+-]) ([^:]+)(:(?=\s|$))?/u
+const propertyName = /^[A-Za-z_$][\w$.-]*$/u
 
 const safePropertyName = (raw: string, keyed: boolean): string => {
-  const name = pipe(raw, Str.trim, Str.replace(/^-\s*/u, ""), Str.trim);
-  if (Str.isEmpty(name)) return "";
-  return keyed && propertyName.test(name) ? name : "(value)";
-};
+  const name = pipe(raw, Str.trim, Str.replace(/^-\s*/u, ""), Str.trim)
+  if (Str.isEmpty(name)) return ""
+  return keyed && propertyName.test(name) ? name : "(value)"
+}
 
-const clean = (line: string) => pipe(line, Str.replace(ansi, ""), Str.replace(logPrefix, ""));
-const isPlanAction = S.is(PlanAction);
+const clean = (line: string) => pipe(line, Str.replace(ansi, ""), Str.replace(logPrefix, ""))
+const isPlanAction = S.is(PlanAction)
 
 const withChangedProperty = (entries: ReadonlyArray<PlanEntry>, line: string): ReadonlyArray<PlanEntry> => {
-  const [, , raw = "", keyColon = ""] = changeLine.exec(line) ?? [];
-  const property = safePropertyName(raw, Str.isNonEmpty(keyColon));
+  const [, , raw = "", keyColon = ""] = changeLine.exec(line) ?? []
+  const property = safePropertyName(raw, Str.isNonEmpty(keyColon))
   return pipe(
     A.last(entries),
     O.filter(() => Str.isNonEmpty(property)),
@@ -368,18 +370,18 @@ const withChangedProperty = (entries: ReadonlyArray<PlanEntry>, line: string): R
         A.append(
           A.dropRight(entries, 1),
           PlanEntry.make({ ...last, changedProperties: A.dedupe(A.append(last.changedProperties, property)) })
-        ),
+        )
     })
-  );
-};
-
-interface ParseState {
-  readonly entries: ReadonlyArray<PlanEntry>;
-  readonly latestReadable: boolean;
-  readonly unreadable: ReadonlyArray<UnreadableResourceLine>;
+  )
 }
 
-const emptyParse: ParseState = { entries: [], unreadable: [], latestReadable: true };
+interface ParseState {
+  readonly entries: ReadonlyArray<PlanEntry>
+  readonly latestReadable: boolean
+  readonly unreadable: ReadonlyArray<UnreadableResourceLine>
+}
+
+const emptyParse: ParseState = { entries: [], unreadable: [], latestReadable: true }
 
 /**
  * Parse a detailed `alchemy plan` log (`--detailed`, pretty or CI log
@@ -419,117 +421,115 @@ export const parsePlanLog = (log: string): PlanLog => {
     pipe(log, Str.split("\n"), A.map(clean)),
     emptyParse,
     (state: ParseState, line): ParseState => {
-      const resource = resourceLine.exec(line);
-      const fqn = resource?.[1];
-      const action = resource?.[2];
+      const resource = resourceLine.exec(line)
+      const fqn = resource?.[1]
+      const action = resource?.[2]
       if (fqn !== undefined && action !== undefined) {
         return isPlanAction(action)
           ? {
               ...state,
               entries: A.append(state.entries, PlanEntry.make({ fqn, action, changedProperties: [] })),
-              latestReadable: true,
+              latestReadable: true
             }
           : {
               ...state,
               unreadable: A.append(state.unreadable, UnreadableResourceLine.make({ fqn, action })),
-              latestReadable: false,
-            };
+              latestReadable: false
+            }
       }
-      return state.latestReadable ? { ...state, entries: withChangedProperty(state.entries, line) } : state;
+      return state.latestReadable ? { ...state, entries: withChangedProperty(state.entries, line) } : state
     }
-  );
-  return PlanLog.make({ entries: parsed.entries, unreadable: parsed.unreadable });
-};
+  )
+  return PlanLog.make({ entries: parsed.entries, unreadable: parsed.unreadable })
+}
 
-const rollbackDeletable = "AnomalyAlerts";
-const allowedResources = HashSet.fromIterable([...SingletonIds, "MonthlyBudget", "AnomalyAlerts"]);
-const singletonSet = HashSet.fromIterable(SingletonIds);
+const rollbackDeletable = "AnomalyAlerts"
+const allowedResources = HashSet.fromIterable([...SingletonIds, "MonthlyBudget", "AnomalyAlerts"])
+const singletonSet = HashSet.fromIterable(SingletonIds)
 const violation = (subject: string, reason: ViolationReason, detail: string) =>
-  PlanViolation.make({ subject, reason, detail });
+  PlanViolation.make({ subject, reason, detail })
 
 const isDestructive = (action: PlanAction) =>
-  PlanAction.is.delete(action) || PlanAction.is.replace(action) || PlanAction.is.orphaned(action);
+  PlanAction.is.delete(action) || PlanAction.is.replace(action) || PlanAction.is.orphaned(action)
 
-const isRollbackDelete = (entry: PlanEntry) => PlanAction.is.delete(entry.action) && entry.fqn === rollbackDeletable;
+const isRollbackDelete = (entry: PlanEntry) => PlanAction.is.delete(entry.action) && entry.fqn === rollbackDeletable
 
 const singletonViolations = (entry: PlanEntry): ReadonlyArray<PlanViolation> => {
   if (!(PlanAction.is.adopted(entry.action) || PlanAction.is.noop(entry.action))) {
-    return [violation(entry.fqn, "singleton-not-adopt-or-noop", entry.action)];
+    return [violation(entry.fqn, "singleton-not-adopt-or-noop", entry.action)]
   }
   return A.isReadonlyArrayNonEmpty(entry.changedProperties)
     ? [violation(entry.fqn, "singleton-property-change", A.join(entry.changedProperties, ","))]
-    : [];
-};
+    : []
+}
 
 const entryViolations = (entry: PlanEntry): ReadonlyArray<PlanViolation> => {
-  if (!HashSet.has(allowedResources, entry.fqn)) return [violation(entry.fqn, "unexpected-resource", entry.action)];
+  if (!HashSet.has(allowedResources, entry.fqn)) return [violation(entry.fqn, "unexpected-resource", entry.action)]
   if (isDestructive(entry.action) && !isRollbackDelete(entry)) {
-    return [violation(entry.fqn, "delete-or-replace", entry.action)];
+    return [violation(entry.fqn, "delete-or-replace", entry.action)]
   }
-  return HashSet.has(singletonSet, entry.fqn) ? singletonViolations(entry) : [];
-};
+  return HashSet.has(singletonSet, entry.fqn) ? singletonViolations(entry) : []
+}
 
 const planViolations = (entries: ReadonlyArray<PlanEntry>): ReadonlyArray<PlanViolation> =>
-  A.flatMap(entries, entryViolations);
+  A.flatMap(entries, entryViolations)
 
 const missingSingletons = (entries: ReadonlyArray<PlanEntry>): ReadonlyArray<PlanViolation> => {
-  const planned = HashSet.fromIterable(A.map(entries, (entry) => entry.fqn));
+  const planned = HashSet.fromIterable(A.map(entries, (entry) => entry.fqn))
   return pipe(
     SingletonIds,
     A.filter((id) => !HashSet.has(planned, id)),
     A.map((id) => violation(id, "singleton-missing", "not in plan"))
-  );
-};
+  )
+}
 
-const differs = (subject: string, detail: string) => [violation(subject, "live-setting-differs", detail)];
+const differs = (subject: string, detail: string) => [violation(subject, "live-setting-differs", detail)]
 
 const tagViolations = (live: LiveSettings): ReadonlyArray<PlanViolation> =>
   A.flatMap(CostAllocationTagKey.literals, (tagKey) =>
     A.some(live.costAllocationTags, (tag) => tag.TagKey === tagKey && tag.Status === "Active")
       ? []
       : differs(`tag ${tagKey}`, "not Active")
-  );
+  )
 
-const accountOnly = "not Active for this account only";
+const accountOnly = "not Active for this account only"
 
 const computeOptimizerViolations = ({ computeOptimizer }: LiveSettings): ReadonlyArray<PlanViolation> =>
   computeOptimizer.status === "Active" && computeOptimizer.memberAccountsEnrolled !== true
     ? []
-    : differs("ComputeOptimizer", accountOnly);
+    : differs("ComputeOptimizer", accountOnly)
 
 const hubViolations = ({ costOptimizationHub }: LiveSettings): ReadonlyArray<PlanViolation> => {
-  const active = A.some(costOptimizationHub.items, (item) => item.status === "Active");
-  return active && costOptimizationHub.includeMemberAccounts !== true
-    ? []
-    : differs("CostOptimizationHub", accountOnly);
-};
+  const active = A.some(costOptimizationHub.items, (item) => item.status === "Active")
+  return active && costOptimizationHub.includeMemberAccounts !== true ? [] : differs("CostOptimizationHub", accountOnly)
+}
 
 const isServicesMonitor = (monitor: typeof MonitorSummary.Type) =>
-  monitor.MonitorType === "DIMENSIONAL" && monitor.MonitorDimension === "SERVICE";
+  monitor.MonitorType === "DIMENSIONAL" && monitor.MonitorDimension === "SERVICE"
 
 const monitorViolations = (live: LiveSettings): ReadonlyArray<PlanViolation> => {
-  const named = A.filter(live.anomalyMonitors, (monitor) => monitor.MonitorName === PhysicalNames.servicesMonitor);
+  const named = A.filter(live.anomalyMonitors, (monitor) => monitor.MonitorName === PhysicalNames.servicesMonitor)
   return named.length === 1 && A.every(named, isServicesMonitor)
     ? []
-    : differs("AccountServicesMonitor", "not exactly one DIMENSIONAL SERVICE monitor");
-};
+    : differs("AccountServicesMonitor", "not exactly one DIMENSIONAL SERVICE monitor")
+}
 
 const liveViolations = (live: LiveSettings): ReadonlyArray<PlanViolation> => [
   ...tagViolations(live),
   ...computeOptimizerViolations(live),
   ...hubViolations(live),
-  ...monitorViolations(live),
-];
+  ...monitorViolations(live)
+]
 
 const unreadableViolations = (unreadable: ReadonlyArray<UnreadableResourceLine>): ReadonlyArray<PlanViolation> =>
-  A.map(unreadable, (line) => violation(line.fqn, "unreadable-action", line.action));
+  A.map(unreadable, (line) => violation(line.fqn, "unreadable-action", line.action))
 
 const planCheckViolations = (log: PlanLog, live: LiveSettings): ReadonlyArray<PlanViolation> => [
   ...unreadableViolations(log.unreadable),
   ...planViolations(log.entries),
   ...missingSingletons(log.entries),
-  ...liveViolations(live),
-];
+  ...liveViolations(live)
+]
 
 /**
  * Succeed when the plan may deploy; otherwise fail with
@@ -566,12 +566,12 @@ const planCheckViolations = (log: PlanLog, live: LiveSettings): ReadonlyArray<Pl
  * @since 0.0.0
  */
 export const checkPlan = Effect.fn("CostControls.checkPlan")(function* (log: PlanLog, live: LiveSettings) {
-  const violations = planCheckViolations(log, live);
+  const violations = planCheckViolations(log, live)
   if (A.isReadonlyArrayNonEmpty(violations)) {
     return yield* PlanCheckFailed.make({
       violations,
-      escalate: A.some(violations, (v) => ViolationReason.is["unexpected-resource"](v.reason)),
-    });
+      escalate: A.some(violations, (v) => ViolationReason.is["unexpected-resource"](v.reason))
+    })
   }
-  return log.entries;
-});
+  return log.entries
+})

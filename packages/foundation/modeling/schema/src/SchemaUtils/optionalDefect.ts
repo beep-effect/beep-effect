@@ -4,9 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { alwaysEquivalent } from "./toEquivalence.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { alwaysEquivalent } from "./toEquivalence.ts"
 
 /**
  * Optional `cause` field carrying a defect with its stack.
@@ -38,5 +39,5 @@ export const optionalDefect = (description: string) =>
   S.OptionFromOptionalKey(S.Defect({ includeStack: true }))
     .pipe(S.overrideToEquivalence(alwaysEquivalent), S.withConstructorDefault(Effect.succeedNone))
     .annotateKey({
-      description,
-    });
+      description
+    })

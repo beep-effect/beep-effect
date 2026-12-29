@@ -9,19 +9,19 @@
  * @category layers
  * @since 0.0.0
  */
-export * from "./Host.ts";
+export * from "./Host.ts"
 /**
  * @category layers
  * @since 0.0.0
  */
-export * from "./Layer.ts";
+export * from "./Layer.ts"
 /**
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./SelfCheck.ts";
+export * from "./SelfCheck.ts"
 /**
  * @category layers
  * @since 0.0.0
  */
-export * from "./Stderr.ts";
+export * from "./Stderr.ts"

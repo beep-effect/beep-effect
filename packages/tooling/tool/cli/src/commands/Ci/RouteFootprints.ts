@@ -13,25 +13,26 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, identity, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { CI_LANE_ID_VALUES } from "./CiLane.ts";
+import * as A from "effect/Array"
+import { dual, identity, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import type { CiLaneId } from "./CiLane.ts"
+import { CI_LANE_ID_VALUES } from "./CiLane.ts"
+import type { ChangeAtom, ChangeAtomKind, FootprintPropagation } from "./Route.schemas.ts"
 import {
   CHANGE_ATOM_KIND_VALUES,
   CheckFootprint,
   RouteLaneDecision,
   RouteRefinement,
-  RouteRefinementMode,
-} from "./Route.schemas.ts";
-import type { CiLaneId } from "./CiLane.ts";
-import type { ChangeAtom, ChangeAtomKind, FootprintPropagation } from "./Route.schemas.ts";
+  RouteRefinementMode
+} from "./Route.schemas.ts"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+const UnknownJson = S.fromJsonString(S.Unknown)
 
 /**
  * The admitted footprint refinements, in admission order.
@@ -67,17 +68,17 @@ export const ROUTE_REFINEMENTS: ReadonlyArray<RouteRefinement> = [
       "commits-only head skips build and check",
       "packet data edit selects build and check",
       "docs markdown edit selects build and check",
-      "packet markdown with a source edit selects build and check",
+      "packet markdown with a source edit selects build and check"
     ],
-    evidence: "replay of the packet-markdown refinement over the hosted corpus",
-  }),
-];
+    evidence: "replay of the packet-markdown refinement over the hosted corpus"
+  })
+]
 
 const refinementsOf = (lane: CiLaneId): ReadonlyArray<RouteRefinement> =>
-  A.filter(ROUTE_REFINEMENTS, (refinement) => A.contains(refinement.lanes, lane));
+  A.filter(ROUTE_REFINEMENTS, (refinement) => A.contains(refinement.lanes, lane))
 
 const removedKindsOf = (lane: CiLaneId): ReadonlyArray<ChangeAtomKind> =>
-  A.flatMap(refinementsOf(lane), (refinement) => refinement.removedKinds);
+  A.flatMap(refinementsOf(lane), (refinement) => refinement.removedKinds)
 
 const unrefined = (
   lane: CiLaneId,
@@ -98,15 +99,15 @@ const unrefined = (
         `${basis}; refined by ${A.join(
           A.map(refinements, (r) => r.id),
           ", "
-        )}`,
-    }),
-  });
+        )}`
+    })
+  })
 
-const BUILD_CLASS = "unrefined; propagation by lane class: the lane reads its package's dependency closure";
-const LOCAL_CLASS = "unrefined; propagation by lane class: the lane reads only the owning package or the root";
-const COVERAGE_CLASS = "unrefined; propagation by lane class: the coverage ratchet moves only on covered packages";
+const BUILD_CLASS = "unrefined; propagation by lane class: the lane reads its package's dependency closure"
+const LOCAL_CLASS = "unrefined; propagation by lane class: the lane reads only the owning package or the root"
+const COVERAGE_CLASS = "unrefined; propagation by lane class: the coverage ratchet moves only on covered packages"
 const EXTERNAL_ADVISORY =
-  "unrefined; external: osv-scanner reads the live OSV advisory database, so the verdict can change with no change to the head";
+  "unrefined; external: osv-scanner reads the live OSV advisory database, so the verdict can change with no change to the head"
 
 /**
  * The footprint record, total over every lane id.
@@ -141,8 +142,8 @@ export const ROUTE_FOOTPRINTS = {
   secrets: unrefined("secrets", "none", LOCAL_CLASS),
   security: unrefined("security", "none", EXTERNAL_ADVISORY, true),
   "test-integration": unrefined("test-integration", "reverse-deps", BUILD_CLASS),
-  "test-unit": unrefined("test-unit", "reverse-deps", BUILD_CLASS),
-} as const satisfies Record<CiLaneId, CheckFootprint>;
+  "test-unit": unrefined("test-unit", "reverse-deps", BUILD_CLASS)
+} as const satisfies Record<CiLaneId, CheckFootprint>
 
 /**
  * The footprints in lane-id declaration order.
@@ -160,7 +161,7 @@ export const ROUTE_FOOTPRINTS = {
  * @since 0.0.0
  */
 export const routeFootprintList = (): ReadonlyArray<CheckFootprint> =>
-  A.map(CI_LANE_ID_VALUES, (lane) => ROUTE_FOOTPRINTS[lane]);
+  A.map(CI_LANE_ID_VALUES, (lane) => ROUTE_FOOTPRINTS[lane])
 
 /**
  * Canonical JSON of the footprint record, the text the footprint digest is
@@ -187,11 +188,11 @@ export const routeFootprintCanonicalJson = (): string =>
         propagation: footprint.propagation,
         transformer: footprint.transformer,
         external: footprint.external,
-        fixtures: footprint.fixtures,
+        fixtures: footprint.fixtures
       }))
     ),
     identity
-  );
+  )
 
 const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKind>> =>
   pipe(
@@ -199,7 +200,7 @@ const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKi
     A.filter((footprint) => footprint.external),
     A.map((footprint) => [footprint.lane, HashSet.empty<ChangeAtomKind>()] as const),
     HashMap.fromIterable
-  );
+  )
 
 /**
  * The lanes one atom kind can affect (the transpose of the footprint record).
@@ -224,7 +225,7 @@ export const lanesAffectedBy = (kind: ChangeAtomKind): HashSet.HashSet<CiLaneId>
     A.filter((footprint) => A.contains(footprint.kinds, kind)),
     A.map((footprint) => footprint.lane),
     HashSet.fromIterable
-  );
+  )
 
 /**
  * The lanes a set of atoms requires, each with the kinds that selected it,
@@ -264,7 +265,7 @@ export const requiredLanes = (
         )
       )
     )
-  );
+  )
 
 const decideLane =
   (
@@ -274,21 +275,21 @@ const decideLane =
   ) =>
   (lane: CiLaneId): RouteLaneDecision => {
     if (HashMap.has(required, lane)) {
-      return RouteLaneDecision.make({ lane, decision: "selected", refinements: [] });
+      return RouteLaneDecision.make({ lane, decision: "selected", refinements: [] })
     }
     const responsible = A.filter(refinementsOf(lane), (refinement) =>
       A.some(atoms, (atom) => A.contains(refinement.removedKinds, atom.kind))
-    );
+    )
     const acting = A.every(
       responsible,
       (refinement) => RouteRefinementMode.is.enforced(refinement.mode) && !A.contains(revoked, refinement.id)
-    );
+    )
     return RouteLaneDecision.make({
       lane,
       decision: acting ? "skipped" : "shadow-skipped",
-      refinements: A.map(responsible, (refinement) => refinement.id),
-    });
-  };
+      refinements: A.map(responsible, (refinement) => refinement.id)
+    })
+  }
 
 /**
  * The route decision for one lane, given a change and the revoked refinement
@@ -319,10 +320,8 @@ const decideLane =
  * @since 0.0.0
  */
 export const routeLaneDecision: {
-  (lane: CiLaneId, revoked: ReadonlyArray<string>): (atoms: ReadonlyArray<ChangeAtom>) => RouteLaneDecision;
-  (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision;
-} = dual(
-  3,
-  (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision =>
-    decideLane(atoms, requiredLanes(atoms), revoked)(lane)
-);
+  (lane: CiLaneId, revoked: ReadonlyArray<string>): (atoms: ReadonlyArray<ChangeAtom>) => RouteLaneDecision
+  (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision
+} = dual(3, (atoms: ReadonlyArray<ChangeAtom>, lane: CiLaneId, revoked: ReadonlyArray<string>): RouteLaneDecision =>
+  decideLane(atoms, requiredLanes(atoms), revoked)(lane)
+)

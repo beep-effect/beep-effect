@@ -4,11 +4,12 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
-import { $SchemaId } from "../internal/SchemaId.ts";
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("Conformance/profile");
+import { $SchemaId } from "../internal/SchemaId.ts"
+
+const $I = $SchemaId.create("Conformance/profile")
 
 const ConformanceProfileFields = S.Struct({
   id: S.NonEmptyString,
@@ -16,12 +17,12 @@ const ConformanceProfileFields = S.Struct({
   version: S.NonEmptyString,
   description: S.NonEmptyString,
   sourceIds: S.NonEmptyArray(S.NonEmptyString),
-  invariantIds: S.NonEmptyArray(S.NonEmptyString),
+  invariantIds: S.NonEmptyArray(S.NonEmptyString)
 }).pipe(
   $I.annoteSchema("ConformanceProfileFields", {
-    description: "Fields of a versioned conformance profile.",
+    description: "Fields of a versioned conformance profile."
   })
-);
+)
 
 const ConformanceProfileConsistency = S.makeFilter(
   (profile: typeof ConformanceProfileFields.Type) =>
@@ -30,11 +31,11 @@ const ConformanceProfileConsistency = S.makeFilter(
   $I.annote("ConformanceProfileConsistency", {
     title: "Conformance profile identifier uniqueness",
     description: "A profile selects every source and invariant identifier at most once.",
-    message: "Expected unique sourceIds and invariantIds within the conformance profile",
+    message: "Expected unique sourceIds and invariantIds within the conformance profile"
   })
-);
+)
 
-const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfileConsistency);
+const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfileConsistency)
 
 /**
  * Versioned set of sources and invariants implemented as one conformance profile.
@@ -65,7 +66,7 @@ const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfil
 export class ConformanceProfile extends S.Opaque<ConformanceProfile, { readonly brand: unique symbol }>()(
   ConformanceProfileValue.pipe(
     $I.annoteSchema("ConformanceProfile", {
-      description: "Versioned set of sources and invariants implemented as one conformance profile.",
+      description: "Versioned set of sources and invariants implemented as one conformance profile."
     })
   )
 ) {}

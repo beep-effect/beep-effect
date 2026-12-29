@@ -6,8 +6,8 @@
  * @since 0.0.0
  */
 
-import * as McpProtocol from "effect/ai/McpProtocol";
-import type * as Arr from "effect/Array";
+import type * as Arr from "effect/Array"
+import * as McpProtocol from "effect/ai/McpProtocol"
 
 /**
  * Current `@beep/mcp-kit` package version, used as the default client
@@ -29,7 +29,7 @@ import type * as Arr from "effect/Array";
  * @category constants
  * @since 0.0.0
  */
-export const VERSION = "0.0.0" as const;
+export const VERSION = "0.0.0" as const
 
 /**
  * The MCP protocol revision the kit targets: the stateless `2026-07-28`
@@ -47,7 +47,7 @@ export const VERSION = "0.0.0" as const;
  * @category constants
  * @since 0.0.0
  */
-export const MCP_PROTOCOL_VERSION = McpProtocol.v2026_07_28.protocolVersion;
+export const MCP_PROTOCOL_VERSION = McpProtocol.v2026_07_28.protocolVersion
 
 /**
  * Protocol list for a kit host only stateless clients reach: the stateless
@@ -79,7 +79,7 @@ export const MCP_PROTOCOL_VERSION = McpProtocol.v2026_07_28.protocolVersion;
  * @category constants
  * @since 0.0.0
  */
-export const statelessMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = [McpProtocol.v2026_07_28];
+export const statelessMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = [McpProtocol.v2026_07_28]
 
 /**
  * Protocol list for a kit host a handshake client launches: the stateless
@@ -121,5 +121,5 @@ export const handshakeMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.Protoc
   McpProtocol.v2025_11_25,
   McpProtocol.v2025_06_18,
   McpProtocol.v2025_03_26,
-  McpProtocol.v2024_11_05,
-];
+  McpProtocol.v2024_11_05
+]

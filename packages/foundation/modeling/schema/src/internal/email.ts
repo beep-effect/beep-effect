@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import { $SchemaId } from "./SchemaId.ts";
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $SchemaId.create("Email");
+import { $SchemaId } from "./SchemaId.ts"
+
+const $I = $SchemaId.create("Email")
 
 // --- Regex ---
 
@@ -30,14 +31,14 @@ const $I = $SchemaId.create("Email");
  * @since 0.0.0
  */
 const emailRegex: RegExp =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
 
 // --- Normalization base ---
 
 const NormalizedString = S.NonEmptyString.pipe(
   S.decode(SchemaTransformation.trim()),
   S.decode(SchemaTransformation.toLowerCase())
-);
+)
 
 // --- Filter group ---
 
@@ -46,12 +47,12 @@ const emailChecks = S.makeFilterGroup([
   S.isTrimmed({ message: "Email must be trimmed" }),
   S.isLowercased({ message: "Email must be lowercase" }),
   S.isMaxLength(254, { message: "Email must not exceed 254 characters" }),
-  S.isPattern(emailRegex, { message: "Invalid email format" }),
-]);
+  S.isPattern(emailRegex, { message: "Invalid email format" })
+])
 
 // --- Branded Email ---
 
-const EmailBranded = NormalizedString.check(emailChecks).pipe(S.brand("Email"));
+const EmailBranded = NormalizedString.check(emailChecks).pipe(S.brand("Email"))
 
 // --- Public non-redacted schema: branded + annotated ---
 
@@ -73,6 +74,6 @@ const EmailBranded = NormalizedString.check(emailChecks).pipe(S.brand("Email"));
  */
 export const EmailString = EmailBranded.pipe(
   $I.annoteSchema("EmailString", {
-    description: "RFC 5322 compliant normalized email address string.",
+    description: "RFC 5322 compliant normalized email address string."
   })
-);
+)

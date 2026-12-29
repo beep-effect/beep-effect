@@ -5,11 +5,13 @@
  */
 // decision: jsonlerror-message-field-initializer
 
-import { $JsonlId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { LineSlice } from "./LineSlice.ts";
+import * as S from "effect/Schema"
 
-const $I = $JsonlId.create("JsonlError");
+import { $JsonlId } from "@beep/identity/packages"
+
+import { LineSlice } from "./LineSlice.ts"
+
+const $I = $JsonlId.create("JsonlError")
 
 /**
  * **Details**
@@ -35,14 +37,14 @@ export class MalformedLine extends S.TaggedError<MalformedLine, { readonly brand
     /** The offending line, with its byte offsets into the source. */
     line: LineSlice.pipe(
       $I.annoteKey("MalformedLine.line", {
-        description: "The offending line, with its byte offsets into the source.",
+        description: "The offending line, with its byte offsets into the source."
       })
-    ),
+    )
   },
   $I.annoteError<MalformedLine>("MalformedLine", {
     description: "A textual line that is not valid JSON.",
     documentation:
-      "A terminated malformed line is a permanent hole in history. An unterminated final line may still be completed by its writer.",
+      "A terminated malformed line is a permanent hole in history. An unterminated final line may still be completed by its writer."
   })
 ) {
   /**
@@ -59,6 +61,5 @@ export class MalformedLine extends S.TaggedError<MalformedLine, { readonly brand
    * @category error-handling
    * @since 0.0.0
    */
-  override readonly message =
-    `JSONL ${this.line.terminated ? "malformed line" : "unterminated final line"} at byte offset ${this.line.offset}`;
+  override readonly message = `JSONL ${this.line.terminated ? "malformed line" : "unterminated final line"} at byte offset ${this.line.offset}`
 }

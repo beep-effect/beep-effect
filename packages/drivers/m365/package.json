@@ -1,20 +1,48 @@
 {
   "name": "@beep/m365",
   "version": "0.0.0",
-  "description": "Microsoft Graph v1.0 driver (delegated read lane; app-only lane with mailbox write verbs)",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Microsoft Graph v1.0 driver (delegated read lane; app-only lane with mailbox write verbs)",
   "homepage": "https://github.com/kriegcloud/beep-effect/tree/main/packages/drivers/m365",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:kriegcloud/beep-effect.git",
     "directory": "packages/drivers/m365"
   },
-  "beep": {
-    "family": "drivers"
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./*": "./dist/*.js",
+      "./internal/*": null,
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
@@ -25,38 +53,7 @@
     "test": "bun run beep:test",
     "test:integration": "bun run beep:test:integration",
     "test:integration:parallel": "bun run beep:test:integration",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
-    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
-    }
+    "test:property": "bun run beep:test"
   },
   "dependencies": {
     "@azure/msal-node": "catalog:",
@@ -64,6 +61,12 @@
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@beep/test-runner": "workspace:^",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "bun-types": "catalog:"
   },
   "peerDependencies": {
     "@azure/msal-node-extensions": "^5.5.0"
@@ -73,10 +76,7 @@
       "optional": true
     }
   },
-  "devDependencies": {
-    "@beep/test-runner": "workspace:^",
-    "@effect/vitest": "catalog:",
-    "@types/node": "catalog:",
-    "bun-types": "catalog:"
+  "beep": {
+    "family": "drivers"
   }
 }

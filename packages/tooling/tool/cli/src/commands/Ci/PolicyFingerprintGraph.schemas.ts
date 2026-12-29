@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint.schemas")
 
 /**
  * Reading the source tree or walking its import graph failed.
@@ -30,10 +31,10 @@ export class PolicyFingerprintError extends S.TaggedError<PolicyFingerprintError
   $I`PolicyFingerprintError`,
   {
     message: S.String,
-    cause: S.Defect({ includeStack: true }),
+    cause: S.Defect({ includeStack: true })
   },
   $I.annoteError<PolicyFingerprintError>("PolicyFingerprintError", {
-    description: "Reading the source tree or walking its import graph failed.",
+    description: "Reading the source tree or walking its import graph failed."
   })
 ) {}
 
@@ -59,10 +60,10 @@ export class PolicyWorkspace extends S.Opaque<PolicyWorkspace, { readonly brand:
     name: S.String,
     directory: S.String,
     exports: S.Unknown,
-    imports: S.Unknown,
+    imports: S.Unknown
   }).pipe(
     $I.annoteSchema("PolicyWorkspace", {
-      description: "A workspace package's directory and its raw exports and imports maps.",
+      description: "A workspace package's directory and its raw exports and imports maps."
     })
   )
 ) {}
@@ -88,8 +89,8 @@ export class PolicyClosure extends S.Opaque<PolicyClosure, { readonly brand: uni
     ),
     opaqueWorkspaces: S.HashSet(S.String).pipe(
       $I.annoteKey("PolicyClosure.opaqueWorkspaces", {
-        description: "Workspace directories holding a reached non-literal dynamic import.",
+        description: "Workspace directories holding a reached non-literal dynamic import."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("PolicyClosure", { description: "The modules an entry reaches." }))
 ) {}

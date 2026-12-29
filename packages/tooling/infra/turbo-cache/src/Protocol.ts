@@ -6,23 +6,26 @@
  * @since 0.0.0
  */
 
-import { $InfraTurboCacheId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { Access, ArtifactHash, PrincipalName, permits, TeamSlug } from "./CachePolicy.ts";
-import type { ObjectBody, PutOptions, R2Error, R2Object } from "@alchemy.run/cloudflare/R2/BucketTypes";
-import type { RuntimeContext } from "alchemy/RuntimeContext";
-import type { ArtifactOperation } from "./CachePolicy.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraTurboCacheId.create("Protocol");
+import type { ObjectBody, PutOptions, R2Error, R2Object } from "@alchemy.run/cloudflare/R2/BucketTypes"
+import type { RuntimeContext } from "alchemy/RuntimeContext"
+
+import { $InfraTurboCacheId } from "@beep/identity/packages"
+
+import type { ArtifactOperation } from "./CachePolicy.ts"
+import { Access, ArtifactHash, PrincipalName, TeamSlug, permits } from "./CachePolicy.ts"
+
+const $I = $InfraTurboCacheId.create("Protocol")
 
 /**
  * One token the Worker accepts: whose it is and what it may do. `token` is an
@@ -50,7 +53,7 @@ export class Credential extends S.Opaque<Credential, { readonly brand: unique sy
     access: Access,
     token: S.declare<Effect.Effect<Redacted.Redacted<string>>>(
       (input: unknown): input is Effect.Effect<Redacted.Redacted<string>> => Effect.isEffect(input)
-    ),
+    )
   }).pipe($I.annoteSchema("Credential", { description: "One accepted cache token: team, principal, access class." }))
 ) {}
 
@@ -63,20 +66,16 @@ export class Credential extends S.Opaque<Credential, { readonly brand: unique sy
  * @since 0.0.0
  */
 export interface Storage<R = RuntimeContext> {
-  readonly get: (key: string) => Effect.Effect<ObjectBody | null, R2Error, R>;
-  readonly head: (key: string) => Effect.Effect<R2Object | null, R2Error, R>;
-  readonly put: (
-    key: string,
-    value: ReadableStream | null,
-    options?: PutOptions
-  ) => Effect.Effect<R2Object, R2Error, R>;
+  readonly get: (key: string) => Effect.Effect<ObjectBody | null, R2Error, R>
+  readonly head: (key: string) => Effect.Effect<R2Object | null, R2Error, R>
+  readonly put: (key: string, value: ReadableStream | null, options?: PutOptions) => Effect.Effect<R2Object, R2Error, R>
 }
 
-type NativeComparison = (a: ArrayBuffer, b: ArrayBuffer) => boolean;
+type NativeComparison = (a: ArrayBuffer, b: ArrayBuffer) => boolean
 
 const NativeCrypto = S.Struct({
-  timingSafeEqual: S.declare<NativeComparison>((input: unknown): input is NativeComparison => P.isFunction(input)),
-});
+  timingSafeEqual: S.declare<NativeComparison>((input: unknown): input is NativeComparison => P.isFunction(input))
+})
 
 class InvalidQueryBody extends S.TaggedError<InvalidQueryBody, { readonly brand: unique symbol }>($I`InvalidQueryBody`)(
   "InvalidQueryBody",
@@ -84,9 +83,9 @@ class InvalidQueryBody extends S.TaggedError<InvalidQueryBody, { readonly brand:
   $I.annoteError<InvalidQueryBody>("InvalidQueryBody", { description: "The artifact query body is not JSON." })
 ) {}
 
-const QueryBody = S.Struct({ hashes: S.Array(ArtifactHash) });
+const QueryBody = S.Struct({ hashes: S.Array(ArtifactHash) })
 
-const isTeamSlug = S.is(TeamSlug);
+const isTeamSlug = S.is(TeamSlug)
 
 /**
  * The protocol endpoint a request addresses; `missing` is everything else.
@@ -107,52 +106,51 @@ export const Route = S.TaggedUnion({
   events: {},
   query: {},
   artifact: { hash: ArtifactHash },
-  missing: {},
-}).pipe($I.annoteSchema("Route", { description: "The cache protocol endpoint a request addresses." }));
+  missing: {}
+}).pipe($I.annoteSchema("Route", { description: "The cache protocol endpoint a request addresses." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Route = typeof Route.Type;
+export type Route = typeof Route.Type
 
-const noStore = { "cache-control": "no-store" } as const;
+const noStore = { "cache-control": "no-store" } as const
 
-const digest = (value: string) =>
-  Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+const digest = (value: string) => Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))
 
-const refusal = (status: number) => new Response(null, { headers: noStore, status });
+const refusal = (status: number) => new Response(null, { headers: noStore, status })
 
 const denial = (code: string, message: string) =>
-  Response.json({ error: { code, message } }, { headers: noStore, status: 403 });
+  Response.json({ error: { code, message } }, { headers: noStore, status: 403 })
 
-const forbidden = () => denial("forbidden", "The credential does not authorize this team.");
+const forbidden = () => denial("forbidden", "The credential does not authorize this team.")
 
-const readOnly = () => denial("read_only", "The credential may read this team's artifacts but not upload them.");
+const readOnly = () => denial("read_only", "The credential may read this team's artifacts but not upload them.")
 
 const artifactResponse = (hit: R2Object, body: ReadableStream | null) => {
   const headers = new Headers({
     ...noStore,
     "content-length": `${hit.size}`,
     "content-type": "application/octet-stream",
-    "x-artifact-duration": hit.customMetadata?.duration ?? "0",
-  });
-  O.map(O.fromNullishOr(hit.customMetadata?.tag), (tag) => headers.set("x-artifact-tag", tag));
-  return new Response(body, { headers });
-};
+    "x-artifact-duration": hit.customMetadata?.duration ?? "0"
+  })
+  O.map(O.fromNullishOr(hit.customMetadata?.tag), (tag) => headers.set("x-artifact-tag", tag))
+  return new Response(body, { headers })
+}
 
 const bearerOf = (request: Request): O.Option<string> =>
   O.fromNullishOr(request.headers.get("authorization")).pipe(
     O.flatMapNullishOr((header) => /^Bearer (?<token>.+)$/u.exec(header)?.groups?.token)
-  );
+  )
 
 const authenticate = Effect.fn("TurboCache.authenticate")(function* (
   request: Request,
   credentials: ReadonlyArray<Credential>
 ) {
-  const native = yield* S.decodeUnknownEffect(NativeCrypto)(crypto.subtle).pipe(Effect.orDie);
-  const bearer = bearerOf(request);
-  const presentedEvenIfAbsent = yield* digest(O.getOrElse(bearer, () => ""));
+  const native = yield* S.decodeUnknownEffect(NativeCrypto)(crypto.subtle).pipe(Effect.orDie)
+  const bearer = bearerOf(request)
+  const presentedEvenIfAbsent = yield* digest(O.getOrElse(bearer, () => ""))
   const matches = yield* Effect.forEach(
     credentials,
     (credential) =>
@@ -160,18 +158,18 @@ const authenticate = Effect.fn("TurboCache.authenticate")(function* (
         Effect.flatMap((value) => value.pipe(Redacted.value, digest)),
         Effect.map((expected) => ({
           credential,
-          matches: native.timingSafeEqual.call(crypto.subtle, expected, presentedEvenIfAbsent),
+          matches: native.timingSafeEqual.call(crypto.subtle, expected, presentedEvenIfAbsent)
         }))
       ),
     { concurrency: 1 }
-  );
+  )
   return O.isNone(bearer)
     ? O.none<Credential>()
     : O.map(
         A.findFirst(matches, ({ matches }) => matches),
         ({ credential }) => credential
-      );
-});
+      )
+})
 
 const queryArtifacts = Effect.fn("TurboCache.query")(function* <R>(
   request: Request,
@@ -180,11 +178,11 @@ const queryArtifacts = Effect.fn("TurboCache.query")(function* <R>(
 ) {
   const parsed = yield* Effect.tryPromise({
     catch: () => InvalidQueryBody.make({}),
-    try: () => request.json(),
-  }).pipe(Effect.flatMap(S.decodeUnknownEffect(QueryBody)), Effect.option);
+    try: () => request.json()
+  }).pipe(Effect.flatMap(S.decodeUnknownEffect(QueryBody)), Effect.option)
 
   if (O.isNone(parsed)) {
-    return refusal(400);
+    return refusal(400)
   }
 
   const hits = yield* Effect.forEach(
@@ -197,45 +195,45 @@ const queryArtifacts = Effect.fn("TurboCache.query")(function* <R>(
             (hit) =>
               [
                 hash,
-                hit === null ? null : { size: hit.size, taskDurationMs: Number(hit.customMetadata?.duration ?? "0") },
+                hit === null ? null : { size: hit.size, taskDurationMs: Number(hit.customMetadata?.duration ?? "0") }
               ] as const
           )
         ),
     { concurrency: 1 }
-  );
+  )
 
-  return Response.json(R.fromEntries(hits), { headers: noStore });
-});
+  return Response.json(R.fromEntries(hits), { headers: noStore })
+})
 
-const digits = /^\d+$/u;
+const digits = /^\d+$/u
 
 const putArtifact = Effect.fn("TurboCache.put")(function* <R>(request: Request, bucket: Storage<R>, key: string) {
-  const length = O.fromNullishOr(request.headers.get("content-length"));
-  const duration = request.headers.get("x-artifact-duration") ?? "0";
-  const tag = O.fromNullishOr(request.headers.get("x-artifact-tag"));
+  const length = O.fromNullishOr(request.headers.get("content-length"))
+  const duration = request.headers.get("x-artifact-duration") ?? "0"
+  const tag = O.fromNullishOr(request.headers.get("x-artifact-tag"))
 
   if (O.isNone(length) || !digits.test(length.value) || !digits.test(duration)) {
-    return refusal(400);
+    return refusal(400)
   }
 
   yield* bucket.put(key, request.body, {
     customMetadata: O.match(tag, { onNone: () => ({ duration }), onSome: (value) => ({ duration, tag: value }) }),
-    httpMetadata: { contentType: "application/octet-stream" },
-  });
+    httpMetadata: { contentType: "application/octet-stream" }
+  })
 
-  return refusal(200);
-});
+  return refusal(200)
+})
 
 const readArtifact = Effect.fn("TurboCache.read")(function* <R>(request: Request, bucket: Storage<R>, key: string) {
   if (request.method === "HEAD") {
-    const hit = yield* bucket.head(key);
-    return hit === null ? refusal(404) : artifactResponse(hit, null);
+    const hit = yield* bucket.head(key)
+    return hit === null ? refusal(404) : artifactResponse(hit, null)
   }
-  const hit = yield* bucket.get(key);
-  return hit === null ? refusal(404) : artifactResponse(hit, hit.readable ?? null);
-});
+  const hit = yield* bucket.get(key)
+  return hit === null ? refusal(404) : artifactResponse(hit, hit.readable ?? null)
+})
 
-const artifactMethods = ["GET", "HEAD", "PUT"];
+const artifactMethods = ["GET", "HEAD", "PUT"]
 
 /**
  * Classify a request by its method and path; anything outside the protocol is
@@ -257,16 +255,16 @@ const artifactMethods = ["GET", "HEAD", "PUT"];
  * @since 0.0.0
  */
 export const routeFor = (request: Request): Route => {
-  const { pathname } = new URL(request.url);
-  const method = request.method;
-  if (pathname === "/v8/artifacts/status" && method === "GET") return Route.cases.status.make({});
-  if (pathname === "/v8/artifacts/events" && method === "POST") return Route.cases.events.make({});
-  if (pathname === "/v8/artifacts" && method === "POST") return Route.cases.query.make({});
-  const hash = /^\/v8\/artifacts\/(?<hash>[a-zA-Z0-9_-]+)$/u.exec(pathname)?.groups?.hash;
+  const { pathname } = new URL(request.url)
+  const method = request.method
+  if (pathname === "/v8/artifacts/status" && method === "GET") return Route.cases.status.make({})
+  if (pathname === "/v8/artifacts/events" && method === "POST") return Route.cases.events.make({})
+  if (pathname === "/v8/artifacts" && method === "POST") return Route.cases.query.make({})
+  const hash = /^\/v8\/artifacts\/(?<hash>[a-zA-Z0-9_-]+)$/u.exec(pathname)?.groups?.hash
   return hash === undefined || hash === "status" || hash === "events" || !A.contains(artifactMethods, method)
     ? Route.cases.missing.make({})
-    : Route.cases.artifact.make({ hash });
-};
+    : Route.cases.artifact.make({ hash })
+}
 
 /**
  * The policy operation a routed request performs.
@@ -287,20 +285,18 @@ export const routeFor = (request: Request): Route => {
  * @since 0.0.0
  */
 export const operationOf: {
-  (method: string): (route: Exclude<Route, { readonly _tag: "missing" }>) => ArtifactOperation;
-  (route: Exclude<Route, { readonly _tag: "missing" }>, method: string): ArtifactOperation;
-} = dual(
-  2,
-  (route: Exclude<Route, { readonly _tag: "missing" }>, method: string): ArtifactOperation =>
-    Match.value(route).pipe(
-      Match.tagsExhaustive({
-        status: (): ArtifactOperation => "status",
-        events: (): ArtifactOperation => "events",
-        query: (): ArtifactOperation => "query",
-        artifact: (): ArtifactOperation => (method === "PUT" ? "upload" : "download"),
-      })
-    )
-);
+  (method: string): (route: Exclude<Route, { readonly _tag: "missing" }>) => ArtifactOperation
+  (route: Exclude<Route, { readonly _tag: "missing" }>, method: string): ArtifactOperation
+} = dual(2, (route: Exclude<Route, { readonly _tag: "missing" }>, method: string): ArtifactOperation =>
+  Match.value(route).pipe(
+    Match.tagsExhaustive({
+      status: (): ArtifactOperation => "status",
+      events: (): ArtifactOperation => "events",
+      query: (): ArtifactOperation => "query",
+      artifact: (): ArtifactOperation => (method === "PUT" ? "upload" : "download")
+    })
+  )
+)
 
 /**
  * Options for {@link artifactHandler}.
@@ -309,8 +305,8 @@ export const operationOf: {
  * @since 0.0.0
  */
 export interface ArtifactHandlerOptions<R = RuntimeContext> {
-  readonly bucket: Storage<R>;
-  readonly credentials: ReadonlyArray<Credential>;
+  readonly bucket: Storage<R>
+  readonly credentials: ReadonlyArray<Credential>
 }
 
 /**
@@ -353,19 +349,19 @@ export interface ArtifactHandlerOptions<R = RuntimeContext> {
  */
 export const artifactHandler = <R>({ bucket, credentials }: ArtifactHandlerOptions<R>) =>
   Effect.fn("TurboCache.request")(function* (request: Request) {
-    const route = routeFor(request);
+    const route = routeFor(request)
     if (route._tag === "missing") {
-      return refusal(404);
+      return refusal(404)
     }
 
-    const credential = yield* authenticate(request, credentials);
+    const credential = yield* authenticate(request, credentials)
     if (O.isNone(credential)) {
-      return refusal(401);
+      return refusal(401)
     }
 
-    const url = new URL(request.url);
-    const slugs = url.searchParams.getAll("slug");
-    const team = A.head(slugs);
+    const url = new URL(request.url)
+    const slugs = url.searchParams.getAll("slug")
+    const team = A.head(slugs)
     if (
       slugs.length !== 1 ||
       O.isNone(team) ||
@@ -373,15 +369,15 @@ export const artifactHandler = <R>({ bucket, credentials }: ArtifactHandlerOptio
       !Str.Equivalence(credential.value.team, team.value) ||
       url.searchParams.has("teamId")
     ) {
-      return forbidden();
+      return forbidden()
     }
 
-    const operation = operationOf(route, request.method);
+    const operation = operationOf(route, request.method)
     if (!permits(credential.value.access, operation)) {
-      return readOnly();
+      return readOnly()
     }
 
-    const slug = credential.value.team;
+    const slug = credential.value.team
     return yield* Match.value(route).pipe(
       Match.tagsExhaustive({
         status: () => Effect.succeed(Response.json({ status: "enabled" }, { headers: noStore })),
@@ -390,7 +386,7 @@ export const artifactHandler = <R>({ bucket, credentials }: ArtifactHandlerOptio
         artifact: ({ hash }) =>
           request.method === "PUT"
             ? putArtifact(request, bucket, `${slug}/${hash}`)
-            : readArtifact(request, bucket, `${slug}/${hash}`),
+            : readArtifact(request, bucket, `${slug}/${hash}`)
       })
-    );
-  });
+    )
+  })

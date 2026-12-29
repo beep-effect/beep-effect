@@ -30,18 +30,19 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord";
-import { OutputBound, QualityTaskStep, StepFlakeQuarantinePolicy } from "@beep/repo-cli-kit/process/index";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import * as A from "effect/Array";
-import * as Eq from "effect/Equal";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Eq from "effect/Equal"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Quality/internal/FlakeQuarantine");
+import { $RepoCliId } from "@beep/identity/packages"
+import { optionalProp } from "@beep/repo-cli-kit/cli/OptionRecord"
+import { OutputBound, QualityTaskStep, StepFlakeQuarantinePolicy } from "@beep/repo-cli-kit/process/index"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+
+const $I = $RepoCliId.create("commands/Quality/internal/FlakeQuarantine")
 
 /**
  * Repo-root-relative path of the flake-quarantine incident artifact.
@@ -62,7 +63,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/FlakeQuarantine");
  * @category configuration
  * @since 0.0.0
  */
-export const FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH = ".beep/yeet/flake-quarantine.json";
+export const FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH = ".beep/yeet/flake-quarantine.json"
 
 /**
  * Maximum Turbo tasks one lane failure may quarantine.
@@ -85,9 +86,9 @@ export const FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH = ".beep/yeet/flake-quarant
  * @category configuration
  * @since 0.0.0
  */
-export const MAX_QUARANTINED_TASKS_PER_LANE = 3;
+export const MAX_QUARANTINED_TASKS_PER_LANE = 3
 
-const FLAKE_QUARANTINE_OUTPUT_MAX_CHARS = 4 * 1024 * 1024;
+const FLAKE_QUARANTINE_OUTPUT_MAX_CHARS = 4 * 1024 * 1024
 
 /**
  * Output bound for quarantine-eligible lane captures.
@@ -111,8 +112,8 @@ const FLAKE_QUARANTINE_OUTPUT_MAX_CHARS = 4 * 1024 * 1024;
  */
 export const flakeQuarantineOutputBound = OutputBound.make({
   maxChars: FLAKE_QUARANTINE_OUTPUT_MAX_CHARS,
-  truncatedNotice: `\n[flake-quarantine] output truncated after ${FLAKE_QUARANTINE_OUTPUT_MAX_CHARS} characters`,
-});
+  truncatedNotice: `\n[flake-quarantine] output truncated after ${FLAKE_QUARANTINE_OUTPUT_MAX_CHARS} characters`
+})
 
 /**
  * **Example** (Create quarantine task)
@@ -131,10 +132,10 @@ export class FlakeQuarantineTask extends S.Opaque<FlakeQuarantineTask, { readonl
   S.Struct({
     taskId: S.String,
     packageName: S.String,
-    task: S.String,
+    task: S.String
   }).pipe(
     $I.annoteSchema("FlakeQuarantineTask", {
-      description: "One failed Turbo task attributed to the no-location TS2589 flake signature.",
+      description: "One failed Turbo task attributed to the no-location TS2589 flake signature."
     })
   )
 ) {}
@@ -177,10 +178,10 @@ export class FlakeQuarantineIncident extends S.Opaque<FlakeQuarantineIncident, {
     standaloneCommand: S.String,
     detectedAt: S.String,
     standaloneDurationMs: S.Finite,
-    laneRerunDurationMs: S.Finite,
+    laneRerunDurationMs: S.Finite
   }).pipe(
     $I.annoteSchema("FlakeQuarantineIncident", {
-      description: "One environment-only compiler flake quarantined by a quality lane rerun.",
+      description: "One environment-only compiler flake quarantined by a quality lane rerun."
     })
   )
 ) {}
@@ -206,10 +207,10 @@ export class FlakeQuarantineIncident extends S.Opaque<FlakeQuarantineIncident, {
 export class FlakeQuarantineArtifact extends S.Opaque<FlakeQuarantineArtifact, { readonly brand: unique symbol }>()(
   S.Struct({
     schemaVersion: S.tag("yeet-flake-quarantine/v1"),
-    incidents: S.Array(FlakeQuarantineIncident),
+    incidents: S.Array(FlakeQuarantineIncident)
   }).pipe(
     $I.annoteSchema("FlakeQuarantineArtifact", {
-      description: "Persisted record of environment-only flake incidents quarantined during one quality run.",
+      description: "Persisted record of environment-only flake incidents quarantined during one quality run."
     })
   )
 ) {}
@@ -230,35 +231,35 @@ export class FlakeQuarantineArtifact extends S.Opaque<FlakeQuarantineArtifact, {
  * @category codecs
  * @since 0.0.0
  */
-export const FlakeQuarantineArtifactJson = JsonStringCodec(FlakeQuarantineArtifact);
+export const FlakeQuarantineArtifactJson = JsonStringCodec(FlakeQuarantineArtifact)
 
-const ANSI_ESCAPE_PATTERN = /\u001B\[[0-9;?]*[0-9A-Za-z]/gu;
-const TURBO_TASK_LINE_PREFIX_PATTERN = /^(@[^\s:]+):([^\s:]+): ?(.*)$/u;
-const NO_LOCATION_TS2589_PATTERN = /^error TS2589: Type instantiation is excessively deep and possibly infinite\.?/u;
-const TS_DIAGNOSTIC_PATTERN = /error TS\d{4,7}:/u;
-const TURBO_FAILED_FOOTER_PATTERN = /^Failed:\s+(.+)$/u;
-const TURBO_TASK_ID_PATTERN = /^(@[^\s#,]+)#([^\s,]+)$/u;
+const ANSI_ESCAPE_PATTERN = /\u001B\[[0-9;?]*[0-9A-Za-z]/gu
+const TURBO_TASK_LINE_PREFIX_PATTERN = /^(@[^\s:]+):([^\s:]+): ?(.*)$/u
+const NO_LOCATION_TS2589_PATTERN = /^error TS2589: Type instantiation is excessively deep and possibly infinite\.?/u
+const TS_DIAGNOSTIC_PATTERN = /error TS\d{4,7}:/u
+const TURBO_FAILED_FOOTER_PATTERN = /^Failed:\s+(.+)$/u
+const TURBO_TASK_ID_PATTERN = /^(@[^\s#,]+)#([^\s,]+)$/u
 
-const stripAnsi: (text: string) => string = Str.replace(ANSI_ESCAPE_PATTERN, "");
+const stripAnsi: (text: string) => string = Str.replace(ANSI_ESCAPE_PATTERN, "")
 
 type ScannedLine = {
-  readonly taskKey: O.Option<string>;
-  readonly body: string;
-};
+  readonly taskKey: O.Option<string>
+  readonly body: string
+}
 
 const scanLine = (line: string): ScannedLine => {
-  const trimmed = Str.trim(stripAnsi(line));
+  const trimmed = Str.trim(stripAnsi(line))
   return pipe(
     O.fromNullishOr(TURBO_TASK_LINE_PREFIX_PATTERN.exec(trimmed)),
     O.match({
       onNone: () => ({ taskKey: O.none<string>(), body: trimmed }),
       onSome: (match) => ({
         taskKey: O.some(`${match[1]}#${match[2]}`),
-        body: Str.trim(match[3] ?? ""),
-      }),
+        body: Str.trim(match[3] ?? "")
+      })
     })
-  );
-};
+  )
+}
 
 const failedTaskIdsFromLine = (body: string): ReadonlyArray<string> =>
   pipe(
@@ -271,7 +272,7 @@ const failedTaskIdsFromLine = (body: string): ReadonlyArray<string> =>
       )
     ),
     O.getOrElse(A.empty<string>)
-  );
+  )
 
 const taskFromTaskId = (taskId: string): O.Option<FlakeQuarantineTask> =>
   pipe(
@@ -281,21 +282,21 @@ const taskFromTaskId = (taskId: string): O.Option<FlakeQuarantineTask> =>
         FlakeQuarantineTask.make({ taskId, packageName, task })
       )
     )
-  );
+  )
 
 type Ts2589Scan = {
-  readonly attributedTaskKeys: ReadonlyArray<string>;
-  readonly unattributedCount: number;
-  readonly disqualifyingDiagnosticCount: number;
-  readonly failedTaskIds: ReadonlyArray<string>;
-};
+  readonly attributedTaskKeys: ReadonlyArray<string>
+  readonly unattributedCount: number
+  readonly disqualifyingDiagnosticCount: number
+  readonly failedTaskIds: ReadonlyArray<string>
+}
 
 const emptyTs2589Scan: Ts2589Scan = {
   attributedTaskKeys: A.empty(),
   unattributedCount: 0,
   disqualifyingDiagnosticCount: 0,
-  failedTaskIds: A.empty(),
-};
+  failedTaskIds: A.empty()
+}
 
 const scanOutputForTs2589 = (output: string): Ts2589Scan =>
   pipe(
@@ -305,15 +306,15 @@ const scanOutputForTs2589 = (output: string): Ts2589Scan =>
       if (NO_LOCATION_TS2589_PATTERN.test(line.body)) {
         return O.match(line.taskKey, {
           onNone: () => ({ ...scan, unattributedCount: scan.unattributedCount + 1 }),
-          onSome: (taskKey) => ({ ...scan, attributedTaskKeys: A.append(scan.attributedTaskKeys, taskKey) }),
-        });
+          onSome: (taskKey) => ({ ...scan, attributedTaskKeys: A.append(scan.attributedTaskKeys, taskKey) })
+        })
       }
       if (TS_DIAGNOSTIC_PATTERN.test(line.body)) {
-        return { ...scan, disqualifyingDiagnosticCount: scan.disqualifyingDiagnosticCount + 1 };
+        return { ...scan, disqualifyingDiagnosticCount: scan.disqualifyingDiagnosticCount + 1 }
       }
-      return { ...scan, failedTaskIds: A.appendAll(scan.failedTaskIds, failedTaskIdsFromLine(line.body)) };
+      return { ...scan, failedTaskIds: A.appendAll(scan.failedTaskIds, failedTaskIdsFromLine(line.body)) }
     })
-  );
+  )
 
 /**
  * The tasks Turbo's failure footer names in a lane's output, once each.
@@ -332,7 +333,7 @@ const scanOutputForTs2589 = (output: string): Ts2589Scan =>
  * @since 0.0.0
  */
 export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineTask> =>
-  pipe(scanOutputForTs2589(output).failedTaskIds, A.dedupe, A.map(taskFromTaskId), A.getSomes);
+  pipe(scanOutputForTs2589(output).failedTaskIds, A.dedupe, A.map(taskFromTaskId), A.getSomes)
 
 /**
  * Decide whether a failed lane output matches the no-location TS2589 flake
@@ -363,20 +364,20 @@ export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineT
  * @since 0.0.0
  */
 export const detectNoLocationTs2589Flake = (output: string): O.Option<A.NonEmptyReadonlyArray<FlakeQuarantineTask>> => {
-  const scan = scanOutputForTs2589(output);
+  const scan = scanOutputForTs2589(output)
   if (scan.unattributedCount > 0 || scan.disqualifyingDiagnosticCount > 0) {
-    return O.none();
+    return O.none()
   }
   if (A.isReadonlyArrayEmpty(scan.attributedTaskKeys)) {
-    return O.none();
+    return O.none()
   }
 
-  const failedTaskIds = A.dedupe(scan.failedTaskIds);
+  const failedTaskIds = A.dedupe(scan.failedTaskIds)
   if (A.isReadonlyArrayEmpty(failedTaskIds) || A.length(failedTaskIds) > MAX_QUARANTINED_TASKS_PER_LANE) {
-    return O.none();
+    return O.none()
   }
   if (!A.every(failedTaskIds, (taskId) => A.contains(scan.attributedTaskKeys, taskId))) {
-    return O.none();
+    return O.none()
   }
 
   return pipe(
@@ -385,25 +386,25 @@ export const detectNoLocationTs2589Flake = (output: string): O.Option<A.NonEmpty
     A.getSomes,
     A.match({
       onEmpty: O.none<A.NonEmptyReadonlyArray<FlakeQuarantineTask>>,
-      onNonEmpty: O.some,
+      onNonEmpty: O.some
     })
-  );
-};
+  )
+}
 
-const TURBO_CONCURRENCY_FLAG = "--concurrency";
-const SERIAL_TURBO_CONCURRENCY_ARG = "--concurrency=1";
+const TURBO_CONCURRENCY_FLAG = "--concurrency"
+const SERIAL_TURBO_CONCURRENCY_ARG = "--concurrency=1"
 
 const isDirectTurboRun = (step: QualityTaskStep): boolean =>
   step.command === "bunx" &&
   A.get(step.args, 0).pipe(O.contains("turbo")) &&
-  A.get(step.args, 1).pipe(O.contains("run"));
+  A.get(step.args, 1).pipe(O.contains("run"))
 
 const isNestedCiLane = (step: QualityTaskStep): boolean =>
   step.command === "bun" &&
   A.get(step.args, 0).pipe(O.contains("run")) &&
   A.get(step.args, 1).pipe(O.contains("beep")) &&
   A.get(step.args, 2).pipe(O.contains("ci")) &&
-  A.get(step.args, 3).pipe(O.contains("lane"));
+  A.get(step.args, 3).pipe(O.contains("lane"))
 
 const withoutTurboConcurrencyArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.filter(
@@ -412,16 +413,16 @@ const withoutTurboConcurrencyArgs = (args: ReadonlyArray<string>): ReadonlyArray
       !Eq.equals(arg, TURBO_CONCURRENCY_FLAG) &&
       !Str.startsWith(`${TURBO_CONCURRENCY_FLAG}=`)(arg) &&
       !A.get(args, index - 1).pipe(O.contains(TURBO_CONCURRENCY_FLAG))
-  );
+  )
 
 const serialTurboRerunArgs = (step: QualityTaskStep, trailingOptions: ReadonlyArray<string>): ReadonlyArray<string> => {
-  const args = withoutTurboConcurrencyArgs(step.args);
+  const args = withoutTurboConcurrencyArgs(step.args)
   if (isNestedCiLane(step)) {
-    return [...args, ...trailingOptions];
+    return [...args, ...trailingOptions]
   }
-  const options = [SERIAL_TURBO_CONCURRENCY_ARG, ...trailingOptions];
-  return isDirectTurboRun(step) || A.contains(args, "--") ? [...args, ...options] : [...args, "--", ...options];
-};
+  const options = [SERIAL_TURBO_CONCURRENCY_ARG, ...trailingOptions]
+  return isDirectTurboRun(step) || A.contains(args, "--") ? [...args, ...options] : [...args, "--", ...options]
+}
 
 /**
  * Build the standalone rerun step for one quarantined Turbo task.
@@ -461,20 +462,18 @@ const serialTurboRerunArgs = (step: QualityTaskStep, trailingOptions: ReadonlyAr
  * @since 0.0.0
  */
 export const standaloneQuarantineRerunStep: {
-  (task: FlakeQuarantineTask): (step: QualityTaskStep) => QualityTaskStep;
-  (step: QualityTaskStep, task: FlakeQuarantineTask): QualityTaskStep;
-} = dual(
-  2,
-  (step: QualityTaskStep, task: FlakeQuarantineTask): QualityTaskStep =>
-    QualityTaskStep.make({
-      label: `${step.label}:flake-rerun:${task.packageName}`,
-      command: step.command,
-      args: serialTurboRerunArgs(step, [`--filter=${task.packageName}`]),
-      cwd: step.cwd,
-      ...optionalProp("env", O.fromUndefinedOr(step.env)),
-      ...optionalProp("useLocalEnv", O.fromUndefinedOr(step.useLocalEnv)),
-    })
-);
+  (task: FlakeQuarantineTask): (step: QualityTaskStep) => QualityTaskStep
+  (step: QualityTaskStep, task: FlakeQuarantineTask): QualityTaskStep
+} = dual(2, (step: QualityTaskStep, task: FlakeQuarantineTask): QualityTaskStep =>
+  QualityTaskStep.make({
+    label: `${step.label}:flake-rerun:${task.packageName}`,
+    command: step.command,
+    args: serialTurboRerunArgs(step, [`--filter=${task.packageName}`]),
+    cwd: step.cwd,
+    ...optionalProp("env", O.fromUndefinedOr(step.env)),
+    ...optionalProp("useLocalEnv", O.fromUndefinedOr(step.useLocalEnv))
+  })
+)
 
 /**
  * Build the full lane rerun step that arbitrates a quarantine attempt.
@@ -509,5 +508,5 @@ export const laneQuarantineRerunStep = (step: QualityTaskStep): QualityTaskStep 
     args: serialTurboRerunArgs(step, A.empty()),
     cwd: step.cwd,
     env: { ...(step.env ?? {}), TURBO_FORCE: undefined },
-    ...optionalProp("useLocalEnv", O.fromUndefinedOr(step.useLocalEnv)),
-  });
+    ...optionalProp("useLocalEnv", O.fromUndefinedOr(step.useLocalEnv))
+  })

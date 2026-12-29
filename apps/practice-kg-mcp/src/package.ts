@@ -7,20 +7,22 @@
  * @since 0.0.0
  */
 
-import { PracticeKgToolkit } from "@beep/law-practice-server";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as R from "effect/Record"
+
+import { PracticeKgToolkit } from "@beep/law-practice-server"
 import {
   McpbManifestFields,
   McpbPackageSpec,
   McpbTool,
   McpbUserConfigField,
   mcpbPackageProgram,
-  runMcpbEntrypoint,
-} from "@beep/mcpb-kit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
-import { assertBundleGraph } from "./BundleGraph.ts";
-import { PRACTICE_KG_EXTENSION_VERSION } from "./Version.ts";
+  runMcpbEntrypoint
+} from "@beep/mcpb-kit"
+
+import { assertBundleGraph } from "./BundleGraph.ts"
+import { PRACTICE_KG_EXTENSION_VERSION } from "./Version.ts"
 
 const ManifestToolDescriptions: Readonly<Record<keyof typeof PracticeKgToolkit.tools, string>> = {
   corpus_get_document: "Read a digest-addressed document.",
@@ -32,8 +34,8 @@ const ManifestToolDescriptions: Readonly<Record<keyof typeof PracticeKgToolkit.t
   kg_docket_family: "Walk one docket-family spine.",
   kg_find: "Find knowledge-graph nodes.",
   kg_matter_lookup: "Resolve a reference to its practice matter.",
-  kg_provenance: "Resolve row provenance or report bundle status.",
-};
+  kg_provenance: "Resolve row provenance or report bundle status."
+}
 
 const program = mcpbPackageProgram(
   McpbPackageSpec.make({
@@ -50,29 +52,29 @@ const program = mcpbPackageProgram(
       description: "Read-only local practice knowledge-graph queries over a separately supplied data bundle.",
       env: {
         BUNDLE_DIR: "${user_config.bundle_dir}",
-        PRACTICE_KG_CORPUS_ROOT: "${user_config.corpus_root}",
+        PRACTICE_KG_CORPUS_ROOT: "${user_config.corpus_root}"
       },
       userConfig: {
         bundle_dir: McpbUserConfigField.make({
           type: "directory",
           title: "Practice KG data bundle",
           description: "Directory containing bundle.manifest.json, kg.pglite, and practice.duckdb.",
-          required: true,
+          required: true
         }),
         corpus_root: McpbUserConfigField.make({
           type: "directory",
           title: "Practice corpus root",
           description: "Optional corpus root used for click-through to source files and email bodies.",
-          required: false,
-        }),
+          required: false
+        })
       },
       tools: A.map(R.keys(PracticeKgToolkit.tools), (name) =>
         McpbTool.make({ name, description: ManifestToolDescriptions[name] })
-      ),
-    }),
+      )
+    })
   })
-);
+)
 runMcpbEntrypoint({
   isMain: import.meta.main,
-  program: assertBundleGraph(Bun.fileURLToPath(new URL("./bin.ts", import.meta.url))).pipe(Effect.andThen(program)),
-});
+  program: assertBundleGraph(Bun.fileURLToPath(new URL("./bin.ts", import.meta.url))).pipe(Effect.andThen(program))
+})

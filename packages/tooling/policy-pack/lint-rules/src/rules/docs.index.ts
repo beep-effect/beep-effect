@@ -4,12 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { definePlugin } from "@oxlint/plugins";
-import { docsRule } from "./docs.ts";
-import tsdocSyntax from "./tsdoc-syntax.ts";
+import { definePlugin } from "@oxlint/plugins"
 
-export { DocsRuleId, DocsRuleSet } from "./docs.model.ts";
-export { docsRule } from "./docs.ts";
+import { docsRule } from "./docs.ts"
+import tsdocSyntax from "./tsdoc-syntax.ts"
+
+export { DocsRuleId, DocsRuleSet } from "./docs.model.ts"
+export { docsRule } from "./docs.ts"
 
 /**
  * Repository documentation rules under the beep plugin namespace.
@@ -38,6 +39,6 @@ export default definePlugin({
     "require-returns-description": docsRule("require-returns-description"),
     "match-description": docsRule("match-description"),
     "require-file-overview": docsRule("require-file-overview"),
-    "tsdoc-syntax": tsdocSyntax,
-  },
-});
+    "tsdoc-syntax": tsdocSyntax
+  }
+})

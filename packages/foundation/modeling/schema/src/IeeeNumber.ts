@@ -13,30 +13,31 @@
  * @since 0.0.0
  */
 
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import { LiteralKit } from "./LiteralKit/index.ts";
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $SchemaId.create("IeeeNumber");
+import { LiteralKit } from "./LiteralKit/index.ts"
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("IeeeNumber")
 
 const NonFiniteSpelling = LiteralKit(["Infinity", "-Infinity", "NaN"]).pipe(
   $I.annoteSchema("NonFiniteSpelling", {
-    description: "The text spellings of the non-finite IEEE-754 numbers used by the JSON and string-tree codecs.",
+    description: "The text spellings of the non-finite IEEE-754 numbers used by the JSON and string-tree codecs."
   })
-);
-const spellNonFinite = (n: number) => (Number.isNaN(n) ? "NaN" : n > 0 ? "Infinity" : "-Infinity");
+)
+const spellNonFinite = (n: number) => (Number.isNaN(n) ? "NaN" : n > 0 ? "Infinity" : "-Infinity")
 const fromJsonSpelling = SchemaTransformation.transform<number, number | typeof NonFiniteSpelling.Type>({
   decode: (value) => (P.isNumber(value) ? value : Number(value)),
-  encode: (n) => (Number.isFinite(n) ? n : spellNonFinite(n)),
-});
-const jsonLink = () => S.link<number>()(S.Union([S.Finite, NonFiniteSpelling]), fromJsonSpelling);
+  encode: (n) => (Number.isFinite(n) ? n : spellNonFinite(n))
+})
+const jsonLink = () => S.link<number>()(S.Union([S.Finite, NonFiniteSpelling]), fromJsonSpelling)
 const stringTreeLink = () =>
   S.link<number>()(
     S.Union([S.String.check(S.isStringFinite()), NonFiniteSpelling]),
     SchemaTransformation.numberFromString
-  );
+  )
 
 /**
  * Accepts every JavaScript number, including `NaN`, `Infinity` and `-Infinity`.
@@ -60,13 +61,13 @@ export const IeeeNumber = S.declare(P.isNumber, {
   expected: "number",
   toCodecJson: jsonLink,
   toCodecStringTree: stringTreeLink,
-  toCodecArbitrary: jsonLink,
+  toCodecArbitrary: jsonLink
 }).pipe(
   $I.annoteSchema("IeeeNumber", {
     description:
-      "Any JavaScript number, including NaN and positive or negative infinity, with non-finite codec spellings.",
+      "Any JavaScript number, including NaN and positive or negative infinity, with non-finite codec spellings."
   })
-);
+)
 
 /**
  * The number type accepted by the {@link IeeeNumber} runtime schema.
@@ -74,4 +75,4 @@ export const IeeeNumber = S.declare(P.isNumber, {
  * @category validation
  * @since 0.0.0
  */
-export type IeeeNumber = typeof IeeeNumber.Type;
+export type IeeeNumber = typeof IeeeNumber.Type

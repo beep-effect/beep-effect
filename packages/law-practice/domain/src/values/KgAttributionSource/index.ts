@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./KgAttributionSource.model.ts";
+export * from "./KgAttributionSource.model.ts"

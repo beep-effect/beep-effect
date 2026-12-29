@@ -12,9 +12,10 @@
  * @since 0.0.0
  */
 
-import { A, pipe } from "@beep/utils";
-import type * as Equivalence from "effect/Equivalence";
-import type * as Order from "effect/Order";
+import type * as Equivalence from "effect/Equivalence"
+import type * as Order from "effect/Order"
+
+import { A, pipe } from "@beep/utils"
 
 /**
  * Classify a current keyed finding set against its committed baseline.
@@ -51,27 +52,27 @@ import type * as Order from "effect/Order";
  * @since 0.0.0
  */
 export const diffMembership = <Finding>(input: {
-  readonly current: ReadonlyArray<Finding>;
-  readonly baseline: ReadonlyArray<Finding>;
-  readonly equivalence: Equivalence.Equivalence<Finding>;
-  readonly order: Order.Order<Finding>;
+  readonly current: ReadonlyArray<Finding>
+  readonly baseline: ReadonlyArray<Finding>
+  readonly equivalence: Equivalence.Equivalence<Finding>
+  readonly order: Order.Order<Finding>
 }): {
-  readonly currentCount: number;
-  readonly baselineCount: number;
-  readonly introduced: ReadonlyArray<Finding>;
-  readonly resolved: ReadonlyArray<Finding>;
+  readonly currentCount: number
+  readonly baselineCount: number
+  readonly introduced: ReadonlyArray<Finding>
+  readonly resolved: ReadonlyArray<Finding>
 } => {
   const missingFrom = (source: ReadonlyArray<Finding>, target: ReadonlyArray<Finding>): ReadonlyArray<Finding> =>
     pipe(
       source,
       A.filter((finding) => !A.some(target, (candidate) => input.equivalence(candidate, finding))),
       A.sort(input.order)
-    );
+    )
 
   return {
     currentCount: A.length(input.current),
     baselineCount: A.length(input.baseline),
     introduced: missingFrom(input.current, input.baseline),
-    resolved: missingFrom(input.baseline, input.current),
-  };
-};
+    resolved: missingFrom(input.baseline, input.current)
+  }
+}

@@ -4,11 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
 
-const $I = $CliKitId.create("NotInteractive");
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("NotInteractive")
 
 /**
  * **Details**
@@ -37,7 +39,7 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
   "NotInteractive",
   {},
   $I.annoteError<NotInteractive>("NotInteractive", {
-    description: "A command needed to prompt, but there is no terminal to prompt on.",
+    description: "A command needed to prompt, but there is no terminal to prompt on."
   })
 ) {
   /**
@@ -61,7 +63,7 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * @since 0.0.0
    */
   override get message(): string {
-    return "not interactive: run in a terminal or pass the flag";
+    return "not interactive: run in a terminal or pass the flag"
   }
 
   override set message(_value: string) {
@@ -89,6 +91,6 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
-    return 64;
+    return 64
   }
 }

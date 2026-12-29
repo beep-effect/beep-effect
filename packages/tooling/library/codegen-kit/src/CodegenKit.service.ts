@@ -5,57 +5,59 @@
  * @since 0.0.0
  */
 
-import { $CodegenKitId } from "@beep/identity/packages";
-import { A, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as N from "effect/Number";
-import { CodegenDriftError, CodegenReadError } from "./CodegenKit.errors.ts";
-import { DriftReport, GeneratedModule } from "./CodegenKit.models.ts";
-import { makeFormatter } from "./internal/format.ts";
-import type * as Path from "effect/Path";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as N from "effect/Number"
+import type * as Path from "effect/Path"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const readError = (message: string, cause: unknown): CodegenReadError => CodegenReadError.make({ message, cause });
+import { $CodegenKitId } from "@beep/identity/packages"
+import { A, Str } from "@beep/utils"
+
+import { CodegenDriftError, CodegenReadError } from "./CodegenKit.errors.ts"
+import { DriftReport, GeneratedModule } from "./CodegenKit.models.ts"
+import { makeFormatter } from "./internal/format.ts"
+
+const readError = (message: string, cause: unknown): CodegenReadError => CodegenReadError.make({ message, cause })
 
 const lineDifferenceCount = (left: string, right: string): number => {
-  const leftLines = Str.split("\n")(left);
-  const rightLines = Str.split("\n")(right);
+  const leftLines = Str.split("\n")(left)
+  const rightLines = Str.split("\n")(right)
   const sharedDifferences = pipe(
     A.zip(leftLines, rightLines),
     A.filter(([a, b]) => !Str.Equivalence(a, b)),
     A.length
-  );
-  const sizeDifference = A.length(leftLines) - A.length(rightLines);
-  return sharedDifferences + (sizeDifference < 0 ? N.multiply(sizeDifference, -1) : sizeDifference);
-};
+  )
+  const sizeDifference = A.length(leftLines) - A.length(rightLines)
+  return sharedDifferences + (sizeDifference < 0 ? N.multiply(sizeDifference, -1) : sizeDifference)
+}
 
-const hasDrift = (report: DriftReport): boolean => report.status !== "clean";
+const hasDrift = (report: DriftReport): boolean => report.status !== "clean"
 
 const makeService = Effect.fn("CodegenKit.make")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const formatter = yield* makeFormatter();
+  const fs = yield* FileSystem.FileSystem
+  const formatter = yield* makeFormatter()
 
   const drift = Effect.fn("CodegenKit.drift")(function* (module: GeneratedModule) {
     const exists = yield* fs
       .exists(module.path)
-      .pipe(Effect.mapError((cause) => readError(`Could not inspect generated module ${module.path}`, cause)));
+      .pipe(Effect.mapError((cause) => readError(`Could not inspect generated module ${module.path}`, cause)))
     if (!exists)
       return DriftReport.make({
         path: module.path,
         status: "missing",
-        diffLines: A.length(Str.split("\n")(module.content)),
-      });
+        diffLines: A.length(Str.split("\n")(module.content))
+      })
     const current = yield* fs
       .readFileString(module.path)
-      .pipe(Effect.mapError((cause) => readError(`Could not read generated module ${module.path}`, cause)));
-    const diffLines = lineDifferenceCount(current, module.content);
-    return DriftReport.make({ path: module.path, status: diffLines === 0 ? "clean" : "changed", diffLines });
-  });
+      .pipe(Effect.mapError((cause) => readError(`Could not read generated module ${module.path}`, cause)))
+    const diffLines = lineDifferenceCount(current, module.content)
+    return DriftReport.make({ path: module.path, status: diffLines === 0 ? "clean" : "changed", diffLines })
+  })
 
   const printDrift = Effect.fn("CodegenKit.printDrift")(function* (
     modules: ReadonlyArray<GeneratedModule>,
@@ -68,38 +70,38 @@ const makeService = Effect.fn("CodegenKit.make")(function* () {
           ? formatter.unifiedDiff(module.path, module.content).pipe(Effect.flatMap(Console.error))
           : Effect.void,
       { concurrency: 1, discard: true }
-    );
-  });
+    )
+  })
 
   const checkModules = Effect.fn("CodegenKit.checkModules")(function* (modules: ReadonlyArray<GeneratedModule>) {
     const formatted = yield* Effect.forEach(
       modules,
       Effect.fn("CodegenKit.checkModule")(function* (module) {
-        const content = yield* formatter.content(module.content, module.path);
-        return GeneratedModule.make({ path: module.path, content });
+        const content = yield* formatter.content(module.content, module.path)
+        return GeneratedModule.make({ path: module.path, content })
       }),
       { concurrency: 1 }
-    );
-    const reports = yield* Effect.forEach(formatted, drift, { concurrency: 1 });
+    )
+    const reports = yield* Effect.forEach(formatted, drift, { concurrency: 1 })
     if (A.some(reports, hasDrift)) {
-      yield* printDrift(formatted, reports);
+      yield* printDrift(formatted, reports)
       return yield* CodegenDriftError.make({
         message: "Generated output drift detected; run the writing generator.",
-        reports,
-      });
+        reports
+      })
     }
-    return reports;
-  });
+    return reports
+  })
 
-  return { checkModules } as const;
-});
+  return { checkModules } as const
+})
 
 /**
  * Drift checker for TypeScript modules that a package generator renders.
  *
  * **Details**
  *
- * `checkModules` checks already-rendered TypeScript with the repository's Biome
+ * `checkModules` checks already-rendered TypeScript with the repository's Oxfmt
  * configuration. Formatting uses stdin and never rewrites a generated target;
  * missing and stale modules are reported together.
  *
@@ -155,5 +157,5 @@ export class CodegenKit extends Context.Service<CodegenKit, Effect.Success<Retur
     CodegenKit,
     never,
     FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
-  > => Layer.effect(CodegenKit, makeService());
+  > => Layer.effect(CodegenKit, makeService())
 }

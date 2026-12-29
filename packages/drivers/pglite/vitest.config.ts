@@ -1,11 +1,12 @@
-import { defineConfig, mergeConfig } from "vitest/config";
-import shared from "../../../vitest.shared.ts";
+import { defineConfig, mergeConfig } from "vitest/config"
+
+import shared from "../../../vitest.shared.ts"
 
 export default mergeConfig(
   shared,
   defineConfig({
     test: {
-      hookTimeout: 30_000,
-    },
+      hookTimeout: 30_000
+    }
   })
-);
+)

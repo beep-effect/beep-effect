@@ -237,8 +237,8 @@ anticipates the class (for example a `[.border-b]:pb-6` hook).
 - Keep class strings visible. The linter follows literals, same-file constants and ternaries one hop.
   A class selected through `LiteralKit.$match`, a `Record[key]` lookup or a helper call disappears
   from the scan: the count falls and nothing was fixed.
-- `@utility` names must be plain identifiers. Biome parses the theme CSS and rewrites a dotted name
-  such as `border-1.5` into invalid CSS.
+- `@utility` names must be plain identifiers. Avoid a dotted name
+  such as `border-1.5` in the theme CSS.
 - A `style` value must be an object literal whose keys are all `--custom` properties (inline, or a
   same-file `const`). A spread of a call or a computed key is reported. React does not type custom
   properties, so the literal needs `as CSSProperties`.

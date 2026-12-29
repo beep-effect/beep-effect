@@ -17,20 +17,22 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Yaml from "effect/encoding/Yaml";
-import { pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { cutFrontmatter } from "../Frontmatter.ts";
-import type * as SchemaIssue from "effect/SchemaIssue";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import type * as SchemaIssue from "effect/SchemaIssue"
+import * as Str from "effect/String"
+import * as Yaml from "effect/encoding/Yaml"
 
-const $I = $RepoCliId.create("internal/decisions/DecisionFile");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { cutFrontmatter } from "../Frontmatter.ts"
+
+const $I = $RepoCliId.create("internal/decisions/DecisionFile")
 
 /**
  * Calendar date of a decision, `YYYY-MM-DD`.
@@ -54,20 +56,20 @@ export const DecisionDate = S.String.check(
     $I.annote("DecisionDatePatternCheck", {
       title: "Decision Date Pattern",
       description: "An ISO calendar date (YYYY-MM-DD).",
-      message: "Expected an ISO calendar date (YYYY-MM-DD)",
+      message: "Expected an ISO calendar date (YYYY-MM-DD)"
     })
   )
 ).pipe(
   $I.annoteSchema("DecisionDate", {
-    description: "The calendar date a decision was taken, as written in its file name and frontmatter.",
+    description: "The calendar date a decision was taken, as written in its file name and frontmatter."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type DecisionDate = typeof DecisionDate.Type;
+export type DecisionDate = typeof DecisionDate.Type
 
 /**
  * Decision file name grammar: `<YYYY-MM-DD>-<slug>.md` with a lowercase
@@ -92,20 +94,20 @@ export const DecisionFileName = S.String.check(
     $I.annote("DecisionFileNamePatternCheck", {
       title: "Decision File Name Pattern",
       description: "<YYYY-MM-DD>-<lowercase-hyphenated-slug>.md",
-      message: "Expected <YYYY-MM-DD>-<topic>.md with a lowercase hyphenated topic",
+      message: "Expected <YYYY-MM-DD>-<topic>.md with a lowercase hyphenated topic"
     })
   )
 ).pipe(
   $I.annoteSchema("DecisionFileName", {
-    description: "File name of one decision under a decisions/ directory.",
+    description: "File name of one decision under a decisions/ directory."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type DecisionFileName = typeof DecisionFileName.Type;
+export type DecisionFileName = typeof DecisionFileName.Type
 
 /**
  * A non-empty single line without leading or trailing whitespace, the shape
@@ -130,14 +132,14 @@ export const DecisionSingleLine = S.String.check(
     $I.annote("DecisionSingleLineCheck", {
       title: "Decision Single Line",
       description: "A non-empty single line without leading or trailing whitespace.",
-      message: "Expected a non-empty single line",
+      message: "Expected a non-empty single line"
     })
   )
 ).pipe(
   $I.annoteSchema("DecisionSingleLine", {
-    description: "A single-line decision frontmatter text field.",
+    description: "A single-line decision frontmatter text field."
   })
-);
+)
 
 /**
  * How one decision family decodes its frontmatter.
@@ -153,10 +155,10 @@ export const DecisionSingleLine = S.String.check(
  * @since 0.0.0
  */
 export interface DecisionFrontmatterReader<F extends { readonly date: string }> {
-  readonly allowedKeys: ReadonlyArray<string>;
-  readonly decode: (input: unknown) => Effect.Effect<F, S.SchemaError>;
-  readonly requiredKeys: string;
-  readonly schemaName: string;
+  readonly allowedKeys: ReadonlyArray<string>
+  readonly decode: (input: unknown) => Effect.Effect<F, S.SchemaError>
+  readonly requiredKeys: string
+  readonly schemaName: string
 }
 
 /**
@@ -166,11 +168,11 @@ export interface DecisionFrontmatterReader<F extends { readonly date: string }> 
  * @since 0.0.0
  */
 export interface DecisionFileParts<F> {
-  readonly body: string;
-  readonly frontmatter: F;
+  readonly body: string
+  readonly frontmatter: F
 }
 
-const isDecisionFileName = S.is(DecisionFileName);
+const isDecisionFileName = S.is(DecisionFileName)
 
 const unexpectedKeysMatcher = Match.type<SchemaIssue.Issue>().pipe(
   Match.tag(
@@ -189,12 +191,12 @@ const unexpectedKeysMatcher = Match.type<SchemaIssue.Issue>().pipe(
   ),
   Match.tag("UnexpectedKey", () => (path: ReadonlyArray<PropertyKey>) => A.of(pipe(path, A.map(String), A.join(".")))),
   Match.orElse(() => (_path: ReadonlyArray<PropertyKey>) => A.empty<string>())
-);
+)
 
 const unexpectedKeys = (issue: SchemaIssue.Issue, path: ReadonlyArray<PropertyKey>): ReadonlyArray<string> =>
-  unexpectedKeysMatcher(issue)(path);
+  unexpectedKeysMatcher(issue)(path)
 
-const fileDate = (file: string): string => Str.slice(0, 10)(file);
+const fileDate = (file: string): string => Str.slice(0, 10)(file)
 
 /**
  * Reads one decision file: name grammar, YAML frontmatter decoded by the
@@ -226,35 +228,35 @@ const fileDate = (file: string): string => Str.slice(0, 10)(file);
  * @since 0.0.0
  */
 export const readDecisionFrontmatter = Effect.fn("DecisionFile.readDecisionFrontmatter")(function* <
-  F extends { readonly date: string },
+  F extends { readonly date: string }
 >(
   reader: DecisionFrontmatterReader<F>,
   file: string,
   raw: string
 ): Effect.fn.Return<Result.Result<DecisionFileParts<F>, string>> {
   if (!isDecisionFileName(file)) {
-    return Result.fail("file name is not <YYYY-MM-DD>-<topic>.md (lowercase hyphenated topic).");
+    return Result.fail("file name is not <YYYY-MM-DD>-<topic>.md (lowercase hyphenated topic).")
   }
-  const block = cutFrontmatter(raw);
+  const block = cutFrontmatter(raw)
   if (O.isNone(block)) {
-    return Result.fail(`missing YAML frontmatter (${reader.requiredKeys}).`);
+    return Result.fail(`missing YAML frontmatter (${reader.requiredKeys}).`)
   }
-  const decoded = yield* Effect.fromResult(Yaml.parse(block.value)).pipe(Effect.flatMap(reader.decode), Effect.result);
+  const decoded = yield* Effect.fromResult(Yaml.parse(block.value)).pipe(Effect.flatMap(reader.decode), Effect.result)
   if (Result.isFailure(decoded)) {
-    const unknownKeys = S.isSchemaError(decoded.failure) ? unexpectedKeys(decoded.failure.issue, A.empty()) : A.empty();
-    const issue = pipe(String(decoded.failure.message), Str.replace(/\s+/g, " "), Str.slice(0, 200));
+    const unknownKeys = S.isSchemaError(decoded.failure) ? unexpectedKeys(decoded.failure.issue, A.empty()) : A.empty()
+    const issue = pipe(String(decoded.failure.message), Str.replace(/\s+/g, " "), Str.slice(0, 200))
     if (A.isReadonlyArrayNonEmpty(unknownKeys)) {
       return Result.fail(
         `frontmatter has key(s) outside ${reader.schemaName}: ${A.join(unknownKeys, ", ")} (allowed: ${A.join(reader.allowedKeys, ", ")}). All decode issues: ${issue}`
-      );
+      )
     }
-    return Result.fail(`frontmatter does not decode as ${reader.schemaName}: ${issue}`);
+    return Result.fail(`frontmatter does not decode as ${reader.schemaName}: ${issue}`)
   }
-  const frontmatter = decoded.success;
+  const frontmatter = decoded.success
   if (frontmatter.date !== fileDate(file)) {
-    return Result.fail(`frontmatter date ${frontmatter.date} differs from the file name date ${fileDate(file)}.`);
+    return Result.fail(`frontmatter date ${frontmatter.date} differs from the file name date ${fileDate(file)}.`)
   }
-  const afterOpening = Str.replace(/^---[ \t]*\r?\n/u, "")(raw);
-  const body = pipe(afterOpening, Str.slice(block.value.length + 3), Str.trim);
-  return Result.succeed({ frontmatter, body });
-});
+  const afterOpening = Str.replace(/^---[ \t]*\r?\n/u, "")(raw)
+  const body = pipe(afterOpening, Str.slice(block.value.length + 3), Str.trim)
+  return Result.succeed({ frontmatter, body })
+})

@@ -6,12 +6,13 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $SchemaId } from "../internal/SchemaId.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("SchemaUtils/withKeyDefaults");
+import { $SchemaId } from "../internal/SchemaId.ts"
+
+const $I = $SchemaId.create("SchemaUtils/withKeyDefaults")
 
 /**
  * Boolean schema field that defaults constructor input and missing keys to
@@ -35,16 +36,16 @@ export const BoolKeyDefaultFalse = S.Boolean.pipe(
   S.withConstructorDefault(Effect.succeed(false)),
   S.withDecodingDefaultTypeKey(Effect.succeed(false)),
   $I.annoteSchema("BoolKeyDefaultFalse", {
-    description: "Boolean schema field that defaults constructor input and missing keys to false.",
+    description: "Boolean schema field that defaults constructor input and missing keys to false."
   })
-);
+)
 
 /**
  * {@inheritDoc BoolKeyDefaultFalse}
  * @category models
  * @since 0.0.0
  */
-export type BoolKeyDefaultFalse = typeof BoolKeyDefaultFalse.Type;
+export type BoolKeyDefaultFalse = typeof BoolKeyDefaultFalse.Type
 
 /**
  * Boolean schema field that defaults constructor input and missing keys to
@@ -68,16 +69,16 @@ export const BoolKeyDefaultTrue = S.Boolean.pipe(
   S.withConstructorDefault(Effect.succeed(true)),
   S.withDecodingDefaultTypeKey(Effect.succeed(true)),
   $I.annoteSchema("BoolKeyDefaultTrue", {
-    description: "Boolean schema field that defaults constructor input and missing keys to true.",
+    description: "Boolean schema field that defaults constructor input and missing keys to true."
   })
-);
+)
 
 /**
  * {@inheritDoc BoolKeyDefaultTrue}
  * @category models
  * @since 0.0.0
  */
-export type BoolKeyDefaultTrue = typeof BoolKeyDefaultTrue.Type;
+export type BoolKeyDefaultTrue = typeof BoolKeyDefaultTrue.Type
 
 /**
  * Builds an array field with an empty default for constructor input and missing
@@ -109,6 +110,6 @@ export const ArrayKeyDefaultEmpty = <Element extends S.Constraint>(element: Elem
     S.withConstructorDefault(Effect.succeed(A.empty<Element["Type"]>())),
     S.withDecodingDefaultKey(Effect.succeed(A.empty<Element["Encoded"]>())),
     $I.annoteSchema("ArrayKeyDefaultEmpty", {
-      description: "Array field defaulting constructor input and missing encoded keys to an empty array.",
+      description: "Array field defaulting constructor input and missing encoded keys to an empty array."
     })
-  );
+  )

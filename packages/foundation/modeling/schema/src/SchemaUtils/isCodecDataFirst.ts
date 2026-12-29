@@ -5,15 +5,15 @@
  * @since 0.0.0
  */
 
-import * as P from "effect/Predicate";
-import type * as AST from "effect/SchemaAST";
+import * as P from "effect/Predicate"
+import type * as AST from "effect/SchemaAST"
 
 const isParseOptions = (input: unknown): input is AST.ParseOptions =>
   P.hasProperty(input, "errors") ||
   P.hasProperty(input, "onExcessProperty") ||
   P.hasProperty(input, "propertyOrder") ||
   P.hasProperty(input, "disableChecks") ||
-  P.hasProperty(input, "concurrency");
+  P.hasProperty(input, "concurrency")
 
 /**
  * Detect whether a Schema codec-style dual helper was called data-first.
@@ -47,4 +47,4 @@ const isParseOptions = (input: unknown): input is AST.ParseOptions =>
  * @since 0.0.0
  */
 export const isCodecDataFirst = (args: IArguments): boolean =>
-  args.length >= 2 || (args.length === 1 && !isParseOptions(args[0]));
+  args.length >= 2 || (args.length === 1 && !isParseOptions(args[0]))

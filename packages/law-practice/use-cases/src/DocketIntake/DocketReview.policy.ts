@@ -12,23 +12,28 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import type * as Equivalence from "effect/Equivalence"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
-  addDocketResponsePeriod,
   DocketResponsePeriod,
   DocketResponsePeriodUnit,
-} from "@beep/law-practice-domain/values/DocketDeadline";
-import { isBefore, equals as sameDate } from "@beep/schema/LocalDate";
-import { UnitInterval } from "@beep/schema/UnitInterval";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { ParalegalEntry, ReviewRound, SecretaryReview } from "./DocketIntake.schemas.ts";
+  addDocketResponsePeriod
+} from "@beep/law-practice-domain/values/DocketDeadline"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { isBefore, equals as sameDate } from "@beep/schema/LocalDate"
+import { UnitInterval } from "@beep/schema/UnitInterval"
+
+import { ParalegalEntry, ReviewRound, SecretaryReview } from "./DocketIntake.schemas.ts"
+import type { ReviewFindingSeverity, ReviewTerminalStatus } from "./DocketReview.schemas.ts"
 import {
   DeterministicCheck,
   DeterministicCheckFailed,
@@ -44,48 +49,45 @@ import {
   ReviewEvidence,
   ReviewField,
   ReviewFinding,
-  ReviewSourceText,
-} from "./DocketReview.schemas.ts";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type * as Equivalence from "effect/Equivalence";
-import type { ReviewFindingSeverity, ReviewTerminalStatus } from "./DocketReview.schemas.ts";
+  ReviewSourceText
+} from "./DocketReview.schemas.ts"
 
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.policy");
+const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.policy")
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
-  schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }));
+  schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
 
 type Claims = {
-  readonly citedText: O.Option<string>;
-  readonly mailDate: O.Option<LocalDate>;
-  readonly matterReferences: ReadonlyArray<string>;
-  readonly responsePeriod: O.Option<DocketResponsePeriod>;
-  readonly statedDueDate: O.Option<LocalDate>;
-};
+  readonly citedText: O.Option<string>
+  readonly mailDate: O.Option<LocalDate>
+  readonly matterReferences: ReadonlyArray<string>
+  readonly responsePeriod: O.Option<DocketResponsePeriod>
+  readonly statedDueDate: O.Option<LocalDate>
+}
 
 const NO_CLAIMS: Claims = {
   citedText: O.none(),
   mailDate: O.none(),
   matterReferences: [],
   responsePeriod: O.none(),
-  statedDueDate: O.none(),
-};
+  statedDueDate: O.none()
+}
 
 const claimsOf: (entry: ParalegalEntry) => Claims = ParalegalEntry.match({
   ParalegalDocketEntry: (entry): Claims => entry,
-  ParalegalNotDocketItem: (): Claims => NO_CLAIMS,
-});
+  ParalegalNotDocketItem: (): Claims => NO_CLAIMS
+})
 
 const mailPlusPeriod = (source: {
-  readonly mailDate: O.Option<LocalDate>;
-  readonly responsePeriod: O.Option<DocketResponsePeriod>;
+  readonly mailDate: O.Option<LocalDate>
+  readonly responsePeriod: O.Option<DocketResponsePeriod>
 }): O.Option<LocalDate> =>
   O.map(O.all({ mailDate: source.mailDate, period: source.responsePeriod }), (both) =>
     addDocketResponsePeriod(both.mailDate, both.period)
-  );
+  )
 
 const claimedDueDate = (claims: Claims): O.Option<LocalDate> =>
-  O.orElse(claims.statedDueDate, () => mailPlusPeriod(claims));
+  O.orElse(claims.statedDueDate, () => mailPlusPeriod(claims))
 
 /**
  * The due date an extractor entry stands for: the date the message states
@@ -103,7 +105,7 @@ const claimedDueDate = (claims: Claims): O.Option<LocalDate> =>
  * @category utilities
  * @since 0.0.0
  */
-export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = flow(claimsOf, claimedDueDate);
+export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = flow(claimsOf, claimedDueDate)
 
 /**
  * The due date the critic's own arithmetic gives: the mail date it read plus
@@ -122,7 +124,7 @@ export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = 
  * @category utilities
  * @since 0.0.0
  */
-export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalDate> => mailPlusPeriod(reading);
+export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalDate> => mailPlusPeriod(reading)
 
 /**
  * The due date the critic's reading stands for: the date it read stated
@@ -141,17 +143,17 @@ export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalD
  * @category utilities
  * @since 0.0.0
  */
-export const criticDueDate: (reading: SecretaryReview) => O.Option<LocalDate> = claimedDueDate;
+export const criticDueDate: (reading: SecretaryReview) => O.Option<LocalDate> = claimedDueDate
 
 const holds = <Value>(value: O.Option<Value>, rule: (value: Value) => boolean): boolean =>
-  !O.exists(value, (present) => !rule(present));
+  !O.exists(value, (present) => !rule(present))
 
-const WHITESPACE = /\s+/gu;
+const WHITESPACE = /\s+/gu
 
-const collapse: (text: string) => string = flow(Str.replaceAll(WHITESPACE, " "), Str.trim, Str.toLowerCase);
+const collapse: (text: string) => string = flow(Str.replaceAll(WHITESPACE, " "), Str.trim, Str.toLowerCase)
 
 const mentions = (text: string, regexSafeNeedle: string): boolean =>
-  O.isSome(Str.match(new RegExp(`(?<![0-9a-z])${regexSafeNeedle}(?![0-9a-z])`, "u"))(text));
+  O.isSome(Str.match(new RegExp(`(?<![0-9a-z])${regexSafeNeedle}(?![0-9a-z])`, "u"))(text))
 
 const MONTH_NAMES: ReadonlyArray<string> = [
   "january",
@@ -165,8 +167,8 @@ const MONTH_NAMES: ReadonlyArray<string> = [
   "september",
   "october",
   "november",
-  "december",
-];
+  "december"
+]
 
 const NUMBER_WORDS: ReadonlyArray<string> = [
   "one",
@@ -187,33 +189,24 @@ const NUMBER_WORDS: ReadonlyArray<string> = [
   "sixteen",
   "seventeen",
   "eighteen",
-  "nineteen",
-];
+  "nineteen"
+]
 
-const TENS_WORDS: ReadonlyArray<string> = [
-  "twenty",
-  "thirty",
-  "forty",
-  "fifty",
-  "sixty",
-  "seventy",
-  "eighty",
-  "ninety",
-];
+const TENS_WORDS: ReadonlyArray<string> = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 
-const TEN = 10;
+const TEN = 10
 
 const amountWords = (amount: number): ReadonlyArray<string> => {
-  const tens = A.get(TENS_WORDS, (amount - (amount % TEN)) / TEN - 2);
-  const ones = A.get(NUMBER_WORDS, (amount % TEN) - 1);
+  const tens = A.get(TENS_WORDS, (amount - (amount % TEN)) / TEN - 2)
+  const ones = A.get(NUMBER_WORDS, (amount % TEN) - 1)
   return [
     ...A.fromOption(A.get(NUMBER_WORDS, amount - 1)),
     ...A.fromOption(O.filter(tens, () => amount % TEN === 0)),
-    ...A.flatMap(A.fromOption(O.all([tens, ones])), ([ten, one]) => [`${ten}-${one}`, `${ten} ${one}`]),
-  ];
-};
+    ...A.flatMap(A.fromOption(O.all([tens, ones])), ([ten, one]) => [`${ten}-${one}`, `${ten} ${one}`])
+  ]
+}
 
-const twoDigits = (value: number): string => Str.padStart(2, "0")(`${value}`);
+const twoDigits = (value: number): string => Str.padStart(2, "0")(`${value}`)
 
 const dateForms = (date: LocalDate): ReadonlyArray<string> => [
   date.toISOString(),
@@ -221,73 +214,73 @@ const dateForms = (date: LocalDate): ReadonlyArray<string> => [
   `${twoDigits(date.month)}/${twoDigits(date.day)}/${date.year}`,
   ...A.flatMap(A.fromOption(A.get(MONTH_NAMES, date.month - 1)), (month) => [
     `${month} ${date.day}, ${date.year}`,
-    `${date.day} ${month} ${date.year}`,
-  ]),
-];
+    `${date.day} ${month} ${date.year}`
+  ])
+]
 
-const regexSafeAmountForms = (amount: number): ReadonlyArray<string> => [`${amount}`, ...amountWords(amount)];
+const regexSafeAmountForms = (amount: number): ReadonlyArray<string> => [`${amount}`, ...amountWords(amount)]
 
 const unitWord: (unit: DocketResponsePeriodUnit) => string = DocketResponsePeriodUnit.match({
   days: () => "days?",
-  months: () => "months?",
-});
+  months: () => "months?"
+})
 
 const dateAppears = (collapsedText: string, date: LocalDate): boolean =>
-  A.some(dateForms(date), (form) => mentions(collapsedText, form));
+  A.some(dateForms(date), (form) => mentions(collapsedText, form))
 
-const optionalParentheticalDigits = "(?: ?\\([0-9]{1,4}\\))?";
+const optionalParentheticalDigits = "(?: ?\\([0-9]{1,4}\\))?"
 
 const periodPattern = (period: DocketResponsePeriod): RegExp =>
   new RegExp(
     `(?<![0-9a-z])(?:${A.join(regexSafeAmountForms(period.amount), "|")})${optionalParentheticalDigits}[ -]?${unitWord(period.unit)}(?![0-9a-z])`,
     "u"
-  );
+  )
 
 const periodAppears = (collapsedText: string, period: DocketResponsePeriod): boolean =>
-  O.isSome(Str.match(periodPattern(period))(collapsedText));
+  O.isSome(Str.match(periodPattern(period))(collapsedText))
 
-const reportedDates = (claims: Claims): ReadonlyArray<LocalDate> => A.getSomes([claims.mailDate, claims.statedDueDate]);
+const reportedDates = (claims: Claims): ReadonlyArray<LocalDate> => A.getSomes([claims.mailDate, claims.statedDueDate])
 
 const dueEqualsMailPlusPeriod = (claims: Claims): boolean =>
   holds(O.all({ due: claims.statedDueDate, mail: claims.mailDate, period: claims.responsePeriod }), (stated) =>
     sameDate(stated.due, addDocketResponsePeriod(stated.mail, stated.period))
-  );
+  )
 
 const dueNotBeforeMail = (claims: Claims): boolean =>
-  holds(O.all({ due: claimedDueDate(claims), mail: claims.mailDate }), (stated) => !isBefore(stated.due, stated.mail));
+  holds(O.all({ due: claimedDueDate(claims), mail: claims.mailDate }), (stated) => !isBefore(stated.due, stated.mail))
 
-const citedOf = (claims: Claims): string => collapse(O.getOrElse(claims.citedText, () => ""));
+const citedOf = (claims: Claims): string => collapse(O.getOrElse(claims.citedText, () => ""))
 
 const valuesAppearInCitedText = (claims: Claims): boolean =>
   A.every(reportedDates(claims), (date) => dateAppears(citedOf(claims), date)) &&
-  holds(claims.responsePeriod, (period) => periodAppears(citedOf(claims), period));
+  holds(claims.responsePeriod, (period) => periodAppears(citedOf(claims), period))
 
 const passagesOf = (cited: string): ReadonlyArray<string> =>
-  A.filter(A.map(Str.split("\n")(cited), collapse), Str.isNonEmpty);
+  A.filter(A.map(Str.split("\n")(cited), collapse), Str.isNonEmpty)
 
 const searchableText = (source: ReviewSourceText): string =>
-  collapse(`${source.messageText}\n${O.getOrElse(source.documentText, () => "")}`);
+  collapse(`${source.messageText}\n${O.getOrElse(source.documentText, () => "")}`)
 
-const PASSED: DeterministicCheckResult = DeterministicCheckPassed.make({});
-const FAILED: DeterministicCheckResult = DeterministicCheckFailed.make({});
+const PASSED: DeterministicCheckResult = DeterministicCheckPassed.make({})
+const FAILED: DeterministicCheckResult = DeterministicCheckFailed.make({})
 const DOCUMENT_TEXT_UNAVAILABLE: DeterministicCheckResult = DeterministicCheckUnknown.make({
-  reason: "document-text-unavailable",
-});
+  reason: "document-text-unavailable"
+})
 
-const resultOf = (passed: boolean): DeterministicCheckResult => (passed ? PASSED : FAILED);
+const resultOf = (passed: boolean): DeterministicCheckResult => (passed ? PASSED : FAILED)
 
-const isUnverifiable = (source: ReviewSourceText): boolean => source.hasDocuments && O.isNone(source.documentText);
+const isUnverifiable = (source: ReviewSourceText): boolean => source.hasDocuments && O.isNone(source.documentText)
 
 const citedSpanFound = (claims: { readonly citedText: O.Option<string> }, source: ReviewSourceText): boolean =>
   holds(claims.citedText, (cited) =>
     A.every(passagesOf(cited), (passage) => pipe(searchableText(source), Str.includes(passage)))
-  );
+  )
 
 const citedSpanResult = (
   claims: { readonly citedText: O.Option<string> },
   source: ReviewSourceText
 ): DeterministicCheckResult =>
-  citedSpanFound(claims, source) ? PASSED : isUnverifiable(source) ? DOCUMENT_TEXT_UNAVAILABLE : FAILED;
+  citedSpanFound(claims, source) ? PASSED : isUnverifiable(source) ? DOCUMENT_TEXT_UNAVAILABLE : FAILED
 
 /**
  * Run the deterministic checks on an extractor entry.
@@ -327,23 +320,23 @@ const citedSpanResult = (
  * @since 0.0.0
  */
 export const runDeterministicChecks: {
-  (source: ReviewSourceText): (entry: ParalegalEntry) => ReadonlyArray<DeterministicCheck>;
-  (entry: ParalegalEntry, source: ReviewSourceText): ReadonlyArray<DeterministicCheck>;
+  (source: ReviewSourceText): (entry: ParalegalEntry) => ReadonlyArray<DeterministicCheck>
+  (entry: ParalegalEntry, source: ReviewSourceText): ReadonlyArray<DeterministicCheck>
 } = dual(2, (entry: ParalegalEntry, source: ReviewSourceText): ReadonlyArray<DeterministicCheck> => {
-  const claims = claimsOf(entry);
+  const claims = claimsOf(entry)
   return [
     DeterministicCheck.make({
       check: "due-equals-mail-plus-period",
-      result: resultOf(dueEqualsMailPlusPeriod(claims)),
+      result: resultOf(dueEqualsMailPlusPeriod(claims))
     }),
     DeterministicCheck.make({ check: "due-not-before-mail", result: resultOf(dueNotBeforeMail(claims)) }),
     DeterministicCheck.make({
       check: "values-appear-in-cited-text",
-      result: resultOf(valuesAppearInCitedText(claims)),
+      result: resultOf(valuesAppearInCitedText(claims))
     }),
-    DeterministicCheck.make({ check: "cited-span-exists", result: citedSpanResult(claims, source) }),
-  ];
-});
+    DeterministicCheck.make({ check: "cited-span-exists", result: citedSpanResult(claims, source) })
+  ]
+})
 
 /**
  * Run the citation checks on the critic's own reading.
@@ -371,22 +364,19 @@ export const runDeterministicChecks: {
  * @since 0.0.0
  */
 export const runCriticChecks: {
-  (source: ReviewSourceText): (reading: SecretaryReview) => ReadonlyArray<DeterministicCheck>;
-  (reading: SecretaryReview, source: ReviewSourceText): ReadonlyArray<DeterministicCheck>;
-} = dual(
-  2,
-  (reading: SecretaryReview, source: ReviewSourceText): ReadonlyArray<DeterministicCheck> => [
-    DeterministicCheck.make({
-      check: "values-appear-in-cited-text",
-      result: resultOf(O.isNone(reading.citedText) || valuesAppearInCitedText(reading)),
-      side: "critic",
-    }),
-    DeterministicCheck.make({ check: "cited-span-exists", result: citedSpanResult(reading, source), side: "critic" }),
-  ]
-);
+  (source: ReviewSourceText): (reading: SecretaryReview) => ReadonlyArray<DeterministicCheck>
+  (reading: SecretaryReview, source: ReviewSourceText): ReadonlyArray<DeterministicCheck>
+} = dual(2, (reading: SecretaryReview, source: ReviewSourceText): ReadonlyArray<DeterministicCheck> => [
+  DeterministicCheck.make({
+    check: "values-appear-in-cited-text",
+    result: resultOf(O.isNone(reading.citedText) || valuesAppearInCitedText(reading)),
+    side: "critic"
+  }),
+  DeterministicCheck.make({ check: "cited-span-exists", result: citedSpanResult(reading, source), side: "critic" })
+])
 
 const passedNow = (check: DeterministicCheck): boolean =>
-  check.provenance === "current" && DeterministicCheckResult.guards.Passed(check.result);
+  check.provenance === "current" && DeterministicCheckResult.guards.Passed(check.result)
 
 /**
  * Whether every deterministic check of a round passed.
@@ -408,9 +398,9 @@ const passedNow = (check: DeterministicCheck): boolean =>
  * @category utilities
  * @since 0.0.0
  */
-export const reviewGatePassed = (checks: ReadonlyArray<DeterministicCheck>): boolean => A.every(checks, passedNow);
+export const reviewGatePassed = (checks: ReadonlyArray<DeterministicCheck>): boolean => A.every(checks, passedNow)
 
-const isDocketEntry = S.is(ParalegalEntry.cases.ParalegalDocketEntry);
+const isDocketEntry = S.is(ParalegalEntry.cases.ParalegalDocketEntry)
 
 const compared = <Value>(
   field: ReviewField,
@@ -420,18 +410,18 @@ const compared = <Value>(
 ): O.Option<FieldAgreement> =>
   O.isNone(extractor) && O.isNone(critic)
     ? O.none()
-    : FieldAgreement.makeOption({ agreed: O.makeEquivalence(equivalence)(extractor, critic), field });
+    : FieldAgreement.makeOption({ agreed: O.makeEquivalence(equivalence)(extractor, critic), field })
 
-const periodEquivalence = S.toEquivalence(DocketResponsePeriod);
+const periodEquivalence = S.toEquivalence(DocketResponsePeriod)
 
-const referenceSetEquivalence = Eq.asEquivalence<HashSet.HashSet<string>>();
+const referenceSetEquivalence = Eq.asEquivalence<HashSet.HashSet<string>>()
 
 const referencesRead: (references: ReadonlyArray<string>) => O.Option<HashSet.HashSet<string>> = flow(
   A.map(flow(Str.trim, Str.toLowerCase)),
   A.filter(Str.isNonEmpty),
   HashSet.fromIterable,
   O.liftPredicate((set) => HashSet.size(set) > 0)
-);
+)
 
 /**
  * Compare the extractor's entry with the critic's own reading, field by field.
@@ -459,10 +449,10 @@ const referencesRead: (references: ReadonlyArray<string>) => O.Option<HashSet.Ha
  * @since 0.0.0
  */
 export const compareReadings: {
-  (reading: SecretaryReview): (entry: ParalegalEntry) => ReadonlyArray<FieldAgreement>;
-  (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArray<FieldAgreement>;
+  (reading: SecretaryReview): (entry: ParalegalEntry) => ReadonlyArray<FieldAgreement>
+  (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArray<FieldAgreement>
 } = dual(2, (entry: ParalegalEntry, reading: SecretaryReview): ReadonlyArray<FieldAgreement> => {
-  const claims = claimsOf(entry);
+  const claims = claimsOf(entry)
   return A.getSomes([
     FieldAgreement.makeOption({ agreed: isDocketEntry(entry) === reading.isDocketItem, field: "classification" }),
     compared("mail-date", claims.mailDate, reading.mailDate, sameDate),
@@ -474,21 +464,21 @@ export const compareReadings: {
       referencesRead(claims.matterReferences),
       referencesRead(reading.matterReferences),
       referenceSetEquivalence
-    ),
-  ]);
-});
+    )
+  ])
+})
 
-const MATERIAL_SEVERITIES: ReadonlyArray<ReviewFindingSeverity> = ["P0", "P1"];
+const MATERIAL_SEVERITIES: ReadonlyArray<ReviewFindingSeverity> = ["P0", "P1"]
 
-const isMaterial = (finding: ReviewFinding): boolean => A.contains(MATERIAL_SEVERITIES, finding.severity);
+const isMaterial = (finding: ReviewFinding): boolean => A.contains(MATERIAL_SEVERITIES, finding.severity)
 
-const MATERIAL_WEIGHT = 0.5;
-const AGREEMENT_WEIGHT = 0.5;
+const MATERIAL_WEIGHT = 0.5
+const AGREEMENT_WEIGHT = 0.5
 
 const agreementShare: (agreement: ReadonlyArray<FieldAgreement>) => number = A.match({
   onEmpty: () => 1,
-  onNonEmpty: (fields) => A.length(A.filter(fields, (field) => field.agreed)) / A.length(fields),
-});
+  onNonEmpty: (fields) => A.length(A.filter(fields, (field) => field.agreed)) / A.length(fields)
+})
 
 /**
  * Confidence score of one round: `0.5 * M + 0.5 * A`.
@@ -515,7 +505,7 @@ export const scoreRound = (evidence: ReviewEvidence): UnitInterval =>
   UnitInterval.make(
     MATERIAL_WEIGHT * (A.some(evidence.findings, isMaterial) ? 0 : 1) +
       AGREEMENT_WEIGHT * agreementShare(evidence.agreement)
-  );
+  )
 
 /**
  * What a review round is assessed from: the two readings, the critic's
@@ -556,7 +546,7 @@ export class ReviewRoundDraft extends S.Opaque<ReviewRoundDraft, { readonly bran
     findings: ReviewRound.fields.findings,
     index: ReviewRound.fields.index,
     reading: SecretaryReview.annotateKey({ description: "The critic's own reading for the round." }),
-    source: ReviewSourceText.annotateKey({ description: "The text citations are checked against." }),
+    source: ReviewSourceText.annotateKey({ description: "The text citations are checked against." })
   }).pipe($I.annoteSchema("ReviewRoundDraft", { description: "What a docket review round is assessed from." }))
 ) {}
 
@@ -569,8 +559,8 @@ const quotedValues = (claims: Claims): ((field: ReviewField) => Claims) =>
     "response-period": (): Claims => ({ ...NO_CLAIMS, responsePeriod: claims.responsePeriod }),
     "source-document": () => NO_CLAIMS,
     "stated-due-date": (): Claims => ({ ...NO_CLAIMS, statedDueDate: claims.statedDueDate }),
-    title: () => NO_CLAIMS,
-  });
+    title: () => NO_CLAIMS
+  })
 
 const quotedTextChecks = (
   entry: ParalegalEntry,
@@ -580,26 +570,26 @@ const quotedTextChecks = (
   A.flatMap(
     A.filter(responses, (response) => O.isSome(response.citedText)),
     (response: ExtractorFieldResponse) => {
-      const quoted: Claims = { ...quotedValues(claimsOf(entry))(response.field), citedText: response.citedText };
-      const field = O.some(response.field);
+      const quoted: Claims = { ...quotedValues(claimsOf(entry))(response.field), citedText: response.citedText }
+      const field = O.some(response.field)
       return [
         DeterministicCheck.make({
           check: "values-appear-in-cited-text",
           field,
-          result: resultOf(valuesAppearInCitedText(quoted)),
+          result: resultOf(valuesAppearInCitedText(quoted))
         }),
-        DeterministicCheck.make({ check: "cited-span-exists", field, result: citedSpanResult(quoted, source) }),
-      ];
+        DeterministicCheck.make({ check: "cited-span-exists", field, result: citedSpanResult(quoted, source) })
+      ]
     }
-  );
+  )
 
-const sameFinding = S.toEquivalence(ReviewFinding);
+const sameFinding = S.toEquivalence(ReviewFinding)
 
 const SOURCE_DATES_DIFFER = ReviewFinding.make({
   field: "due-date",
   reason: "The due date the source states and the reviewer's mail date plus response period differ.",
-  severity: "P1",
-});
+  severity: "P1"
+})
 
 const sourceDateFindings = (reading: SecretaryReview): ReadonlyArray<ReviewFinding> =>
   O.exists(
@@ -607,7 +597,7 @@ const sourceDateFindings = (reading: SecretaryReview): ReadonlyArray<ReviewFindi
     (dates) => !sameDate(dates.stated, dates.computed)
   )
     ? [SOURCE_DATES_DIFFER]
-    : [];
+    : []
 
 /**
  * Assess one round: run the checks, compare the fields and score it.
@@ -656,13 +646,13 @@ export const assessReviewRound = (draft: ReviewRoundDraft): ReviewRound => {
     checks: [
       ...runDeterministicChecks(draft.entry, ReviewSourceText.make(draft.source)),
       ...quotedTextChecks(draft.entry, draft.extractorResponse, ReviewSourceText.make(draft.source)),
-      ...runCriticChecks(SecretaryReview.make(draft.reading), ReviewSourceText.make(draft.source)),
+      ...runCriticChecks(SecretaryReview.make(draft.reading), ReviewSourceText.make(draft.source))
     ],
     findings: [
       ...A.filter(draft.findings, (finding) => !sameFinding(finding, SOURCE_DATES_DIFFER)),
-      ...sourceDateFindings(SecretaryReview.make(draft.reading)),
-    ],
-  });
+      ...sourceDateFindings(SecretaryReview.make(draft.reading))
+    ]
+  })
   return ReviewRound.make({
     agreement: evidence.agreement,
     checks: evidence.checks,
@@ -672,9 +662,9 @@ export const assessReviewRound = (draft: ReviewRoundDraft): ReviewRound => {
     findings: evidence.findings,
     index: draft.index,
     reading: draft.reading,
-    score: scoreRound(evidence),
-  });
-};
+    score: scoreRound(evidence)
+  })
+}
 
 /**
  * **Details**
@@ -703,10 +693,10 @@ export class ReviewDecisionInput extends S.Opaque<ReviewDecisionInput, { readonl
     ),
     gatePassed: S.Boolean.annotateKey({ description: "Whether every deterministic check of the round passed." }),
     isLastRound: S.Boolean.annotateKey({ description: "Whether the round limit is reached." }),
-    round: ReviewRound.annotateKey({ description: "The round being decided." }),
+    round: ReviewRound.annotateKey({ description: "The round being decided." })
   }).pipe(
     $I.annoteSchema("ReviewDecisionInput", {
-      description: "What the decision at the end of a docket review round uses.",
+      description: "What the decision at the end of a docket review round uses."
     })
   )
 ) {}
@@ -715,17 +705,17 @@ const disagreedFields = (round: ReviewRound): ReadonlyArray<ReviewField> =>
   A.map(
     A.filter(round.agreement, (field) => !field.agreed),
     (field) => field.field
-  );
+  )
 
 const hasStandingDisagreement = (input: ReviewDecisionInput): boolean =>
   A.some(disagreedFields(ReviewRound.make(input.round)), (field) =>
     A.every(input.earlier, (earlier) => A.contains(disagreedFields(earlier), field))
-  );
+  )
 
 const flaggedStatus = (input: ReviewDecisionInput): ReviewTerminalStatus =>
   A.some(input.round.findings, isMaterial) || hasStandingDisagreement(input)
     ? "flagged-max-rounds"
-    : "flagged-low-confidence";
+    : "flagged-low-confidence"
 
 /**
  * Decide whether a review ends after this round, and how.
@@ -754,97 +744,94 @@ const flaggedStatus = (input: ReviewDecisionInput): ReviewTerminalStatus =>
  */
 export const terminalStatus = (input: ReviewDecisionInput): O.Option<ReviewTerminalStatus> => {
   if (input.gatePassed && input.round.score >= input.config.acceptThreshold) {
-    return O.some("accepted");
+    return O.some("accepted")
   }
   if (!input.isLastRound) {
-    return O.none();
+    return O.none()
   }
-  return O.some(input.gatePassed ? flaggedStatus(input) : "deterministic-failure");
-};
+  return O.some(input.gatePassed ? flaggedStatus(input) : "deterministic-failure")
+}
 
-type DisputeReason = { readonly field: ReviewField; readonly text: string };
+type DisputeReason = { readonly field: ReviewField; readonly text: string }
 
-const DISAGREEMENT_REASON = "Your reading of this field differs from the reviewer's independent reading.";
+const DISAGREEMENT_REASON = "Your reading of this field differs from the reviewer's independent reading."
 
 const CRITIC_CHECK_REASON: DisputeReason = {
   field: "due-date",
-  text: "The reviewer's own reading could not be checked against the text it cited, so the dates are read again.",
-};
+  text: "The reviewer's own reading could not be checked against the text it cited, so the dates are read again."
+}
 
 const extractorCheckReason: (check: DeterministicCheckName) => DisputeReason = DeterministicCheckName.match({
   "cited-span-exists": (): DisputeReason => ({
     field: "source-document",
-    text: "The text you cited was not found in the message.",
+    text: "The text you cited was not found in the message."
   }),
   "due-equals-mail-plus-period": (): DisputeReason => ({
     field: "stated-due-date",
-    text: "The due date you reported is not your mail date plus your response period.",
+    text: "The due date you reported is not your mail date plus your response period."
   }),
   "due-not-before-mail": (): DisputeReason => ({
     field: "stated-due-date",
-    text: "The due date you reported is before your mail date.",
+    text: "The due date you reported is before your mail date."
   }),
   "values-appear-in-cited-text": (): DisputeReason => ({
     field: "source-document",
-    text: "A date or period you reported does not appear in the text you cited.",
-  }),
-});
+    text: "A date or period you reported does not appear in the text you cited."
+  })
+})
 
 const quotedFieldReason = (check: DeterministicCheck, field: ReviewField): DisputeReason => ({
   field,
   text:
     check.check === "cited-span-exists"
       ? "The text you quoted for this field was not found in the message."
-      : "The value of this field does not appear in the text you quoted for it.",
-});
+      : "The value of this field does not appear in the text you quoted for it."
+})
 
 const failedCheckReason = (check: DeterministicCheck): DisputeReason =>
   check.side === "critic"
     ? CRITIC_CHECK_REASON
     : O.match(check.field, {
         onNone: () => extractorCheckReason(check.check),
-        onSome: (field) => quotedFieldReason(check, field),
-      });
+        onSome: (field) => quotedFieldReason(check, field)
+      })
 
 const unreadableDocument: (reason: DeterministicCheckUnknownReason) => string = DeterministicCheckUnknownReason.match({
-  "document-text-unavailable": () => "the attached document's text could not be read to confirm it",
-});
+  "document-text-unavailable": () => "the attached document's text could not be read to confirm it"
+})
 
 const unknownCheckReason = (check: DeterministicCheck, reason: DeterministicCheckUnknownReason): DisputeReason =>
   check.side === "critic"
     ? {
         field: CRITIC_CHECK_REASON.field,
-        text: `The reviewer's own citation was not found in the message and ${unreadableDocument(reason)}, so the dates are read again.`,
+        text: `The reviewer's own citation was not found in the message and ${unreadableDocument(reason)}, so the dates are read again.`
       }
     : O.match(check.field, {
         onNone: (): DisputeReason => ({
           field: "source-document",
-          text: `The text you cited was not found in the message, and ${unreadableDocument(reason)}.`,
+          text: `The text you cited was not found in the message, and ${unreadableDocument(reason)}.`
         }),
         onSome: (field): DisputeReason => ({
           field,
-          text: `The text you quoted for this field was not found in the message, and ${unreadableDocument(reason)}.`,
-        }),
-      });
+          text: `The text you quoted for this field was not found in the message, and ${unreadableDocument(reason)}.`
+        })
+      })
 
 const checkReason = (check: DeterministicCheck): O.Option<DisputeReason> =>
   DeterministicCheckResult.match(check.result, {
     Failed: () => O.some(failedCheckReason(check)),
     Passed: () => O.none(),
-    Unknown: ({ reason }) => O.some(unknownCheckReason(check, reason)),
-  });
+    Unknown: ({ reason }) => O.some(unknownCheckReason(check, reason))
+  })
 
 const disputeReasons = (round: ReviewRound): ReadonlyArray<DisputeReason> => [
   ...A.map(disagreedFields(round), (field): DisputeReason => ({ field, text: DISAGREEMENT_REASON })),
-  ...A.map(
-    A.filter(round.findings, isMaterial),
-    (finding): DisputeReason => ({
-      field: finding.field,
-      text: finding.reason,
-    })
-  ),
-  ...A.getSomes(A.map(round.checks, checkReason)),
-];
+  ...A.map(A.filter(round.findings, isMaterial), (finding): DisputeReason => ({
+    field: finding.field,
+    text: finding.reason
+  })),
+  ...A.getSomes(A.map(round.checks, checkReason))
+]
 
 /**
  * The fields the extractor must revise or defend after a round, with the
@@ -871,7 +858,7 @@ const disputeReasons = (round: ReviewRound): ReadonlyArray<DisputeReason> => [
  * @since 0.0.0
  */
 export const reviewDisputes = (round: ReviewRound): ReadonlyArray<ReviewDispute> => {
-  const reasons = disputeReasons(round);
+  const reasons = disputeReasons(round)
   return A.map(A.dedupe(A.map(reasons, (reason) => reason.field)), (field) =>
     ReviewDispute.make({
       field,
@@ -880,10 +867,10 @@ export const reviewDisputes = (round: ReviewRound): ReadonlyArray<ReviewDispute>
           A.filter(reasons, (reason) => reason.field === field),
           (reason) => reason.text
         )
-      ),
+      )
     })
-  );
-};
+  )
+}
 
 const REREAD_FIELDS: ReadonlyArray<ReviewField> = [
   "classification",
@@ -891,8 +878,8 @@ const REREAD_FIELDS: ReadonlyArray<ReviewField> = [
   "response-period",
   "stated-due-date",
   "due-date",
-  "matter-references",
-];
+  "matter-references"
+]
 
 /**
  * The disputed fields the critic can read again for itself: the
@@ -914,7 +901,7 @@ export const rereadFields = (disputes: ReadonlyArray<ReviewDispute>): ReadonlyAr
   A.filter(
     A.map(disputes, (dispute) => dispute.field),
     (field) => A.contains(REREAD_FIELDS, field)
-  );
+  )
 
 /**
  * A critic re-reading of some fields, to be merged into its earlier reading.
@@ -935,18 +922,18 @@ export class RereadMerge extends S.Opaque<RereadMerge, { readonly brand: unique 
   S.Struct({
     fields: S.Array(ReviewField).annotateKey({ description: "The fields that were read again." }),
     previous: SecretaryReview.annotateKey({ description: "The critic's reading before the re-reading." }),
-    reread: SecretaryReview.annotateKey({ description: "What the critic read this time." }),
+    reread: SecretaryReview.annotateKey({ description: "What the critic read this time." })
   }).pipe($I.annoteSchema("RereadMerge", { description: "A critic re-reading to merge into its earlier reading." }))
 ) {}
 
-const DATE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "due-date"];
-const PERIOD_FIELDS: ReadonlyArray<ReviewField> = ["response-period", "due-date"];
-const STATED_FIELDS: ReadonlyArray<ReviewField> = ["stated-due-date", "due-date"];
-const SOURCE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "response-period", "stated-due-date", "due-date"];
-const READ_SOURCE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "response-period", "stated-due-date"];
+const DATE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "due-date"]
+const PERIOD_FIELDS: ReadonlyArray<ReviewField> = ["response-period", "due-date"]
+const STATED_FIELDS: ReadonlyArray<ReviewField> = ["stated-due-date", "due-date"]
+const SOURCE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "response-period", "stated-due-date", "due-date"]
+const READ_SOURCE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "response-period", "stated-due-date"]
 
 const citedLines = (citation: O.Option<string>): ReadonlyArray<string> =>
-  A.filter(A.map(A.flatMap(A.fromOption(citation), Str.split("\n")), Str.trim), Str.isNonEmpty);
+  A.filter(A.map(A.flatMap(A.fromOption(citation), Str.split("\n")), Str.trim), Str.isNonEmpty)
 
 const mergedCitation = (
   fields: ReadonlyArray<ReviewField>,
@@ -961,7 +948,7 @@ const mergedCitation = (
           A.isReadonlyArrayNonEmpty
         ),
         A.join("\n")
-      );
+      )
 
 /**
  * Merge a re-reading into the critic's earlier reading: only the fields that
@@ -996,9 +983,9 @@ const mergedCitation = (
  * @since 0.0.0
  */
 export const mergeRereading = (merge: RereadMerge): SecretaryReview => {
-  const { fields, previous, reread } = merge;
+  const { fields, previous, reread } = merge
   const pick = <Value>(readAgain: ReadonlyArray<ReviewField>, next: Value, kept: Value): Value =>
-    A.some(readAgain, (field) => A.contains(fields, field)) ? next : kept;
+    A.some(readAgain, (field) => A.contains(fields, field)) ? next : kept
   return SecretaryReview.make({
     citedText: pick(
       SOURCE_FIELDS,
@@ -1011,6 +998,6 @@ export const mergeRereading = (merge: RereadMerge): SecretaryReview => {
     notes: reread.notes,
     readFromSourceDocument: pick(SOURCE_FIELDS, reread.readFromSourceDocument, previous.readFromSourceDocument),
     responsePeriod: pick(PERIOD_FIELDS, reread.responsePeriod, previous.responsePeriod),
-    statedDueDate: pick(STATED_FIELDS, reread.statedDueDate, previous.statedDueDate),
-  });
-};
+    statedDueDate: pick(STATED_FIELDS, reread.statedDueDate, previous.statedDueDate)
+  })
+}

@@ -4,8 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
 /**
  * Preserve a schema decoder issue or error at the public SchemaError boundary.
@@ -27,7 +27,7 @@ import * as S from "effect/Schema";
  * @since 0.0.0
  */
 export const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.SchemaError =>
-  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause);
+  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause)
 
 /**
  * Guard unknown values that must be callable plugin/config hooks.
@@ -46,4 +46,4 @@ export const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]
  * @category predicates
  * @since 0.0.0
  */
-export const isFunctionValue = <A extends Function>(value: unknown): value is A => P.isFunction(value);
+export const isFunctionValue = <A extends Function>(value: unknown): value is A => P.isFunction(value)

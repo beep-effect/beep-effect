@@ -45,19 +45,22 @@
  * @category themes
  * @since 0.0.0
  */
-"use client";
+"use client"
 
-import { $UiId } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import CssBaseline from "@mui/material/CssBaseline";
-import { ThemeProvider as MuiThemeProvider, useColorScheme } from "@mui/material/styles";
-import * as Bool from "effect/Boolean";
-import { dual } from "effect/Function";
-import { theme as defaultTheme } from "./theme.ts";
-import type { StorageManager, Theme } from "@mui/material/styles";
-import type * as React from "react";
+import * as Bool from "effect/Boolean"
+import { dual } from "effect/Function"
 
-const $I = $UiId.create("themes/theme-provider");
+import CssBaseline from "@mui/material/CssBaseline"
+import type { StorageManager, Theme } from "@mui/material/styles"
+import { ThemeProvider as MuiThemeProvider, useColorScheme } from "@mui/material/styles"
+import type * as React from "react"
+
+import { $UiId } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+
+import { theme as defaultTheme } from "./theme.ts"
+
+const $I = $UiId.create("themes/theme-provider")
 /**
  * **Example** (Import ThemeMode value)
  *
@@ -72,9 +75,9 @@ const $I = $UiId.create("themes/theme-provider");
  */
 export const ThemeMode = LiteralKit(["light", "dark", "system"]).pipe(
   $I.annoteSchema("ThemeMode", {
-    description: "The mode of the theme.",
+    description: "The mode of the theme."
   })
-);
+)
 
 /**
  * **Example** (Assign system ThemeMode)
@@ -90,7 +93,7 @@ export const ThemeMode = LiteralKit(["light", "dark", "system"]).pipe(
  * @category configuration
  * @since 0.0.0
  */
-export type ThemeMode = typeof ThemeMode.Type;
+export type ThemeMode = typeof ThemeMode.Type
 
 /**
  * **Example** (Import ResolvedThemeMode value)
@@ -106,9 +109,9 @@ export type ThemeMode = typeof ThemeMode.Type;
  */
 export const ResolvedThemeMode = ThemeMode.pick(["light", "dark"]).pipe(
   $I.annoteSchema("ResolvedThemeMode", {
-    description: "The resolved mode of the theme, excluding 'system'.",
+    description: "The resolved mode of the theme, excluding 'system'."
   })
-);
+)
 
 /**
  * **Example** (Assign dark ResolvedThemeMode)
@@ -124,20 +127,20 @@ export const ResolvedThemeMode = ThemeMode.pick(["light", "dark"]).pipe(
  * @category configuration
  * @since 0.0.0
  */
-export type ResolvedThemeMode = typeof ResolvedThemeMode.Type;
+export type ResolvedThemeMode = typeof ResolvedThemeMode.Type
 
 interface AppThemeProviderProps {
-  readonly children: React.ReactNode;
-  readonly defaultMode?: undefined | ThemeMode;
-  readonly storageManager?: StorageManager | null | undefined;
-  readonly theme?: undefined | Theme;
+  readonly children: React.ReactNode
+  readonly defaultMode?: undefined | ThemeMode
+  readonly storageManager?: StorageManager | null | undefined
+  readonly theme?: undefined | Theme
 }
 
 interface ThemeModeControls {
-  readonly mode: ThemeMode;
-  readonly resolvedMode: ResolvedThemeMode;
-  readonly setMode: (mode: ThemeMode | null) => void;
-  readonly toggleMode: () => void;
+  readonly mode: ThemeMode
+  readonly resolvedMode: ResolvedThemeMode
+  readonly setMode: (mode: ThemeMode | null) => void
+  readonly toggleMode: () => void
 }
 
 /**
@@ -155,16 +158,16 @@ interface ThemeModeControls {
  * @since 0.0.0
  */
 export const resolveThemeMode: {
-  (systemMode: ThemeMode | null | undefined): (mode: ThemeMode | null | undefined) => ResolvedThemeMode;
-  (mode: ThemeMode | null | undefined, systemMode: ThemeMode | null | undefined): ResolvedThemeMode;
+  (systemMode: ThemeMode | null | undefined): (mode: ThemeMode | null | undefined) => ResolvedThemeMode
+  (mode: ThemeMode | null | undefined, systemMode: ThemeMode | null | undefined): ResolvedThemeMode
 } = dual(2, (mode: ThemeMode | null | undefined, systemMode: ThemeMode | null | undefined): ResolvedThemeMode => {
-  const prefersDarkMode = ThemeMode.is.dark(mode) || (!ThemeMode.is.light(mode) && ThemeMode.is.dark(systemMode));
+  const prefersDarkMode = ThemeMode.is.dark(mode) || (!ThemeMode.is.light(mode) && ThemeMode.is.dark(systemMode))
 
   return Bool.match(prefersDarkMode, {
     onTrue: () => ThemeMode.Enum.dark,
-    onFalse: () => ThemeMode.Enum.light,
-  });
-});
+    onFalse: () => ThemeMode.Enum.light
+  })
+})
 
 /**
  * App theme provider component.
@@ -190,14 +193,14 @@ export function AppThemeProvider({
   children,
   defaultMode = ThemeMode.Enum.system,
   theme = defaultTheme,
-  storageManager,
+  storageManager
 }: AppThemeProviderProps) {
   return (
     <MuiThemeProvider theme={theme} defaultMode={defaultMode} storageManager={storageManager} disableTransitionOnChange>
       <CssBaseline enableColorScheme />
       {children}
     </MuiThemeProvider>
-  );
+  )
 }
 
 /**
@@ -215,13 +218,13 @@ export function AppThemeProvider({
  * @since 0.0.0
  */
 export function useThemeMode(): ThemeModeControls {
-  const { mode, setMode, systemMode } = useColorScheme();
-  const resolvedMode = resolveThemeMode(mode, systemMode);
+  const { mode, setMode, systemMode } = useColorScheme()
+  const resolvedMode = resolveThemeMode(mode, systemMode)
 
   return {
     mode: mode ?? ThemeMode.Enum.system,
     resolvedMode,
     setMode,
-    toggleMode: () => setMode(ThemeMode.is.dark(resolvedMode) ? ThemeMode.Enum.light : ThemeMode.Enum.dark),
-  };
+    toggleMode: () => setMode(ThemeMode.is.dark(resolvedMode) ? ThemeMode.Enum.light : ThemeMode.Enum.dark)
+  }
 }

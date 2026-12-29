@@ -3,16 +3,16 @@
  * marker is assembled from parts so no key-shaped literal sits in source.
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Base64 from "effect/encoding/Base64"
 
-const pemMarker = (edge: "BEGIN" | "END", label: string) => `-----${edge} ${label}-----`;
+const pemMarker = (edge: "BEGIN" | "END", label: string) => `-----${edge} ${label}-----`
 
 const toPem = ({ label, der }: { readonly label: string; readonly der: Uint8Array }): string =>
-  A.join([pemMarker("BEGIN", label), Base64.encode(der), pemMarker("END", label), ""], "\n");
+  A.join([pemMarker("BEGIN", label), Base64.encode(der), pemMarker("END", label), ""], "\n")
 
-const pkcs8LabelAssembledAtRuntime = A.join(["PRIVATE", "KEY"], " ");
+const pkcs8LabelAssembledAtRuntime = A.join(["PRIVATE", "KEY"], " ")
 
 /** A fresh 2048-bit RSASSA-PKCS1-v1_5 private key as a PKCS #8 PEM; never persisted. */
 export const generatePrivateKeyPem = Effect.gen(function* () {
@@ -22,7 +22,7 @@ export const generatePrivateKeyPem = Effect.gen(function* () {
       true,
       ["sign", "verify"]
     )
-  );
-  const der = yield* Effect.promise(() => crypto.subtle.exportKey("pkcs8", pair.privateKey));
-  return toPem({ label: pkcs8LabelAssembledAtRuntime, der: new Uint8Array(der) });
-});
+  )
+  const der = yield* Effect.promise(() => crypto.subtle.exportKey("pkcs8", pair.privateKey))
+  return toPem({ label: pkcs8LabelAssembledAtRuntime, der: new Uint8Array(der) })
+})

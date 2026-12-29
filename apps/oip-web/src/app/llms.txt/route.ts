@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import { getOipSiteContent, makeLlmsText } from "../../content";
+import { getOipSiteContent, makeLlmsText } from "../../content"
 
 /**
  * Returns `llms.txt` for oip.law.
@@ -27,8 +27,8 @@ export function GET(): Promise<Response> {
     (content) =>
       new Response(makeLlmsText(content), {
         headers: {
-          "content-type": "text/plain; charset=utf-8",
-        },
+          "content-type": "text/plain; charset=utf-8"
+        }
       })
-  );
+  )
 }

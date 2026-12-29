@@ -4,11 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LintRulesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $LintRulesId.create("rules/docs");
+import * as S from "effect/Schema"
+
+import { $LintRulesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $LintRulesId.create("rules/docs")
 
 /**
  * Documentation rule identifiers owned by this package.
@@ -36,8 +38,8 @@ export const DocsRuleId = LiteralKit([
   "require-returns",
   "require-returns-description",
   "match-description",
-  "require-file-overview",
-]).pipe($I.annoteSchema("DocsRuleId", { description: "Repo-owned documentation rule identifiers." }));
+  "require-file-overview"
+]).pipe($I.annoteSchema("DocsRuleId", { description: "Repo-owned documentation rule identifiers." }))
 
 /**
  * **Example** (Choose a rule)
@@ -49,11 +51,11 @@ export const DocsRuleId = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type DocsRuleId = typeof DocsRuleId.Type;
+export type DocsRuleId = typeof DocsRuleId.Type
 
 const DocsSeverity = LiteralKit(["off", "warn", "error"]).pipe(
   $I.annoteSchema("DocsSeverity", { description: "Oxlint documentation rule severity." })
-);
+)
 
 /**
  * Complete rule-set configuration for the documentation plugin.
@@ -68,6 +70,6 @@ const DocsSeverity = LiteralKit(["off", "warn", "error"]).pipe(
  */
 export class DocsRuleSet extends S.Opaque<DocsRuleSet, { readonly brand: unique symbol }>()(
   S.Struct({
-    rules: S.Record(DocsRuleId, DocsSeverity),
+    rules: S.Record(DocsRuleId, DocsSeverity)
   }).pipe($I.annoteSchema("DocsRuleSet", { description: "Validated severities for every documentation rule." }))
 ) {}

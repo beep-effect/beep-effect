@@ -18,45 +18,47 @@
  * @since 0.0.0
  */
 
-import { CodegenKit, GeneratedModule } from "@beep/codegen-kit";
-import { A, R } from "@beep/utils";
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { flow, identity, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { outlineFontFile } from "../src/internal/LabelOutline.ts";
-import type { LabelFace } from "../src/internal/LabelOutline.ts";
+import { NodeRuntime, NodeServices } from "@effect/platform-node"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, identity, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
 
-const DEFAULT_SANS = "/usr/share/fonts/liberation/LiberationSans-Regular.ttf";
-const DEFAULT_SERIF = "/usr/share/fonts/liberation/LiberationSerif-Regular.ttf";
+import { CodegenKit, GeneratedModule } from "@beep/codegen-kit"
+import { A, R } from "@beep/utils"
 
-const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity));
+import type { LabelFace } from "../src/internal/LabelOutline.ts"
+import { outlineFontFile } from "../src/internal/LabelOutline.ts"
+
+const DEFAULT_SANS = "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"
+const DEFAULT_SERIF = "/usr/share/fonts/liberation/LiberationSerif-Regular.ttf"
+
+const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrowWith(identity))
 
 const hexOf = (bytes: ArrayBuffer): string =>
   pipe(
     A.fromIterable(new Uint8Array(bytes)),
     A.map((b) => Str.padStart(2, "0")(b.toString(16))),
     A.join("")
-  );
+  )
 
 const load = Effect.fnUntraced(function* (fontFile: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const bytes = yield* fs.readFile(fontFile);
-  const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes.slice().buffer));
+  const fs = yield* FileSystem.FileSystem
+  const bytes = yield* fs.readFile(fontFile)
+  const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes.slice().buffer))
   return {
     face: yield* outlineFontFile(fontFile, bytes),
-    sha256: hexOf(digest),
-  };
-});
+    sha256: hexOf(digest)
+  }
+})
 
 const serialize = (face: LabelFace): string => {
   const glyphs = pipe(
@@ -66,13 +68,13 @@ const serialize = (face: LabelFace): string => {
         glyph.commands,
         A.map((command) => encodeJson(command)),
         A.join(", ")
-      );
-      return `    ${encodeJson(char)}: {\n      advance: ${glyph.advance},\n      ink: ${encodeJson(glyph.ink)},\n      commands: [${commands}],\n    },`;
+      )
+      return `    ${encodeJson(char)}: {\n      advance: ${glyph.advance},\n      ink: ${encodeJson(glyph.ink)},\n      commands: [${commands}],\n    },`
     }),
     A.join("\n")
-  );
-  return `{\n  unitsPerEm: ${face.unitsPerEm},\n  capHeight: ${face.capHeight},\n  glyphs: {\n${glyphs}\n  },\n}`;
-};
+  )
+  return `{\n  unitsPerEm: ${face.unitsPerEm},\n  capHeight: ${face.capHeight},\n  glyphs: {\n${glyphs}\n  },\n}`
+}
 
 /**
  * Writes the rendered glyph module, or in check mode compares it against the
@@ -90,36 +92,36 @@ const serialize = (face: LabelFace): string => {
 export const emitLabelGlyphs = Effect.fn("LabelGlyphGenerator.emit")(function* ({
   check,
   content,
-  target,
+  target
 }: {
-  readonly check: boolean;
-  readonly target: string;
-  readonly content: string;
+  readonly check: boolean
+  readonly target: string
+  readonly content: string
 }) {
   if (check) {
-    const kit = yield* CodegenKit;
-    yield* kit.checkModules([GeneratedModule.make({ path: target, content })]);
-    return yield* Effect.logInfo("Label glyph module is current; no files written.");
+    const kit = yield* CodegenKit
+    yield* kit.checkModules([GeneratedModule.make({ path: target, content })])
+    return yield* Effect.logInfo("Label glyph module is current; no files written.")
   }
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs.writeFileString(target, content);
-  yield* Effect.logInfo(`wrote ${target}`);
-});
+  const fs = yield* FileSystem.FileSystem
+  yield* fs.writeFileString(target, content)
+  yield* Effect.logInfo(`wrote ${target}`)
+})
 
 const program = Command.make(
   "generate-label-glyphs",
   {
     check: Flag.Boolean("check").pipe(Flag.withDefault(false)),
     sans: Argument.String("sans").pipe(Argument.optional),
-    serif: Argument.String("serif").pipe(Argument.optional),
+    serif: Argument.String("serif").pipe(Argument.optional)
   },
   Effect.fn("LabelGlyphGenerator.generate")(function* ({ check, sans: sansArgument, serif: serifArgument }) {
-    const path = yield* Path.Path;
-    const sansPath = O.getOrElse(sansArgument, () => DEFAULT_SANS);
-    const serifPath = O.getOrElse(serifArgument, () => DEFAULT_SERIF);
-    const sans = yield* load(sansPath);
-    const serif = yield* load(serifPath);
-    const target = path.join(import.meta.dirname, "..", "src", "internal", "LabelGlyphs.ts");
+    const path = yield* Path.Path
+    const sansPath = O.getOrElse(sansArgument, () => DEFAULT_SANS)
+    const serifPath = O.getOrElse(serifArgument, () => DEFAULT_SERIF)
+    const sans = yield* load(sansPath)
+    const serif = yield* load(serifPath)
+    const target = path.join(import.meta.dirname, "..", "src", "internal", "LabelGlyphs.ts")
     const content = `/**
  * Generated label glyph outlines: the sheet-label alphabet (\`0\`-\`9\`, \`F\`,
  * \`I\`, \`G\`, \`.\`, \`/\`, space) of one sans and one serif face, in font units.
@@ -159,18 +161,18 @@ export const SANS_FACE = LabelFace.make(${serialize(sans.face)});
  * @since 0.0.0
  */
 export const SERIF_FACE = LabelFace.make(${serialize(serif.face)});
-`;
-    yield* emitLabelGlyphs({ check, target, content });
+`
+    yield* emitLabelGlyphs({ check, target, content })
   })
-);
+)
 
-const runtime = Layer.merge(NodeServices.layer, CodegenKit.layer().pipe(Layer.provide(NodeServices.layer)));
+const runtime = Layer.merge(NodeServices.layer, CodegenKit.layer().pipe(Layer.provide(NodeServices.layer)))
 const main = runtime.pipe(
   Layer.build,
   Effect.flatMap((context) => Command.run(program, { version: "0.0.0" }).pipe(Effect.provide(context))),
   Effect.scoped
-);
+)
 
 if (import.meta.main) {
-  NodeRuntime.runMain(main);
+  NodeRuntime.runMain(main)
 }

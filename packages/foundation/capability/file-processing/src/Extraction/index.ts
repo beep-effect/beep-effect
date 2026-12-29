@@ -11,4 +11,4 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./Extraction.schema.ts";
+export * from "./Extraction.schema.ts"

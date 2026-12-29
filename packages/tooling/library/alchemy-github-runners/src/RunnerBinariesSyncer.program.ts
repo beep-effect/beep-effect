@@ -12,11 +12,12 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import { RunnerBinaries } from "./RunnerBinaries.service.ts";
-import { GitHubApiError } from "./RunnerFleet.errors.ts";
-import type { SyncerRuntimeConfig } from "./RunnerRuntime.models.ts";
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+
+import { RunnerBinaries } from "./RunnerBinaries.service.ts"
+import { GitHubApiError } from "./RunnerFleet.errors.ts"
+import type { SyncerRuntimeConfig } from "./RunnerRuntime.models.ts"
 
 /**
  * Mirrors the latest release asset when the cached object is missing or
@@ -38,7 +39,7 @@ import type { SyncerRuntimeConfig } from "./RunnerRuntime.models.ts";
 export const handleRunnerBinariesSync = Effect.fn("RunnerBinariesSyncer.handle")(function* (
   config: SyncerRuntimeConfig
 ) {
-  const binaries = yield* RunnerBinaries;
+  const binaries = yield* RunnerBinaries
   const asset = yield* binaries.latestAsset({ os: config.os, architecture: config.architecture }).pipe(
     Effect.flatMap(Effect.fromOption),
     Effect.mapError((error) =>
@@ -46,11 +47,11 @@ export const handleRunnerBinariesSync = Effect.fn("RunnerBinariesSyncer.handle")
         ? error
         : GitHubApiError.make({ operation: "getLatestRelease", message: "Cannot find GitHub release asset." })
     )
-  );
-  const cached = yield* binaries.cachedName({ bucket: config.bucketName, key: config.objectKey });
+  )
+  const cached = yield* binaries.cachedName({ bucket: config.bucketName, key: config.objectKey })
   if (O.contains(cached, asset.name)) {
-    return false;
+    return false
   }
-  yield* binaries.mirror({ bucket: config.bucketName, key: config.objectKey, asset });
-  return true;
-});
+  yield* binaries.mirror({ bucket: config.bucketName, key: config.objectKey, asset })
+  return true
+})

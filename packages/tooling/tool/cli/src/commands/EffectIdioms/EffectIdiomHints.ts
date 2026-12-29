@@ -14,21 +14,23 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
-import { Visitor } from "oxc-parser";
-import { idiomLineAt, idiomLineStarts, idiomWrittenCover, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts";
-import { EFFECT_IDIOM_TELLS, EffectIdiomHint } from "./EffectIdiomHints.model.ts";
-import type { Argument, Expression, ParseResult } from "oxc-parser";
-import type { IdiomScanSource } from "../IdiomHook/IdiomHook.model.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import type { Argument, Expression, ParseResult } from "oxc-parser"
+import { Visitor } from "oxc-parser"
+
+import type { IdiomScanSource } from "../IdiomHook/IdiomHook.model.ts"
+import { idiomLineAt, idiomLineStarts, idiomWrittenCover, isIdiomHintPath } from "../IdiomHook/IdiomSource.ts"
+import { EFFECT_IDIOM_TELLS, EffectIdiomHint } from "./EffectIdiomHints.model.ts"
 
 const UNMEASURED_PATH =
-  /(?:^|\/)(?:node_modules|dist|build|out|\.next|generated|__generated__|fixtures?|__fixtures__|spec|e2e|vendor|\.repos)\/|\.(?:bench|stories)\.tsx?$|\.generated\.|\.mts$|\.cts$/;
+  /(?:^|\/)(?:node_modules|dist|build|out|\.next|generated|__generated__|fixtures?|__fixtures__|spec|e2e|vendor|\.repos)\/|\.(?:bench|stories)\.tsx?$|\.generated\.|\.mts$|\.cts$/
 
 /**
  * The longest source text, in characters, the effect idiom scanner reads: the
@@ -45,7 +47,7 @@ const UNMEASURED_PATH =
  * @category configuration
  * @since 0.0.0
  */
-export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000;
+export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000
 
 /**
  * Whether the effect idiom scanner reads a path: a `.ts` or `.tsx` source
@@ -67,59 +69,59 @@ export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000;
  * @category predicates
  * @since 0.0.0
  */
-export const isEffectIdiomHintPath = (file: string): boolean => isIdiomHintPath(file) && !UNMEASURED_PATH.test(file);
+export const isEffectIdiomHintPath = (file: string): boolean => isIdiomHintPath(file) && !UNMEASURED_PATH.test(file)
 
 type Declared = {
-  readonly name: string;
-  readonly start: number;
-  readonly end: number;
-};
+  readonly name: string
+  readonly start: number
+  readonly end: number
+}
 
-const byLine: Order.Order<EffectIdiomHint> = Order.mapInput(Order.Number, (hint: EffectIdiomHint) => hint.line);
+const byLine: Order.Order<EffectIdiomHint> = Order.mapInput(Order.Number, (hint: EffectIdiomHint) => hint.line)
 
 const isFunctionLike = (expression: Expression | Argument | null): boolean =>
   P.isNotNull(expression) &&
   (expression.type === "ArrowFunctionExpression" ||
     expression.type === "FunctionExpression" ||
     (expression.type === "CallExpression" &&
-      (isFunctionLike(expression.callee) || A.some(expression.arguments, isFunctionLike))));
+      (isFunctionLike(expression.callee) || A.some(expression.arguments, isFunctionLike))))
 
 const declarationsOf = (parsed: ParseResult): ReadonlyArray<Declared> => {
-  const declared: Array<Declared> = [];
+  const declared: Array<Declared> = []
   const declare = (name: string, node: { readonly start: number; readonly end: number }) => {
-    declared.push({ name, start: node.start, end: node.end });
-  };
+    declared.push({ name, start: node.start, end: node.end })
+  }
   new Visitor({
     FunctionDeclaration: (node) => {
       if (P.isNotNull(node.id)) {
-        declare(node.id.name, node);
+        declare(node.id.name, node)
       }
     },
     VariableDeclarator: (node) => {
       if (node.id.type === "Identifier" && isFunctionLike(node.init)) {
-        declare(node.id.name, node);
+        declare(node.id.name, node)
       }
     },
     ClassDeclaration: (node) => {
       if (P.isNotNull(node.id)) {
-        declare(node.id.name, node);
+        declare(node.id.name, node)
       }
     },
     MethodDefinition: (node) => {
       if (node.kind === "method" && node.key.type === "Identifier") {
-        declare(node.key.name, node);
+        declare(node.key.name, node)
       }
-    },
-  }).visit(parsed.program);
-  return declared;
-};
+    }
+  }).visit(parsed.program)
+  return declared
+}
 
 const importedModules = (parsed: ParseResult): HashSet.HashSet<string> =>
   HashSet.fromIterable(
     A.flatMap(parsed.program.body, (statement) =>
       statement.type === "ImportDeclaration" ? A.of(statement.source.value) : A.empty<string>()
     )
-  );
+  )
 
 /**
  * Compute the effect idiom hints of one parsed TypeScript file.
@@ -153,25 +155,25 @@ const importedModules = (parsed: ParseResult): HashSet.HashSet<string> =>
  * @since 0.0.0
  */
 export const effectIdiomHintsOfParse: {
-  (parsed: ParseResult): (source: IdiomScanSource) => ReadonlyArray<EffectIdiomHint>;
-  (source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<EffectIdiomHint>;
+  (parsed: ParseResult): (source: IdiomScanSource) => ReadonlyArray<EffectIdiomHint>
+  (source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<EffectIdiomHint>
 } = dual(2, (source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<EffectIdiomHint> => {
   if (
     !isEffectIdiomHintPath(source.file) ||
     Str.length(source.text) > EFFECT_IDIOM_SOURCE_LIMIT ||
     A.isReadonlyArrayNonEmpty(parsed.errors)
   ) {
-    return A.empty();
+    return A.empty()
   }
-  const imported = importedModules(parsed);
+  const imported = importedModules(parsed)
   const live = A.filter(
     EFFECT_IDIOM_TELLS,
     (tell) => !A.some(tell.quietWhen, (module) => HashSet.has(imported, module))
-  );
+  )
   if (!A.isReadonlyArrayNonEmpty(live)) {
-    return A.empty();
+    return A.empty()
   }
-  const starts = idiomLineStarts(source.text);
+  const starts = idiomLineStarts(source.text)
   const hints = A.getSomes(
     A.map(A.filter(declarationsOf(parsed), idiomWrittenCover(source)), (declaration) =>
       O.map(
@@ -182,10 +184,10 @@ export const effectIdiomHintsOfParse: {
             name: declaration.name,
             tell: tell.id,
             module: tell.module,
-            exports: tell.exports,
+            exports: tell.exports
           })
       )
     )
-  );
-  return A.sort(hints, byLine);
-});
+  )
+  return A.sort(hints, byLine)
+})

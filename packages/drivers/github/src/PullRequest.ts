@@ -12,28 +12,30 @@
  * @since 0.0.0
  */
 
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GitHubClient } from "./GitHubClient.ts";
-import { fileOf } from "./GitHubCommit.ts";
-import { GitHubError } from "./GitHubError.ts";
-import { GraphQLDocument } from "./GraphQL.ts";
-import { Repo } from "./Repo.ts";
-import { PageOptions } from "./Rest.ts";
-import type { CommitFile } from "./GitHubCommit.ts";
-import type { GitHubGraphQLError } from "./GraphQL.ts";
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $GithubId.create("PullRequest");
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
+import { unstubbedFor } from "@beep/utils/TestDouble"
+
+import { GitHubClient } from "./GitHubClient.ts"
+import type { CommitFile } from "./GitHubCommit.ts"
+import { fileOf } from "./GitHubCommit.ts"
+import { GitHubError } from "./GitHubError.ts"
+import type { GitHubGraphQLError } from "./GraphQL.ts"
+import { GraphQLDocument } from "./GraphQL.ts"
+import { Repo } from "./Repo.ts"
+import { PageOptions } from "./Rest.ts"
+
+const $I = $GithubId.create("PullRequest")
 
 /**
  * **Example** (Validate a squash merge method)
@@ -51,14 +53,14 @@ const $I = $GithubId.create("PullRequest");
  */
 export const MergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("MergeMethod", { description: "How a pull request is merged." })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type MergeMethod = typeof MergeMethod.Type;
+export type MergeMethod = typeof MergeMethod.Type
 
 /**
  * **Details**
@@ -93,7 +95,7 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
     /** The GraphQL node id, which the auto-merge mutations need. */
     nodeId: S.String.pipe(
       $I.annoteKey("PullRequestInfo.nodeId", {
-        description: "The GraphQL node id, which the auto-merge mutations need.",
+        description: "The GraphQL node id, which the auto-merge mutations need."
       })
     ),
     /** The web URL. */
@@ -103,7 +105,7 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
     ),
     state: S.Literals(["open", "closed"]).pipe(
       $I.annoteKey("PullRequestInfo.state", {
-        description: "Whether the pull request is `open` or `closed`, with merge status reported separately",
+        description: "Whether the pull request is `open` or `closed`, with merge status reported separately"
       })
     ),
     /** The source branch name. */
@@ -111,7 +113,7 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
     /** The sha the source branch pointed at when GitHub answered. */
     headSha: S.String.pipe(
       $I.annoteKey("PullRequestInfo.headSha", {
-        description: "The sha the source branch pointed at when GitHub answered.",
+        description: "The sha the source branch pointed at when GitHub answered."
       })
     ),
     /** The target branch name. */
@@ -120,18 +122,18 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
     baseSha: S.String.pipe(
       $I.annoteKey("PullRequestInfo.baseSha", {
         description:
-          "The sha the target branch pointed at when GitHub answered — the commit the pull request branches from.",
+          "The sha the target branch pointed at when GitHub answered — the commit the pull request branches from."
       })
     ),
     draft: S.Boolean.pipe(
       $I.annoteKey("PullRequestInfo.draft", {
-        description: "Whether GitHub marks the pull request as a draft, defaulting to false when omitted",
+        description: "Whether GitHub marks the pull request as a draft, defaulting to false when omitted"
       })
     ),
     merged: S.Boolean.pipe(
       $I.annoteKey("PullRequestInfo.merged", {
         description:
-          "Whether the pull request merged, using GitHub's explicit flag or, when absent, the presence of a merge timestamp",
+          "Whether the pull request merged, using GitHub's explicit flag or, when absent, the presence of a merge timestamp"
       })
     ),
     /**
@@ -153,7 +155,7 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
     /** The merge commit, once there is one. */
     mergeCommitSha: S.optionalKey(S.String).pipe(
       $I.annoteKey("PullRequestInfo.mergeCommitSha", { description: "The merge commit, once there is one." })
-    ),
+    )
   }).pipe($I.annoteSchema("PullRequestInfo", { description: "A pull request, projected to what callers read." }))
 ) {}
 
@@ -185,17 +187,17 @@ export class UpsertedPullRequest extends S.Opaque<UpsertedPullRequest, { readonl
     /** `true` when a new pull request was opened, `false` when an open one was updated. */
     created: S.Boolean.pipe(
       $I.annoteKey("UpsertedPullRequest.created", {
-        description: "Whether this operation opened a new pull request rather than updating one.",
+        description: "Whether this operation opened a new pull request rather than updating one."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("UpsertedPullRequest", {
-      description: "What PullRequest.upsert did: the pull request and whether this call opened it.",
+      description: "What PullRequest.upsert did: the pull request and whether this call opened it."
     })
   )
 ) {}
 
-const AutoMergeResponse = S.Struct({});
+const AutoMergeResponse = S.Struct({})
 
 const EnableAutoMerge = GraphQLDocument.make({
   name: "enablePullRequestAutoMerge",
@@ -204,18 +206,18 @@ const EnableAutoMerge = GraphQLDocument.make({
     clientMutationId
   }
 }`,
-  response: AutoMergeResponse,
-})<{ readonly pullRequestId: string; readonly mergeMethod: string }>();
+  response: AutoMergeResponse
+})<{ readonly pullRequestId: string; readonly mergeMethod: string }>()
 
 const DisableAutoMerge = GraphQLDocument.make({
   name: "disablePullRequestAutoMerge",
   document: `mutation ($pullRequestId: ID!) {
   disablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId }) { clientMutationId }
 }`,
-  response: AutoMergeResponse,
-})<{ readonly pullRequestId: string }>();
+  response: AutoMergeResponse
+})<{ readonly pullRequestId: string }>()
 
-const GRAPHQL_MERGE_METHOD = { merge: "MERGE", squash: "SQUASH", rebase: "REBASE" } as const;
+const GRAPHQL_MERGE_METHOD = { merge: "MERGE", squash: "SQUASH", rebase: "REBASE" } as const
 
 /**
  * **Details**
@@ -243,15 +245,15 @@ export const MergeQueueEntryState = LiteralKit([
   "LOCKED",
   "MERGEABLE",
   "QUEUED",
-  "UNMERGEABLE",
-]).pipe($I.annoteSchema("MergeQueueEntryState", { description: "Where a pull request stands in a merge queue." }));
+  "UNMERGEABLE"
+]).pipe($I.annoteSchema("MergeQueueEntryState", { description: "Where a pull request stands in a merge queue." }))
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type MergeQueueEntryState = typeof MergeQueueEntryState.Type;
+export type MergeQueueEntryState = typeof MergeQueueEntryState.Type
 
 /**
  * **Details**
@@ -297,7 +299,7 @@ export class MergeQueueEntry extends S.Opaque<MergeQueueEntry, { readonly brand:
     ),
     estimatedTimeToMerge: S.Option(S.Int).pipe(
       $I.annoteKey("MergeQueueEntry.estimatedTimeToMerge", {
-        description: "GitHub's estimate, in seconds, of when the entry merges, when it gives one.",
+        description: "GitHub's estimate, in seconds, of when the entry merges, when it gives one."
       })
     ),
     jump: S.Boolean.pipe(
@@ -311,17 +313,17 @@ export class MergeQueueEntry extends S.Opaque<MergeQueueEntry, { readonly brand:
     ),
     headOid: S.Option(S.String).pipe(
       $I.annoteKey("MergeQueueEntry.headOid", {
-        description: "The merge group's head commit, once the queue has built the group.",
+        description: "The merge group's head commit, once the queue has built the group."
       })
     ),
     baseOid: S.Option(S.String).pipe(
       $I.annoteKey("MergeQueueEntry.baseOid", {
-        description: "The base commit the merge group was built on, once the queue has built the group.",
+        description: "The base commit the merge group was built on, once the queue has built the group."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("MergeQueueEntry", {
-      description: "A pull request's entry in a merge queue, projected to what callers read.",
+      description: "A pull request's entry in a merge queue, projected to what callers read."
     })
   )
 ) {}
@@ -336,11 +338,11 @@ const WireQueueEntry = S.Struct({
   solo: S.Boolean,
   enqueuer: S.OptionFromNullOr(S.Struct({ login: S.String })),
   headCommit: S.OptionFromNullOr(S.Struct({ oid: S.String })),
-  baseCommit: S.OptionFromNullOr(S.Struct({ oid: S.String })),
-});
+  baseCommit: S.OptionFromNullOr(S.Struct({ oid: S.String }))
+})
 
 const QUEUE_ENTRY_FIELDS =
-  "id state position enqueuedAt estimatedTimeToMerge jump solo enqueuer { login } headCommit { oid } baseCommit { oid }";
+  "id state position enqueuedAt estimatedTimeToMerge jump solo enqueuer { login } headCommit { oid } baseCommit { oid }"
 
 const EnqueuePullRequest = GraphQLDocument.make({
   name: "enqueuePullRequest",
@@ -349,8 +351,8 @@ const EnqueuePullRequest = GraphQLDocument.make({
     mergeQueueEntry { ${QUEUE_ENTRY_FIELDS} }
   }
 }`,
-  response: S.Struct({ enqueuePullRequest: S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) }) }),
-})<{ readonly pullRequestId: string; readonly expectedHeadOid: string; readonly jump: boolean }>();
+  response: S.Struct({ enqueuePullRequest: S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) }) })
+})<{ readonly pullRequestId: string; readonly expectedHeadOid: string; readonly jump: boolean }>()
 
 const DequeuePullRequest = GraphQLDocument.make({
   name: "dequeuePullRequest",
@@ -359,8 +361,8 @@ const DequeuePullRequest = GraphQLDocument.make({
     mergeQueueEntry { ${QUEUE_ENTRY_FIELDS} }
   }
 }`,
-  response: S.Struct({ dequeuePullRequest: S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) }) }),
-})<{ readonly id: string }>();
+  response: S.Struct({ dequeuePullRequest: S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) }) })
+})<{ readonly id: string }>()
 
 const ReadQueueEntry = GraphQLDocument.make({
   name: "pullRequestMergeQueueEntry",
@@ -374,9 +376,9 @@ const ReadQueueEntry = GraphQLDocument.make({
   response: S.Struct({
     repository: S.OptionFromNullOr(
       S.Struct({ pullRequest: S.OptionFromNullOr(S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) })) })
-    ),
-  }),
-})<{ readonly owner: string; readonly name: string; readonly number: number }>();
+    )
+  })
+})<{ readonly owner: string; readonly name: string; readonly number: number }>()
 
 const entryOf = (pullRequestNumber: number, wire: typeof WireQueueEntry.Type): MergeQueueEntry =>
   MergeQueueEntry.make({
@@ -390,8 +392,8 @@ const entryOf = (pullRequestNumber: number, wire: typeof WireQueueEntry.Type): M
     solo: wire.solo,
     enqueuer: O.map(wire.enqueuer, (actor) => actor.login),
     headOid: O.map(wire.headCommit, (commit) => commit.oid),
-    baseOid: O.map(wire.baseCommit, (commit) => commit.oid),
-  });
+    baseOid: O.map(wire.baseCommit, (commit) => commit.oid)
+  })
 
 /**
  * Read, list, create, update, merge and label pull requests, and control
@@ -422,9 +424,9 @@ export interface PullRequestShape {
    * @since 0.0.0
    */
   readonly addLabels: {
-    (number: number, labels: ReadonlyArray<string>): Effect.Effect<void, GitHubError, Repo>;
-    (labels: ReadonlyArray<string>): (number: number) => Effect.Effect<void, GitHubError, Repo>;
-  };
+    (number: number, labels: ReadonlyArray<string>): Effect.Effect<void, GitHubError, Repo>
+    (labels: ReadonlyArray<string>): (number: number) => Effect.Effect<void, GitHubError, Repo>
+  }
   /**
    * Open a pull request from `head` into `base`.
    *
@@ -445,12 +447,12 @@ export interface PullRequestShape {
    * @since 0.0.0
    */
   readonly create: (input: {
-    readonly title: string;
-    readonly head: string;
-    readonly base: string;
-    readonly body?: string | undefined;
-    readonly draft?: boolean | undefined;
-  }) => Effect.Effect<PullRequestInfo, GitHubError, Repo>;
+    readonly title: string
+    readonly head: string
+    readonly base: string
+    readonly body?: string | undefined
+    readonly draft?: boolean | undefined
+  }) => Effect.Effect<PullRequestInfo, GitHubError, Repo>
   /**
    * Remove a queue entry from its merge queue.
    *
@@ -493,7 +495,7 @@ export interface PullRequestShape {
    */
   readonly dequeuePullRequest: (
     entry: MergeQueueEntry
-  ) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>;
+  ) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>
   /**
    * Add a pull request to its base branch's merge queue.
    *
@@ -540,10 +542,10 @@ export interface PullRequestShape {
   readonly enqueuePullRequest: (
     pullRequest: PullRequestInfo,
     options?: {
-      readonly expectedHeadOid?: string | undefined;
-      readonly jump?: boolean | undefined;
+      readonly expectedHeadOid?: string | undefined
+      readonly jump?: boolean | undefined
     }
-  ) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>;
+  ) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>
   /**
    * Read one pull request. Fails `notFound` when it does not exist.
    *
@@ -563,7 +565,7 @@ export interface PullRequestShape {
    * @category queries
    * @since 0.0.0
    */
-  readonly get: (number: number) => Effect.Effect<PullRequestInfo, GitHubError, Repo>;
+  readonly get: (number: number) => Effect.Effect<PullRequestInfo, GitHubError, Repo>
   /**
    * Open, closed or all pull requests, optionally filtered.
    *
@@ -599,11 +601,11 @@ export interface PullRequestShape {
    * @since 0.0.0
    */
   readonly list: (options?: {
-    readonly head?: string | undefined;
-    readonly base?: string | undefined;
-    readonly state?: "open" | "closed" | "all" | undefined;
-    readonly page?: PageOptions | undefined;
-  }) => Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>;
+    readonly head?: string | undefined
+    readonly base?: string | undefined
+    readonly state?: "open" | "closed" | "all" | undefined
+    readonly page?: PageOptions | undefined
+  }) => Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>
   /**
    * The pull requests associated with a commit.
    *
@@ -631,11 +633,11 @@ export interface PullRequestShape {
     (
       sha: string,
       options?: { readonly page?: PageOptions | undefined }
-    ): Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>;
+    ): Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>
     (options?: {
-      readonly page?: PageOptions | undefined;
-    }): (sha: string) => Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>;
-  };
+      readonly page?: PageOptions | undefined
+    }): (sha: string) => Effect.Effect<ReadonlyArray<PullRequestInfo>, GitHubError, Repo>
+  }
   /**
    * The files a pull request changes.
    *
@@ -666,11 +668,11 @@ export interface PullRequestShape {
     (
       number: number,
       options?: { readonly page?: PageOptions | undefined }
-    ): Effect.Effect<ReadonlyArray<CommitFile>, GitHubError, Repo>;
+    ): Effect.Effect<ReadonlyArray<CommitFile>, GitHubError, Repo>
     (options?: {
-      readonly page?: PageOptions | undefined;
-    }): (number: number) => Effect.Effect<ReadonlyArray<CommitFile>, GitHubError, Repo>;
-  };
+      readonly page?: PageOptions | undefined
+    }): (number: number) => Effect.Effect<ReadonlyArray<CommitFile>, GitHubError, Repo>
+  }
   /**
    * Merge a pull request and return the merge commit sha. `method` defaults to GitHub's choice.
    *
@@ -694,17 +696,17 @@ export interface PullRequestShape {
     (
       number: number,
       options?: {
-        readonly method?: MergeMethod | undefined;
-        readonly commitTitle?: string | undefined;
-        readonly commitMessage?: string | undefined;
+        readonly method?: MergeMethod | undefined
+        readonly commitTitle?: string | undefined
+        readonly commitMessage?: string | undefined
       }
-    ): Effect.Effect<string, GitHubError, Repo>;
+    ): Effect.Effect<string, GitHubError, Repo>
     (options?: {
-      readonly method?: MergeMethod | undefined;
-      readonly commitTitle?: string | undefined;
-      readonly commitMessage?: string | undefined;
-    }): (number: number) => Effect.Effect<string, GitHubError, Repo>;
-  };
+      readonly method?: MergeMethod | undefined
+      readonly commitTitle?: string | undefined
+      readonly commitMessage?: string | undefined
+    }): (number: number) => Effect.Effect<string, GitHubError, Repo>
+  }
   /**
    * Read a pull request's merge-queue entry, if it is queued.
    *
@@ -731,7 +733,7 @@ export interface PullRequestShape {
    * @category queries
    * @since 0.0.0
    */
-  readonly mergeQueueEntry: (number: number) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>;
+  readonly mergeQueueEntry: (number: number) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>
   /**
    * Request reviews from users and/or teams (team slugs).
    *
@@ -755,15 +757,15 @@ export interface PullRequestShape {
     (
       number: number,
       reviewers: {
-        readonly users?: ReadonlyArray<string> | undefined;
-        readonly teams?: ReadonlyArray<string> | undefined;
+        readonly users?: ReadonlyArray<string> | undefined
+        readonly teams?: ReadonlyArray<string> | undefined
       }
-    ): Effect.Effect<void, GitHubError, Repo>;
+    ): Effect.Effect<void, GitHubError, Repo>
     (reviewers: {
-      readonly users?: ReadonlyArray<string> | undefined;
-      readonly teams?: ReadonlyArray<string> | undefined;
-    }): (number: number) => Effect.Effect<void, GitHubError, Repo>;
-  };
+      readonly users?: ReadonlyArray<string> | undefined
+      readonly teams?: ReadonlyArray<string> | undefined
+    }): (number: number) => Effect.Effect<void, GitHubError, Repo>
+  }
   /**
    * Turn auto-merge on or off.
    *
@@ -798,9 +800,9 @@ export interface PullRequestShape {
    * @since 0.0.0
    */
   readonly setAutoMerge: {
-    (pullRequest: PullRequestInfo, method: MergeMethod | "off"): Effect.Effect<void, GitHubGraphQLError, Repo>;
-    (method: MergeMethod | "off"): (pullRequest: PullRequestInfo) => Effect.Effect<void, GitHubGraphQLError, Repo>;
-  };
+    (pullRequest: PullRequestInfo, method: MergeMethod | "off"): Effect.Effect<void, GitHubGraphQLError, Repo>
+    (method: MergeMethod | "off"): (pullRequest: PullRequestInfo) => Effect.Effect<void, GitHubGraphQLError, Repo>
+  }
   /**
    * Patch a pull request; only the fields given are sent.
    *
@@ -824,19 +826,19 @@ export interface PullRequestShape {
     (
       number: number,
       patch: {
-        readonly title?: string | undefined;
-        readonly body?: string | undefined;
-        readonly state?: "open" | "closed" | undefined;
-        readonly base?: string | undefined;
+        readonly title?: string | undefined
+        readonly body?: string | undefined
+        readonly state?: "open" | "closed" | undefined
+        readonly base?: string | undefined
       }
-    ): Effect.Effect<PullRequestInfo, GitHubError, Repo>;
+    ): Effect.Effect<PullRequestInfo, GitHubError, Repo>
     (patch: {
-      readonly title?: string | undefined;
-      readonly body?: string | undefined;
-      readonly state?: "open" | "closed" | undefined;
-      readonly base?: string | undefined;
-    }): (number: number) => Effect.Effect<PullRequestInfo, GitHubError, Repo>;
-  };
+      readonly title?: string | undefined
+      readonly body?: string | undefined
+      readonly state?: "open" | "closed" | undefined
+      readonly base?: string | undefined
+    }): (number: number) => Effect.Effect<PullRequestInfo, GitHubError, Repo>
+  }
   /**
    * Update the open pull request for `head`→`base`, or open one.
    *
@@ -862,12 +864,12 @@ export interface PullRequestShape {
    * @since 0.0.0
    */
   readonly upsert: (input: {
-    readonly title: string;
-    readonly head: string;
-    readonly base: string;
-    readonly body?: string | undefined;
-    readonly draft?: boolean | undefined;
-  }) => Effect.Effect<UpsertedPullRequest, GitHubError, Repo>;
+    readonly title: string
+    readonly head: string
+    readonly base: string
+    readonly body?: string | undefined
+    readonly draft?: boolean | undefined
+  }) => Effect.Effect<UpsertedPullRequest, GitHubError, Repo>
 }
 
 /**
@@ -921,7 +923,7 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
   static readonly layer: Layer.Layer<PullRequest, never, GitHubClient> = Layer.effect(
     this,
     Effect.map(GitHubClient, (client) => make(client))
-  );
+  )
 
   /**
    * An in-memory double; unstubbed members die naming themselves.
@@ -947,8 +949,8 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    */
   static readonly makeTest = (overrides: Partial<PullRequestShape> = {}): PullRequestShape => ({
     ...unstubbedShape(),
-    ...overrides,
-  });
+    ...overrides
+  })
 
   /**
    * {@link PullRequest.makeTest} behind a `Layer`.
@@ -977,10 +979,10 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<PullRequestShape> = {}): Layer.Layer<PullRequest> =>
-    Layer.succeed(PullRequest, PullRequest.makeTest(overrides));
+    Layer.succeed(PullRequest, PullRequest.makeTest(overrides))
 }
 
-const unstubbed = unstubbedFor({ service: "PullRequest" });
+const unstubbed = unstubbedFor({ service: "PullRequest" })
 
 const unstubbedShape = (): PullRequestShape => ({
   get: () => unstubbed("get"),
@@ -996,22 +998,22 @@ const unstubbedShape = (): PullRequestShape => ({
   setAutoMerge: () => unstubbed("setAutoMerge"),
   enqueuePullRequest: () => unstubbed("enqueuePullRequest"),
   dequeuePullRequest: () => unstubbed("dequeuePullRequest"),
-  mergeQueueEntry: () => unstubbed("mergeQueueEntry"),
-});
+  mergeQueueEntry: () => unstubbed("mergeQueueEntry")
+})
 
 interface RawPull {
-  readonly base: { readonly ref: string; readonly sha: string };
-  readonly body?: string | null | undefined;
-  readonly draft?: boolean | undefined;
-  readonly head: { readonly ref: string; readonly sha: string };
-  readonly html_url: string;
-  readonly merge_commit_sha?: string | null | undefined;
-  readonly merged?: boolean | undefined;
-  readonly merged_at?: string | null | undefined;
-  readonly node_id: string;
-  readonly number: number;
-  readonly state: string;
-  readonly title: string;
+  readonly base: { readonly ref: string; readonly sha: string }
+  readonly body?: string | null | undefined
+  readonly draft?: boolean | undefined
+  readonly head: { readonly ref: string; readonly sha: string }
+  readonly html_url: string
+  readonly merge_commit_sha?: string | null | undefined
+  readonly merged?: boolean | undefined
+  readonly merged_at?: string | null | undefined
+  readonly node_id: string
+  readonly number: number
+  readonly state: string
+  readonly title: string
 }
 
 // decision: rest-pull-projected-by-construction
@@ -1032,25 +1034,25 @@ const project = (raw: RawPull): Effect.Effect<PullRequestInfo, GitHubError> =>
         merged: raw.merged ?? raw.merged_at != null,
         mergedAt: raw.merged_at == null ? O.none() : O.some(DateTime.makeUnsafe(raw.merged_at)),
         ...(raw.body != null ? { body: raw.body } : {}),
-        ...(raw.merge_commit_sha != null ? { mergeCommitSha: raw.merge_commit_sha } : {}),
+        ...(raw.merge_commit_sha != null ? { mergeCommitSha: raw.merge_commit_sha } : {})
       }),
-    catch: (error) => GitHubError.decode("PullRequest", "GitHub returned an unexpected pull request", error),
-  });
+    catch: (error) => GitHubError.decode("PullRequest", "GitHub returned an unexpected pull request", error)
+  })
 
 const qualifyHead: {
-  (head: string, owner: string): string;
-  (owner: string): (head: string) => string;
-} = dual(2, (head: string, owner: string): string => (Str.includes(":")(head) ? head : `${owner}:${head}`));
+  (head: string, owner: string): string
+  (owner: string): (head: string) => string
+} = dual(2, (head: string, owner: string): string => (Str.includes(":")(head) ? head : `${owner}:${head}`))
 
 const make = (client: GitHubClient["Service"]): PullRequestShape => {
   // decision: repo-resolved-per-call
   const list = Effect.fn("PullRequest.list")(function* (options?: {
-    readonly head?: string | undefined;
-    readonly base?: string | undefined;
-    readonly state?: "open" | "closed" | "all" | undefined;
-    readonly page?: PageOptions | undefined;
+    readonly head?: string | undefined
+    readonly base?: string | undefined
+    readonly state?: "open" | "closed" | "all" | undefined
+    readonly page?: PageOptions | undefined
   }) {
-    const { owner, repo } = yield* Repo;
+    const { owner, repo } = yield* Repo
     const raw = yield* client.paginate(
       "GET /repos/{owner}/{repo}/pulls",
       {
@@ -1058,22 +1060,22 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
         repo,
         ...O.getSomesStruct({ state: O.fromUndefinedOr(options?.state) }),
         ...O.getSomesStruct({ head: O.map(O.fromUndefinedOr(options?.head), qualifyHead(owner)) }),
-        ...O.getSomesStruct({ base: O.fromUndefinedOr(options?.base) }),
+        ...O.getSomesStruct({ base: O.fromUndefinedOr(options?.base) })
       },
       options?.page
-    );
-    return yield* Effect.forEach(raw, project, { concurrency: 1 });
-  });
+    )
+    return yield* Effect.forEach(raw, project, { concurrency: 1 })
+  })
 
   const create = Effect.fn("PullRequest.create")(function* (input: {
-    readonly title: string;
-    readonly head: string;
-    readonly base: string;
-    readonly body?: string | undefined;
-    readonly draft?: boolean | undefined;
+    readonly title: string
+    readonly head: string
+    readonly base: string
+    readonly body?: string | undefined
+    readonly draft?: boolean | undefined
   }) {
-    const { owner, repo } = yield* Repo;
-    yield* Effect.annotateCurrentSpan({ owner, repo, head: input.head, base: input.base });
+    const { owner, repo } = yield* Repo
+    yield* Effect.annotateCurrentSpan({ owner, repo, head: input.head, base: input.base })
     const created = yield* client.request("POST /repos/{owner}/{repo}/pulls", {
       owner,
       repo,
@@ -1081,24 +1083,24 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
       head: input.head,
       base: input.base,
       ...O.getSomesStruct({ body: O.fromUndefinedOr(input.body) }),
-      ...O.getSomesStruct({ draft: O.fromUndefinedOr(input.draft) }),
-    });
-    return yield* project(created);
-  });
+      ...O.getSomesStruct({ draft: O.fromUndefinedOr(input.draft) })
+    })
+    return yield* project(created)
+  })
 
   const update: PullRequestShape["update"] = dual(
     2,
     Effect.fn("PullRequest.update")(function* (
       number: number,
       patch: {
-        readonly title?: string | undefined;
-        readonly body?: string | undefined;
-        readonly state?: "open" | "closed" | undefined;
-        readonly base?: string | undefined;
+        readonly title?: string | undefined
+        readonly body?: string | undefined
+        readonly state?: "open" | "closed" | undefined
+        readonly base?: string | undefined
       }
     ) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, number });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, number })
       const updated = yield* client.request("PATCH /repos/{owner}/{repo}/pulls/{pull_number}", {
         owner,
         repo,
@@ -1106,11 +1108,11 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
         ...O.getSomesStruct({ title: O.fromUndefinedOr(patch.title) }),
         ...O.getSomesStruct({ body: O.fromUndefinedOr(patch.body) }),
         ...O.getSomesStruct({ state: O.fromUndefinedOr(patch.state) }),
-        ...O.getSomesStruct({ base: O.fromUndefinedOr(patch.base) }),
-      });
-      return yield* project(updated);
+        ...O.getSomesStruct({ base: O.fromUndefinedOr(patch.base) })
+      })
+      return yield* project(updated)
     })
-  );
+  )
 
   return {
     list,
@@ -1118,14 +1120,14 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
     update,
 
     get: Effect.fn("PullRequest.get")(function* (number: number) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, number });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, number })
       const raw = yield* client.request("GET /repos/{owner}/{repo}/pulls/{pull_number}", {
         owner,
         repo,
-        pull_number: number,
-      });
-      return yield* project(raw);
+        pull_number: number
+      })
+      return yield* project(raw)
     }),
 
     listFiles: dual(
@@ -1134,14 +1136,14 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
         number: number,
         options?: { readonly page?: PageOptions | undefined }
       ) {
-        const { owner, repo } = yield* Repo;
-        yield* Effect.annotateCurrentSpan({ owner, repo, number });
+        const { owner, repo } = yield* Repo
+        yield* Effect.annotateCurrentSpan({ owner, repo, number })
         const files = yield* client.paginate(
           "GET /repos/{owner}/{repo}/pulls/{pull_number}/files",
           { owner, repo, pull_number: number },
           options?.page
-        );
-        return yield* Effect.forEach(files, fileOf("PullRequest.listFiles"), { concurrency: 1 });
+        )
+        return yield* Effect.forEach(files, fileOf("PullRequest.listFiles"), { concurrency: 1 })
       })
     ),
 
@@ -1151,39 +1153,39 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
         sha: string,
         options?: { readonly page?: PageOptions | undefined }
       ) {
-        const { owner, repo } = yield* Repo;
-        yield* Effect.annotateCurrentSpan({ owner, repo, sha });
+        const { owner, repo } = yield* Repo
+        yield* Effect.annotateCurrentSpan({ owner, repo, sha })
         const raw = yield* client.paginate(
           "GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls",
           { owner, repo, commit_sha: sha },
           options?.page
-        );
-        return yield* Effect.forEach(raw, project, { concurrency: 1 });
+        )
+        return yield* Effect.forEach(raw, project, { concurrency: 1 })
       })
     ),
 
     upsert: Effect.fn("PullRequest.upsert")(function* (input: {
-      readonly title: string;
-      readonly head: string;
-      readonly base: string;
-      readonly body?: string | undefined;
-      readonly draft?: boolean | undefined;
+      readonly title: string
+      readonly head: string
+      readonly base: string
+      readonly body?: string | undefined
+      readonly draft?: boolean | undefined
     }) {
       const existing = yield* list({
         head: input.head,
         base: input.base,
         state: "open",
-        page: PageOptions.make({ perPage: 1, maxPages: 1 }),
-      });
-      const found = existing[0];
+        page: PageOptions.make({ perPage: 1, maxPages: 1 })
+      })
+      const found = existing[0]
       if (found === undefined) {
-        return UpsertedPullRequest.make({ pullRequest: yield* create(input), created: true });
+        return UpsertedPullRequest.make({ pullRequest: yield* create(input), created: true })
       }
       const patch = {
         title: input.title,
-        ...O.getSomesStruct({ body: O.fromUndefinedOr(input.body) }),
-      };
-      return UpsertedPullRequest.make({ pullRequest: yield* update(found.number, patch), created: false });
+        ...O.getSomesStruct({ body: O.fromUndefinedOr(input.body) })
+      }
+      return UpsertedPullRequest.make({ pullRequest: yield* update(found.number, patch), created: false })
     }),
 
     merge: dual(
@@ -1191,36 +1193,36 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
       Effect.fn("PullRequest.merge")(function* (
         number: number,
         options?: {
-          readonly method?: MergeMethod | undefined;
-          readonly commitTitle?: string | undefined;
-          readonly commitMessage?: string | undefined;
+          readonly method?: MergeMethod | undefined
+          readonly commitTitle?: string | undefined
+          readonly commitMessage?: string | undefined
         }
       ) {
-        const { owner, repo } = yield* Repo;
-        yield* Effect.annotateCurrentSpan({ owner, repo, number, method: options?.method ?? "merge" });
+        const { owner, repo } = yield* Repo
+        yield* Effect.annotateCurrentSpan({ owner, repo, number, method: options?.method ?? "merge" })
         const merged = yield* client.request("PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge", {
           owner,
           repo,
           pull_number: number,
           ...O.getSomesStruct({ merge_method: O.fromUndefinedOr(options?.method) }),
           ...O.getSomesStruct({ commit_title: O.fromUndefinedOr(options?.commitTitle) }),
-          ...O.getSomesStruct({ commit_message: O.fromUndefinedOr(options?.commitMessage) }),
-        });
-        return merged.sha;
+          ...O.getSomesStruct({ commit_message: O.fromUndefinedOr(options?.commitMessage) })
+        })
+        return merged.sha
       })
     ),
 
     addLabels: dual(
       2,
       Effect.fn("PullRequest.addLabels")(function* (number: number, labels: ReadonlyArray<string>) {
-        const { owner, repo } = yield* Repo;
-        yield* Effect.annotateCurrentSpan({ owner, repo, number, labels: labels.length });
+        const { owner, repo } = yield* Repo
+        yield* Effect.annotateCurrentSpan({ owner, repo, number, labels: labels.length })
         yield* client.request("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", {
           owner,
           repo,
           issue_number: number,
-          labels: [...labels],
-        });
+          labels: [...labels]
+        })
       })
     ),
 
@@ -1229,70 +1231,70 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
       Effect.fn("PullRequest.requestReviewers")(function* (
         number: number,
         reviewers: {
-          readonly users?: ReadonlyArray<string> | undefined;
-          readonly teams?: ReadonlyArray<string> | undefined;
+          readonly users?: ReadonlyArray<string> | undefined
+          readonly teams?: ReadonlyArray<string> | undefined
         }
       ) {
-        const { owner, repo } = yield* Repo;
-        yield* Effect.annotateCurrentSpan({ owner, repo, number });
+        const { owner, repo } = yield* Repo
+        yield* Effect.annotateCurrentSpan({ owner, repo, number })
         yield* client.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers", {
           owner,
           repo,
           pull_number: number,
           ...O.getSomesStruct({ reviewers: O.map(O.fromUndefinedOr(reviewers.users), (values) => [...values]) }),
-          ...O.getSomesStruct({ team_reviewers: O.map(O.fromUndefinedOr(reviewers.teams), (values) => [...values]) }),
-        });
+          ...O.getSomesStruct({ team_reviewers: O.map(O.fromUndefinedOr(reviewers.teams), (values) => [...values]) })
+        })
       })
     ),
 
     setAutoMerge: dual(
       2,
       Effect.fn("PullRequest.setAutoMerge")(function* (pullRequest: PullRequestInfo, method: MergeMethod | "off") {
-        yield* Effect.annotateCurrentSpan({ number: pullRequest.number, method });
+        yield* Effect.annotateCurrentSpan({ number: pullRequest.number, method })
         if (method === "off") {
-          yield* client.graphql(DisableAutoMerge, { pullRequestId: pullRequest.nodeId });
-          return;
+          yield* client.graphql(DisableAutoMerge, { pullRequestId: pullRequest.nodeId })
+          return
         }
         yield* client.graphql(EnableAutoMerge, {
           pullRequestId: pullRequest.nodeId,
-          mergeMethod: GRAPHQL_MERGE_METHOD[method],
-        });
+          mergeMethod: GRAPHQL_MERGE_METHOD[method]
+        })
       })
     ),
 
     enqueuePullRequest: Effect.fn("PullRequest.enqueuePullRequest")(function* (
       pullRequest: PullRequestInfo,
       options?: {
-        readonly expectedHeadOid?: string | undefined;
-        readonly jump?: boolean | undefined;
+        readonly expectedHeadOid?: string | undefined
+        readonly jump?: boolean | undefined
       }
     ) {
-      const expectedHeadOid = options?.expectedHeadOid ?? pullRequest.headSha;
-      const jump = options?.jump ?? false;
-      yield* Effect.annotateCurrentSpan({ number: pullRequest.number, expectedHeadOid, jump });
+      const expectedHeadOid = options?.expectedHeadOid ?? pullRequest.headSha
+      const jump = options?.jump ?? false
+      yield* Effect.annotateCurrentSpan({ number: pullRequest.number, expectedHeadOid, jump })
       const response = yield* client.graphql(EnqueuePullRequest, {
         pullRequestId: pullRequest.nodeId,
         expectedHeadOid,
-        jump,
-      });
-      return O.map(response.enqueuePullRequest.mergeQueueEntry, (wire) => entryOf(pullRequest.number, wire));
+        jump
+      })
+      return O.map(response.enqueuePullRequest.mergeQueueEntry, (wire) => entryOf(pullRequest.number, wire))
     }),
 
     dequeuePullRequest: Effect.fn("PullRequest.dequeuePullRequest")(function* (entry: MergeQueueEntry) {
-      yield* Effect.annotateCurrentSpan({ number: entry.pullRequestNumber, entry: entry.id });
-      const response = yield* client.graphql(DequeuePullRequest, { id: entry.id });
-      return O.map(response.dequeuePullRequest.mergeQueueEntry, (wire) => entryOf(entry.pullRequestNumber, wire));
+      yield* Effect.annotateCurrentSpan({ number: entry.pullRequestNumber, entry: entry.id })
+      const response = yield* client.graphql(DequeuePullRequest, { id: entry.id })
+      return O.map(response.dequeuePullRequest.mergeQueueEntry, (wire) => entryOf(entry.pullRequestNumber, wire))
     }),
 
     mergeQueueEntry: Effect.fn("PullRequest.mergeQueueEntry")(function* (number: number) {
-      const { owner, repo } = yield* Repo;
-      yield* Effect.annotateCurrentSpan({ owner, repo, number });
-      const response = yield* client.graphql(ReadQueueEntry, { owner, name: repo, number });
+      const { owner, repo } = yield* Repo
+      yield* Effect.annotateCurrentSpan({ owner, repo, number })
+      const response = yield* client.graphql(ReadQueueEntry, { owner, name: repo, number })
       return response.repository.pipe(
         O.flatMap((repository) => repository.pullRequest),
         O.flatMap((pull) => pull.mergeQueueEntry),
         O.map((wire) => entryOf(number, wire))
-      );
-    }),
-  };
-};
+      )
+    })
+  }
+}

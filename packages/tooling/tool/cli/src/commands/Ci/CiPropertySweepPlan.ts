@@ -5,21 +5,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { CiCommandError } from "./Ci.errors.ts";
-import { CiLanePartitionShard } from "./CiLanePartitions.ts";
-import { lptAssign } from "./CiLptAssign.ts";
-import { PropertySweepPackage } from "./CiPropertySweep.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiPropertySweepPlan");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const FileShardSlice = LiteralKit(["cli-1", "cli-2", "cli-3"]);
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CiCommandError } from "./Ci.errors.ts"
+import { CiLanePartitionShard } from "./CiLanePartitions.ts"
+import { lptAssign } from "./CiLptAssign.ts"
+import { PropertySweepPackage } from "./CiPropertySweep.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiPropertySweepPlan")
+
+const FileShardSlice = LiteralKit(["cli-1", "cli-2", "cli-3"])
 const PackageBinSlice = LiteralKit([
   "rest-1",
   "rest-2",
@@ -32,11 +35,11 @@ const PackageBinSlice = LiteralKit([
   "rest-9",
   "rest-10",
   "rest-11",
-  "rest-12",
-]);
+  "rest-12"
+])
 
-const FILE_SHARDED_PACKAGE = "@beep/repo-cli";
-const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE];
+const FILE_SHARDED_PACKAGE = "@beep/repo-cli"
+const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE]
 
 /**
  * One hosted job of the nightly property sweep.
@@ -60,9 +63,9 @@ const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE];
 // decision: property-sweep-runs-as-slices
 export const PropertySweepSlice = LiteralKit([...FileShardSlice.literals, ...PackageBinSlice.literals]).pipe(
   $I.annoteSchema("PropertySweepSlice", {
-    description: "One hosted job of the nightly property sweep.",
+    description: "One hosted job of the nightly property sweep."
   })
-);
+)
 
 /**
  * **Example** (Type a slice)
@@ -77,10 +80,10 @@ export const PropertySweepSlice = LiteralKit([...FileShardSlice.literals, ...Pac
  * @category models
  * @since 0.0.0
  */
-export type PropertySweepSlice = typeof PropertySweepSlice.Type;
+export type PropertySweepSlice = typeof PropertySweepSlice.Type
 
-const PositiveRuns = S.FiniteFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(1));
-const Int32Seed = S.FiniteFromString.check(S.isInt32());
+const PositiveRuns = S.FiniteFromString.check(S.isInt(), S.isGreaterThanOrEqualTo(1))
+const Int32Seed = S.FiniteFromString.check(S.isInt32())
 
 /**
  * What a slice is planned from: the packages of both sweep steps, and the run
@@ -109,10 +112,10 @@ export class PropertySweepSliceRequest extends S.Opaque<PropertySweepSliceReques
     scripted: S.Array(PropertySweepPackage),
     tested: S.Array(PropertySweepPackage),
     runs: PositiveRuns,
-    seed: Int32Seed,
+    seed: Int32Seed
   }).pipe(
     $I.annoteSchema("PropertySweepSliceRequest", {
-      description: "The packages, run floor and seed of a whole property sweep, and the slice to plan from them.",
+      description: "The packages, run floor and seed of a whole property sweep, and the slice to plan from them."
     })
   )
 ) {}
@@ -138,42 +141,42 @@ export class PropertySweepSlicePlan extends S.Opaque<PropertySweepSlicePlan, { r
     tested: S.Array(PropertySweepPackage),
     runs: S.Int,
     seed: S.Int,
-    shard: S.optionalKey(CiLanePartitionShard),
+    shard: S.optionalKey(CiLanePartitionShard)
   }).pipe(
     $I.annoteSchema("PropertySweepSlicePlan", {
-      description: "The packages one slice of the property sweep runs, with its run floor, seed and Vitest shard.",
+      description: "The packages one slice of the property sweep runs, with its run floor, seed and Vitest shard."
     })
   )
 ) {}
 
 type SliceShare = {
-  readonly packages: ReadonlyArray<string>;
-  readonly runs: number;
-  readonly seed: number;
-  readonly shard?: CiLanePartitionShard;
-};
+  readonly packages: ReadonlyArray<string>
+  readonly runs: number
+  readonly seed: number
+  readonly shard?: CiLanePartitionShard
+}
 
 const positionIn = (slices: ReadonlyArray<string>, slice: PropertySweepSlice): O.Option<number> =>
-  A.findFirstIndex(slices, (candidate) => candidate === slice);
+  A.findFirstIndex(slices, (candidate) => candidate === slice)
 
 const allPackages = (request: PropertySweepSliceRequest): ReadonlyArray<PropertySweepPackage> =>
-  A.appendAll(request.scripted, request.tested);
+  A.appendAll(request.scripted, request.tested)
 
 const fileShardShare = (request: PropertySweepSliceRequest): O.Option<SliceShare> =>
   O.map(positionIn(FileShardSlice.literals, request.slice), (index) => ({
     packages: [FILE_SHARDED_PACKAGE],
     runs: request.runs,
     seed: request.seed,
-    shard: CiLanePartitionShard.make({ index: index + 1, total: A.length(FileShardSlice.literals) }),
-  }));
+    shard: CiLanePartitionShard.make({ index: index + 1, total: A.length(FileShardSlice.literals) })
+  }))
 
 const packageBinShare = (request: PropertySweepSliceRequest): SliceShare => {
   const items = pipe(
     allPackages(request),
     A.filter((entry) => !A.contains(SPLIT_PACKAGES, entry.name)),
     A.map((entry) => ({ key: entry.name, value: entry.name, weight: A.length(entry.files) + 1 }))
-  );
-  const bins = lptAssign(items, A.length(PackageBinSlice.literals));
+  )
+  const bins = lptAssign(items, A.length(PackageBinSlice.literals))
   return {
     packages: pipe(
       positionIn(PackageBinSlice.literals, request.slice),
@@ -182,15 +185,15 @@ const packageBinShare = (request: PropertySweepSliceRequest): SliceShare => {
       O.getOrElse(A.empty<string>)
     ),
     runs: request.runs,
-    seed: request.seed,
-  };
-};
+    seed: request.seed
+  }
+}
 
 const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
   pipe(
     fileShardShare(request),
     O.getOrElse(() => packageBinShare(request))
-  );
+  )
 
 /**
  * Plan one slice of the nightly property sweep.
@@ -220,19 +223,19 @@ const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
 export const planPropertySweepSlice = Effect.fn("CiPropertySweepPlan.plan")(function* (
   request: PropertySweepSliceRequest
 ) {
-  const names = A.map(allPackages(request), (entry) => entry.name);
-  const absent = A.filter(SPLIT_PACKAGES, (name) => !A.contains(names, name));
+  const names = A.map(allPackages(request), (entry) => entry.name)
+  const absent = A.filter(SPLIT_PACKAGES, (name) => !A.contains(names, name))
   if (A.isReadonlyArrayNonEmpty(absent)) {
     return yield* CiCommandError.make({
-      message: `The property sweep splits ${A.join(absent, ", ")} by name, but no sweep step runs it.`,
-    });
+      message: `The property sweep splits ${A.join(absent, ", ")} by name, but no sweep step runs it.`
+    })
   }
-  const { packages, ...share } = shareOf(request);
-  const isMine = (entry: PropertySweepPackage): boolean => A.contains(packages, entry.name);
-  const scripted = A.map(A.filter(request.scripted, isMine), (entry) => entry.name);
-  const tested = A.filter(request.tested, isMine);
+  const { packages, ...share } = shareOf(request)
+  const isMine = (entry: PropertySweepPackage): boolean => A.contains(packages, entry.name)
+  const scripted = A.map(A.filter(request.scripted, isMine), (entry) => entry.name)
+  const tested = A.filter(request.tested, isMine)
   if (A.isReadonlyArrayEmpty(scripted) && A.every(tested, (entry) => A.isReadonlyArrayEmpty(entry.files))) {
-    return yield* CiCommandError.make({ message: `Property sweep slice ${request.slice} has no package to run.` });
+    return yield* CiCommandError.make({ message: `Property sweep slice ${request.slice} has no package to run.` })
   }
-  return PropertySweepSlicePlan.make({ ...share, scripted, tested });
-});
+  return PropertySweepSlicePlan.make({ ...share, scripted, tested })
+})

@@ -8,25 +8,28 @@
  * @since 0.0.0
  */
 
-import * as IAM from "@alchemy.run/aws/IAM";
-import { RunnerFleet, RunnerFleetProps } from "@beep/alchemy-github-runners/RunnerFleet";
-import { JobRetryPolicy, RunnerPool } from "@beep/alchemy-github-runners/RunnerPool.models";
-import * as Alchemy from "alchemy";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import { effectiveCap, PoolName, productionStage, resolveStageConfig } from "./Config.ts";
-import { stageCredentials } from "./Credentials.ts";
-import { fleetBoundaryPolicyArnFor } from "./DeployRolePolicy.ts";
-import { requireCiForProduction, requireConfiguredTarget, requireDistinctStage, requireFencedNames } from "./Guards.ts";
-import { physicalNames } from "./Names.ts";
-import { declareNetwork, networkTags } from "./Network.ts";
-import { declareReaper, ReaperRuntimeConfig } from "./Reaper.ts";
-import { imdsDisablePolicyDocument, packPostInstall, runnerPostInstall } from "./RunnerBootstrap.ts";
-import type { CiRunnersConfig, FleetPhase, PoolSettings } from "./Config.ts";
-import type { AppCredentials } from "./Credentials.ts";
-import type { PhysicalNames } from "./Names.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+
+import * as IAM from "@alchemy.run/aws/IAM"
+import * as Alchemy from "alchemy"
+
+import { RunnerFleet, RunnerFleetProps } from "@beep/alchemy-github-runners/RunnerFleet"
+import { JobRetryPolicy, RunnerPool } from "@beep/alchemy-github-runners/RunnerPool.models"
+
+import type { CiRunnersConfig, FleetPhase, PoolSettings } from "./Config.ts"
+import { PoolName, effectiveCap, productionStage, resolveStageConfig } from "./Config.ts"
+import type { AppCredentials } from "./Credentials.ts"
+import { stageCredentials } from "./Credentials.ts"
+import { fleetBoundaryPolicyArnFor } from "./DeployRolePolicy.ts"
+import { requireCiForProduction, requireConfiguredTarget, requireDistinctStage, requireFencedNames } from "./Guards.ts"
+import type { PhysicalNames } from "./Names.ts"
+import { physicalNames } from "./Names.ts"
+import { declareNetwork, networkTags } from "./Network.ts"
+import { ReaperRuntimeConfig, declareReaper } from "./Reaper.ts"
+import { imdsDisablePolicyDocument, packPostInstall, runnerPostInstall } from "./RunnerBootstrap.ts"
 
 /**
  * The live pools' job-retry policy: two re-checks, two minutes apart, with
@@ -43,7 +46,7 @@ import type { PhysicalNames } from "./Names.ts";
  * @category constants
  * @since 0.0.0
  */
-export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 120, delayBackoff: 2 });
+export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 120, delayBackoff: 2 })
 
 /**
  * The composite pool of one configured pool in the stage's phase.
@@ -76,22 +79,20 @@ export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 
  * @since 0.0.0
  */
 export const toRunnerPool: {
-  (phase: FleetPhase): (pool: PoolSettings) => RunnerPool;
-  (pool: PoolSettings, phase: FleetPhase): RunnerPool;
-} = dual(
-  2,
-  (pool: PoolSettings, phase: FleetPhase): RunnerPool =>
-    RunnerPool.make({
-      name: pool.name,
-      instanceTypes: pool.instanceTypes,
-      maximumCount: effectiveCap(pool, phase),
-      labels: [pool.label],
-      runnerGroup: pool.runnerGroup,
-      runnerNamePrefix: pool.runnerNamePrefix,
-      jobQueuedCheck: pool.jobQueuedCheck,
-      jobRetry: pool.jobRetry ? O.some(liveJobRetry) : O.none(),
-    })
-);
+  (phase: FleetPhase): (pool: PoolSettings) => RunnerPool
+  (pool: PoolSettings, phase: FleetPhase): RunnerPool
+} = dual(2, (pool: PoolSettings, phase: FleetPhase): RunnerPool =>
+  RunnerPool.make({
+    name: pool.name,
+    instanceTypes: pool.instanceTypes,
+    maximumCount: effectiveCap(pool, phase),
+    labels: [pool.label],
+    runnerGroup: pool.runnerGroup,
+    runnerNamePrefix: pool.runnerNamePrefix,
+    jobQueuedCheck: pool.jobQueuedCheck,
+    jobRetry: pool.jobRetry ? O.some(liveJobRetry) : O.none()
+  })
+)
 
 const runnerPolicies = Effect.fn("CiRunners.runnerPolicies")(function* (names: PhysicalNames) {
   const imdsDisable = yield* IAM.Policy("ImdsDisablePolicy", {
@@ -99,10 +100,10 @@ const runnerPolicies = Effect.fn("CiRunners.runnerPolicies")(function* (names: P
     path: names.iamPath,
     description: "Allow a CI runner to disable IMDS on only its own instance.",
     policyDocument: imdsDisablePolicyDocument,
-    tags: networkTags(names.fleet, names.imdsDisablePolicy),
-  });
-  return { imdsDisableArn: imdsDisable.policyArn };
-});
+    tags: networkTags(names.fleet, names.imdsDisablePolicy)
+  })
+  return { imdsDisableArn: imdsDisable.policyArn }
+})
 
 /**
  * Declare the stack's resources for one stage.
@@ -135,15 +136,15 @@ const runnerPolicies = Effect.fn("CiRunners.runnerPolicies")(function* (names: P
  * @since 0.0.0
  */
 export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input: {
-  readonly config: CiRunnersConfig;
-  readonly stage: string;
-  readonly credentials: AppCredentials;
+  readonly config: CiRunnersConfig
+  readonly stage: string
+  readonly credentials: AppCredentials
 }) {
-  const { config, credentials } = input;
-  const names = physicalNames(input.stage);
-  const production = input.stage === productionStage;
-  const network = yield* declareNetwork(config.network, names);
-  const policies = yield* runnerPolicies(names);
+  const { config, credentials } = input
+  const names = physicalNames(input.stage)
+  const production = input.stage === productionStage
+  const network = yield* declareNetwork(config.network, names)
+  const policies = yield* runnerPolicies(names)
 
   const fleet = yield* RunnerFleet(
     RunnerFleetProps.make({
@@ -176,14 +177,14 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
               iops: 3000,
               throughput: 250,
               encrypted: true,
-              deleteOnTermination: true,
-            },
-          },
+              deleteOnTermination: true
+            }
+          }
         ],
-        tags: networkTags(names.fleet, `${names.fleet}-runner`),
-      },
+        tags: networkTags(names.fleet, `${names.fleet}-runner`)
+      }
     })
-  );
+  )
 
   yield* declareReaper({
     functionName: names.reaperFunction,
@@ -191,9 +192,9 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
     scheduleName: production ? O.some(names.reaperSchedule) : O.none(),
     config: ReaperRuntimeConfig.make({
       environments: [`${names.fleet}-${PoolName.Enum.heavy}`, `${names.fleet}-${PoolName.Enum.overflow}`],
-      ttlMinutes: config.reaperTtlMinutes,
-    }),
-  });
+      ttlMinutes: config.reaperTtlMinutes
+    })
+  })
 
   return {
     fleet: names.fleet,
@@ -203,9 +204,9 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
     runnerSecurityGroupId: network.runnerSecurityGroupId,
     flowLogGroupName: network.flowLogGroupName,
     webhookUrl: fleet.webhookUrl,
-    pools: A.map(fleet.pools, (pool) => ({ name: pool.name, environment: pool.environment })),
-  };
-});
+    pools: A.map(fleet.pools, (pool) => ({ name: pool.name, environment: pool.environment }))
+  }
+})
 
 /**
  * The stack program: the `CI` guard on `prod`, the account and live-name
@@ -224,12 +225,12 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
  * @since 0.0.0
  */
 export const program = Effect.gen(function* () {
-  const stack = yield* Alchemy.Stack;
-  yield* requireCiForProduction(stack.stage);
-  yield* requireDistinctStage(stack.stage);
-  yield* requireFencedNames(physicalNames(stack.stage));
-  const config = yield* resolveStageConfig(stack.stage);
-  yield* requireConfiguredTarget(config);
-  const credentials = yield* stageCredentials(stack.stage);
-  return yield* declareCiRunners({ config, stage: stack.stage, credentials });
-});
+  const stack = yield* Alchemy.Stack
+  yield* requireCiForProduction(stack.stage)
+  yield* requireDistinctStage(stack.stage)
+  yield* requireFencedNames(physicalNames(stack.stage))
+  const config = yield* resolveStageConfig(stack.stage)
+  yield* requireConfiguredTarget(config)
+  const credentials = yield* stageCredentials(stack.stage)
+  return yield* declareCiRunners({ config, stage: stack.stage, credentials })
+})

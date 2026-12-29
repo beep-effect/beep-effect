@@ -4,18 +4,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GitId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import type * as PlatformError from "effect/PlatformError";
-import type * as ChildProcess from "effect/process/ChildProcess";
-import type * as Scope from "effect/Scope";
 
-const $I = $GitId.create("internal/run");
+import * as Effect from "effect/Effect"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+import * as Stream from "effect/Stream"
+import type * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+import { $GitId } from "@beep/identity/packages"
+
+const $I = $GitId.create("internal/run")
+
+const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
 /**
  * Raised when one collected stream grows past its byte ceiling; the child
@@ -44,10 +46,10 @@ export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly bra
     ),
     limit: S.Finite.pipe(
       $I.annoteKey("OutputTooLarge.limit", { description: "The per-stream byte ceiling that was exceeded." })
-    ),
+    )
   },
   $I.annoteError<OutputTooLarge>("OutputTooLarge", {
-    description: "A collected child-process stream grew past its byte ceiling.",
+    description: "A collected child-process stream grew past its byte ceiling."
   })
 ) {}
 
@@ -60,15 +62,15 @@ const collectBounded = (
     Stream.mapAccumEffect(
       () => 0,
       (seen, chunk) => {
-        const total = seen + chunk.length;
+        const total = seen + chunk.length
         return total > limit
           ? Effect.fail(OutputTooLarge.make({ stream: name, limit }))
-          : Effect.succeed<readonly [number, ReadonlyArray<Uint8Array>]>([total, [chunk]]);
+          : Effect.succeed<readonly [number, ReadonlyArray<Uint8Array>]>([total, [chunk]])
       }
     ),
     Stream.decodeText,
     Stream.mkString
-  );
+  )
 
 /**
  * The stdout, stderr, and exit code of one completed run of a `Command`,
@@ -90,10 +92,10 @@ export class Collected extends S.Opaque<Collected, { readonly brand: unique symb
   S.Struct({
     exitCode: S.Finite.pipe($I.annoteKey("Collected.exitCode", { description: "The run's process exit code." })),
     stderr: S.String.pipe($I.annoteKey("Collected.stderr", { description: "The run's decoded stderr text." })),
-    stdout: S.String.pipe($I.annoteKey("Collected.stdout", { description: "The run's decoded stdout text." })),
+    stdout: S.String.pipe($I.annoteKey("Collected.stdout", { description: "The run's decoded stdout text." }))
   }).pipe(
     $I.annoteSchema("Collected", {
-      description: "The stdout, stderr, and exit code of one completed run, collected separately.",
+      description: "The stdout, stderr, and exit code of one completed run, collected separately."
     })
   )
 ) {}
@@ -142,17 +144,15 @@ export const runCollected = Effect.fnUntraced(function* (
   PlatformError.PlatformError | OutputTooLarge,
   ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
 > {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const handle = yield* spawner.spawn(command);
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const handle = yield* spawner.spawn(command)
   const [stdout, stderr, exitCode] = yield* Effect.all(
     [
       collectBounded(handle.stdout, "stdout", maxOutputBytes),
       collectBounded(handle.stderr, "stderr", maxOutputBytes),
-      handle.exitCode,
+      handle.exitCode
     ],
     { concurrency: "unbounded" }
-  ).pipe(
-    Effect.catchTag("OutputTooLarge", (error) => Effect.andThen(Effect.ignore(handle.kill()), Effect.fail(error)))
-  );
-  return Collected.make({ stdout, stderr, exitCode: Number(exitCode) });
-}, Effect.scoped);
+  ).pipe(Effect.catchTag("OutputTooLarge", (error) => Effect.andThen(Effect.ignore(handle.kill()), Effect.fail(error))))
+  return Collected.make({ stdout, stderr, exitCode: Number(exitCode) })
+}, Effect.scoped)

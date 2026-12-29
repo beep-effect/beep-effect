@@ -26,16 +26,17 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("internal/github/JobShape");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("internal/github/JobShape")
 
 /**
  * **Details**
@@ -73,15 +74,15 @@ const $I = $RepoCliId.create("internal/github/JobShape");
 export const GithubJobShapeClass = LiteralKit(["setup-5xx", "runner-loss", "install-failure"]).pipe(
   $I.annoteSchema("GithubJobShapeClass", {
     title: "GitHub Job Shape Class",
-    description: "An infrastructure-failure class decidable from a GitHub job record without downloading its log.",
+    description: "An infrastructure-failure class decidable from a GitHub job record without downloading its log."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type GithubJobShapeClass = typeof GithubJobShapeClass.Type;
+export type GithubJobShapeClass = typeof GithubJobShapeClass.Type
 
 /**
  * **Details**
@@ -103,17 +104,17 @@ export type GithubJobShapeClass = typeof GithubJobShapeClass.Type;
  */
 export const GithubJobTime = S.NullOr(S.String).pipe(
   $I.annoteSchema("GithubJobTime", {
-    description: "When a GitHub job started or ended, or null while GitHub gives no time.",
+    description: "When a GitHub job started or ended, or null while GitHub gives no time."
   }),
   S.withConstructorDefault(Effect.succeed(null)),
   S.withDecodingDefaultTypeKey(Effect.succeed(null))
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type GithubJobTime = typeof GithubJobTime.Type;
+export type GithubJobTime = typeof GithubJobTime.Type
 
 /**
  * One step of a GitHub job, in the shape both job APIs return.
@@ -139,15 +140,15 @@ export type GithubJobTime = typeof GithubJobTime.Type;
 export class GithubJobStepRecord extends S.Opaque<GithubJobStepRecord, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.String,
-    conclusion: S.NullOr(S.String),
+    conclusion: S.NullOr(S.String)
   }).pipe(
     $I.annoteSchema("GithubJobStepRecord", {
-      description: "One step of a GitHub job, carrying the conclusion it reached or null when it never did.",
+      description: "One step of a GitHub job, carrying the conclusion it reached or null when it never did."
     })
   )
 ) {}
 
-const githubJobRecordStepsDefault = A.empty();
+const githubJobRecordStepsDefault = A.empty()
 /**
  * **Details**
  *
@@ -183,15 +184,15 @@ export class GithubJobRecord extends S.Opaque<GithubJobRecord, { readonly brand:
     steps: S.Array(GithubJobStepRecord).pipe(
       S.withConstructorDefault(Effect.succeed(githubJobRecordStepsDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(githubJobRecordStepsDefault))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GithubJobRecord", {
-      description: "The fields of a GitHub job record from which infrastructure-failure shape classes are read.",
+      description: "The fields of a GitHub job record from which infrastructure-failure shape classes are read."
     })
   )
 ) {}
 
-const SETUP_STEP_NAME_PATTERN = /^set up (?:job|runner)\b/u;
+const SETUP_STEP_NAME_PATTERN = /^set up (?:job|runner)\b/u
 
 /**
  * Lower-case a nullable GitHub conclusion, keeping absence as `None`.
@@ -210,30 +211,30 @@ const SETUP_STEP_NAME_PATTERN = /^set up (?:job|runner)\b/u;
  * @since 0.0.0
  */
 export const githubConclusion = (conclusion: string | null): O.Option<string> =>
-  pipe(O.fromNullishOr(conclusion), O.map(Str.toLowerCase));
+  pipe(O.fromNullishOr(conclusion), O.map(Str.toLowerCase))
 
-const INSTALL_STEP_NAME_PATTERN = /^(?:install dependencies|bun install|install)\b/u;
-const CLEANUP_STEP_NAME_PATTERN = /^(?:post\s|complete job$)/u;
+const INSTALL_STEP_NAME_PATTERN = /^(?:install dependencies|bun install|install)\b/u
+const CLEANUP_STEP_NAME_PATTERN = /^(?:post\s|complete job$)/u
 
-const normalizedStepName = (step: GithubJobStepRecord): string => Str.toLowerCase(Str.trim(step.name));
+const normalizedStepName = (step: GithubJobStepRecord): string => Str.toLowerCase(Str.trim(step.name))
 
 const stepIsFailedSetup = (step: GithubJobStepRecord): boolean =>
   SETUP_STEP_NAME_PATTERN.test(normalizedStepName(step)) &&
-  O.exists(githubConclusion(step.conclusion), (value) => value === "failure");
+  O.exists(githubConclusion(step.conclusion), (value) => value === "failure")
 
 const stepIsFailedInstall = (step: GithubJobStepRecord): boolean =>
   INSTALL_STEP_NAME_PATTERN.test(normalizedStepName(step)) &&
-  O.exists(githubConclusion(step.conclusion), (value) => value === "failure");
+  O.exists(githubConclusion(step.conclusion), (value) => value === "failure")
 
 const stepIsInconsequentialAfterFailure = (step: GithubJobStepRecord): boolean =>
   CLEANUP_STEP_NAME_PATTERN.test(normalizedStepName(step)) ||
-  O.match(githubConclusion(step.conclusion), { onNone: () => true, onSome: (value) => value === "skipped" });
+  O.match(githubConclusion(step.conclusion), { onNone: () => true, onSome: (value) => value === "skipped" })
 
 const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): boolean =>
   pipe(
     A.findFirstIndex(steps, stepIsFailedInstall),
     O.exists((index) => A.every(A.drop(steps, index + 1), stepIsInconsequentialAfterFailure))
-  );
+  )
 
 /**
  * Classify a job record against the infrastructure-failure shape classes.
@@ -293,21 +294,21 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  */
 export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<GithubJobShapeClass> => {
   if (!O.exists(githubConclusion(job.conclusion), (value) => value === "failure")) {
-    return O.none();
+    return O.none()
   }
   if (O.exists(A.head(job.steps), stepIsFailedSetup)) {
-    return O.some(GithubJobShapeClass.Enum["setup-5xx"]);
+    return O.some(GithubJobShapeClass.Enum["setup-5xx"])
   }
   if (A.isReadonlyArrayEmpty(job.steps)) {
-    return O.none();
+    return O.none()
   }
   if (installFailedBeforeAnyLane(job.steps)) {
-    return O.some(GithubJobShapeClass.Enum["install-failure"]);
+    return O.some(GithubJobShapeClass.Enum["install-failure"])
   }
   return A.every(job.steps, (step) => O.isNone(githubConclusion(step.conclusion)))
     ? O.some(GithubJobShapeClass.Enum["runner-loss"])
-    : O.none();
-};
+    : O.none()
+}
 
 /**
  * Whether any step of a job concluded `failure`.
@@ -342,4 +343,4 @@ export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<Github
  * @since 0.0.0
  */
 export const githubJobHasFailedStep = (job: GithubJobRecord): boolean =>
-  A.some(job.steps, (step) => O.exists(githubConclusion(step.conclusion), (value) => value === "failure"));
+  A.some(job.steps, (step) => O.exists(githubConclusion(step.conclusion), (value) => value === "failure"))

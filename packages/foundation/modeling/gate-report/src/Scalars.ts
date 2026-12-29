@@ -5,13 +5,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as DateTime from "effect/DateTime";
-import * as S from "effect/Schema";
 
-const $I = $GateReportId.create("Scalars");
+import * as DateTime from "effect/DateTime"
+import * as S from "effect/Schema"
 
-const isBetweenDateTime = S.makeIsBetween({ order: DateTime.Order });
+import { $GateReportId } from "@beep/identity/packages"
+
+const $I = $GateReportId.create("Scalars")
+
+const isBetweenDateTime = S.makeIsBetween({ order: DateTime.Order })
 
 /**
  * A non-negative whole count: tests collected, items failed, lines written.
@@ -31,15 +33,15 @@ const isBetweenDateTime = S.makeIsBetween({ order: DateTime.Order });
  */
 export const Count = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("Count", {
-    description: "A non-negative whole count of items, units, lines or bytes.",
+    description: "A non-negative whole count of items, units, lines or bytes."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Count = typeof Count.Type;
+export type Count = typeof Count.Type
 
 /**
  * **Example** (Check a duration)
@@ -56,15 +58,15 @@ export type Count = typeof Count.Type;
  */
 export const DurationMs = S.Finite.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("DurationMs", {
-    description: "A non-negative, finite duration in milliseconds.",
+    description: "A non-negative, finite duration in milliseconds."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DurationMs = typeof DurationMs.Type;
+export type DurationMs = typeof DurationMs.Type
 
 /**
  * **Example** (Check a line number)
@@ -82,15 +84,15 @@ export type DurationMs = typeof DurationMs.Type;
  */
 export const Position = S.Int.check(S.isGreaterThanOrEqualTo(1)).pipe(
   $I.annoteSchema("Position", {
-    description: "A one-based line or column number in a source file.",
+    description: "A one-based line or column number in a source file."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Position = typeof Position.Type;
+export type Position = typeof Position.Type
 
 /**
  * A non-empty text value: a gate name, a subject, a unit id, a run id.
@@ -110,15 +112,15 @@ export type Position = typeof Position.Type;
  */
 export const Text = S.NonEmptyString.pipe(
   $I.annoteSchema("Text", {
-    description: "A non-empty text value naming a gate, a subject, a unit or a run.",
+    description: "A non-empty text value naming a gate, a subject, a unit or a run."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Text = typeof Text.Type;
+export type Text = typeof Text.Type
 
 /**
  * **Details**
@@ -143,7 +145,7 @@ export type Text = typeof Text.Type;
 export const IsoInstant = S.String.check(
   S.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u, {
     description: "An ISO-8601 instant, the shape Date.prototype.toISOString produces.",
-    message: "Expected an ISO-8601 instant, e.g. 2026-09-07T23:45:57.308Z.",
+    message: "Expected an ISO-8601 instant, e.g. 2026-09-07T23:45:57.308Z."
   })
 ).pipe(
   S.decodeTo(
@@ -153,18 +155,18 @@ export const IsoInstant = S.String.check(
         {
           identifier: "IsoInstantRange",
           title: "ISO Instant Range",
-          description: "An instant between 1970-01-01 and 9999-12-31, the range a four-digit ISO year holds.",
+          description: "An instant between 1970-01-01 and 9999-12-31, the range a four-digit ISO year holds."
         }
       )
     )
   ),
   $I.annoteSchema("IsoInstant", {
-    description: "An ISO-8601 instant with a Z or numeric offset, decoded to a UTC date-time.",
+    description: "An ISO-8601 instant with a Z or numeric offset, decoded to a UTC date-time."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type IsoInstant = typeof IsoInstant.Type;
+export type IsoInstant = typeof IsoInstant.Type

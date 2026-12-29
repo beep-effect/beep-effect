@@ -9,82 +9,85 @@
  * `seedLive` loads the census of the live oip.law objects.
  */
 
-import * as AWS from "@alchemy.run/aws";
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Vercel from "@beep/alchemy-vercel";
-import { Unowned } from "alchemy/AdoptPolicy";
-import { isResolved } from "alchemy/Diff";
-import * as Provider from "alchemy/Provider";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Struct from "effect/Struct";
-import { liveStageConfig, vercelTeamId, zoneIdOf } from "../../stack/OipWebConfig.ts";
-import { vercelApexTarget, vercelCnameTarget } from "../../stack/OipWebStack.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Struct from "effect/Struct"
+
+import * as AWS from "@alchemy.run/aws"
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import { Unowned } from "alchemy/AdoptPolicy"
+import { isResolved } from "alchemy/Diff"
+import * as Provider from "alchemy/Provider"
+
+import * as Vercel from "@beep/alchemy-vercel"
+
+import { liveStageConfig, vercelTeamId, zoneIdOf } from "../../stack/OipWebConfig.ts"
+import { vercelApexTarget, vercelCnameTarget } from "../../stack/OipWebStack.ts"
 
 interface ProjectRecord {
-  readonly name: string;
-  readonly projectId: string;
-  readonly props: Vercel.ProjectProps;
+  readonly name: string
+  readonly projectId: string
+  readonly props: Vercel.ProjectProps
 }
 
 interface EnvRecord {
-  readonly envId: string;
-  readonly key: string;
-  readonly projectId: string;
-  readonly targets: ReadonlyArray<string>;
-  readonly type: string;
-  readonly value: string;
+  readonly envId: string
+  readonly key: string
+  readonly projectId: string
+  readonly targets: ReadonlyArray<string>
+  readonly type: string
+  readonly value: string
 }
 
 interface DomainRecord {
-  readonly name: string;
-  readonly projectId: string;
-  readonly redirect?: string;
-  readonly redirectStatusCode?: number;
+  readonly name: string
+  readonly projectId: string
+  readonly redirect?: string
+  readonly redirectStatusCode?: number
 }
 
 interface DnsRecord {
-  readonly comment: string;
-  readonly content: string;
-  readonly name: string;
-  readonly recordId: string;
-  readonly type: string;
-  readonly zoneId: string;
+  readonly comment: string
+  readonly content: string
+  readonly name: string
+  readonly recordId: string
+  readonly type: string
+  readonly zoneId: string
 }
 
 interface BucketRecord {
-  readonly bucketName: string;
-  readonly tags: Readonly<Record<string, string>>;
+  readonly bucketName: string
+  readonly tags: Readonly<Record<string, string>>
 }
 
-const projects = MutableHashMap.empty<string, ProjectRecord>();
-const envs = MutableHashMap.empty<string, EnvRecord>();
-const domains = MutableHashMap.empty<string, DomainRecord>();
-const records = MutableHashMap.empty<string, DnsRecord>();
-const buckets = MutableHashMap.empty<string, BucketRecord>();
-let writes: ReadonlyArray<string> = [];
-let declaredProjectKeys: ReadonlyArray<string> = [];
-let sequence = 0;
+const projects = MutableHashMap.empty<string, ProjectRecord>()
+const envs = MutableHashMap.empty<string, EnvRecord>()
+const domains = MutableHashMap.empty<string, DomainRecord>()
+const records = MutableHashMap.empty<string, DnsRecord>()
+const buckets = MutableHashMap.empty<string, BucketRecord>()
+let writes: ReadonlyArray<string> = []
+let declaredProjectKeys: ReadonlyArray<string> = []
+let sequence = 0
 
 const nextId = (prefix: string): string => {
-  sequence += 1;
-  return `${prefix}_${sequence}`;
-};
+  sequence += 1
+  return `${prefix}_${sequence}`
+}
 
-const envKey = (projectId: string, key: string): string => `${projectId}|${key}`;
-const dnsKey = (zoneId: string, name: string, type: string): string => `${zoneId}|${name}|${type}`;
+const envKey = (projectId: string, key: string): string => `${projectId}|${key}`
+const dnsKey = (zoneId: string, name: string, type: string): string => `${zoneId}|${name}|${type}`
 const log = (entry: string) =>
   Effect.sync(() => {
-    writes = A.append(writes, entry);
-  });
+    writes = A.append(writes, entry)
+  })
 
 const projectAttributes = (project: ProjectRecord): Vercel.ProjectAttributes =>
   Vercel.ProjectAttributes.make({
@@ -96,9 +99,9 @@ const projectAttributes = (project: ProjectRecord): Vercel.ProjectAttributes =>
     link: Vercel.ProjectLink.make({
       type: "github",
       repo: project.props.gitRepository?.repo ?? "",
-      productionBranch: "main",
-    }),
-  });
+      productionBranch: "main"
+    })
+  })
 
 const envAttributes = (env: EnvRecord): Vercel.EnvVarAttributes =>
   Vercel.EnvVarAttributes.make({
@@ -106,8 +109,8 @@ const envAttributes = (env: EnvRecord): Vercel.EnvVarAttributes =>
     projectId: env.projectId,
     key: env.key,
     type: env.type,
-    targets: env.targets,
-  });
+    targets: env.targets
+  })
 
 const domainAttributes = (domain: DomainRecord): Vercel.DomainAttributes =>
   Vercel.DomainAttributes.make({
@@ -117,8 +120,8 @@ const domainAttributes = (domain: DomainRecord): Vercel.DomainAttributes =>
     verified: true,
     verification: [],
     ...(domain.redirect === undefined ? {} : { redirect: domain.redirect }),
-    ...(domain.redirectStatusCode === undefined ? {} : { redirectStatusCode: domain.redirectStatusCode }),
-  });
+    ...(domain.redirectStatusCode === undefined ? {} : { redirectStatusCode: domain.redirectStatusCode })
+  })
 
 const dnsAttributes = (record: DnsRecord): Cloudflare.DNS.RecordAttributes => ({
   recordId: record.recordId,
@@ -129,8 +132,8 @@ const dnsAttributes = (record: DnsRecord): Cloudflare.DNS.RecordAttributes => ({
   ttl: 1,
   proxied: false,
   createdOn: undefined,
-  modifiedOn: undefined,
-});
+  modifiedOn: undefined
+})
 
 const bucketAttributes = (bucket: BucketRecord) => ({
   bucketName: bucket.bucketName,
@@ -139,10 +142,10 @@ const bucketAttributes = (bucket: BucketRecord) => ({
   bucketRegionalDomainName: `${bucket.bucketName}.s3.us-east-1.amazonaws.com` as const,
   region: "us-east-1",
   accountId: "000000000000",
-  tags: bucket.tags,
-});
+  tags: bucket.tags
+})
 
-const ownership = <T extends object>(attrs: T, owned: boolean): T => (owned ? attrs : Unowned(attrs));
+const ownership = <T extends object>(attrs: T, owned: boolean): T => (owned ? attrs : Unowned(attrs))
 
 const ProjectFake = Provider.effect(
   Vercel.Project,
@@ -156,7 +159,7 @@ const ProjectFake = Provider.effect(
         )
       ),
     reconcile: Effect.fn("Fake.reconcile")(function* ({ news, output }) {
-      const name = news.name ?? "";
+      const name = news.name ?? ""
       const project: ProjectRecord = {
         projectId:
           output?.projectId ??
@@ -166,19 +169,19 @@ const ProjectFake = Provider.effect(
           ),
         name,
 
-        props: { ...O.getOrUndefined(O.map(MutableHashMap.get(projects, name), (p) => p.props)), ...news },
-      };
-      declaredProjectKeys = A.appendAll(declaredProjectKeys, Struct.keys(news));
-      MutableHashMap.set(projects, name, project);
-      yield* log(`Vercel.Project ${name} reconcile`);
-      return projectAttributes(project);
+        props: { ...O.getOrUndefined(O.map(MutableHashMap.get(projects, name), (p) => p.props)), ...news }
+      }
+      declaredProjectKeys = A.appendAll(declaredProjectKeys, Struct.keys(news))
+      MutableHashMap.set(projects, name, project)
+      yield* log(`Vercel.Project ${name} reconcile`)
+      return projectAttributes(project)
     }),
     delete: Effect.fn("Fake.delete")(function* ({ output }) {
-      MutableHashMap.remove(projects, output.name);
-      yield* log(`Vercel.Project ${output.name} delete`);
-    }),
+      MutableHashMap.remove(projects, output.name)
+      yield* log(`Vercel.Project ${output.name} delete`)
+    })
   })
-);
+)
 
 const EnvVarFake = Provider.effect(
   Vercel.EnvVar,
@@ -189,15 +192,15 @@ const EnvVarFake = Provider.effect(
       const source = pipe(
         O.liftPredicate(news, P.hasProperty("valueFrom")),
         O.flatMap((props) => S.decodeUnknownOption(Vercel.EnvVarValueSource)(props.valueFrom))
-      );
-      if (O.isNone(source)) return undefined;
-      const value = yield* Config.Redacted(source.value.config).pipe(Effect.map(Redacted.value));
-      if (!isResolved(news)) return undefined;
+      )
+      if (O.isNone(source)) return undefined
+      const value = yield* Config.Redacted(source.value.config).pipe(Effect.map(Redacted.value))
+      if (!isResolved(news)) return undefined
       const stored = O.map(
         MutableHashMap.get(envs, envKey(output?.projectId ?? news.project, news.key)),
         (env) => env.value
-      );
-      return O.contains(stored, value) ? undefined : ({ action: "update" } as const);
+      )
+      return O.contains(stored, value) ? undefined : ({ action: "update" } as const)
     }),
     read: ({ olds, output }) =>
       Effect.sync(() =>
@@ -210,8 +213,8 @@ const EnvVarFake = Provider.effect(
       const value =
         news.valueFrom === undefined
           ? O.getOrElse(O.map(O.fromUndefinedOr(news.value), Redacted.value), () => "")
-          : yield* Config.Redacted(news.valueFrom.config).pipe(Effect.map(Redacted.value));
-      const key = envKey(news.project, news.key);
+          : yield* Config.Redacted(news.valueFrom.config).pipe(Effect.map(Redacted.value))
+      const key = envKey(news.project, news.key)
       const env: EnvRecord = {
         envId:
           output?.envId ??
@@ -223,18 +226,18 @@ const EnvVarFake = Provider.effect(
         key: news.key,
         type: news.type ?? "encrypted",
         targets: news.targets,
-        value,
-      };
-      MutableHashMap.set(envs, key, env);
-      yield* log(`Vercel.EnvVar ${news.key} reconcile`);
-      return envAttributes(env);
+        value
+      }
+      MutableHashMap.set(envs, key, env)
+      yield* log(`Vercel.EnvVar ${news.key} reconcile`)
+      return envAttributes(env)
     }),
     delete: Effect.fn("Fake.delete")(function* ({ output }) {
-      MutableHashMap.remove(envs, envKey(output.projectId, output.key));
-      yield* log(`Vercel.EnvVar ${output.key} delete`);
-    }),
+      MutableHashMap.remove(envs, envKey(output.projectId, output.key))
+      yield* log(`Vercel.EnvVar ${output.key} delete`)
+    })
   })
-);
+)
 
 const DomainFake = Provider.effect(
   Vercel.Domain,
@@ -251,25 +254,25 @@ const DomainFake = Provider.effect(
         name: news.name,
         projectId: news.project,
         ...(news.redirect === undefined ? {} : { redirect: news.redirect }),
-        ...(news.redirectStatusCode === undefined ? {} : { redirectStatusCode: news.redirectStatusCode }),
-      };
-      MutableHashMap.set(domains, news.name, domain);
-      yield* log(`Vercel.Domain ${news.name} reconcile`);
-      return domainAttributes(domain);
+        ...(news.redirectStatusCode === undefined ? {} : { redirectStatusCode: news.redirectStatusCode })
+      }
+      MutableHashMap.set(domains, news.name, domain)
+      yield* log(`Vercel.Domain ${news.name} reconcile`)
+      return domainAttributes(domain)
     }),
     delete: Effect.fn("Fake.delete")(function* ({ output }) {
-      MutableHashMap.remove(domains, output.name);
-      yield* log(`Vercel.Domain ${output.name} delete`);
-    }),
+      MutableHashMap.remove(domains, output.name)
+      yield* log(`Vercel.Domain ${output.name} delete`)
+    })
   })
-);
+)
 
 const recordKeyOf = (
   identity: { readonly zoneId?: unknown; readonly name?: string; readonly type?: string } | undefined
 ): O.Option<string> =>
   P.isString(identity?.zoneId) && identity.name !== undefined && identity.type !== undefined
     ? O.some(dnsKey(identity.zoneId, identity.name, identity.type))
-    : O.none();
+    : O.none()
 
 const RecordFake = Provider.effect(
   Cloudflare.DNS.Record,
@@ -284,8 +287,8 @@ const RecordFake = Provider.effect(
         )
       ),
     reconcile: Effect.fn("Fake.reconcile")(function* ({ news, output }) {
-      const zoneId = String(news.zoneId);
-      const key = dnsKey(zoneId, news.name, news.type);
+      const zoneId = String(news.zoneId)
+      const key = dnsKey(zoneId, news.name, news.type)
       const record: DnsRecord = {
         recordId:
           output?.recordId ??
@@ -297,23 +300,23 @@ const RecordFake = Provider.effect(
         name: news.name,
         type: news.type,
         content: "content" in news && typeof news.content === "string" ? news.content : "",
-        comment: news.comment ?? "",
-      };
+        comment: news.comment ?? ""
+      }
 
       const unchanged = O.exists(
         MutableHashMap.get(records, key),
         (live) => live.content === record.content && live.comment === record.comment
-      );
-      MutableHashMap.set(records, key, record);
-      yield* log(`Cloudflare.DNS.Record ${news.name} ${unchanged ? "unchanged" : "write"}`);
-      return dnsAttributes(record);
+      )
+      MutableHashMap.set(records, key, record)
+      yield* log(`Cloudflare.DNS.Record ${news.name} ${unchanged ? "unchanged" : "write"}`)
+      return dnsAttributes(record)
     }),
     delete: Effect.fn("Fake.delete")(function* ({ output }) {
-      MutableHashMap.remove(records, dnsKey(output.zoneId, output.name, output.type));
-      yield* log(`Cloudflare.DNS.Record ${output.name} delete`);
-    }),
+      MutableHashMap.remove(records, dnsKey(output.zoneId, output.name, output.type))
+      yield* log(`Cloudflare.DNS.Record ${output.name} delete`)
+    })
   })
-);
+)
 
 const BucketFake = Provider.effect(
   AWS.S3.Bucket,
@@ -330,17 +333,17 @@ const BucketFake = Provider.effect(
         )
       ),
     reconcile: Effect.fn("Fake.reconcile")(function* ({ news }) {
-      const bucket: BucketRecord = { bucketName: news.bucketName ?? "", tags: news.tags ?? {} };
-      MutableHashMap.set(buckets, bucket.bucketName, bucket);
-      yield* log(`AWS.S3.Bucket ${bucket.bucketName} reconcile`);
-      return bucketAttributes(bucket);
+      const bucket: BucketRecord = { bucketName: news.bucketName ?? "", tags: news.tags ?? {} }
+      MutableHashMap.set(buckets, bucket.bucketName, bucket)
+      yield* log(`AWS.S3.Bucket ${bucket.bucketName} reconcile`)
+      return bucketAttributes(bucket)
     }),
     delete: Effect.fn("Fake.delete")(function* ({ output }) {
-      MutableHashMap.remove(buckets, output.bucketName);
-      yield* log(`AWS.S3.Bucket ${output.bucketName} delete`);
-    }),
+      MutableHashMap.remove(buckets, output.bucketName)
+      yield* log(`AWS.S3.Bucket ${output.bucketName} delete`)
+    })
   })
-);
+)
 
 /** The three provider collections the stack requires, over the in-memory fakes. */
 export const FakeCloudProviders = Layer.mergeAll(
@@ -349,7 +352,7 @@ export const FakeCloudProviders = Layer.mergeAll(
   ),
   Layer.effect(Cloudflare.Providers, Provider.collection([Cloudflare.DNS.Record])).pipe(Layer.provide(RecordFake)),
   Layer.effect(AWS.Providers, Provider.collection([AWS.S3.Bucket])).pipe(Layer.provide(BucketFake))
-);
+)
 
 /**
  * The live settings of both projects (census 2026-11-14): every field that shapes a build or a
@@ -363,29 +366,29 @@ export const liveProjectSettings = {
   gitRepository: { type: "github", repo: "beep-effect/beep-effect" },
   deploymentProtection: "none",
   nodeVersion: "24.x",
-  autoExposeSystemEnvs: true,
-} as const satisfies Vercel.ProjectProps;
+  autoExposeSystemEnvs: true
+} as const satisfies Vercel.ProjectProps
 
 /** Ids of the live objects as the 2026-11-14 census recorded them. */
 export const liveIds = {
   prodProjectId: "prj_J5xqp5jg7POGvoIwOj7e1axpoPxb",
-  stagingProjectId: "prj_orJn2nvxflBiJqPF0VWLOD0RFAzE",
-} as const;
+  stagingProjectId: "prj_orJn2nvxflBiJqPF0VWLOD0RFAzE"
+} as const
 
 /** The value the live HubSpot secret holds in the fake, standing in for the real one. */
-export const liveHubSpotSecret = "live-hubspot-secret-from-census";
+export const liveHubSpotSecret = "live-hubspot-secret-from-census"
 
 /** Inspect and seed the fake. */
 export const FakeCloud = {
   reset: (): void => {
-    MutableHashMap.clear(projects);
-    MutableHashMap.clear(envs);
-    MutableHashMap.clear(domains);
-    MutableHashMap.clear(records);
-    MutableHashMap.clear(buckets);
-    writes = [];
-    declaredProjectKeys = [];
-    sequence = 0;
+    MutableHashMap.clear(projects)
+    MutableHashMap.clear(envs)
+    MutableHashMap.clear(domains)
+    MutableHashMap.clear(records)
+    MutableHashMap.clear(buckets)
+    writes = []
+    declaredProjectKeys = []
+    sequence = 0
   },
   /**
    * Load the live objects of both stages: projects, their three variables,
@@ -393,12 +396,12 @@ export const FakeCloud = {
    */
   seedLive: (): void => {
     const seedStage = (stage: keyof typeof liveStageConfig, projectId: string) => {
-      const config = liveStageConfig[stage];
+      const config = liveStageConfig[stage]
       MutableHashMap.set(projects, config.projectName, {
         projectId,
         name: config.projectName,
-        props: { name: config.projectName, ...liveProjectSettings },
-      });
+        props: { name: config.projectName, ...liveProjectSettings }
+      })
       const env = (key: string, type: string, targets: ReadonlyArray<string>, value: string) =>
         MutableHashMap.set(envs, envKey(projectId, key), {
           envId: nextId("env_live"),
@@ -406,18 +409,18 @@ export const FakeCloud = {
           key,
           type,
           targets,
-          value,
-        });
-      env("NEXT_DISABLE_PWA", "encrypted", ["preview", "production"], "0");
-      env("CRM_HUBSPOT_ACCOUNT_ID", "encrypted", ["preview", "production"], config.hubSpotAccountId);
-      env("CRM_HUBSPOT_SERVICE_KEY", "sensitive", ["production"], liveHubSpotSecret);
+          value
+        })
+      env("NEXT_DISABLE_PWA", "encrypted", ["preview", "production"], "0")
+      env("CRM_HUBSPOT_ACCOUNT_ID", "encrypted", ["preview", "production"], config.hubSpotAccountId)
+      env("CRM_HUBSPOT_SERVICE_KEY", "sensitive", ["production"], liveHubSpotSecret)
       for (const domain of config.domains) {
         MutableHashMap.set(domains, domain.name, {
           name: domain.name,
           projectId,
-          ...("redirect" in domain ? { redirect: domain.redirect, redirectStatusCode: domain.redirectStatusCode } : {}),
-        });
-        const zoneId = zoneIdOf(domain);
+          ...("redirect" in domain ? { redirect: domain.redirect, redirectStatusCode: domain.redirectStatusCode } : {})
+        })
+        const zoneId = zoneIdOf(domain)
         MutableHashMap.set(records, dnsKey(zoneId, domain.name, domain.record), {
           recordId: nextId("rec_live"),
           zoneId,
@@ -425,14 +428,14 @@ export const FakeCloud = {
           type: domain.record,
           content: domain.record === "A" ? vercelApexTarget : vercelCnameTarget,
 
-          comment: "Managed by Pulumi for oip.law Vercel routing.",
-        });
+          comment: "Managed by Pulumi for oip.law Vercel routing."
+        })
       }
-    };
-    seedStage("prod", liveIds.prodProjectId);
-    seedStage("staging", liveIds.stagingProjectId);
+    }
+    seedStage("prod", liveIds.prodProjectId)
+    seedStage("staging", liveIds.stagingProjectId)
     for (const bucketName of ["assets.oip.law", "staging-assets.oip.law"]) {
-      MutableHashMap.set(buckets, bucketName, { bucketName, tags: { ManagedBy: "pulumi" } });
+      MutableHashMap.set(buckets, bucketName, { bucketName, tags: { ManagedBy: "pulumi" } })
     }
   },
   project: (name: string) => MutableHashMap.get(projects, name),
@@ -443,5 +446,5 @@ export const FakeCloud = {
   projectCount: (): number => MutableHashMap.size(projects),
   writes: (): ReadonlyArray<string> => writes,
   /** Every project prop key the stack declared, over all project reconciles since the reset. */
-  declaredProjectKeys: (): ReadonlyArray<string> => declaredProjectKeys,
-};
+  declaredProjectKeys: (): ReadonlyArray<string> => declaredProjectKeys
+}

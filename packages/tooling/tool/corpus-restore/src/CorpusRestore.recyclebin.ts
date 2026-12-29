@@ -5,44 +5,46 @@
  * @since 0.0.0
  */
 
-import { A, Str } from "@beep/utils";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { constant, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { CorpusCommandError } from "./CorpusRestore.errors.ts";
-import { RecycleBinOriginal } from "./internal/RecycleBin.schemas.ts";
-import type { RecycleBinEntryKind } from "./internal/RecycleBin.schemas.ts";
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { constant, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const headerBytes = 24;
-const v1PathBytes = 520;
-const v2PathLengthOffset = 24;
-const v2PathOffset = 28;
-const filetimeUnixEpochDiff = BigInt("116444736000000000");
-const filetimeTicksPerMillisecond = BigInt(10_000);
-const maxDateMilliseconds = BigInt(8_640_000_000_000_000);
-const recycleBinNamePattern = /^\$([IR])([^.]+.*)$/u;
-const utf16Decoder = new TextDecoder("utf-16le");
+import { A, Str } from "@beep/utils"
 
-const decodeRecycleBinOriginal = S.decodeUnknownEffect(RecycleBinOriginal);
+import { CorpusCommandError } from "./CorpusRestore.errors.ts"
+import type { RecycleBinEntryKind } from "./internal/RecycleBin.schemas.ts"
+import { RecycleBinOriginal } from "./internal/RecycleBin.schemas.ts"
+
+const headerBytes = 24
+const v1PathBytes = 520
+const v2PathLengthOffset = 24
+const v2PathOffset = 28
+const filetimeUnixEpochDiff = BigInt("116444736000000000")
+const filetimeTicksPerMillisecond = BigInt(10_000)
+const maxDateMilliseconds = BigInt(8_640_000_000_000_000)
+const recycleBinNamePattern = /^\$([IR])([^.]+.*)$/u
+const utf16Decoder = new TextDecoder("utf-16le")
+
+const decodeRecycleBinOriginal = S.decodeUnknownEffect(RecycleBinOriginal)
 
 const metadataParseError = (message: string): CorpusCommandError =>
-  CorpusCommandError.make({ message: `Invalid $I recycle-bin metadata: ${message}` });
+  CorpusCommandError.make({ message: `Invalid $I recycle-bin metadata: ${message}` })
 
 const readUtf16PathUntilNul = (bytes: Uint8Array): string => {
-  const decoded = utf16Decoder.decode(bytes);
-  const nulIndex = O.getOrElse(Str.indexOf("\u0000")(decoded), constant(-1));
-  return nulIndex === -1 ? decoded : Str.slice(0, nulIndex)(decoded);
-};
+  const decoded = utf16Decoder.decode(bytes)
+  const nulIndex = O.getOrElse(Str.indexOf("\u0000")(decoded), constant(-1))
+  return nulIndex === -1 ? decoded : Str.slice(0, nulIndex)(decoded)
+}
 
 const filetimeToIso = (filetime: bigint): Effect.Effect<string, CorpusCommandError> => {
-  const epochMilliseconds = (filetime - filetimeUnixEpochDiff) / filetimeTicksPerMillisecond;
+  const epochMilliseconds = (filetime - filetimeUnixEpochDiff) / filetimeTicksPerMillisecond
   return epochMilliseconds > maxDateMilliseconds || epochMilliseconds < -maxDateMilliseconds
     ? Effect.fail(metadataParseError(`deletion FILETIME ${filetime} is outside the representable date range`))
-    : DateTime.makeUnsafe(Number(epochMilliseconds)).pipe(DateTime.formatIso, Effect.succeed);
-};
+    : DateTime.makeUnsafe(Number(epochMilliseconds)).pipe(DateTime.formatIso, Effect.succeed)
+}
 
 const originalNameFromPath = (originalPath: string): string =>
   pipe(
@@ -51,25 +53,25 @@ const originalNameFromPath = (originalPath: string): string =>
     A.filter(Str.isNonEmpty),
     A.last,
     O.getOrElse(() => originalPath)
-  );
+  )
 
 const v1Path = (bytes: Uint8Array): Effect.Effect<string, CorpusCommandError> =>
   bytes.length < headerBytes + v1PathBytes
     ? Effect.fail(metadataParseError(`v1 record needs ${headerBytes + v1PathBytes} bytes, found ${bytes.length}`))
-    : Effect.succeed(readUtf16PathUntilNul(bytes.subarray(headerBytes, headerBytes + v1PathBytes)));
+    : Effect.succeed(readUtf16PathUntilNul(bytes.subarray(headerBytes, headerBytes + v1PathBytes)))
 
 const v2Path = (bytes: Uint8Array, view: DataView): Effect.Effect<string, CorpusCommandError> => {
   if (bytes.length < v2PathOffset) {
-    return Effect.fail(metadataParseError(`v2 record needs at least ${v2PathOffset} bytes, found ${bytes.length}`));
+    return Effect.fail(metadataParseError(`v2 record needs at least ${v2PathOffset} bytes, found ${bytes.length}`))
   }
-  const pathCharacters = view.getUint32(v2PathLengthOffset, true);
-  const pathEnd = v2PathOffset + pathCharacters * 2;
+  const pathCharacters = view.getUint32(v2PathLengthOffset, true)
+  const pathEnd = v2PathOffset + pathCharacters * 2
   return bytes.length < pathEnd
     ? Effect.fail(
         metadataParseError(`v2 record declares ${pathCharacters} path characters but holds ${bytes.length} bytes`)
       )
-    : Effect.succeed(readUtf16PathUntilNul(bytes.subarray(v2PathOffset, pathEnd)));
-};
+    : Effect.succeed(readUtf16PathUntilNul(bytes.subarray(v2PathOffset, pathEnd)))
+}
 
 /**
  * Parse one `$I` recycle-bin metadata file into its recovered original facts.
@@ -102,29 +104,29 @@ const v2Path = (bytes: Uint8Array, view: DataView): Effect.Effect<string, Corpus
  */
 export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata")(function* (bytes: Uint8Array) {
   if (bytes.length < headerBytes) {
-    return yield* metadataParseError(`record needs at least ${headerBytes} header bytes, found ${bytes.length}`);
+    return yield* metadataParseError(`record needs at least ${headerBytes} header bytes, found ${bytes.length}`)
   }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const rawVersion = view.getBigUint64(0, true);
-  const originalSize = view.getBigUint64(8, true);
-  const filetime = view.getBigUint64(16, true);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const rawVersion = view.getBigUint64(0, true)
+  const originalSize = view.getBigUint64(8, true)
+  const filetime = view.getBigUint64(16, true)
 
   if (originalSize > BigInt(Number.MAX_SAFE_INTEGER)) {
-    return yield* metadataParseError(`original size ${originalSize} exceeds the safe integer range`);
+    return yield* metadataParseError(`original size ${originalSize} exceeds the safe integer range`)
   }
 
   const versionAndPath = yield* Match.value(rawVersion).pipe(
     Match.when(BigInt(1), () => v1Path(bytes).pipe(Effect.map((path) => ({ path, version: "v1" as const })))),
     Match.when(BigInt(2), () => v2Path(bytes, view).pipe(Effect.map((path) => ({ path, version: "v2" as const })))),
     Match.orElse(() => Effect.fail(metadataParseError(`unsupported format version ${rawVersion}`)))
-  );
+  )
 
   if (Str.isEmpty(versionAndPath.path)) {
-    return yield* metadataParseError("recovered original path is empty");
+    return yield* metadataParseError("recovered original path is empty")
   }
 
-  const deletedAtIso = yield* filetimeToIso(filetime);
+  const deletedAtIso = yield* filetimeToIso(filetime)
 
   return yield* decodeRecycleBinOriginal({
     deletedAtFiletime: filetime.toString(),
@@ -132,9 +134,9 @@ export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata
     originalName: originalNameFromPath(versionAndPath.path),
     originalPath: versionAndPath.path,
     originalSizeBytes: Number(originalSize),
-    version: versionAndPath.version,
-  }).pipe(CorpusCommandError.mapError("Recovered $I fields failed schema validation"));
-});
+    version: versionAndPath.version
+  }).pipe(CorpusCommandError.mapError("Recovered $I fields failed schema validation"))
+})
 
 /**
  * Classify a file name as a `$I` metadata or `$R` content artifact.
@@ -169,7 +171,7 @@ export const classifyRecycleBinName = (
       : O.fromNullishOr(recycleBinNamePattern.exec(fileName)),
     O.map((match) => ({
       kind: match[1] === "I" ? ("metadata" as const) : ("content" as const),
-      pairKey: match[2] ?? "",
+      pairKey: match[2] ?? ""
     })),
     O.filter((entry) => Str.isNonEmpty(entry.pairKey))
-  );
+  )

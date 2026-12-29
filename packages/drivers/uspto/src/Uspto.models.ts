@@ -5,20 +5,21 @@
  * @since 0.0.0
  */
 
-import { $UsptoId } from "@beep/identity";
-import { Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $UsptoId.create("Uspto.models");
+import { $UsptoId } from "@beep/identity"
+import { Str } from "@beep/utils"
 
-const applicationNumberPattern = /^\d{8}$/;
-const patentNumberPattern = /^(?:RE|PP|D|H|T)?\d{5,8}$/;
+const $I = $UsptoId.create("Uspto.models")
+
+const applicationNumberPattern = /^\d{8}$/
+const patentNumberPattern = /^(?:RE|PP|D|H|T)?\d{5,8}$/
 
 /**
  * **Example** (Log application number schema)
@@ -38,15 +39,15 @@ export const UsptoApplicationNumber = S.String.check(
     $I.annote("UsptoApplicationNumberPatternCheck", {
       title: "USPTO Application Number",
       description: "A normalized USPTO application number is exactly eight digits.",
-      message: "Expected an eight-digit USPTO application number",
+      message: "Expected an eight-digit USPTO application number"
     })
   )
 ).pipe(
   S.brand("UsptoApplicationNumber"),
   $I.annoteSchema("UsptoApplicationNumber", {
-    description: "Normalized eight-digit USPTO application number (series code plus serial number).",
+    description: "Normalized eight-digit USPTO application number (series code plus serial number)."
   })
-);
+)
 
 /**
  * **Example** (Decode application number)
@@ -62,24 +63,24 @@ export const UsptoApplicationNumber = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type UsptoApplicationNumber = typeof UsptoApplicationNumber.Type;
+export type UsptoApplicationNumber = typeof UsptoApplicationNumber.Type
 
-const normalizeApplicationNumberText = (text: string): string => Str.replaceAll(/[\s/,.-]/gu, "")(text);
+const normalizeApplicationNumberText = (text: string): string => Str.replaceAll(/[\s/,.-]/gu, "")(text)
 
 const decodeUsptoApplicationNumberFromText = (
   value: string
 ): Effect.Effect<UsptoApplicationNumber, SchemaIssue.Issue> => {
-  const candidate = normalizeApplicationNumberText(value);
+  const candidate = normalizeApplicationNumberText(value)
   return applicationNumberPattern.test(candidate)
     ? Effect.succeed(UsptoApplicationNumber.make(candidate))
     : Effect.fail(
         new SchemaIssue.InvalidValue({
-          message: "Expected text containing an eight-digit USPTO application number",
+          message: "Expected text containing an eight-digit USPTO application number"
         })
-      );
-};
+      )
+}
 
-const encodeUsptoApplicationNumberToText = (value: string): Effect.Effect<string> => Effect.succeed(value);
+const encodeUsptoApplicationNumberToText = (value: string): Effect.Effect<string> => Effect.succeed(value)
 
 /**
  * Boundary codec for free-text USPTO application number input.
@@ -100,12 +101,12 @@ const encodeUsptoApplicationNumberToText = (value: string): Effect.Effect<string
 export const UsptoApplicationNumberFromText = S.String.pipe(
   S.decodeTo(UsptoApplicationNumber, {
     decode: SchemaGetter.transformEffect(decodeUsptoApplicationNumberFromText),
-    encode: SchemaGetter.transformEffect(encodeUsptoApplicationNumberToText),
+    encode: SchemaGetter.transformEffect(encodeUsptoApplicationNumberToText)
   }),
   $I.annoteSchema("UsptoApplicationNumberFromText", {
-    description: "Codec that normalizes free-text USPTO application numbers into the eight-digit domain form.",
+    description: "Codec that normalizes free-text USPTO application numbers into the eight-digit domain form."
   })
-);
+)
 
 /**
  * **Example** (Type free-text application number)
@@ -121,7 +122,7 @@ export const UsptoApplicationNumberFromText = S.String.pipe(
  * @category models
  * @since 0.0.0
  */
-export type UsptoApplicationNumberFromText = typeof UsptoApplicationNumberFromText.Type;
+export type UsptoApplicationNumberFromText = typeof UsptoApplicationNumberFromText.Type
 
 /**
  * Normalized USPTO patent number with optional kind prefix.
@@ -143,15 +144,15 @@ export const UsptoPatentNumber = S.String.check(
     $I.annote("UsptoPatentNumberPatternCheck", {
       title: "USPTO Patent Number",
       description: "A normalized USPTO patent number is five to eight digits with an optional RE/PP/D/H/T prefix.",
-      message: "Expected a normalized USPTO patent number",
+      message: "Expected a normalized USPTO patent number"
     })
   )
 ).pipe(
   S.brand("UsptoPatentNumber"),
   $I.annoteSchema("UsptoPatentNumber", {
-    description: "Normalized USPTO patent number without commas or kind codes.",
+    description: "Normalized USPTO patent number without commas or kind codes."
   })
-);
+)
 
 /**
  * **Example** (Decode patent number)
@@ -167,27 +168,27 @@ export const UsptoPatentNumber = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type UsptoPatentNumber = typeof UsptoPatentNumber.Type;
+export type UsptoPatentNumber = typeof UsptoPatentNumber.Type
 
 const normalizePatentNumberText: (text: string) => string = flow(
   Str.toUpperCase,
   Str.replaceAll(/[\s,]/gu, ""),
   Str.replace(/^US/u, ""),
   Str.replace(/[A-Z]\d?$/u, "")
-);
+)
 
 const decodeUsptoPatentNumberFromText = (value: string): Effect.Effect<UsptoPatentNumber, SchemaIssue.Issue> => {
-  const candidate = normalizePatentNumberText(value);
+  const candidate = normalizePatentNumberText(value)
   return patentNumberPattern.test(candidate)
     ? Effect.succeed(UsptoPatentNumber.make(candidate))
     : Effect.fail(
         new SchemaIssue.InvalidValue({
-          message: "Expected text containing a normalized USPTO patent number",
+          message: "Expected text containing a normalized USPTO patent number"
         })
-      );
-};
+      )
+}
 
-const encodeUsptoPatentNumberToText = (value: string): Effect.Effect<string> => Effect.succeed(value);
+const encodeUsptoPatentNumberToText = (value: string): Effect.Effect<string> => Effect.succeed(value)
 
 /**
  * Boundary codec for free-text USPTO patent number input.
@@ -208,12 +209,12 @@ const encodeUsptoPatentNumberToText = (value: string): Effect.Effect<string> => 
 export const UsptoPatentNumberFromText = S.String.pipe(
   S.decodeTo(UsptoPatentNumber, {
     decode: SchemaGetter.transformEffect(decodeUsptoPatentNumberFromText),
-    encode: SchemaGetter.transformEffect(encodeUsptoPatentNumberToText),
+    encode: SchemaGetter.transformEffect(encodeUsptoPatentNumberToText)
   }),
   $I.annoteSchema("UsptoPatentNumberFromText", {
-    description: "Codec that normalizes free-text USPTO patent numbers into the domain form.",
+    description: "Codec that normalizes free-text USPTO patent numbers into the domain form."
   })
-);
+)
 
 /**
  * **Example** (Type free-text patent number)
@@ -229,7 +230,7 @@ export const UsptoPatentNumberFromText = S.String.pipe(
  * @category models
  * @since 0.0.0
  */
-export type UsptoPatentNumberFromText = typeof UsptoPatentNumberFromText.Type;
+export type UsptoPatentNumberFromText = typeof UsptoPatentNumberFromText.Type
 
 /**
  * Normalize free-text into a USPTO application number candidate.
@@ -258,7 +259,7 @@ export const normalizeUsptoApplicationNumber = (text: string): O.Option<string> 
   pipe(
     S.decodeOption(UsptoApplicationNumberFromText)(text),
     O.map((value): string => value)
-  );
+  )
 
 /**
  * Normalize free-text into a USPTO patent number candidate.
@@ -285,18 +286,18 @@ export const normalizeUsptoApplicationNumber = (text: string): O.Option<string> 
 export const normalizeUsptoPatentNumber: (text: string) => O.Option<string> = flow(
   S.decodeUnknownOption(UsptoPatentNumberFromText),
   O.map((value): string => value)
-);
+)
 
 const UsptoMetadataText = S.Trim.check(S.isNonEmpty({ message: "String must not be empty" })).pipe(
   $I.annoteSchema("UsptoMetadataText", {
-    description: "Trimmed non-empty text carried by USPTO metadata fields.",
+    description: "Trimmed non-empty text carried by USPTO metadata fields."
   })
-);
+)
 
-type UsptoMetadataText = typeof UsptoMetadataText.Type;
+type UsptoMetadataText = typeof UsptoMetadataText.Type
 
-const UsptoMetadataTextInput = S.Union([S.String, S.Option(UsptoMetadataText)]);
-const decodeUsptoMetadataTextOption = S.decodeUnknownOption(UsptoMetadataText);
+const UsptoMetadataTextInput = S.Union([S.String, S.Option(UsptoMetadataText)])
+const decodeUsptoMetadataTextOption = S.decodeUnknownOption(UsptoMetadataText)
 
 const decodeOptionalUsptoMetadataText = (
   value: O.Option<string | O.Option<UsptoMetadataText>>
@@ -306,7 +307,7 @@ const decodeOptionalUsptoMetadataText = (
       value,
       O.flatMap((input) => (O.isOption(input) ? input : decodeUsptoMetadataTextOption(input)))
     )
-  );
+  )
 
 const optionalUsptoMetadataText = (description: string) =>
   S.optionalKey(UsptoMetadataTextInput).pipe(
@@ -314,12 +315,12 @@ const optionalUsptoMetadataText = (description: string) =>
       S.Option(UsptoMetadataText),
       SchemaTransformation.transformOptional<O.Option<string>, string | O.Option<UsptoMetadataText>>({
         decode: decodeOptionalUsptoMetadataText,
-        encode: (value) => O.flatten(value),
+        encode: (value) => O.flatten(value)
       })
     ),
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({ description })
-  );
+  )
 
 /**
  * Native publication XML located by the application's authoritative bulk-data metadata.
@@ -347,10 +348,10 @@ export class UsptoPublishedDocumentReference extends S.Opaque<
   S.Struct({
     productIdentifier: S.NonEmptyString,
     xmlFileName: S.NonEmptyString,
-    fileLocationURI: S.NonEmptyString,
+    fileLocationURI: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("UsptoPublishedDocumentReference", {
-      description: "USPTO native publication XML reference from a file-wrapper metadata response.",
+      description: "USPTO native publication XML reference from a file-wrapper metadata response."
     })
   )
 ) {}
@@ -372,7 +373,7 @@ export class UsptoPublishedDocumentReference extends S.Opaque<
 export class UsptoApplicationMetadata extends S.Opaque<UsptoApplicationMetadata, { readonly brand: unique symbol }>()(
   S.Struct({
     applicationNumberText: UsptoMetadataText.annotateKey({
-      description: "USPTO application number associated with the metadata row.",
+      description: "USPTO application number associated with the metadata row."
     }),
     applicationStatusDescriptionText: optionalUsptoMetadataText(
       "Human-readable USPTO status for the application when provided."
@@ -389,18 +390,18 @@ export class UsptoApplicationMetadata extends S.Opaque<UsptoApplicationMetadata,
     inventionTitle: optionalUsptoMetadataText("Published invention title when included in the wrapper metadata."),
     patentNumber: optionalUsptoMetadataText("Issued patent number associated with the application when present."),
     grantDocumentMetaData: UsptoPublishedDocumentReference.pipe(S.optionalKey).annotateKey({
-      description: "Native grant XML reference when supplied by the wrapper.",
+      description: "Native grant XML reference when supplied by the wrapper."
     }),
     pgpubDocumentMetaData: UsptoPublishedDocumentReference.pipe(S.optionalKey).annotateKey({
-      description: "Native pre-grant publication XML reference when supplied by the wrapper.",
-    }),
+      description: "Native pre-grant publication XML reference when supplied by the wrapper."
+    })
   }).pipe(
     $I.annoteSchema("UsptoApplicationMetadata", {
-      description: "Official USPTO application metadata projected from a patent file wrapper response.",
+      description: "Official USPTO application metadata projected from a patent file wrapper response."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(this);
+  static readonly decodeEffect = S.decodeUnknownEffect(this)
 }
 
 /**
@@ -419,18 +420,18 @@ export class UsptoApplicationMetadata extends S.Opaque<UsptoApplicationMetadata,
 export class UsptoContinuity extends S.Opaque<UsptoContinuity, { readonly brand: unique symbol }>()(
   S.Struct({
     childApplicationNumbers: S.Array(UsptoApplicationNumber).annotateKey({
-      description: "Normalized child continuity application numbers.",
+      description: "Normalized child continuity application numbers."
     }),
     parentApplicationNumbers: S.Array(UsptoApplicationNumber).annotateKey({
-      description: "Normalized parent continuity application numbers.",
-    }),
+      description: "Normalized parent continuity application numbers."
+    })
   }).pipe(
     $I.annoteSchema("UsptoContinuity", {
-      description: "Parent and child continuity application numbers anchoring an application to its patent family.",
+      description: "Parent and child continuity application numbers anchoring an application to its patent family."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(this);
+  static readonly decodeEffect = S.decodeUnknownEffect(this)
 }
 
 /**
@@ -457,10 +458,10 @@ export class UsptoDocumentDownloadOption extends S.Opaque<
 >()(
   S.Struct({
     downloadUrl: S.String,
-    mimeTypeIdentifier: S.optionalKey(S.String),
+    mimeTypeIdentifier: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("UsptoDocumentDownloadOption", {
-      description: "A document download URL and its optional USPTO format label.",
+      description: "A document download URL and its optional USPTO format label."
     })
   )
 ) {}
@@ -480,28 +481,28 @@ export class UsptoDocumentDownloadOption extends S.Opaque<
 export class UsptoDocumentReference extends S.Opaque<UsptoDocumentReference, { readonly brand: unique symbol }>()(
   S.Struct({
     documentCode: S.optionalKey(S.String).annotateKey({
-      description: "USPTO document code when supplied for the file-wrapper record.",
+      description: "USPTO document code when supplied for the file-wrapper record."
     }),
     documentCodeDescriptionText: S.optionalKey(S.String).annotateKey({
-      description: "Human-readable document code description when supplied.",
+      description: "Human-readable document code description when supplied."
     }),
     documentIdentifier: S.NonEmptyString.annotateKey({
-      description: "USPTO file-wrapper document identifier.",
+      description: "USPTO file-wrapper document identifier."
     }),
     downloadUrl: S.optionalKey(S.String).annotateKey({
-      description: "First published download URL, retained for callers that do not select a format.",
+      description: "First published download URL, retained for callers that do not select a format."
     }),
     downloadOptions: UsptoDocumentDownloadOption.pipe(S.Array, S.optionalKey).annotateKey({
-      description: "All published download options in source order, including their format labels.",
+      description: "All published download options in source order, including their format labels."
     }),
     officialDate: S.optionalKey(S.String).annotateKey({
-      description: "Official USPTO date string associated with the document record.",
-    }),
+      description: "Official USPTO date string associated with the document record."
+    })
   }).pipe(
     $I.annoteSchema("UsptoDocumentReference", {
-      description: "Reference to one file-wrapper document, including its download URL when published.",
+      description: "Reference to one file-wrapper document, including its download URL when published."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(this);
+  static readonly decodeEffect = S.decodeUnknownEffect(this)
 }

@@ -10,13 +10,14 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $McpKitId.create("McpCaller");
+import { $McpKitId } from "@beep/identity/packages"
+
+const $I = $McpKitId.create("McpCaller")
 
 /**
  * MCP caller identity assigned by the server transport for one dispatch.
@@ -44,18 +45,18 @@ const $I = $McpKitId.create("McpCaller");
 export class McpCallerIdentity extends S.Opaque<McpCallerIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
     clientId: S.Natural.annotateKey({
-      description: "Server-assigned id of the protocol exchange that carried this dispatch.",
+      description: "Server-assigned id of the protocol exchange that carried this dispatch."
     }),
     sessionId: S.OptionFromNullOr(S.NonEmptyString).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Optional mcp-session-id header echoed by stateful transports; None on stateless and stdio dispatches.",
+          "Optional mcp-session-id header echoed by stateful transports; None on stateless and stdio dispatches."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("McpCallerIdentity", {
-      description: "Transport facts about the MCP caller of one dispatch.",
+      description: "Transport facts about the MCP caller of one dispatch."
     })
   )
 ) {}
@@ -75,8 +76,8 @@ export class McpCallerIdentity extends S.Opaque<McpCallerIdentity, { readonly br
  * @since 0.0.0
  */
 export const CurrentMcpCaller = Context.Reference<O.Option<McpCallerIdentity>>($I`CurrentMcpCaller`, {
-  defaultValue: O.none,
-});
+  defaultValue: O.none
+})
 
 /**
  * Opaque dispatch anchor: a branded non-empty string that host composition
@@ -100,9 +101,9 @@ export const CurrentMcpCaller = Context.Reference<O.Option<McpCallerIdentity>>($
 export const McpDispatchAnchor = S.NonEmptyString.pipe(
   S.brand("McpDispatchAnchor"),
   $I.annoteSchema("McpDispatchAnchor", {
-    description: "Opaque dispatch anchor supplied by host composition; carried, never interpreted, by the kit.",
+    description: "Opaque dispatch anchor supplied by host composition; carried, never interpreted, by the kit."
   })
-);
+)
 
 /**
  * **Example** (Accept an anchor by type)
@@ -118,7 +119,7 @@ export const McpDispatchAnchor = S.NonEmptyString.pipe(
  * @category models
  * @since 0.0.0
  */
-export type McpDispatchAnchor = typeof McpDispatchAnchor.Type;
+export type McpDispatchAnchor = typeof McpDispatchAnchor.Type
 
 /**
  * Request-local dispatch anchor, absent unless host composition provides it.
@@ -138,5 +139,5 @@ export type McpDispatchAnchor = typeof McpDispatchAnchor.Type;
  * @since 0.0.0
  */
 export const CurrentMcpDispatchAnchor = Context.Reference<O.Option<McpDispatchAnchor>>($I`CurrentMcpDispatchAnchor`, {
-  defaultValue: O.none,
-});
+  defaultValue: O.none
+})

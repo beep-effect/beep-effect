@@ -5,18 +5,19 @@
  * @since 0.0.0
  */
 
-import { definePlugin } from "@oxlint/plugins";
-import namespaceNodeImports from "./namespace-node-imports.ts";
-import noComments from "./no-comments.ts";
-import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts";
-import { noDirectProcessIo } from "./no-direct-process-io.ts";
-import noEffectBarrelReference from "./no-effect-barrel-reference.ts";
-import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts";
-import noGlobalProcessRuntime from "./no-global-process-runtime.ts";
-import noInlineSchemaCompile from "./no-inline-schema-compile.ts";
-import noJsExtensionImports from "./no-js-extension-imports.ts";
-import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts";
-import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts";
+import { definePlugin } from "@oxlint/plugins"
+
+import namespaceNodeImports from "./namespace-node-imports.ts"
+import noComments from "./no-comments.ts"
+import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
+import { noDirectProcessIo } from "./no-direct-process-io.ts"
+import noEffectBarrelReference from "./no-effect-barrel-reference.ts"
+import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts"
+import noGlobalProcessRuntime from "./no-global-process-runtime.ts"
+import noInlineSchemaCompile from "./no-inline-schema-compile.ts"
+import noJsExtensionImports from "./no-js-extension-imports.ts"
+import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
+import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
 
 /**
  * **Example** (Look up one file's allowance)
@@ -33,7 +34,7 @@ import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts";
  * @category configuration
  * @since 0.0.0
  */
-export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtime-in-tests.ts";
+export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtime-in-tests.ts"
 /**
  * Re-exported import-binding model used by individual lint-rule helpers.
  *
@@ -52,7 +53,7 @@ export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtim
  * @category models
  * @since 0.0.0
  */
-export { ImportBinding } from "./utils.ts";
+export { ImportBinding } from "./utils.ts"
 
 /**
  * Oxlint plugin that exposes the repo-local TypeScript policy rules under the
@@ -73,7 +74,7 @@ export { ImportBinding } from "./utils.ts";
  */
 export default definePlugin({
   meta: {
-    name: "beep",
+    name: "beep"
   },
   rules: {
     "namespace-node-imports": namespaceNodeImports,
@@ -86,6 +87,6 @@ export default definePlugin({
     "no-inline-schema-compile": noInlineSchemaCompile,
     "no-js-extension-imports": noJsExtensionImports,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
-    "no-opaque-instance-fields": noOpaqueInstanceFields,
-  },
-});
+    "no-opaque-instance-fields": noOpaqueInstanceFields
+  }
+})

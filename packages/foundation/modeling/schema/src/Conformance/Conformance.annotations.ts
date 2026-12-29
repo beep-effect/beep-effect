@@ -4,58 +4,59 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaParser from "effect/SchemaParser";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import { InvariantDescriptor } from "./Conformance.invariant.schema.ts";
-import { ConformanceProfile } from "./Conformance.profile.schema.ts";
-import { SpecificationSource } from "./Conformance.source.schema.ts";
-import type * as Brand from "effect/Brand";
+import * as A from "effect/Array"
+import type * as Brand from "effect/Brand"
+import { dual, pipe } from "effect/Function"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaParser from "effect/SchemaParser"
 
-const $I = $SchemaId.create("Conformance/annotations");
+import { $SchemaId } from "../internal/SchemaId.ts"
+import { InvariantDescriptor } from "./Conformance.invariant.schema.ts"
+import { ConformanceProfile } from "./Conformance.profile.schema.ts"
+import { SpecificationSource } from "./Conformance.source.schema.ts"
+
+const $I = $SchemaId.create("Conformance/annotations")
 
 const AnnotationFields = S.Struct({
   sources: S.NonEmptyArray(SpecificationSource),
   profiles: S.NonEmptyArray(ConformanceProfile),
-  invariants: S.NonEmptyArray(InvariantDescriptor),
+  invariants: S.NonEmptyArray(InvariantDescriptor)
 }).pipe(
   $I.annoteSchema("AnnotationFields", {
-    description: "Source, profile, and invariant registries carried by one conformance annotation.",
+    description: "Source, profile, and invariant registries carried by one conformance annotation."
   })
-);
+)
 
 const addUnique = (seen: MutableHashSet.MutableHashSet<string>, id: string): boolean => {
   if (MutableHashSet.has(seen, id)) {
-    return false;
+    return false
   }
 
-  MutableHashSet.add(seen, id);
-  return true;
-};
+  MutableHashSet.add(seen, id)
+  return true
+}
 
 const hasUniqueIds = <Value>(values: ReadonlyArray<Value>, getId: (value: Value) => string): boolean => {
-  const seen = MutableHashSet.empty<string>();
-  return A.every(values, (value) => addUnique(seen, getId(value)));
-};
+  const seen = MutableHashSet.empty<string>()
+  return A.every(values, (value) => addUnique(seen, getId(value)))
+}
 
 const isConsistentAnnotation = (annotation: typeof AnnotationFields.Type): boolean => {
-  const sourceIds = MutableHashSet.fromIterable(A.map(annotation.sources, ({ id }) => id));
-  const invariantIds = MutableHashSet.fromIterable(A.map(annotation.invariants, ({ id }) => id));
+  const sourceIds = MutableHashSet.fromIterable(A.map(annotation.sources, ({ id }) => id))
+  const invariantIds = MutableHashSet.fromIterable(A.map(annotation.invariants, ({ id }) => id))
   const profilesHaveRelativeReferenceIntegrity = A.every(annotation.profiles, (profile) => {
-    const profileSourceIds = MutableHashSet.fromIterable(profile.sourceIds);
-    const profileInvariantIds = MutableHashSet.fromIterable(profile.invariantIds);
+    const profileSourceIds = MutableHashSet.fromIterable(profile.sourceIds)
+    const profileInvariantIds = MutableHashSet.fromIterable(profile.invariantIds)
 
     return A.every(
       annotation.invariants,
       (invariant) =>
         !MutableHashSet.has(profileInvariantIds, invariant.id) ||
         A.every(invariant.references, ({ sourceId }) => MutableHashSet.has(profileSourceIds, sourceId))
-    );
-  });
+    )
+  })
 
   return (
     hasUniqueIds(annotation.sources, ({ id }) => id) &&
@@ -71,8 +72,8 @@ const isConsistentAnnotation = (annotation: typeof AnnotationFields.Type): boole
       A.every(invariant.references, ({ sourceId }) => MutableHashSet.has(sourceIds, sourceId))
     ) &&
     profilesHaveRelativeReferenceIntegrity
-  );
-};
+  )
+}
 
 const AnnotationConsistency = S.makeFilter(
   isConsistentAnnotation,
@@ -81,9 +82,9 @@ const AnnotationConsistency = S.makeFilter(
     description:
       "Unique registry identifiers with profile and invariant references resolved inside the annotation and each profile.",
     message:
-      "Expected unique source, profile, and invariant identifiers with every reference resolved globally and within each selecting profile",
+      "Expected unique source, profile, and invariant identifiers with every reference resolved globally and within each selecting profile"
   })
-);
+)
 
 /**
  * Self-contained specification registry attached to an Effect schema.
@@ -142,9 +143,9 @@ const AnnotationConsistency = S.makeFilter(
 export const Annotation = AnnotationFields.check(AnnotationConsistency).pipe(
   S.brand("@beep/schema/Conformance/Annotation"),
   $I.annoteSchema("Annotation", {
-    description: "Self-contained, referentially consistent specification registry attached to an Effect schema.",
+    description: "Self-contained, referentially consistent specification registry attached to an Effect schema."
   })
-);
+)
 
 /**
  * Runtime conformance annotation represented by {@link Annotation}.
@@ -153,24 +154,24 @@ export const Annotation = AnnotationFields.check(AnnotationConsistency).pipe(
  * @category specifications
  * @since 0.0.0
  */
-export type Annotation = typeof Annotation.Type;
+export type Annotation = typeof Annotation.Type
 
 // Effect schema annotations participate in the type of every schema used to
 // define Annotation, so referring to Annotation here creates a circular type.
 // The nominal carrier keeps direct attachment helper-only without duplicating
 // the complete decoded registry shape.
-type ValidatedConformanceAnnotation = Brand.Brand<"@beep/schema/Conformance/Annotation">;
+type ValidatedConformanceAnnotation = Brand.Brand<"@beep/schema/Conformance/Annotation">
 
 declare module "effect/Schema" {
   namespace Annotations {
     interface Annotations {
-      readonly conformance?: ValidatedConformanceAnnotation | undefined;
+      readonly conformance?: ValidatedConformanceAnnotation | undefined
     }
   }
 }
 
 const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.SchemaError =>
-  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause);
+  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause)
 
 /**
  * Validate an unknown conformance annotation without throwing.
@@ -190,7 +191,7 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * @since 0.0.0
  */
 export const makeAnnotationResult = (annotation: unknown): Result.Result<Annotation, S.SchemaError> =>
-  pipe(SchemaParser.decodeUnknownResult(Annotation)(annotation), Result.mapError(schemaIssueToError));
+  pipe(SchemaParser.decodeUnknownResult(Annotation)(annotation), Result.mapError(schemaIssueToError))
 
 /**
  * Validate an encoded conformance annotation before attaching or reusing it.
@@ -240,9 +241,9 @@ export const makeAnnotationResult = (annotation: unknown): Result.Result<Annotat
  * @since 0.0.0
  */
 export const makeAnnotation = (annotation: typeof Annotation.Encoded): Annotation =>
-  pipe(makeAnnotationResult(annotation), Result.getOrThrowWith(schemaIssueToError));
+  pipe(makeAnnotationResult(annotation), Result.getOrThrowWith(schemaIssueToError))
 
-type Rebuilt<Schema extends S.Top> = Schema["Rebuild"];
+type Rebuilt<Schema extends S.Top> = Schema["Rebuild"]
 
 /**
  * Attach validated conformance metadata to an Effect schema.
@@ -294,10 +295,8 @@ type Rebuilt<Schema extends S.Top> = Schema["Rebuild"];
  * @since 0.0.0
  */
 export const annotateConformance: {
-  <Schema extends S.Top>(annotation: typeof Annotation.Encoded): (schema: Schema) => Rebuilt<Schema>;
-  <Schema extends S.Top>(schema: Schema, annotation: typeof Annotation.Encoded): Rebuilt<Schema>;
-} = dual(
-  2,
-  <Schema extends S.Top>(schema: Schema, annotation: typeof Annotation.Encoded): Rebuilt<Schema> =>
-    schema.annotate({ conformance: makeAnnotation(annotation) })
-);
+  <Schema extends S.Top>(annotation: typeof Annotation.Encoded): (schema: Schema) => Rebuilt<Schema>
+  <Schema extends S.Top>(schema: Schema, annotation: typeof Annotation.Encoded): Rebuilt<Schema>
+} = dual(2, <Schema extends S.Top>(schema: Schema, annotation: typeof Annotation.Encoded): Rebuilt<Schema> =>
+  schema.annotate({ conformance: makeAnnotation(annotation) })
+)

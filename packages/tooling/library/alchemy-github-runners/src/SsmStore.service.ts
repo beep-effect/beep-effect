@@ -5,16 +5,18 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as Context from "effect/Context";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import type * as Effect from "effect/Effect";
-import type * as O from "effect/Option";
-import type * as Redacted from "effect/Redacted";
-import type { AwsApiError } from "./RunnerFleet.errors.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
+import type * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("SsmStore.service");
+import { LiteralKit } from "@beep/schema"
+
+import type { AwsApiError } from "./RunnerFleet.errors.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("SsmStore.service")
 
 /**
  * A parameter listed under a path: its name and last-modified time.
@@ -35,10 +37,10 @@ const $I = $AlchemyGithubRunnersId.create("SsmStore.service");
 export class ParameterEntry extends S.Opaque<ParameterEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.String,
-    lastModified: S.Option(S.Finite).annotateKey({ description: "Epoch milliseconds." }),
+    lastModified: S.Option(S.Finite).annotateKey({ description: "Epoch milliseconds." })
   }).pipe(
     $I.annoteSchema("ParameterEntry", {
-      description: "A parameter listed under a path: its name and last-modified time.",
+      description: "A parameter listed under a path: its name and last-modified time."
     })
   )
 ) {}
@@ -65,7 +67,7 @@ export class ParameterEntry extends S.Opaque<ParameterEntry, { readonly brand: u
  */
 export const ParameterTier = LiteralKit(["Standard", "Advanced", "Intelligent-Tiering"]).pipe(
   $I.annoteSchema("ParameterTier", { description: "The Parameter Store tier a put writes." })
-);
+)
 
 /**
  * Runtime type for {@link ParameterTier}.
@@ -73,7 +75,7 @@ export const ParameterTier = LiteralKit(["Standard", "Advanced", "Intelligent-Ti
  * @category type-level
  * @since 0.0.0
  */
-export type ParameterTier = typeof ParameterTier.Type;
+export type ParameterTier = typeof ParameterTier.Type
 
 /**
  * One parameter write: name, redacted value, encryption, tier and tags.
@@ -103,10 +105,10 @@ export class ParameterWrite extends S.Opaque<ParameterWrite, { readonly brand: u
     value: S.Redacted(S.String),
     secure: S.Boolean,
     tier: ParameterTier,
-    tags: S.Record(S.String, S.String),
+    tags: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("ParameterWrite", {
-      description: "One parameter write: name, redacted value, encryption, tier and tags.",
+      description: "One parameter write: name, redacted value, encryption, tier and tags."
     })
   )
 ) {}
@@ -139,9 +141,9 @@ export class ParameterWrite extends S.Opaque<ParameterWrite, { readonly brand: u
 export class SsmStore extends Context.Service<
   SsmStore,
   {
-    readonly get: (name: string) => Effect.Effect<O.Option<Redacted.Redacted<string>>, AwsApiError>;
-    readonly put: (input: ParameterWrite) => Effect.Effect<void, AwsApiError>;
-    readonly delete: (name: string) => Effect.Effect<void, AwsApiError>;
-    readonly listByPath: (path: string) => Effect.Effect<ReadonlyArray<ParameterEntry>, AwsApiError>;
+    readonly get: (name: string) => Effect.Effect<O.Option<Redacted.Redacted<string>>, AwsApiError>
+    readonly put: (input: ParameterWrite) => Effect.Effect<void, AwsApiError>
+    readonly delete: (name: string) => Effect.Effect<void, AwsApiError>
+    readonly listByPath: (path: string) => Effect.Effect<ReadonlyArray<ParameterEntry>, AwsApiError>
   }
 >()($I`SsmStore`) {}

@@ -6,26 +6,28 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { GithubPolicyClientLive } from "./CiGovernance.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+
+import { GithubPolicyClientLive } from "./CiGovernance.ts"
 import {
   DependencyReview,
   DependencyReviewLive,
   dependencyReviewFailure,
-  renderDependencyReview,
-} from "./DependencyReview.ts";
-import { DependencyReviewRequest } from "./DependencyReviewSchemas.ts";
+  renderDependencyReview
+} from "./DependencyReview.ts"
+import { DependencyReviewRequest } from "./DependencyReviewSchemas.ts"
 
-const decodeRequest = S.decodeUnknownEffect(DependencyReviewRequest);
-const INVALID_SHAS = "dependency-review: --base and --head must be full 40-character commit SHAs";
+const decodeRequest = S.decodeUnknownEffect(DependencyReviewRequest)
+const INVALID_SHAS = "dependency-review: --base and --head must be full 40-character commit SHAs"
 
 /**
  * Run one dependency review, print its summary, and fail with a reported exit
@@ -59,16 +61,16 @@ export const runDependencyReview = Effect.fn("Ci.dependencyReview")(function* (
     Effect.catchTag("SchemaError", () =>
       Console.error(`::error::${INVALID_SHAS}`).pipe(Effect.andThen(failWithReportedExit(INVALID_SHAS, 64)))
     )
-  );
-  const service = yield* DependencyReview;
-  const verdict = yield* service.review(request);
-  yield* printLines(renderDependencyReview(verdict, request, service.settings.policy));
-  const failure = dependencyReviewFailure(verdict);
+  )
+  const service = yield* DependencyReview
+  const verdict = yield* service.review(request)
+  yield* printLines(renderDependencyReview(verdict, request, service.settings.policy))
+  const failure = dependencyReviewFailure(verdict)
   if (O.isSome(failure)) {
-    yield* Console.error(`::error::${failure.value}`);
-    return yield* failWithReportedExit(failure.value);
+    yield* Console.error(`::error::${failure.value}`)
+    return yield* failWithReportedExit(failure.value)
   }
-});
+})
 
 /**
  * Review a pull request's dependency changes, excluding declared fixture
@@ -97,10 +99,10 @@ export const ciDependencyReviewCommand = Command.make(
   "dependency-review",
   {
     base: Flag.String("base").pipe(Flag.withDescription("Full 40-character base commit SHA")),
-    head: Flag.String("head").pipe(Flag.withDescription("Full 40-character head commit SHA")),
+    head: Flag.String("head").pipe(Flag.withDescription("Full 40-character head commit SHA"))
   },
   runDependencyReview
 ).pipe(
   Command.withDescription("Review dependency changes between two commits, excluding declared fixture manifests"),
   Command.provide(DependencyReviewLive.pipe(Layer.provide(GithubPolicyClientLive)))
-);
+)

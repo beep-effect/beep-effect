@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { QuestionOptionId, ReviewItemId } from "@beep/law-practice-domain";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
-import { DefectCause } from "../internal/DefectCause.ts";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.errors");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { QuestionOptionId, ReviewItemId } from "@beep/law-practice-domain"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { DefectCause } from "../internal/DefectCause.ts"
+
+const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.errors")
 
 /**
  * **Details**
@@ -38,15 +40,15 @@ export class UnknownQuestionOptionError extends S.TaggedError<
   "UnknownQuestionOptionError",
   {
     itemId: ReviewItemId.annotateKey({
-      description: "Question the answer was recorded for.",
+      description: "Question the answer was recorded for."
     }),
     optionId: QuestionOptionId.annotateKey({
-      description: "Option the answer named; the question offers no option with this id.",
-    }),
+      description: "Option the answer named; the question offers no option with this id."
+    })
   },
   $I.annoteError<UnknownQuestionOptionError>("UnknownQuestionOptionError", {
     title: "Unknown question option",
-    description: "A decided answer names an option its question does not offer.",
+    description: "A decided answer names an option its question does not offer."
   })
 ) {}
 
@@ -69,16 +71,16 @@ export class QuestionNotFoundError extends S.TaggedError<QuestionNotFoundError, 
   "QuestionNotFoundError",
   {
     itemId: ReviewItemId.annotateKey({
-      description: "Question the answer names; it is not the question given with the answer.",
-    }),
+      description: "Question the answer names; it is not the question given with the answer."
+    })
   },
   $I.annoteError<QuestionNotFoundError>("QuestionNotFoundError", {
     title: "Question not found",
-    description: "An answer was submitted for a question other than the one given with it.",
+    description: "An answer was submitted for a question other than the one given with it."
   })
 ) {}
 
-const AnswerLogOperationBase = LiteralKit(["read", "append"]);
+const AnswerLogOperationBase = LiteralKit(["read", "append"])
 
 /**
  * **Example** (Guard a store operation)
@@ -94,17 +96,17 @@ const AnswerLogOperationBase = LiteralKit(["read", "append"]);
  */
 export const AnswerLogOperation = AnswerLogOperationBase.pipe(
   $I.annoteSchema("AnswerLogOperation", {
-    description: "Answer-log store operation that failed: reading the rows or appending one.",
+    description: "Answer-log store operation that failed: reading the rows or appending one."
   }),
   SchemaUtils.withLiteralKitStatics(AnswerLogOperationBase)
-);
+)
 
 /**
  * @see {@link AnswerLogOperation} for the operation names.
  * @category errors
  * @since 0.0.0
  */
-export type AnswerLogOperation = typeof AnswerLogOperation.Type;
+export type AnswerLogOperation = typeof AnswerLogOperation.Type
 
 /**
  * **Details**
@@ -132,14 +134,14 @@ export class AnswerLogError extends S.TaggedError<AnswerLogError, { readonly bra
   "AnswerLogError",
   {
     cause: DefectCause.annotateKey({
-      description: "Optional underlying store defect.",
+      description: "Optional underlying store defect."
     }),
     operation: AnswerLogOperation.annotateKey({
-      description: "Store operation that failed.",
-    }),
+      description: "Store operation that failed."
+    })
   },
   $I.annoteError<AnswerLogError>("AnswerLogError", {
     title: "Answer log unavailable",
-    description: "The answer-log store could not read its rows or append one.",
+    description: "The answer-log store could not read its rows or append one."
   })
 ) {}

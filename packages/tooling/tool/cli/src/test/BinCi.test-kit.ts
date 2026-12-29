@@ -10,4 +10,4 @@
  * @since 0.0.0
  */
 
-export * from "../bin-ci.ts";
+export * from "../bin-ci.ts"

@@ -5,45 +5,48 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env";
-import { AudienceKind } from "@beep/runtime-env/Audience";
-import { ColorLevel } from "@beep/runtime-env/ColorLevel";
-import * as O from "@beep/utils/Option";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as LayerModule from "effect/Layer";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { CliInteractive } from "./CliInteractive.ts";
-import { ambientLinksLayer, EditorLinks } from "./CliLinks.ts";
-import { CliLogFileOptions, CliLogOptions } from "./CliLog.ts";
-import { CliPrompt } from "./CliPrompt.ts";
-import { CliTheme, CliThemeOptions } from "./CliTheme.ts";
-import { DisplayPath } from "./internal/declared.ts";
-import type { StreamEnv } from "@beep/runtime-env";
-import type * as CliOutput from "effect/cli/CliOutput";
-import type * as Layer from "effect/Layer";
-import type * as Stdio from "effect/Stdio";
-import type * as Terminal from "effect/Terminal";
-import type { CliLinks } from "./CliLinks.ts";
 
-const $I = $CliKitId.create("CliEnv");
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import type * as Layer from "effect/Layer"
+import * as LayerModule from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import type * as Stdio from "effect/Stdio"
+import type * as Terminal from "effect/Terminal"
+import type * as CliOutput from "effect/cli/CliOutput"
+
+import { $CliKitId } from "@beep/identity/packages"
+import type { StreamEnv } from "@beep/runtime-env"
+import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"
+import { AudienceKind } from "@beep/runtime-env/Audience"
+import { ColorLevel } from "@beep/runtime-env/ColorLevel"
+import * as O from "@beep/utils/Option"
+
+import { CliInteractive } from "./CliInteractive.ts"
+import type { CliLinks } from "./CliLinks.ts"
+import { EditorLinks, ambientLinksLayer } from "./CliLinks.ts"
+import { CliLogFileOptions, CliLogOptions } from "./CliLog.ts"
+import { CliPrompt } from "./CliPrompt.ts"
+import { CliTheme, CliThemeOptions } from "./CliTheme.ts"
+import { DisplayPath } from "./internal/declared.ts"
+
+const $I = $CliKitId.create("CliEnv")
 const CliEnvOptionsFormatter = S.declare<Partial<CliOutput.Formatter>>((value): value is Partial<CliOutput.Formatter> =>
   P.isObjectKeyword(value)
 ).pipe(
   $I.annoteSchema("CliEnvOptionsFormatter", {
-    description: "Formatter overrides for effect/cli help and error output.",
+    description: "Formatter overrides for effect/cli help and error output."
   })
-);
+)
 const CliEnvOptionsStderrIsTerminal = S.declare<Effect.Effect<boolean>>((value): value is Effect.Effect<boolean> =>
   Effect.isEffect(value)
 ).pipe(
   $I.annoteSchema("CliEnvOptionsStderrIsTerminal", {
-    description: "An effect that reports whether stderr is a terminal.",
+    description: "An effect that reports whether stderr is a terminal."
   })
-);
+)
 
 /**
  * Options for {@link CliEnv.layer} and for `CliRuntime.main`'s `env` option.
@@ -170,7 +173,7 @@ export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: uni
     /** Options for the theme; see {@link CliThemeOptions}. */
     theme: S.optionalKey(CliThemeOptions).pipe(
       $I.annoteKey("CliEnvOptions.theme", { description: "The theme field of CliEnvOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliEnvOptions", { description: "Plain CliEnvOptions data." }))
 ) {}
 /**
@@ -192,7 +195,7 @@ export declare namespace CliEnvOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliEnvOptions.Encoded;
+  export type Encoded = typeof CliEnvOptions.Encoded
 }
 
 /**
@@ -202,7 +205,7 @@ export declare namespace CliEnvOptions {
  * @category type-level
  * @since 0.0.0
  */
-export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliTheme | CliLinks | Terminal.Terminal;
+export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliTheme | CliLinks | Terminal.Terminal
 
 /**
  * Options for {@link CliEnv.layerTest}: the answers a test fixes. Every field has a quiet default.
@@ -240,7 +243,7 @@ export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly br
     /** The width of the terminal, in columns; none by default, so a width falls back to the reader's (80). */
     columns: S.optionalKey(S.Finite).pipe(
       $I.annoteKey("CliEnvTestOptions.columns", {
-        description: "The terminal width answer, preserved exactly as supplied.",
+        description: "The terminal width answer, preserved exactly as supplied."
       })
     ),
     /** The colour level of both stdout and stderr; `none` by default. Fixed as given: `term` does not change it. */
@@ -250,10 +253,10 @@ export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly br
     /** Options for the theme, as {@link CliEnvOptions.theme}; its glyphs are `auto` by default, so `term` decides. */
     theme: S.optionalKey(CliThemeOptions).pipe(
       $I.annoteKey("CliEnvTestOptions.theme", { description: "Token and glyph overrides for the test theme." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CliEnvTestOptions", {
-      description: "Plain terminal, audience and theme answers for a CLI test environment.",
+      description: "Plain terminal, audience and theme answers for a CLI test environment."
     })
   )
 ) {}
@@ -277,7 +280,7 @@ export declare namespace CliEnvTestOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliEnvTestOptions.Encoded;
+  export type Encoded = typeof CliEnvTestOptions.Encoded
 }
 
 /**
@@ -287,7 +290,7 @@ export declare namespace CliEnvTestOptions {
  * @category type-level
  * @since 0.0.0
  */
-export type CliEnvTestServices = TerminalEnv | Audience | CliTheme;
+export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
 
 /**
  * The environment services a CLI reads, built once and in the right order.
@@ -359,26 +362,26 @@ export class CliEnv {
       TerminalEnv.layer(
         options.stderrIsTerminal === undefined ? undefined : { stderrIsTerminal: options.stderrIsTerminal }
       )
-    );
+    )
     const withAudience = Audience.layer(
       options.audienceEnvVar === undefined ? undefined : { envVar: options.audienceEnvVar }
-    ).pipe(LayerModule.provideMerge(base));
-    const withTheme = CliTheme.layer(options.theme).pipe(LayerModule.provideMerge(withAudience));
+    ).pipe(LayerModule.provideMerge(base))
+    const withTheme = CliTheme.layer(options.theme).pipe(LayerModule.provideMerge(withAudience))
     // `FileSystem` and `Path` are read from the environment if it has them, not required, so this layer and every
     // `CliRuntime.main` overload keep their requirements; without them `auto` is `vscode` on the terminal signal only.
     const withLinks = ambientLinksLayer({
       ...O.getSomesStruct({ editorLinks: O.fromUndefinedOr(options.editorLinks) }),
-      ...O.getSomesStruct({ envVar: O.fromUndefinedOr(options.editorLinksEnvVar) }),
-    }).pipe(LayerModule.provideMerge(withTheme));
+      ...O.getSomesStruct({ envVar: O.fromUndefinedOr(options.editorLinksEnvVar) })
+    }).pipe(LayerModule.provideMerge(withTheme))
     // Sets the CliInteractive reference from the audience and terminal; it has no output type of its own.
-    const withInteractive = CliInteractive.layer.pipe(LayerModule.provideMerge(withLinks));
+    const withInteractive = CliInteractive.layer.pipe(LayerModule.provideMerge(withLinks))
     // The gates read CliInteractive when built, and the terminal gate wraps the REAL Terminal, which the
     // environment layers above have already read.
     // `promptTheme` bridges the theme to core's prompts, so they follow the terminal's colour too.
     return LayerModule.mergeAll(CliPrompt.gateTerminal, CliPrompt.gateWizard, CliTheme.promptTheme).pipe(
       LayerModule.provideMerge(withInteractive)
-    );
-  };
+    )
+  }
 
   /**
    * The environment services a test fixes, needing nothing and reading nothing of the host's: `TerminalEnv` and
@@ -412,23 +415,23 @@ export class CliEnv {
    * @since 0.0.0
    */
   static readonly layerTest = (options: CliEnvTestOptions.Encoded = R.empty()): Layer.Layer<CliEnvTestServices> => {
-    const tty = options.tty ?? false;
+    const tty = options.tty ?? false
     const stream: Partial<StreamEnv> = {
       isTerminal: tty,
       color: options.color ?? ColorLevel.Enum.none,
-      columns: O.fromUndefinedOr(options.columns),
-    };
+      columns: O.fromUndefinedOr(options.columns)
+    }
     const facts = LayerModule.mergeAll(
       TerminalEnv.layerTest({ stdinIsTerminal: tty, stdout: stream, stderr: stream }),
       Audience.layerTest(options.audience ?? AudienceKind.Enum.human)
-    );
+    )
     // Only these two builds read TERM, and only while they are built: they get it from a provider of their own.
     const term = ConfigProvider.layer(
       ConfigProvider.fromUnknown(options.term === undefined ? {} : { TERM: options.term })
-    );
+    )
     return LayerModule.mergeAll(CliTheme.layer(options.theme), CliInteractive.layer).pipe(
       LayerModule.provide(term),
       LayerModule.provideMerge(facts)
-    );
-  };
+    )
+  }
 }

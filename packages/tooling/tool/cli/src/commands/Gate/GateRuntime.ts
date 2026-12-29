@@ -12,42 +12,44 @@
  * @since 0.0.0
  */
 
-import { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import { RecordPaths } from "@beep/gate-report/ConsoleDocument";
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { $RepoCliId } from "@beep/identity/packages";
-import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { selectAudience } from "@beep/repo-gate-run/GateAudience";
-import { ConsoleRequest, ConsoleSettings, GateConsole, makeGateConsole } from "@beep/repo-gate-run/GateConsole";
-import { GateHistory } from "@beep/repo-gate-run/GateHistory";
-import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
-import { GateRecorder, RunSource } from "@beep/repo-gate-run/GateRecorder";
-import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun";
-import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers";
-import { Audience, AudienceKind } from "@beep/runtime-env/Audience";
-import { CurrentRuntimeEnv } from "@beep/runtime-env/RuntimeEnv";
-import { TerminalEnv } from "@beep/runtime-env/TerminalEnv";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { HistorySetting, historyStoreLayer, ingestAfterConsole, resolveHistoryTarget } from "./GateHistoryRuntime.ts";
-import type { GateRecord } from "@beep/gate-report/GateRecord";
-import type { ColorLevel } from "@beep/runtime-env/ColorLevel";
-import type { GateHistoryTarget } from "./GateHistoryRuntime.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliId.create("commands/Gate/GateRuntime");
+import { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
+import { RecordPaths } from "@beep/gate-report/ConsoleDocument"
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import type { GateRecord } from "@beep/gate-report/GateRecord"
+import { $RepoCliId } from "@beep/identity/packages"
+import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { selectAudience } from "@beep/repo-gate-run/GateAudience"
+import { ConsoleRequest, ConsoleSettings, GateConsole, makeGateConsole } from "@beep/repo-gate-run/GateConsole"
+import { GateHistory } from "@beep/repo-gate-run/GateHistory"
+import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore"
+import { GateRecorder, RunSource } from "@beep/repo-gate-run/GateRecorder"
+import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun"
+import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers"
+import { Audience, AudienceKind } from "@beep/runtime-env/Audience"
+import type { ColorLevel } from "@beep/runtime-env/ColorLevel"
+import { CurrentRuntimeEnv } from "@beep/runtime-env/RuntimeEnv"
+import { TerminalEnv } from "@beep/runtime-env/TerminalEnv"
+
+import type { GateHistoryTarget } from "./GateHistoryRuntime.ts"
+import { HistorySetting, historyStoreLayer, ingestAfterConsole, resolveHistoryTarget } from "./GateHistoryRuntime.ts"
+
+const $I = $RepoCliId.create("commands/Gate/GateRuntime")
 
 /**
  * A gate's tool exited non-zero. The console was already printed, so the
@@ -68,7 +70,7 @@ export class GateToolExit extends S.TaggedError<GateToolExit, { readonly brand: 
   "GateToolExit",
   { gate: S.String, subject: S.String, exitCode: S.Int },
   $I.annoteError<GateToolExit>("GateToolExit", {
-    description: "A gate's tool exited non-zero after its console was printed.",
+    description: "A gate's tool exited non-zero after its console was printed."
   })
 ) {
   /**
@@ -77,11 +79,11 @@ export class GateToolExit extends S.TaggedError<GateToolExit, { readonly brand: 
    * @returns The exit code the tool returned.
    */
   override get [Runtime.errorExitCode](): number {
-    return this.exitCode;
+    return this.exitCode
   }
 
   /** The console already said everything; the runtime adds nothing. */
-  override readonly [Runtime.errorReported] = false;
+  override readonly [Runtime.errorReported] = false
 }
 
 /**
@@ -102,7 +104,7 @@ export class GateNotAPackage extends S.TaggedError<GateNotAPackage, { readonly b
   "GateNotAPackage",
   { dir: S.String },
   $I.annoteError<GateNotAPackage>("GateNotAPackage", {
-    description: "A gate was asked to run in a directory that is not a package of a repository.",
+    description: "A gate was asked to run in a directory that is not a package of a repository."
   })
 ) {}
 
@@ -114,10 +116,10 @@ const withLayer = <A, E, R, ROut, E2, RIn>(
     Layer.build,
     Effect.flatMap((context) => Effect.provide(effect, context)),
     Effect.scoped
-  );
+  )
 
-const AUDIENCE_PREFIX = "--audience=";
-const isAudienceKind = S.is(AudienceKind);
+const AUDIENCE_PREFIX = "--audience="
+const isAudienceKind = S.is(AudienceKind)
 
 /**
  * A task's arguments split in two: the audience flags that select the
@@ -138,10 +140,10 @@ const isAudienceKind = S.is(AudienceKind);
 export class AudienceArgs extends S.Opaque<AudienceArgs, { readonly brand: unique symbol }>()(
   S.Struct({
     flags: AudienceFlagInput,
-    rest: S.Array(S.String),
+    rest: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("AudienceArgs", {
-      description: "A task's audience flags and the arguments that go to its tool.",
+      description: "A task's audience flags and the arguments that go to its tool."
     })
   )
 ) {}
@@ -170,19 +172,19 @@ export const splitAudienceArgs = (args: ReadonlyArray<string>): AudienceArgs => 
     A.map(
       A.filter(args, (arg) => arg === flag),
       () => true
-    );
+    )
   const audience = A.filter(
     A.map(A.filter(args, Str.startsWith(AUDIENCE_PREFIX)), Str.slice(AUDIENCE_PREFIX.length)),
     isAudienceKind
-  );
+  )
   return AudienceArgs.make({
     flags: { audience, human: named("--human"), agent: named("--agent"), ci: named("--ci") },
     rest: A.filter(
       args,
       (arg) => !A.contains(["--human", "--agent", "--ci"], arg) && !Str.startsWith(AUDIENCE_PREFIX)(arg)
-    ),
-  });
-};
+    )
+  })
+}
 
 /**
  * The console settings for a gate run: the one audience flag given, else
@@ -204,14 +206,14 @@ export const consoleSettings = Effect.fn("Gate.consoleSettings")(function* (flag
   const audience = yield* withLayer(
     selectAudience(flags),
     Audience.layer().pipe(Layer.provide(CurrentRuntimeEnv.layer))
-  );
-  const stdio = yield* Effect.serviceOption(Stdio.Stdio);
+  )
+  const stdio = yield* Effect.serviceOption(Stdio.Stdio)
   const color = yield* O.match(stdio, {
     onNone: () => Effect.succeed<ColorLevel>("none"),
-    onSome: (service) => TerminalEnv.colorLevel("stdout").pipe(Effect.provideService(Stdio.Stdio, service)),
-  });
-  return ConsoleSettings.make({ audience, color });
-});
+    onSome: (service) => TerminalEnv.colorLevel("stdout").pipe(Effect.provideService(Stdio.Stdio, service))
+  })
+  return ConsoleSettings.make({ audience, color })
+})
 
 /**
  * Where a gate run records and how it prints: the repository root, the
@@ -235,12 +237,10 @@ export class GateServicesConfig extends S.Opaque<GateServicesConfig, { readonly 
   S.Struct({
     repoRoot: S.NonEmptyString,
     settings: ConsoleSettings,
-    history: HistorySetting.pipe(
-      S.withConstructorDefault(Effect.sync(() => HistorySetting.cases.HistoryAuto.make({})))
-    ),
+    history: HistorySetting.pipe(S.withConstructorDefault(Effect.sync(() => HistorySetting.cases.HistoryAuto.make({}))))
   }).pipe(
     $I.annoteSchema("GateServicesConfig", {
-      description: "The repository root a gate run records under, its console settings and its history setting.",
+      description: "The repository root a gate run records under, its console settings and its history setting."
     })
   )
 ) {}
@@ -277,7 +277,7 @@ export const withGateServices =
         GateHistory.layerNone,
         GateConsole.layer(config.settings)
       )
-    );
+    )
 
 /**
  * A tool's finished run: its exit code and its whole output, standard
@@ -297,22 +297,22 @@ export const withGateServices =
 export class CapturedRun extends S.Opaque<CapturedRun, { readonly brand: unique symbol }>()(
   S.Struct({
     exitCode: S.Int,
-    output: S.Uint8Array,
+    output: S.Uint8Array
   }).pipe(
     $I.annoteSchema("CapturedRun", {
-      description: "A tool's exit code and its whole interleaved output.",
+      description: "A tool's exit code and its whole interleaved output."
     })
   )
 ) {}
 
 const concatChunks = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
-  const output = new Uint8Array(A.reduce(chunks, 0, (total, chunk) => total + chunk.length));
+  const output = new Uint8Array(A.reduce(chunks, 0, (total, chunk) => total + chunk.length))
   A.reduce(chunks, 0, (offset, chunk) => {
-    output.set(chunk, offset);
-    return offset + chunk.length;
-  });
-  return output;
-};
+    output.set(chunk, offset)
+    return offset + chunk.length
+  })
+  return output
+}
 
 /**
  * Run a tool to the end and keep its whole output; nothing is printed.
@@ -332,28 +332,28 @@ const concatChunks = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
  * @since 0.0.0
  */
 export const captureRun = Effect.fn("Gate.captureRun")(function* (input: {
-  readonly command: string;
-  readonly args: ReadonlyArray<string>;
-  readonly cwd: string;
-  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
-  readonly extendEnv?: boolean | undefined;
+  readonly command: string
+  readonly args: ReadonlyArray<string>
+  readonly cwd: string
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined
+  readonly extendEnv?: boolean | undefined
 }) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
   return yield* Effect.scoped(
     Effect.gen(function* () {
       const handle = yield* spawner.spawn(
         ChildProcess.make(input.command, input.args, {
           cwd: input.cwd,
           env: { ...input.env },
-          extendEnv: input.extendEnv ?? true,
+          extendEnv: input.extendEnv ?? true
         })
-      );
-      const chunks = yield* Stream.runCollect(handle.all);
-      const exitCode = yield* handle.exitCode;
-      return CapturedRun.make({ exitCode, output: concatChunks(chunks) });
+      )
+      const chunks = yield* Stream.runCollect(handle.all)
+      const exitCode = yield* handle.exitCode
+      return CapturedRun.make({ exitCode, output: concatChunks(chunks) })
     })
-  );
-});
+  )
+})
 
 /**
  * The size of a stored record's raw log, or none when the log is absent.
@@ -376,13 +376,13 @@ export const captureRun = Effect.fn("Gate.captureRun")(function* (input: {
  * @since 0.0.0
  */
 export const storedLogBytes = Effect.fn("Gate.storedLogBytes")(function* (repoRoot: string, target: RecordTarget) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   return yield* fs.stat(path.join(repoRoot, recordLocation(target).log)).pipe(
     Effect.map((info) => Number(info.size)),
     Effect.option
-  );
-});
+  )
+})
 
 /**
  * Print the console of a stored record: read it back, name its record and
@@ -412,22 +412,22 @@ export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function*
   target: RecordTarget,
   settings: ConsoleSettings
 ) {
-  const store = yield* GateRecordStore.make(repoRoot);
-  const record: GateRecord = yield* store.readRecord(target);
-  const location = recordLocation(target);
-  const logBytes = yield* storedLogBytes(repoRoot, target);
+  const store = yield* GateRecordStore.make(repoRoot)
+  const record: GateRecord = yield* store.readRecord(target)
+  const location = recordLocation(target)
+  const logBytes = yield* storedLogBytes(repoRoot, target)
   const output = makeGateConsole(settings).render(
     ConsoleRequest.make({
       report: record.report,
       paths: O.map(logBytes, (bytes) =>
         RecordPaths.make({ record: location.record, log: location.log, logBytes: bytes })
       ),
-      pointers: O.some(repoPointerTableFor(target)),
+      pointers: O.some(repoPointerTableFor(target))
     })
-  );
-  yield* Console.log(output.text);
-  return record;
-});
+  )
+  yield* Console.log(output.text)
+  return record
+})
 
 /**
  * Fail with {@link GateToolExit} when the tool exited non-zero.
@@ -447,8 +447,8 @@ export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function*
  * @since 0.0.0
  */
 export const exitWithTool = Effect.fn("Gate.exitWithTool")(function* (failure: GateToolExit) {
-  if (failure.exitCode !== 0) return yield* failure;
-});
+  if (failure.exitCode !== 0) return yield* failure
+})
 
 /**
  * One finished tool run to record: whose record, the gate events its
@@ -479,10 +479,10 @@ export class EventRun extends S.Opaque<EventRun, { readonly brand: unique symbol
     events: S.Array(GateEvent),
     exitCode: S.Int,
     output: S.Uint8Array,
-    subject: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    subject: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("EventRun", {
-      description: "A finished tool run to record: its target, gate events, exit code, whole output and package name.",
+      description: "A finished tool run to record: its target, gate events, exit code, whole output and package name."
     })
   )
 ) {}
@@ -494,8 +494,8 @@ const eventRequest = (run: EventRun, deadlineMs: O.Option<number>) =>
     exitCode: run.exitCode,
     pointers: O.some(repoPointerTableFor(run.target)),
     subject: run.subject,
-    ...O.match(deadlineMs, { onNone: () => ({}), onSome: (historyDeadlineMs) => ({ historyDeadlineMs }) }),
-  });
+    ...O.match(deadlineMs, { onNone: () => ({}), onSome: (historyDeadlineMs) => ({ historyDeadlineMs }) })
+  })
 
 const recordWithHistory = (config: GateServicesConfig, run: EventRun, target: GateHistoryTarget) =>
   withLayer(
@@ -507,7 +507,7 @@ const recordWithHistory = (config: GateServicesConfig, run: EventRun, target: Ga
       GateHistoryStore.historyLayer(target.scope),
       GateConsole.layer(config.settings)
     ).pipe(Layer.provideMerge(historyStoreLayer(target)))
-  );
+  )
 
 /**
  * Record a finished tool run and print its console with the gate services
@@ -548,9 +548,9 @@ const recordWithHistory = (config: GateServicesConfig, run: EventRun, target: Ga
  */
 export const recordEventRun = (config: GateServicesConfig) =>
   Effect.fn("Gate.recordEventRun")(function* (run: EventRun) {
-    const target = yield* resolveHistoryTarget(config.repoRoot, config.history);
+    const target = yield* resolveHistoryTarget(config.repoRoot, config.history)
     return yield* O.match(target, {
       onNone: () => runGate(eventRequest(run, O.none()), Stream.make(run.output)).pipe(withGateServices(config)),
-      onSome: (found) => recordWithHistory(config, run, found),
-    });
-  });
+      onSome: (found) => recordWithHistory(config, run, found)
+    })
+  })

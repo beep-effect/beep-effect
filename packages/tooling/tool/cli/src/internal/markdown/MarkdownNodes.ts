@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
-import { gfm } from "micromark-extension-gfm";
+import * as A from "effect/Array"
+
+import { fromMarkdown } from "mdast-util-from-markdown"
+import { gfmFromMarkdown } from "mdast-util-gfm"
+import { gfm } from "micromark-extension-gfm"
 
 /**
  * One Markdown node at any depth.
@@ -18,7 +19,7 @@ import { gfm } from "micromark-extension-gfm";
  * @category models
  * @since 0.0.0
  */
-export type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number];
+export type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number]
 
 /**
  * Reads the top-level blocks of a document.
@@ -39,7 +40,7 @@ export type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number];
  * @since 0.0.0
  */
 export const markdownBlocks = (text: string): ReadonlyArray<MarkdownNode> =>
-  fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children;
+  fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children
 
 /**
  * Lists nodes with everything inside them, each parent before its children.
@@ -59,4 +60,4 @@ export const markdownBlocks = (text: string): ReadonlyArray<MarkdownNode> =>
  * @since 0.0.0
  */
 export const flattenNodes = (nodes: ReadonlyArray<MarkdownNode>): ReadonlyArray<MarkdownNode> =>
-  A.flatMap(nodes, (node) => ("children" in node ? A.prepend(flattenNodes(node.children), node) : [node]));
+  A.flatMap(nodes, (node) => ("children" in node ? A.prepend(flattenNodes(node.children), node) : [node]))

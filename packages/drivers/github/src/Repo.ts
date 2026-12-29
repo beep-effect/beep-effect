@@ -12,19 +12,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { identity } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $GithubId.create("Repo");
+import { $GithubId } from "@beep/identity/packages"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+const $I = $GithubId.create("Repo")
 
 /**
  * Reports input that does not identify a repository as `owner/repo`.
@@ -52,7 +54,7 @@ export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { re
      *
      * @since 0.0.0
      */
-    input: S.String.pipe($I.annoteKey("InvalidRepoRefError.input", { description: "What was handed in." })),
+    input: S.String.pipe($I.annoteKey("InvalidRepoRefError.input", { description: "What was handed in." }))
   },
   $I.annoteError<InvalidRepoRefError>("InvalidRepoRefError", { description: "A repository slug was not `owner/repo`." })
 ) {
@@ -71,7 +73,7 @@ export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { re
    * @since 0.0.0
    */
   override get message(): string {
-    return `not an owner/repo slug: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.input), identity)}`;
+    return `not an owner/repo slug: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.input), identity)}`
   }
 }
 
@@ -108,7 +110,7 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
      */
     repo: S.NonEmptyString.check(S.isPattern(/^[^/]+$/u)).pipe(
       $I.annoteKey("RepoRef.repo", { description: "The repository name, without the owner." })
-    ),
+    )
   },
   $I.annote("RepoRef", { description: "Which repository an operation acts on." })
 ) {
@@ -134,11 +136,11 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * @since 0.0.0
    */
   static parseResult(slug: string): Result.Result<RepoRef, InvalidRepoRefError> {
-    const [owner, repo, ...extra] = Str.split(slug, "/");
+    const [owner, repo, ...extra] = Str.split(slug, "/")
     if (owner === "" || repo === undefined || repo === "" || extra.length !== 0) {
-      return Result.fail(InvalidRepoRefError.make({ input: slug }));
+      return Result.fail(InvalidRepoRefError.make({ input: slug }))
     }
-    return Result.succeed(RepoRef.make({ owner, repo }));
+    return Result.succeed(RepoRef.make({ owner, repo }))
   }
 
   /**
@@ -156,7 +158,7 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * @category parsing
    * @since 0.0.0
    */
-  static readonly parse = Effect.fn("RepoRef.parse")((slug: string) => Effect.fromResult(RepoRef.parseResult(slug)));
+  static readonly parse = Effect.fn("RepoRef.parse")((slug: string) => Effect.fromResult(RepoRef.parseResult(slug)))
 
   /**
    * Formats the repository coordinates as an `"owner/repo"` slug.
@@ -173,7 +175,7 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * @since 0.0.0
    */
   get slug(): string {
-    return `${this.owner}/${this.repo}`;
+    return `${this.owner}/${this.repo}`
   }
 }
 
@@ -240,7 +242,7 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * @category layers
    * @since 0.0.0
    */
-  static readonly layer = (ref: RepoRef): Layer.Layer<Repo> => Layer.succeed(Repo, ref);
+  static readonly layer = (ref: RepoRef): Layer.Layer<Repo> => Layer.succeed(Repo, ref)
 
   /**
    * The repository, from an `"owner/repo"` slug.
@@ -259,7 +261,7 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * @since 0.0.0
    */
   static readonly layerFromSlug = (slug: string): Layer.Layer<Repo, InvalidRepoRefError> =>
-    Layer.effect(Repo, RepoRef.parse(slug));
+    Layer.effect(Repo, RepoRef.parse(slug))
 
   /**
    * The repository from configuration, `GITHUB_REPOSITORY` by default.
@@ -289,7 +291,7 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
     Layer.effect(
       Repo,
       Effect.flatMap(Config.String(options.name ?? "GITHUB_REPOSITORY"), (slug) => RepoRef.parse(slug))
-    );
+    )
 
   /**
    * Run `effect` against a different repository.
@@ -312,5 +314,5 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
   static readonly provide =
     (ref: RepoRef) =>
     <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, Exclude<R, Repo>> =>
-      Effect.provideService(effect, Repo, ref);
+      Effect.provideService(effect, Repo, ref)
 }

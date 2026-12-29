@@ -18,22 +18,24 @@
  * @since 0.0.0
  */
 
-import { $M365McpId } from "@beep/identity/packages";
-import { GraphPathSegment } from "@beep/m365";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Equal from "effect/Equal";
-import { constFalse, dual, flow, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { emptyByDefault } from "./internal/OutboxFields.ts";
-import type { GraphDateTimeTimeZone, GraphEvent, GraphMessage } from "@beep/m365";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Equal from "effect/Equal"
+import { constFalse, dual, flow, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $M365McpId.create("OutboxBasis");
+import { $M365McpId } from "@beep/identity/packages"
+import type { GraphDateTimeTimeZone, GraphEvent, GraphMessage } from "@beep/m365"
+import { GraphPathSegment } from "@beep/m365"
+import { LiteralKit } from "@beep/schema"
+
+import { emptyByDefault } from "./internal/OutboxFields.ts"
+
+const $I = $M365McpId.create("OutboxBasis")
 
 /**
  * **Details**
@@ -58,7 +60,7 @@ const $I = $M365McpId.create("OutboxBasis");
 export class OutboxEventInstant extends S.Opaque<OutboxEventInstant, { readonly brand: unique symbol }>()(
   S.Struct({
     dateTime: S.NonEmptyString.annotateKey({ description: "Local date-time, as Graph returned it." }),
-    timeZone: S.NonEmptyString.annotateKey({ description: "Time zone of the date-time, as Graph returned it." }),
+    timeZone: S.NonEmptyString.annotateKey({ description: "Time zone of the date-time, as Graph returned it." })
   }).pipe($I.annoteSchema("OutboxEventInstant", { description: "One end of an event, as Graph returned it." }))
 ) {}
 
@@ -88,7 +90,7 @@ export class OutboxEventView extends S.Opaque<OutboxEventView, { readonly brand:
     isAllDay: S.Boolean.annotateKey({ description: "Whether the event spans whole days." }),
     isCancelled: S.Boolean.annotateKey({ description: "Whether the event is cancelled." }),
     start: OutboxEventInstant.annotateKey({ description: "Start of the event." }),
-    subject: S.String.annotateKey({ description: "Event subject; empty when Graph returned none." }),
+    subject: S.String.annotateKey({ description: "Event subject; empty when Graph returned none." })
   }).pipe($I.annoteSchema("OutboxEventView", { description: "The fields of an event a draft can rest on." }))
 ) {}
 
@@ -117,8 +119,8 @@ export class OutboxMessageView extends S.Opaque<OutboxMessageView, { readonly br
   S.Struct({
     internetMessageId: S.NonEmptyString.annotateKey({ description: "RFC 5322 message id of the pinned message." }),
     newestOtherReply: S.OptionFromOptionalKey(S.NonEmptyString).annotateKey({
-      description: "RFC 5322 message id of the newest later message from another sender; absent when there is none.",
-    }),
+      description: "RFC 5322 message id of the newest later message from another sender; absent when there is none."
+    })
   }).pipe($I.annoteSchema("OutboxMessageView", { description: "The fields of a message a draft can rest on." }))
 ) {}
 
@@ -137,7 +139,7 @@ export class OutboxMessageView extends S.Opaque<OutboxMessageView, { readonly br
  */
 export const OutboxBasisKind = LiteralKit(["event", "message"]).pipe(
   $I.annoteSchema("OutboxBasisKind", { description: "The kind of Graph item a draft rests on." })
-);
+)
 
 /**
  * **Example** (Type a pin kind)
@@ -152,11 +154,11 @@ export const OutboxBasisKind = LiteralKit(["event", "message"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisKind = typeof OutboxBasisKind.Type;
+export type OutboxBasisKind = typeof OutboxBasisKind.Type
 
 const refId = GraphPathSegment.annotateKey({
-  description: "Graph id of the event or message, as a Microsoft 365 read tool returned it.",
-});
+  description: "Graph id of the event or message, as a Microsoft 365 read tool returned it."
+})
 
 /**
  * **Details**
@@ -192,20 +194,20 @@ export const OutboxBasisPinRef = OutboxBasisKind.toTaggedUnion("kind")({
   event: {
     id: refId,
     view: OutboxEventView.annotateKey({
-      description: "The event as the caller read it: subject, start, end, all-day and cancelled flags.",
-    }),
+      description: "The event as the caller read it: subject, start, end, all-day and cancelled flags."
+    })
   },
   message: {
     id: refId,
     view: OutboxMessageView.annotateKey({
-      description: "The message as the caller read it: its message id and the newest later reply it saw.",
-    }),
-  },
+      description: "The message as the caller read it: its message id and the newest later reply it saw."
+    })
+  }
 }).pipe(
   $I.annoteSchema("OutboxBasisPinRef", {
-    description: "A Graph item a draft rests on, named by kind and id, with the view the caller composed from.",
+    description: "A Graph item a draft rests on, named by kind and id, with the view the caller composed from."
   })
-);
+)
 
 /**
  * **Example** (Read a pin reference's kind)
@@ -221,15 +223,15 @@ export const OutboxBasisPinRef = OutboxBasisKind.toTaggedUnion("kind")({
  * @category tool-schemas
  * @since 0.0.0
  */
-export type OutboxBasisPinRef = typeof OutboxBasisPinRef.Type;
+export type OutboxBasisPinRef = typeof OutboxBasisPinRef.Type
 
 const pinStamp = {
   changeKey: S.OptionFromOptionalKey(S.NonEmptyString).annotateKey({
-    description: "Graph change key observed with the view; recorded for audit, never compared.",
+    description: "Graph change key observed with the view; recorded for audit, never compared."
   }),
   id: S.NonEmptyString.annotateKey({ description: "Graph id of the item when it was pinned." }),
-  observedAt: S.DateTimeUtcFromString.annotateKey({ description: "When the view was read (UTC, ISO-8601)." }),
-};
+  observedAt: S.DateTimeUtcFromString.annotateKey({ description: "When the view was read (UTC, ISO-8601)." })
+}
 
 /**
  * What a fresh read observes of one Graph item, by kind.
@@ -252,8 +254,8 @@ const pinStamp = {
  */
 export const OutboxBasisObservation = OutboxBasisKind.toTaggedUnion("kind")({
   event: { view: OutboxEventView },
-  message: { view: OutboxMessageView },
-}).pipe($I.annoteSchema("OutboxBasisObservation", { description: "The named view of one Graph item, by kind." }));
+  message: { view: OutboxMessageView }
+}).pipe($I.annoteSchema("OutboxBasisObservation", { description: "The named view of one Graph item, by kind." }))
 
 /**
  * **Example** (Read an observation's kind)
@@ -269,7 +271,7 @@ export const OutboxBasisObservation = OutboxBasisKind.toTaggedUnion("kind")({
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisObservation = typeof OutboxBasisObservation.Type;
+export type OutboxBasisObservation = typeof OutboxBasisObservation.Type
 
 /**
  * **Details**
@@ -310,13 +312,13 @@ export const OutboxBasisPin = OutboxBasisKind.toTaggedUnion("kind")({
   message: {
     ...pinStamp,
     conversationId: S.NonEmptyString.annotateKey({
-      description: "Graph id of the message's conversation; a lookup key, never compared.",
+      description: "Graph id of the message's conversation; a lookup key, never compared."
     }),
-    view: OutboxMessageView,
-  },
+    view: OutboxMessageView
+  }
 }).pipe(
   $I.annoteSchema("OutboxBasisPin", { description: "One Graph item a draft rested on, with the view observed then." })
-);
+)
 
 /**
  * **Example** (Read a pin's id)
@@ -332,7 +334,7 @@ export const OutboxBasisPin = OutboxBasisKind.toTaggedUnion("kind")({
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisPin = typeof OutboxBasisPin.Type;
+export type OutboxBasisPin = typeof OutboxBasisPin.Type
 
 /**
  * **Example** (Guard a changed field)
@@ -354,8 +356,8 @@ export const OutboxBasisChangedField = LiteralKit([
   "isAllDay",
   "isCancelled",
   "internetMessageId",
-  "newestOtherReply",
-]).pipe($I.annoteSchema("OutboxBasisChangedField", { description: "A named view field that differs now." }));
+  "newestOtherReply"
+]).pipe($I.annoteSchema("OutboxBasisChangedField", { description: "A named view field that differs now." }))
 
 /**
  * **Example** (Type a changed field)
@@ -370,7 +372,7 @@ export const OutboxBasisChangedField = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisChangedField = typeof OutboxBasisChangedField.Type;
+export type OutboxBasisChangedField = typeof OutboxBasisChangedField.Type
 
 /**
  * **Details**
@@ -395,16 +397,16 @@ export type OutboxBasisChangedField = typeof OutboxBasisChangedField.Type;
 export const OutboxBasisStatus = S.TaggedUnion({
   Changed: {
     fields: S.NonEmptyArray(OutboxBasisChangedField).annotateKey({
-      description: "The named fields that differ, in a fixed order, each at most once.",
+      description: "The named fields that differ, in a fixed order, each at most once."
     }),
-    now: OutboxBasisObservation.annotateKey({ description: "The view as read now." }),
+    now: OutboxBasisObservation.annotateKey({ description: "The view as read now." })
   },
   Current: {},
   Gone: {},
   Unreadable: {
-    reason: S.NonEmptyString.annotateKey({ description: "Redacted reason the item could not be read." }),
-  },
-}).pipe($I.annoteSchema("OutboxBasisStatus", { description: "What a fresh read says about one pin." }));
+    reason: S.NonEmptyString.annotateKey({ description: "Redacted reason the item could not be read." })
+  }
+}).pipe($I.annoteSchema("OutboxBasisStatus", { description: "What a fresh read says about one pin." }))
 
 /**
  * **Example** (Read a status tag)
@@ -420,7 +422,7 @@ export const OutboxBasisStatus = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisStatus = typeof OutboxBasisStatus.Type;
+export type OutboxBasisStatus = typeof OutboxBasisStatus.Type
 
 /**
  * **Details**
@@ -443,7 +445,7 @@ export type OutboxBasisStatus = typeof OutboxBasisStatus.Type;
  */
 export const OutboxBasisVerdict = LiteralKit(["unpinned", "pinned-current", "pinned-stale", "pinned-unverified"]).pipe(
   $I.annoteSchema("OutboxBasisVerdict", { description: "Overall basis verdict of one draft." })
-);
+)
 
 /**
  * **Example** (Type a verdict)
@@ -458,7 +460,7 @@ export const OutboxBasisVerdict = LiteralKit(["unpinned", "pinned-current", "pin
  * @category models
  * @since 0.0.0
  */
-export type OutboxBasisVerdict = typeof OutboxBasisVerdict.Type;
+export type OutboxBasisVerdict = typeof OutboxBasisVerdict.Type
 
 /**
  * Basis report of one draft: each pin with its status, and the verdict.
@@ -481,10 +483,10 @@ export class OutboxBasisReport extends S.Opaque<OutboxBasisReport, { readonly br
     pins: S.Array(
       S.Struct({
         pin: OutboxBasisPin.annotateKey({ description: "The pin as recorded when the draft was created." }),
-        status: OutboxBasisStatus.annotateKey({ description: "What a fresh read says about it." }),
+        status: OutboxBasisStatus.annotateKey({ description: "What a fresh read says about it." })
       })
     ).annotateKey({ description: "Each pin of the draft with its status, in recorded order." }),
-    verdict: OutboxBasisVerdict.annotateKey({ description: "Overall verdict over the pins." }),
+    verdict: OutboxBasisVerdict.annotateKey({ description: "Overall verdict over the pins." })
   }).pipe($I.annoteSchema("OutboxBasisReport", { description: "Basis report of one draft." }))
 ) {}
 
@@ -510,7 +512,7 @@ export class OutboxBasisReport extends S.Opaque<OutboxBasisReport, { readonly br
  * @category schemas
  * @since 0.0.0
  */
-export const basisField = emptyByDefault(OutboxBasisPin, "Graph items the draft rested on; empty when unpinned.");
+export const basisField = emptyByDefault(OutboxBasisPin, "Graph items the draft rested on; empty when unpinned.")
 
 /**
  * Which step of reading a pin failed.
@@ -536,7 +538,7 @@ export const basisField = emptyByDefault(OutboxBasisPin, "Graph items the draft 
  */
 export const OutboxBasisErrorReason = LiteralKit(["basis-unreadable", "basis-series-master", "basis-changed"]).pipe(
   $I.annoteSchema("OutboxBasisErrorReason", { description: "Why a pin could not be observed." })
-);
+)
 
 /**
  * **Example** (Type a basis failure reason)
@@ -551,7 +553,7 @@ export const OutboxBasisErrorReason = LiteralKit(["basis-unreadable", "basis-ser
  * @category errors
  * @since 0.0.0
  */
-export type OutboxBasisErrorReason = typeof OutboxBasisErrorReason.Type;
+export type OutboxBasisErrorReason = typeof OutboxBasisErrorReason.Type
 
 /**
  * **Details**
@@ -585,19 +587,19 @@ export class OutboxBasisError extends S.TaggedError<OutboxBasisError, { readonly
       "The view fields that differ from the caller's view; empty unless the reason is basis-changed."
     ),
     message: S.String.annotateKey({ description: "Human-readable failure; never item content." }),
-    reason: OutboxBasisErrorReason.annotateKey({ description: "Which step failed." }),
+    reason: OutboxBasisErrorReason.annotateKey({ description: "Which step failed." })
   },
   $I.annoteError<OutboxBasisError>("OutboxBasisError", {
-    description: "Typed failure of observing a Graph item a draft rests on.",
+    description: "Typed failure of observing a Graph item a draft rests on."
   })
 ) {}
 
-const nonEmpty = O.filter(Str.isNonEmpty);
+const nonEmpty = O.filter(Str.isNonEmpty)
 
 const instantOf: (value: O.Option<GraphDateTimeTimeZone>) => O.Option<OutboxEventInstant> = flow(
   O.flatMap((pair) => O.all({ dateTime: nonEmpty(pair.dateTime), timeZone: nonEmpty(pair.timeZone) })),
   O.map(OutboxEventInstant.make)
-);
+)
 
 /**
  * The named view of an event as Graph returned it.
@@ -635,47 +637,47 @@ export const eventViewOf = (event: GraphEvent): O.Option<OutboxEventView> =>
         isAllDay: O.getOrElse(event.isAllDay, constFalse),
         isCancelled: O.getOrElse(event.isCancelled, constFalse),
         start,
-        subject: O.getOrElse(event.subject, () => ""),
+        subject: O.getOrElse(event.subject, () => "")
       })
     )
-  );
+  )
 
-const normalizeAddress = flow(Str.trim, Str.toLowerCase);
+const normalizeAddress = flow(Str.trim, Str.toLowerCase)
 
 const fromAddress = (message: GraphMessage): O.Option<string> =>
   pipe(
     message.from,
     O.flatMap((from) => from.emailAddress),
     O.flatMap((emailAddress) => emailAddress.address)
-  );
+  )
 
 const receivedAt = (message: GraphMessage): O.Option<DateTime.Utc> =>
-  O.flatMap(message.receivedDateTime, (received) => DateTime.make(received));
+  O.flatMap(message.receivedDateTime, (received) => DateTime.make(received))
 
-const byReceipt = Order.mapInput(DateTime.Order, ([at]: readonly [DateTime.Utc, string]) => at);
+const byReceipt = Order.mapInput(DateTime.Order, ([at]: readonly [DateTime.Utc, string]) => at)
 
 const newestOtherReplyIn = (
   page: ReadonlyArray<GraphMessage>,
   pinned: GraphMessage,
   mailbox: string
 ): O.Option<string> => {
-  const self = normalizeAddress(mailbox);
+  const self = normalizeAddress(mailbox)
   const isLaterOrPinUndated = (at: DateTime.Utc): boolean =>
-    O.match(receivedAt(pinned), { onNone: () => true, onSome: (pinnedAt) => DateTime.isGreaterThan(at, pinnedAt) });
+    O.match(receivedAt(pinned), { onNone: () => true, onSome: (pinnedAt) => DateTime.isGreaterThan(at, pinnedAt) })
   const isOtherSender = (message: GraphMessage): boolean =>
-    !O.exists(fromAddress(message), (address) => normalizeAddress(address) === self);
+    !O.exists(fromAddress(message), (address) => normalizeAddress(address) === self)
   const candidates = pipe(
     A.filter(page, (message) => !O.contains(message.isDraft, true) && isOtherSender(message)),
     A.map((message) => O.all([receivedAt(message), nonEmpty(message.internetMessageId)])),
     A.getSomes,
     A.filter(([at]) => isLaterOrPinUndated(at))
-  );
+  )
 
   return A.match(candidates, {
     onEmpty: O.none,
-    onNonEmpty: (found) => O.some(A.max(found, byReceipt)[1]),
-  });
-};
+    onNonEmpty: (found) => O.some(A.max(found, byReceipt)[1])
+  })
+}
 
 /**
  * The named view of a pinned message, from one page of its conversation.
@@ -723,13 +725,13 @@ const newestOtherReplyIn = (
  */
 export const messageViewOf: {
   (pinned: {
-    readonly internetMessageId: string;
-    readonly mailbox: string;
-  }): (page: ReadonlyArray<GraphMessage>) => O.Option<OutboxMessageView>;
+    readonly internetMessageId: string
+    readonly mailbox: string
+  }): (page: ReadonlyArray<GraphMessage>) => O.Option<OutboxMessageView>
   (
     page: ReadonlyArray<GraphMessage>,
     pinned: { readonly internetMessageId: string; readonly mailbox: string }
-  ): O.Option<OutboxMessageView>;
+  ): O.Option<OutboxMessageView>
 } = dual(
   2,
   (
@@ -744,28 +746,28 @@ export const messageViewOf: {
       O.map((message) =>
         OutboxMessageView.make({
           internetMessageId: pinned.internetMessageId,
-          newestOtherReply: newestOtherReplyIn(page, message, pinned.mailbox),
+          newestOtherReply: newestOtherReplyIn(page, message, pinned.mailbox)
         })
       )
     )
-);
+)
 
-type FieldTest<View> = readonly [OutboxBasisChangedField, (pinned: View, now: View) => boolean];
+type FieldTest<View> = readonly [OutboxBasisChangedField, (pinned: View, now: View) => boolean]
 
-const sameInstant = S.toEquivalence(OutboxEventInstant);
+const sameInstant = S.toEquivalence(OutboxEventInstant)
 
 const EVENT_FIELDS: ReadonlyArray<FieldTest<OutboxEventView>> = [
   ["subject", (pinned, now) => pinned.subject === now.subject],
   ["start", (pinned, now) => sameInstant(pinned.start, now.start)],
   ["end", (pinned, now) => sameInstant(pinned.end, now.end)],
   ["isAllDay", (pinned, now) => pinned.isAllDay === now.isAllDay],
-  ["isCancelled", (pinned, now) => pinned.isCancelled === now.isCancelled],
-];
+  ["isCancelled", (pinned, now) => pinned.isCancelled === now.isCancelled]
+]
 
 const MESSAGE_FIELDS: ReadonlyArray<FieldTest<OutboxMessageView>> = [
   ["internetMessageId", (pinned, now) => pinned.internetMessageId === now.internetMessageId],
-  ["newestOtherReply", (pinned, now) => Equal.equals(pinned.newestOtherReply, now.newestOtherReply)],
-];
+  ["newestOtherReply", (pinned, now) => Equal.equals(pinned.newestOtherReply, now.newestOtherReply)]
+]
 
 const differing = <View>(
   tests: ReadonlyArray<FieldTest<View>>,
@@ -775,24 +777,24 @@ const differing = <View>(
   pipe(
     A.filter(tests, ([, same]) => !same(pinned, now)),
     A.map(([field]) => field)
-  );
+  )
 
 const fieldNames = <View>(tests: ReadonlyArray<FieldTest<View>>): ReadonlyArray<OutboxBasisChangedField> =>
-  A.map(tests, ([field]) => field);
+  A.map(tests, ([field]) => field)
 
 const changedFields = (pin: OutboxBasisPin, now: OutboxBasisObservation): ReadonlyArray<OutboxBasisChangedField> =>
   OutboxBasisPin.match(pin, {
     event: (pinned) =>
       OutboxBasisObservation.match(now, {
         event: (observed) => differing(EVENT_FIELDS, pinned.view, observed.view),
-        message: () => fieldNames(EVENT_FIELDS),
+        message: () => fieldNames(EVENT_FIELDS)
       }),
     message: (pinned) =>
       OutboxBasisObservation.match(now, {
         event: () => fieldNames(MESSAGE_FIELDS),
-        message: (observed) => differing(MESSAGE_FIELDS, pinned.view, observed.view),
-      }),
-  });
+        message: (observed) => differing(MESSAGE_FIELDS, pinned.view, observed.view)
+      })
+  })
 
 /**
  * Compare a pin with a fresh observation of the same item.
@@ -836,26 +838,24 @@ const changedFields = (pin: OutboxBasisPin, now: OutboxBasisObservation): Readon
  * @since 0.0.0
  */
 export const compareBasisPin: {
-  (now: OutboxBasisObservation): (pin: OutboxBasisPin) => OutboxBasisStatus;
-  (pin: OutboxBasisPin, now: OutboxBasisObservation): OutboxBasisStatus;
-} = dual(
-  2,
-  (pin: OutboxBasisPin, now: OutboxBasisObservation): OutboxBasisStatus =>
-    pipe(
-      changedFields(pin, now),
-      A.match({
-        onEmpty: (): OutboxBasisStatus => OutboxBasisStatus.cases.Current.make({}),
-        onNonEmpty: (fields): OutboxBasisStatus => OutboxBasisStatus.cases.Changed.make({ fields, now }),
-      })
-    )
-);
+  (now: OutboxBasisObservation): (pin: OutboxBasisPin) => OutboxBasisStatus
+  (pin: OutboxBasisPin, now: OutboxBasisObservation): OutboxBasisStatus
+} = dual(2, (pin: OutboxBasisPin, now: OutboxBasisObservation): OutboxBasisStatus =>
+  pipe(
+    changedFields(pin, now),
+    A.match({
+      onEmpty: (): OutboxBasisStatus => OutboxBasisStatus.cases.Current.make({}),
+      onNonEmpty: (fields): OutboxBasisStatus => OutboxBasisStatus.cases.Changed.make({ fields, now })
+    })
+  )
+)
 
-const isStale = OutboxBasisStatus.isAnyOf(["Changed", "Gone"]);
+const isStale = OutboxBasisStatus.isAnyOf(["Changed", "Gone"])
 
-const anyStale = (statuses: ReadonlyArray<OutboxBasisStatus>): boolean => A.some(statuses, isStale);
+const anyStale = (statuses: ReadonlyArray<OutboxBasisStatus>): boolean => A.some(statuses, isStale)
 
 const anyUnreadable = (statuses: ReadonlyArray<OutboxBasisStatus>): boolean =>
-  A.some(statuses, OutboxBasisStatus.guards.Unreadable);
+  A.some(statuses, OutboxBasisStatus.guards.Unreadable)
 
 /**
  * The verdict over the statuses of a draft's pins.
@@ -885,7 +885,7 @@ export const basisVerdict = (statuses: ReadonlyArray<OutboxBasisStatus>): Outbox
     Match.when(anyStale, (): OutboxBasisVerdict => "pinned-stale"),
     Match.when(anyUnreadable, (): OutboxBasisVerdict => "pinned-unverified"),
     Match.orElse((): OutboxBasisVerdict => "pinned-current")
-  );
+  )
 
 /**
  * The basis report of a draft: its pins paired with their statuses, in order,
@@ -904,13 +904,11 @@ export const basisVerdict = (statuses: ReadonlyArray<OutboxBasisStatus>): Outbox
  * @since 0.0.0
  */
 export const makeBasisReport: {
-  (statuses: ReadonlyArray<OutboxBasisStatus>): (pins: ReadonlyArray<OutboxBasisPin>) => OutboxBasisReport;
-  (pins: ReadonlyArray<OutboxBasisPin>, statuses: ReadonlyArray<OutboxBasisStatus>): OutboxBasisReport;
-} = dual(
-  2,
-  (pins: ReadonlyArray<OutboxBasisPin>, statuses: ReadonlyArray<OutboxBasisStatus>): OutboxBasisReport =>
-    OutboxBasisReport.make({
-      pins: A.zipWith(pins, statuses, (pin, status) => ({ pin, status })),
-      verdict: basisVerdict(statuses),
-    })
-);
+  (statuses: ReadonlyArray<OutboxBasisStatus>): (pins: ReadonlyArray<OutboxBasisPin>) => OutboxBasisReport
+  (pins: ReadonlyArray<OutboxBasisPin>, statuses: ReadonlyArray<OutboxBasisStatus>): OutboxBasisReport
+} = dual(2, (pins: ReadonlyArray<OutboxBasisPin>, statuses: ReadonlyArray<OutboxBasisStatus>): OutboxBasisReport =>
+  OutboxBasisReport.make({
+    pins: A.zipWith(pins, statuses, (pin, status) => ({ pin, status })),
+    verdict: basisVerdict(statuses)
+  })
+)

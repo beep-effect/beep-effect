@@ -5,16 +5,18 @@
  * @since 0.0.0
  */
 
-"use client";
+"use client"
 
-import { RegistryProvider, useAtomMount } from "@effect/atom-react";
-import { oipBrowserRuntime } from "./OipAtomRuntime";
-import type { ReactNode } from "react";
+import { RegistryProvider, useAtomMount } from "@effect/atom-react"
+
+import type { ReactNode } from "react"
+
+import { oipBrowserRuntime } from "./OipAtomRuntime"
 
 function OipAtomRuntimeMount({ children }: { readonly children: ReactNode }) {
-  useAtomMount(oipBrowserRuntime);
+  useAtomMount(oipBrowserRuntime)
 
-  return <>{children}</>;
+  return <>{children}</>
 }
 
 /**
@@ -37,5 +39,5 @@ export function OipAtomProvider({ children }: { readonly children: ReactNode }) 
     <RegistryProvider defaultIdleTTL={1_000}>
       <OipAtomRuntimeMount>{children}</OipAtomRuntimeMount>
     </RegistryProvider>
-  );
+  )
 }

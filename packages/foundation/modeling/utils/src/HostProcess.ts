@@ -15,17 +15,18 @@
  * @packageDocumentation
  */
 
-import { $RepoUtilsId } from "@beep/identity";
-import * as Context from "effect/Context";
-import { constant } from "effect/Function";
-import * as O from "effect/Option";
+import * as Context from "effect/Context"
+import { constant } from "effect/Function"
+import * as O from "effect/Option"
 
-const $I = $RepoUtilsId.create("HostProcess");
+import { $RepoUtilsId } from "@beep/identity"
 
-const hostProcess = O.fromUndefinedOr<{ readonly platform?: string; readonly arch?: string }>(globalThis.process);
+const $I = $RepoUtilsId.create("HostProcess")
 
-const hostPlatform = O.flatMapNullishOr(hostProcess, (host) => host.platform);
-const hostArchitecture = O.flatMapNullishOr(hostProcess, (host) => host.arch);
+const hostProcess = O.fromUndefinedOr<{ readonly platform?: string; readonly arch?: string }>(globalThis.process)
+
+const hostPlatform = O.flatMapNullishOr(hostProcess, (host) => host.platform)
+const hostArchitecture = O.flatMapNullishOr(hostProcess, (host) => host.arch)
 
 /**
  * The host operating system platform, read once at module load; `"browser"`
@@ -47,7 +48,7 @@ const hostArchitecture = O.flatMapNullishOr(hostProcess, (host) => host.arch);
  * @category constants
  * @since 0.0.0
  */
-export const currentHostPlatform: string = O.getOrElse(hostPlatform, constant("browser"));
+export const currentHostPlatform: string = O.getOrElse(hostPlatform, constant("browser"))
 
 /**
  * The host CPU architecture, read once at module load; `"unknown"` when no
@@ -69,7 +70,7 @@ export const currentHostPlatform: string = O.getOrElse(hostPlatform, constant("b
  * @category constants
  * @since 0.0.0
  */
-export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, constant("unknown"));
+export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, constant("unknown"))
 
 /**
  * Reference for the host operating system platform.
@@ -92,8 +93,8 @@ export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, con
  * @since 0.0.0
  */
 export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatform`, {
-  defaultValue: () => currentHostPlatform,
-});
+  defaultValue: () => currentHostPlatform
+})
 
 /**
  * Reference for the host CPU architecture.
@@ -116,5 +117,5 @@ export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatf
  * @since 0.0.0
  */
 export const HostProcessArchitecture = Context.Reference<string>($I`HostProcessArchitecture`, {
-  defaultValue: () => currentHostArchitecture,
-});
+  defaultValue: () => currentHostArchitecture
+})

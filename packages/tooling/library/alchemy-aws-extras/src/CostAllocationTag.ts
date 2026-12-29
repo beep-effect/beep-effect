@@ -6,24 +6,27 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as ce from "@distilled.cloud/aws/cost-explorer";
-import { isResolved } from "alchemy/Diff";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { CostAllocationTagUpdateFailed } from "./Errors.ts";
-import { decodeProps } from "./internal/decodeProps.ts";
-import type { ExtrasResource } from "./internal/ExtrasResource.ts";
-import type { Providers } from "./Providers.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
 
-const $I = $AlchemyAwsExtrasId.create("CostAllocationTag");
+import * as ce from "@distilled.cloud/aws/cost-explorer"
+import { isResolved } from "alchemy/Diff"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CostAllocationTagUpdateFailed } from "./Errors.ts"
+import type { Providers } from "./Providers.ts"
+import type { ExtrasResource } from "./internal/ExtrasResource.ts"
+import { decodeProps } from "./internal/decodeProps.ts"
+
+const $I = $AlchemyAwsExtrasId.create("CostAllocationTag")
 
 /**
  * Resource type string registered by {@link CostAllocationTag}.
@@ -39,7 +42,7 @@ const $I = $AlchemyAwsExtrasId.create("CostAllocationTag");
  * @category constants
  * @since 0.0.0
  */
-export const CostAllocationTagType = "BeepAWS.CostExplorer.CostAllocationTag" as const;
+export const CostAllocationTagType = "BeepAWS.CostExplorer.CostAllocationTag" as const
 
 /**
  * **Example** (Read the active status literal)
@@ -55,15 +58,15 @@ export const CostAllocationTagType = "BeepAWS.CostExplorer.CostAllocationTag" as
  */
 export const CostAllocationTagStatus = LiteralKit(["Active", "Inactive"]).pipe(
   $I.annoteSchema("CostAllocationTagStatus", {
-    description: "Whether billing reports group cost by a tag key.",
+    description: "Whether billing reports group cost by a tag key."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CostAllocationTagStatus = typeof CostAllocationTagStatus.Type;
+export type CostAllocationTagStatus = typeof CostAllocationTagStatus.Type
 
 /**
  * **Details**
@@ -87,10 +90,10 @@ export type CostAllocationTagStatus = typeof CostAllocationTagStatus.Type;
 export class CostAllocationTagProps extends S.Opaque<CostAllocationTagProps, { readonly brand: unique symbol }>()(
   S.Struct({
     tagKey: S.NonEmptyString,
-    status: S.optionalKey(CostAllocationTagStatus),
+    status: S.optionalKey(CostAllocationTagStatus)
   }).pipe(
     $I.annoteSchema("CostAllocationTagProps", {
-      description: "Desired activation of one cost allocation tag key in the deploying account.",
+      description: "Desired activation of one cost allocation tag key in the deploying account."
     })
   )
 ) {}
@@ -106,7 +109,7 @@ export declare namespace CostAllocationTagProps {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof CostAllocationTagProps.Encoded;
+  export type Encoded = typeof CostAllocationTagProps.Encoded
 }
 
 /**
@@ -136,10 +139,10 @@ export class CostAllocationTagAttributes extends S.Opaque<
   S.Struct({
     tagKey: S.String,
     status: CostAllocationTagStatus,
-    type: S.String,
+    type: S.String
   }).pipe(
     $I.annoteSchema("CostAllocationTagAttributes", {
-      description: "Observed state of one cost allocation tag key.",
+      description: "Observed state of one cost allocation tag key."
     })
   )
 ) {}
@@ -155,7 +158,7 @@ export declare namespace CostAllocationTagAttributes {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof CostAllocationTagAttributes.Encoded;
+  export type Encoded = typeof CostAllocationTagAttributes.Encoded
 }
 
 /**
@@ -170,11 +173,11 @@ export type CostAllocationTag = Resource<
   CostAllocationTagAttributes.Encoded,
   never,
   Providers
->;
+>
 
 const CostAllocationTagResource = Resource<CostAllocationTag>(CostAllocationTagType, {
-  defaultRemovalPolicy: "retain",
-});
+  defaultRemovalPolicy: "retain"
+})
 
 /**
  * Activates (or deactivates) one cost allocation tag key for the account.
@@ -205,37 +208,37 @@ const CostAllocationTagResource = Resource<CostAllocationTag>(CostAllocationTagT
  * @category resources
  * @since 0.0.0
  */
-export const CostAllocationTag: ExtrasResource<CostAllocationTag> = CostAllocationTagResource;
+export const CostAllocationTag: ExtrasResource<CostAllocationTag> = CostAllocationTagResource
 
 const toAttributes = (tag: ce.CostAllocationTag): CostAllocationTagAttributes.Encoded => ({
   tagKey: tag.TagKey,
   status: tag.Status === "Active" ? "Active" : "Inactive",
-  type: tag.Type,
-});
+  type: tag.Type
+})
 
 const findTag = Effect.fn("CostAllocationTag.findTag")(function* (tagKey: string) {
-  const response = yield* ce.listCostAllocationTags({ TagKeys: [tagKey] });
+  const response = yield* ce.listCostAllocationTags({ TagKeys: [tagKey] })
   return pipe(
     response.CostAllocationTags ?? [],
     A.findFirst((tag) => tag.TagKey === tagKey),
     O.map(toAttributes),
     O.getOrUndefined
-  );
-});
+  )
+})
 
 const setStatus = Effect.fn("CostAllocationTag.setStatus")(function* (tagKey: string, status: CostAllocationTagStatus) {
   const response = yield* ce.updateCostAllocationTagsStatus({
-    CostAllocationTagsStatus: [{ TagKey: tagKey, Status: status }],
-  });
-  const failure = A.findFirst(response.Errors ?? [], (error) => error.TagKey === tagKey);
+    CostAllocationTagsStatus: [{ TagKey: tagKey, Status: status }]
+  })
+  const failure = A.findFirst(response.Errors ?? [], (error) => error.TagKey === tagKey)
   if (O.isSome(failure)) {
     return yield* CostAllocationTagUpdateFailed.make({
       tagKey,
       code: failure.value.Code ?? "Unknown",
-      message: failure.value.Message ?? "UpdateCostAllocationTagsStatus rejected the tag key",
-    });
+      message: failure.value.Message ?? "UpdateCostAllocationTagsStatus rejected the tag key"
+    })
   }
-});
+})
 
 /**
  * Provider layer for {@link CostAllocationTag}.
@@ -262,27 +265,27 @@ export const CostAllocationTagProvider = Provider.succeed(CostAllocationTagResou
       )
     ),
   read: Effect.fn("CostAllocationTag.read")(function* ({ olds, output }) {
-    const tagKey = output?.tagKey ?? olds?.tagKey;
-    return tagKey === undefined ? undefined : yield* findTag(tagKey);
+    const tagKey = output?.tagKey ?? olds?.tagKey
+    return tagKey === undefined ? undefined : yield* findTag(tagKey)
   }),
   diff: Effect.fn("CostAllocationTag.diff")(function* ({ olds, news }) {
     if (isResolved(news) && olds !== undefined && news !== undefined && olds.tagKey !== news.tagKey) {
-      return { action: "replace" } as const;
+      return { action: "replace" } as const
     }
-    return undefined;
+    return undefined
   }),
   reconcile: Effect.fn("CostAllocationTag.reconcile")(function* ({ news, session }) {
-    const props = yield* decodeProps({ resourceType: CostAllocationTagType, schema: CostAllocationTagProps })(news);
-    const desired = props.status ?? "Active";
-    const observed = yield* findTag(props.tagKey);
+    const props = yield* decodeProps({ resourceType: CostAllocationTagType, schema: CostAllocationTagProps })(news)
+    const desired = props.status ?? "Active"
+    const observed = yield* findTag(props.tagKey)
     if (observed?.status !== desired) {
-      yield* setStatus(props.tagKey, desired);
+      yield* setStatus(props.tagKey, desired)
     }
-    yield* session.note(`${props.tagKey}=${desired}`);
-    const settled = yield* findTag(props.tagKey);
-    return settled ?? { tagKey: props.tagKey, status: desired, type: "UserDefined" };
+    yield* session.note(`${props.tagKey}=${desired}`)
+    const settled = yield* findTag(props.tagKey)
+    return settled ?? { tagKey: props.tagKey, status: desired, type: "UserDefined" }
   }),
   delete: Effect.fn("CostAllocationTag.delete")(function* ({ output }) {
-    yield* setStatus(output.tagKey, "Inactive");
-  }),
-});
+    yield* setStatus(output.tagKey, "Inactive")
+  })
+})

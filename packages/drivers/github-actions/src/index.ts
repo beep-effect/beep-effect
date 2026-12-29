@@ -17,8 +17,8 @@ export {
   ActionEnvironmentError,
   type ActionEnvironmentShape,
   GitHubContext,
-  RunnerContext,
-} from "./ActionEnvironment.ts";
+  RunnerContext
+} from "./ActionEnvironment.ts"
 export {
   type ActionOutputError,
   ActionOutputs,
@@ -30,5 +30,5 @@ export {
   type RecordedOutputMember,
   type RecordingOutputs,
   RunnerFileUnavailableError,
-  RunnerFileWriteError,
-} from "./ActionOutputs.ts";
+  RunnerFileWriteError
+} from "./ActionOutputs.ts"

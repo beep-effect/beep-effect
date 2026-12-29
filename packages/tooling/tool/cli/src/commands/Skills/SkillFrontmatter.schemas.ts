@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Skills/SkillFrontmatter.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Skills/SkillFrontmatter.schemas")
 
 /**
  * One frontmatter violation in an installed skill.
@@ -29,11 +30,11 @@ const $I = $RepoCliId.create("commands/Skills/SkillFrontmatter.schemas");
 export class SkillFrontmatterIssue extends S.Opaque<SkillFrontmatterIssue, { readonly brand: unique symbol }>()(
   S.Struct({
     skill: S.String,
-    message: S.String,
+    message: S.String
   }).pipe(
     $I.annoteSchema("SkillFrontmatterIssue", {
       title: "Skill Frontmatter Issue",
-      description: "A SKILL.md frontmatter block that violates the Agent Skills format or the Claude Code extensions.",
+      description: "A SKILL.md frontmatter block that violates the Agent Skills format or the Claude Code extensions."
     })
   )
 ) {}

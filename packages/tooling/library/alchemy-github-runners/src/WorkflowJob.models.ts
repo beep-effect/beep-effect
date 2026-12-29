@@ -11,12 +11,14 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("WorkflowJob.models");
+import { LiteralKit } from "@beep/schema"
+
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("WorkflowJob.models")
 
 /**
  * Account type of a repository owner as GitHub reports it.
@@ -34,9 +36,9 @@ const $I = $AlchemyGithubRunnersId.create("WorkflowJob.models");
  */
 export const RepositoryOwnerType = LiteralKit(["Organization", "User", "Bot", "Enterprise"]).pipe(
   $I.annoteSchema("RepositoryOwnerType", {
-    description: "Account type of a repository owner as GitHub reports it.",
+    description: "Account type of a repository owner as GitHub reports it."
   })
-);
+)
 
 /**
  * Runtime type for {@link RepositoryOwnerType}.
@@ -44,7 +46,7 @@ export const RepositoryOwnerType = LiteralKit(["Organization", "User", "Bot", "E
  * @category type-level
  * @since 0.0.0
  */
-export type RepositoryOwnerType = typeof RepositoryOwnerType.Type;
+export type RepositoryOwnerType = typeof RepositoryOwnerType.Type
 
 /**
  * The parts of a `workflow_job` delivery the dispatcher reads.
@@ -81,17 +83,17 @@ export class WorkflowJobEvent extends S.Opaque<WorkflowJobEvent, { readonly bran
       id: S.Int.annotateKey({ description: "Workflow job id." }),
       run_id: S.Int.annotateKey({ description: "Workflow run id." }),
       name: S.String.annotateKey({ description: "Job name." }),
-      labels: S.Array(S.String).annotateKey({ description: "The job's `runs-on` labels." }),
+      labels: S.Array(S.String).annotateKey({ description: "The job's `runs-on` labels." })
     }),
     repository: S.Struct({
       name: S.String,
       full_name: S.String,
-      owner: S.Struct({ login: S.String, type: RepositoryOwnerType }),
+      owner: S.Struct({ login: S.String, type: RepositoryOwnerType })
     }),
-    installation: S.optionalKey(S.Struct({ id: S.Int })),
+    installation: S.optionalKey(S.Struct({ id: S.Int }))
   }).pipe(
     $I.annoteSchema("WorkflowJobEvent", {
-      description: "The parts of a workflow_job delivery the dispatcher reads.",
+      description: "The parts of a workflow_job delivery the dispatcher reads."
     })
   )
 ) {}
@@ -119,10 +121,10 @@ export class WorkflowJobEvent extends S.Opaque<WorkflowJobEvent, { readonly bran
 export class WebhookRequest extends S.Opaque<WebhookRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     headers: S.Record(S.String, S.String).annotateKey({ description: "Request headers with lower-cased names." }),
-    body: S.String.annotateKey({ description: "Raw request body." }),
+    body: S.String.annotateKey({ description: "Raw request body." })
   }).pipe(
     $I.annoteSchema("WebhookRequest", {
-      description: "An inbound webhook request: lower-cased headers and the raw body.",
+      description: "An inbound webhook request: lower-cased headers and the raw body."
     })
   )
 ) {}
@@ -151,11 +153,11 @@ export class WebhookResponse extends S.Opaque<WebhookResponse, { readonly brand:
   S.Struct({
     statusCode: S.Int.annotateKey({ description: "HTTP status code." }),
     body: S.String.pipe(S.withConstructorDefault(Effect.succeed(""))).annotateKey({
-      description: "Plain-text response body.",
-    }),
+      description: "Plain-text response body."
+    })
   }).pipe(
     $I.annoteSchema("WebhookResponse", {
-      description: "The webhook Lambda's HTTP answer.",
+      description: "The webhook Lambda's HTTP answer."
     })
   )
 ) {}

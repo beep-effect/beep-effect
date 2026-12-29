@@ -14,73 +14,75 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { findRepoRoot } from "@beep/repo-utils";
-import { A } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as F from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
-import type { Err } from "@beep/utils";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as F from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const NEWLINE_PATTERN = /\n/gu;
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { findRepoRoot } from "@beep/repo-utils"
+import type { Err } from "@beep/utils"
+import { A } from "@beep/utils"
 
-const REGULAR_FILE_MODES = ["100644", "100755"];
+import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts"
+import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts"
 
-const READ_CONCURRENCY = 32;
+const NEWLINE_PATTERN = /\n/gu
 
-const textDecoder = new TextDecoder();
-const utf16LeDecoder = new TextDecoder("utf-16le");
-const utf16BeDecoder = new TextDecoder("utf-16be");
+const REGULAR_FILE_MODES = ["100644", "100755"]
 
-const UTF16_SAMPLE_BYTES = 65_536;
+const READ_CONCURRENCY = 32
+
+const textDecoder = new TextDecoder()
+const utf16LeDecoder = new TextDecoder("utf-16le")
+const utf16BeDecoder = new TextDecoder("utf-16be")
+
+const UTF16_SAMPLE_BYTES = 65_536
 
 const nulParity = (content: Uint8Array): { readonly even: number; readonly odd: number } => {
-  let even = 0;
-  let odd = 0;
-  const end = Math.min(content.length, UTF16_SAMPLE_BYTES);
+  let even = 0
+  let odd = 0
+  const end = Math.min(content.length, UTF16_SAMPLE_BYTES)
   for (let index = 0; index < end; index += 1) {
     if (content[index] === 0) {
       if (index % 2 === 0) {
-        even += 1;
+        even += 1
       } else {
-        odd += 1;
+        odd += 1
       }
     }
   }
-  return { even, odd };
-};
+  return { even, odd }
+}
 
-const HALF_PARITY_FILL_DIVISOR = 4;
-const MIN_HITS_PER_STRAY_NUL = 20;
+const HALF_PARITY_FILL_DIVISOR = 4
+const MIN_HITS_PER_STRAY_NUL = 20
 
 const isMostlyAt = (hits: number, other: number, content: Uint8Array): boolean =>
   hits * HALF_PARITY_FILL_DIVISOR >= Math.min(content.length, UTF16_SAMPLE_BYTES) &&
-  other * MIN_HITS_PER_STRAY_NUL <= hits;
+  other * MIN_HITS_PER_STRAY_NUL <= hits
 
 const decodeNulBearingText = (content: Uint8Array): string => {
   if (content[0] === 0xff && content[1] === 0xfe) {
-    return utf16LeDecoder.decode(content);
+    return utf16LeDecoder.decode(content)
   }
   if (content[0] === 0xfe && content[1] === 0xff) {
-    return utf16BeDecoder.decode(content);
+    return utf16BeDecoder.decode(content)
   }
-  const { even, odd } = nulParity(content);
+  const { even, odd } = nulParity(content)
   if (isMostlyAt(odd, even, content)) {
-    return utf16LeDecoder.decode(content);
+    return utf16LeDecoder.decode(content)
   }
   if (isMostlyAt(even, odd, content)) {
-    return utf16BeDecoder.decode(content);
+    return utf16BeDecoder.decode(content)
   }
-  return F.pipe(textDecoder.decode(content), Str.replaceAll("\u0000", " "));
-};
+  return F.pipe(textDecoder.decode(content), Str.replaceAll("\u0000", " "))
+}
 
 /**
  * Offsets at which each line of a text starts; the first line starts at 0.
@@ -106,7 +108,7 @@ export const lineStartOffsets = (content: string): ReadonlyArray<number> =>
       )
     ),
     0
-  );
+  )
 
 /**
  * Locate a match index as a 1-based line and column.
@@ -139,22 +141,22 @@ export const lineStartOffsets = (content: string): ReadonlyArray<number> =>
  * @since 0.0.0
  */
 export const locateIndex: {
-  (index: number): (lineStarts: ReadonlyArray<number>) => { readonly line: number; readonly column: number };
-  (lineStarts: ReadonlyArray<number>, index: number): { readonly line: number; readonly column: number };
+  (index: number): (lineStarts: ReadonlyArray<number>) => { readonly line: number; readonly column: number }
+  (lineStarts: ReadonlyArray<number>, index: number): { readonly line: number; readonly column: number }
 } = F.dual(
   2,
   (lineStarts: ReadonlyArray<number>, index: number): { readonly line: number; readonly column: number } => {
     const lineIndex = F.pipe(
       A.findLastIndex(lineStarts, (start) => start <= index),
       O.getOrElse(() => 0)
-    );
+    )
     const lineStart = F.pipe(
       A.get(lineStarts, lineIndex),
       O.getOrElse(() => 0)
-    );
-    return { line: lineIndex + 1, column: index - lineStart + 1 };
+    )
+    return { line: lineIndex + 1, column: index - lineStart + 1 }
   }
-);
+)
 
 /**
  * Build a git error adapter that reports spawn failures and nonzero exits as plain messages.
@@ -178,22 +180,22 @@ export const locateIndex: {
 export const messageGitErrorAdapter = <E>(makeError: (message: string) => E): GitCommandErrorAdapter<E> => ({
   onSpawnFailure: (commandLine) => () => makeError(`Failed to spawn ${commandLine}.`),
   onNonZeroExit: ({ commandLine, exitCode }) => makeError(`${commandLine} failed with exit code ${exitCode}.`),
-  onTruncated: O.none(),
-});
+  onTruncated: O.none()
+})
 
 const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFiles")(function* <E>(
   repoRoot: string,
   gitErrors: GitCommandErrorAdapter<E>
 ) {
-  const git = yield* Git;
-  const entries = yield* git.lsFiles(repoRoot).pipe(Effect.mapError(adaptGitKitError(GitCommand.lsFiles(), gitErrors)));
+  const git = yield* Git
+  const entries = yield* git.lsFiles(repoRoot).pipe(Effect.mapError(adaptGitKitError(GitCommand.lsFiles(), gitErrors)))
   return F.pipe(
     entries,
     A.filter((entry) => A.contains(REGULAR_FILE_MODES, entry.mode)),
     A.map((entry) => entry.path),
     A.dedupe
-  );
-});
+  )
+})
 
 /**
  * Run a text scanner over every git-tracked regular text file of a repository.
@@ -231,22 +233,22 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  * @since 0.0.0
  */
 export const scanTrackedTextFiles = Effect.fn("TrackedTextFiles.scanTrackedTextFiles")(function* <Finding, E>(options: {
-  readonly cwd: string;
-  readonly gitErrors: GitCommandErrorAdapter<E>;
-  readonly mapError: Err.ErrorMapper<E, [message: string]>;
-  readonly scan: (file: string, content: string) => ReadonlyArray<Finding>;
+  readonly cwd: string
+  readonly gitErrors: GitCommandErrorAdapter<E>
+  readonly mapError: Err.ErrorMapper<E, [message: string]>
+  readonly scan: (file: string, content: string) => ReadonlyArray<Finding>
 }): Effect.fn.Return<
   {
-    readonly scannedFiles: number;
-    readonly findings: ReadonlyArray<Finding>;
+    readonly scannedFiles: number
+    readonly findings: ReadonlyArray<Finding>
   },
   E,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot(options.cwd).pipe(options.mapError("Failed to locate the repository root"));
-  const tracked = yield* listTrackedRegularFiles(repoRoot, options.gitErrors);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot(options.cwd).pipe(options.mapError("Failed to locate the repository root"))
+  const tracked = yield* listTrackedRegularFiles(repoRoot, options.gitErrors)
   const scanFile = (file: string) =>
     fs.readFile(path.join(repoRoot, file)).pipe(
       Effect.asSome,
@@ -260,13 +262,13 @@ export const scanTrackedTextFiles = Effect.fn("TrackedTextFiles.scanTrackedTextF
           options.scan(file, content.includes(0) ? decodeNulBearingText(content) : textDecoder.decode(content))
         )
       )
-    );
+    )
   const outcomes = yield* Effect.forEach(tracked, scanFile, {
-    concurrency: READ_CONCURRENCY,
-  });
-  const present = A.getSomes(outcomes);
+    concurrency: READ_CONCURRENCY
+  })
+  const present = A.getSomes(outcomes)
   return {
     scannedFiles: A.length(present),
-    findings: A.flatten(present),
-  };
-});
+    findings: A.flatten(present)
+  }
+})

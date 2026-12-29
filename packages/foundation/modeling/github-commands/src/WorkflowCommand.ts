@@ -11,15 +11,16 @@
  * @since 0.0.0
  */
 
-import { $GithubCommandsId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { dual, flow, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual, flow, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $GithubCommandsId.create("WorkflowCommand");
+import { $GithubCommandsId } from "@beep/identity/packages"
+
+const $I = $GithubCommandsId.create("WorkflowCommand")
 
 /**
  * **Details**
@@ -66,10 +67,10 @@ export class AnnotationProperties extends S.Opaque<AnnotationProperties, { reado
     /** Last annotated column, 1-based. */
     endColumn: S.optionalKey(S.Finite).pipe(
       $I.annoteKey("AnnotationProperties.endColumn", { description: "Last annotated column, 1-based." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AnnotationProperties", {
-      description: "The title and source location of a GitHub Actions notice, warning or error annotation.",
+      description: "The title and source location of a GitHub Actions notice, warning or error annotation."
     })
   )
 ) {}
@@ -102,11 +103,11 @@ export declare namespace AnnotationProperties {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof AnnotationProperties.Encoded;
+  export type Encoded = typeof AnnotationProperties.Encoded
 }
 
 /** Property values the runner accepts on a command. */
-type CommandProperties = Readonly<Record<string, string | number | boolean | undefined>>;
+type CommandProperties = Readonly<Record<string, string | number | boolean | undefined>>
 
 /**
  * Escape a command's message.
@@ -117,7 +118,7 @@ type CommandProperties = Readonly<Record<string, string | number | boolean | und
  * it last would re-escape the `%` of an escape sequence this function just
  * produced, turning `%0A` into `%250A`.
  */
-const escapeMessage = flow(Str.replaceAll("%", "%25"), Str.replaceAll("\r", "%0D"), Str.replaceAll("\n", "%0A"));
+const escapeMessage = flow(Str.replaceAll("%", "%25"), Str.replaceAll("\r", "%0D"), Str.replaceAll("\n", "%0A"))
 
 /**
  * Escape a property value.
@@ -128,7 +129,7 @@ const escapeMessage = flow(Str.replaceAll("%", "%25"), Str.replaceAll("\r", "%0D
  * delimit the property list and terminate it. An unescaped one truncates the
  * command or lets a value be read as a new property.
  */
-const escapeProperty = flow(escapeMessage, Str.replaceAll(":", "%3A"), Str.replaceAll(",", "%2C"));
+const escapeProperty = flow(escapeMessage, Str.replaceAll(":", "%3A"), Str.replaceAll(",", "%2C"))
 
 /** Map readable annotation fields onto GitHub's abbreviated wire names. */
 const annotation = (properties: AnnotationProperties.Encoded): CommandProperties => ({
@@ -137,13 +138,13 @@ const annotation = (properties: AnnotationProperties.Encoded): CommandProperties
   line: properties.startLine,
   endLine: properties.endLine,
   col: properties.startColumn,
-  endColumn: properties.endColumn,
-});
+  endColumn: properties.endColumn
+})
 
 /** The data-first and data-last signatures shared by `notice`, `warning` and `error`. */
 interface AnnotationCommand {
-  (message: string, properties?: AnnotationProperties.Encoded): string;
-  (properties?: AnnotationProperties.Encoded): (message: string) => string;
+  (message: string, properties?: AnnotationProperties.Encoded): string
+  (properties?: AnnotationProperties.Encoded): (message: string) => string
 }
 
 /** Build an annotation command (`notice`, `warning`, `error`) that maps its properties onto wire names. */
@@ -152,7 +153,7 @@ const annotationCommand = (name: "notice" | "warning" | "error"): AnnotationComm
     (args) => P.isString(args[0]),
     (message: string, properties: AnnotationProperties.Encoded = {}): string =>
       WorkflowCommand.render(name, annotation(properties), message)
-  );
+  )
 
 /**
  * The GitHub Actions workflow-command wire protocol: `::name key=value::message`.
@@ -215,15 +216,11 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static readonly render: {
-    (
-      name: string,
-      properties: Readonly<Record<string, string | number | boolean | undefined>>,
-      message: string
-    ): string;
+    (name: string, properties: Readonly<Record<string, string | number | boolean | undefined>>, message: string): string
     (
       properties: Readonly<Record<string, string | number | boolean | undefined>>,
       message: string
-    ): (name: string) => string;
+    ): (name: string) => string
   } = dual(
     3,
     (
@@ -236,11 +233,11 @@ export class WorkflowCommand {
         A.filter((entry): entry is [string, string | number | boolean] => P.isNotUndefined(entry[1])),
         A.map(([key, value]) => `${key}=${escapeProperty(String(value))}`),
         A.join(",")
-      );
-      const head = rendered === "" ? `::${name}::` : `::${name} ${rendered}::`;
-      return `${head}${escapeMessage(message)}`;
+      )
+      const head = rendered === "" ? `::${name}::` : `::${name} ${rendered}::`
+      return `${head}${escapeMessage(message)}`
     }
-  );
+  )
 
   /**
    * Render a `::debug::` message, shown only when `ACTIONS_STEP_DEBUG` is enabled.
@@ -257,7 +254,7 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static debug(message: string): string {
-    return WorkflowCommand.render("debug", {}, message);
+    return WorkflowCommand.render("debug", {}, message)
   }
 
   /**
@@ -275,9 +272,9 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static readonly notice: {
-    (message: string, properties?: AnnotationProperties.Encoded): string;
-    (properties?: AnnotationProperties.Encoded): (message: string) => string;
-  } = annotationCommand("notice");
+    (message: string, properties?: AnnotationProperties.Encoded): string
+    (properties?: AnnotationProperties.Encoded): (message: string) => string
+  } = annotationCommand("notice")
 
   /**
    * Render a `::warning::` message with optional source annotation.
@@ -294,9 +291,9 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static readonly warning: {
-    (message: string, properties?: AnnotationProperties.Encoded): string;
-    (properties?: AnnotationProperties.Encoded): (message: string) => string;
-  } = annotationCommand("warning");
+    (message: string, properties?: AnnotationProperties.Encoded): string
+    (properties?: AnnotationProperties.Encoded): (message: string) => string
+  } = annotationCommand("warning")
 
   /**
    * Render a `::error::` message with optional source annotation.
@@ -313,9 +310,9 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static readonly error: {
-    (message: string, properties?: AnnotationProperties.Encoded): string;
-    (properties?: AnnotationProperties.Encoded): (message: string) => string;
-  } = annotationCommand("error");
+    (message: string, properties?: AnnotationProperties.Encoded): string
+    (properties?: AnnotationProperties.Encoded): (message: string) => string
+  } = annotationCommand("error")
 
   /**
    * Render `::group::` to open a collapsible section in the runner log.
@@ -332,7 +329,7 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static group(name: string): string {
-    return WorkflowCommand.render("group", {}, name);
+    return WorkflowCommand.render("group", {}, name)
   }
 
   /**
@@ -350,7 +347,7 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static endGroup(): string {
-    return WorkflowCommand.render("endgroup", {}, "");
+    return WorkflowCommand.render("endgroup", {}, "")
   }
 
   /**
@@ -368,6 +365,6 @@ export class WorkflowCommand {
    * @since 0.0.0
    */
   static addMask(value: string): string {
-    return WorkflowCommand.render("add-mask", {}, value);
+    return WorkflowCommand.render("add-mask", {}, value)
   }
 }

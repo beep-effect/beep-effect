@@ -13,59 +13,62 @@
  * @since 0.0.0
  */
 
-import * as NodeProcess from "node:process";
-import * as NodeTty from "node:tty";
-import { $ChalkId } from "@beep/identity/packages";
-import * as ColorLevel from "@beep/runtime-env/ColorLevel";
-import { A, O, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { ColorSupport } from "./ChalkSchema.ts";
-import type { ColorInfo, ColorSupportLevel } from "./ChalkSchema.ts";
+import * as NodeProcess from "node:process"
+import * as NodeTty from "node:tty"
 
-const $I = $ChalkId.create("Domain");
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { $ChalkId } from "@beep/identity/packages"
+import * as ColorLevel from "@beep/runtime-env/ColorLevel"
+import { A, O, Str } from "@beep/utils"
+
+import type { ColorInfo, ColorSupportLevel } from "./ChalkSchema.ts"
+import { ColorSupport } from "./ChalkSchema.ts"
+
+const $I = $ChalkId.create("Domain")
 
 class StreamLikeModel extends S.Opaque<StreamLikeModel, { readonly brand: unique symbol }>()(
   S.Struct({
-    isTTY: S.optionalKey(S.Boolean),
+    isTTY: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("StreamLike", {
-      description: "Minimal output stream metadata used by Chalk color support detection.",
+      description: "Minimal output stream metadata used by Chalk color support detection."
     })
   )
 ) {
-  static readonly decodeOption = S.decodeUnknownOption(StreamLikeModel);
+  static readonly decodeOption = S.decodeUnknownOption(StreamLikeModel)
   static readonly normalize = flow(
     StreamLikeModel.decodeOption,
     O.getOrElse(() => StreamLikeModel.make({}))
-  );
+  )
 }
 
-type StreamLike = typeof StreamLikeModel.Encoded;
+type StreamLike = typeof StreamLikeModel.Encoded
 
 class SupportsColorOptionsModel extends S.Opaque<SupportsColorOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
-    sniffFlags: S.optionalKey(S.Boolean),
+    sniffFlags: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("SupportsColorOptions", {
-      description: "Options that tune Chalk color support detection.",
+      description: "Options that tune Chalk color support detection."
     })
   )
 ) {
-  static readonly decodeOption = S.decodeUnknownOption(SupportsColorOptionsModel);
+  static readonly decodeOption = S.decodeUnknownOption(SupportsColorOptionsModel)
   static readonly normalize = flow(
     SupportsColorOptionsModel.decodeOption,
     O.getOrElse(() => SupportsColorOptionsModel.make({}))
-  );
+  )
 }
 
-type SupportsColorOptions = typeof SupportsColorOptionsModel.Encoded;
+type SupportsColorOptions = typeof SupportsColorOptionsModel.Encoded
 
-const runtimeProcessLikeModelArgvDefault = A.empty<string>();
-const runtimeProcessLikeModelEnvDefault = {};
+const runtimeProcessLikeModelArgvDefault = A.empty<string>()
+const runtimeProcessLikeModelEnvDefault = {}
 class RuntimeProcessLikeModel extends S.Opaque<RuntimeProcessLikeModel, { readonly brand: unique symbol }>()(
   S.Struct({
     argv: S.Array(S.String).pipe(
@@ -75,57 +78,57 @@ class RuntimeProcessLikeModel extends S.Opaque<RuntimeProcessLikeModel, { readon
     env: S.Record(S.String, S.UndefinedOr(S.String)).pipe(
       S.withConstructorDefault(Effect.succeed(runtimeProcessLikeModelEnvDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(runtimeProcessLikeModelEnvDefault))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RuntimeProcessLike", {
-      description: "Minimal process metadata used by Chalk color support detection.",
+      description: "Minimal process metadata used by Chalk color support detection."
     })
   )
 ) {
-  static readonly decodeOption = S.decodeUnknownOption(RuntimeProcessLikeModel);
+  static readonly decodeOption = S.decodeUnknownOption(RuntimeProcessLikeModel)
   static readonly normalize = flow(
     RuntimeProcessLikeModel.decodeOption,
     O.getOrElse(() => RuntimeProcessLikeModel.make({}))
-  );
+  )
 }
 
-type RuntimeProcessLike = typeof RuntimeProcessLikeModel.Encoded;
+type RuntimeProcessLike = typeof RuntimeProcessLikeModel.Encoded
 
 type CreateSupportsColorInput = {
-  readonly options?: SupportsColorOptions;
-  readonly runtimeProcessLike?: RuntimeProcessLike;
-  readonly stream?: StreamLike;
-};
+  readonly options?: SupportsColorOptions
+  readonly runtimeProcessLike?: RuntimeProcessLike
+  readonly stream?: StreamLike
+}
 
-type Env = RuntimeProcessLikeModel["env"];
+type Env = RuntimeProcessLikeModel["env"]
 
-const disabledColorFlags = ["no-color", "no-colors", "color=false", "color=never"] as const;
+const disabledColorFlags = ["no-color", "no-colors", "color=false", "color=never"] as const
 
-const basicColorFlags = ["color", "colors", "color=true", "color=always"] as const;
+const basicColorFlags = ["color", "colors", "color=true", "color=always"] as const
 
-const trueColorFlags = ["color=16m", "color=full", "color=truecolor"] as const;
+const trueColorFlags = ["color=16m", "color=full", "color=truecolor"] as const
 
-const ansi256ColorFlags = ["color=256"] as const;
+const ansi256ColorFlags = ["color=256"] as const
 
 const forceColorByFlagPriority: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
   [disabledColorFlags, "0"],
   [trueColorFlags, "3"],
   [ansi256ColorFlags, "2"],
-  [basicColorFlags, "1"],
-];
+  [basicColorFlags, "1"]
+]
 
 const supportLevels: { readonly [Level in ColorLevel.ColorLevel]: ColorSupportLevel } = {
   none: 0,
   basic: 1,
   "256": 2,
-  truecolor: 3,
-};
+  truecolor: 3
+}
 
-const normalizeStreamLike = StreamLikeModel.normalize;
+const normalizeStreamLike = StreamLikeModel.normalize
 
-const normalizeSupportsColorOptions = SupportsColorOptionsModel.normalize;
+const normalizeSupportsColorOptions = SupportsColorOptionsModel.normalize
 
-const normalizeRuntimeProcessLike = RuntimeProcessLikeModel.normalize;
+const normalizeRuntimeProcessLike = RuntimeProcessLikeModel.normalize
 
 const flagPrefix = Match.type<string>().pipe(
   Match.when(Str.startsWith("-"), () => ""),
@@ -134,12 +137,12 @@ const flagPrefix = Match.type<string>().pipe(
     () => "-"
   ),
   Match.orElse(() => "--")
-);
+)
 
 const equalsArgument =
   (expected: string) =>
   (actual: string): boolean =>
-    actual === expected;
+    actual === expected
 
 const isBeforeArgumentTerminator =
   (terminatorPosition: O.Option<number>) =>
@@ -148,31 +151,29 @@ const isBeforeArgumentTerminator =
       terminatorPosition,
       O.match({
         onNone: () => true,
-        onSome: (terminator) => position < terminator,
+        onSome: (terminator) => position < terminator
       })
-    );
+    )
 
 const hasFlag = (flag: string, argv: ReadonlyArray<string>): boolean => {
-  const position = pipe(argv, A.findFirstIndex(equalsArgument(`${flagPrefix(flag)}${flag}`)));
-  const terminatorPosition = pipe(argv, A.findFirstIndex(equalsArgument("--")));
+  const position = pipe(argv, A.findFirstIndex(equalsArgument(`${flagPrefix(flag)}${flag}`)))
+  const terminatorPosition = pipe(argv, A.findFirstIndex(equalsArgument("--")))
 
-  return pipe(position, O.exists(isBeforeArgumentTerminator(terminatorPosition)));
-};
+  return pipe(position, O.exists(isBeforeArgumentTerminator(terminatorPosition)))
+}
 
 const hasAnyFlag =
   (argv: ReadonlyArray<string>) =>
   (flags: ReadonlyArray<string>): boolean =>
-    A.some(flags, (flag) => hasFlag(flag, argv));
+    A.some(flags, (flag) => hasFlag(flag, argv))
 
 const flagForceColor = (argv: ReadonlyArray<string>): O.Option<string> =>
-  A.findFirst(forceColorByFlagPriority, ([flags, value]) =>
-    pipe(flags, O.liftPredicate(hasAnyFlag(argv)), O.as(value))
-  );
+  A.findFirst(forceColorByFlagPriority, ([flags, value]) => pipe(flags, O.liftPredicate(hasAnyFlag(argv)), O.as(value)))
 
-const isSetValue: (value: string | undefined) => boolean = flow(O.fromUndefinedOr, O.exists(Str.isNonEmpty));
+const isSetValue: (value: string | undefined) => boolean = flow(O.fromUndefinedOr, O.exists(Str.isNonEmpty))
 
 const defersToFlags = (env: Env): boolean =>
-  P.isUndefined(env.FORCE_COLOR) && !isSetValue(env.NO_COLOR) && !isSetValue(env.NODE_DISABLE_COLORS);
+  P.isUndefined(env.FORCE_COLOR) && !isSetValue(env.NO_COLOR) && !isSetValue(env.NODE_DISABLE_COLORS)
 
 const withFlagOverlay = (env: Env, argv: ReadonlyArray<string>, sniffFlags: boolean | undefined): Env =>
   pipe(
@@ -181,9 +182,9 @@ const withFlagOverlay = (env: Env, argv: ReadonlyArray<string>, sniffFlags: bool
     O.flatMap(() => flagForceColor(argv)),
     O.match({
       onNone: () => env,
-      onSome: (FORCE_COLOR) => ({ ...env, FORCE_COLOR }),
+      onSome: (FORCE_COLOR) => ({ ...env, FORCE_COLOR })
     })
-  );
+  )
 
 const translateLevel = (level: ColorSupportLevel): ColorInfo =>
   Match.type<ColorSupportLevel>().pipe(
@@ -193,15 +194,15 @@ const translateLevel = (level: ColorSupportLevel): ColorInfo =>
         has16m: enabledLevel >= 3,
         has256: enabledLevel >= 2,
         hasBasic: true,
-        level: enabledLevel,
+        level: enabledLevel
       })
     )
-  )(level);
+  )(level)
 
 const currentRuntimeProcessLike: RuntimeProcessLike = {
   argv: NodeProcess.argv,
-  env: NodeProcess.env,
-};
+  env: NodeProcess.env
+}
 
 /**
  * Detect color support for a stream and process-like runtime.
@@ -224,15 +225,15 @@ const currentRuntimeProcessLike: RuntimeProcessLike = {
 export const createSupportsColor = ({
   options = {},
   runtimeProcessLike = currentRuntimeProcessLike,
-  stream = {},
+  stream = {}
 }: CreateSupportsColorInput = {}): ColorInfo => {
-  const { isTTY } = normalizeStreamLike(stream);
-  const { sniffFlags } = normalizeSupportsColorOptions(options);
-  const { argv, env } = normalizeRuntimeProcessLike(runtimeProcessLike);
-  const level = ColorLevel.fromEnv(withFlagOverlay(env, argv, sniffFlags), isTTY === true);
+  const { isTTY } = normalizeStreamLike(stream)
+  const { sniffFlags } = normalizeSupportsColorOptions(options)
+  const { argv, env } = normalizeRuntimeProcessLike(runtimeProcessLike)
+  const level = ColorLevel.fromEnv(withFlagOverlay(env, argv, sniffFlags), isTTY === true)
 
-  return translateLevel(supportLevels[level]);
-};
+  return translateLevel(supportLevels[level])
+}
 
 /**
  * Color support detected for the current Node.js stdout and stderr streams.
@@ -250,5 +251,5 @@ export const createSupportsColor = ({
  */
 export const detectedSupportsColor = {
   stderr: createSupportsColor({ stream: { isTTY: NodeTty.isatty(2) } }),
-  stdout: createSupportsColor({ stream: { isTTY: NodeTty.isatty(1) } }),
-};
+  stdout: createSupportsColor({ stream: { isTTY: NodeTty.isatty(1) } })
+}

@@ -5,16 +5,17 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { PathSafetyError } from "./PathSafety.errors.ts";
-import type { PlatformError } from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type { PlatformError } from "effect/PlatformError"
+import * as Str from "effect/String"
+
+import { PathSafetyError } from "./PathSafety.errors.ts"
 
 /**
  * Check resolved absolute paths for containment with the active platform's path semantics.
@@ -50,18 +51,18 @@ import type { PlatformError } from "effect/PlatformError";
  * @since 0.0.0
  */
 export const isResolvedPathWithinRoot: {
-  (options: { readonly root: string; readonly candidate: string }): (path: Path.Path) => boolean;
-  (path: Path.Path, options: { readonly root: string; readonly candidate: string }): boolean;
+  (options: { readonly root: string; readonly candidate: string }): (path: Path.Path) => boolean
+  (path: Path.Path, options: { readonly root: string; readonly candidate: string }): boolean
 } = dual(2, (path: Path.Path, options: { readonly root: string; readonly candidate: string }): boolean => {
-  const relative = path.relative(options.root, options.candidate);
+  const relative = path.relative(options.root, options.candidate)
   return (
     Eq.equals(relative, "") ||
     (!path.isAbsolute(relative) && !Eq.equals(relative, "..") && !Str.startsWith(`..${path.sep}`)(relative))
-  );
-});
+  )
+})
 
 const canonicalizeRoot = (fs: FileSystem.FileSystem, root: string, candidate: string) =>
-  fs.realPath(root).pipe(Effect.mapError((cause) => PathSafetyError.rootNotResolvable({ root, candidate, cause })));
+  fs.realPath(root).pipe(Effect.mapError((cause) => PathSafetyError.rootNotResolvable({ root, candidate, cause })))
 
 /**
  * Resolve a candidate path against an allowed root and fail closed if it
@@ -103,18 +104,18 @@ const canonicalizeRoot = (fs: FileSystem.FileSystem, root: string, candidate: st
  * @since 0.0.0
  */
 export const resolvePathWithinRoot: (options: {
-  readonly root: string;
-  readonly candidate: string;
+  readonly root: string
+  readonly candidate: string
 }) => Effect.Effect<string, PathSafetyError, FileSystem.FileSystem | Path.Path> = Effect.fn(
   "PathSafety.resolvePathWithinRoot"
 )(function* (options) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
-  const canonicalRoot = yield* canonicalizeRoot(fs, options.root, options.candidate);
+  const canonicalRoot = yield* canonicalizeRoot(fs, options.root, options.candidate)
 
-  return yield* resolveCandidateWithinCanonicalRoot(fs, path, canonicalRoot, options.candidate);
-});
+  return yield* resolveCandidateWithinCanonicalRoot(fs, path, canonicalRoot, options.candidate)
+})
 
 const canonicalizeDeepestExistingAncestor: (
   fs: FileSystem.FileSystem,
@@ -122,27 +123,27 @@ const canonicalizeDeepestExistingAncestor: (
   absolute: string
 ) => Effect.Effect<string, PlatformError> = Effect.fnUntraced(function* (fs, path, absolute) {
   const tryResolve = (target: string): Effect.Effect<O.Option<string>, never> =>
-    fs.realPath(target).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>));
+    fs.realPath(target).pipe(Effect.asSome, Effect.orElseSucceed(O.none<string>))
 
-  let current = absolute;
-  let suffix: ReadonlyArray<string> = A.empty<string>();
+  let current = absolute
+  let suffix: ReadonlyArray<string> = A.empty<string>()
 
   while (true) {
-    const resolved = yield* tryResolve(current);
+    const resolved = yield* tryResolve(current)
     if (O.isSome(resolved)) {
-      return A.length(suffix) === 0 ? resolved.value : path.join(resolved.value, ...suffix);
+      return A.length(suffix) === 0 ? resolved.value : path.join(resolved.value, ...suffix)
     }
 
-    const parent = path.dirname(current);
-    const atFilesystemRoot = Eq.equals(parent, current);
+    const parent = path.dirname(current)
+    const atFilesystemRoot = Eq.equals(parent, current)
     if (atFilesystemRoot) {
-      return yield* fs.realPath(current);
+      return yield* fs.realPath(current)
     }
 
-    suffix = A.prepend(suffix, path.basename(current));
-    current = parent;
+    suffix = A.prepend(suffix, path.basename(current))
+    current = parent
   }
-});
+})
 
 const resolveCandidateWithinCanonicalRoot: (
   fs: FileSystem.FileSystem,
@@ -151,24 +152,24 @@ const resolveCandidateWithinCanonicalRoot: (
   candidate: string
 ) => Effect.Effect<string, PathSafetyError> = Effect.fnUntraced(function* (fs, path, canonicalRoot, candidate) {
   if (!path.isAbsolute(canonicalRoot)) {
-    return yield* PathSafetyError.canonicalRootNotAbsolute({ root: canonicalRoot, candidate });
+    return yield* PathSafetyError.canonicalRootNotAbsolute({ root: canonicalRoot, candidate })
   }
 
-  const anchored = path.resolve(canonicalRoot, candidate);
+  const anchored = path.resolve(canonicalRoot, candidate)
   const canonicalCandidate = yield* canonicalizeDeepestExistingAncestor(fs, path, anchored).pipe(
     Effect.mapError((cause) => PathSafetyError.candidateNotResolvable({ root: canonicalRoot, candidate, cause }))
-  );
+  )
 
   if (!isResolvedPathWithinRoot(path, { root: canonicalRoot, candidate: canonicalCandidate })) {
     return yield* PathSafetyError.escapesRoot({
       root: canonicalRoot,
       candidate,
-      resolved: canonicalCandidate,
-    });
+      resolved: canonicalCandidate
+    })
   }
 
-  return canonicalCandidate;
-});
+  return canonicalCandidate
+})
 
 /**
  * Resolve a candidate beneath a root that the caller already canonicalized.
@@ -208,13 +209,13 @@ const resolveCandidateWithinCanonicalRoot: (
  * @since 0.0.0
  */
 export const resolvePathWithinCanonicalRoot: (options: {
-  readonly canonicalRoot: string;
-  readonly candidate: string;
+  readonly canonicalRoot: string
+  readonly candidate: string
 }) => Effect.Effect<string, PathSafetyError, FileSystem.FileSystem | Path.Path> = Effect.fn(
   "PathSafety.resolvePathWithinCanonicalRoot"
 )(function* (options) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
-  return yield* resolveCandidateWithinCanonicalRoot(fs, path, options.canonicalRoot, options.candidate);
-});
+  return yield* resolveCandidateWithinCanonicalRoot(fs, path, options.canonicalRoot, options.candidate)
+})

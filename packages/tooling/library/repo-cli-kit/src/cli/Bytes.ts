@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
+import * as A from "effect/Array"
 
 /**
  * Re-view arbitrary bytes as a buffer backed by a plain `ArrayBuffer`.
@@ -36,7 +36,7 @@ import * as A from "effect/Array";
  * @category constructors
  * @since 0.0.0
  */
-export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => Uint8Array.from(bytes);
+export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => Uint8Array.from(bytes)
 
 /**
  * Join byte chunks into one contiguous buffer in iteration order.
@@ -62,11 +62,11 @@ export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> =>
  * @since 0.0.0
  */
 export const concatBytes = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
-  const output = new Uint8Array(A.reduce(chunks, 0, (size, chunk) => size + chunk.byteLength));
-  let offset = 0;
+  const output = new Uint8Array(A.reduce(chunks, 0, (size, chunk) => size + chunk.byteLength))
+  let offset = 0
   for (const chunk of chunks) {
-    output.set(chunk, offset);
-    offset += chunk.byteLength;
+    output.set(chunk, offset)
+    offset += chunk.byteLength
   }
-  return output;
-};
+  return output
+}

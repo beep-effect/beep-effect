@@ -12,18 +12,18 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./IdiomHook.model.ts";
+export * from "./IdiomHook.model.ts"
 /**
  * Scanner contract, source parsing and the hook program.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./IdiomHook.ts";
+export * from "./IdiomHook.ts"
 /**
  * Path acceptance, line numbers and the spans an Edit wrote.
  *
  * @category predicates
  * @since 0.0.0
  */
-export * from "./IdiomSource.ts";
+export * from "./IdiomSource.ts"

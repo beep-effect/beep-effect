@@ -1,7 +1,8 @@
-import { layerLocalLgtmServer, ServerObservabilityConfig } from "@beep/observability/server";
-import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
-import * as Layer from "effect/Layer";
+import { describe, expect } from "@effect/vitest"
+import * as Layer from "effect/Layer"
+
+import { ServerObservabilityConfig, layerLocalLgtmServer } from "@beep/observability/server"
+import { it } from "@beep/test-runner"
 
 describe("ServerUtilities", () => {
   it("builds the local LGTM layer when optional layer options are omitted", () => {
@@ -15,9 +16,9 @@ describe("ServerUtilities", () => {
       otlpResourceAttributes: {},
       prometheusPrefix: "test",
       serviceName: "test-service",
-      serviceVersion: "0.0.0",
-    });
+      serviceVersion: "0.0.0"
+    })
 
-    expect(Layer.isLayer(layerLocalLgtmServer(config))).toBe(true);
-  });
-});
+    expect(Layer.isLayer(layerLocalLgtmServer(config))).toBe(true)
+  })
+})

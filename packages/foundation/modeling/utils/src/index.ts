@@ -11,7 +11,7 @@
  * @category utilities
  * @since 0.0.0
  */
-export { dual, flip, flow, identity, pipe } from "effect/Function";
+export { dual, flip, flow, identity, pipe } from "effect/Function"
 /**
  * Array utilities extending `effect/Array` with non-empty variants.
  *
@@ -27,7 +27,7 @@ export { dual, flip, flow, identity, pipe } from "effect/Function";
  * @category utilities
  * @since 0.0.0
  */
-export * as A from "./Array.ts";
+export * as A from "./Array.ts"
 /**
  * Boolean utilities re-exported from `effect/Boolean`.
  *
@@ -42,7 +42,7 @@ export * as A from "./Array.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Bool from "./Bool.ts";
+export * as Bool from "./Bool.ts"
 /**
  * Equality utilities extending `effect/Equal`.
  *
@@ -58,7 +58,7 @@ export * as Bool from "./Bool.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Eq from "./Equal.ts";
+export * as Eq from "./Equal.ts"
 /**
  * Error combinators for dual `Effect.mapError` wrappers.
  *
@@ -85,7 +85,7 @@ export * as Eq from "./Equal.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Err from "./Errors.ts";
+export * as Err from "./Errors.ts"
 /**
  * File-system helpers: synchronous, layer-free `Effect` wrappers over
  * `node:fs` (`appendFileSync`, `existsSync`, `rmSync`, `renameSync`,
@@ -103,7 +103,7 @@ export * as Err from "./Errors.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as FileSystem from "./FileSystem.ts";
+export * as FileSystem from "./FileSystem.ts"
 /**
  * Host process platform and architecture references.
  *
@@ -118,7 +118,7 @@ export * as FileSystem from "./FileSystem.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * from "./HostProcess.ts";
+export * from "./HostProcess.ts"
 /**
  * HTML escaping helpers.
  *
@@ -134,7 +134,7 @@ export * from "./HostProcess.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Html from "./Html.ts";
+export * as Html from "./Html.ts"
 /**
  * Number utilities extending `effect/Number`.
  *
@@ -150,7 +150,7 @@ export * as Html from "./Html.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as N from "./Number.ts";
+export * as N from "./Number.ts"
 /**
  * Option utilities extending `effect/Option`.
  *
@@ -166,7 +166,7 @@ export * as N from "./Number.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as O from "./Option.ts";
+export * as O from "./Option.ts"
 /**
  * Predicate utilities extending `effect/Predicate`.
  *
@@ -182,7 +182,7 @@ export * as O from "./Option.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as P from "./Predicate.ts";
+export * as P from "./Predicate.ts"
 /**
  * Record utilities extending `effect/Record` with a prototype-safe property writer.
  *
@@ -198,7 +198,7 @@ export * as P from "./Predicate.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as R from "./Record.ts";
+export * as R from "./Record.ts"
 /**
  * String utilities extending `effect/String` with type-preserving prefixes and case conversions.
  *
@@ -214,7 +214,7 @@ export * as R from "./Record.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Str from "./Str.ts";
+export * as Str from "./Str.ts"
 /**
  * Struct utilities extending `effect/Struct` with typed string-key entries.
  *
@@ -230,7 +230,7 @@ export * as Str from "./Str.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Struct from "./Struct.ts";
+export * as Struct from "./Struct.ts"
 /**
  * Plain-text formatting helpers.
  *
@@ -246,7 +246,7 @@ export * as Struct from "./Struct.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * as Text from "./Text.ts";
+export * as Text from "./Text.ts"
 /**
  * thunk constants (`thunkTrue`, `thunkNull`, etc.).
  *
@@ -262,4 +262,4 @@ export * as Text from "./Text.ts";
  * @category utilities
  * @since 0.0.0
  */
-export * from "./thunk.ts";
+export * from "./thunk.ts"

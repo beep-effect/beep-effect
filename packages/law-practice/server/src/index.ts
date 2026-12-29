@@ -10,72 +10,72 @@
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./PracticeKg.compare.ts";
+export * from "./PracticeKg.compare.ts"
 /**
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./PracticeKg.contacts.ts";
+export * from "./PracticeKg.contacts.ts"
 /**
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./PracticeKg.correspondents.ts";
+export * from "./PracticeKg.correspondents.ts"
 /**
  * @category errors
  * @since 0.0.0
  */
-export * from "./PracticeKg.errors.ts";
-export * from "./PracticeKg.families.ts";
+export * from "./PracticeKg.errors.ts"
+export * from "./PracticeKg.families.ts"
 /** DuckDB projection builder. @category use-cases @since 0.0.0 */
-export { buildDuckDb, GraphTextSourceSpec, indexDuckDbDocuments } from "./PracticeKg.fts.ts";
+export { buildDuckDb, GraphTextSourceSpec, indexDuckDbDocuments } from "./PracticeKg.fts.ts"
 /**
  * @category services
  * @since 0.0.0
  */
-export * from "./PracticeKg.host.ts";
+export * from "./PracticeKg.host.ts"
 /**
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./PracticeKg.mail-index.ts";
-export * from "./PracticeKg.matter-lookup.ts";
-export * from "./PracticeKg.matters.ts";
+export * from "./PracticeKg.mail-index.ts"
+export * from "./PracticeKg.matter-lookup.ts"
+export * from "./PracticeKg.matters.ts"
 /**
  * @category services
  * @since 0.0.0
  */
-export * from "./PracticeKg.projections.ts";
+export * from "./PracticeKg.projections.ts"
 /**
  * @category constants
  * @since 0.0.0
  */
-export * from "./PracticeKg.queries.ts";
-export * from "./PracticeKg.references.ts";
+export * from "./PracticeKg.queries.ts"
+export * from "./PracticeKg.references.ts"
 /**
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./PracticeKg.register.ts";
+export * from "./PracticeKg.register.ts"
 /**
  * @category schemas
  * @since 0.0.0
  */
-export * from "./PracticeKg.rows.ts";
+export * from "./PracticeKg.rows.ts"
 /**
  * @category schemas
  * @since 0.0.0
  */
-export * from "./PracticeKg.schemas.ts";
+export * from "./PracticeKg.schemas.ts"
 /**
  * @category handlers
  * @since 0.0.0
  */
-export * from "./PracticeKg.tool-handlers.ts";
-export * from "./PracticeKg.verify.ts";
-export * from "./PracticeKg.wall.ts";
+export * from "./PracticeKg.tool-handlers.ts"
+export * from "./PracticeKg.verify.ts"
+export * from "./PracticeKg.wall.ts"
 /**
  * @category tools
  * @since 0.0.0
  */
-export * from "./Tools.ts";
+export * from "./Tools.ts"

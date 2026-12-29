@@ -5,61 +5,64 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as NodeOS from "node:os";
-import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { QualityTaskConfigurationError } from "../Quality.errors.ts";
-import { CoverageCensusAnswer, CoverageCensusReceipt, CoverageCensusRequest } from "./CoverageCensus.schemas.ts";
-import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
-import type { CoverageCensusInvocation } from "./CoverageCensus.schemas.ts";
+import * as NodeOS from "node:os"
 
-const GIB = 1024 * 1024 * 1024;
-const UNCAPPED_SENTINEL_BYTES = 2 ** 62;
-const isFiniteNumber = S.is(S.Finite);
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
+
+import { QualityTaskConfigurationError } from "../Quality.errors.ts"
+import type { CoverageCensusInvocation } from "./CoverageCensus.schemas.ts"
+import { CoverageCensusAnswer, CoverageCensusReceipt, CoverageCensusRequest } from "./CoverageCensus.schemas.ts"
+import { coverageProducerEnvironment } from "./CoverageEnvironment.ts"
+
+const GIB = 1024 * 1024 * 1024
+const UNCAPPED_SENTINEL_BYTES = 2 ** 62
+const isFiniteNumber = S.is(S.Finite)
 interface CensusMemorySource {
-  readonly constrainedMemoryBytes: () => number | undefined;
-  readonly totalMemoryBytes: () => number | undefined;
+  readonly constrainedMemoryBytes: () => number | undefined
+  readonly totalMemoryBytes: () => number | undefined
 }
 
 const readSafely = (read: () => number | undefined): number | undefined => {
   try {
-    return read();
+    return read()
   } catch {
-    return undefined;
+    return undefined
   }
-};
+}
 
 const liveCensusMemorySource: CensusMemorySource = {
   constrainedMemoryBytes: () => process.constrainedMemory(),
-  totalMemoryBytes: NodeOS.totalmem,
-};
+  totalMemoryBytes: NodeOS.totalmem
+}
 
 const usableBytes = (value: number | undefined): O.Option<number> =>
   pipe(
     O.fromUndefinedOr(value),
     O.filter((bytes) => isFiniteNumber(bytes) && bytes > 0 && bytes < UNCAPPED_SENTINEL_BYTES)
-  );
+  )
 
 const memoryCeilingGib = (source: CensusMemorySource): O.Option<number> =>
   pipe(
     usableBytes(readSafely(source.constrainedMemoryBytes)),
     O.orElse(() => usableBytes(readSafely(source.totalMemoryBytes))),
     O.map((bytes) => bytes / GIB)
-  );
+  )
 
-const censusError = (message: string) => QualityTaskConfigurationError.new(`Coverage census: ${message}`);
-const mapError = (message: string) => QualityTaskConfigurationError.mapError(`Coverage census: ${message}`);
-const encodeString = S.encodeEffect(S.fromJsonString(S.String));
-const encodeRequest = S.encodeEffect(S.fromJsonString(CoverageCensusRequest));
-const decodeReceipt = S.decodeUnknownEffect(S.fromJsonString(CoverageCensusReceipt));
+const censusError = (message: string) => QualityTaskConfigurationError.new(`Coverage census: ${message}`)
+const mapError = (message: string) => QualityTaskConfigurationError.mapError(`Coverage census: ${message}`)
+const encodeString = S.encodeEffect(S.fromJsonString(S.String))
+const encodeRequest = S.encodeEffect(S.fromJsonString(CoverageCensusRequest))
+const decodeReceipt = S.decodeUnknownEffect(S.fromJsonString(CoverageCensusReceipt))
 
-const KEY_SEPARATOR = "\u0000";
+const KEY_SEPARATOR = "\u0000"
 const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =>
   A.join(
     [
@@ -67,10 +70,10 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
       ...A.sort(
         A.map(R.toEntries(testEnvironment), ([name, value]) => `${name}=${value}`),
         Order.String
-      ),
+      )
     ],
     KEY_SEPARATOR
-  );
+  )
 
 /**
  * Identify a census invocation by its package, launch and canonical arguments.
@@ -104,10 +107,10 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
  * @since 0.0.0
  */
 export const coverageCensusKey = (invocation: CoverageCensusInvocation): string =>
-  A.join([invocation.packageName, launchKey(invocation), ...invocation.request.argv], KEY_SEPARATOR);
+  A.join([invocation.packageName, launchKey(invocation), ...invocation.request.argv], KEY_SEPARATOR)
 
-const CENSUS_PROCESS_REQUESTS = 24;
-const CENSUS_PROCESS_MEMORY_GIB = 2;
+const CENSUS_PROCESS_REQUESTS = 24
+const CENSUS_PROCESS_MEMORY_GIB = 2
 
 /**
  * Derive how many census processes run at once from a host's cores and memory ceiling.
@@ -145,21 +148,21 @@ export const coverageCensusWidth = (host: { readonly cores: number; readonly mem
     memoryCeilingGib(host.memory),
     O.match({
       onNone: () => 1,
-      onSome: (gibibytes) => Math.max(1, Math.min(host.cores, Math.floor(gibibytes / CENSUS_PROCESS_MEMORY_GIB))),
+      onSome: (gibibytes) => Math.max(1, Math.min(host.cores, Math.floor(gibibytes / CENSUS_PROCESS_MEMORY_GIB)))
     })
-  );
+  )
 
 const censusProcess = Effect.fn("CoverageCensus.process")(function* (
   repoRoot: string,
   batch: A.NonEmptyReadonlyArray<CoverageCensusInvocation>
 ) {
-  const { testEnvironment, testRuntime } = batch[0];
-  const packages = A.join(A.dedupe(A.map(batch, (invocation) => invocation.packageName)), ", ");
-  const helper = new URL("./CoverageConfig.runtime.ts", import.meta.url);
-  const helperUrl = yield* encodeString(helper.href).pipe(mapError("cannot encode the census helper URL."));
+  const { testEnvironment, testRuntime } = batch[0]
+  const packages = A.join(A.dedupe(A.map(batch, (invocation) => invocation.packageName)), ", ")
+  const helper = new URL("./CoverageConfig.runtime.ts", import.meta.url)
+  const helperUrl = yield* encodeString(helper.href).pipe(mapError("cannot encode the census helper URL."))
   const requests = yield* Effect.forEach(batch, (invocation) => encodeRequest(invocation.request), {
-    concurrency: 1,
-  }).pipe(mapError(`cannot encode the requests of ${packages}.`));
+    concurrency: 1
+  }).pipe(mapError(`cannot encode the requests of ${packages}.`))
   const result = yield* runCaptured({
     command: testRuntime,
     args: [
@@ -168,37 +171,37 @@ const censusProcess = Effect.fn("CoverageCensus.process")(function* (
       "--eval",
       `import(${helperUrl}).then(m=>m.runCoverageCensusProcess(process.argv))`,
       "--",
-      ...requests,
+      ...requests
     ],
     cwd: repoRoot,
     env: { ...coverageProducerEnvironment(), ...testEnvironment },
     extendEnv: true,
     source: "stdout",
-    trim: true,
-  }).pipe(mapError(`cannot start the ${testRuntime} process for ${packages}.`));
+    trim: true
+  }).pipe(mapError(`cannot start the ${testRuntime} process for ${packages}.`))
   if (result.exitCode !== 0 || result.truncated)
     return yield* censusError(
       `the ${testRuntime} process failed or exceeded its capture bound for ${packages}: ${result.output}`
-    );
-  const receipt = yield* decodeReceipt(result.output).pipe(mapError(`invalid receipt for ${packages}.`));
+    )
+  const receipt = yield* decodeReceipt(result.output).pipe(mapError(`invalid receipt for ${packages}.`))
   if (receipt.testRuntime !== testRuntime || A.length(receipt.entries) !== A.length(batch))
     return yield* censusError(
       `expected ${A.length(batch)} ${testRuntime} entries for ${packages}, received ${A.length(receipt.entries)} from ${receipt.testRuntime}.`
-    );
+    )
   return yield* Effect.forEach(
     A.zip(batch, receipt.entries),
     Effect.fnUntraced(function* ([invocation, entry]) {
-      if (entry._tag === "refused") return yield* censusError(`${invocation.packageName}: ${entry.message}`);
+      if (entry._tag === "refused") return yield* censusError(`${invocation.packageName}: ${entry.message}`)
       return CoverageCensusAnswer.make({
         invocation,
         runtimeVersion: receipt.runtimeVersion,
         testFiles: entry.testFiles,
-        sources: entry.sources,
-      });
+        sources: entry.sources
+      })
     }),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 /**
  * Resolve the configured tests and sources of many canonical commands without running a test.
@@ -231,9 +234,9 @@ export const runCoverageCensus = Effect.fn("CoverageCensus.run")(function* (
 ) {
   const batches = A.flatMap(R.values(A.groupBy(invocations, launchKey)), (launch) =>
     A.chunksOf(launch, CENSUS_PROCESS_REQUESTS)
-  );
+  )
   const answers = yield* Effect.forEach(batches, (batch) => censusProcess(repoRoot, batch), {
-    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memory: liveCensusMemorySource }),
-  });
-  return A.flatten(answers);
-});
+    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memory: liveCensusMemorySource })
+  })
+  return A.flatten(answers)
+})

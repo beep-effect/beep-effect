@@ -4,43 +4,46 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import type { NextConfig as NextConfigFromNext } from "next";
 
-const $I = $OipWebId.create("next/models/Compiler.schema");
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const StringArray = S.String.pipe(S.Array, S.mutable);
-const StringTuple = S.mutable(S.Tuple([S.String, S.String]));
+import type { NextConfig as NextConfigFromNext } from "next"
+
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $OipWebId.create("next/models/Compiler.schema")
+
+const StringArray = S.String.pipe(S.Array, S.mutable)
+const StringTuple = S.mutable(S.Tuple([S.String, S.String]))
 type RunAfterProductionCompileHook = NonNullable<
   NonNullable<NextConfigFromNext["compiler"]>["runAfterProductionCompile"]
->;
-type SassOptionsFromNext = NonNullable<NextConfigFromNext["sassOptions"]>;
-const isRunAfterProductionCompileHook = (value: unknown): value is RunAfterProductionCompileHook => P.isFunction(value);
+>
+type SassOptionsFromNext = NonNullable<NextConfigFromNext["sassOptions"]>
+const isRunAfterProductionCompileHook = (value: unknown): value is RunAfterProductionCompileHook => P.isFunction(value)
 const isSassOptions = (value: unknown): value is SassOptionsFromNext => {
-  if (!P.isObject(value)) return false;
-  const implementation = value.implementation;
-  return P.isUndefined(implementation) || P.isString(implementation);
-};
+  if (!P.isObject(value)) return false
+  const implementation = value.implementation
+  return P.isUndefined(implementation) || P.isString(implementation)
+}
 
 const RunAfterProductionCompile = S.declare<RunAfterProductionCompileHook>(isRunAfterProductionCompileHook, {
   expected: "Function",
-  description: "Next.js compiler hook function.",
+  description: "Next.js compiler hook function."
 }).pipe(
   $I.annoteSchema("RunAfterProductionCompile", {
-    description: "Hook function that runs after production build compilation finishes.",
+    description: "Hook function that runs after production build compilation finishes."
   })
-);
+)
 
 class EmotionImportMapEntry extends S.Opaque<EmotionImportMapEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     canonicalImport: S.optionalKey(StringTuple),
-    styledBaseImport: S.optionalKey(StringTuple),
+    styledBaseImport: S.optionalKey(StringTuple)
   }).pipe(
     $I.annoteSchema("EmotionImportMapEntry", {
-      description: "Emotion import map entry for a named compiler transform import.",
+      description: "Emotion import map entry for a named compiler transform import."
     })
   )
 ) {}
@@ -50,10 +53,10 @@ class EmotionConfig extends S.Opaque<EmotionConfig, { readonly brand: unique sym
     sourceMap: S.optionalKey(S.Boolean),
     autoLabel: S.optionalKey(LiteralKit(["dev-only", "always", "never"])),
     labelFormat: S.optionalKey(S.String),
-    importMap: S.optionalKey(S.Record(S.String, S.Record(S.String, EmotionImportMapEntry))),
+    importMap: S.optionalKey(S.Record(S.String, S.Record(S.String, EmotionImportMapEntry)))
   }).pipe(
     $I.annoteSchema("EmotionConfig", {
-      description: "Emotion compiler transform configuration.",
+      description: "Emotion compiler transform configuration."
     })
   )
 ) {}
@@ -69,10 +72,10 @@ class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { readonly
     transpileTemplateLiterals: S.optionalKey(S.Boolean),
     namespace: S.optionalKey(S.String),
     pure: S.optionalKey(S.Boolean),
-    cssProp: S.optionalKey(S.Boolean),
+    cssProp: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("StyledComponentsConfig", {
-      description: "Styled Components compiler transform configuration.",
+      description: "Styled Components compiler transform configuration."
     })
   )
 ) {}
@@ -92,21 +95,21 @@ class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { readonly
 export class ReactCompilerOptions extends S.Opaque<ReactCompilerOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     compilationMode: S.optionalKey(LiteralKit(["infer", "annotation", "all"])),
-    panicThreshold: S.optionalKey(LiteralKit(["none", "critical_errors", "all_errors"])),
+    panicThreshold: S.optionalKey(LiteralKit(["none", "critical_errors", "all_errors"]))
   }).pipe(
     $I.annoteSchema("ReactCompilerOptions", {
       description: "React Compiler options supported by Next.js.",
-      documentation: "https://react.dev/reference/react-compiler/configuration",
+      documentation: "https://react.dev/reference/react-compiler/configuration"
     })
   )
 ) {}
 
 class ReactRemovePropertiesConfig extends S.Opaque<ReactRemovePropertiesConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    properties: S.optionalKey(StringArray),
+    properties: S.optionalKey(StringArray)
   }).pipe(
     $I.annoteSchema("ReactRemovePropertiesConfig", {
-      description: "Compiler transform options that remove selected React properties.",
+      description: "Compiler transform options that remove selected React properties."
     })
   )
 ) {}
@@ -116,30 +119,30 @@ class RelayConfig extends S.Opaque<RelayConfig, { readonly brand: unique symbol 
     src: S.String,
     artifactDirectory: S.optionalKey(S.String),
     language: S.optionalKey(LiteralKit(["typescript", "javascript", "flow"])),
-    eagerEsModules: S.optionalKey(S.Boolean),
+    eagerEsModules: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("RelayConfig", {
-      description: "Relay compiler transform configuration.",
+      description: "Relay compiler transform configuration."
     })
   )
 ) {}
 
 class RemoveConsoleConfig extends S.Opaque<RemoveConsoleConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    exclude: S.optionalKey(StringArray),
+    exclude: S.optionalKey(StringArray)
   }).pipe(
     $I.annoteSchema("RemoveConsoleConfig", {
-      description: "Compiler transform options that remove console calls.",
+      description: "Compiler transform options that remove console calls."
     })
   )
 ) {}
 
 class StyledJsxConfig extends S.Opaque<StyledJsxConfig, { readonly brand: unique symbol }>()(
   S.Struct({
-    useLightningcss: S.optionalKey(S.Boolean),
+    useLightningcss: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("StyledJsxConfig", {
-      description: "Styled JSX compiler options.",
+      description: "Styled JSX compiler options."
     })
   )
 ) {}
@@ -160,13 +163,13 @@ export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: u
   S.Struct({
     reactRemoveProperties: S.optionalKey(
       S.Union([S.Boolean, ReactRemovePropertiesConfig]).annotateKey({
-        description: "Compiler transform that removes selected React properties.",
+        description: "Compiler transform that removes selected React properties."
       })
     ),
     relay: S.optionalKey(RelayConfig.annotateKey({ description: "Relay compiler transform configuration." })),
     removeConsole: S.optionalKey(
       S.Union([S.Boolean, RemoveConsoleConfig]).annotateKey({
-        description: "Compiler transform that removes console calls.",
+        description: "Compiler transform that removes console calls."
       })
     ),
     styledComponents: S.optionalKey(S.Union([S.Boolean, StyledComponentsConfig])),
@@ -174,10 +177,10 @@ export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: u
     styledJsx: S.optionalKey(S.Union([S.Boolean, StyledJsxConfig])),
     define: S.optionalKey(S.Record(S.String, S.Union([S.String, S.Finite, S.Boolean]))),
     defineServer: S.optionalKey(S.Record(S.String, S.Union([S.String, S.Finite, S.Boolean]))),
-    runAfterProductionCompile: S.optionalKey(RunAfterProductionCompile),
+    runAfterProductionCompile: S.optionalKey(RunAfterProductionCompile)
   }).pipe(
     $I.annoteSchema("CompilerConfig", {
-      description: "Next.js compiler configuration block.",
+      description: "Next.js compiler configuration block."
     })
   )
 ) {}
@@ -198,11 +201,11 @@ export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: u
  */
 export const SassOptions = S.declare<SassOptionsFromNext>(isSassOptions, {
   expected: "SassOptions",
-  description: "Sass options passed through to Next.js.",
+  description: "Sass options passed through to Next.js."
 }).pipe(
   $I.annoteSchema("SassOptions", {
-    description: "Sass options passed through to Next.js.",
+    description: "Sass options passed through to Next.js."
   })
-);
+)
 
-type SassOptions = typeof SassOptions.Type;
+type SassOptions = typeof SassOptions.Type

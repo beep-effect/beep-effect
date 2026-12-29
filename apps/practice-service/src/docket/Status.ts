@@ -6,27 +6,28 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
-import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake";
-import { LiteralKit } from "@beep/schema";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
 
-const $I = $PracticeServiceId.create("docket/Status");
+import { $PracticeServiceId } from "@beep/identity/packages"
+import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $PracticeServiceId.create("docket/Status")
 
 const DocketLoopState = LiteralKit(["running", "stopped"]).pipe(
   $I.annoteSchema("DocketLoopState", {
-    description: "A running docket loop polls again; a stopped one does not until the process starts again.",
+    description: "A running docket loop polls again; a stopped one does not until the process starts again."
   })
-);
+)
 
 /**
  * **Example** (Describe a loop that has not failed)
@@ -50,29 +51,29 @@ export class DocketLoopStatus extends S.Opaque<DocketLoopStatus, { readonly bran
   S.Struct({
     changedAt: S.DateTimeUtcFromString.annotateKey({ description: "When this status was last changed." }),
     consecutiveFailures: S.Natural.annotateKey({
-      description: "Cycles, and tries to start, in a row that failed or left a message failing.",
+      description: "Cycles, and tries to start, in a row that failed or left a message failing."
     }),
     label: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Short label of the last failure since the last good cycle, or of the stop; never content.",
+      description: "Short label of the last failure since the last good cycle, or of the stop; never content."
     }),
     lastSuccessAt: S.DateTimeUtcFromString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone)
     ).annotateKey({ description: "When a cycle last succeeded, also before the last start; absent when none has." }),
-    state: DocketLoopState.annotateKey({ description: "Whether the loop still polls." }),
+    state: DocketLoopState.annotateKey({ description: "Whether the loop still polls." })
   }).pipe(
     $I.annoteSchema("DocketLoopStatus", {
-      description: "Status of the docket loop, without a message id, subject, address or path.",
+      description: "Status of the docket loop, without a message id, subject, address or path."
     })
   )
 ) {}
 
 type DocketLoopMonitorShape = {
-  readonly failed: (label: string) => Effect.Effect<DocketLoopStatus>;
-  readonly status: Effect.Effect<DocketLoopStatus>;
-  readonly stopped: (label: string) => Effect.Effect<DocketLoopStatus>;
-  readonly succeeded: Effect.Effect<DocketLoopStatus>;
-};
+  readonly failed: (label: string) => Effect.Effect<DocketLoopStatus>
+  readonly status: Effect.Effect<DocketLoopStatus>
+  readonly stopped: (label: string) => Effect.Effect<DocketLoopStatus>
+  readonly succeeded: Effect.Effect<DocketLoopStatus>
+}
 
 /**
  * Records what happens to the docket loop. No member fails: a status that
@@ -93,60 +94,60 @@ export class DocketLoopMonitor extends Context.Service<DocketLoopMonitor, Docket
   $I`DocketLoopMonitor`
 ) {}
 
-const STATUS_FILE = "status.json";
+const STATUS_FILE = "status.json"
 
-const decodeStatus = S.decodeEffect(S.fromJsonString(DocketLoopStatus));
-const encodeStatus = S.encodeEffect(S.fromJsonString(DocketLoopStatus));
+const decodeStatus = S.decodeEffect(S.fromJsonString(DocketLoopStatus))
+const encodeStatus = S.encodeEffect(S.fromJsonString(DocketLoopStatus))
 
 const readLastSuccess = Effect.fnUntraced(function* (directory: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const unreadable = (reason: string) =>
     Effect.logWarning("docket intake status file was unreadable and is replaced", { reason }).pipe(
       Effect.as(O.none<DateTime.Utc>())
-    );
+    )
   return yield* fs.readFileString(path.join(directory, STATUS_FILE)).pipe(
     Effect.flatMap(decodeStatus),
     Effect.map((status) => status.lastSuccessAt),
     Effect.catchTags({
       PlatformError: ({ reason }) => (reason._tag === "NotFound" ? Effect.succeedNone : unreadable(reason._tag)),
-      SchemaError: () => unreadable("not-a-status"),
+      SchemaError: () => unreadable("not-a-status")
     })
-  );
-});
+  )
+})
 
-type StatusWriter = (status: DocketLoopStatus) => Effect.Effect<void>;
+type StatusWriter = (status: DocketLoopStatus) => Effect.Effect<void>
 
-const writeNothing: StatusWriter = () => Effect.void;
+const writeNothing: StatusWriter = () => Effect.void
 
 const makeStatusWriter = Effect.fnUntraced(function* (directory: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(directory, STATUS_FILE);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(directory, STATUS_FILE)
   return Effect.fnUntraced(
     function* (status: DocketLoopStatus) {
-      const contents = yield* Effect.orDie(encodeStatus(status));
-      yield* fs.makeDirectory(directory, { mode: 0o700, recursive: true });
-      const pid = yield* fs.readLink("/proc/self");
-      const temporary = `${file}.${pid}.tmp`;
-      yield* fs.writeFileString(temporary, contents, { mode: 0o600 });
-      yield* fs.rename(temporary, file);
+      const contents = yield* Effect.orDie(encodeStatus(status))
+      yield* fs.makeDirectory(directory, { mode: 0o700, recursive: true })
+      const pid = yield* fs.readLink("/proc/self")
+      const temporary = `${file}.${pid}.tmp`
+      yield* fs.writeFileString(temporary, contents, { mode: 0o600 })
+      yield* fs.rename(temporary, file)
     },
     Effect.catchTag("PlatformError", ({ reason }) =>
       Effect.logWarning("docket intake status file was not written", { reason: reason._tag })
     )
-  );
-});
+  )
+})
 
 const makeStoppedStatusWriter = Effect.fnUntraced(function* (directory: string, write: StatusWriter) {
-  const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
+  const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>()
   const lockedStore = makeDocketFileStoreLayer(DocketFileStoreOptions.make({ directory })).pipe(
     Layer.provide(Layer.succeedContext(services))
-  );
+  )
   return Effect.fnUntraced(
     function* (status: DocketLoopStatus) {
-      yield* Layer.build(lockedStore);
-      yield* write(status);
+      yield* Layer.build(lockedStore)
+      yield* write(status)
     },
     Effect.scoped,
     (writing, status) =>
@@ -157,8 +158,8 @@ const makeStoppedStatusWriter = Effect.fnUntraced(function* (directory: string, 
             : write(status)
         )
       )
-  );
-});
+  )
+})
 
 /**
  * The monitor over `status.json` in the docket state directory.
@@ -200,28 +201,28 @@ export const makeDocketLoopMonitorLayer = (
           Effect.succeed({
             lastSuccessAt: O.none<DateTime.Utc>(),
             write: writeNothing,
-            writeStopped: writeNothing,
+            writeStopped: writeNothing
           }),
         onSome: Effect.fnUntraced(function* (stateDirectory) {
-          const lastSuccessAt = yield* readLastSuccess(stateDirectory);
-          const write = yield* makeStatusWriter(stateDirectory);
-          const writeStopped = yield* makeStoppedStatusWriter(stateDirectory, write);
-          return { lastSuccessAt, write, writeStopped };
-        }),
-      });
-      const builtAt = yield* DateTime.now;
+          const lastSuccessAt = yield* readLastSuccess(stateDirectory)
+          const write = yield* makeStatusWriter(stateDirectory)
+          const writeStopped = yield* makeStoppedStatusWriter(stateDirectory, write)
+          return { lastSuccessAt, write, writeStopped }
+        })
+      })
+      const builtAt = yield* DateTime.now
       const current = yield* Ref.make(
         DocketLoopStatus.make({ changedAt: builtAt, consecutiveFailures: 0, lastSuccessAt, state: "running" })
-      );
+      )
       const change = Effect.fnUntraced(function* (
         writer: StatusWriter,
         next: (status: DocketLoopStatus, changedAt: DateTime.Utc) => DocketLoopStatus
       ) {
-        const now = yield* DateTime.now;
-        const status = yield* Ref.updateAndGet(current, (before) => next(before, now));
-        yield* writer(status);
-        return status;
-      });
+        const now = yield* DateTime.now
+        const status = yield* Ref.updateAndGet(current, (before) => next(before, now))
+        yield* writer(status)
+        return status
+      })
       return DocketLoopMonitor.of({
         failed: Effect.fnUntraced(function* (label) {
           return yield* change(write, (status, changedAt) =>
@@ -229,30 +230,30 @@ export const makeDocketLoopMonitorLayer = (
               ...status,
               changedAt,
               consecutiveFailures: status.consecutiveFailures + 1,
-              label: O.some(label),
+              label: O.some(label)
             })
-          );
+          )
         }),
         status: Ref.get(current),
         stopped: Effect.fnUntraced(function* (label) {
           return yield* change(writeStopped, (status, changedAt) =>
             DocketLoopStatus.make({ ...status, changedAt, label: O.some(label), state: "stopped" })
-          );
+          )
         }),
         succeeded: change(write, (_, changedAt) =>
           DocketLoopStatus.make({
             changedAt,
             consecutiveFailures: 0,
             lastSuccessAt: O.some(changedAt),
-            state: "running",
+            state: "running"
           })
-        ),
-      });
+        )
+      })
     })
-  );
+  )
 
-const SILENCE_LIMIT = Duration.hours(6);
-const LOOK_INTERVAL = Duration.minutes(1);
+const SILENCE_LIMIT = Duration.hours(6)
+const LOOK_INTERVAL = Duration.minutes(1)
 
 /**
  * Log one error line when six hours have passed without a good cycle.
@@ -278,23 +279,23 @@ const LOOK_INTERVAL = Duration.minutes(1);
  * @since 0.0.0
  */
 export const watchDocketLoop: Effect.Effect<never, never, DocketLoopMonitor> = Effect.gen(function* () {
-  const monitor = yield* DocketLoopMonitor;
-  const startedAt = yield* DateTime.now;
-  const reported = yield* Ref.make(false);
+  const monitor = yield* DocketLoopMonitor
+  const startedAt = yield* DateTime.now
+  const reported = yield* Ref.make(false)
   const look = Effect.gen(function* () {
-    const status = yield* monitor.status;
-    const now = yield* DateTime.now;
-    const quietSince = O.getOrElse(status.lastSuccessAt, () => startedAt);
-    const overdue = DateTime.isGreaterThanOrEqualTo(now, DateTime.addDuration(quietSince, SILENCE_LIMIT));
-    const alreadyReported = yield* Ref.getAndSet(reported, overdue);
+    const status = yield* monitor.status
+    const now = yield* DateTime.now
+    const quietSince = O.getOrElse(status.lastSuccessAt, () => startedAt)
+    const overdue = DateTime.isGreaterThanOrEqualTo(now, DateTime.addDuration(quietSince, SILENCE_LIMIT))
+    const alreadyReported = yield* Ref.getAndSet(reported, overdue)
     if (overdue && !alreadyReported) {
       yield* Effect.logError("docket intake has not finished a cycle for six hours", {
         consecutiveFailures: status.consecutiveFailures,
         label: O.getOrElse(status.label, () => "none"),
         quietSince: DateTime.formatIso(quietSince),
-        state: status.state,
-      });
+        state: status.state
+      })
     }
-  });
-  return yield* Effect.sleep(LOOK_INTERVAL).pipe(Effect.andThen(look), Effect.forever);
-});
+  })
+  return yield* Effect.sleep(LOOK_INTERVAL).pipe(Effect.andThen(look), Effect.forever)
+})

@@ -18,30 +18,36 @@
  * @since 0.0.0
  */
 
-import { $M365Id } from "@beep/identity";
-import { LiteralKit, URLStr } from "@beep/schema";
-import { addDays } from "@beep/schema/LocalDate";
-import { getSomesStruct } from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import { constTrue, dual, flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as Str from "effect/String";
-import { M365Auth } from "./M365.auth.ts";
-import { M365ConfigInput, resolveM365Config } from "./M365.config.ts";
-import { M365Error } from "./M365.errors.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { constTrue, dual, flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Str from "effect/String"
+import * as Base64 from "effect/encoding/Base64"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import type * as HttpClientResponse from "effect/http/HttpClientResponse"
+
+import { $M365Id } from "@beep/identity"
+import { LiteralKit, URLStr } from "@beep/schema"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { addDays } from "@beep/schema/LocalDate"
+import { getSomesStruct } from "@beep/utils/Option"
+
+import type { M365AuthShape } from "./M365.auth.ts"
+import { M365Auth } from "./M365.auth.ts"
+import type { M365AppOnlyConfigInput } from "./M365.config.ts"
+import { M365ConfigInput, resolveM365Config } from "./M365.config.ts"
+import { M365Error } from "./M365.errors.ts"
 import {
   GraphAttachment,
   GraphBodyContentType,
@@ -52,38 +58,34 @@ import {
   GraphMailFolder,
   GraphMessage,
   GraphMessageAuthoredText,
-  GraphOutlookCategory,
-} from "./M365.schemas.ts";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type * as HttpClientResponse from "effect/http/HttpClientResponse";
-import type { M365AuthShape } from "./M365.auth.ts";
-import type { M365AppOnlyConfigInput } from "./M365.config.ts";
+  GraphOutlookCategory
+} from "./M365.schemas.ts"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotate({
   title: "PosInt",
-  description: "An integer greater than zero.",
-});
+  description: "An integer greater than zero."
+})
 
-const decodeM365ConfigInput = S.decodeEffect(M365ConfigInput);
+const decodeM365ConfigInput = S.decodeEffect(M365ConfigInput)
 
-const $I = $M365Id.create("M365.service");
+const $I = $M365Id.create("M365.service")
 
 const QueryValue = S.Union([S.Finite, S.String]).pipe(
   $I.annoteSchema("QueryValue", {
-    description: "Scalar Microsoft Graph query-parameter value.",
+    description: "Scalar Microsoft Graph query-parameter value."
   })
-);
-type QueryValue = typeof QueryValue.Type;
+)
+type QueryValue = typeof QueryValue.Type
 
 const QueryParam = S.Tuple([S.String, S.Option(QueryValue)]).pipe(
   $I.annoteSchema("QueryParam", {
-    description: "Microsoft Graph query-parameter key paired with its optional scalar value.",
+    description: "Microsoft Graph query-parameter key paired with its optional scalar value."
   })
-);
-type QueryParam = typeof QueryParam.Type;
+)
+type QueryParam = typeof QueryParam.Type
 
-const decodeScopesCsv = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty));
-const encodeScopesCsv = (scopes: ReadonlyArray<string>): string => A.join(scopes, ",");
+const decodeScopesCsv = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty))
+const encodeScopesCsv = (scopes: ReadonlyArray<string>): string => A.join(scopes, ",")
 
 const M365ScopesFromCsv = S.String.pipe(
   S.decodeTo(M365ConfigInput.fields.scopes, {
@@ -92,41 +94,41 @@ const M365ScopesFromCsv = S.String.pipe(
         Effect.mapError((error) => error.issue)
       )
     ),
-    encode: SchemaGetter.transform(encodeScopesCsv),
+    encode: SchemaGetter.transform(encodeScopesCsv)
   }),
   $I.annoteSchema("M365ScopesFromCsv", {
-    description: "Comma-delimited M365 scope environment value decoded to non-empty scope entries.",
+    description: "Comma-delimited M365 scope environment value decoded to non-empty scope entries."
   })
-);
-const decodeM365ScopesFromCsv = S.decodeEffect(M365ScopesFromCsv);
+)
+const decodeM365ScopesFromCsv = S.decodeEffect(M365ScopesFromCsv)
 
 const M365AuthShapeFromSelf = S.declare((u: unknown): u is M365AuthShape => P.isObject(u)).pipe(
   $I.annoteSchema("M365AuthShapeFromSelf", {
     description:
-      "In-process delegated Graph token-provider shape carried through the service runtime; never decoded from external input.",
+      "In-process delegated Graph token-provider shape carried through the service runtime; never decoded from external input."
   })
-);
+)
 
 const HttpClientFromSelf = S.declare((u: unknown): u is HttpClient.HttpClient => P.isObject(u)).pipe(
   $I.annoteSchema("HttpClientFromSelf", {
-    description: "In-process Effect HttpClient carried through the service runtime; never decoded from external input.",
+    description: "In-process Effect HttpClient carried through the service runtime; never decoded from external input."
   })
-);
+)
 
 const M365Lane = LiteralKit(["delegated", "app-only"]).pipe(
   $I.annoteSchema("M365Lane", {
-    description: "Token lane a Microsoft 365 service instance runs on.",
+    description: "Token lane a Microsoft 365 service instance runs on."
   })
-);
+)
 
 class M365ServiceConfig extends S.Opaque<M365ServiceConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     graphBaseUrl: URLStr,
     lane: M365Lane,
-    maxRetries: S.Natural,
+    maxRetries: S.Natural
   }).pipe(
     $I.annoteSchema("M365ServiceConfig", {
-      description: "Lane-independent settings the Microsoft Graph request executor needs.",
+      description: "Lane-independent settings the Microsoft Graph request executor needs."
     })
   )
 ) {}
@@ -135,16 +137,16 @@ class M365Runtime extends S.Opaque<M365Runtime, { readonly brand: unique symbol 
   S.Struct({
     auth: M365AuthShapeFromSelf,
     client: HttpClientFromSelf,
-    config: M365ServiceConfig,
+    config: M365ServiceConfig
   }).pipe(
     $I.annoteSchema("M365Runtime", {
-      description: "In-process Microsoft Graph service runtime: token provider, HTTP client, and resolved config.",
+      description: "In-process Microsoft Graph service runtime: token provider, HTTP client, and resolved config."
     })
   )
 ) {}
 
-const REQUEST_ACCEPT = "application/json";
-const DEFAULT_THROTTLE_RETRY_AFTER_SECONDS = 1;
+const REQUEST_ACCEPT = "application/json"
+const DEFAULT_THROTTLE_RETRY_AFTER_SECONDS = 1
 const isGraphPathSegment = (value: string): boolean =>
   !Str.isEmpty(value) &&
   !Str.includes("/")(value) &&
@@ -153,7 +155,7 @@ const isGraphPathSegment = (value: string): boolean =>
   !Str.includes("%")(value) &&
   !Str.includes("?")(value) &&
   !Str.includes("#")(value) &&
-  !/[\u0000-\u001f\u007f]/u.test(value);
+  !/[\u0000-\u001f\u007f]/u.test(value)
 
 /**
  * A Microsoft Graph id that is safe to put in a URL path.
@@ -184,14 +186,14 @@ export const GraphPathSegment = S.String.check(
       title: "Graph path segment",
       description: "A Microsoft Graph path identifier that cannot traverse or inject URL path segments.",
       message:
-        "Graph path identifiers must be non-empty and must not contain URL delimiters, controls, '..', or percent-encoded input.",
+        "Graph path identifiers must be non-empty and must not contain URL delimiters, controls, '..', or percent-encoded input."
     })
   )
 ).pipe(
   $I.annoteSchema("GraphPathSegment", {
-    description: "Microsoft Graph path identifier safe for URL path interpolation, excluding pre-encoded segments.",
+    description: "Microsoft Graph path identifier safe for URL path interpolation, excluding pre-encoded segments."
   })
-);
+)
 
 /**
  * **Example** (Type a Graph id)
@@ -206,7 +208,7 @@ export const GraphPathSegment = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type GraphPathSegment = typeof GraphPathSegment.Type;
+export type GraphPathSegment = typeof GraphPathSegment.Type
 
 /**
  * **Example** (Make empty message collection)
@@ -223,9 +225,9 @@ export type GraphPathSegment = typeof GraphPathSegment.Type;
  */
 export const M365MessageCollection = GraphCollection(GraphMessage).pipe(
   $I.annoteSchema("M365MessageCollection", {
-    description: "Decoded Microsoft Graph mail message collection envelope.",
+    description: "Decoded Microsoft Graph mail message collection envelope."
   })
-);
+)
 
 /**
  * **Example** (Count message collection length)
@@ -240,7 +242,7 @@ export const M365MessageCollection = GraphCollection(GraphMessage).pipe(
  * @category models
  * @since 0.0.0
  */
-export type M365MessageCollection = typeof M365MessageCollection.Type;
+export type M365MessageCollection = typeof M365MessageCollection.Type
 
 /**
  * **Example** (Make empty event collection)
@@ -257,9 +259,9 @@ export type M365MessageCollection = typeof M365MessageCollection.Type;
  */
 export const M365EventCollection = GraphCollection(GraphEvent).pipe(
   $I.annoteSchema("M365EventCollection", {
-    description: "Decoded Microsoft Graph calendar event collection envelope.",
+    description: "Decoded Microsoft Graph calendar event collection envelope."
   })
-);
+)
 
 /**
  * **Example** (Count event collection length)
@@ -274,7 +276,7 @@ export const M365EventCollection = GraphCollection(GraphEvent).pipe(
  * @category models
  * @since 0.0.0
  */
-export type M365EventCollection = typeof M365EventCollection.Type;
+export type M365EventCollection = typeof M365EventCollection.Type
 
 /**
  * **Example** (List messages with top)
@@ -303,7 +305,7 @@ export class M365ListMessagesRequest extends S.Opaque<M365ListMessagesRequest, {
       .annotateKey({ description: "Optional Graph OData `$filter` query value." }),
     nextLink: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
       description:
-        "Optional `@odata.nextLink` of the previous page; must target the configured Graph origin. When present, filter, orderby, select and top are ignored.",
+        "Optional `@odata.nextLink` of the previous page; must target the configured Graph origin. When present, filter, orderby, select and top are ignored."
     }),
     orderby: S.OptionFromOptionalKey(S.String)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
@@ -315,11 +317,11 @@ export class M365ListMessagesRequest extends S.Opaque<M365ListMessagesRequest, {
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({ description: "Optional Graph `$top` page size." }),
     userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional user id/mailbox; omitted to read the signed-in user's messages.",
-    }),
+      description: "Optional user id/mailbox; omitted to read the signed-in user's messages."
+    })
   }).pipe(
     $I.annoteSchema("M365ListMessagesRequest", {
-      description: "Request for listing Outlook mail messages.",
+      description: "Request for listing Outlook mail messages."
     })
   )
 ) {}
@@ -348,11 +350,11 @@ export class M365GetMailFolderRequest extends S.Opaque<M365GetMailFolderRequest,
   S.Struct({
     folder: GraphPathSegment.annotateKey({ description: "Mail folder id or well-known folder name." }),
     userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Mailbox user id or address; required on the app-only lane.",
-    }),
+      description: "Mailbox user id or address; required on the app-only lane."
+    })
   }).pipe(
     $I.annoteSchema("M365GetMailFolderRequest", {
-      description: "Request for reading one Outlook mail folder by id or well-known name.",
+      description: "Request for reading one Outlook mail folder by id or well-known name."
     })
   )
 ) {}
@@ -396,11 +398,11 @@ export class M365GetMessageRequest extends S.Opaque<M365GetMessageRequest, { rea
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({ description: "Optional Graph OData `$select` projection; `getMessageAuthoredText` ignores it." }),
     userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional user id/mailbox; omitted to read the signed-in user's message.",
-    }),
+      description: "Optional user id/mailbox; omitted to read the signed-in user's message."
+    })
   }).pipe(
     $I.annoteSchema("M365GetMessageRequest", {
-      description: "Request for reading one Outlook mail message.",
+      description: "Request for reading one Outlook mail message."
     })
   )
 ) {}
@@ -422,11 +424,11 @@ export class M365GetEventRequest extends S.Opaque<M365GetEventRequest, { readonl
   S.Struct({
     eventId: GraphPathSegment.annotateKey({ description: "Graph event id." }),
     userId: S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-      description: "Optional user id/mailbox; omitted to read the signed-in user's calendar event.",
-    }),
+      description: "Optional user id/mailbox; omitted to read the signed-in user's calendar event."
+    })
   }).pipe(
     $I.annoteSchema("M365GetEventRequest", {
-      description: "Request for reading one Outlook calendar event.",
+      description: "Request for reading one Outlook calendar event."
     })
   )
 ) {}
@@ -446,9 +448,9 @@ export class M365GetEventRequest extends S.Opaque<M365GetEventRequest, { readonl
  */
 export const M365OutlookCategoryCollection = GraphCollection(GraphOutlookCategory).pipe(
   $I.annoteSchema("M365OutlookCategoryCollection", {
-    description: "Decoded Microsoft Graph Outlook master-category collection envelope.",
+    description: "Decoded Microsoft Graph Outlook master-category collection envelope."
   })
-);
+)
 
 /**
  * **Example** (Count category collection length)
@@ -463,7 +465,7 @@ export const M365OutlookCategoryCollection = GraphCollection(GraphOutlookCategor
  * @category models
  * @since 0.0.0
  */
-export type M365OutlookCategoryCollection = typeof M365OutlookCategoryCollection.Type;
+export type M365OutlookCategoryCollection = typeof M365OutlookCategoryCollection.Type
 
 /**
  * **Example** (Make empty attachment collection)
@@ -480,9 +482,9 @@ export type M365OutlookCategoryCollection = typeof M365OutlookCategoryCollection
  */
 export const M365AttachmentCollection = GraphCollection(GraphAttachment).pipe(
   $I.annoteSchema("M365AttachmentCollection", {
-    description: "Decoded Microsoft Graph message-attachment metadata collection envelope.",
+    description: "Decoded Microsoft Graph message-attachment metadata collection envelope."
   })
-);
+)
 
 /**
  * **Example** (Count attachment collection length)
@@ -497,7 +499,7 @@ export const M365AttachmentCollection = GraphCollection(GraphAttachment).pipe(
  * @category models
  * @since 0.0.0
  */
-export type M365AttachmentCollection = typeof M365AttachmentCollection.Type;
+export type M365AttachmentCollection = typeof M365AttachmentCollection.Type
 
 /**
  * **Details**
@@ -522,13 +524,13 @@ export type M365AttachmentCollection = typeof M365AttachmentCollection.Type;
  */
 export const M365IdempotencyKey = S.String.check(
   S.isPattern(/^[A-Za-z0-9._:-]{8,128}$/, {
-    message: "Idempotency keys are 8-128 characters of letters, digits, '.', '_', ':' or '-'.",
+    message: "Idempotency keys are 8-128 characters of letters, digits, '.', '_', ':' or '-'."
   })
 ).pipe(
   $I.annoteSchema("M365IdempotencyKey", {
-    description: "Caller-supplied idempotency key stored on a created Outlook event.",
+    description: "Caller-supplied idempotency key stored on a created Outlook event."
   })
-);
+)
 
 /**
  * **Example** (Type an idempotency key)
@@ -543,7 +545,7 @@ export const M365IdempotencyKey = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type M365IdempotencyKey = typeof M365IdempotencyKey.Type;
+export type M365IdempotencyKey = typeof M365IdempotencyKey.Type
 
 /**
  * Id of the single-value extended property that carries an event's
@@ -561,7 +563,7 @@ export type M365IdempotencyKey = typeof M365IdempotencyKey.Type;
  * @since 0.0.0
  */
 export const M365_IDEMPOTENCY_KEY_PROPERTY_ID =
-  "String {6f1d2c1e-8a4b-4d5e-9c3f-2b7a1e0d4c59} Name BeepIdempotencyKey" as const;
+  "String {6f1d2c1e-8a4b-4d5e-9c3f-2b7a1e0d4c59} Name BeepIdempotencyKey" as const
 
 /**
  * **Example** (Make a text body)
@@ -579,7 +581,7 @@ export const M365_IDEMPOTENCY_KEY_PROPERTY_ID =
 export class M365EventBody extends S.Opaque<M365EventBody, { readonly brand: unique symbol }>()(
   S.Struct({
     content: S.String.annotateKey({ description: "Body content (never logged in spans)." }),
-    contentType: GraphBodyContentType.annotateKey({ description: "Body content type." }),
+    contentType: GraphBodyContentType.annotateKey({ description: "Body content type." })
   }).pipe($I.annoteSchema("M365EventBody", { description: "Body written to an Outlook event." }))
 ) {}
 
@@ -599,13 +601,13 @@ export class M365EventBody extends S.Opaque<M365EventBody, { readonly brand: uni
 export class M365EventDateTime extends S.Opaque<M365EventDateTime, { readonly brand: unique symbol }>()(
   S.Struct({
     dateTime: S.NonEmptyString.annotateKey({ description: "ISO-8601 local date-time without offset." }),
-    timeZone: S.NonEmptyString.annotateKey({ description: "IANA or Windows time-zone name." }),
+    timeZone: S.NonEmptyString.annotateKey({ description: "IANA or Windows time-zone name." })
   }).pipe(
     $I.annoteSchema("M365EventDateTime", { description: "Wall-clock date-time and zone written to an Outlook event." })
   )
 ) {}
 
-type M365AllDayWindow = { readonly end: M365EventDateTime; readonly start: M365EventDateTime };
+type M365AllDayWindow = { readonly end: M365EventDateTime; readonly start: M365EventDateTime }
 
 /**
  * Start and end of an all-day event on one calendar date.
@@ -629,18 +631,15 @@ type M365AllDayWindow = { readonly end: M365EventDateTime; readonly start: M365E
  * @since 0.0.0
  */
 export const m365AllDayWindow: {
-  (timeZone: string): (date: LocalDate) => M365AllDayWindow;
-  (date: LocalDate, timeZone: string): M365AllDayWindow;
-} = dual(
-  2,
-  (date: LocalDate, timeZone: string): M365AllDayWindow => ({
-    end: M365EventDateTime.make({ dateTime: `${addDays(date, 1).toISOString()}T00:00:00`, timeZone }),
-    start: M365EventDateTime.make({ dateTime: `${date.toISOString()}T00:00:00`, timeZone }),
-  })
-);
+  (timeZone: string): (date: LocalDate) => M365AllDayWindow
+  (date: LocalDate, timeZone: string): M365AllDayWindow
+} = dual(2, (date: LocalDate, timeZone: string): M365AllDayWindow => ({
+  end: M365EventDateTime.make({ dateTime: `${addDays(date, 1).toISOString()}T00:00:00`, timeZone }),
+  start: M365EventDateTime.make({ dateTime: `${date.toISOString()}T00:00:00`, timeZone })
+}))
 
 const patchOpt = <Sch extends S.Top>(schema: Sch, description: string) =>
-  S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
+  S.OptionFromOptionalKey(schema).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description })
 
 /**
  * **Example** (Draft an all-day tentative event)
@@ -681,7 +680,7 @@ export class M365EventDraft extends S.Opaque<M365EventDraft, { readonly brand: u
     body: patchOpt(M365EventBody, "Event body."),
     isReminderOn: patchOpt(S.Boolean, "Whether a reminder alert is set."),
     reminderMinutesBeforeStart: patchOpt(S.Natural, "Minutes before the start at which the reminder fires."),
-    showAs: patchOpt(GraphEventShowAs, "Free/busy status to show."),
+    showAs: patchOpt(GraphEventShowAs, "Free/busy status to show.")
   }).pipe($I.annoteSchema("M365EventDraft", { description: "Fields of a new Outlook event." }))
 ) {}
 
@@ -717,14 +716,14 @@ export class M365EventPatch extends S.Opaque<M365EventPatch, { readonly brand: u
     reminderMinutesBeforeStart: patchOpt(S.Natural, "Minutes before the start at which the reminder fires."),
     showAs: patchOpt(GraphEventShowAs, "Free/busy status to show."),
     start: patchOpt(M365EventDateTime, "Replacement event start."),
-    subject: patchOpt(S.NonEmptyString, "Replacement event subject."),
+    subject: patchOpt(S.NonEmptyString, "Replacement event subject.")
   }).pipe($I.annoteSchema("M365EventPatch", { description: "Fields to change on an existing Outlook event." }))
 ) {}
 
 const mailboxUserId = (description: string) =>
   S.OptionFromOptionalKey(GraphPathSegment).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description,
-  });
+    description
+  })
 
 /**
  * **Details**
@@ -761,7 +760,7 @@ export class M365CreateEventRequest extends S.Opaque<M365CreateEventRequest, { r
     idempotencyKey: S.OptionFromOptionalKey(M365IdempotencyKey)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({ description: "Optional key stored on the event for retry de-duplication and later lookup." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe($I.annoteSchema("M365CreateEventRequest", { description: "Request for creating an Outlook calendar event." }))
 ) {}
 
@@ -787,7 +786,7 @@ export class M365UpdateEventRequest extends S.Opaque<M365UpdateEventRequest, { r
   S.Struct({
     eventId: GraphPathSegment.annotateKey({ description: "Graph event id." }),
     patch: M365EventPatch.annotateKey({ description: "Fields to change." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe($I.annoteSchema("M365UpdateEventRequest", { description: "Request for updating an Outlook calendar event." }))
 ) {}
 
@@ -814,7 +813,7 @@ export class M365DeleteEventRequest extends S.Opaque<M365DeleteEventRequest, { r
     userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
     changeKey: S.OptionFromOptionalKey(S.NonEmptyString)
       .pipe(S.withConstructorDefault(Effect.succeedNone))
-      .annotateKey({ description: "Optional version from the last event read; sent as `If-Match`." }),
+      .annotateKey({ description: "Optional version from the last event read; sent as `If-Match`." })
   }).pipe($I.annoteSchema("M365DeleteEventRequest", { description: "Request for deleting an Outlook calendar event." }))
 ) {}
 
@@ -841,10 +840,10 @@ export class M365FindEventsByIdempotencyKeyRequest extends S.Opaque<
 >()(
   S.Struct({
     idempotencyKey: M365IdempotencyKey.annotateKey({ description: "Key the events were created with." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365FindEventsByIdempotencyKeyRequest", {
-      description: "Request for finding Outlook events by their stored idempotency key.",
+      description: "Request for finding Outlook events by their stored idempotency key."
     })
   )
 ) {}
@@ -868,10 +867,10 @@ export class M365ListMasterCategoriesRequest extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.Struct({
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365ListMasterCategoriesRequest", {
-      description: "Request for listing a mailbox's Outlook master categories.",
+      description: "Request for listing a mailbox's Outlook master categories."
     })
   )
 ) {}
@@ -898,7 +897,7 @@ export class M365MasterCategoryDraft extends S.Opaque<M365MasterCategoryDraft, {
       S.annotateKey({ description: "Preset color; defaults to `none`." }),
       S.withDecodingDefaultTypeKey(Effect.succeed("none" as const))
     ),
-    displayName: S.NonEmptyString.annotateKey({ description: "Category name; unique in the mailbox." }),
+    displayName: S.NonEmptyString.annotateKey({ description: "Category name; unique in the mailbox." })
   }).pipe($I.annoteSchema("M365MasterCategoryDraft", { description: "A master category to create." }))
 ) {}
 
@@ -925,10 +924,10 @@ export class M365CreateMasterCategoryRequest extends S.Opaque<
 >()(
   S.Struct({
     category: M365MasterCategoryDraft.annotateKey({ description: "The category to create." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365CreateMasterCategoryRequest", {
-      description: "Request for creating one Outlook master category.",
+      description: "Request for creating one Outlook master category."
     })
   )
 ) {}
@@ -959,10 +958,10 @@ export class M365EnsureMasterCategoriesRequest extends S.Opaque<
 >()(
   S.Struct({
     categories: S.Array(M365MasterCategoryDraft).annotateKey({ description: "Categories that must exist." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365EnsureMasterCategoriesRequest", {
-      description: "Request for ensuring a set of Outlook master categories exists.",
+      description: "Request for ensuring a set of Outlook master categories exists."
     })
   )
 ) {}
@@ -990,11 +989,11 @@ export class M365EnsuredMasterCategories extends S.Opaque<
   S.Struct({
     created: S.Array(GraphOutlookCategory).annotateKey({ description: "Categories this call created." }),
     existing: S.Array(S.String).annotateKey({
-      description: "Requested display names that were already present (or created concurrently).",
-    }),
+      description: "Requested display names that were already present (or created concurrently)."
+    })
   }).pipe(
     $I.annoteSchema("M365EnsuredMasterCategories", {
-      description: "Result of ensuring a set of Outlook master categories exists.",
+      description: "Result of ensuring a set of Outlook master categories exists."
     })
   )
 ) {}
@@ -1034,10 +1033,10 @@ export class M365UpdateMessageCategoriesRequest extends S.Opaque<
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({ description: "Optional change key from the last read; sent as `If-Match`." }),
     messageId: GraphPathSegment.annotateKey({ description: "Graph message id." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365UpdateMessageCategoriesRequest", {
-      description: "Request for replacing the category list of one mail message.",
+      description: "Request for replacing the category list of one mail message."
     })
   )
 ) {}
@@ -1064,10 +1063,10 @@ export class M365ListMessageAttachmentsRequest extends S.Opaque<
 >()(
   S.Struct({
     messageId: GraphPathSegment.annotateKey({ description: "Graph message id." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365ListMessageAttachmentsRequest", {
-      description: "Request for listing a message's attachment metadata.",
+      description: "Request for listing a message's attachment metadata."
     })
   )
 ) {}
@@ -1097,10 +1096,10 @@ export class M365DownloadMessageAttachmentRequest extends S.Opaque<
   S.Struct({
     attachmentId: GraphPathSegment.annotateKey({ description: "Graph attachment id." }),
     messageId: GraphPathSegment.annotateKey({ description: "Graph message id." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365DownloadMessageAttachmentRequest", {
-      description: "Request for downloading the raw bytes of one file attachment.",
+      description: "Request for downloading the raw bytes of one file attachment."
     })
   )
 ) {}
@@ -1120,7 +1119,7 @@ export class M365DownloadMessageAttachmentRequest extends S.Opaque<
  */
 export class M365AttachmentContent extends S.Opaque<M365AttachmentContent, { readonly brand: unique symbol }>()(
   S.Struct({
-    bytes: S.Uint8Array.annotateKey({ description: "Attachment bytes (never logged)." }),
+    bytes: S.Uint8Array.annotateKey({ description: "Attachment bytes (never logged)." })
   }).pipe($I.annoteSchema("M365AttachmentContent", { description: "Raw bytes of a downloaded message attachment." }))
 ) {}
 
@@ -1139,7 +1138,7 @@ export class M365AttachmentContent extends S.Opaque<M365AttachmentContent, { rea
  * @category constants
  * @since 0.0.0
  */
-export const M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES: number = 3 * 1024 * 1024;
+export const M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES: number = 3 * 1024 * 1024
 
 /**
  * Size, in bytes, of each upload-session chunk except the last (ten 320 KiB
@@ -1156,7 +1155,7 @@ export const M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES: number = 3 * 1024 * 1024;
  * @category constants
  * @since 0.0.0
  */
-export const M365_ATTACHMENT_UPLOAD_CHUNK_BYTES: number = 10 * 320 * 1024;
+export const M365_ATTACHMENT_UPLOAD_CHUNK_BYTES: number = 10 * 320 * 1024
 
 /**
  * Largest attachment, in bytes, that Graph accepts through an upload session
@@ -1174,7 +1173,7 @@ export const M365_ATTACHMENT_UPLOAD_CHUNK_BYTES: number = 10 * 320 * 1024;
  * @category constants
  * @since 0.0.0
  */
-export const M365_ATTACHMENT_MAX_BYTES: number = 150 * 1024 * 1024;
+export const M365_ATTACHMENT_MAX_BYTES: number = 150 * 1024 * 1024
 
 /**
  * **Details**
@@ -1197,13 +1196,13 @@ export const M365_ATTACHMENT_MAX_BYTES: number = 150 * 1024 * 1024;
  */
 export const M365MailAddress = S.String.check(
   S.isPattern(/^[^\s@]+@[^\s@]+$/, {
-    message: "Mail addresses have no whitespace and exactly one '@' with text on both sides.",
+    message: "Mail addresses have no whitespace and exactly one '@' with text on both sides."
   })
 ).pipe(
   $I.annoteSchema("M365MailAddress", {
-    description: "Recipient address of an outbound mail draft (never logged in spans).",
+    description: "Recipient address of an outbound mail draft (never logged in spans)."
   })
-);
+)
 
 /**
  * **Example** (Type a recipient address)
@@ -1218,7 +1217,7 @@ export const M365MailAddress = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type M365MailAddress = typeof M365MailAddress.Type;
+export type M365MailAddress = typeof M365MailAddress.Type
 
 /**
  * **Example** (Make a text mail body)
@@ -1236,7 +1235,7 @@ export type M365MailAddress = typeof M365MailAddress.Type;
 export class M365MailBody extends S.Opaque<M365MailBody, { readonly brand: unique symbol }>()(
   S.Struct({
     content: S.String.annotateKey({ description: "Body content (never logged in spans)." }),
-    contentType: GraphBodyContentType.annotateKey({ description: "Body content type." }),
+    contentType: GraphBodyContentType.annotateKey({ description: "Body content type." })
   }).pipe($I.annoteSchema("M365MailBody", { description: "Body written to an outbound mail draft." }))
 ) {}
 
@@ -1245,7 +1244,7 @@ const mailRecipients = (description: string) =>
     S.withConstructorDefault(Effect.succeed([])),
     S.annotateKey({ description }),
     S.withDecodingDefaultTypeKey(Effect.succeed([]))
-  );
+  )
 
 /**
  * **Example** (Draft a message to one recipient)
@@ -1270,7 +1269,7 @@ export class M365MailDraft extends S.Opaque<M365MailDraft, { readonly brand: uni
     body: M365MailBody.annotateKey({ description: "Message body." }),
     toRecipients: mailRecipients("Primary recipient addresses."),
     ccRecipients: mailRecipients("Carbon-copy recipient addresses."),
-    bccRecipients: mailRecipients("Blind-carbon-copy recipient addresses."),
+    bccRecipients: mailRecipients("Blind-carbon-copy recipient addresses.")
   }).pipe($I.annoteSchema("M365MailDraft", { description: "Fields of a new mail draft." }))
 ) {}
 
@@ -1309,7 +1308,7 @@ export class M365CreateDraftMessageRequest extends S.Opaque<
 >()(
   S.Struct({
     draft: M365MailDraft.annotateKey({ description: "Fields of the draft to create." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe($I.annoteSchema("M365CreateDraftMessageRequest", { description: "Request for creating a mail draft." }))
 ) {}
 
@@ -1351,10 +1350,10 @@ export class M365AddMessageAttachmentRequest extends S.Opaque<
     contentType: S.NonEmptyString.annotateKey({ description: "Attachment MIME type." }),
     messageId: GraphPathSegment.annotateKey({ description: "Graph id of the draft message." }),
     name: S.NonEmptyString.annotateKey({ description: "Attachment file name (never logged in spans)." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365AddMessageAttachmentRequest", {
-      description: "Request for attaching one file to a draft message.",
+      description: "Request for attaching one file to a draft message."
     })
   )
 ) {}
@@ -1386,7 +1385,7 @@ export class M365SendDraftMessageRequest extends S.Opaque<
 >()(
   S.Struct({
     messageId: GraphPathSegment.annotateKey({ description: "Graph id of the draft message." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365SendDraftMessageRequest", { description: "Request for sending an existing draft message." })
   )
@@ -1414,7 +1413,7 @@ export class M365DeleteDraftMessageRequest extends S.Opaque<
 >()(
   S.Struct({
     messageId: GraphPathSegment.annotateKey({ description: "Graph id of the draft message." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe($I.annoteSchema("M365DeleteDraftMessageRequest", { description: "Request for deleting a draft message." }))
 ) {}
 
@@ -1432,9 +1431,9 @@ export class M365DeleteDraftMessageRequest extends S.Opaque<
  */
 export const M365DraftResponseKind = LiteralKit(["reply", "reply-all", "forward"]).pipe(
   $I.annoteSchema("M365DraftResponseKind", {
-    description: "How a new draft answers an existing message: reply to the sender, reply to all, or forward.",
+    description: "How a new draft answers an existing message: reply to the sender, reply to all, or forward."
   })
-);
+)
 
 /**
  * **Example** (Type a response kind)
@@ -1449,7 +1448,7 @@ export const M365DraftResponseKind = LiteralKit(["reply", "reply-all", "forward"
  * @category models
  * @since 0.0.0
  */
-export type M365DraftResponseKind = typeof M365DraftResponseKind.Type;
+export type M365DraftResponseKind = typeof M365DraftResponseKind.Type
 
 /**
  * **Details**
@@ -1494,7 +1493,7 @@ export class M365CreateResponseDraftRequest extends S.Opaque<
     kind: M365DraftResponseKind.annotateKey({ description: "Reply, reply to all, or forward." }),
     messageId: GraphPathSegment.annotateKey({ description: "Graph id of the message being answered." }),
     toRecipients: mailRecipients("Forward recipients: at least one for a forward, none for a reply."),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   })
     .check(
       S.makeFilter(
@@ -1502,18 +1501,18 @@ export class M365CreateResponseDraftRequest extends S.Opaque<
         $I.annote("M365CreateResponseDraftRequestRecipientsCheck", {
           title: "Response draft recipients",
           description: "Graph addresses a reply itself and requires the recipients of a forward.",
-          message: "Expected recipients for a forward and none for a reply",
+          message: "Expected recipients for a forward and none for a reply"
         })
       )
     )
     .pipe(
       $I.annoteSchema("M365CreateResponseDraftRequest", {
-        description: "Request for creating a reply, reply-all or forward draft from an existing message.",
+        description: "Request for creating a reply, reply-all or forward draft from an existing message."
       })
     )
 ) {}
 
-const patchRecipients = (description: string) => patchOpt(S.Array(M365MailAddress), description);
+const patchRecipients = (description: string) => patchOpt(S.Array(M365MailAddress), description)
 
 /**
  * **Example** (Change only the subject)
@@ -1535,7 +1534,7 @@ export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly 
     body: patchOpt(M365MailBody, "Replacement body; it replaces any quoted original too."),
     ccRecipients: patchRecipients("Replacement carbon-copy list; an empty list clears it."),
     subject: patchOpt(S.NonEmptyString, "Replacement subject (never logged in spans)."),
-    toRecipients: patchRecipients("Replacement primary recipient list; an empty list clears it."),
+    toRecipients: patchRecipients("Replacement primary recipient list; an empty list clears it.")
   })
     .check(
       S.makeFilter(
@@ -1548,7 +1547,7 @@ export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly 
         $I.annote("M365MailDraftPatchNonEmptyCheck", {
           title: "Non-empty draft patch",
           description: "A draft update changes at least one field.",
-          message: "Expected at least one field to change",
+          message: "Expected at least one field to change"
         })
       )
     )
@@ -1594,10 +1593,10 @@ export class M365UpdateDraftMessageRequest extends S.Opaque<
     changeKey: patchOpt(S.NonEmptyString, "Optional change key from the last read; sent as `If-Match`."),
     messageId: GraphPathSegment.annotateKey({ description: "Graph id of the draft message." }),
     patch: M365MailDraftPatch.annotateKey({ description: "Fields to change." }),
-    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane."),
+    userId: mailboxUserId("Mailbox user id or address; required on the app-only lane.")
   }).pipe(
     $I.annoteSchema("M365UpdateDraftMessageRequest", {
-      description: "Request for changing the subject, body or recipients of a draft message.",
+      description: "Request for changing the subject, body or recipients of a draft message."
     })
   )
 ) {}
@@ -1619,57 +1618,55 @@ export class M365UpdateDraftMessageRequest extends S.Opaque<
  * @since 0.0.0
  */
 export type M365Shape = {
-  readonly addMessageAttachment: (
-    request: M365AddMessageAttachmentRequest
-  ) => Effect.Effect<GraphAttachment, M365Error>;
-  readonly createDraftMessage: (request: M365CreateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
-  readonly createEvent: (request: M365CreateEventRequest) => Effect.Effect<GraphEvent, M365Error>;
+  readonly addMessageAttachment: (request: M365AddMessageAttachmentRequest) => Effect.Effect<GraphAttachment, M365Error>
+  readonly createDraftMessage: (request: M365CreateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>
+  readonly createEvent: (request: M365CreateEventRequest) => Effect.Effect<GraphEvent, M365Error>
   readonly createMasterCategory: (
     request: M365CreateMasterCategoryRequest
-  ) => Effect.Effect<GraphOutlookCategory, M365Error>;
-  readonly createResponseDraft: (request: M365CreateResponseDraftRequest) => Effect.Effect<GraphMessage, M365Error>;
-  readonly deleteDraftMessage: (request: M365DeleteDraftMessageRequest) => Effect.Effect<void, M365Error>;
-  readonly deleteEvent: (request: M365DeleteEventRequest) => Effect.Effect<void, M365Error>;
+  ) => Effect.Effect<GraphOutlookCategory, M365Error>
+  readonly createResponseDraft: (request: M365CreateResponseDraftRequest) => Effect.Effect<GraphMessage, M365Error>
+  readonly deleteDraftMessage: (request: M365DeleteDraftMessageRequest) => Effect.Effect<void, M365Error>
+  readonly deleteEvent: (request: M365DeleteEventRequest) => Effect.Effect<void, M365Error>
   readonly downloadMessageAttachment: (
     request: M365DownloadMessageAttachmentRequest
-  ) => Effect.Effect<M365AttachmentContent, M365Error>;
+  ) => Effect.Effect<M365AttachmentContent, M365Error>
   readonly ensureMasterCategories: (
     request: M365EnsureMasterCategoriesRequest
-  ) => Effect.Effect<M365EnsuredMasterCategories, M365Error>;
+  ) => Effect.Effect<M365EnsuredMasterCategories, M365Error>
   readonly findEventsByIdempotencyKey: (
     request: M365FindEventsByIdempotencyKeyRequest
-  ) => Effect.Effect<M365EventCollection, M365Error>;
-  readonly getEvent: (request: M365GetEventRequest) => Effect.Effect<GraphEvent, M365Error>;
-  readonly getMailFolder: (request: M365GetMailFolderRequest) => Effect.Effect<GraphMailFolder, M365Error>;
-  readonly getMessage: (request: M365GetMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
+  ) => Effect.Effect<M365EventCollection, M365Error>
+  readonly getEvent: (request: M365GetEventRequest) => Effect.Effect<GraphEvent, M365Error>
+  readonly getMailFolder: (request: M365GetMailFolderRequest) => Effect.Effect<GraphMailFolder, M365Error>
+  readonly getMessage: (request: M365GetMessageRequest) => Effect.Effect<GraphMessage, M365Error>
   readonly getMessageAuthoredText: (
     request: M365GetMessageRequest
-  ) => Effect.Effect<GraphMessageAuthoredText, M365Error>;
+  ) => Effect.Effect<GraphMessageAuthoredText, M365Error>
   readonly listMasterCategories: (
     request: M365ListMasterCategoriesRequest
-  ) => Effect.Effect<M365OutlookCategoryCollection, M365Error>;
+  ) => Effect.Effect<M365OutlookCategoryCollection, M365Error>
   readonly listMessageAttachments: (
     request: M365ListMessageAttachmentsRequest
-  ) => Effect.Effect<M365AttachmentCollection, M365Error>;
-  readonly listMessages: (request: M365ListMessagesRequest) => Effect.Effect<M365MessageCollection, M365Error>;
-  readonly sendDraftMessage: (request: M365SendDraftMessageRequest) => Effect.Effect<void, M365Error>;
-  readonly updateDraftMessage: (request: M365UpdateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>;
-  readonly updateEvent: (request: M365UpdateEventRequest) => Effect.Effect<GraphEvent, M365Error>;
+  ) => Effect.Effect<M365AttachmentCollection, M365Error>
+  readonly listMessages: (request: M365ListMessagesRequest) => Effect.Effect<M365MessageCollection, M365Error>
+  readonly sendDraftMessage: (request: M365SendDraftMessageRequest) => Effect.Effect<void, M365Error>
+  readonly updateDraftMessage: (request: M365UpdateDraftMessageRequest) => Effect.Effect<GraphMessage, M365Error>
+  readonly updateEvent: (request: M365UpdateEventRequest) => Effect.Effect<GraphEvent, M365Error>
   readonly updateMessageCategories: (
     request: M365UpdateMessageCategoriesRequest
-  ) => Effect.Effect<GraphMessage, M365Error>;
-};
+  ) => Effect.Effect<GraphMessage, M365Error>
+}
 
 const decodeRequest = <Sch extends S.Top>(schema: Sch, resource: string) => {
-  const isDecodedRequest = S.is(schema);
+  const isDecodedRequest = S.is(schema)
 
   return (rawRequest: unknown): Effect.Effect<Sch["Type"], M365Error, Sch["DecodingServices"]> =>
     isDecodedRequest(rawRequest)
       ? Effect.succeed(rawRequest)
       : S.decodeEffect(schema)(rawRequest).pipe(
           Effect.mapError((cause) => M365Error.fromReason("request encoding", { cause, resource }))
-        );
-};
+        )
+}
 
 const queryString = (params: ReadonlyArray<QueryParam>): string => {
   const pairs = pipe(
@@ -1681,46 +1678,46 @@ const queryString = (params: ReadonlyArray<QueryParam>): string => {
       )
     ),
     A.getSomes
-  );
+  )
 
-  return A.length(pairs) === 0 ? "" : `?${A.join(pairs, "&")}`;
-};
+  return A.length(pairs) === 0 ? "" : `?${A.join(pairs, "&")}`
+}
 
 const graphUrl = (config: M365ServiceConfig, path: string, params: ReadonlyArray<QueryParam> = []): string =>
-  `${config.graphBaseUrl}${path}${queryString(params)}`;
+  `${config.graphBaseUrl}${path}${queryString(params)}`
 
-type RequestHeaders = Readonly<Record<string, string>>;
+type RequestHeaders = Readonly<Record<string, string>>
 
-const NO_HEADERS: RequestHeaders = {};
+const NO_HEADERS: RequestHeaders = {}
 
 const signedJsonGet = Effect.fnUntraced(function* (
   auth: M365AuthShape,
   url: string,
   headers: RequestHeaders = NO_HEADERS
 ): Effect.fn.Return<HttpClientRequest.HttpClientRequest, M365Error> {
-  const token = yield* auth.acquireToken;
+  const token = yield* auth.acquireToken
   return pipe(
     HttpClientRequest.get(url),
     HttpClientRequest.bearerToken(token),
     HttpClientRequest.accept(REQUEST_ACCEPT),
     HttpClientRequest.setHeaders(headers)
-  );
-});
+  )
+})
 
 const signedGetWithoutJsonAccept = Effect.fnUntraced(function* (
   auth: M365AuthShape,
   url: string
 ): Effect.fn.Return<HttpClientRequest.HttpClientRequest, M365Error> {
-  const token = yield* auth.acquireToken;
-  return pipe(HttpClientRequest.get(url), HttpClientRequest.bearerToken(token));
-});
+  const token = yield* auth.acquireToken
+  return pipe(HttpClientRequest.get(url), HttpClientRequest.bearerToken(token))
+})
 
 const M365WriteMethod = LiteralKit(["POST", "PATCH", "DELETE"]).pipe(
   $I.annoteSchema("M365WriteMethod", {
-    description: "HTTP methods the Microsoft 365 driver uses for mailbox writes.",
+    description: "HTTP methods the Microsoft 365 driver uses for mailbox writes."
   })
-);
-type M365WriteMethod = typeof M365WriteMethod.Type;
+)
+type M365WriteMethod = typeof M365WriteMethod.Type
 
 class M365WriteCall extends S.Opaque<M365WriteCall, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1728,10 +1725,10 @@ class M365WriteCall extends S.Opaque<M365WriteCall, { readonly brand: unique sym
     headers: S.Record(S.String, S.String),
     method: M365WriteMethod,
     resource: S.String,
-    url: S.String,
+    url: S.String
   }).pipe(
     $I.annoteSchema("M365WriteCall", {
-      description: "One encoded Microsoft Graph write: method, URL, extra headers and optional JSON body.",
+      description: "One encoded Microsoft Graph write: method, URL, extra headers and optional JSON body."
     })
   )
 ) {}
@@ -1740,13 +1737,13 @@ const signedWrite = Effect.fnUntraced(function* (
   auth: M365AuthShape,
   call: M365WriteCall
 ): Effect.fn.Return<HttpClientRequest.HttpClientRequest, M365Error> {
-  const token = yield* auth.acquireToken;
+  const token = yield* auth.acquireToken
   const request = pipe(
     HttpClientRequest.make(call.method)(call.url),
     HttpClientRequest.bearerToken(token),
     HttpClientRequest.accept(REQUEST_ACCEPT),
     HttpClientRequest.setHeaders(call.headers)
-  );
+  )
   return yield* pipe(
     call.body,
     O.match({
@@ -1756,22 +1753,22 @@ const signedWrite = Effect.fnUntraced(function* (
           Effect.mapError((cause) =>
             M365Error.fromReason("request encoding", { cause, resource: call.resource, url: call.url })
           )
-        ),
+        )
     })
-  );
-});
+  )
+})
 
-const AUTHORED_TEXT_SELECT = "id,internetMessageId,receivedDateTime,from,sender,uniqueBody";
-const PREFER_TEXT_BODY = { Prefer: 'outlook.body-content-type="text"' };
+const AUTHORED_TEXT_SELECT = "id,internetMessageId,receivedDateTime,from,sender,uniqueBody"
+const PREFER_TEXT_BODY = { Prefer: 'outlook.body-content-type="text"' }
 
 const retryAfterSeconds = (response: HttpClientResponse.HttpClientResponse): O.Option<number> =>
   pipe(
     O.fromUndefinedOr(response.headers["retry-after"]),
     O.flatMap((value) => {
-      const seconds = Number.parseInt(value, 10);
-      return Number.isFinite(seconds) && seconds >= 0 ? O.some(seconds) : O.none<number>();
+      const seconds = Number.parseInt(value, 10)
+      return Number.isFinite(seconds) && seconds >= 0 ? O.some(seconds) : O.none<number>()
     })
-  );
+  )
 
 const ensureSuccess = Effect.fnUntraced(function* (
   response: HttpClientResponse.HttpClientResponse,
@@ -1779,25 +1776,25 @@ const ensureSuccess = Effect.fnUntraced(function* (
   url: string
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, M365Error> {
   if (response.status >= 200 && response.status < 300) {
-    return response;
+    return response
   }
 
   if (response.status === 429 || response.status === 503) {
-    const retryAfter = retryAfterSeconds(response);
+    const retryAfter = retryAfterSeconds(response)
     return yield* M365Error.fromReason("throttled", {
       resource,
       status: response.status,
       url,
-      ...getSomesStruct({ retryAfterSeconds: retryAfter }),
-    });
+      ...getSomesStruct({ retryAfterSeconds: retryAfter })
+    })
   }
 
-  return yield* M365Error.fromReason("response status", { resource, status: response.status, url });
-});
+  return yield* M365Error.fromReason("response status", { resource, status: response.status, url })
+})
 
-const isThrottled = (error: M365Error): boolean => error.reason === "throttled";
+const isThrottled = (error: M365Error): boolean => error.reason === "throttled"
 
-const isRejectedBeforeProcessing = (error: M365Error): boolean => isThrottled(error) && O.contains(error.status, 429);
+const isRejectedBeforeProcessing = (error: M365Error): boolean => isThrottled(error) && O.contains(error.status, 429)
 
 const executeWithRetry = Effect.fnUntraced(function* (
   client: HttpClient.HttpClient,
@@ -1807,10 +1804,10 @@ const executeWithRetry = Effect.fnUntraced(function* (
   remaining: number,
   isRetryable: (error: M365Error) => boolean = isThrottled
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, M365Error> {
-  const request = yield* makeRequest;
+  const request = yield* makeRequest
   const response = yield* client
     .execute(request)
-    .pipe(Effect.mapError((cause) => M365Error.fromReason("transport", { cause, resource, url })));
+    .pipe(Effect.mapError((cause) => M365Error.fromReason("transport", { cause, resource, url })))
 
   return yield* ensureSuccess(response, resource, url).pipe(
     Effect.catchIf(
@@ -1823,8 +1820,8 @@ const executeWithRetry = Effect.fnUntraced(function* (
           Effect.flatMap(() => executeWithRetry(client, makeRequest, resource, url, remaining - 1, isRetryable))
         )
     )
-  );
-});
+  )
+})
 
 const decodeJsonResponse = Effect.fnUntraced(function* <Schema extends S.Top>(
   response: HttpClientResponse.HttpClientResponse,
@@ -1836,18 +1833,18 @@ const decodeJsonResponse = Effect.fnUntraced(function* <Schema extends S.Top>(
     Effect.mapError((cause) =>
       M365Error.fromReason("response decoding", { cause, resource, status: response.status, url })
     )
-  );
+  )
   return yield* S.decodeEffect(schema)(body).pipe(
     Effect.mapError((cause) =>
       M365Error.fromReason("response decoding", { cause, resource, status: response.status, url })
     )
-  );
-});
+  )
+})
 
 const isAmbiguousCreateFailure = (error: M365Error): boolean =>
-  error.reason === "transport" || (isThrottled(error) && !isRejectedBeforeProcessing(error));
+  error.reason === "transport" || (isThrottled(error) && !isRejectedBeforeProcessing(error))
 
-const replaysToTheSameFinalState = (call: M365WriteCall): boolean => !M365WriteMethod.is.POST(call.method);
+const replaysToTheSameFinalState = (call: M365WriteCall): boolean => !M365WriteMethod.is.POST(call.method)
 
 const executeWrite = Effect.fnUntraced(function* (
   runtime: M365Runtime,
@@ -1856,8 +1853,8 @@ const executeWrite = Effect.fnUntraced(function* (
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, M365Error> {
   yield* Effect.annotateCurrentSpan({
     m365_method: call.method,
-    m365_resource: call.resource,
-  });
+    m365_resource: call.resource
+  })
   const execute = (isRetryable: (error: M365Error) => boolean) =>
     executeWithRetry(
       runtime.client,
@@ -1866,7 +1863,7 @@ const executeWrite = Effect.fnUntraced(function* (
       call.url,
       runtime.config.maxRetries,
       isRetryable
-    );
+    )
 
   return yield* replayable
     ? execute(isThrottled)
@@ -1877,12 +1874,12 @@ const executeWrite = Effect.fnUntraced(function* (
                 cause: error,
                 resource: call.resource,
                 url: call.url,
-                ...getSomesStruct({ status: error.status }),
+                ...getSomesStruct({ status: error.status })
               })
             : error
         )
-      );
-});
+      )
+})
 
 const executeBodilessWrite = (
   runtime: M365Runtime,
@@ -1890,7 +1887,7 @@ const executeBodilessWrite = (
   resource: string,
   url: string
 ): Effect.Effect<HttpClientResponse.HttpClientResponse, M365Error> =>
-  executeWrite(runtime, M365WriteCall.make({ body: O.none(), headers: NO_HEADERS, method, resource, url }));
+  executeWrite(runtime, M365WriteCall.make({ body: O.none(), headers: NO_HEADERS, method, resource, url }))
 
 const executeJsonWrite = Effect.fnUntraced(function* <Schema extends S.Top>(
   runtime: M365Runtime,
@@ -1898,9 +1895,9 @@ const executeJsonWrite = Effect.fnUntraced(function* <Schema extends S.Top>(
   schema: Schema,
   replayable: boolean = replaysToTheSameFinalState(call)
 ): Effect.fn.Return<Schema["Type"], M365Error, Schema["DecodingServices"]> {
-  const response = yield* executeWrite(runtime, call, replayable);
-  return yield* decodeJsonResponse(response, schema, call.resource, call.url);
-});
+  const response = yield* executeWrite(runtime, call, replayable)
+  return yield* decodeJsonResponse(response, schema, call.resource, call.url)
+})
 
 const executeUnrepeatableJsonWrite = <Schema extends S.Top>(
   runtime: M365Runtime,
@@ -1913,7 +1910,7 @@ const executeUnrepeatableJsonWrite = <Schema extends S.Top>(
         ? M365Error.fromReason("ambiguous write", { resource: call.resource })
         : error
     )
-  );
+  )
 
 const executeJson = Effect.fnUntraced(function* <Schema extends S.Top>(
   runtime: M365Runtime,
@@ -1923,17 +1920,17 @@ const executeJson = Effect.fnUntraced(function* <Schema extends S.Top>(
   headers: RequestHeaders = NO_HEADERS
 ): Effect.fn.Return<Schema["Type"], M365Error, Schema["DecodingServices"]> {
   yield* Effect.annotateCurrentSpan({
-    m365_resource: resource,
-  });
+    m365_resource: resource
+  })
   const response = yield* executeWithRetry(
     runtime.client,
     signedJsonGet(runtime.auth, url, headers),
     resource,
     url,
     runtime.config.maxRetries
-  );
-  return yield* decodeJsonResponse(response, schema, resource, url);
-});
+  )
+  return yield* decodeJsonResponse(response, schema, resource, url)
+})
 
 const executeBytes = Effect.fnUntraced(function* (
   runtime: M365Runtime,
@@ -1941,27 +1938,27 @@ const executeBytes = Effect.fnUntraced(function* (
   resource: string,
   makeRequest: Effect.Effect<HttpClientRequest.HttpClientRequest, M365Error>
 ): Effect.fn.Return<Uint8Array, M365Error> {
-  const response = yield* executeWithRetry(runtime.client, makeRequest, resource, url, runtime.config.maxRetries);
+  const response = yield* executeWithRetry(runtime.client, makeRequest, resource, url, runtime.config.maxRetries)
   const buffer = yield* response.arrayBuffer.pipe(
     Effect.mapError((cause) =>
       M365Error.fromReason("response decoding", { cause, resource, status: response.status, url })
     )
-  );
-  const bytes = new Uint8Array(buffer);
+  )
+  const bytes = new Uint8Array(buffer)
   yield* Effect.annotateCurrentSpan({
-    m365_download_size_bytes: bytes.byteLength,
-  });
-  return bytes;
-});
+    m365_download_size_bytes: bytes.byteLength
+  })
+  return bytes
+})
 
 const annotateCollectionCount = Effect.fnUntraced(function* <
-  Collection extends { readonly value: ReadonlyArray<unknown> },
+  Collection extends { readonly value: ReadonlyArray<unknown> }
 >(collection: Collection): Effect.fn.Return<Collection> {
   yield* Effect.annotateCurrentSpan({
-    m365_result_count: A.length(collection.value),
-  });
-  return collection;
-});
+    m365_result_count: A.length(collection.value)
+  })
+  return collection
+})
 
 const isTrustedGraphLink = (
   config: M365ServiceConfig,
@@ -1970,17 +1967,17 @@ const isTrustedGraphLink = (
 ): Effect.Effect<boolean, M365Error> =>
   Effect.try({
     try: () => {
-      const base = new URL(config.graphBaseUrl);
-      const candidate = new URL(link);
-      const basePathWithBoundary = Str.endsWith("/")(base.pathname) ? base.pathname : `${base.pathname}/`;
+      const base = new URL(config.graphBaseUrl)
+      const candidate = new URL(link)
+      const basePathWithBoundary = Str.endsWith("/")(base.pathname) ? base.pathname : `${base.pathname}/`
 
       return (
         candidate.origin === base.origin &&
         (candidate.pathname === base.pathname || Str.startsWith(basePathWithBoundary)(candidate.pathname))
-      );
+      )
     },
-    catch: (cause) => M365Error.fromReason("request encoding", { cause, resource, url: link }),
-  });
+    catch: (cause) => M365Error.fromReason("request encoding", { cause, resource, url: link })
+  })
 
 const trustedGraphLink = (
   config: M365ServiceConfig,
@@ -1992,7 +1989,7 @@ const trustedGraphLink = (
     Effect.flatMap((isTrusted) =>
       isTrusted ? Effect.succeed(link) : M365Error.failEffectFromReason("request encoding", { resource, url: link })
     )
-  );
+  )
 
 const signedInUserPath = (
   config: M365ServiceConfig,
@@ -2001,7 +1998,7 @@ const signedInUserPath = (
 ): Effect.Effect<string, M365Error> =>
   M365Lane.is["app-only"](config.lane)
     ? M365Error.failEffectFromReason("request encoding", { resource })
-    : Effect.succeed(path);
+    : Effect.succeed(path)
 
 const mailboxPath = (
   config: M365ServiceConfig,
@@ -2013,9 +2010,9 @@ const mailboxPath = (
     userId,
     O.match({
       onNone: () => signedInUserPath(config, `/me/${suffix}`, resource),
-      onSome: (id) => Effect.succeed(`/users/${id}/${suffix}`),
+      onSome: (id) => Effect.succeed(`/users/${id}/${suffix}`)
     })
-  );
+  )
 
 const mailboxUrl = (
   config: M365ServiceConfig,
@@ -2027,72 +2024,72 @@ const mailboxUrl = (
   pipe(
     mailboxPath(config, userId, suffix, resource),
     Effect.map((path) => graphUrl(config, path, params))
-  );
+  )
 
 const bodyContentTypeHeaders: (bodyContentType: O.Option<GraphBodyContentType>) => RequestHeaders = O.match({
   onNone: () => NO_HEADERS,
-  onSome: (contentType) => ({ prefer: `outlook.body-content-type="${contentType}"` }),
-});
+  onSome: (contentType) => ({ prefer: `outlook.body-content-type="${contentType}"` })
+})
 
 const encodeWriteBody = <Sch extends S.Top>(schema: Sch, resource: string) => {
-  const encode = S.encodeEffect(schema);
+  const encode = S.encodeEffect(schema)
 
   return (value: Sch["Type"]): Effect.Effect<Sch["Encoded"], M365Error, Sch["EncodingServices"]> =>
-    encode(value).pipe(Effect.mapError((cause) => M365Error.fromReason("request encoding", { cause, resource })));
-};
+    encode(value).pipe(Effect.mapError((cause) => M365Error.fromReason("request encoding", { cause, resource })))
+}
 
-const encodeEventDraft = encodeWriteBody(M365EventDraft, "events");
-const encodeEventPatch = encodeWriteBody(M365EventPatch, "events");
-const encodeMasterCategoryDraft = encodeWriteBody(M365MasterCategoryDraft, "masterCategories");
+const encodeEventDraft = encodeWriteBody(M365EventDraft, "events")
+const encodeEventPatch = encodeWriteBody(M365EventPatch, "events")
+const encodeMasterCategoryDraft = encodeWriteBody(M365MasterCategoryDraft, "masterCategories")
 
 const idempotencyKeyFields = flow(
   O.map((key: M365IdempotencyKey) => ({
     singleValueExtendedProperties: [{ id: M365_IDEMPOTENCY_KEY_PROPERTY_ID, value: key }],
-    transactionId: key,
+    transactionId: key
   })),
   O.getOrElse(() => ({}))
-);
+)
 
 const idempotencyKeyFilter = (key: M365IdempotencyKey): string =>
-  `singleValueExtendedProperties/Any(ep: ep/id eq '${M365_IDEMPOTENCY_KEY_PROPERTY_ID}' and ep/value eq '${key}')`;
+  `singleValueExtendedProperties/Any(ep: ep/id eq '${M365_IDEMPOTENCY_KEY_PROPERTY_ID}' and ep/value eq '${key}')`
 
-const IDEMPOTENCY_KEY_EXPAND = `singleValueExtendedProperties($filter=id eq '${M365_IDEMPOTENCY_KEY_PROPERTY_ID}')`;
-const ATTACHMENT_METADATA_SELECT = "id,name,contentType,size,isInline,lastModifiedDateTime";
-const CONFLICT_STATUS = 409;
+const IDEMPOTENCY_KEY_EXPAND = `singleValueExtendedProperties($filter=id eq '${M365_IDEMPOTENCY_KEY_PROPERTY_ID}')`
+const ATTACHMENT_METADATA_SELECT = "id,name,contentType,size,isInline,lastModifiedDateTime"
+const CONFLICT_STATUS = 409
 
-const normalizeCategoryName = flow(Str.trim, Str.toLowerCase);
+const normalizeCategoryName = flow(Str.trim, Str.toLowerCase)
 
 const changeKeyHeaders: (changeKey: O.Option<string>) => RequestHeaders = O.match({
   onNone: () => NO_HEADERS,
-  onSome: (key) => ({ "if-match": `W/"${key}"` }),
-});
+  onSome: (key) => ({ "if-match": `W/"${key}"` })
+})
 
-const graphRecipients = A.map((address: M365MailAddress) => ({ emailAddress: { address } }));
+const graphRecipients = A.map((address: M365MailAddress) => ({ emailAddress: { address } }))
 
 const draftMessageBody = (draft: M365MailDraft) => ({
   bccRecipients: graphRecipients(draft.bccRecipients),
   body: { content: draft.body.content, contentType: draft.body.contentType },
   ccRecipients: graphRecipients(draft.ccRecipients),
   subject: draft.subject,
-  toRecipients: graphRecipients(draft.toRecipients),
-});
+  toRecipients: graphRecipients(draft.toRecipients)
+})
 
 const RESPONSE_DRAFT_ACTION = {
   forward: "createForward",
   reply: "createReply",
-  "reply-all": "createReplyAll",
-} satisfies Record<M365DraftResponseKind, string>;
+  "reply-all": "createReplyAll"
+} satisfies Record<M365DraftResponseKind, string>
 
 const presentField = <A>(key: string, value: O.Option<A>): Readonly<Record<string, A>> =>
-  O.match(value, { onNone: () => ({}), onSome: (present) => ({ [key]: present }) });
+  O.match(value, { onNone: () => ({}), onSome: (present) => ({ [key]: present }) })
 
 const responseDraftBody = (request: M365CreateResponseDraftRequest) => ({
   ...presentField("comment", request.comment),
   ...presentField(
     "toRecipients",
     pipe(request.toRecipients, O.liftPredicate(A.isReadonlyArrayNonEmpty), O.map(graphRecipients))
-  ),
-});
+  )
+})
 
 const draftPatchBody = (patch: M365MailDraftPatch) => ({
   ...presentField("bccRecipients", O.map(patch.bccRecipients, graphRecipients)),
@@ -2102,15 +2099,15 @@ const draftPatchBody = (patch: M365MailDraftPatch) => ({
   ),
   ...presentField("ccRecipients", O.map(patch.ccRecipients, graphRecipients)),
   ...presentField("subject", patch.subject),
-  ...presentField("toRecipients", O.map(patch.toRecipients, graphRecipients)),
-});
+  ...presentField("toRecipients", O.map(patch.toRecipients, graphRecipients))
+})
 
 const patchRecipientCount = (patch: M365MailDraftPatch): number =>
-  pipe([patch.bccRecipients, patch.ccRecipients, patch.toRecipients], A.getSomes, A.flatten, A.length);
+  pipe([patch.bccRecipients, patch.ccRecipients, patch.toRecipients], A.getSomes, A.flatten, A.length)
 
-const FILE_ATTACHMENT_ODATA_TYPE = "#microsoft.graph.fileAttachment";
-const UPLOAD_CHUNK_CONTENT_TYPE = "application/octet-stream";
-const UPLOAD_CHUNK_RESOURCE = "attachmentUploadChunks";
+const FILE_ATTACHMENT_ODATA_TYPE = "#microsoft.graph.fileAttachment"
+const UPLOAD_CHUNK_CONTENT_TYPE = "application/octet-stream"
+const UPLOAD_CHUNK_RESOURCE = "attachmentUploadChunks"
 
 const GraphUploadUrl = S.String.check(
   S.makeFilter(
@@ -2119,21 +2116,21 @@ const GraphUploadUrl = S.String.check(
       title: "Graph upload URL",
       description:
         "An https upload-session URL returned by Microsoft Graph. It carries its own short-lived token in the query string and receives the bytes unsigned, so any other scheme is refused.",
-      message: "Upload session URLs must use https.",
+      message: "Upload session URLs must use https."
     })
   )
 ).pipe(
   $I.annoteSchema("GraphUploadUrl", {
-    description: "Pre-authenticated https upload-session URL returned by Microsoft Graph (never logged).",
+    description: "Pre-authenticated https upload-session URL returned by Microsoft Graph (never logged)."
   })
-);
+)
 
 class GraphUploadSession extends S.Opaque<GraphUploadSession, { readonly brand: unique symbol }>()(
   S.Struct({
-    uploadUrl: GraphUploadUrl,
+    uploadUrl: GraphUploadUrl
   }).pipe(
     $I.annoteSchema("GraphUploadSession", {
-      description: "Microsoft Graph attachment upload session (the pre-authenticated chunk URL only).",
+      description: "Microsoft Graph attachment upload session (the pre-authenticated chunk URL only)."
     })
   )
 ) {}
@@ -2142,23 +2139,23 @@ class M365UploadChunk extends S.Opaque<M365UploadChunk, { readonly brand: unique
   S.Struct({
     bytes: S.Uint8Array,
     start: S.Natural,
-    total: S.Natural,
+    total: S.Natural
   }).pipe(
     $I.annoteSchema("M365UploadChunk", {
-      description: "One byte range of an attachment upload session: its bytes, start offset and the total size.",
+      description: "One byte range of an attachment upload session: its bytes, start offset and the total size."
     })
   )
 ) {}
 
 const uploadChunks = (content: Uint8Array): ReadonlyArray<M365UploadChunk> =>
   A.makeBy(Math.ceil(content.byteLength / M365_ATTACHMENT_UPLOAD_CHUNK_BYTES), (index) => {
-    const start = index * M365_ATTACHMENT_UPLOAD_CHUNK_BYTES;
+    const start = index * M365_ATTACHMENT_UPLOAD_CHUNK_BYTES
     return M365UploadChunk.make({
       bytes: content.subarray(start, start + M365_ATTACHMENT_UPLOAD_CHUNK_BYTES),
       start,
-      total: content.byteLength,
-    });
-  });
+      total: content.byteLength
+    })
+  })
 
 const unsignedChunkPut = (
   uploadUrl: string,
@@ -2173,7 +2170,7 @@ const unsignedChunkPut = (
         `bytes ${chunk.start}-${chunk.start + chunk.bytes.byteLength - 1}/${chunk.total}`
       )
     )
-  );
+  )
 
 const attachmentIdFromLocation = (location: string, uploadUrl: string): O.Option<string> =>
   pipe(
@@ -2188,31 +2185,31 @@ const attachmentIdFromLocation = (location: string, uploadUrl: string): O.Option
     ),
     O.flatMap(O.liftThrowable(decodeURIComponent)),
     O.filter(Str.isNonEmpty)
-  );
+  )
 
 const uploadAttachmentInChunks = Effect.fnUntraced(function* (
   runtime: M365Runtime,
   sessionUrl: string,
   request: M365AddMessageAttachmentRequest
 ): Effect.fn.Return<GraphAttachment, M365Error> {
-  const size = request.content.byteLength;
+  const size = request.content.byteLength
   const session = yield* executeJsonWrite(
     runtime,
     M365WriteCall.make({
       body: O.some({
-        AttachmentItem: { attachmentType: "file", contentType: request.contentType, name: request.name, size },
+        AttachmentItem: { attachmentType: "file", contentType: request.contentType, name: request.name, size }
       }),
       headers: NO_HEADERS,
       method: "POST",
       resource: "attachments",
-      url: sessionUrl,
+      url: sessionUrl
     }),
     GraphUploadSession
-  );
-  const chunks = uploadChunks(request.content);
-  const tokenFreeErrorUrl = sessionUrl;
-  const uploadUrlTracingDisabled = constTrue;
-  yield* Effect.annotateCurrentSpan({ m365_upload_chunk_count: A.length(chunks) });
+  )
+  const chunks = uploadChunks(request.content)
+  const tokenFreeErrorUrl = sessionUrl
+  const uploadUrlTracingDisabled = constTrue
+  yield* Effect.annotateCurrentSpan({ m365_upload_chunk_count: A.length(chunks) })
   const responses = yield* Effect.forEach(
     chunks,
     (chunk) =>
@@ -2224,7 +2221,7 @@ const uploadAttachmentInChunks = Effect.fnUntraced(function* (
         runtime.config.maxRetries
       ),
     { concurrency: 1 }
-  ).pipe(Effect.provideService(HttpClient.TracerDisabledWhen, uploadUrlTracingDisabled));
+  ).pipe(Effect.provideService(HttpClient.TracerDisabledWhen, uploadUrlTracingDisabled))
   const id = yield* pipe(
     A.last(responses),
     O.flatMapNullishOr((response) => response.headers.location),
@@ -2232,26 +2229,26 @@ const uploadAttachmentInChunks = Effect.fnUntraced(function* (
     O.match({
       onNone: () =>
         M365Error.failEffectFromReason("response decoding", { resource: UPLOAD_CHUNK_RESOURCE, url: sessionUrl }),
-      onSome: Effect.succeed,
+      onSome: Effect.succeed
     })
-  );
+  )
   return GraphAttachment.make({
     "@odata.type": O.some(FILE_ATTACHMENT_ODATA_TYPE),
     contentType: O.some(request.contentType),
     id,
     name: O.some(request.name),
-    size: O.some(size),
-  });
-});
+    size: O.some(size)
+  })
+})
 
 const loadEnvConfig = Effect.fn("M365.loadEnvConfig")(function* () {
-  const tenantId = yield* Config.String("M365_TENANT_ID");
-  const clientId = yield* Config.String("M365_CLIENT_ID");
-  const authority = yield* Config.String("M365_AUTHORITY").pipe(Config.option);
-  const graphBaseUrl = yield* Config.String("M365_GRAPH_BASE_URL").pipe(Config.option);
-  const maxRetries = yield* Config.Int("M365_MAX_RETRIES").pipe(Config.option);
-  const scopesText = yield* Config.String("M365_SCOPES").pipe(Config.option);
-  const tokenCachePath = yield* Config.String("M365_TOKEN_CACHE_PATH").pipe(Config.option);
+  const tenantId = yield* Config.String("M365_TENANT_ID")
+  const clientId = yield* Config.String("M365_CLIENT_ID")
+  const authority = yield* Config.String("M365_AUTHORITY").pipe(Config.option)
+  const graphBaseUrl = yield* Config.String("M365_GRAPH_BASE_URL").pipe(Config.option)
+  const maxRetries = yield* Config.Int("M365_MAX_RETRIES").pipe(Config.option)
+  const scopesText = yield* Config.String("M365_SCOPES").pipe(Config.option)
+  const tokenCachePath = yield* Config.String("M365_TOKEN_CACHE_PATH").pipe(Config.option)
   const scopes = yield* pipe(
     scopesText,
     O.match({
@@ -2260,9 +2257,9 @@ const loadEnvConfig = Effect.fn("M365.loadEnvConfig")(function* () {
         decodeM365ScopesFromCsv(value).pipe(
           Effect.asSome,
           Effect.mapError((cause) => M365Error.fromReason("config", { cause }))
-        ),
+        )
     })
-  );
+  )
 
   return yield* decodeM365ConfigInput({
     clientId,
@@ -2272,26 +2269,26 @@ const loadEnvConfig = Effect.fn("M365.loadEnvConfig")(function* () {
       graphBaseUrl,
       maxRetries,
       scopes,
-      tokenCachePath,
-    }),
-  }).pipe(Effect.mapError((cause) => M365Error.fromReason("config", { cause })));
-});
+      tokenCachePath
+    })
+  }).pipe(Effect.mapError((cause) => M365Error.fromReason("config", { cause })))
+})
 
 const listMasterCategories = Effect.fnUntraced(function* (
   runtime: M365Runtime,
   userId: O.Option<string>
 ): Effect.fn.Return<M365OutlookCategoryCollection, M365Error> {
-  const url = yield* mailboxUrl(runtime.config, userId, "outlook/masterCategories", "masterCategories");
-  return yield* executeJson(runtime, url, M365OutlookCategoryCollection, "masterCategories");
-});
+  const url = yield* mailboxUrl(runtime.config, userId, "outlook/masterCategories", "masterCategories")
+  return yield* executeJson(runtime, url, M365OutlookCategoryCollection, "masterCategories")
+})
 
 const createMasterCategory = Effect.fnUntraced(function* (
   runtime: M365Runtime,
   userId: O.Option<string>,
   category: M365MasterCategoryDraft
 ): Effect.fn.Return<GraphOutlookCategory, M365Error> {
-  const url = yield* mailboxUrl(runtime.config, userId, "outlook/masterCategories", "masterCategories");
-  const body = yield* encodeMasterCategoryDraft(category);
+  const url = yield* mailboxUrl(runtime.config, userId, "outlook/masterCategories", "masterCategories")
+  const body = yield* encodeMasterCategoryDraft(category)
   return yield* executeJsonWrite(
     runtime,
     M365WriteCall.make({
@@ -2299,11 +2296,11 @@ const createMasterCategory = Effect.fnUntraced(function* (
       headers: NO_HEADERS,
       method: "POST",
       resource: "masterCategories",
-      url,
+      url
     }),
     GraphOutlookCategory
-  );
-});
+  )
+})
 
 const createMasterCategoryUnlessPresent = (
   runtime: M365Runtime,
@@ -2316,16 +2313,16 @@ const createMasterCategoryUnlessPresent = (
       (error) => error.reason === "response status" && O.contains(error.status, CONFLICT_STATUS),
       () => Effect.succeedNone
     )
-  );
+  )
 
 const makeService = (runtime: M365Runtime): M365Shape => ({
   addMessageAttachment: Effect.fn("M365.addMessageAttachment")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365AddMessageAttachmentRequest, "attachments")(rawRequest);
-    const size = request.content.byteLength;
-    const attachmentsSuffix = `messages/${request.messageId}/attachments`;
-    yield* Effect.annotateCurrentSpan({ m365_attachment_size_bytes: size });
+    const request = yield* decodeRequest(M365AddMessageAttachmentRequest, "attachments")(rawRequest)
+    const size = request.content.byteLength
+    const attachmentsSuffix = `messages/${request.messageId}/attachments`
+    yield* Effect.annotateCurrentSpan({ m365_attachment_size_bytes: size })
     if (size === 0 || size > M365_ATTACHMENT_MAX_BYTES) {
-      return yield* M365Error.failEffectFromReason("request encoding", { resource: "attachments" });
+      return yield* M365Error.failEffectFromReason("request encoding", { resource: "attachments" })
     }
     if (size > M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES) {
       const sessionUrl = yield* mailboxUrl(
@@ -2333,10 +2330,10 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         request.userId,
         `${attachmentsSuffix}/createUploadSession`,
         "attachments"
-      );
-      return yield* uploadAttachmentInChunks(runtime, sessionUrl, request);
+      )
+      return yield* uploadAttachmentInChunks(runtime, sessionUrl, request)
     }
-    const url = yield* mailboxUrl(runtime.config, request.userId, attachmentsSuffix, "attachments");
+    const url = yield* mailboxUrl(runtime.config, request.userId, attachmentsSuffix, "attachments")
     return yield* executeJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2344,25 +2341,25 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
           "@odata.type": FILE_ATTACHMENT_ODATA_TYPE,
           contentBytes: Base64.encode(request.content),
           contentType: request.contentType,
-          name: request.name,
+          name: request.name
         }),
         headers: NO_HEADERS,
         method: "POST",
         resource: "attachments",
-        url,
+        url
       }),
       GraphAttachment
-    );
+    )
   }),
   createDraftMessage: Effect.fn("M365.createDraftMessage")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateDraftMessageRequest, "messages")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, "messages", "messages");
+    const request = yield* decodeRequest(M365CreateDraftMessageRequest, "messages")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, "messages", "messages")
     yield* Effect.annotateCurrentSpan({
       m365_recipient_count:
         A.length(request.draft.toRecipients) +
         A.length(request.draft.ccRecipients) +
-        A.length(request.draft.bccRecipients),
-    });
+        A.length(request.draft.bccRecipients)
+    })
     return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2370,16 +2367,16 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: NO_HEADERS,
         method: "POST",
         resource: "messages",
-        url,
+        url
       }),
       GraphMessage
-    );
+    )
   }),
   createEvent: Effect.fn("M365.createEvent")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateEventRequest, "events")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, "events", "events");
-    const event = yield* encodeEventDraft(M365EventDraft.make(request.event));
-    yield* Effect.annotateCurrentSpan({ m365_has_idempotency_key: O.isSome(request.idempotencyKey) });
+    const request = yield* decodeRequest(M365CreateEventRequest, "events")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, "events", "events")
+    const event = yield* encodeEventDraft(M365EventDraft.make(request.event))
+    yield* Effect.annotateCurrentSpan({ m365_has_idempotency_key: O.isSome(request.idempotencyKey) })
     return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2387,27 +2384,27 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: NO_HEADERS,
         method: "POST",
         resource: "events",
-        url,
+        url
       }),
       GraphEvent
-    );
+    )
   }),
   createMasterCategory: Effect.fn("M365.createMasterCategory")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateMasterCategoryRequest, "masterCategories")(rawRequest);
-    return yield* createMasterCategory(runtime, request.userId, M365MasterCategoryDraft.make(request.category));
+    const request = yield* decodeRequest(M365CreateMasterCategoryRequest, "masterCategories")(rawRequest)
+    return yield* createMasterCategory(runtime, request.userId, M365MasterCategoryDraft.make(request.category))
   }),
   createResponseDraft: Effect.fn("M365.createResponseDraft")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365CreateResponseDraftRequest, "messages")(rawRequest);
+    const request = yield* decodeRequest(M365CreateResponseDraftRequest, "messages")(rawRequest)
     const url = yield* mailboxUrl(
       runtime.config,
       request.userId,
       `messages/${request.messageId}/${RESPONSE_DRAFT_ACTION[request.kind]}`,
       "messages"
-    );
+    )
     yield* Effect.annotateCurrentSpan({
       m365_recipient_count: A.length(request.toRecipients),
-      m365_response_kind: request.kind,
-    });
+      m365_response_kind: request.kind
+    })
     return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2415,19 +2412,19 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: NO_HEADERS,
         method: "POST",
         resource: "messages",
-        url,
+        url
       }),
       GraphMessage
-    );
+    )
   }),
   deleteDraftMessage: Effect.fn("M365.deleteDraftMessage")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DeleteDraftMessageRequest, "messages")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
-    yield* executeBodilessWrite(runtime, "DELETE", "messages", url);
+    const request = yield* decodeRequest(M365DeleteDraftMessageRequest, "messages")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages")
+    yield* executeBodilessWrite(runtime, "DELETE", "messages", url)
   }),
   deleteEvent: Effect.fn("M365.deleteEvent")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DeleteEventRequest, "events")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events");
+    const request = yield* decodeRequest(M365DeleteEventRequest, "events")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events")
     yield* executeWrite(
       runtime,
       M365WriteCall.make({
@@ -2435,29 +2432,29 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: changeKeyHeaders(request.changeKey),
         method: "DELETE",
         resource: "events",
-        url,
+        url
       })
-    );
+    )
   }),
   downloadMessageAttachment: Effect.fn("M365.downloadMessageAttachment")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365DownloadMessageAttachmentRequest, "attachments")(rawRequest);
+    const request = yield* decodeRequest(M365DownloadMessageAttachmentRequest, "attachments")(rawRequest)
     const url = yield* mailboxUrl(
       runtime.config,
       request.userId,
       `messages/${request.messageId}/attachments/${request.attachmentId}/$value`,
       "attachments"
-    );
-    const bytes = yield* executeBytes(runtime, url, "attachmentContent", signedGetWithoutJsonAccept(runtime.auth, url));
-    return M365AttachmentContent.make({ bytes });
+    )
+    const bytes = yield* executeBytes(runtime, url, "attachmentContent", signedGetWithoutJsonAccept(runtime.auth, url))
+    return M365AttachmentContent.make({ bytes })
   }),
   ensureMasterCategories: Effect.fn("M365.ensureMasterCategories")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365EnsureMasterCategoriesRequest, "masterCategories")(rawRequest);
-    const present = yield* listMasterCategories(runtime, request.userId);
+    const request = yield* decodeRequest(M365EnsureMasterCategoriesRequest, "masterCategories")(rawRequest)
+    const present = yield* listMasterCategories(runtime, request.userId)
     const presentNames = HashSet.fromIterable(
       A.map(present.value, (category) => normalizeCategoryName(category.displayName))
-    );
+    )
     const isPresent = (category: M365MasterCategoryDraft): boolean =>
-      HashSet.has(presentNames, normalizeCategoryName(category.displayName));
+      HashSet.has(presentNames, normalizeCategoryName(category.displayName))
     const attempts = yield* Effect.forEach(
       A.filter(request.categories, P.not(isPresent)),
       (category) =>
@@ -2465,70 +2462,70 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
           Effect.map((created) => ({ created, displayName: category.displayName }))
         ),
       { concurrency: 1 }
-    );
-    const created = A.getSomes(A.map(attempts, (attempt) => attempt.created));
-    yield* Effect.annotateCurrentSpan({ m365_created_count: A.length(created) });
+    )
+    const created = A.getSomes(A.map(attempts, (attempt) => attempt.created))
+    yield* Effect.annotateCurrentSpan({ m365_created_count: A.length(created) })
     return M365EnsuredMasterCategories.make({
       created,
       existing: pipe(
         A.filter(request.categories, isPresent),
         A.appendAll(A.filter(attempts, (attempt) => O.isNone(attempt.created))),
         A.map((category) => category.displayName)
-      ),
-    });
+      )
+    })
   }),
   findEventsByIdempotencyKey: Effect.fn("M365.findEventsByIdempotencyKey")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365FindEventsByIdempotencyKeyRequest, "events")(rawRequest);
+    const request = yield* decodeRequest(M365FindEventsByIdempotencyKeyRequest, "events")(rawRequest)
     const url = yield* mailboxUrl(runtime.config, request.userId, "events", "events", [
       ["$expand", O.some(IDEMPOTENCY_KEY_EXPAND)],
-      ["$filter", O.some(idempotencyKeyFilter(request.idempotencyKey))],
-    ]);
-    const collection = yield* executeJson(runtime, url, M365EventCollection, "events");
-    return yield* annotateCollectionCount(collection);
+      ["$filter", O.some(idempotencyKeyFilter(request.idempotencyKey))]
+    ])
+    const collection = yield* executeJson(runtime, url, M365EventCollection, "events")
+    return yield* annotateCollectionCount(collection)
   }),
   getEvent: Effect.fn("M365.getEvent")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetEventRequest, "events")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events");
-    return yield* executeJson(runtime, url, GraphEvent, "events");
+    const request = yield* decodeRequest(M365GetEventRequest, "events")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events")
+    return yield* executeJson(runtime, url, GraphEvent, "events")
   }),
   getMailFolder: Effect.fn("M365.getMailFolder")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetMailFolderRequest, "mailFolders")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `mailFolders/${request.folder}`, "mailFolders");
-    return yield* executeJson(runtime, url, GraphMailFolder, "mailFolders");
+    const request = yield* decodeRequest(M365GetMailFolderRequest, "mailFolders")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `mailFolders/${request.folder}`, "mailFolders")
+    return yield* executeJson(runtime, url, GraphMailFolder, "mailFolders")
   }),
   getMessage: Effect.fn("M365.getMessage")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetMessageRequest, "messages")(rawRequest);
+    const request = yield* decodeRequest(M365GetMessageRequest, "messages")(rawRequest)
     const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages", [
-      ["$select", request.select],
-    ]);
-    return yield* executeJson(runtime, url, GraphMessage, "messages", bodyContentTypeHeaders(request.bodyContentType));
+      ["$select", request.select]
+    ])
+    return yield* executeJson(runtime, url, GraphMessage, "messages", bodyContentTypeHeaders(request.bodyContentType))
   }),
   getMessageAuthoredText: Effect.fn("M365.getMessageAuthoredText")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365GetMessageRequest, "messages")(rawRequest);
+    const request = yield* decodeRequest(M365GetMessageRequest, "messages")(rawRequest)
     const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages", [
-      ["$select", O.some(AUTHORED_TEXT_SELECT)],
-    ]);
-    return yield* executeJson(runtime, url, GraphMessageAuthoredText, "messages", PREFER_TEXT_BODY);
+      ["$select", O.some(AUTHORED_TEXT_SELECT)]
+    ])
+    return yield* executeJson(runtime, url, GraphMessageAuthoredText, "messages", PREFER_TEXT_BODY)
   }),
   listMasterCategories: Effect.fn("M365.listMasterCategories")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListMasterCategoriesRequest, "masterCategories")(rawRequest);
-    const collection = yield* listMasterCategories(runtime, request.userId);
-    return yield* annotateCollectionCount(collection);
+    const request = yield* decodeRequest(M365ListMasterCategoriesRequest, "masterCategories")(rawRequest)
+    const collection = yield* listMasterCategories(runtime, request.userId)
+    return yield* annotateCollectionCount(collection)
   }),
   listMessageAttachments: Effect.fn("M365.listMessageAttachments")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListMessageAttachmentsRequest, "attachments")(rawRequest);
+    const request = yield* decodeRequest(M365ListMessageAttachmentsRequest, "attachments")(rawRequest)
     const url = yield* mailboxUrl(
       runtime.config,
       request.userId,
       `messages/${request.messageId}/attachments`,
       "attachments",
       [["$select", O.some(ATTACHMENT_METADATA_SELECT)]]
-    );
-    const collection = yield* executeJson(runtime, url, M365AttachmentCollection, "attachments");
-    return yield* annotateCollectionCount(collection);
+    )
+    const collection = yield* executeJson(runtime, url, M365AttachmentCollection, "attachments")
+    return yield* annotateCollectionCount(collection)
   }),
   listMessages: Effect.fn("M365.listMessages")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365ListMessagesRequest, "messages")(rawRequest);
+    const request = yield* decodeRequest(M365ListMessagesRequest, "messages")(rawRequest)
     const url = yield* pipe(
       request.nextLink,
       O.match({
@@ -2537,30 +2534,30 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
             ["$filter", request.filter],
             ["$orderby", request.orderby],
             ["$select", request.select],
-            ["$top", request.top],
+            ["$top", request.top]
           ]),
-        onSome: (link) => trustedGraphLink(runtime.config, link, "messages"),
+        onSome: (link) => trustedGraphLink(runtime.config, link, "messages")
       })
-    );
+    )
     const collection = yield* executeJson(
       runtime,
       url,
       M365MessageCollection,
       "messages",
       bodyContentTypeHeaders(request.bodyContentType)
-    );
-    return yield* annotateCollectionCount(collection);
+    )
+    return yield* annotateCollectionCount(collection)
   }),
   sendDraftMessage: Effect.fn("M365.sendDraftMessage")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365SendDraftMessageRequest, "messages")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}/send`, "messages");
-    yield* executeBodilessWrite(runtime, "POST", "messages", url);
+    const request = yield* decodeRequest(M365SendDraftMessageRequest, "messages")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}/send`, "messages")
+    yield* executeBodilessWrite(runtime, "POST", "messages", url)
   }),
   updateDraftMessage: Effect.fn("M365.updateDraftMessage")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365UpdateDraftMessageRequest, "messages")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
-    const patch = M365MailDraftPatch.make(request.patch);
-    yield* Effect.annotateCurrentSpan({ m365_recipient_count: patchRecipientCount(patch) });
+    const request = yield* decodeRequest(M365UpdateDraftMessageRequest, "messages")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages")
+    const patch = M365MailDraftPatch.make(request.patch)
+    yield* Effect.annotateCurrentSpan({ m365_recipient_count: patchRecipientCount(patch) })
     return yield* executeUnrepeatableJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2568,25 +2565,25 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: changeKeyHeaders(request.changeKey),
         method: "PATCH",
         resource: "messages",
-        url,
+        url
       }),
       GraphMessage
-    );
+    )
   }),
   updateEvent: Effect.fn("M365.updateEvent")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365UpdateEventRequest, "events")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events");
-    const body = yield* encodeEventPatch(M365EventPatch.make(request.patch));
+    const request = yield* decodeRequest(M365UpdateEventRequest, "events")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `events/${request.eventId}`, "events")
+    const body = yield* encodeEventPatch(M365EventPatch.make(request.patch))
     return yield* executeJsonWrite(
       runtime,
       M365WriteCall.make({ body: O.some(body), headers: NO_HEADERS, method: "PATCH", resource: "events", url }),
       GraphEvent
-    );
+    )
   }),
   updateMessageCategories: Effect.fn("M365.updateMessageCategories")(function* (rawRequest) {
-    const request = yield* decodeRequest(M365UpdateMessageCategoriesRequest, "messages")(rawRequest);
-    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages");
-    yield* Effect.annotateCurrentSpan({ m365_category_count: A.length(request.categories) });
+    const request = yield* decodeRequest(M365UpdateMessageCategoriesRequest, "messages")(rawRequest)
+    const url = yield* mailboxUrl(runtime.config, request.userId, `messages/${request.messageId}`, "messages")
+    yield* Effect.annotateCurrentSpan({ m365_category_count: A.length(request.categories) })
     return yield* executeJsonWrite(
       runtime,
       M365WriteCall.make({
@@ -2594,12 +2591,12 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
         headers: changeKeyHeaders(request.changeKey),
         method: "PATCH",
         resource: "messages",
-        url,
+        url
       }),
       GraphMessage
-    );
-  }),
-});
+    )
+  })
+})
 
 /**
  * Microsoft Graph `v1.0` driver service (read verbs on both lanes; mailbox
@@ -2645,9 +2642,9 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
     Layer.effect(
       M365,
       Effect.gen(function* () {
-        const auth = yield* M365Auth;
-        const client = yield* HttpClient.HttpClient;
-        const resolved = resolveM365Config(config);
+        const auth = yield* M365Auth
+        const client = yield* HttpClient.HttpClient
+        const resolved = resolveM365Config(config)
         return M365.of(
           makeService(
             M365Runtime.make({
@@ -2656,13 +2653,13 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
               config: M365ServiceConfig.make({
                 graphBaseUrl: resolved.graphBaseUrl,
                 lane: "delegated",
-                maxRetries: resolved.maxRetries,
-              }),
+                maxRetries: resolved.maxRetries
+              })
             })
           )
-        );
+        )
       })
-    );
+    )
 
   /**
    * Build a testable app-only Microsoft Graph service layer.
@@ -2697,8 +2694,8 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
     Layer.effect(
       M365,
       Effect.gen(function* () {
-        const auth = yield* M365Auth;
-        const client = yield* HttpClient.HttpClient;
+        const auth = yield* M365Auth
+        const client = yield* HttpClient.HttpClient
         return M365.of(
           makeService(
             M365Runtime.make({
@@ -2707,13 +2704,13 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
               config: M365ServiceConfig.make({
                 graphBaseUrl: URLStr.make(config.graphBaseUrl),
                 lane: "app-only",
-                maxRetries: config.maxRetries,
-              }),
+                maxRetries: config.maxRetries
+              })
             })
           )
-        );
+        )
       })
-    );
+    )
 
   /**
    * Build a live app-only Microsoft Graph service layer (client-credentials
@@ -2744,7 +2741,7 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
     M365.makeAppOnlyLayer(config).pipe(
       Layer.provide(M365Auth.makeAppOnlyLayer(config)),
       Layer.provide(FetchHttpClient.layer)
-    );
+    )
 
   /**
    * Build a live Microsoft Graph service layer from explicit configuration.
@@ -2762,7 +2759,7 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * @since 0.0.0
    */
   static readonly makeLiveLayer = (config: M365ConfigInput): Layer.Layer<M365, M365Error> =>
-    M365.makeLayer(config).pipe(Layer.provide(M365Auth.makeLayer(config)), Layer.provide(FetchHttpClient.layer));
+    M365.makeLayer(config).pipe(Layer.provide(M365Auth.makeLayer(config)), Layer.provide(FetchHttpClient.layer))
 
   /**
    * Live Microsoft Graph layer backed by ambient Effect Config values.
@@ -2788,5 +2785,5 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
     loadEnvConfig().pipe(
       Effect.mapBoth({ onFailure: (cause) => M365Error.fromReason("config", { cause }), onSuccess: M365.makeLiveLayer })
     )
-  );
+  )
 }

@@ -4,34 +4,37 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import { SkillFrontmatterIssue } from "./SkillFrontmatter.schemas.ts";
 
-const $I = $RepoCliId.create("commands/Skills/Skills.errors");
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { Err } from "@beep/utils"
+
+import { SkillFrontmatterIssue } from "./SkillFrontmatter.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Skills/Skills.errors")
 
 const makeSkillsCommandError = (cause: unknown, message: string, file?: string, skill?: string): SkillsCommandError => {
   const fields: {
-    cause: unknown;
-    file?: string;
-    message: string;
-    skill?: string;
+    cause: unknown
+    file?: string
+    message: string
+    skill?: string
   } = {
     cause,
-    message,
-  };
+    message
+  }
   if (file !== undefined) {
-    fields.file = file;
+    fields.file = file
   }
   if (skill !== undefined) {
-    fields.skill = skill;
+    fields.skill = skill
   }
-  return SkillsCommandError.make(fields);
-};
+  return SkillsCommandError.make(fields)
+}
 
 /**
  * Operational error while reading, hashing, or writing repo-local skills.
@@ -56,16 +59,16 @@ export class SkillsCommandError extends S.TaggedError<SkillsCommandError, { read
     message: S.String,
     file: S.optionalKey(S.String),
     skill: S.optionalKey(S.String),
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<SkillsCommandError>("SkillsCommandError", {
     title: "Skills Command Error",
-    description: "Failed to read, hash, or write repo-local skill configuration.",
+    description: "Failed to read, hash, or write repo-local skill configuration."
   })
 ) {
   static readonly mapError = Err.mapCauseError<SkillsCommandError, [message: string, file?: string, skill?: string]>(
     (cause, message, file, skill) => makeSkillsCommandError(cause, messageWithCause(message, cause), file, skill)
-  );
+  )
 }
 
 /**
@@ -87,11 +90,11 @@ export class SkillsDriftError extends S.TaggedError<SkillsDriftError, { readonly
   "SkillsDriftError",
   {
     message: S.String,
-    driftCount: S.Finite,
+    driftCount: S.Finite
   },
   $I.annoteError<SkillsDriftError>("SkillsDriftError", {
     title: "Skills Drift Error",
-    description: "Repo-local skill drift was detected while running in check mode.",
+    description: "Repo-local skill drift was detected while running in check mode."
   })
 ) {
   /**
@@ -100,16 +103,14 @@ export class SkillsDriftError extends S.TaggedError<SkillsDriftError, { readonly
    * @category constructors
    */
   static readonly new: {
-    (driftCount: number, message: string): SkillsDriftError;
-    (message: string): (driftCount: number) => SkillsDriftError;
-  } = dual(
-    2,
-    (driftCount: number, message: string): SkillsDriftError =>
-      SkillsDriftError.make({
-        driftCount,
-        message,
-      })
-  );
+    (driftCount: number, message: string): SkillsDriftError
+    (message: string): (driftCount: number) => SkillsDriftError
+  } = dual(2, (driftCount: number, message: string): SkillsDriftError =>
+    SkillsDriftError.make({
+      driftCount,
+      message
+    })
+  )
 }
 
 /**
@@ -142,11 +143,11 @@ export class SkillFrontmatterError extends S.TaggedError<SkillFrontmatterError, 
   "SkillFrontmatterError",
   {
     message: S.String,
-    issues: S.Array(SkillFrontmatterIssue),
+    issues: S.Array(SkillFrontmatterIssue)
   },
   $I.annoteError<SkillFrontmatterError>("SkillFrontmatterError", {
     title: "Skill Frontmatter Error",
-    description: "One or more installed skills carry frontmatter outside the Agent Skills format.",
+    description: "One or more installed skills carry frontmatter outside the Agent Skills format."
   })
 ) {
   /**
@@ -159,6 +160,6 @@ export class SkillFrontmatterError extends S.TaggedError<SkillFrontmatterError, 
   static readonly new = (issues: ReadonlyArray<SkillFrontmatterIssue>): SkillFrontmatterError =>
     SkillFrontmatterError.make({
       issues,
-      message: `${issues.length} skill frontmatter issue(s); repo extras belong under metadata.`,
-    });
+      message: `${issues.length} skill frontmatter issue(s); repo extras belong under metadata.`
+    })
 }

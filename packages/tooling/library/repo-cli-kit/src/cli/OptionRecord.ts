@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
 
-type OptionalPropRecord<Key extends string, Value> = { readonly [K in Key]?: Value };
+type OptionalPropRecord<Key extends string, Value> = { readonly [K in Key]?: Value }
 
 /**
  * Builds an object containing one property only when the option is present.
@@ -26,10 +26,8 @@ type OptionalPropRecord<Key extends string, Value> = { readonly [K in Key]?: Val
  * @since 0.0.0
  */
 export const optionalProp: {
-  <Key extends string, Value>(key: Key, value: O.Option<Value>): OptionalPropRecord<Key, Value>;
-  <Value>(value: O.Option<Value>): <Key extends string>(key: Key) => OptionalPropRecord<Key, Value>;
-} = dual(
-  2,
-  <Key extends string, Value>(key: Key, value: O.Option<Value>): OptionalPropRecord<Key, Value> =>
-    O.isSome(value) ? ({ [key]: value.value } as OptionalPropRecord<Key, Value>) : {}
-);
+  <Key extends string, Value>(key: Key, value: O.Option<Value>): OptionalPropRecord<Key, Value>
+  <Value>(value: O.Option<Value>): <Key extends string>(key: Key) => OptionalPropRecord<Key, Value>
+} = dual(2, <Key extends string, Value>(key: Key, value: O.Option<Value>): OptionalPropRecord<Key, Value> =>
+  O.isSome(value) ? ({ [key]: value.value } as OptionalPropRecord<Key, Value>) : {}
+)

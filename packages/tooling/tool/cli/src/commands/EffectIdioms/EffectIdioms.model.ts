@@ -7,11 +7,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.model");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.model")
 
 /**
  * **Example** (Name a need)
@@ -49,19 +50,19 @@ export const EffectNeed = LiteralKit([
   "distributed",
   "modeling",
   "wiring",
-  "testing",
+  "testing"
 ]).pipe(
   $I.annoteSchema("EffectNeed", {
     description:
-      "A need a program has that an installed Effect module answers, such as scheduling, resilience or storage; each need is one slice of the module index.",
+      "A need a program has that an installed Effect module answers, such as scheduling, resilience or storage; each need is one slice of the module index."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type EffectNeed = typeof EffectNeed.Type;
+export type EffectNeed = typeof EffectNeed.Type
 
 /**
  * The human label of each need, as the module index titles its slice.
@@ -100,8 +101,8 @@ export const EFFECT_NEED_TITLES: Readonly<Record<EffectNeed, string>> = {
   distributed: "distributed (cluster, workflow, workers)",
   modeling: "modeling (Schema, Brand, Match, Option, Result)",
   wiring: "wiring & runtime (Layer, Context, Scope)",
-  testing: "testing",
-};
+  testing: "testing"
+}
 
 /**
  * **Example** (Describe an installed module)
@@ -128,11 +129,11 @@ export class EffectInstalledModule extends S.Opaque<EffectInstalledModule, { rea
     specifier: S.NonEmptyString,
     packageName: S.NonEmptyString,
     version: S.SemVer,
-    summary: S.Option(S.String),
+    summary: S.Option(S.String)
   }).pipe(
     $I.annoteSchema("EffectInstalledModule", {
       description:
-        "One public module of an installed Effect package: its import specifier, owning package and version, and the first sentence of its module documentation when it ships one.",
+        "One public module of an installed Effect package: its import specifier, owning package and version, and the first sentence of its module documentation when it ships one."
     })
   )
 ) {}
@@ -166,11 +167,11 @@ export class EffectModuleEntry extends S.Opaque<EffectModuleEntry, { readonly br
     version: S.SemVer,
     summary: S.Option(S.String),
     needs: S.NonEmptyArray(EffectNeed),
-    overlay: S.Option(S.NonEmptyString),
+    overlay: S.Option(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("EffectModuleEntry", {
       description:
-        "One row of the Effect module index: an installed module, the needs it answers, and the @beep/* workspace package that is the repo's chosen home for that need, when one is.",
+        "One row of the Effect module index: an installed module, the needs it answers, and the @beep/* workspace package that is the repo's chosen home for that need, when one is."
     })
   )
 ) {}
@@ -191,10 +192,10 @@ export class EffectModuleEntry extends S.Opaque<EffectModuleEntry, { readonly br
 export class EffectModuleExclusion extends S.Opaque<EffectModuleExclusion, { readonly brand: unique symbol }>()(
   S.Struct({
     specifier: S.NonEmptyString,
-    reason: S.NonEmptyString,
+    reason: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("EffectModuleExclusion", {
-      description: "An installed module the index leaves out on purpose, with the one-line reason.",
+      description: "An installed module the index leaves out on purpose, with the one-line reason."
     })
   )
 ) {}
@@ -217,11 +218,11 @@ export class EffectModuleIndex extends S.Opaque<EffectModuleIndex, { readonly br
   S.Struct({
     effectVersion: S.SemVer,
     modules: S.Array(EffectModuleEntry),
-    excluded: S.Array(EffectModuleExclusion),
+    excluded: S.Array(EffectModuleExclusion)
   }).pipe(
     $I.annoteSchema("EffectModuleIndex", {
       description:
-        "Every installed Effect module the index lists, sorted by specifier, the modules it excludes, and the effect version they came from.",
+        "Every installed Effect module the index lists, sorted by specifier, the modules it excludes, and the effect version they came from."
     })
   )
 ) {}
@@ -243,11 +244,11 @@ export class EffectModuleIndex extends S.Opaque<EffectModuleIndex, { readonly br
 export class EffectInstalledModules extends S.Opaque<EffectInstalledModules, { readonly brand: unique symbol }>()(
   S.Struct({
     effectVersion: S.SemVer,
-    modules: S.Array(EffectInstalledModule),
+    modules: S.Array(EffectInstalledModule)
   }).pipe(
     $I.annoteSchema("EffectInstalledModules", {
       description:
-        "Every public leaf module of the installed effect package and one entry per installed @effect/* catalog package, sorted by specifier, before any need is assigned.",
+        "Every public leaf module of the installed effect package and one entry per installed @effect/* catalog package, sorted by specifier, before any need is assigned."
     })
   )
 ) {}
@@ -269,11 +270,11 @@ export class EffectModuleTables extends S.Opaque<EffectModuleTables, { readonly 
   S.Struct({
     needs: S.Record(S.String, S.NonEmptyArray(EffectNeed)),
     exclusions: S.Record(S.String, S.NonEmptyString),
-    overlay: S.Record(S.String, S.NonEmptyString),
+    overlay: S.Record(S.String, S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("EffectModuleTables", {
       description:
-        "The curated tables the module index joins with what is installed: the needs of each listed module, the excluded modules with their reasons, and the @beep/* overlay of a listed module.",
+        "The curated tables the module index joins with what is installed: the needs of each listed module, the excluded modules with their reasons, and the @beep/* overlay of a listed module."
     })
   )
 ) {}

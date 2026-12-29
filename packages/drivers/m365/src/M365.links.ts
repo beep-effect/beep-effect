@@ -5,21 +5,23 @@
  * @since 0.0.0
  */
 
-import { $M365Id } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as Str from "effect/String";
-import { GraphPathSegment } from "./M365.service.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as Str from "effect/String"
 
-const $I = $M365Id.create("M365.links");
+import { $M365Id } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+
+import { GraphPathSegment } from "./M365.service.ts"
+
+const $I = $M365Id.create("M365.links")
 
 /**
  * A Graph mail item named by a pasted Outlook link or id.
@@ -46,17 +48,17 @@ const $I = $M365Id.create("M365.links");
  */
 export const OutlookItemRef = S.Union([
   S.TaggedStruct("message", {
-    id: GraphPathSegment.annotateKey({ description: "Graph message id (REST alphabet)." }),
+    id: GraphPathSegment.annotateKey({ description: "Graph message id (REST alphabet)." })
   }),
   S.TaggedStruct("conversation", {
-    id: GraphPathSegment.annotateKey({ description: "Graph conversation id (REST alphabet)." }),
-  }),
+    id: GraphPathSegment.annotateKey({ description: "Graph conversation id (REST alphabet)." })
+  })
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("OutlookItemRef", {
-    description: "A Graph message or conversation id decoded from a pasted Outlook link or raw id.",
+    description: "A Graph message or conversation id decoded from a pasted Outlook link or raw id."
   })
-);
+)
 
 /**
  * **Example** (Type a reference)
@@ -72,36 +74,36 @@ export const OutlookItemRef = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type OutlookItemRef = typeof OutlookItemRef.Type;
+export type OutlookItemRef = typeof OutlookItemRef.Type
 
-const OUTLOOK_HOSTS = HashSet.make("outlook.cloud.microsoft", "outlook.office.com", "outlook.office365.com");
-const CONVERSATION_PREFIX = "AAQk";
-const ITEM_ID_QUERY_KEY = "itemid=";
-const REST_ID_PATTERN = /^[A-Za-z0-9_=-]+$/;
-const KIND_SEPARATOR = ":";
-const TAGGED_INPUT_PATTERN = /^([a-z]+):(.*)$/s;
+const OUTLOOK_HOSTS = HashSet.make("outlook.cloud.microsoft", "outlook.office.com", "outlook.office365.com")
+const CONVERSATION_PREFIX = "AAQk"
+const ITEM_ID_QUERY_KEY = "itemid="
+const REST_ID_PATTERN = /^[A-Za-z0-9_=-]+$/
+const KIND_SEPARATOR = ":"
+const TAGGED_INPUT_PATTERN = /^([a-z]+):(.*)$/s
 
-const OutlookItemKind = LiteralKit(["message", "conversation"]);
-type OutlookItemKind = typeof OutlookItemKind.Type;
+const OutlookItemKind = LiteralKit(["message", "conversation"])
+type OutlookItemKind = typeof OutlookItemKind.Type
 
-const issue = (message: string) => new SchemaIssue.InvalidValue({ message });
+const issue = (message: string) => new SchemaIssue.InvalidValue({ message })
 
 const percentDecode = (raw: string): Result.Result<string, SchemaIssue.Issue> =>
   Result.try({
     try: () => decodeURIComponent(raw),
-    catch: () => issue("The item id is not valid percent-encoding."),
-  });
+    catch: () => issue("The item id is not valid percent-encoding.")
+  })
 
-const ewsToRestIdAlphabet = flow(Str.replaceAll("/", "-"), Str.replaceAll("+", "_"));
+const ewsToRestIdAlphabet = flow(Str.replaceAll("/", "-"), Str.replaceAll("+", "_"))
 
 const pathItemId = (url: URL): O.Option<string> => {
-  const segments = Str.split("/")(url.pathname);
+  const segments = Str.split("/")(url.pathname)
   return pipe(
     A.findLastIndex(segments, (segment) => segment === "id"),
     O.flatMap((index) => A.get(segments, index + 1)),
     O.filter(Str.isNonEmpty)
-  );
-};
+  )
+}
 
 const rawQueryItemId = (url: URL): O.Option<string> =>
   pipe(
@@ -109,7 +111,7 @@ const rawQueryItemId = (url: URL): O.Option<string> =>
     A.findFirst((pair) => Str.startsWith(ITEM_ID_QUERY_KEY)(Str.toLowerCase(pair))),
     O.map(Str.slice(ITEM_ID_QUERY_KEY.length)),
     O.filter(Str.isNonEmpty)
-  );
+  )
 
 const linkItemId = (url: URL): Result.Result<string, SchemaIssue.Issue> =>
   HashSet.has(OUTLOOK_HOSTS, Str.toLowerCase(url.hostname))
@@ -118,47 +120,47 @@ const linkItemId = (url: URL): Result.Result<string, SchemaIssue.Issue> =>
         O.orElse(() => rawQueryItemId(url)),
         O.match({
           onNone: () => Result.fail(issue("The Outlook link carries no item id.")),
-          onSome: percentDecode,
+          onSome: percentDecode
         })
       )
-    : Result.fail(issue(`"${url.hostname}" is not an Outlook web host.`));
+    : Result.fail(issue(`"${url.hostname}" is not an Outlook web host.`))
 
 const parseLink = (input: string): O.Option<URL> =>
-  /^https?:\/\//i.test(input) ? Result.getSuccess(Result.try(() => new URL(input))) : O.none();
+  /^https?:\/\//i.test(input) ? Result.getSuccess(Result.try(() => new URL(input))) : O.none()
 
 const rawItemId = (input: string): Result.Result<string, SchemaIssue.Issue> =>
-  Str.includes("%")(input) ? percentDecode(input) : Result.succeed(input);
+  Str.includes("%")(input) ? percentDecode(input) : Result.succeed(input)
 
 const explicitKind = (input: string): O.Option<readonly [OutlookItemKind, string]> =>
   pipe(
     Str.match(TAGGED_INPUT_PATTERN)(input),
     O.flatMap((found) => {
-      const kind = found[1];
-      return S.is(OutlookItemKind)(kind) ? O.some([kind, Str.slice(kind.length + 1)(input)] as const) : O.none();
+      const kind = found[1]
+      return S.is(OutlookItemKind)(kind) ? O.some([kind, Str.slice(kind.length + 1)(input)] as const) : O.none()
     })
-  );
+  )
 
 const hintedKind = (id: string): OutlookItemKind =>
-  Str.startsWith(CONVERSATION_PREFIX)(id) ? "conversation" : "message";
+  Str.startsWith(CONVERSATION_PREFIX)(id) ? "conversation" : "message"
 
 const classify =
   (kind: O.Option<OutlookItemKind>) =>
   (id: string): Result.Result<OutlookItemRef, SchemaIssue.Issue> =>
     REST_ID_PATTERN.test(id) && S.is(GraphPathSegment)(id)
       ? Result.succeed(OutlookItemRef.cases[O.getOrElse(kind, () => hintedKind(id))].make({ id }))
-      : Result.fail(issue("Expected an Outlook web link or a Graph message or conversation id."));
+      : Result.fail(issue("Expected an Outlook web link or a Graph message or conversation id."))
 
 const decodeInput = (input: string): Effect.Effect<OutlookItemRef, SchemaIssue.Issue> => {
-  const trimmed = Str.trim(input);
-  const explicit = explicitKind(trimmed);
+  const trimmed = Str.trim(input)
+  const explicit = explicitKind(trimmed)
   const raw = O.getOrElse(
     O.map(explicit, ([, id]) => rawItemId(Str.trim(id))),
     () => pipe(parseLink(trimmed), O.match({ onNone: () => rawItemId(trimmed), onSome: linkItemId }))
-  );
+  )
   return Effect.fromResult(
     pipe(raw, Result.map(ewsToRestIdAlphabet), Result.flatMap(classify(O.map(explicit, ([kind]) => kind))))
-  );
-};
+  )
+}
 
 /**
  * **Details**
@@ -193,12 +195,12 @@ const decodeInput = (input: string): Effect.Effect<OutlookItemRef, SchemaIssue.I
 export const OutlookItemRefFromInput = S.String.pipe(
   S.decodeTo(OutlookItemRef, {
     decode: SchemaGetter.transformEffect(decodeInput),
-    encode: SchemaGetter.transform((ref: OutlookItemRef) => `${ref._tag}${KIND_SEPARATOR}${ref.id}`),
+    encode: SchemaGetter.transform((ref: OutlookItemRef) => `${ref._tag}${KIND_SEPARATOR}${ref.id}`)
   }),
   $I.annoteSchema("OutlookItemRefFromInput", {
-    description: "Codec from a pasted Outlook web link or raw id to a Graph message or conversation reference.",
+    description: "Codec from a pasted Outlook web link or raw id to a Graph message or conversation reference."
   })
-);
+)
 
 /**
  * **Example** (Annotate a decoded Outlook item reference)
@@ -213,4 +215,4 @@ export const OutlookItemRefFromInput = S.String.pipe(
  * @category models
  * @since 0.0.0
  */
-export type OutlookItemRefFromInput = typeof OutlookItemRefFromInput.Type;
+export type OutlookItemRefFromInput = typeof OutlookItemRefFromInput.Type

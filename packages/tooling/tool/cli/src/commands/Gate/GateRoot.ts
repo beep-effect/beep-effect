@@ -17,33 +17,36 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { GateReport, Unit } from "@beep/gate-report/GateReport";
-import { Item, ItemDetail, Location } from "@beep/gate-report/Item";
-import { ItemKey } from "@beep/gate-report/ItemKey";
-import { worstReason } from "@beep/gate-report/Vocabulary";
-import { $RepoCliId } from "@beep/identity/packages";
-import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation";
-import { makeRunId } from "@beep/repo-gate-record/RunId";
-import { WORKSPACE_SUBJECT } from "@beep/repo-gate-run/ConsoleDefaults";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { consoleSettings, EventRun, GateServicesConfig, recordEventRun } from "./GateRuntime.ts";
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { ItemKind } from "@beep/gate-report/Vocabulary";
-import type { ContractGate } from "@beep/repo-gate-run/RepoPointers";
-import type { CapturedRun } from "./GateRuntime.ts";
 
-const $I = $RepoCliId.create("commands/Gate/GateRoot");
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { GateReport, Unit } from "@beep/gate-report/GateReport"
+import { Item, ItemDetail, Location } from "@beep/gate-report/Item"
+import { ItemKey } from "@beep/gate-report/ItemKey"
+import type { ItemKind } from "@beep/gate-report/Vocabulary"
+import { worstReason } from "@beep/gate-report/Vocabulary"
+import { $RepoCliId } from "@beep/identity/packages"
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { inputFingerprint } from "@beep/repo-gate-record/PackageLocation"
+import { makeRunId } from "@beep/repo-gate-record/RunId"
+import { WORKSPACE_SUBJECT } from "@beep/repo-gate-run/ConsoleDefaults"
+import type { ContractGate } from "@beep/repo-gate-run/RepoPointers"
+
+import type { CapturedRun } from "./GateRuntime.ts"
+import { EventRun, GateServicesConfig, consoleSettings, recordEventRun } from "./GateRuntime.ts"
+
+const $I = $RepoCliId.create("commands/Gate/GateRoot")
 
 /**
  * **Example** (Describe a summary task)
@@ -64,10 +67,10 @@ export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly bran
     package: S.String,
     directory: S.String,
     cache: S.optionalKey(S.Struct({ status: S.optionalKey(S.String) })),
-    execution: S.optionalKey(S.Struct({ exitCode: S.Int.pipe(S.NullOr, S.optionalKey) })),
+    execution: S.optionalKey(S.Struct({ exitCode: S.Int.pipe(S.NullOr, S.optionalKey) }))
   }).pipe(
     $I.annoteSchema("TurboSummaryTask", {
-      description: "One task of a Turbo run summary: name, package, directory, cache status and exit code.",
+      description: "One task of a Turbo run summary: name, package, directory, cache status and exit code."
     })
   )
 ) {}
@@ -78,9 +81,9 @@ class TurboSummary extends S.Opaque<TurboSummary, { readonly brand: unique symbo
   )
 ) {}
 
-const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(TurboSummary));
+const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(TurboSummary))
 
-const SUMMARY_LINE = /Summary:\s+(\S+\.json)/u;
+const SUMMARY_LINE = /Summary:\s+(\S+\.json)/u
 
 /**
  * The run summary file Turbo named in its output, if it wrote one.
@@ -101,10 +104,10 @@ const SUMMARY_LINE = /Summary:\s+(\S+\.json)/u;
 export const summaryPathOf = (output: string): O.Option<string> =>
   O.flatMap(O.fromNullishOr(SUMMARY_LINE.exec(Str.replace(/\u001b\[[0-9;]*m/gu, "")(output))), (match) =>
     O.fromNullishOr(match[1])
-  );
+  )
 
 const readSummaryTasks = Effect.fnUntraced(function* (output: string, gate: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* pipe(
     summaryPathOf(output),
     O.match({
@@ -114,10 +117,10 @@ const readSummaryTasks = Effect.fnUntraced(function* (output: string, gate: stri
           Effect.flatMap(decodeSummary),
           Effect.map((summary) => A.filter(summary.tasks, (task) => task.task === gate)),
           Effect.orElseSucceed(A.empty<TurboSummaryTask>)
-        ),
+        )
     })
-  );
-});
+  )
+})
 
 /**
  * **Example** (Describe a package without a record)
@@ -139,10 +142,10 @@ const readSummaryTasks = Effect.fnUntraced(function* (output: string, gate: stri
 export class PackageRun extends S.Opaque<PackageRun, { readonly brand: unique symbol }>()(
   S.Struct({
     task: TurboSummaryTask,
-    report: S.Option(GateReport),
+    report: S.Option(GateReport)
   }).pipe(
     $I.annoteSchema("PackageRun", {
-      description: "A package that ran under a root gate task, with its report when it has a current record.",
+      description: "A package that ran under a root gate task, with its report when it has a current record."
     })
   )
 ) {}
@@ -170,39 +173,38 @@ export class WorkspaceFold extends S.Opaque<WorkspaceFold, { readonly brand: uni
     startedAt: S.DateTimeUtc,
     inputFingerprint: S.NonEmptyString,
     exitCode: S.Int,
-    runs: S.Array(PackageRun),
+    runs: S.Array(PackageRun)
   }).pipe(
     $I.annoteSchema("WorkspaceFold", {
-      description: "A root gate run's gate, id, start, input fingerprint, Turbo exit code and package runs.",
+      description: "A root gate run's gate, id, start, input fingerprint, Turbo exit code and package runs."
     })
   )
 ) {}
 
-const isCacheHit = (task: TurboSummaryTask): boolean => task.cache?.status === "HIT";
+const isCacheHit = (task: TurboSummaryTask): boolean => task.cache?.status === "HIT"
 
 const currentReport = Effect.fnUntraced(function* (input: {
-  readonly repoRoot: string;
-  readonly gate: string;
-  readonly startedAt: DateTime.Utc;
-  readonly task: TurboSummaryTask;
+  readonly repoRoot: string
+  readonly gate: string
+  readonly startedAt: DateTime.Utc
+  readonly task: TurboSummaryTask
 }) {
-  const store = yield* GateRecordStore.make(input.repoRoot);
-  const target = RecordTarget.cases.PackageTarget.makeOption({ packageDir: input.task.directory, gate: input.gate });
+  const store = yield* GateRecordStore.make(input.repoRoot)
+  const target = RecordTarget.cases.PackageTarget.makeOption({ packageDir: input.task.directory, gate: input.gate })
   const record = yield* O.match(target, {
     onNone: () => Effect.succeedNone,
-    onSome: (packageTarget) => Effect.option(store.readRecord(packageTarget)),
-  });
+    onSome: (packageTarget) => Effect.option(store.readRecord(packageTarget))
+  })
   return pipe(
     O.filter(
       record,
       (found) => isCacheHit(input.task) || DateTime.isGreaterThanOrEqualTo(found.generatedAt, input.startedAt)
     ),
     O.map((found) => found.report)
-  );
-});
+  )
+})
 
-const under = (dir: string, report: GateReport) => (unit: string) =>
-  unit === report.subject ? unit : `${dir}/${unit}`;
+const under = (dir: string, report: GateReport) => (unit: string) => (unit === report.subject ? unit : `${dir}/${unit}`)
 
 const placedKey = (dir: string, report: GateReport, key: ItemKey): ItemKey =>
   ItemKey.match(key, {
@@ -211,18 +213,18 @@ const placedKey = (dir: string, report: GateReport, key: ItemKey): ItemKey =>
       ItemKey.cases.DiagnosticKey.make({
         file: `${dir}/${diagnostic.file}`,
         code: diagnostic.code,
-        shape: diagnostic.shape,
+        shape: diagnostic.shape
       }),
-    FaultKey: (fault) => ItemKey.cases.FaultKey.make({ ...fault, unit: under(dir, report)(fault.unit) }),
-  });
+    FaultKey: (fault) => ItemKey.cases.FaultKey.make({ ...fault, unit: under(dir, report)(fault.unit) })
+  })
 
 const placedItem = (dir: string, report: GateReport) => (item: Item) =>
   Item.make({
     ...item,
     key: placedKey(dir, report, item.key),
     unit: under(dir, report)(item.unit),
-    location: O.map(item.location, (location) => Location.make({ ...location, file: `${dir}/${location.file}` })),
-  });
+    location: O.map(item.location, (location) => Location.make({ ...location, file: `${dir}/${location.file}` }))
+  })
 
 const reportEvents = (dir: string, report: GateReport): ReadonlyArray<GateEvent> => [
   GateEvent.cases.UnitQueued.make({ unit: Unit.make({ id: report.subject, kind: "package" }) }),
@@ -230,14 +232,14 @@ const reportEvents = (dir: string, report: GateReport): ReadonlyArray<GateEvent>
     A.filter(report.units, (unit) => unit.id !== report.subject),
     (unit) =>
       GateEvent.cases.UnitQueued.make({
-        unit: Unit.make({ ...unit, id: `${dir}/${unit.id}`, parent: O.some(report.subject) }),
+        unit: Unit.make({ ...unit, id: `${dir}/${unit.id}`, parent: O.some(report.subject) })
       })
   ),
-  ...A.map(report.items, (item) => GateEvent.cases.ItemFinished.make({ item: placedItem(dir, report)(item) })),
-];
+  ...A.map(report.items, (item) => GateEvent.cases.ItemFinished.make({ item: placedItem(dir, report)(item) }))
+]
 
 const unrecordedEvents = (gate: string, task: TurboSummaryTask): ReadonlyArray<GateEvent> => {
-  const exitCode = task.execution?.exitCode ?? 0;
+  const exitCode = task.execution?.exitCode ?? 0
   return [
     GateEvent.cases.UnitQueued.make({ unit: Unit.make({ id: task.package, kind: "package" }) }),
     GateEvent.cases.ItemFinished.make({
@@ -249,18 +251,18 @@ const unrecordedEvents = (gate: string, task: TurboSummaryTask): ReadonlyArray<G
         outcome: exitCode === 0 ? "skipped" : "failed",
         failureKind: exitCode === 0 ? O.none() : O.some("unhandled"),
         detail: ItemDetail.makeOption({
-          message: `the ${gate} task of ${task.package} exited ${exitCode} and wrote no record`,
-        }),
-      }),
-    }),
-  ];
-};
+          message: `the ${gate} task of ${task.package} exited ${exitCode} and wrote no record`
+        })
+      })
+    })
+  ]
+}
 
 const runEvents = (gate: string, run: PackageRun): ReadonlyArray<GateEvent> =>
   O.match(run.report, {
     onNone: () => unrecordedEvents(gate, run.task),
-    onSome: (report) => reportEvents(run.task.directory, report),
-  });
+    onSome: (report) => reportEvents(run.task.directory, report)
+  })
 
 /**
  * The events of the workspace report folded from the package runs.
@@ -292,7 +294,7 @@ const runEvents = (gate: string, run: PackageRun): ReadonlyArray<GateEvent> =>
  * @since 0.0.0
  */
 export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> => {
-  const reports = A.getSomes(A.map(input.runs, (run) => run.report));
+  const reports = A.getSomes(A.map(input.runs, (run) => run.report))
   return [
     GateEvent.cases.RunStarted.make({
       runId: input.runId,
@@ -304,7 +306,7 @@ export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> 
         O.getOrElse((): ItemKind => (input.gate === "check" ? "diagnostic" : "test"))
       ),
       startedAt: input.startedAt,
-      inputFingerprint: input.inputFingerprint,
+      inputFingerprint: input.inputFingerprint
     }),
     ...A.flatMap(input.runs, (run) => runEvents(input.gate, run)),
     GateEvent.cases.RunFinished.make({
@@ -313,10 +315,10 @@ export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> 
       exitCode: O.some(input.exitCode),
       collected: O.some(
         A.reduce(reports, 0, (total, report) => total + report.totals.collected) + (input.runs.length - reports.length)
-      ),
-    }),
-  ];
-};
+      )
+    })
+  ]
+}
 
 /**
  * Record a root gate run Turbo finished and print its one console: the
@@ -352,14 +354,14 @@ export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> 
  * @since 0.0.0
  */
 export const recordRootRun = Effect.fn("Gate.recordRootRun")(function* (input: {
-  readonly repoRoot: string;
-  readonly gate: ContractGate;
-  readonly startedAt: DateTime.Utc;
-  readonly captured: CapturedRun;
-  readonly flags: AudienceFlagInput;
+  readonly repoRoot: string
+  readonly gate: ContractGate
+  readonly startedAt: DateTime.Utc
+  readonly captured: CapturedRun
+  readonly flags: AudienceFlagInput
 }) {
-  const settings = yield* consoleSettings(input.flags);
-  const tasks = yield* readSummaryTasks(new TextDecoder().decode(input.captured.output), input.gate);
+  const settings = yield* consoleSettings(input.flags)
+  const tasks = yield* readSummaryTasks(new TextDecoder().decode(input.captured.output), input.gate)
   const runs = yield* Effect.forEach(
     tasks,
     (task) =>
@@ -368,9 +370,9 @@ export const recordRootRun = Effect.fn("Gate.recordRootRun")(function* (input: {
         (report) => PackageRun.make({ task, report })
       ),
     { concurrency: 8 }
-  );
-  const runId = yield* makeRunId;
-  const fingerprint = yield* inputFingerprint(runId);
+  )
+  const runId = yield* makeRunId
+  const fingerprint = yield* inputFingerprint(runId)
   const events = workspaceEvents(
     WorkspaceFold.make({
       gate: input.gate,
@@ -381,16 +383,16 @@ export const recordRootRun = Effect.fn("Gate.recordRootRun")(function* (input: {
       runs: A.sort(
         runs,
         Order.mapInput(Order.String, (run: PackageRun) => run.task.directory)
-      ),
+      )
     })
-  );
+  )
   const result = yield* recordEventRun(GateServicesConfig.make({ repoRoot: input.repoRoot, settings }))(
     EventRun.make({
       target: RecordTarget.cases.RootTarget.make({ gate: input.gate, runId }),
       events,
       exitCode: input.captured.exitCode,
-      output: input.captured.output,
+      output: input.captured.output
     })
-  );
-  return result.report;
-});
+  )
+  return result.report
+})

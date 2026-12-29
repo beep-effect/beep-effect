@@ -4,11 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Pr/internal/HeadMove.schemas");
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Pr/internal/HeadMove.schemas")
 
 /**
  * Why a head move cannot carry rewrite proof.
@@ -44,10 +46,10 @@ export const YeetHeadMoveChange = LiteralKit([
   "old-base-not-absorbed",
   "replay-tree",
   "not-base-merge",
-  "merge-conflict",
-]).pipe($I.annoteSchema("YeetHeadMoveChange", { description: "The failed invariant of a head rewrite." }));
+  "merge-conflict"
+]).pipe($I.annoteSchema("YeetHeadMoveChange", { description: "The failed invariant of a head rewrite." }))
 /** The failed rewrite invariant. @category type-level @since 0.0.0 */
-export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type;
+export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type
 
 /**
  * **Example** (YeetHeadMoveRequest evidence)
@@ -64,7 +66,7 @@ export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type;
 export class YeetHeadMoveRequest extends S.Opaque<YeetHeadMoveRequest, { readonly brand: unique symbol }>()(
   S.Struct({ before: S.NonEmptyString, after: S.NonEmptyString, base: S.NonEmptyString }).pipe(
     $I.annoteSchema("YeetHeadMoveRequest", {
-      description: "Pinned old head, new head and synchronized base to classify.",
+      description: "Pinned old head, new head and synchronized base to classify."
     })
   )
 ) {}
@@ -85,10 +87,10 @@ export class YeetHeadMoveUnchanged extends S.Opaque<YeetHeadMoveUnchanged, { rea
     before: S.NonEmptyString,
     after: S.NonEmptyString,
     base: S.NonEmptyString,
-    commits: S.Int.check(S.isGreaterThan(0)),
+    commits: S.Int.check(S.isGreaterThan(0))
   }).pipe(
     $I.annoteSchema("YeetHeadMoveUnchanged", {
-      description: "A proven GitHub replay with identical non-empty commits.",
+      description: "A proven GitHub replay with identical non-empty commits."
     })
   )
 ) {}
@@ -110,7 +112,7 @@ export class YeetHeadMoveChanged extends S.Opaque<YeetHeadMoveChanged, { readonl
     after: S.NonEmptyString,
     base: S.NonEmptyString,
     change: YeetHeadMoveChange,
-    detail: S.NonEmptyString,
+    detail: S.NonEmptyString
   }).pipe($I.annoteSchema("YeetHeadMoveChanged", { description: "A head move that fails a rewrite invariant." }))
 ) {}
 
@@ -147,9 +149,9 @@ export class YeetHeadMoveUnknown extends S.Opaque<YeetHeadMoveUnknown, { readonl
 export const YeetHeadMove = S.Union([YeetHeadMoveUnchanged, YeetHeadMoveChanged, YeetHeadMoveUnknown]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("YeetHeadMove", { description: "Proof, refusal or unreadable evidence for a head move." })
-);
+)
 /** The exhaustive head-move verdict. @category type-level @since 0.0.0 */
-export type YeetHeadMove = typeof YeetHeadMove.Type;
+export type YeetHeadMove = typeof YeetHeadMove.Type
 
 /**
  * **Details**
@@ -174,10 +176,10 @@ export class YeetBaseMergeUnchanged extends S.Opaque<YeetBaseMergeUnchanged, { r
     before: S.NonEmptyString,
     after: S.NonEmptyString,
     base: S.NonEmptyString,
-    merged: S.NonEmptyString,
+    merged: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("YeetBaseMergeUnchanged", {
-      description: "A proven clean merge of the synchronized base that leaves the pull request's patch unchanged.",
+      description: "A proven clean merge of the synchronized base that leaves the pull request's patch unchanged."
     })
   )
 ) {}
@@ -203,6 +205,6 @@ export class YeetBaseMergeUnchanged extends S.Opaque<YeetBaseMergeUnchanged, { r
 export const YeetBaseMerge = S.Union([YeetBaseMergeUnchanged, YeetHeadMoveChanged, YeetHeadMoveUnknown]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("YeetBaseMerge", { description: "Proof, refusal or unreadable evidence for a base merge." })
-);
+)
 /** The exhaustive base-merge verdict. @category type-level @since 0.0.0 */
-export type YeetBaseMerge = typeof YeetBaseMerge.Type;
+export type YeetBaseMerge = typeof YeetBaseMerge.Type

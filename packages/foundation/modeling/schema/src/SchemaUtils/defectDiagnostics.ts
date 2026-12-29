@@ -6,21 +6,22 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { $SchemaId } from "../internal/SchemaId.ts";
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("SchemaUtils/defectDiagnostics");
+import { $SchemaId } from "../internal/SchemaId.ts"
 
-const decodeMessage = S.decodeUnknownOption(S.NonEmptyString);
+const $I = $SchemaId.create("SchemaUtils/defectDiagnostics")
+
+const decodeMessage = S.decodeUnknownOption(S.NonEmptyString)
 
 const errorMessage: (cause: unknown) => O.Option<string> = flow(
   O.liftPredicate(P.isError),
   O.flatMap((error) => decodeMessage(error.message))
-);
+)
 
 /**
  * Optional non-empty `message` field extracted from an originating failure.
@@ -49,8 +50,8 @@ const errorMessage: (cause: unknown) => O.Option<string> = flow(
  */
 export const optionalDefectMessage = (description: string) =>
   S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description,
-  });
+    description
+  })
 
 /**
  * **Example** (Build diagnostics by hand)
@@ -70,14 +71,14 @@ export const optionalDefectMessage = (description: string) =>
 export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly brand: unique symbol }>()(
   S.Struct({
     cause: S.Option(S.Unknown).annotateKey({
-      description: "Original failure when one was supplied; none when the cause was undefined.",
+      description: "Original failure when one was supplied; none when the cause was undefined."
     }),
     message: S.Option(S.NonEmptyString).annotateKey({
-      description: "Non-empty message extracted from an Error cause.",
-    }),
+      description: "Non-empty message extracted from an Error cause."
+    })
   }).pipe(
     $I.annoteSchema("DefectDiagnostics", {
-      description: "Optional cause and message recovered from an unknown failure for tagged-error constructors.",
+      description: "Optional cause and message recovered from an unknown failure for tagged-error constructors."
     })
   )
 ) {}
@@ -109,5 +110,5 @@ export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly br
 export const defectDiagnostics = (cause: unknown): DefectDiagnostics =>
   DefectDiagnostics.make({
     cause: O.fromUndefinedOr(cause),
-    message: errorMessage(cause),
-  });
+    message: errorMessage(cause)
+  })

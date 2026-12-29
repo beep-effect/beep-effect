@@ -7,21 +7,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as GitHub from "@alchemy.run/github";
-import { $InfraGithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { adopt } from "alchemy/AdoptPolicy";
-import { protect, retain } from "alchemy/RemovalPolicy";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { requiredChecks } from "./Config.ts";
-import type { EnvironmentSpec, LabelSpec, RequiredCheck, StackConfig, VariableSpec } from "./Config.ts";
 
-const $I = $InfraGithubId.create("Stack");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import * as GitHub from "@alchemy.run/github"
+import { adopt } from "alchemy/AdoptPolicy"
+import { protect, retain } from "alchemy/RemovalPolicy"
+
+import { $InfraGithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import type { EnvironmentSpec, LabelSpec, RequiredCheck, StackConfig, VariableSpec } from "./Config.ts"
+import { requiredChecks } from "./Config.ts"
+
+const $I = $InfraGithubId.create("Stack")
 
 /**
  * A logical id fragment for a GitHub object name: anything other than letters,
@@ -39,13 +43,13 @@ const $I = $InfraGithubId.create("Stack");
  * @category utilities
  * @since 0.0.0
  */
-export const idFragment = Str.replace(/[^A-Za-z0-9-]/gu, "-");
+export const idFragment = Str.replace(/[^A-Za-z0-9-]/gu, "-")
 
-const environmentId = (name: string) => `Environment-${idFragment(name)}`;
+const environmentId = (name: string) => `Environment-${idFragment(name)}`
 const environmentVariableId = (environment: string, variable: string) =>
-  `EnvironmentVariable-${idFragment(environment)}-${variable}`;
-const variableId = (name: string) => `Variable-${name}`;
-const labelId = (name: string) => `Label-${idFragment(name)}`;
+  `EnvironmentVariable-${idFragment(environment)}-${variable}`
+const variableId = (name: string) => `Variable-${name}`
+const labelId = (name: string) => `Label-${idFragment(name)}`
 
 /**
  * **Example** (Narrow a declaration kind)
@@ -61,13 +65,13 @@ const labelId = (name: string) => `Label-${idFragment(name)}`;
  */
 export const DeclarationKind = LiteralKit(["environment", "environment variable", "variable", "label"]).pipe(
   $I.annoteSchema("DeclarationKind", { description: "A declaration whose logical id comes from a config name." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DeclarationKind = typeof DeclarationKind.Type;
+export type DeclarationKind = typeof DeclarationKind.Type
 
 /**
  * One declaration's derived logical id and the config name it came from.
@@ -114,7 +118,7 @@ export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { read
   "DuplicateLogicalId",
   { kind: DeclarationKind, logicalId: S.String, first: S.String, second: S.String },
   $I.annote("DuplicateLogicalId", {
-    description: "Two declarations derive one logical id (or ids equal up to case); nothing is declared.",
+    description: "Two declarations derive one logical id (or ids equal up to case); nothing is declared."
   })
 ) {
   /**
@@ -125,7 +129,7 @@ export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { read
    * @since 0.0.0
    */
   override get message(): string {
-    return `${this.kind} "${this.first}" and "${this.second}" both derive ${this.logicalId}; rename one.`;
+    return `${this.kind} "${this.first}" and "${this.second}" both derive ${this.logicalId}; rename one.`
   }
 }
 
@@ -154,17 +158,17 @@ export const declarations = (config: StackConfig): ReadonlyArray<Declaration> =>
       Declaration.make({
         logicalId: environmentVariableId(environment.name, variable.name),
         kind: "environment variable",
-        source: `${environment.name}/${variable.name}`,
+        source: `${environment.name}/${variable.name}`
       })
-    ),
+    )
   ]),
   ...A.map(config.variables, (variable) =>
     Declaration.make({ logicalId: variableId(variable.name), kind: "variable", source: variable.name })
   ),
   ...A.map(config.labels, (label) =>
     Declaration.make({ logicalId: labelId(label.name), kind: "label", source: label.name })
-  ),
-];
+  )
+]
 
 /**
  * The first pair of declarations whose logical ids are equal up to case, if
@@ -187,25 +191,25 @@ export const declarations = (config: StackConfig): ReadonlyArray<Declaration> =>
  * @since 0.0.0
  */
 export const findDuplicateLogicalId = (config: StackConfig): O.Option<DuplicateLogicalId> => {
-  const seen = MutableHashMap.empty<string, Declaration>();
+  const seen = MutableHashMap.empty<string, Declaration>()
   return A.findFirst(declarations(config), (entry) => {
-    const key = Str.toLowerCase(entry.logicalId);
-    const earlier = MutableHashMap.get(seen, key);
+    const key = Str.toLowerCase(entry.logicalId)
+    const earlier = MutableHashMap.get(seen, key)
     MutableHashMap.set(
       seen,
       key,
       O.getOrElse(earlier, () => entry)
-    );
+    )
     return O.map(earlier, (first) =>
       DuplicateLogicalId.make({
         kind: entry.kind,
         logicalId: entry.logicalId,
         first: first.source,
-        second: entry.source,
+        second: entry.source
       })
-    );
-  });
-};
+    )
+  })
+}
 
 const declareRepository = (config: StackConfig) =>
   GitHub.Repository("Repository", {
@@ -223,11 +227,11 @@ const declareRepository = (config: StackConfig) =>
     allowRebaseMerge: config.settings.allowRebaseMerge,
     allowAutoMerge: config.settings.allowAutoMerge,
     deleteBranchOnMerge: config.settings.deleteBranchOnMerge,
-    topics: A.copy(config.settings.topics),
-  }).pipe(adopt(true), protect());
+    topics: A.copy(config.settings.topics)
+  }).pipe(adopt(true), protect())
 
 const declareMainRuleset = (config: StackConfig, liveReviewer: O.Option<RequiredCheck>) => {
-  const ruleset = config.mainRuleset;
+  const ruleset = config.mainRuleset
   return GitHub.Ruleset("MainRuleset", {
     owner: config.owner,
     repository: config.repository,
@@ -238,7 +242,7 @@ const declareMainRuleset = (config: StackConfig, liveReviewer: O.Option<Required
     bypassActors: A.map(ruleset.bypassActors, ({ actorType, actorId, bypassMode }) => ({
       actorType,
       actorId,
-      bypassMode,
+      bypassMode
     })),
     deletion: ruleset.deletion,
     nonFastForward: ruleset.nonFastForward,
@@ -246,12 +250,12 @@ const declareMainRuleset = (config: StackConfig, liveReviewer: O.Option<Required
     requiredStatusChecks: {
       checks: A.map(requiredChecks(ruleset, liveReviewer), ({ context, integrationId }) => ({
         context,
-        integrationId,
+        integrationId
       })),
-      strictRequiredStatusChecksPolicy: ruleset.strictRequiredStatusChecksPolicy,
-    },
-  }).pipe(adopt(true), protect());
-};
+      strictRequiredStatusChecksPolicy: ruleset.strictRequiredStatusChecksPolicy
+    }
+  }).pipe(adopt(true), protect())
+}
 
 const declareVariable = (config: StackConfig, id: string, variable: VariableSpec, environment?: GitHub.Environment) =>
   GitHub.Variable(id, {
@@ -259,8 +263,8 @@ const declareVariable = (config: StackConfig, id: string, variable: VariableSpec
     repository: config.repository,
     name: variable.name,
     value: variable.value,
-    ...(environment === undefined ? {} : { environment }),
-  });
+    ...(environment === undefined ? {} : { environment })
+  })
 
 const declareEnvironment = Effect.fnUntraced(function* (config: StackConfig, spec: EnvironmentSpec) {
   const environment = yield* GitHub.Environment(environmentId(spec.name), {
@@ -268,17 +272,17 @@ const declareEnvironment = Effect.fnUntraced(function* (config: StackConfig, spe
     repository: config.repository,
     name: spec.name,
     deploymentBranchPolicy: { customBranchPolicies: A.copy(spec.branches) },
-    ...O.match(spec.waitTimerMinutes, { onNone: () => ({}), onSome: (waitTimer) => ({ waitTimer }) }),
-  });
+    ...O.match(spec.waitTimerMinutes, { onNone: () => ({}), onSome: (waitTimer) => ({ waitTimer }) })
+  })
   yield* Effect.forEach(
     spec.variables,
     (variable) => declareVariable(config, environmentVariableId(spec.name, variable.name), variable, environment),
     { concurrency: 1 }
-  );
-  return environment;
-});
+  )
+  return environment
+})
 
-const descriptionThatClearsOnPatch = "";
+const descriptionThatClearsOnPatch = ""
 
 const declareLabel = (config: StackConfig, spec: LabelSpec) =>
   GitHub.Label(labelId(spec.name), {
@@ -286,8 +290,8 @@ const declareLabel = (config: StackConfig, spec: LabelSpec) =>
     repository: config.repository,
     name: spec.name,
     color: spec.color,
-    description: O.getOrElse(spec.description, () => descriptionThatClearsOnPatch),
-  });
+    description: O.getOrElse(spec.description, () => descriptionThatClearsOnPatch)
+  })
 
 /**
  * Declares every resource of the configuration. The repository and the main
@@ -320,18 +324,18 @@ export const declareStack = Effect.fn("InfraGithub.declareStack")(function* (
   config: StackConfig,
   liveReviewer: O.Option<RequiredCheck>
 ) {
-  const duplicate = findDuplicateLogicalId(config);
-  if (O.isSome(duplicate)) return yield* Effect.die(duplicate.value);
-  const repository = yield* declareRepository(config);
-  const ruleset = yield* declareMainRuleset(config, liveReviewer);
-  yield* Effect.forEach(config.environments, (spec) => declareEnvironment(config, spec), { concurrency: 1 });
+  const duplicate = findDuplicateLogicalId(config)
+  if (O.isSome(duplicate)) return yield* Effect.die(duplicate.value)
+  const repository = yield* declareRepository(config)
+  const ruleset = yield* declareMainRuleset(config, liveReviewer)
+  yield* Effect.forEach(config.environments, (spec) => declareEnvironment(config, spec), { concurrency: 1 })
   yield* Effect.forEach(config.variables, (variable) => declareVariable(config, variableId(variable.name), variable), {
-    concurrency: 1,
-  });
-  yield* Effect.forEach(config.labels, (spec) => declareLabel(config, spec), { concurrency: 1 });
+    concurrency: 1
+  })
+  yield* Effect.forEach(config.labels, (spec) => declareLabel(config, spec), { concurrency: 1 })
   return {
     repository: repository.fullName,
     mainRulesetId: ruleset.rulesetId,
-    reviewerCarried: O.isSome(liveReviewer),
-  };
-}, retain());
+    reviewerCarried: O.isSome(liveReviewer)
+  }
+}, retain())

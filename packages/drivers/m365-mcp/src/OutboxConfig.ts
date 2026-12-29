@@ -12,27 +12,29 @@
  * @since 0.0.0
  */
 
-import { $M365McpId } from "@beep/identity/packages";
-import { GraphPathSegment, M365AppOnlyConfigInput, M365CertificateCredential } from "@beep/m365";
-import { getSomesStruct } from "@beep/utils/Option";
-import { XdgBase } from "@beep/xdg/XdgBase";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { OutboxAttachmentPolicy } from "./OutboxAttachmentSource.ts";
-import type { XdgBaseKind } from "@beep/xdg/XdgBase";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $M365McpId.create("OutboxConfig");
+import { $M365McpId } from "@beep/identity/packages"
+import { GraphPathSegment, M365AppOnlyConfigInput, M365CertificateCredential } from "@beep/m365"
+import { getSomesStruct } from "@beep/utils/Option"
+import type { XdgBaseKind } from "@beep/xdg/XdgBase"
+import { XdgBase } from "@beep/xdg/XdgBase"
 
-const ROOT_SEPARATOR = ":";
-const UNRESOLVED_REFERENCE_PREFIX = "op://";
-const STAGING_SUFFIX = "beep/m365-outbox/attachments";
-const AUDIT_SUFFIX = "beep/m365-outbox/audit";
+import { OutboxAttachmentPolicy } from "./OutboxAttachmentSource.ts"
+
+const $I = $M365McpId.create("OutboxConfig")
+
+const ROOT_SEPARATOR = ":"
+const UNRESOLVED_REFERENCE_PREFIX = "op://"
+const STAGING_SUFFIX = "beep/m365-outbox/attachments"
+const AUDIT_SUFFIX = "beep/m365-outbox/audit"
 
 /**
  * Environment variable names the outbox server reads.
@@ -59,8 +61,8 @@ export const OUTBOX_ENV = {
   maxAttachmentBytes: "M365_OUTBOX_MAX_ATTACHMENT_BYTES",
   maxAttachments: "M365_OUTBOX_MAX_ATTACHMENTS",
   maxMessageAttachmentBytes: "M365_OUTBOX_MAX_MESSAGE_ATTACHMENT_BYTES",
-  tenantId: "M365_OUTBOX_TENANT_ID",
-} as const;
+  tenantId: "M365_OUTBOX_TENANT_ID"
+} as const
 
 /**
  * **Details**
@@ -85,10 +87,10 @@ export class OutboxConfigError extends S.TaggedError<OutboxConfigError, { readon
 )(
   "OutboxConfigError",
   {
-    message: S.String.annotateKey({ description: "Which setting is missing or invalid; never its value." }),
+    message: S.String.annotateKey({ description: "Which setting is missing or invalid; never its value." })
   },
   $I.annoteError<OutboxConfigError>("OutboxConfigError", {
-    description: "Failure to assemble the Microsoft 365 outbox server configuration.",
+    description: "Failure to assemble the Microsoft 365 outbox server configuration."
   })
 ) {}
 
@@ -123,31 +125,31 @@ export class OutboxConfigError extends S.TaggedError<OutboxConfigError, { readon
 export class OutboxConfig extends S.Opaque<OutboxConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     appOnly: M365AppOnlyConfigInput.annotateKey({
-      description: "App-only lane settings of the outbox's own Entra registration (certificate credential).",
+      description: "App-only lane settings of the outbox's own Entra registration (certificate credential)."
     }),
     attachments: OutboxAttachmentPolicy.annotateKey({ description: "Attachment roots and limits." }),
     auditDirectory: S.NonEmptyString.annotateKey({ description: "Directory of the local audit log." }),
     mailbox: GraphPathSegment.annotateKey({
-      description: "The one mailbox every tool addresses; fixed here, never a tool parameter.",
-    }),
+      description: "The one mailbox every tool addresses; fixed here, never a tool parameter."
+    })
   }).pipe(
     $I.annoteSchema("OutboxConfig", { description: "Resolved configuration of the Microsoft 365 outbox server." })
   )
 ) {}
 
 const fail = (message: string): Effect.Effect<never, OutboxConfigError> =>
-  Effect.fail(OutboxConfigError.make({ message }));
+  Effect.fail(OutboxConfigError.make({ message }))
 
-const present = flow(O.map(Str.trim), O.filter(Str.isNonEmpty));
+const present = flow(O.map(Str.trim), O.filter(Str.isNonEmpty))
 
 const optionalText = (name: string): Effect.Effect<O.Option<string>, OutboxConfigError> =>
   Config.String(name).pipe(
     Config.option,
     Effect.mapBoth({
       onFailure: () => OutboxConfigError.make({ message: `${name} could not be read.` }),
-      onSuccess: present,
+      onSuccess: present
     })
-  );
+  )
 
 const requiredText = (name: string): Effect.Effect<string, OutboxConfigError> =>
   optionalText(name).pipe(
@@ -157,16 +159,16 @@ const requiredText = (name: string): Effect.Effect<string, OutboxConfigError> =>
         onSome: (value) =>
           Str.startsWith(UNRESOLVED_REFERENCE_PREFIX)(value)
             ? fail(`${name} is an unresolved 1Password reference. Start the server through op run.`)
-            : Effect.succeed(value),
+            : Effect.succeed(value)
       })
     )
-  );
+  )
 
 const optionalInt = (name: string): Effect.Effect<O.Option<number>, OutboxConfigError> =>
   Config.Int(name).pipe(
     Config.option,
     Effect.mapError(() => OutboxConfigError.make({ message: `${name} must be a whole number.` }))
-  );
+  )
 
 const stateRoot = (kind: XdgBaseKind): Effect.Effect<string, OutboxConfigError> =>
   XdgBase.dir(kind).pipe(
@@ -174,42 +176,42 @@ const stateRoot = (kind: XdgBaseKind): Effect.Effect<string, OutboxConfigError> 
     Effect.flatMap(
       O.match({
         onNone: () => fail(`Neither ${XdgBase.variable(kind)} nor HOME is set to an absolute path.`),
-        onSome: Effect.succeed,
+        onSome: Effect.succeed
       })
     )
-  );
+  )
 
-const splitRoots = flow(Str.split(ROOT_SEPARATOR), A.map(Str.trim), A.filter(Str.isNonEmpty));
+const splitRoots = flow(Str.split(ROOT_SEPARATOR), A.map(Str.trim), A.filter(Str.isNonEmpty))
 
-const decodePolicy = S.decodeUnknownEffect(OutboxAttachmentPolicy);
+const decodePolicy = S.decodeUnknownEffect(OutboxAttachmentPolicy)
 
 const attachmentPolicy = Effect.fnUntraced(function* () {
-  const configuredRoots = yield* optionalText(OUTBOX_ENV.attachmentRoots);
+  const configuredRoots = yield* optionalText(OUTBOX_ENV.attachmentRoots)
   const roots = yield* pipe(
     configuredRoots,
     O.match({
       onNone: () => stateRoot("data").pipe(Effect.map((dataHome) => [`${dataHome}/${STAGING_SUFFIX}`])),
-      onSome: flow(splitRoots, Effect.succeed),
+      onSome: flow(splitRoots, Effect.succeed)
     })
-  );
+  )
   if (!A.every(roots, Str.startsWith("/"))) {
-    return yield* fail(`${OUTBOX_ENV.attachmentRoots} must list absolute directories separated by ':'.`);
+    return yield* fail(`${OUTBOX_ENV.attachmentRoots} must list absolute directories separated by ':'.`)
   }
-  const maxAttachmentBytes = yield* optionalInt(OUTBOX_ENV.maxAttachmentBytes);
-  const maxAttachments = yield* optionalInt(OUTBOX_ENV.maxAttachments);
-  const maxMessageAttachmentBytes = yield* optionalInt(OUTBOX_ENV.maxMessageAttachmentBytes);
+  const maxAttachmentBytes = yield* optionalInt(OUTBOX_ENV.maxAttachmentBytes)
+  const maxAttachments = yield* optionalInt(OUTBOX_ENV.maxAttachments)
+  const maxMessageAttachmentBytes = yield* optionalInt(OUTBOX_ENV.maxMessageAttachmentBytes)
   return yield* decodePolicy({
     createMissingRoots: O.isNone(configuredRoots),
     roots,
-    ...getSomesStruct({ maxAttachmentBytes, maxAttachments, maxMessageAttachmentBytes }),
+    ...getSomesStruct({ maxAttachmentBytes, maxAttachments, maxMessageAttachmentBytes })
   }).pipe(
     Effect.mapError(() =>
       OutboxConfigError.make({
-        message: `${OUTBOX_ENV.attachmentRoots} must name at least one directory, and the attachment limits must be positive whole numbers.`,
+        message: `${OUTBOX_ENV.attachmentRoots} must name at least one directory, and the attachment limits must be positive whole numbers.`
       })
     )
-  );
-});
+  )
+})
 
 /**
  * Load the outbox configuration from the ambient Effect `Config`.
@@ -248,33 +250,33 @@ export const loadOutboxConfig = Effect.fn("OutboxConfig.load")(function* (): Eff
   OutboxConfig,
   OutboxConfigError
 > {
-  const tenantId = yield* requiredText(OUTBOX_ENV.tenantId);
-  const clientId = yield* requiredText(OUTBOX_ENV.clientId);
-  const thumbprintSha256 = yield* requiredText(OUTBOX_ENV.certThumbprintSha256);
-  const privateKey = yield* requiredText(OUTBOX_ENV.certPrivateKey);
-  const mailbox = yield* requiredText(OUTBOX_ENV.mailbox);
-  const attachments = yield* attachmentPolicy();
-  const optionalText1 = yield* optionalText(OUTBOX_ENV.auditDirectory);
+  const tenantId = yield* requiredText(OUTBOX_ENV.tenantId)
+  const clientId = yield* requiredText(OUTBOX_ENV.clientId)
+  const thumbprintSha256 = yield* requiredText(OUTBOX_ENV.certThumbprintSha256)
+  const privateKey = yield* requiredText(OUTBOX_ENV.certPrivateKey)
+  const mailbox = yield* requiredText(OUTBOX_ENV.mailbox)
+  const attachments = yield* attachmentPolicy()
+  const optionalText1 = yield* optionalText(OUTBOX_ENV.auditDirectory)
   const auditDirectory = yield* pipe(
     optionalText1,
     O.match({
       onNone: () => stateRoot("state").pipe(Effect.map((stateHome) => `${stateHome}/${AUDIT_SUFFIX}`)),
-      onSome: Effect.succeed,
+      onSome: Effect.succeed
     })
-  );
+  )
 
   if (!S.is(GraphPathSegment)(mailbox)) {
-    return yield* fail(`${OUTBOX_ENV.mailbox} must be a mailbox address or user id.`);
+    return yield* fail(`${OUTBOX_ENV.mailbox} must be a mailbox address or user id.`)
   }
 
   return OutboxConfig.make({
     appOnly: M365AppOnlyConfigInput.make({
       clientId,
       credential: M365CertificateCredential.make({ privateKey: Redacted.make(privateKey), thumbprintSha256 }),
-      tenantId,
+      tenantId
     }),
     attachments,
     auditDirectory,
-    mailbox,
-  });
-});
+    mailbox
+  })
+})

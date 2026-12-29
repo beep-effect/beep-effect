@@ -4,8 +4,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { createRouter } from "@tanstack/react-router";
-import { routeTree } from "../generated/routeTree.gen";
+import { createRouter } from "@tanstack/react-router"
+
+import { routeTree } from "../generated/routeTree.gen"
 
 /**
  * Creates the app router from the generated file-route tree.
@@ -25,12 +26,12 @@ import { routeTree } from "../generated/routeTree.gen";
 export function getRouter() {
   return createRouter({
     routeTree,
-    scrollRestoration: true,
-  });
+    scrollRestoration: true
+  })
 }
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof getRouter>;
+    router: ReturnType<typeof getRouter>
   }
 }

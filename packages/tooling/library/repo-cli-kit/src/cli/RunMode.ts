@@ -12,14 +12,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, O, P, pipe } from "@beep/utils";
-import { dual } from "effect/Function";
+import { dual } from "effect/Function"
 
-const $I = $RepoCliKitId.create("cli/RunMode");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, O, P, pipe } from "@beep/utils"
 
-const RunModeKit = LiteralKit(["check", "write", "dry-run"]);
+const $I = $RepoCliKitId.create("cli/RunMode")
+
+const RunModeKit = LiteralKit(["check", "write", "dry-run"])
 
 /**
  * **Example** (Decode dry-run mode)
@@ -36,9 +37,9 @@ const RunModeKit = LiteralKit(["check", "write", "dry-run"]);
  */
 export const RunMode = RunModeKit.pipe(
   $I.annoteSchema("RunMode", {
-    description: "Command execution mode: check, write, or dry-run.",
+    description: "Command execution mode: check, write, or dry-run."
   })
-);
+)
 
 /**
  * Pattern-matching helper for {@link RunMode} literals.
@@ -54,15 +55,15 @@ export const RunMode = RunModeKit.pipe(
  * @category models
  * @since 0.0.0
  */
-export const RunModeMatch: typeof RunModeKit.match = RunModeKit.match;
+export const RunModeMatch: typeof RunModeKit.match = RunModeKit.match
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunMode = typeof RunMode.Type;
+export type RunMode = typeof RunMode.Type
 
-type RunModeCandidates = ReadonlyArray<readonly [enabled: boolean, mode: RunMode]>;
+type RunModeCandidates = ReadonlyArray<readonly [enabled: boolean, mode: RunMode]>
 
 /**
  * Resolve a run mode from ordered flag candidates, taking the first enabled
@@ -89,14 +90,12 @@ type RunModeCandidates = ReadonlyArray<readonly [enabled: boolean, mode: RunMode
  * @since 0.0.0
  */
 export const resolveRunMode: {
-  (fallback: RunMode): (candidates: RunModeCandidates) => RunMode;
-  (candidates: RunModeCandidates, fallback: RunMode): RunMode;
-} = dual(
-  2,
-  (candidates: RunModeCandidates, fallback: RunMode): RunMode =>
-    pipe(
-      A.map(candidates, ([enabled, mode]) => pipe(enabled, O.liftPredicate(P.isTruthy), O.as(mode))),
-      O.firstSomeOf,
-      O.getOrElse(() => fallback)
-    )
-);
+  (fallback: RunMode): (candidates: RunModeCandidates) => RunMode
+  (candidates: RunModeCandidates, fallback: RunMode): RunMode
+} = dual(2, (candidates: RunModeCandidates, fallback: RunMode): RunMode =>
+  pipe(
+    A.map(candidates, ([enabled, mode]) => pipe(enabled, O.liftPredicate(P.isTruthy), O.as(mode))),
+    O.firstSomeOf,
+    O.getOrElse(() => fallback)
+  )
+)

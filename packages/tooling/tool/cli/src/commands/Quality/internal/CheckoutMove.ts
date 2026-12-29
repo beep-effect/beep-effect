@@ -4,20 +4,21 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
-import { GitObjectId } from "@beep/schema/Conformance";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Quality/internal/CheckoutMove");
+import { Git } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
+import { GitObjectId } from "@beep/schema/Conformance"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CheckoutMove")
 
 /**
  * **Example** (Name the two commits)
@@ -38,33 +39,33 @@ const $I = $RepoCliId.create("commands/Quality/internal/CheckoutMove");
 export class CheckoutMove extends S.Opaque<CheckoutMove, { readonly brand: unique symbol }>()(
   S.Struct({ from: GitObjectId, to: GitObjectId }).pipe(
     $I.annoteSchema("CheckoutMove", {
-      description: "The two commits a checkout's HEAD named before and after one quality task.",
+      description: "The two commits a checkout's HEAD named before and after one quality task."
     })
   )
 ) {}
 
-const shortSha = Str.slice(0, 11);
+const shortSha = Str.slice(0, 11)
 
 const readHead = Effect.fnUntraced(function* (repoRoot: string) {
-  const git = yield* Git;
-  return yield* Effect.option(git.revParse(repoRoot, "HEAD"));
-});
+  const git = yield* Git
+  return yield* Effect.option(git.revParse(repoRoot, "HEAD"))
+})
 
 const moveBetween = (before: O.Option<string>, after: O.Option<string>): O.Option<CheckoutMove> =>
   pipe(
     O.all({ from: before, to: after }),
     O.filter(({ from, to }) => from !== to),
     O.flatMap((move) => CheckoutMove.makeOption(move))
-  );
+  )
 
 const renderCheckoutMove = (task: string, verdict: string, move: CheckoutMove): string =>
   A.join(
     [
       `[beep-cli] ${task}: HEAD moved from ${shortSha(move.from)} to ${shortSha(move.to)} during this run, so its steps may have read files from both commits.`,
-      `[beep-cli]   ${verdict} Run \`git reflog -5 --date=iso\` to see what moved HEAD, then rerun on the settled checkout.`,
+      `[beep-cli]   ${verdict} Run \`git reflog -5 --date=iso\` to see what moved HEAD, then rerun on the settled checkout.`
     ],
     "\n"
-  );
+  )
 
 /**
  * Run a repo-root task and say so when the checkout's `HEAD` moved underneath it.
@@ -102,20 +103,20 @@ export const withCheckoutMoveReport = Effect.fn("CheckoutMove.withCheckoutMoveRe
   task: string,
   run: Effect.Effect<Out, E, R>
 ) {
-  const before = yield* readHead(repoRoot);
+  const before = yield* readHead(repoRoot)
   const report = Effect.fnUntraced(function* (verdict: string) {
-    const after = yield* readHead(repoRoot);
+    const after = yield* readHead(repoRoot)
     yield* O.match(moveBetween(before, after), {
       onNone: () => Effect.void,
-      onSome: (move) => Console.warn(renderCheckoutMove(task, verdict, move)),
-    });
-  });
+      onSome: (move) => Console.warn(renderCheckoutMove(task, verdict, move))
+    })
+  })
   return yield* Effect.onExit(
     run,
     Exit.match({
       onSuccess: () => report("This pass may hold for neither commit."),
       onFailure: (cause) =>
-        Cause.hasInterruptsOnly(cause) ? Effect.void : report("These failures may exist on neither commit."),
+        Cause.hasInterruptsOnly(cause) ? Effect.void : report("These failures may exist on neither commit.")
     })
-  );
-});
+  )
+})

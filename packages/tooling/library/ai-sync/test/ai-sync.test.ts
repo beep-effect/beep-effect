@@ -1,3 +1,21 @@
+import { NodeServices } from "@effect/platform-node"
+import { assert, expect } from "@effect/vitest"
+import { assertTrue } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Equal from "effect/Equal"
+import * as Exit from "effect/Exit"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientResponse from "effect/http/HttpClientResponse"
+
 import {
   AiSyncContentHash,
   AiSyncDriftFinding,
@@ -8,57 +26,40 @@ import {
   AiSyncSourceUrl,
   AiSyncValidationResult,
   AiSyncVersionPin,
+  NormalizedAgentInstructionDocument,
+  NormalizedAgentInstructionDocumentArbitrary,
   checkGeneratedArtifacts,
   checkSourceDriftWithFetcher,
   checkStrictDrift,
   decodeAgentSkillFrontmatterStrict,
-  NormalizedAgentInstructionDocument,
-  NormalizedAgentInstructionDocumentArbitrary,
   validateDogfoodConfigs,
   validateRepoConfig,
-  validateRepoSafetyPolicy,
-} from "@beep/ai-sync";
-import { renderGeneratedSchemas } from "@beep/ai-sync/generator";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
-import { NodeServices } from "@effect/platform-node";
-import { assert, expect } from "@effect/vitest";
-import { assertTrue } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+  validateRepoSafetyPolicy
+} from "@beep/ai-sync"
+import { renderGeneratedSchemas } from "@beep/ai-sync/generator"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 const decodeStructInlineSchemaJson = S.decodeEffect(
   S.fromJsonString(
     S.Struct({
-      permissions: S.Struct({ allow: S.Array(S.String), deny: S.Array(S.String) }),
+      permissions: S.Struct({ allow: S.Array(S.String), deny: S.Array(S.String) })
     })
   )
-);
-const decodeAiSyncError = S.decodeEffect(AiSyncError);
-const decodeNormalizedAgentInstructionDocument = S.decodeEffect(NormalizedAgentInstructionDocument);
-const decodeRecordStringJson = S.decodeEffect(S.fromJsonString(S.Record(S.String, S.Unknown)));
-const decodeUnknownRecordStringOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
-const decodeUnknownStructInlineSchemaOption = S.decodeUnknownOption(S.Struct({ inputs: S.Array(S.String) }));
-const encodeAiSyncDriftFinding = S.encodeEffect(AiSyncDriftFinding);
-const encodeAiSyncError = S.encodeEffect(AiSyncError);
-const encodeAiSyncSourceMetadata = S.encodeEffect(AiSyncSourceMetadata);
-const encodeAiSyncValidationResult = S.encodeEffect(AiSyncValidationResult);
+)
+const decodeAiSyncError = S.decodeEffect(AiSyncError)
+const decodeNormalizedAgentInstructionDocument = S.decodeEffect(NormalizedAgentInstructionDocument)
+const decodeRecordStringJson = S.decodeEffect(S.fromJsonString(S.Record(S.String, S.Unknown)))
+const decodeUnknownRecordStringOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
+const decodeUnknownStructInlineSchemaOption = S.decodeUnknownOption(S.Struct({ inputs: S.Array(S.String) }))
+const encodeAiSyncDriftFinding = S.encodeEffect(AiSyncDriftFinding)
+const encodeAiSyncError = S.encodeEffect(AiSyncError)
+const encodeAiSyncSourceMetadata = S.encodeEffect(AiSyncSourceMetadata)
+const encodeAiSyncValidationResult = S.encodeEffect(AiSyncValidationResult)
 
-const emptyHash = AiSyncContentHash.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-const previousHash = AiSyncContentHash.make("0000000000000000000000000000000000000000000000000000000000000000");
+const emptyHash = AiSyncContentHash.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+const previousHash = AiSyncContentHash.make("0000000000000000000000000000000000000000000000000000000000000000")
 const requiredClaudeRepoDenyPermissions: ReadonlyArray<string> = [
   "Bash(git push --force:*)",
   "Bash(git push -f:*)",
@@ -77,52 +78,52 @@ const requiredClaudeRepoDenyPermissions: ReadonlyArray<string> = [
   "Bash(gh repo delete:*)",
   "Edit(**/docs/_internal/**)",
   "Edit(**/.claude/settings.json)",
-  "Bash(machine-tools refs refresh:*)",
-];
+  "Bash(machine-tools refs refresh:*)"
+]
 const repoSafeClaudePermissions = {
   allow: ["Bash(gh pr view:*)"],
   defaultMode: "default",
-  deny: requiredClaudeRepoDenyPermissions,
-};
-const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+  deny: requiredClaudeRepoDenyPermissions
+}
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 
 const expectSchemaRoundTrip = Effect.fn("expectSchemaRoundTrip")(function* <Schema extends S.Codec<unknown>>(
   schema: Schema,
   value: Schema["Type"]
 ) {
-  const encoded = yield* S.encodeEffect(schema)(value);
-  const decoded = yield* S.decodeEffect(schema)(encoded);
-  expect(Equal.equals(decoded, value)).toBe(true);
-});
+  const encoded = yield* S.encodeEffect(schema)(value)
+  const decoded = yield* S.decodeEffect(schema)(encoded)
+  expect(Equal.equals(decoded, value)).toBe(true)
+})
 
 const writeText = Effect.fn("AiSyncTest.writeText")(function* (filePath: string, content: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.dirname(filePath), { recursive: true });
-  yield* fs.writeFileString(filePath, content);
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(path.dirname(filePath), { recursive: true })
+  yield* fs.writeFileString(filePath, content)
+})
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) => {
   it.effect(
     "validates the generated artifact set offline",
     Effect.fn(function* () {
-      const report = yield* checkGeneratedArtifacts();
-      expect(report.findings).toEqual([]);
+      const report = yield* checkGeneratedArtifacts()
+      expect(report.findings).toEqual([])
     })
-  );
+  )
 
   it.effect(
     "reports strict upstream drift for a changed source",
     Effect.fn(function* () {
       const client = HttpClient.make((request) =>
         Effect.succeed(HttpClientResponse.fromWeb(request, new Response("synthetic upstream drift")))
-      );
-      const report = yield* checkStrictDrift().pipe(Effect.provideService(HttpClient.HttpClient, client));
+      )
+      const report = yield* checkStrictDrift().pipe(Effect.provideService(HttpClient.HttpClient, client))
 
-      expect(report.mode).toBe("strict");
-      expect(A.length(report.findings)).toBeGreaterThan(0);
+      expect(report.mode).toBe("strict")
+      expect(A.length(report.findings)).toBeGreaterThan(0)
     })
-  );
+  )
 
   it.effect(
     "keeps crispened schema encoded wire shapes byte-identical",
@@ -136,8 +137,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         versionPin: AiSyncVersionPin.makeOption("rust-v0.133.0"),
         contentHash: O.some(emptyHash),
         isOfficial: true,
-        driftMechanism: "version_and_hash",
-      });
+        driftMechanism: "version_and_hash"
+      })
       const sourceWithoutOptionals = AiSyncSourceMetadata.make({
         id: AiSyncSourceId.make("rulesync-config"),
         agent: "rulesync",
@@ -145,10 +146,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         tier: "tier_1",
         url: AiSyncSourceUrl.make("https://example.com/rulesync.json"),
         isOfficial: false,
-        driftMechanism: "hash",
-      });
+        driftMechanism: "hash"
+      })
 
-      const encodedAiSyncSourceMetadata = yield* encodeAiSyncSourceMetadata(source);
+      const encodedAiSyncSourceMetadata = yield* encodeAiSyncSourceMetadata(source)
       expect(encodedAiSyncSourceMetadata).toEqual({
         id: "codex-config",
         agent: "codex",
@@ -158,9 +159,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         versionPin: "rust-v0.133.0",
         contentHash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         isOfficial: true,
-        driftMechanism: "version_and_hash",
-      });
-      const encodedAiSyncSourceMetadata1 = yield* encodeAiSyncSourceMetadata(sourceWithoutOptionals);
+        driftMechanism: "version_and_hash"
+      })
+      const encodedAiSyncSourceMetadata1 = yield* encodeAiSyncSourceMetadata(sourceWithoutOptionals)
       expect(encodedAiSyncSourceMetadata1).toEqual({
         id: "rulesync-config",
         agent: "rulesync",
@@ -168,188 +169,188 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         tier: "tier_1",
         url: "https://example.com/rulesync.json",
         isOfficial: false,
-        driftMechanism: "hash",
-      });
+        driftMechanism: "hash"
+      })
       const encodedAiSyncDriftFinding = yield* encodeAiSyncDriftFinding(
         AiSyncDriftFinding.make({
           sourceId: AiSyncSourceId.make("codex-config"),
           expectedHash: O.none(),
           actualHash: emptyHash,
-          message: "Source moved",
+          message: "Source moved"
         })
-      );
+      )
       expect(encodedAiSyncDriftFinding).toEqual({
         sourceId: "codex-config",
         actualHash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        message: "Source moved",
-      });
+        message: "Source moved"
+      })
       const encodedAiSyncValidationResult = yield* encodeAiSyncValidationResult(
         AiSyncValidationResult.make({ relativePath: "AGENTS.md", schemaId: "agent-instruction-document" })
-      );
+      )
       expect(encodedAiSyncValidationResult).toEqual({
         relativePath: "AGENTS.md",
-        schemaId: "agent-instruction-document",
-      });
-      const encodedAiSyncError = yield* encodeAiSyncError(AiSyncError.make({ message: "Validation failed" }));
+        schemaId: "agent-instruction-document"
+      })
+      const encodedAiSyncError = yield* encodeAiSyncError(AiSyncError.make({ message: "Validation failed" }))
       expect(encodedAiSyncError).toEqual({
         _tag: "AiSyncError",
-        message: "Validation failed",
-      });
+        message: "Validation failed"
+      })
       const decodedNormalizedAgentInstructionDocument =
-        yield* decodeNormalizedAgentInstructionDocument("# Rules  \n\nUse Effect.  ");
-      expect(decodedNormalizedAgentInstructionDocument).toBe("# Rules\n\nUse Effect.");
+        yield* decodeNormalizedAgentInstructionDocument("# Rules  \n\nUse Effect.  ")
+      expect(decodedNormalizedAgentInstructionDocument).toBe("# Rules\n\nUse Effect.")
     })
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncSourceId through its encoded shape",
     [AiSyncSourceId],
     ([value]) => expectSchemaRoundTrip(AiSyncSourceId, value),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncSourceUrl through its encoded shape",
     [AiSyncSourceUrl],
     ([value]) => expectSchemaRoundTrip(AiSyncSourceUrl, value),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncVersionPin through its encoded shape",
     [AiSyncVersionPin],
     ([value]) => expectSchemaRoundTrip(AiSyncVersionPin, value),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncContentHash through its encoded shape",
     [AiSyncContentHash],
     ([value]) => expectSchemaRoundTrip(AiSyncContentHash, value),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncSourceMetadata through its encoded shape",
     [AiSyncSourceMetadata],
     ([value]) => expectSchemaRoundTrip(AiSyncSourceMetadata, AiSyncSourceMetadata.make(value)),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncDriftFinding through its encoded shape",
     [AiSyncDriftFinding],
     ([value]) => expectSchemaRoundTrip(AiSyncDriftFinding, AiSyncDriftFinding.make(value)),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncDriftReport through its encoded shape",
     [AiSyncDriftReport],
     ([value]) => expectSchemaRoundTrip(AiSyncDriftReport, AiSyncDriftReport.make(value)),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncValidationResult through its encoded shape",
     [AiSyncValidationResult],
     ([value]) => expectSchemaRoundTrip(AiSyncValidationResult, AiSyncValidationResult.make(value)),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips AiSyncError through its encoded shape",
     [AiSyncError],
     Effect.fn(function* ([value]) {
-      const encoded = yield* encodeAiSyncError(value);
-      const decoded = yield* decodeAiSyncError(encoded);
-      const encodedAiSyncError2 = yield* encodeAiSyncError(decoded);
-      expect(encodedAiSyncError2).toEqual(encoded);
+      const encoded = yield* encodeAiSyncError(value)
+      const decoded = yield* decodeAiSyncError(encoded)
+      const encodedAiSyncError2 = yield* encodeAiSyncError(decoded)
+      expect(encodedAiSyncError2).toEqual(encoded)
     }),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect.prop(
     "round-trips NormalizedAgentInstructionDocument through its encoded shape",
     [NormalizedAgentInstructionDocumentArbitrary],
     ([value]) => expectSchemaRoundTrip(NormalizedAgentInstructionDocument, value),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.effect(
     "renders generated literal domains through LiteralKit",
     Effect.fn(function* () {
-      const generatedSchemas = renderGeneratedSchemas();
-      expect(generatedSchemas).toContain('import { LiteralKit } from "@beep/schema";');
-      expect(generatedSchemas).toContain("approval_policy: LiteralKit([");
-      expect(generatedSchemas).toContain("sandbox_mode: LiteralKit([");
-      expect(generatedSchemas).toContain("type: LiteralKit([");
-      expect(generatedSchemas).not.toContain("approval_policy: S.Union(");
-      expect(generatedSchemas).not.toContain("sandbox_mode: S.Union(");
-      expect(generatedSchemas).not.toContain("type: S.Union(");
+      const generatedSchemas = renderGeneratedSchemas()
+      expect(generatedSchemas).toContain('import { LiteralKit } from "@beep/schema";')
+      expect(generatedSchemas).toContain("approval_policy: LiteralKit([")
+      expect(generatedSchemas).toContain("sandbox_mode: LiteralKit([")
+      expect(generatedSchemas).toContain("type: LiteralKit([")
+      expect(generatedSchemas).not.toContain("approval_policy: S.Union(")
+      expect(generatedSchemas).not.toContain("sandbox_mode: S.Union(")
+      expect(generatedSchemas).not.toContain("type: S.Union(")
     })
-  );
+  )
 
   it.effect(
     "keeps the check cache key coupled to repository safety configs",
     Effect.fn(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..");
-      const turboText = yield* fs.readFileString(path.join(repoRoot, "packages/tooling/library/ai-sync/turbo.json"));
-      const turboConfig = yield* decodeRecordStringJson(turboText);
-      const tasks = R.get(turboConfig, "tasks").pipe(O.flatMap(decodeUnknownRecordStringOption), O.getOrThrow);
-      const configInputs = ["$TURBO_ROOT$/.codex/config.toml", "$TURBO_ROOT$/.claude/settings.json"];
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..")
+      const turboText = yield* fs.readFileString(path.join(repoRoot, "packages/tooling/library/ai-sync/turbo.json"))
+      const turboConfig = yield* decodeRecordStringJson(turboText)
+      const tasks = R.get(turboConfig, "tasks").pipe(O.flatMap(decodeUnknownRecordStringOption), O.getOrThrow)
+      const configInputs = ["$TURBO_ROOT$/.codex/config.toml", "$TURBO_ROOT$/.claude/settings.json"]
 
       A.forEach(["check"], (taskName) => {
-        const task = R.get(tasks, taskName).pipe(O.flatMap(decodeUnknownStructInlineSchemaOption), O.getOrThrow);
-        assert.deepEqual(A.intersection(task.inputs, configInputs), configInputs);
+        const task = R.get(tasks, taskName).pipe(O.flatMap(decodeUnknownStructInlineSchemaOption), O.getOrThrow)
+        assert.deepEqual(A.intersection(task.inputs, configInputs), configInputs)
         assert.strictEqual(
           A.head(task.inputs).pipe(O.getOrUndefined),
           "$TURBO_EXTENDS$",
           "the overlay extends the root role boundary; ai-sync check reads only src/_generated and these two configs"
-        );
-      });
+        )
+      })
     })
-  );
+  )
 
   it.effect(
     "keeps checked-in Claude grants inside the exact 47-value allow domain",
     Effect.fn(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..");
-      const settingsText = yield* fs.readFileString(path.join(repoRoot, ".claude/settings.json"));
-      const settings = yield* decodeStructInlineSchemaJson(settingsText);
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..")
+      const settingsText = yield* fs.readFileString(path.join(repoRoot, ".claude/settings.json"))
+      const settings = yield* decodeStructInlineSchemaJson(settingsText)
 
-      assert.lengthOf(settings.permissions.allow, 47);
-      assert.include(settings.permissions.allow, "Bash(git worktree prune:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep research install-timers:*)");
-      assert.include(settings.permissions.allow, "Bash(machine-tools refs plan:*)");
-      assert.include(settings.permissions.deny, "Bash(machine-tools refs refresh:*)");
-      assert.include(settings.permissions.allow, "Bash(systemctl --user list-timers:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user status beep-:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(journalctl --user -u beep-:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(systemctl:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(journalctl:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(journalctl --user:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user status:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git worktree remove:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git stash drop:*)");
-      assert.include(settings.permissions.deny, "Bash(git stash drop:*)");
-      assert.include(settings.permissions.allow, "Bash(git update-ref refs/archive/:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git update-ref:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git push --delete:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git push origin --delete:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(git push:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep push:*)");
-      assert.include(settings.permissions.allow, "Bash(bun run beep pr open:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr merge:*)");
-      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr:*)");
-      yield* validateRepoSafetyPolicy({ repoRoot, config: ".claude/settings.json" });
+      assert.lengthOf(settings.permissions.allow, 47)
+      assert.include(settings.permissions.allow, "Bash(git worktree prune:*)")
+      assert.include(settings.permissions.allow, "Bash(bun run beep research install-timers:*)")
+      assert.include(settings.permissions.allow, "Bash(machine-tools refs plan:*)")
+      assert.include(settings.permissions.deny, "Bash(machine-tools refs refresh:*)")
+      assert.include(settings.permissions.allow, "Bash(systemctl --user list-timers:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user status beep-:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(journalctl --user -u beep-:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(systemctl:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(journalctl:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(journalctl --user:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(systemctl --user status:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git worktree remove:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git stash drop:*)")
+      assert.include(settings.permissions.deny, "Bash(git stash drop:*)")
+      assert.include(settings.permissions.allow, "Bash(git update-ref refs/archive/:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git update-ref:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git push --delete:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git push origin --delete:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(git push:*)")
+      assert.include(settings.permissions.allow, "Bash(bun run beep push:*)")
+      assert.include(settings.permissions.allow, "Bash(bun run beep pr open:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr merge:*)")
+      assert.notInclude(settings.permissions.allow, "Bash(bun run beep pr:*)")
+      yield* validateRepoSafetyPolicy({ repoRoot, config: ".claude/settings.json" })
     })
-  );
+  )
 
   it.effect(
     "reports synthetic source drift against an injected upstream response",
@@ -362,19 +363,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
         url: AiSyncSourceUrl.make("https://example.com/schema.json"),
         contentHash: O.some(previousHash),
         isOfficial: true,
-        driftMechanism: "hash",
-      });
+        driftMechanism: "hash"
+      })
 
       const findings = yield* checkSourceDriftWithFetcher({
         sources: [source],
-        fetcher: () => Effect.succeed("different"),
-      });
-      expect(findings).toHaveLength(1);
-      expect(findings[0]?.sourceId).toBe("synthetic");
-      assertTrue(findings[0] !== undefined && O.isSome(findings[0].expectedHash));
+        fetcher: () => Effect.succeed("different")
+      })
+      expect(findings).toHaveLength(1)
+      expect(findings[0]?.sourceId).toBe("synthetic")
+      assertTrue(findings[0] !== undefined && O.isSome(findings[0].expectedHash))
     })
-  );
-});
+  )
+})
 
 it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds" })(
   "@beep/ai-sync synthetic config validation",
@@ -382,153 +383,153 @@ it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds
     it.effect(
       "validates a Codex TOML config and rejects typed invalid fields",
       Effect.fn(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const path = yield* Path.Path;
+        const fs = yield* FileSystem.FileSystem
+        const tmpDir = yield* fs.makeTempDirectoryScoped()
+        const path = yield* Path.Path
         yield* writeText(
           path.join(tmpDir, ".codex/config.toml"),
           'model = "gpt-5"\n\n[skills]\ninclude_instructions = true\n\n[[skills.config]]\nname = "effect-first-development"\nenabled = true\n'
-        );
+        )
 
-        const valid = yield* validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" });
-        expect(valid.schemaId).toBe("codex-config");
+        const valid = yield* validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" })
+        expect(valid.schemaId).toBe("codex-config")
 
         yield* writeText(
           path.join(tmpDir, ".codex/config.toml"),
           'model = "gpt-5"\n\n[skills]\ninclude_instructions = "definitely"\n'
-        );
-        const invalid = yield* Effect.exit(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }));
-        invalid.pipe(Exit.isFailure, assertTrue);
-        expect(String(invalid)).toContain('["skills"]["include_instructions"]');
+        )
+        const invalid = yield* Effect.exit(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }))
+        invalid.pipe(Exit.isFailure, assertTrue)
+        expect(String(invalid)).toContain('["skills"]["include_instructions"]')
 
-        yield* writeText(path.join(tmpDir, ".codex/config.toml"), 'model = "gpt-5\n[skills\n');
-        const malformed = yield* Effect.flip(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }));
-        assert.include(String(malformed), "Invalid TOML input");
+        yield* writeText(path.join(tmpDir, ".codex/config.toml"), 'model = "gpt-5\n[skills\n')
+        const malformed = yield* Effect.flip(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }))
+        assert.include(String(malformed), "Invalid TOML input")
       })
-    );
+    )
 
     it.effect(
       "separates native config compatibility from checked-in repository safety policy",
       Effect.fn(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const path = yield* Path.Path;
-        const codexPath = path.join(tmpDir, ".codex/config.toml");
-        const claudePath = path.join(tmpDir, ".claude/settings.json");
+        const fs = yield* FileSystem.FileSystem
+        const tmpDir = yield* fs.makeTempDirectoryScoped()
+        const path = yield* Path.Path
+        const codexPath = path.join(tmpDir, ".codex/config.toml")
+        const claudePath = path.join(tmpDir, ".claude/settings.json")
 
-        yield* writeText(codexPath, "");
+        yield* writeText(codexPath, "")
         assert.strictEqual(
           (yield* validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" })).schemaId,
           "codex-config"
-        );
-        yield* validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" });
+        )
+        yield* validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
 
-        yield* writeText(codexPath, 'approval_policy = "never"\nsandbox_mode = "danger-full-access"\n');
+        yield* writeText(codexPath, 'approval_policy = "never"\nsandbox_mode = "danger-full-access"\n')
         const pinnedCodex = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
-        );
-        assert.include(pinnedCodex.message, "approval_policy must be omitted");
-        assert.include(pinnedCodex.message, "sandbox_mode must be omitted");
+        )
+        assert.include(pinnedCodex.message, "approval_policy must be omitted")
+        assert.include(pinnedCodex.message, "sandbox_mode must be omitted")
 
-        yield* writeText(codexPath, 'approval_policy = "on-request"\nsandbox_mode = "workspace-write"\n');
+        yield* writeText(codexPath, 'approval_policy = "on-request"\nsandbox_mode = "workspace-write"\n')
         const safePinnedCodex = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
-        );
-        assert.include(safePinnedCodex.message, "approval_policy must be omitted");
-        assert.include(safePinnedCodex.message, "sandbox_mode must be omitted");
+        )
+        assert.include(safePinnedCodex.message, "approval_policy must be omitted")
+        assert.include(safePinnedCodex.message, "sandbox_mode must be omitted")
 
-        yield* writeText(codexPath, 'sandbox_mode = "workspace-write"\n');
+        yield* writeText(codexPath, 'sandbox_mode = "workspace-write"\n')
         const partialPinCodex = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
-        );
-        assert.include(partialPinCodex.message, "sandbox_mode must be omitted");
-        assert.notInclude(partialPinCodex.message, "approval_policy");
+        )
+        assert.include(partialPinCodex.message, "sandbox_mode must be omitted")
+        assert.notInclude(partialPinCodex.message, "approval_policy")
 
         yield* writeText(
           codexPath,
           '[sandbox_workspace_write]\nnetwork_access = true\nwritable_roots = ["/tmp/outside"]\n'
-        );
+        )
         assert.strictEqual(
           (yield* validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" })).schemaId,
           "codex-config"
-        );
+        )
         const unsafeWorkspaceWrite = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
-        );
-        assert.include(unsafeWorkspaceWrite.message, "sandbox_workspace_write.network_access must be false or omitted");
-        assert.include(unsafeWorkspaceWrite.message, "sandbox_workspace_write.writable_roots must be empty or omitted");
+        )
+        assert.include(unsafeWorkspaceWrite.message, "sandbox_workspace_write.network_access must be false or omitted")
+        assert.include(unsafeWorkspaceWrite.message, "sandbox_workspace_write.writable_roots must be empty or omitted")
 
-        yield* writeText(codexPath, "[sandbox_workspace_write]\nnetwork_access = false\nwritable_roots = []\n");
-        yield* validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" });
+        yield* writeText(codexPath, "[sandbox_workspace_write]\nnetwork_access = false\nwritable_roots = []\n")
+        yield* validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".codex/config.toml" })
 
         const encodedJson = yield* encodeJson({
-          permissions: { allow: ["Bash(gh pr view:*)"], deny: requiredClaudeRepoDenyPermissions },
-        });
-        yield* writeText(claudePath, encodedJson);
+          permissions: { allow: ["Bash(gh pr view:*)"], deny: requiredClaudeRepoDenyPermissions }
+        })
+        yield* writeText(claudePath, encodedJson)
         const implicitClaudeMode = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-        );
-        assert.include(implicitClaudeMode.message, 'permissions.defaultMode must be explicitly set to "default"');
+        )
+        assert.include(implicitClaudeMode.message, 'permissions.defaultMode must be explicitly set to "default"')
 
         const missingForcePushDeny = A.filter(
           requiredClaudeRepoDenyPermissions,
           (permission) => !Equal.equals(permission, "Bash(git push --force:*)")
-        );
+        )
         const encodedJson3 = yield* encodeJson({
-          permissions: { ...repoSafeClaudePermissions, deny: missingForcePushDeny },
-        });
-        yield* writeText(claudePath, encodedJson3);
+          permissions: { ...repoSafeClaudePermissions, deny: missingForcePushDeny }
+        })
+        yield* writeText(claudePath, encodedJson3)
         assert.strictEqual(
           (yield* validateRepoConfig({ repoRoot: tmpDir, config: ".claude/settings.json" })).schemaId,
           "claude-settings"
-        );
+        )
         const missingCriticalDeny = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-        );
-        assert.include(missingCriticalDeny.message, "missing required deny rule: Bash(git push --force:*)");
+        )
+        assert.include(missingCriticalDeny.message, "missing required deny rule: Bash(git push --force:*)")
 
-        const unexpectedDeny = "Bash(git branch -D:*)";
+        const unexpectedDeny = "Bash(git branch -D:*)"
         const encodedJson4 = yield* encodeJson({
           permissions: {
             ...repoSafeClaudePermissions,
-            deny: A.append(requiredClaudeRepoDenyPermissions, unexpectedDeny),
-          },
-        });
-        yield* writeText(claudePath, encodedJson4);
+            deny: A.append(requiredClaudeRepoDenyPermissions, unexpectedDeny)
+          }
+        })
+        yield* writeText(claudePath, encodedJson4)
         const driftedDenyDomain = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-        );
+        )
         assert.include(
           driftedDenyDomain.message,
           `unexpected deny rule outside exact repository policy: ${unexpectedDeny}`
-        );
+        )
 
         const encodedJson5 = yield* encodeJson({
           permissions: {
             ...repoSafeClaudePermissions,
-            allow: ["Bash(git push:*)"],
-          },
-        });
-        yield* writeText(claudePath, encodedJson5);
+            allow: ["Bash(git push:*)"]
+          }
+        })
+        yield* writeText(claudePath, encodedJson5)
         const directPushGrant = yield* Effect.flip(
           validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-        );
-        assert.include(directPushGrant.message, "unapproved auto-approved permission: Bash(git push:*)");
+        )
+        assert.include(directPushGrant.message, "unapproved auto-approved permission: Bash(git push:*)")
 
         yield* Effect.forEach(
           ["Write(**/.github/workflows/**)", "WebFetch(domain:example.com)", "mcp__github__create_pull_request"],
           Effect.fn(function* (permission) {
             const encodedJson6 = yield* encodeJson({
-              permissions: { ...repoSafeClaudePermissions, allow: [permission] },
-            });
-            yield* writeText(claudePath, encodedJson6);
+              permissions: { ...repoSafeClaudePermissions, allow: [permission] }
+            })
+            yield* writeText(claudePath, encodedJson6)
             const unsafeClaude = yield* Effect.flip(
               validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-            );
-            assert.include(unsafeClaude.message, `unapproved auto-approved permission: ${permission}`);
+            )
+            assert.include(unsafeClaude.message, `unapproved auto-approved permission: ${permission}`)
           }),
           { concurrency: 1, discard: true }
-        );
+        )
 
         yield* Effect.forEach(
           [
@@ -546,94 +547,94 @@ it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds
             "Bash(command codex exec:*)",
             "Bash(bash:*)",
             "Bash(timeout:*)",
-            "Bash(git stash drop:*)",
+            "Bash(git stash drop:*)"
           ],
           Effect.fn(function* (permission) {
             const encodedJson7 = yield* encodeJson({
               permissions: { ...repoSafeClaudePermissions, allow: [permission] },
-              enabledMcpjsonServers: ["shadcn"],
-            });
-            yield* writeText(claudePath, encodedJson7);
+              enabledMcpjsonServers: ["shadcn"]
+            })
+            yield* writeText(claudePath, encodedJson7)
             assert.strictEqual(
               (yield* validateRepoConfig({ repoRoot: tmpDir, config: ".claude/settings.json" })).schemaId,
               "claude-settings"
-            );
+            )
 
             const unsafeClaude = yield* Effect.flip(
               validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-            );
-            assert.include(unsafeClaude.message, permission);
+            )
+            assert.include(unsafeClaude.message, permission)
           }),
           { concurrency: 1, discard: true }
-        );
+        )
 
         yield* Effect.forEach(
           ["acceptEdits", "plan", "auto", "dontAsk", "bypassPermissions"],
           Effect.fn(function* (defaultMode) {
-            const encodedJson8 = yield* encodeJson({ permissions: { ...repoSafeClaudePermissions, defaultMode } });
-            yield* writeText(claudePath, encodedJson8);
+            const encodedJson8 = yield* encodeJson({ permissions: { ...repoSafeClaudePermissions, defaultMode } })
+            yield* writeText(claudePath, encodedJson8)
             assert.strictEqual(
               (yield* validateRepoConfig({ repoRoot: tmpDir, config: ".claude/settings.json" })).schemaId,
               "claude-settings"
-            );
+            )
 
             const unsafeClaudeMode = yield* Effect.flip(
               validateRepoSafetyPolicy({ repoRoot: tmpDir, config: ".claude/settings.json" })
-            );
-            assert.include(unsafeClaudeMode.message, `permissions.defaultMode must be "default"`);
+            )
+            assert.include(unsafeClaudeMode.message, `permissions.defaultMode must be "default"`)
           }),
           { concurrency: 1, discard: true }
-        );
+        )
 
-        yield* writeText(codexPath, "[features]\napps = false\n");
+        yield* writeText(codexPath, "[features]\napps = false\n")
         const encodedJson9 = yield* encodeJson({
           permissions: {
             ...repoSafeClaudePermissions,
-            allow: ["Bash(gh pr view:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)"],
-          },
-        });
-        yield* writeText(claudePath, encodedJson9);
+            allow: ["Bash(gh pr view:*)", "Bash(gh pr checks:*)", "Bash(gh run view:*)"]
+          }
+        })
+        yield* writeText(claudePath, encodedJson9)
 
-        const safeResults = yield* validateDogfoodConfigs(tmpDir);
+        const safeResults = yield* validateDogfoodConfigs(tmpDir)
         assert.deepEqual(
           A.map(safeResults, (result) => result.relativePath),
           [".codex/config.toml", ".claude/settings.json"]
-        );
+        )
       })
-    );
+    )
 
     it.effect(
       "reads each mandatory config exactly once during combined validation",
       Effect.fn(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const path = yield* Path.Path;
-        const codexPath = path.join(tmpDir, ".codex/config.toml");
-        const claudePath = path.join(tmpDir, ".claude/settings.json");
-        yield* writeText(codexPath, "[features]\napps = false\n");
-        const encodedJson10 = yield* encodeJson({ permissions: repoSafeClaudePermissions });
-        yield* writeText(claudePath, encodedJson10);
+        const fs = yield* FileSystem.FileSystem
+        const tmpDir = yield* fs.makeTempDirectoryScoped()
+        const path = yield* Path.Path
+        const codexPath = path.join(tmpDir, ".codex/config.toml")
+        const claudePath = path.join(tmpDir, ".claude/settings.json")
+        yield* writeText(codexPath, "[features]\napps = false\n")
+        const encodedJson10 = yield* encodeJson({ permissions: repoSafeClaudePermissions })
+        yield* writeText(claudePath, encodedJson10)
 
-        const readPaths = yield* Ref.make(A.empty<string>());
+        const readPaths = yield* Ref.make(A.empty<string>())
         const countingFs: FileSystem.FileSystem = {
           ...fs,
           readFileString: (filePath, encoding) =>
-            Ref.update(readPaths, A.append(filePath)).pipe(Effect.andThen(fs.readFileString(filePath, encoding))),
-        };
+            Ref.update(readPaths, A.append(filePath)).pipe(Effect.andThen(fs.readFileString(filePath, encoding)))
+        }
         const results = yield* validateDogfoodConfigs(tmpDir).pipe(
           Effect.provideService(FileSystem.FileSystem, countingFs)
-        );
+        )
 
-        const got = yield* Ref.get(readPaths);
-        assert.deepEqual(got, [codexPath, claudePath]);
+        const got = yield* Ref.get(readPaths)
+        assert.deepEqual(got, [codexPath, claudePath])
         assert.deepEqual(
           A.map(results, (result) => result.relativePath),
           [".codex/config.toml", ".claude/settings.json"]
-        );
+        )
       })
-    );
+    )
   }
-);
+)
 
 it.effect(
   "accepts Agent Skills specification frontmatter with Claude Code extension keys",
@@ -649,13 +650,13 @@ it.effect(
       "disable-model-invocation": true,
       "user-invocable": false,
       effort: "medium",
-      context: "fork",
-    });
-    expect(decoded.name).toBe("pdf-processing");
-    expect(decoded.metadata?.version).toBe("1.0");
-    expect(decoded["allowed-tools"]).toEqual(["Read", "Bash(git:*)"]);
+      context: "fork"
+    })
+    expect(decoded.name).toBe("pdf-processing")
+    expect(decoded.metadata?.version).toBe("1.0")
+    expect(decoded["allowed-tools"]).toEqual(["Read", "Bash(git:*)"])
   })
-);
+)
 
 it.effect(
   "rejects non-spec keys, invalid names, blank descriptions, and non-string metadata under strict options",
@@ -673,11 +674,11 @@ it.effect(
       { name: "pdf", description: "Read PDFs.", compatibility: "" },
       { name: "pdf", description: "Read PDFs.", metadata: { version: 1 } },
       { name: "pdf", description: "Read PDFs.", effort: "ultra" },
-      { description: "Read PDFs." },
-    ];
+      { description: "Read PDFs." }
+    ]
     for (const input of rejected) {
-      const exit = yield* decodeAgentSkillFrontmatterStrict(input).pipe(Effect.exit);
-      exit.pipe(Exit.isFailure, assertTrue);
+      const exit = yield* decodeAgentSkillFrontmatterStrict(input).pipe(Effect.exit)
+      exit.pipe(Exit.isFailure, assertTrue)
     }
   })
-);
+)

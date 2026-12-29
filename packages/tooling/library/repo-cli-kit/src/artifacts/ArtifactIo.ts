@@ -25,15 +25,17 @@
  * @since 0.0.0
  */
 
-import { A, O, pipe, thunkEmptyStr } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { decodeJsoncText } from "../schema/TextCodec.ts";
-import type * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import type * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
 
-const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 });
+import { A, O, pipe, thunkEmptyStr } from "@beep/utils"
+
+import { decodeJsoncText } from "../schema/TextCodec.ts"
+
+const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 })
 
 /**
  * Format a JSON-compatible value as deterministic JSONC text with a trailing
@@ -62,9 +64,9 @@ const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 });
  * @since 0.0.0
  */
 export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value: unknown) {
-  const rendered = yield* SchemaGetter.run(stringifyJsonPretty, O.some(value), {});
-  return `${O.getOrElse(rendered, thunkEmptyStr)}\n`;
-});
+  const rendered = yield* SchemaGetter.run(stringifyJsonPretty, O.some(value), {})
+  return `${O.getOrElse(rendered, thunkEmptyStr)}\n`
+})
 
 /**
  * Read a committed JSONC artifact and decode it through a target schema.
@@ -100,15 +102,15 @@ export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value:
  * @since 0.0.0
  */
 export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Schema extends S.Top, E>(input: {
-  readonly path: string;
-  readonly schema: Schema;
-  readonly onReadError: (cause: unknown) => E;
-  readonly onDecodeError: (cause: unknown) => E;
+  readonly path: string
+  readonly schema: Schema
+  readonly onReadError: (cause: unknown) => E
+  readonly onDecodeError: (cause: unknown) => E
 }) {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(input.path).pipe(Effect.mapError(input.onReadError));
-  return yield* decodeJsoncText(input.schema)(text).pipe(Effect.mapError(input.onDecodeError));
-});
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(input.path).pipe(Effect.mapError(input.onReadError))
+  return yield* decodeJsoncText(input.schema)(text).pipe(Effect.mapError(input.onDecodeError))
+})
 
 /**
  * Make the parent directory and write a committed artifact verbatim.
@@ -143,16 +145,16 @@ export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Sche
  * @since 0.0.0
  */
 export const writeArtifact = Effect.fn("ArtifactIo.writeArtifact")(function* <E>(input: {
-  readonly path: string;
-  readonly header?: string;
-  readonly body: string;
-  readonly onError: (cause: unknown) => E;
+  readonly path: string
+  readonly header?: string
+  readonly body: string
+  readonly onError: (cause: unknown) => E
 }) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.dirname(input.path), { recursive: true }).pipe(Effect.mapError(input.onError));
-  yield* fs.writeFileString(input.path, `${input.header ?? ""}${input.body}`).pipe(Effect.mapError(input.onError));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(path.dirname(input.path), { recursive: true }).pipe(Effect.mapError(input.onError))
+  yield* fs.writeFileString(input.path, `${input.header ?? ""}${input.body}`).pipe(Effect.mapError(input.onError))
+})
 
 /**
  * Render a bounded list, appending a `... N more` line when it overflows.
@@ -184,12 +186,12 @@ export const writeArtifact = Effect.fn("ArtifactIo.writeArtifact")(function* <E>
  * @since 0.0.0
  */
 export const renderTruncatedLines = <Item>(input: {
-  readonly items: ReadonlyArray<Item>;
-  readonly render: (item: Item) => string;
-  readonly limit: number;
+  readonly items: ReadonlyArray<Item>
+  readonly render: (item: Item) => string
+  readonly limit: number
 }): ReadonlyArray<string> => {
-  const shown = A.take(input.items, input.limit);
-  const omittedCount = A.length(input.items) - A.length(shown);
+  const shown = A.take(input.items, input.limit)
+  const omittedCount = A.length(input.items) - A.length(shown)
   return [
     ...A.map(shown, input.render),
     ...pipe(
@@ -197,6 +199,6 @@ export const renderTruncatedLines = <Item>(input: {
       O.liftPredicate((count) => count > 0),
       O.map((count) => A.of(`  - ... ${count} more`)),
       O.getOrElse(A.empty<string>)
-    ),
-  ];
-};
+    )
+  ]
+}

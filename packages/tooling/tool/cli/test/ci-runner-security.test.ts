@@ -1,4 +1,31 @@
-import * as NodeURL from "node:url";
+import * as NodeURL from "node:url"
+
+import { NodeServices } from "@effect/platform-node"
+import { assert, expect } from "@effect/vitest"
+import { assertNone, assertTrue } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Deferred from "effect/Deferred"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+import * as TestClock from "effect/testing/TestClock"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci"
 import {
   CI_LANE_DESCRIPTORS,
   CiOperationalPatterns,
@@ -8,56 +35,32 @@ import {
   ciOperationalPatterns,
   isHeavyDocsOnlyPath,
   workflowJobContexts,
-  workflowPolicyDiagnostics,
-} from "@beep/repo-cli/commands/Ci";
-import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate";
-import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command";
-import { coverageNodeVersion } from "@beep/repo-cli/test/Quality";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { it } from "@beep/test-runner";
-import { A } from "@beep/utils";
-import { NodeServices } from "@effect/platform-node";
-import { assert, expect } from "@effect/vitest";
-import { assertNone, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Command from "effect/cli/Command";
-import * as Deferred from "effect/Deferred";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as R from "effect/Record";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import * as TestClock from "effect/testing/TestClock";
-import * as TestConsole from "effect/testing/TestConsole";
-import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
-import type { CiRelevanceLane } from "@beep/repo-cli/commands/Ci";
+  workflowPolicyDiagnostics
+} from "@beep/repo-cli/commands/Ci"
+import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
+import { coverageNodeVersion } from "@beep/repo-cli/test/Quality"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { it } from "@beep/test-runner"
+import { A } from "@beep/utils"
 
-const SETUP_MONOREPO_ACTION = "./.github/actions/setup-monorepo-ci";
-const LANE_GATED = "steps.lane-gate.outputs.should_run == 'true'";
-const LANE_SKIPPED = "steps.lane-gate.outputs.should_run != 'true'";
-type TierOneGates = { readonly setup: string; readonly skip: string };
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
+
+const SETUP_MONOREPO_ACTION = "./.github/actions/setup-monorepo-ci"
+const LANE_GATED = "steps.lane-gate.outputs.should_run == 'true'"
+const LANE_SKIPPED = "steps.lane-gate.outputs.should_run != 'true'"
+type TierOneGates = { readonly setup: string; readonly skip: string }
 // Repo Sanity also sets up, and reports no skip, on its documentation path.
 const TIER_ONE_GATES: Readonly<Record<string, TierOneGates>> = {
   verify: {
     setup: `${LANE_GATED} || steps.lane-gate.outputs.docs_path == 'true'`,
-    skip: `${LANE_SKIPPED} && steps.lane-gate.outputs.docs_path != 'true'`,
-  },
-};
+    skip: `${LANE_SKIPPED} && steps.lane-gate.outputs.docs_path != 'true'`
+  }
+}
 const tierOneGates = (jobId: string): TierOneGates =>
-  O.getOrElse(R.get(TIER_ONE_GATES, jobId), () => ({ setup: LANE_GATED, skip: LANE_SKIPPED }));
+  O.getOrElse(R.get(TIER_ONE_GATES, jobId), () => ({ setup: LANE_GATED, skip: LANE_SKIPPED }))
 const laneRow = (lane: CiRelevanceLane): string =>
-  O.getOrElse(O.fromUndefinedOr(ciOperationalPatterns.lanes?.[lane]), () => "");
+  O.getOrElse(O.fromUndefinedOr(ciOperationalPatterns.lanes?.[lane]), () => "")
 
 // Explicit secret inputs of setup-monorepo-ci: the Turbo tokens plus the
 // application secret block packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts allowlists. The script,
@@ -65,26 +68,26 @@ const laneRow = (lane: CiRelevanceLane): string =>
 // credential-policy assertions pin the three copies together.
 const TURBO_SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [
   ["turbo-token", "TURBO_TOKEN"],
-  ["turbo-read-token", "TURBO_READ_TOKEN"],
-];
+  ["turbo-read-token", "TURBO_READ_TOKEN"]
+]
 // The policy slots above are what the action and the script name; the calling
 // jobs fill the two Turbo slots from the Worker cache's own secrets
 // (@beep/infra-turbo-cache, turbo-cache stage 2), which stand beside the
 // retired names until P6 removes them.
 const TURBO_CALLER_SECRETS: Readonly<Record<string, string>> = {
   TURBO_TOKEN: "TURBO_CACHE_WRITE_TOKEN",
-  TURBO_READ_TOKEN: "TURBO_CACHE_READ_TOKEN",
-};
-const callerSecret = (slot: string): string => O.getOrElse(R.get(TURBO_CALLER_SECRETS, slot), () => slot);
+  TURBO_READ_TOKEN: "TURBO_CACHE_READ_TOKEN"
+}
+const callerSecret = (slot: string): string => O.getOrElse(R.get(TURBO_CALLER_SECRETS, slot), () => slot)
 const APP_SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [
   ["email-resend-api-key", "EMAIL_RESEND_API_KEY"],
   ["auth-secret", "AUTH_SECRET"],
   ["better-auth-secret", "BETTER_AUTH_SECRET"],
   ["better-auth-url", "BETTER_AUTH_URL"],
   ["security-trusted-origins", "SECURITY_TRUSTED_ORIGINS"],
-  ["liveblocks-secret-key", "LIVEBLOCKS_SECRET_KEY"],
-];
-const SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [...TURBO_SECRET_INPUTS, ...APP_SECRET_INPUTS];
+  ["liveblocks-secret-key", "LIVEBLOCKS_SECRET_KEY"]
+]
+const SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [...TURBO_SECRET_INPUTS, ...APP_SECRET_INPUTS]
 // The read-only Turbo token is the only secret a same-repository pull request
 // may receive; the write token and every application secret are gated to
 // push events in the workflow expression itself, so PR-controlled code never
@@ -92,15 +95,15 @@ const SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [...TURBO_SECRET
 const secretReference = (name: string): string =>
   name === "TURBO_CACHE_READ_TOKEN"
     ? `\${{ secrets.${name} }}`
-    : `\${{ github.event_name == 'push' && secrets.${name} || '' }}`;
+    : `\${{ github.event_name == 'push' && secrets.${name} || '' }}`
 const secretInputLine = ([input, name]: readonly [string, string]): string =>
-  `${input}: ${secretReference(callerSecret(name))}`;
+  `${input}: ${secretReference(callerSecret(name))}`
 const LANE_WRITE_TOKEN =
-  "${{ github.event_name == 'push' && env.BEEP_CI_LANE_USES_TURBO == 'true' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}";
-const SECRET_INPUT_LINES = [...A.map(SECRET_INPUTS, secretInputLine), `turbo-token: ${LANE_WRITE_TOKEN}`];
-const SECRET_REFERENCES = A.map(SECRET_INPUTS, ([, name]) => `secrets.${callerSecret(name)}`);
+  "${{ github.event_name == 'push' && env.BEEP_CI_LANE_USES_TURBO == 'true' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}"
+const SECRET_INPUT_LINES = [...A.map(SECRET_INPUTS, secretInputLine), `turbo-token: ${LANE_WRITE_TOKEN}`]
+const SECRET_REFERENCES = A.map(SECRET_INPUTS, ([, name]) => `secrets.${callerSecret(name)}`)
 const HEAVY_VERIFY_IF =
-  "${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}";
+  "${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}"
 
 const WorkflowStep = S.Struct({
   name: S.optionalKey(S.String),
@@ -108,31 +111,31 @@ const WorkflowStep = S.Struct({
   run: S.optionalKey(S.String),
   uses: S.optionalKey(S.String),
   with: S.optionalKey(S.Record(S.String, S.Unknown)),
-  env: S.optionalKey(S.Record(S.String, S.Unknown)),
-});
-type WorkflowStep = typeof WorkflowStep.Type;
+  env: S.optionalKey(S.Record(S.String, S.Unknown))
+})
+type WorkflowStep = typeof WorkflowStep.Type
 const WorkflowJobs = S.Record(
   S.String,
   S.Struct({
     permissions: S.optionalKey(S.Record(S.String, S.String)),
-    steps: WorkflowStep.pipe(S.Array, S.optionalKey),
+    steps: WorkflowStep.pipe(S.Array, S.optionalKey)
   })
-);
-type WorkflowJobs = typeof WorkflowJobs.Type;
-const decodeWorkflowSteps = S.decodeUnknownEffect(S.Array(WorkflowStep));
-const decodeWorkflowJobs = S.decodeUnknownEffect(WorkflowJobs);
-const encodeJobsFixture = S.encodeEffect(S.fromJsonString(S.Unknown));
-const decodeYamlRecord = S.decodeUnknownEffect(S.Record(S.String, S.Unknown));
+)
+type WorkflowJobs = typeof WorkflowJobs.Type
+const decodeWorkflowSteps = S.decodeUnknownEffect(S.Array(WorkflowStep))
+const decodeWorkflowJobs = S.decodeUnknownEffect(WorkflowJobs)
+const encodeJobsFixture = S.encodeEffect(S.fromJsonString(S.Unknown))
+const decodeYamlRecord = S.decodeUnknownEffect(S.Record(S.String, S.Unknown))
 const decodeBranchProtectionContexts = S.decodeUnknownEffect(
   S.fromJsonString(S.Struct({ requiredStatusChecks: S.Array(S.String) }))
-);
+)
 
 const workflowJobs = Effect.fnUntraced(function* (document: unknown) {
-  return yield* decodeWorkflowJobs(yamlAt(document, ["jobs"]));
-});
+  return yield* decodeWorkflowJobs(yamlAt(document, ["jobs"]))
+})
 
 // Enumerate every job, including unexpected jobs without Turbo metadata.
-const isYamlSequence = S.is(S.Array(S.Unknown));
+const isYamlSequence = S.is(S.Array(S.Unknown))
 const heavyLaneParameters = (document: unknown) =>
   decodeYamlRecord(yamlAt(document, ["jobs"]) ?? {}).pipe(
     Effect.flatMap((jobs) =>
@@ -143,102 +146,102 @@ const heavyLaneParameters = (document: unknown) =>
             Effect.map((env) => {
               const entries = O.fromUndefinedOr(yamlAt(document, ["jobs", job, "strategy", "matrix", "include"])).pipe(
                 O.map((value) => {
-                  assertTrue(isYamlSequence(value));
-                  return value;
+                  assertTrue(isYamlSequence(value))
+                  return value
                 }),
                 O.getOrElse(A.empty)
-              );
+              )
               return {
                 job,
                 id: env.BEEP_CI_LANE_ID,
                 ids: [job, env.BEEP_CI_LANE_ID, ...A.map(entries, (entry) => yamlAt(entry, ["id"]))],
                 name: env.BEEP_CI_LANE_NAME,
-                uses_turbo: env.BEEP_CI_LANE_USES_TURBO,
-              };
+                uses_turbo: env.BEEP_CI_LANE_USES_TURBO
+              }
             })
           ),
         { concurrency: 1 }
       )
     )
-  );
+  )
 
-const HEAVY_LANE_IDS = ["build", "check", "doctest", "lint-policy"];
+const HEAVY_LANE_IDS = ["build", "check", "doctest", "lint-policy"]
 
 const jobSteps = (jobs: WorkflowJobs, jobId: string): ReadonlyArray<WorkflowStep> =>
   O.getOrThrowWith(
     O.flatMap(R.get(jobs, jobId), (job) => O.fromUndefinedOr(job.steps)),
     () => new Error(`Job ${jobId} declares no steps.`)
-  );
+  )
 
 const stepIndexByName = (steps: ReadonlyArray<WorkflowStep>, name: string): number =>
   O.getOrThrowWith(
     A.findFirstIndex(steps, (step) => step.name === name),
     () => new Error(`Step "${name}" is not declared.`)
-  );
+  )
 
 const stepByName = (steps: ReadonlyArray<WorkflowStep>, name: string): WorkflowStep =>
   O.getOrThrowWith(
     A.findFirst(steps, (step) => step.name === name),
     () => new Error(`Step "${name}" is not declared.`)
-  );
+  )
 
 const stepRun = (steps: ReadonlyArray<WorkflowStep>, name: string): string =>
   O.getOrThrowWith(
     O.fromUndefinedOr(stepByName(steps, name).run),
     () => new Error(`Step "${name}" declares no run script.`)
-  );
+  )
 
 // Third-party apt sources on the hosted ubuntu-24.04 image (Google Chrome,
 // Microsoft) fail `apt-get update` for minutes at a time ("Hash Sum mismatch",
 // "403 Forbidden"); every lane that touches apt keeps only the Ubuntu archive
 // first, through the fetched CI binary's `beep ci prune-apt`.
-const PRUNE_APT_SOURCES = "beep ci prune-apt";
+const PRUNE_APT_SOURCES = "beep ci prune-apt"
 const assertPrunesAptSourcesBefore = (run: string, command: string): void => {
-  assert.match(run, /^[\t ]*beep[\t ]+ci[\t ]+prune-apt[\t ]*$/mu);
-  assert.include(run, command);
+  assert.match(run, /^[\t ]*beep[\t ]+ci[\t ]+prune-apt[\t ]*$/mu)
+  assert.include(run, command)
   assert.isBelow(
     O.getOrElse(Str.indexOf(PRUNE_APT_SOURCES)(run), constant(-1)),
     O.getOrElse(Str.indexOf(command)(run), constant(-1))
-  );
-};
+  )
+}
 
 // Hosted apt installs go through the one retrying composite action
 // (.github/actions/apt-install), which prunes the third-party sources itself.
-const APT_INSTALL_ACTION = "./.github/actions/apt-install";
+const APT_INSTALL_ACTION = "./.github/actions/apt-install"
 const assertUsesAptInstall = (step: WorkflowStep, packages: ReadonlyArray<string>): void => {
-  assert.strictEqual(step.uses, APT_INSTALL_ACTION, step.name);
-  assert.isUndefined(step.run, step.name);
-  assert.deepStrictEqual(Str.split(Str.trim(String(step.with?.packages ?? "")), /\s+/u), [...packages], step.name);
-};
+  assert.strictEqual(step.uses, APT_INSTALL_ACTION, step.name)
+  assert.isUndefined(step.run, step.name)
+  assert.deepStrictEqual(Str.split(Str.trim(String(step.with?.packages ?? "")), /\s+/u), [...packages], step.name)
+}
 
 const setupMonorepoStep = (jobs: WorkflowJobs, jobId: string): WorkflowStep =>
   O.getOrThrowWith(
     A.findFirst(jobSteps(jobs, jobId), (step) => step.uses === SETUP_MONOREPO_ACTION),
     () => new Error(`Job ${jobId} does not call ${SETUP_MONOREPO_ACTION}.`)
-  );
+  )
 
-const stepInputs = (step: WorkflowStep): Readonly<Record<string, unknown>> => step.with ?? {};
+const stepInputs = (step: WorkflowStep): Readonly<Record<string, unknown>> => step.with ?? {}
 
-const stepEnvironment = (step: WorkflowStep): Readonly<Record<string, unknown>> => step.env ?? {};
+const stepEnvironment = (step: WorkflowStep): Readonly<Record<string, unknown>> => step.env ?? {}
 
 const setupMonorepoInputs = (jobs: WorkflowJobs, jobId: string): Readonly<Record<string, unknown>> =>
-  stepInputs(setupMonorepoStep(jobs, jobId));
+  stepInputs(setupMonorepoStep(jobs, jobId))
 
 // Every step whose encoded form mentions `needle`, as `job/step` labels.
 const stepsReferencing = Effect.fnUntraced(function* (jobs: WorkflowJobs, needle: string) {
   const labelled = A.flatMap(R.toEntries(jobs), ([jobId, job]) =>
     A.map(job.steps ?? [], (step) => [`${jobId}/${step.name ?? ""}`, step] as const)
-  );
+  )
   const encoded = yield* Effect.forEach(
     labelled,
     ([label, step]) => Effect.map(encodeJobsFixture(step), (text) => [label, text] as const),
     { concurrency: 1 }
-  );
+  )
   return A.map(
     A.filter(encoded, ([, text]) => Str.includes(needle)(text)),
     ([label]) => label
-  );
-});
+  )
+})
 
 // Every step that saves an Actions cache, as `job/step` labels.
 const cacheSaveSteps = (jobs: WorkflowJobs): ReadonlyArray<string> =>
@@ -250,20 +253,20 @@ const cacheSaveSteps = (jobs: WorkflowJobs): ReadonlyArray<string> =>
       ),
       A.map((step) => `${jobId}/${step.name ?? ""}`)
     )
-  );
+  )
 
 // $GITHUB_ENV heredoc form written by packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts:
 //   NAME<<delimiter\n<value lines>\ndelimiter
 // The back-reference closes each block on its own delimiter line, so a value
 // keeps every line shape (including empty) short of the delimiter itself.
-const githubEnvBlock = /^([A-Za-z_][A-Za-z0-9_]*)<<(.+)\n([\s\S]*?)\n\2$/gmu;
+const githubEnvBlock = /^([A-Za-z_][A-Za-z0-9_]*)<<(.+)\n([\s\S]*?)\n\2$/gmu
 const parseGithubEnv = (text: string): Readonly<Record<string, string>> =>
   pipe(
     Str.matchAll(githubEnvBlock)(text),
     A.fromIterable,
     A.map((block) => [block[1] ?? "", block[3] ?? ""] as const),
     R.fromEntries
-  );
+  )
 
 const parseProfileOutput = (text: string): Readonly<Record<string, string>> =>
   pipe(
@@ -271,50 +274,50 @@ const parseProfileOutput = (text: string): Readonly<Record<string, string>> =>
     A.map(Str.trim),
     A.filter(Str.isNonEmpty),
     A.map((line) => {
-      const separator = Str.indexOf("=")(line);
+      const separator = Str.indexOf("=")(line)
       return O.match(separator, {
         onNone: () => [line, ""] as const,
-        onSome: (index) => [Str.slice(0, index)(line), Str.slice(index + 1)(line)] as const,
-      });
+        onSome: (index) => [Str.slice(0, index)(line), Str.slice(index + 1)(line)] as const
+      })
     }),
     R.fromEntries
-  );
+  )
 
 const gitIn =
   (cwd: string) =>
   (args: ReadonlyArray<string>): string => {
-    const result = Bun.spawnSync(["git", ...args], { cwd, stderr: "pipe", stdout: "pipe" });
-    assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-    return Str.trim(result.stdout.toString());
-  };
+    const result = Bun.spawnSync(["git", ...args], { cwd, stderr: "pipe", stdout: "pipe" })
+    assert.strictEqual(result.exitCode, 0, result.stderr.toString())
+    return Str.trim(result.stdout.toString())
+  }
 
 // The slim entry the compiled CI binary is built from; `bun <entry>` stands in
 // for the `beep` the fetch-beep-ci action puts on PATH.
-const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts";
-const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci";
+const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts"
+const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci"
 
-const runCi = Command.runWith(ciBinaryCommand, { version: "0.0.0" });
+const runCi = Command.runWith(ciBinaryCommand, { version: "0.0.0" })
 const consoleText = Effect.map(
   Effect.all([TestConsole.logLines, TestConsole.errorLines], { concurrency: 1 }),
   ([logged, errors]) => ({ stdout: A.map(logged, String), stderr: A.map(errors, String) })
-);
+)
 
 const runCiInProcess = Effect.fnUntraced(function* (
   args: ReadonlyArray<string>,
   environment: Readonly<Record<string, string>>
 ) {
-  const before = yield* consoleText;
+  const before = yield* consoleText
   const exitCode = yield* runCi(["ci", ...args]).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(environment)),
     Effect.match({ onFailure: Runtime.getErrorExitCode, onSuccess: () => 0 })
-  );
-  const after = yield* consoleText;
+  )
+  const after = yield* consoleText
   return {
     exitCode,
     stdout: A.join(A.drop(after.stdout, A.length(before.stdout)), "\n"),
-    stderr: A.join(A.drop(after.stderr, A.length(before.stderr)), "\n"),
-  };
-});
+    stderr: A.join(A.drop(after.stderr, A.length(before.stderr)), "\n")
+  }
+})
 
 const spawningIn =
   (cwd: string) =>
@@ -325,43 +328,43 @@ const spawningIn =
         ChildProcessSpawner.ChildProcessSpawner,
         ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setCwd(command, cwd)))
       )
-    );
+    )
 
 const profileIn = Effect.fnUntraced(function* (
   cwd: string,
   refs: ReadonlyArray<string>,
   environment: Readonly<Record<string, string>>
 ) {
-  const result = yield* runCiInProcess(["change-profile", ...refs], environment).pipe(spawningIn(cwd));
-  assert.strictEqual(result.exitCode, 0, result.stderr);
-  return parseProfileOutput(result.stdout);
-});
+  const result = yield* runCiInProcess(["change-profile", ...refs], environment).pipe(spawningIn(cwd))
+  assert.strictEqual(result.exitCode, 0, result.stderr)
+  return parseProfileOutput(result.stdout)
+})
 
 const syntheticProc = Effect.fnUntraced(function* (tempRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const proc = path.join(tempRoot, "proc");
-  yield* fs.makeDirectory(proc);
-  yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n");
-  yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n");
-  yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n");
-  return proc;
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const proc = path.join(tempRoot, "proc")
+  yield* fs.makeDirectory(proc)
+  yield* fs.writeFileString(path.join(proc, "meminfo"), "MemTotal: 2097152 kB\nMemAvailable: 1048576 kB\n")
+  yield* fs.writeFileString(path.join(proc, "stat"), "cpu 100 0 100 800 0 0 0 0\n")
+  yield* fs.writeFileString(path.join(proc, "vmstat"), "pswpin 5\npswpout 7\n")
+  return proc
+})
 
 const changeProfile = (cwd: string, eventName: string, outputPath = "") =>
-  profileIn(cwd, ["origin/main", "HEAD"], { GITHUB_EVENT_NAME: eventName, GITHUB_OUTPUT: outputPath });
+  profileIn(cwd, ["origin/main", "HEAD"], { GITHUB_EVENT_NAME: eventName, GITHUB_OUTPUT: outputPath })
 
 // The workflow and action sources the credential-policy cases judge together,
 // read and parsed once per case so each one sees the same documents.
 const readCredentialPolicySources = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot();
-  const readText = (relative: string) => fs.readFileString(path.join(repoRoot, relative));
-  const workflowText = yield* readText(".github/workflows/check.yml");
-  const heavyWorkflowText = yield* readText(".github/workflows/heavy.yml");
-  const actionText = yield* readText(".github/actions/setup-monorepo-ci/action.yml");
-  const jobEnvScriptText = yield* readText("packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot()
+  const readText = (relative: string) => fs.readFileString(path.join(repoRoot, relative))
+  const workflowText = yield* readText(".github/workflows/check.yml")
+  const heavyWorkflowText = yield* readText(".github/workflows/heavy.yml")
+  const actionText = yield* readText(".github/actions/setup-monorepo-ci/action.yml")
+  const jobEnvScriptText = yield* readText("packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts")
 
   return {
     workflowText,
@@ -370,35 +373,33 @@ const readCredentialPolicySources = Effect.fnUntraced(function* () {
     jobEnvScriptText,
     workflow: parseWorkflowYaml(workflowText),
     heavyWorkflow: parseWorkflowYaml(heavyWorkflowText),
-    action: parseWorkflowYaml(actionText),
-  };
-});
+    action: parseWorkflowYaml(actionText)
+  }
+})
 
 // A workflow that hands secrets only through the composite action's explicit
 // inputs: no inline Turbo tuple, no secret inventory, and every remaining
 // secret reference on an allowlisted input line.
 const assertNoInlineCredentialTuple = (name: string, text: string): void => {
-  const lines = Str.split(text, "\n");
-  assert.lengthOf(A.filter(lines, Str.includes("TURBO_TOKEN:")), 0, name);
-  assert.lengthOf(A.filter(lines, Str.includes("TURBO_CACHE:")), 0, name);
-  assert.lengthOf(A.filter(lines, Str.includes("TURBO_API:")), 0, name);
-  assert.notInclude(text, "toJSON(secrets)", name);
-  assert.notInclude(text, "repository-secrets", name);
-  assert.notInclude(text, "secrets.TURBO_TEAM", name);
-  const secretLines = A.filter(lines, (line) =>
-    A.some(SECRET_REFERENCES, (reference) => Str.includes(reference)(line))
-  );
+  const lines = Str.split(text, "\n")
+  assert.lengthOf(A.filter(lines, Str.includes("TURBO_TOKEN:")), 0, name)
+  assert.lengthOf(A.filter(lines, Str.includes("TURBO_CACHE:")), 0, name)
+  assert.lengthOf(A.filter(lines, Str.includes("TURBO_API:")), 0, name)
+  assert.notInclude(text, "toJSON(secrets)", name)
+  assert.notInclude(text, "repository-secrets", name)
+  assert.notInclude(text, "secrets.TURBO_TEAM", name)
+  const secretLines = A.filter(lines, (line) => A.some(SECRET_REFERENCES, (reference) => Str.includes(reference)(line)))
   for (const line of secretLines) {
-    assert.include(SECRET_INPUT_LINES, Str.trim(line), `${name}: ${Str.trim(line)}`);
+    assert.include(SECRET_INPUT_LINES, Str.trim(line), `${name}: ${Str.trim(line)}`)
   }
-};
+}
 
 // Every Turbo-backed job and whether it may receive the application secret block.
 const turboJobTable = Effect.fnUntraced(function* (documents: {
-  readonly workflow: unknown;
-  readonly heavyWorkflow: unknown;
+  readonly workflow: unknown
+  readonly heavyWorkflow: unknown
 }) {
-  const check = yield* workflowJobs(documents.workflow);
+  const check = yield* workflowJobs(documents.workflow)
 
   return [
     [check, "lint-shard", true],
@@ -406,38 +407,34 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
     [check, "test-unit-shard", true],
     [check, "property-laws-shard", true],
     [check, "fallow-advisory", false],
-    [yield* workflowJobs(documents.heavyWorkflow), "verify", true],
-  ] satisfies ReadonlyArray<readonly [WorkflowJobs, string, boolean]>;
-});
+    [yield* workflowJobs(documents.heavyWorkflow), "verify", true]
+  ] satisfies ReadonlyArray<readonly [WorkflowJobs, string, boolean]>
+})
 
 // One Turbo job's setup-monorepo-ci call: the remote-cache tuple comes from
 // repository variables, the Turbo tokens from their explicit inputs, and the
 // application secrets only where the job is allowed them.
 const assertTurboJobSetup = (jobs: WorkflowJobs, jobId: string, appSecrets: boolean): void => {
-  const inputs = setupMonorepoInputs(jobs, jobId);
+  const inputs = setupMonorepoInputs(jobs, jobId)
   assert.strictEqual(
     inputs["turbo-remote-cache"],
     jobId === "verify" ? "${{ env.BEEP_CI_LANE_USES_TURBO }}" : "true",
     jobId
-  );
-  assert.strictEqual(inputs["turbo-api"], "${{ vars.TURBO_CACHE_API }}", jobId);
-  assert.strictEqual(inputs["turbo-team"], "${{ vars.TURBO_CACHE_TEAM }}", jobId);
-  assert.isUndefined(inputs["repository-secrets"], jobId);
+  )
+  assert.strictEqual(inputs["turbo-api"], "${{ vars.TURBO_CACHE_API }}", jobId)
+  assert.strictEqual(inputs["turbo-team"], "${{ vars.TURBO_CACHE_TEAM }}", jobId)
+  assert.isUndefined(inputs["repository-secrets"], jobId)
   assert.strictEqual(
     inputs["turbo-token"],
     jobId === "verify" ? LANE_WRITE_TOKEN : secretReference("TURBO_CACHE_WRITE_TOKEN"),
     `${jobId} turbo-token`
-  );
-  assert.strictEqual(
-    inputs["turbo-read-token"],
-    secretReference("TURBO_CACHE_READ_TOKEN"),
-    `${jobId} turbo-read-token`
-  );
+  )
+  assert.strictEqual(inputs["turbo-read-token"], secretReference("TURBO_CACHE_READ_TOKEN"), `${jobId} turbo-read-token`)
   for (const [input, name] of APP_SECRET_INPUTS) {
-    assert.strictEqual(inputs[input], appSecrets ? secretReference(name) : undefined, `${jobId} ${input}`);
+    assert.strictEqual(inputs[input], appSecrets ? secretReference(name) : undefined, `${jobId} ${input}`)
   }
-  assert.strictEqual(inputs["app-secrets"], appSecrets ? "true" : undefined, jobId);
-};
+  assert.strictEqual(inputs["app-secrets"], appSecrets ? "true" : undefined, jobId)
+}
 
 // The beep-ci-binary workflow's push allow-list: every `git push` in any of its run scripts must be exactly
 // one of these two commands (shell line continuations joined), so no forced form can hide in a variable,
@@ -446,15 +443,15 @@ const assertTurboJobSetup = (jobs: WorkflowJobs, jobId: string, appSecrets: bool
 // head (validated as a 40-character sha before it runs) with a delete refspec.
 const ALLOWED_PIN_PUSHES = [
   'git -C "$WORKTREE" -c core.hooksPath=/dev/null push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${PIN_BRANCH}"',
-  'git -c core.hooksPath=/dev/null push --force-with-lease="refs/heads/${PIN_BRANCH}:${BRANCH_HEAD}" "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" ":refs/heads/${PIN_BRANCH}"',
-];
+  'git -c core.hooksPath=/dev/null push --force-with-lease="refs/heads/${PIN_BRANCH}:${BRANCH_HEAD}" "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" ":refs/heads/${PIN_BRANCH}"'
+]
 
-const joinContinuations = Str.replace(/\s*\\\n\s*/gu, " ");
+const joinContinuations = Str.replace(/\s*\\\n\s*/gu, " ")
 
 const gitPushCommands = (script: string): ReadonlyArray<string> =>
   A.map(A.fromIterable(Str.matchAll(/\bgit\s[^\n;|&]*?\bpush\b[^\n;|&]*/gu)(joinContinuations(script))), (match) =>
     Str.trim(match[0])
-  );
+  )
 
 // Every push that is not on the allow-list, and every `gh api` call that writes a git ref (a ref rewrite
 // through the API can force just as a push can; the workflow only reads `git/ref/heads/...`).
@@ -463,146 +460,144 @@ const pinPushViolations = (script: string): ReadonlyArray<string> => [
   ...A.filter(
     A.map(A.fromIterable(Str.matchAll(/\bgh\s+api\b[^\n]*/gu)(joinContinuations(script))), (match) => match[0]),
     (call) => /git\/refs\b/u.test(call) || (/git\/ref\b/u.test(call) && /(-X|--method)\s*\w/u.test(call))
-  ),
-];
+  )
+]
 
 // decision: a-stalled-checkout-connection-is-dropped
-const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy.yml", "shard-overflow.yml"];
+const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy.yml", "shard-overflow.yml"]
 
 // decision: an-unanswered-connection-ends-after-20-seconds
-const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "shard-overflow.yml"];
+const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "shard-overflow.yml"]
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
   it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
     Effect.gen(function* () {
-      const workflow = yield* readRepoText(".github/workflows/check.yml");
-      const action = /^ +uses: google\/osv-scanner-action\/osv-scanner-action@[a-f0-9]{40} +# (v\d+\.\d+\.\d+)$/gmu;
-      const pins = A.map(A.fromIterable(Str.matchAll(action)(workflow)), (match) => match[1]);
-      expect(pins).toEqual([osvScannerVersion]);
+      const workflow = yield* readRepoText(".github/workflows/check.yml")
+      const action = /^ +uses: google\/osv-scanner-action\/osv-scanner-action@[a-f0-9]{40} +# (v\d+\.\d+\.\d+)$/gmu
+      const pins = A.map(A.fromIterable(Str.matchAll(action)(workflow)), (match) => match[1])
+      expect(pins).toEqual([osvScannerVersion])
     })
-  );
+  )
 
   it.effect("keeps every hosted coverage Node pin equal to the local pin", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
       for (const [file, jobs] of [
         ["check.yml", ["test-unit-shard", "coverage-regression"]],
-        ["shard-overflow.yml", ["test-unit-shard"]],
+        ["shard-overflow.yml", ["test-unit-shard"]]
       ] as const) {
-        const source = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
-        const workflow = parseWorkflowYaml(source);
+        const source = yield* fs.readFileString(`${root}/.github/workflows/${file}`)
+        const workflow = parseWorkflowYaml(source)
         for (const job of jobs) {
-          const steps = yield* decodeWorkflowSteps(yamlAt(workflow, ["jobs", job, "steps"]));
-          const pins = A.flatMap(steps, (step) => O.toArray(O.fromUndefinedOr(step.with?.["node-version"])));
-          expect(pins, `${file} job ${job}`).toEqual([coverageNodeVersion]);
+          const steps = yield* decodeWorkflowSteps(yamlAt(workflow, ["jobs", job, "steps"]))
+          const pins = A.flatMap(steps, (step) => O.toArray(O.fromUndefinedOr(step.with?.["node-version"])))
+          expect(pins, `${file} job ${job}`).toEqual([coverageNodeVersion])
         }
       }
     })
-  );
+  )
 
   it.effect("requires a real apt-pruning command before refreshing package indexes", () =>
     Effect.sync(() => {
-      const update = "sudo apt-get update";
-      assert.doesNotThrow(() => assertPrunesAptSourcesBefore(`${PRUNE_APT_SOURCES}\n${update}`, update));
-      assert.doesNotThrow(() => assertPrunesAptSourcesBefore(`  ${PRUNE_APT_SOURCES}\n${update}`, update));
-      assert.throws(() => assertPrunesAptSourcesBefore(`bash scripts/ci-prune-apt-sources.sh\n${update}`, update));
-      assert.throws(() => assertPrunesAptSourcesBefore(`# ${PRUNE_APT_SOURCES}\n${update}`, update));
-      assert.throws(() => assertPrunesAptSourcesBefore(`echo ${PRUNE_APT_SOURCES}\n${update}`, update));
-      assert.throws(() => assertPrunesAptSourcesBefore(`${update}\n${PRUNE_APT_SOURCES}`, update));
+      const update = "sudo apt-get update"
+      assert.doesNotThrow(() => assertPrunesAptSourcesBefore(`${PRUNE_APT_SOURCES}\n${update}`, update))
+      assert.doesNotThrow(() => assertPrunesAptSourcesBefore(`  ${PRUNE_APT_SOURCES}\n${update}`, update))
+      assert.throws(() => assertPrunesAptSourcesBefore(`bash scripts/ci-prune-apt-sources.sh\n${update}`, update))
+      assert.throws(() => assertPrunesAptSourcesBefore(`# ${PRUNE_APT_SOURCES}\n${update}`, update))
+      assert.throws(() => assertPrunesAptSourcesBefore(`echo ${PRUNE_APT_SOURCES}\n${update}`, update))
+      assert.throws(() => assertPrunesAptSourcesBefore(`${update}\n${PRUNE_APT_SOURCES}`, update))
     })
-  );
+  )
 
   it.effect.prop(
     "preserves arbitrary workflow permissions and step inputs through their codec",
     [Arbitrary.schema(WorkflowJobs)],
     Effect.fnUntraced(function* ([jobs]) {
-      const encoded = yield* S.encodeEffect(WorkflowJobs)(jobs);
-      const decoded = yield* decodeWorkflowJobs(encoded);
-      assertTrue(S.toEquivalence(WorkflowJobs)(jobs, decoded));
+      const encoded = yield* S.encodeEffect(WorkflowJobs)(jobs)
+      const decoded = yield* decodeWorkflowJobs(encoded)
+      assertTrue(S.toEquivalence(WorkflowJobs)(jobs, decoded))
     }),
     { arbitrary: { runs: 25 } }
-  );
+  )
   it.effect.prop(
     "round-trips arbitrary operational patterns through the pre-runtime JSON codec",
     [Arbitrary.schema(CiOperationalPatterns)],
     Effect.fnUntraced(function* ([patterns]) {
-      const encoded = yield* S.encodeEffect(OperationalPatternsJson)(patterns);
-      const decoded = yield* S.decodeEffect(OperationalPatternsJson)(encoded);
-      assertTrue(S.toEquivalence(CiOperationalPatterns)(patterns, decoded));
+      const encoded = yield* S.encodeEffect(OperationalPatternsJson)(patterns)
+      const decoded = yield* S.decodeEffect(OperationalPatternsJson)(encoded)
+      assertTrue(S.toEquivalence(CiOperationalPatterns)(patterns, decoded))
     }),
     { arbitrary: { runs: 25 } }
-  );
+  )
   it.effect(
     "keeps the pre-runtime pattern projection synchronized with its schema owner",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* findRepoRoot();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const root = yield* findRepoRoot()
       const projection = yield* fs.readFileString(
         path.join(root, "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json")
-      );
-      const decoded = yield* S.decodeEffect(OperationalPatternsJson)(projection);
-      assert.deepEqual(decoded, ciOperationalPatterns);
+      )
+      const decoded = yield* S.decodeEffect(OperationalPatternsJson)(projection)
+      assert.deepEqual(decoded, ciOperationalPatterns)
       for (const file of ["README.md", "nested/note.md", "docs/runbooks/ci.md", "goals/demo/PLAN.md"]) {
-        assert.isTrue(isHeavyDocsOnlyPath(file), file);
+        assert.isTrue(isHeavyDocsOnlyPath(file), file)
       }
       for (const file of ["packages/demo/README.md", "apps/demo/README.md", "infra/demo/README.md"]) {
-        assert.isFalse(isHeavyDocsOnlyPath(file), file);
+        assert.isFalse(isHeavyDocsOnlyPath(file), file)
       }
     })
-  );
+  )
   it.effect(
     "gives every Heavy caller the read-only permission ceiling",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyYaml = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyYaml);
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const heavyYaml = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`)
+      const heavy = parseWorkflowYaml(heavyYaml)
       // Callers and required contexts name the workflow "Heavy"; a stray paste into the plain
       // scalar folds into the name without breaking the YAML (seen on PR #3296).
-      expect(yamlAt(heavy, ["name"])).toBe("Heavy");
-      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF);
-      expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" });
+      expect(yamlAt(heavy, ["name"])).toBe("Heavy")
+      expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF)
+      expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" })
       for (const { file, job } of [{ file: "check.yml", job: "heavy" }]) {
-        const workflowYaml = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
-        const workflow = parseWorkflowYaml(workflowYaml);
-        expect(yamlAt(workflow, ["jobs", job, "uses"])).toBe(
-          "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
-        );
+        const workflowYaml = yield* fs.readFileString(`${root}/.github/workflows/${file}`)
+        const workflow = parseWorkflowYaml(workflowYaml)
+        expect(yamlAt(workflow, ["jobs", job, "uses"])).toBe("beep-effect/beep-effect/.github/workflows/heavy.yml@main")
         const permissions = O.fromUndefinedOr(yamlAt(workflow, ["jobs", job, "permissions"])).pipe(
           O.getOrElse(() => yamlAt(workflow, ["permissions"]))
-        );
-        assert.deepEqual(permissions, { contents: "read", actions: "read" }, file);
+        )
+        assert.deepEqual(permissions, { contents: "read", actions: "read" }, file)
       }
     })
-  );
+  )
   it.effect(
     "scopes hosted governance reads to Security and exercises its job token on pull requests",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const readFileString1 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const jobs = yield* workflowJobs(parseWorkflowYaml(readFileString1));
-      expect(jobs.verify?.permissions).toEqual({ contents: "read" });
-      expect(jobs.security?.permissions).toEqual({ contents: "read", actions: "read" });
-      const securitySteps = jobSteps(jobs, "security");
-      const hosted = stepByName(securitySteps, "Check hosted settings policy");
-      expect(hosted.env).toEqual({ GH_TOKEN: "${{ github.token }}" });
-      expect(hosted.if).toBeUndefined();
-      expect(hosted.run).toContain("bun run beep ci ruleset --check");
-      expect(hosted.run).toContain("bun run beep ci held-group");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const readFileString1 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
+      const jobs = yield* workflowJobs(parseWorkflowYaml(readFileString1))
+      expect(jobs.verify?.permissions).toEqual({ contents: "read" })
+      expect(jobs.security?.permissions).toEqual({ contents: "read", actions: "read" })
+      const securitySteps = jobSteps(jobs, "security")
+      const hosted = stepByName(securitySteps, "Check hosted settings policy")
+      expect(hosted.env).toEqual({ GH_TOKEN: "${{ github.token }}" })
+      expect(hosted.if).toBeUndefined()
+      expect(hosted.run).toContain("bun run beep ci ruleset --check")
+      expect(hosted.run).toContain("bun run beep ci held-group")
       assert.isAbove(
         stepIndexByName(securitySteps, "Check hosted settings policy"),
         stepIndexByName(securitySteps, "Dependency review")
-      );
+      )
       // Workflow policy runs in the Repo Sanity lane body (no separate step,
       // so its red cannot skip the body); that step carries no secret env.
-      expect(A.some(jobSteps(jobs, "verify"), (step) => step.name === "Check workflow policy")).toBe(false);
-      expect(stepByName(jobSteps(jobs, "verify"), "Run verification lane").env).toBeUndefined();
+      expect(A.some(jobSteps(jobs, "verify"), (step) => step.name === "Check workflow policy")).toBe(false)
+      expect(stepByName(jobSteps(jobs, "verify"), "Run verification lane").env).toBeUndefined()
     })
-  );
+  )
 
   // #1882: the dependency review runs PR code on every pull request, forks
   // included, so it may only ever hold the read-only job token. `pull_request`
@@ -611,38 +606,38 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   it.effect(
     "runs the manifest-aware dependency review on every pull request with only a read token",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const readFileString2 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const workflow = parseWorkflowYaml(readFileString2);
-      const decodedYamlRecord = yield* decodeYamlRecord(yamlAt(workflow, ["on"]));
-      const triggers = R.keys(decodedYamlRecord);
-      expect(triggers).toContain("pull_request");
-      expect(triggers).not.toContain("pull_request_target");
-      expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" });
-      expect(yamlAt(workflow, ["jobs", "security", "name"])).toBe("Security");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const readFileString2 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
+      const workflow = parseWorkflowYaml(readFileString2)
+      const decodedYamlRecord = yield* decodeYamlRecord(yamlAt(workflow, ["on"]))
+      const triggers = R.keys(decodedYamlRecord)
+      expect(triggers).toContain("pull_request")
+      expect(triggers).not.toContain("pull_request_target")
+      expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" })
+      expect(yamlAt(workflow, ["jobs", "security", "name"])).toBe("Security")
       // Security runs when the diff touches what it reads; every main push gets the full profile.
-      expect(yamlAt(workflow, ["jobs", "security", "needs"])).toEqual(["change-profile"]);
+      expect(yamlAt(workflow, ["jobs", "security", "needs"])).toEqual(["change-profile"])
       expect(yamlAt(workflow, ["jobs", "security", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.security_relevant != 'false' }}"
-      );
-      const jobs = yield* workflowJobs(workflow);
-      expect(jobs.security?.permissions).toEqual({ contents: "read", actions: "read" });
-      const review = stepByName(jobSteps(jobs, "security"), "Dependency review");
-      expect(review.if).toBe("github.event_name == 'pull_request'");
-      expect(review.uses).toBeUndefined();
-      expect(review.with).toBeUndefined();
+      )
+      const jobs = yield* workflowJobs(workflow)
+      expect(jobs.security?.permissions).toEqual({ contents: "read", actions: "read" })
+      const review = stepByName(jobSteps(jobs, "security"), "Dependency review")
+      expect(review.if).toBe("github.event_name == 'pull_request'")
+      expect(review.uses).toBeUndefined()
+      expect(review.with).toBeUndefined()
       expect(review.env).toEqual({
         GH_TOKEN: "${{ github.token }}",
         GH_REPO: "${{ github.repository }}",
         BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-        HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
-      });
-      expect(review.run).toBe('bun run beep ci dependency-review --base "$BASE_SHA" --head "$HEAD_SHA"');
-      const checkout = stepByName(jobSteps(jobs, "security"), "Checkout repository");
-      expect(stepInputs(checkout)["persist-credentials"]).toBe(false);
-      const text = S.decodeUnknownOption(S.String);
+        HEAD_SHA: "${{ github.event.pull_request.head.sha }}"
+      })
+      expect(review.run).toBe('bun run beep ci dependency-review --base "$BASE_SHA" --head "$HEAD_SHA"')
+      const checkout = stepByName(jobSteps(jobs, "security"), "Checkout repository")
+      expect(stepInputs(checkout)["persist-credentials"]).toBe(false)
+      const text = S.decodeUnknownOption(S.String)
       assertTrue(
         A.every(jobSteps(jobs, "security"), (step) =>
           A.every(
@@ -650,87 +645,87 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             (value) => !O.exists(text(value), Str.includes("secrets."))
           )
         )
-      );
+      )
     })
-  );
+  )
 
   it.effect(
     "runs Laws after Change Profile with the pinned resource wrapper and policy evidence",
     Effect.fnUntraced(function* () {
-      const { workflow, heavyWorkflow } = yield* readCredentialPolicySources();
-      const laws = yamlAt(workflow, ["jobs", "laws"]);
+      const { workflow, heavyWorkflow } = yield* readCredentialPolicySources()
+      const laws = yamlAt(workflow, ["jobs", "laws"])
       expect(laws).toMatchObject({
         name: "Laws",
         needs: ["change-profile"],
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 7,
         environment: "${{ github.event_name == 'push' && 'turbo-cache-write' || null }}",
-        env: { BEEP_CI_LANE_ID: "lint-policy", BEEP_CI_LANE_NAME: "Laws" },
-      });
-      const checkJobs = yield* workflowJobs(workflow);
-      const heavyJobs = yield* workflowJobs(heavyWorkflow);
-      const steps = jobSteps(checkJobs, "laws");
-      const fleet = jobSteps(heavyJobs, "verify");
-      expect(stepByName(steps, "Fetch beep CI binary").uses).toBe(FETCH_BEEP_CI_ACTION);
-      expect(stepByName(steps, "Install typos").with).toEqual(stepByName(fleet, "Install typos").with);
-      const run = stepRun(steps, "Run Laws");
-      assert.include(run, 'beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@"');
-      assert.include(run, 'if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then');
-      assert.include(run, 'shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")');
-      assert.include(run, "shape_args+=(--summarize)");
-      assert.include(run, 'run_lane ci lane lint-policy "${shape_args[@]}"');
-      expect(stepRun(steps, "Append Turbo summary")).toBe(stepRun(fleet, "Append Turbo summary"));
-      expect(stepByName(steps, "Report gate records").with?.["job-name"]).toBe("Laws");
+        env: { BEEP_CI_LANE_ID: "lint-policy", BEEP_CI_LANE_NAME: "Laws" }
+      })
+      const checkJobs = yield* workflowJobs(workflow)
+      const heavyJobs = yield* workflowJobs(heavyWorkflow)
+      const steps = jobSteps(checkJobs, "laws")
+      const fleet = jobSteps(heavyJobs, "verify")
+      expect(stepByName(steps, "Fetch beep CI binary").uses).toBe(FETCH_BEEP_CI_ACTION)
+      expect(stepByName(steps, "Install typos").with).toEqual(stepByName(fleet, "Install typos").with)
+      const run = stepRun(steps, "Run Laws")
+      assert.include(run, 'beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@"')
+      assert.include(run, 'if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then')
+      assert.include(run, 'shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")')
+      assert.include(run, "shape_args+=(--summarize)")
+      assert.include(run, 'run_lane ci lane lint-policy "${shape_args[@]}"')
+      expect(stepRun(steps, "Append Turbo summary")).toBe(stepRun(fleet, "Append Turbo summary"))
+      expect(stepByName(steps, "Report gate records").with?.["job-name"]).toBe("Laws")
     })
-  );
+  )
 
   it.effect(
     "hands the requested PR lane to the fetched binary's resource measurement",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const ambientPath = yield* Config.String("PATH");
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const readFileString3 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"));
-      const workflow = parseWorkflowYaml(readFileString3);
-      const workflowJobs4 = yield* workflowJobs(workflow);
-      const steps = jobSteps(workflowJobs4, "verify");
-      assert.strictEqual(stepByName(steps, "Fetch beep CI binary").uses, FETCH_BEEP_CI_ACTION);
-      assert.isBelow(stepIndexByName(steps, "Fetch beep CI binary"), stepIndexByName(steps, "Run verification lane"));
-      const run = pipe(stepRun(steps, "Run verification lane"), Str.replaceAll("${{ env.BEEP_CI_LANE_ID }}", "check"));
-      assert.notInclude(run, "scripts/ci-runner-resources.sh");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const ambientPath = yield* Config.String("PATH")
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const readFileString3 = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"))
+      const workflow = parseWorkflowYaml(readFileString3)
+      const workflowJobs4 = yield* workflowJobs(workflow)
+      const steps = jobSteps(workflowJobs4, "verify")
+      assert.strictEqual(stepByName(steps, "Fetch beep CI binary").uses, FETCH_BEEP_CI_ACTION)
+      assert.isBelow(stepIndexByName(steps, "Fetch beep CI binary"), stepIndexByName(steps, "Run verification lane"))
+      const run = pipe(stepRun(steps, "Run verification lane"), Str.replaceAll("${{ env.BEEP_CI_LANE_ID }}", "check"))
+      assert.notInclude(run, "scripts/ci-runner-resources.sh")
       // A recording `beep` stands in for the fetched binary.
-      const fakeBeep = path.join(tempRoot, "beep");
-      yield* fs.writeFileString(fakeBeep, '#!/usr/bin/env bash\nprintf "<%s>\\n" "$@"\nexit 7\n');
-      yield* fs.chmod(fakeBeep, 0o755);
+      const fakeBeep = path.join(tempRoot, "beep")
+      yield* fs.writeFileString(fakeBeep, '#!/usr/bin/env bash\nprintf "<%s>\\n" "$@"\nexit 7\n')
+      yield* fs.chmod(fakeBeep, 0o755)
       const result = Bun.spawnSync(["bash", "-c", run], {
         cwd: tempRoot,
         env: {
           ...process.env,
           PATH: `${tempRoot}:${ambientPath}`,
           GITHUB_EVENT_NAME: "pull_request",
-          GITHUB_BASE_REF: "main",
+          GITHUB_BASE_REF: "main"
         },
         stderr: "pipe",
-        stdout: "pipe",
-      });
-      assert.strictEqual(result.exitCode, 7);
+        stdout: "pipe"
+      })
+      assert.strictEqual(result.exitCode, 7)
       assert.include(
         result.stdout.toString(),
         "<ci>\n<runner-resources>\n<check>\n<-->\n<bun>\n<run>\n<beep>\n<ci>\n<lane>\n<check>\n<--affected>\n<--base>\n<origin/main>\n<--summarize>\n"
-      );
+      )
     })
-  );
+  )
 
   it.effect(
     "does not rerun a lane that fails after the measurement CLI starts it",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* findRepoRoot();
-      const temp = yield* fs.makeTempDirectoryScoped();
-      const receipt = path.join(temp, "lane-runs");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const root = yield* findRepoRoot()
+      const temp = yield* fs.makeTempDirectoryScoped()
+      const receipt = path.join(temp, "lane-runs")
       const result = Bun.spawnSync(
         [
           "bun",
@@ -743,24 +738,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           "-c",
           'printf run >> "$1"; exit 7',
           "fixture",
-          receipt,
+          receipt
         ],
         { env: { ...process.env, RUNNER_TEMP: temp }, stderr: "pipe", stdout: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 7);
-      const readFileString6 = yield* fs.readFileString(receipt);
-      assert.strictEqual(readFileString6, "run");
+      )
+      assert.strictEqual(result.exitCode, 7)
+      const readFileString6 = yield* fs.readFileString(receipt)
+      assert.strictEqual(readFileString6, "run")
     })
-  );
+  )
 
   it.effect(
     "preserves lane failure while emitting resource evidence without command arguments",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const summaryPath = path.join(tempRoot, "summary.md");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const summaryPath = path.join(tempRoot, "summary.md")
       const result = Bun.spawnSync(
         [
           "bun",
@@ -772,48 +767,48 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           "bash",
           "-c",
           "exit 7",
-          "private-argument",
+          "private-argument"
         ],
         {
           env: { ...process.env, RUNNER_TEMP: tempRoot, GITHUB_STEP_SUMMARY: summaryPath },
           stderr: "pipe",
-          stdout: "pipe",
+          stdout: "pipe"
         }
-      );
-      assert.strictEqual(result.exitCode, 7);
-      const summary = yield* fs.readFileString(summaryPath);
-      assert.include(summary, "| Lane exit status | 7 |");
-      assert.include(summary, "Sampled used-memory peak GiB");
-      assert.notInclude(summary, "private-argument");
-      assert.notInclude(result.stdout.toString(), "private-argument");
+      )
+      assert.strictEqual(result.exitCode, 7)
+      const summary = yield* fs.readFileString(summaryPath)
+      assert.include(summary, "| Lane exit status | 7 |")
+      assert.include(summary, "Sampled used-memory peak GiB")
+      assert.notInclude(summary, "private-argument")
+      assert.notInclude(result.stdout.toString(), "private-argument")
     })
-  );
+  )
 
   it.effect(
     "executes the lane when resource output storage is unavailable",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const blockedPath = path.join(tempRoot, "not-a-directory");
-      yield* fs.writeFileString(blockedPath, "occupied");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const blockedPath = path.join(tempRoot, "not-a-directory")
+      yield* fs.writeFileString(blockedPath, "occupied")
       const result = Bun.spawnSync(
         ["bun", path.join(repoRoot, CI_ENTRY), "ci", "runner-resources", "check", "--", "bash", "-c", "exit 9"],
         { env: { ...process.env, RUNNER_TEMP: blockedPath }, stderr: "pipe", stdout: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 9);
-      assert.include(result.stderr.toString(), "resource measurement unavailable");
+      )
+      assert.strictEqual(result.exitCode, 9)
+      assert.include(result.stderr.toString(), "resource measurement unavailable")
     })
-  );
+  )
 
   it.effect(
     "discards resource evidence when sample or summary files become unwritable",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
+      const fs = yield* FileSystem.FileSystem
       for (const filename of ["check.tsv", "check.md"]) {
-        const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const proc = yield* syntheticProc(tempRoot);
+        const tempRoot = yield* fs.makeTempDirectoryScoped()
+        const proc = yield* syntheticProc(tempRoot)
         const result = yield* runCiInProcess(
           [
             "runner-resources",
@@ -824,65 +819,65 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             'target="$1/beep-runner-resources/$2"; rm "$target"; mkdir "$target"; exit 7',
             "fixture",
             tempRoot,
-            filename,
+            filename
           ],
           { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
-        );
-        assert.strictEqual(result.exitCode, 7);
-        assert.include(result.stderr, "resource measurement unavailable");
-        assert.notInclude(result.stdout, "### Runner resources:");
+        )
+        assert.strictEqual(result.exitCode, 7)
+        assert.include(result.stderr, "resource measurement unavailable")
+        assert.notInclude(result.stdout, "### Runner resources:")
       }
     })
-  );
+  )
 
   it.effect(
     "executes the lane when its sample file cannot be created",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      yield* fs.makeDirectory(path.join(tempRoot, "beep-runner-resources", "check.tsv"), { recursive: true });
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      yield* fs.makeDirectory(path.join(tempRoot, "beep-runner-resources", "check.tsv"), { recursive: true })
       const result = Bun.spawnSync(
         ["bun", path.join(repoRoot, CI_ENTRY), "ci", "runner-resources", "check", "--", "bash", "-c", "exit 9"],
         { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 9);
-      assert.include(result.stderr.toString(), "resource measurement unavailable");
-      assert.notInclude(result.stdout.toString(), "### Runner resources:");
+      )
+      assert.strictEqual(result.exitCode, 9)
+      assert.include(result.stderr.toString(), "resource measurement unavailable")
+      assert.notInclude(result.stdout.toString(), "### Runner resources:")
     })
-  );
+  )
 
   it.effect(
     "samples a synthetic proc tree and preserves signal termination codes",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const proc = yield* syntheticProc(tempRoot);
+      const fs = yield* FileSystem.FileSystem
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const proc = yield* syntheticProc(tempRoot)
       for (const [signal, code] of [
         ["TERM", 143],
         ["INT", 130],
-        ["KILL", 137],
+        ["KILL", 137]
       ] as const) {
         const result = yield* runCiInProcess(
           ["runner-resources", "fixture", "--", "bash", "-c", `kill -${signal} $$`],
           { RUNNER_TEMP: tempRoot, BEEP_CI_PROC_ROOT: proc }
-        );
-        assert.strictEqual(result.exitCode, code);
-        assert.include(result.stdout, `| Lane exit status | ${code} |`);
-        assert.include(result.stdout, "| Host memory GiB | 2.00 |");
-        assert.include(result.stdout, "| Sampled used-memory peak GiB | 1.00 |");
+        )
+        assert.strictEqual(result.exitCode, code)
+        assert.include(result.stdout, `| Lane exit status | ${code} |`)
+        assert.include(result.stdout, "| Host memory GiB | 2.00 |")
+        assert.include(result.stdout, "| Sampled used-memory peak GiB | 1.00 |")
       }
     })
-  );
+  )
 
   it.effect(
     "exits the real binary with the signal code of a terminated lane",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
       const result = Bun.spawnSync(
         [
           "bun",
@@ -893,92 +888,92 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           "--",
           "bash",
           "-c",
-          "kill -TERM $$",
+          "kill -TERM $$"
         ],
         { env: { ...process.env, RUNNER_TEMP: tempRoot }, stderr: "pipe", stdout: "pipe" }
-      );
-      assert.strictEqual(result.exitCode, 143);
+      )
+      assert.strictEqual(result.exitCode, 143)
     })
-  );
+  )
 
   it.effect(
     "renders the exact runner-resources table with and without the CPU row",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
+      const fs = yield* FileSystem.FileSystem
       const table = (stdout: string): string =>
         pipe(
           Str.split(stdout, "\n"),
           A.filter(Str.startsWith("| ")),
           A.map(Str.replace(/^\| Elapsed seconds \| \d+ \|$/u, "| Elapsed seconds | <n> |")),
           A.join("\n")
-        );
-      const head = ["| Measurement | Value |", "| --- | --- |"];
+        )
+      const head = ["| Measurement | Value |", "| --- | --- |"]
       const memory = [
         "| Elapsed seconds | <n> |",
         "| Memory samples (5-second interval) | 2 |",
         "| Host memory GiB | 2.00 |",
         "| Sampled used-memory peak GiB | 1.00 |",
-        "| Minimum available memory GiB | 1.00 |",
-      ];
+        "| Minimum available memory GiB | 1.00 |"
+      ]
       for (const [lane, script, cpuRows, swap] of [
         ["flat", "exit 3", [], "0 / 0"],
         [
           "busy",
           'printf "cpu 200 0 150 850 0 0 0 0\\n" > "$1/stat"; printf "pswpin 8\\npswpout 9\\n" > "$1/vmstat"; exit 3',
           ["| Host CPU busy percent (excluding I/O wait) | 75.0 |"],
-          "3 / 2",
-        ],
+          "3 / 2"
+        ]
       ] as const) {
-        const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const proc = yield* syntheticProc(tempRoot);
+        const tempRoot = yield* fs.makeTempDirectoryScoped()
+        const proc = yield* syntheticProc(tempRoot)
         const result = yield* runCiInProcess(["runner-resources", lane, "--", "bash", "-c", script, "fixture", proc], {
           RUNNER_TEMP: tempRoot,
-          BEEP_CI_PROC_ROOT: proc,
-        });
-        assert.strictEqual(result.exitCode, 3);
+          BEEP_CI_PROC_ROOT: proc
+        })
+        assert.strictEqual(result.exitCode, 3)
         assert.strictEqual(
           table(result.stdout),
           A.join(
             [...head, "| Lane exit status | 3 |", ...memory, ...cpuRows, `| Swap-in / swap-out pages | ${swap} |`],
             "\n"
           )
-        );
+        )
       }
     })
-  );
+  )
 
   it.effect(
     "preserves caller stdin through the resource adapter",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
       const result = Bun.spawnSync(
         ["bun", path.join(repoRoot, CI_ENTRY), "ci", "runner-resources", "fixture", "--", "cat"],
         {
           env: { ...process.env, RUNNER_TEMP: tempRoot },
           stdin: new TextEncoder().encode("fixture input\n"),
           stdout: "pipe",
-          stderr: "pipe",
+          stderr: "pipe"
         }
-      );
-      assert.strictEqual(result.exitCode, 0);
-      assert.include(result.stdout.toString(), "fixture input\n");
+      )
+      assert.strictEqual(result.exitCode, 0)
+      assert.include(result.stdout.toString(), "fixture input\n")
     })
-  );
+  )
 
   it.layer(TestClock.layer())((it) => {
     it.effect(
       "refuses recovered final-sample evidence after a periodic sampling failure",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const tempRoot = yield* fs.makeTempDirectoryScoped();
-        const proc = yield* syntheticProc(tempRoot);
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const samples = path.join(tempRoot, "beep-runner-resources", "fixture.tsv");
-        const sampleFailed = yield* Deferred.make<void>();
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const tempRoot = yield* fs.makeTempDirectoryScoped()
+        const proc = yield* syntheticProc(tempRoot)
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+        const samples = path.join(tempRoot, "beep-runner-resources", "fixture.tsv")
+        const sampleFailed = yield* Deferred.make<void>()
         const observedFileSystem = FileSystem.FileSystem.of({
           ...fs,
           writeFileString: Effect.fnUntraced(function* (target, data, options) {
@@ -986,29 +981,29 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               .writeFileString(target, data, options)
               .pipe(
                 Effect.tapError(() => (target === samples ? Deferred.succeed(sampleFailed, undefined) : Effect.void))
-              );
-          }),
-        });
+              )
+          })
+        })
         const failOnePeriodicSample = Effect.gen(function* () {
-          yield* fs.rename(samples, `${samples}.saved`);
-          yield* fs.makeDirectory(samples);
-          yield* TestClock.adjust("5 seconds");
+          yield* fs.rename(samples, `${samples}.saved`)
+          yield* fs.makeDirectory(samples)
+          yield* TestClock.adjust("5 seconds")
           yield* Deferred.await(sampleFailed).pipe(
             Effect.timeoutOrElse({
               duration: "10 seconds",
               orElse: () =>
                 Effect.sync(() =>
                   assert.fail("no periodic sample reached FileSystem.writeFileString for the lane's sample file")
-                ),
+                )
             }),
             TestClock.withLive
-          );
-          yield* fs.remove(samples, { recursive: true });
-          yield* fs.rename(`${samples}.saved`, samples);
-        });
+          )
+          yield* fs.remove(samples, { recursive: true })
+          yield* fs.rename(`${samples}.saved`, samples)
+        })
         const result = yield* runCiInProcess(["runner-resources", "fixture", "--", "bash", "-c", "exit 9"], {
           RUNNER_TEMP: tempRoot,
-          BEEP_CI_PROC_ROOT: proc,
+          BEEP_CI_PROC_ROOT: proc
         }).pipe(
           Effect.provideService(FileSystem.FileSystem, observedFileSystem),
           Effect.provideService(
@@ -1017,91 +1012,91 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               failOnePeriodicSample.pipe(Effect.orDie, Effect.andThen(spawner.spawn(command)))
             )
           )
-        );
-        assert.strictEqual(result.exitCode, 9);
-        assert.include(result.stderr, "resource measurement unavailable");
-        assert.notInclude(result.stdout, "### Runner resources:");
+        )
+        assert.strictEqual(result.exitCode, 9)
+        assert.include(result.stderr, "resource measurement unavailable")
+        assert.notInclude(result.stdout, "### Runner resources:")
       })
-    );
-  });
+    )
+  })
 
   it.effect(
     "classifies pinned PR changes independently of newer main code in the merge checkout",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const git = gitIn(tempRoot);
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const git = gitIn(tempRoot)
       const commit = (message: string) => {
-        git(["add", "."]);
-        git(["commit", "-m", message]);
-        return git(["rev-parse", "HEAD"]);
-      };
+        git(["add", "."])
+        git(["commit", "-m", message])
+        return git(["rev-parse", "HEAD"])
+      }
       const profile = (base: string, head: string, eventName = "pull_request") =>
         profileIn(tempRoot, [], {
           GITHUB_EVENT_NAME: eventName,
           BEEP_CI_PR_BASE_SHA: base,
-          BEEP_CI_PR_HEAD_SHA: head,
-        });
+          BEEP_CI_PR_HEAD_SHA: head
+        })
       const fullProfile = {
         goals_only: "false",
         docs_only: "false",
         codegen_relevant: "true",
         sast_relevant: "true",
-        security_relevant: "true",
-      };
-      git(["init"]);
-      git(["config", "user.email", "ci-profile@example.test"]);
-      git(["config", "user.name", "CI Profile Test"]);
-      git(["config", "commit.gpgsign", "false"]);
-      git(["checkout", "-b", "fixture-main"]);
-      yield* fs.makeDirectory(path.join(tempRoot, "packages/example"), { recursive: true });
-      yield* fs.writeFileString(path.join(tempRoot, "packages/example/index.ts"), "export {};\n");
-      const base = commit("baseline");
-      git(["checkout", "-b", "fixture-docs"]);
-      yield* fs.makeDirectory(path.join(tempRoot, "docs"));
-      yield* fs.writeFileString(path.join(tempRoot, "docs/notes.md"), "# documentation\n");
-      const docsHead = commit("docs branch");
-      git(["checkout", "fixture-main"]);
-      yield* fs.writeFileString(path.join(tempRoot, "packages/example/main.ts"), "export {};\n");
-      commit("main advances with code");
-      git(["merge", "--no-ff", "fixture-docs", "-m", "synthetic merge"]);
-      const mergeHead = git(["rev-parse", "HEAD"]);
-      assert.include(git(["diff", "--name-only", `${base}...HEAD`]), "packages/example/main.ts");
-      const docsProfile = yield* profile(base, docsHead);
-      assert.strictEqual(docsProfile.docs_only, "true");
-      assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead);
-      const pushProfile = yield* profile(base, docsHead, "push");
-      assert.deepStrictEqual(pushProfile, fullProfile);
+        security_relevant: "true"
+      }
+      git(["init"])
+      git(["config", "user.email", "ci-profile@example.test"])
+      git(["config", "user.name", "CI Profile Test"])
+      git(["config", "commit.gpgsign", "false"])
+      git(["checkout", "-b", "fixture-main"])
+      yield* fs.makeDirectory(path.join(tempRoot, "packages/example"), { recursive: true })
+      yield* fs.writeFileString(path.join(tempRoot, "packages/example/index.ts"), "export {};\n")
+      const base = commit("baseline")
+      git(["checkout", "-b", "fixture-docs"])
+      yield* fs.makeDirectory(path.join(tempRoot, "docs"))
+      yield* fs.writeFileString(path.join(tempRoot, "docs/notes.md"), "# documentation\n")
+      const docsHead = commit("docs branch")
+      git(["checkout", "fixture-main"])
+      yield* fs.writeFileString(path.join(tempRoot, "packages/example/main.ts"), "export {};\n")
+      commit("main advances with code")
+      git(["merge", "--no-ff", "fixture-docs", "-m", "synthetic merge"])
+      const mergeHead = git(["rev-parse", "HEAD"])
+      assert.include(git(["diff", "--name-only", `${base}...HEAD`]), "packages/example/main.ts")
+      const docsProfile = yield* profile(base, docsHead)
+      assert.strictEqual(docsProfile.docs_only, "true")
+      assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead)
+      const pushProfile = yield* profile(base, docsHead, "push")
+      assert.deepStrictEqual(pushProfile, fullProfile)
       const unknownRefs: ReadonlyArray<readonly [string, string]> = [
         ["", docsHead],
         [base, ""],
         ["missing-base", docsHead],
-        [base, "missing-head"],
-      ];
+        [base, "missing-head"]
+      ]
       for (const [unknownBase, unknownHead] of unknownRefs) {
-        const unknownProfile = yield* profile(unknownBase, unknownHead);
-        assert.deepStrictEqual(unknownProfile, fullProfile);
+        const unknownProfile = yield* profile(unknownBase, unknownHead)
+        assert.deepStrictEqual(unknownProfile, fullProfile)
       }
       // Deletions and code renamed into docs keep verification active.
-      git(["checkout", "-b", "fixture-code", base]);
-      yield* fs.writeFileString(path.join(tempRoot, "packages/example/pr.ts"), "export {};\n");
-      const codeHead = commit("PR changes code");
-      git(["checkout", "--detach", mergeHead]);
-      const codeProfile = yield* profile(base, codeHead);
-      assert.strictEqual(codeProfile.docs_only, "false");
-      git(["checkout", "-b", "fixture-deletion", base]);
-      git(["rm", "packages/example/index.ts"]);
-      const deletionHead = commit("PR deletes code");
-      const deletionProfile = yield* profile(base, deletionHead);
-      assert.strictEqual(deletionProfile.docs_only, "false");
-      git(["checkout", "-b", "fixture-rename", base]);
-      yield* fs.makeDirectory(path.join(tempRoot, "docs"), { recursive: true });
-      git(["mv", "packages/example/index.ts", "docs/moved.md"]);
-      const renameHead = commit("PR moves code into docs");
-      const renameProfile = yield* profile(base, renameHead);
-      assert.strictEqual(renameProfile.docs_only, "false");
+      git(["checkout", "-b", "fixture-code", base])
+      yield* fs.writeFileString(path.join(tempRoot, "packages/example/pr.ts"), "export {};\n")
+      const codeHead = commit("PR changes code")
+      git(["checkout", "--detach", mergeHead])
+      const codeProfile = yield* profile(base, codeHead)
+      assert.strictEqual(codeProfile.docs_only, "false")
+      git(["checkout", "-b", "fixture-deletion", base])
+      git(["rm", "packages/example/index.ts"])
+      const deletionHead = commit("PR deletes code")
+      const deletionProfile = yield* profile(base, deletionHead)
+      assert.strictEqual(deletionProfile.docs_only, "false")
+      git(["checkout", "-b", "fixture-rename", base])
+      yield* fs.makeDirectory(path.join(tempRoot, "docs"), { recursive: true })
+      git(["mv", "packages/example/index.ts", "docs/moved.md"])
+      const renameHead = commit("PR moves code into docs")
+      const renameProfile = yield* profile(base, renameHead)
+      assert.strictEqual(renameProfile.docs_only, "false")
       const typedRename = Bun.spawnSync(
         [
           "bun",
@@ -1110,7 +1105,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           "ci",
           "change-profile",
           base,
-          "HEAD",
+          "HEAD"
         ],
         {
           cwd: tempRoot,
@@ -1119,199 +1114,199 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             GITHUB_EVENT_NAME: "pull_request",
             GITHUB_OUTPUT: "",
             BEEP_CI_PR_BASE_SHA: "",
-            BEEP_CI_PR_HEAD_SHA: "",
+            BEEP_CI_PR_HEAD_SHA: ""
           },
           stdout: "pipe",
-          stderr: "pipe",
+          stderr: "pipe"
         }
-      );
-      assert.strictEqual(typedRename.exitCode, 0, typedRename.stderr.toString());
-      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), renameProfile);
+      )
+      assert.strictEqual(typedRename.exitCode, 0, typedRename.stderr.toString())
+      assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), renameProfile)
 
       // Reusable Heavy retains the calling event's GitHub context.
       for (const name of ["check", "heavy"]) {
-        const source = yield* fs.readFileString(path.join(repoRoot, `.github/workflows/${name}.yml`));
-        const workflow = parseWorkflowYaml(source);
+        const source = yield* fs.readFileString(path.join(repoRoot, `.github/workflows/${name}.yml`))
+        const workflow = parseWorkflowYaml(source)
         assert.strictEqual(
           yamlAt(workflow, ["env", "BEEP_CI_PR_BASE_SHA"]),
           "${{ github.event.pull_request.base.sha }}"
-        );
+        )
         assert.strictEqual(
           yamlAt(workflow, ["env", "BEEP_CI_PR_HEAD_SHA"]),
           "${{ github.event.pull_request.head.sha }}"
-        );
-        assert.notInclude(source, 'beep ci change-profile "origin/');
-        assert.notInclude(source, 'beep ci change-profile "$BEEP_COVERAGE_BASE_SHA"');
+        )
+        assert.notInclude(source, 'beep ci change-profile "origin/')
+        assert.notInclude(source, 'beep ci change-profile "$BEEP_COVERAGE_BASE_SHA"')
       }
     })
-  );
+  )
 
   it("registers the bootstrap commands of the CI binary in the full CLI", () => {
-    const registered = A.flatMap(ciCommand.subcommands, (group) => group.commands);
+    const registered = A.flatMap(ciCommand.subcommands, (group) => group.commands)
     assert.deepStrictEqual(
       A.filter(ciBootstrapCommands, (command) => !A.some(registered, (candidate) => candidate === command)),
       []
-    );
-  });
+    )
+  })
 
   it.effect.each([
     { scenario: "packet prose" },
     { scenario: "nested fixture paths" },
     { scenario: "documentation and push" },
-    { scenario: "goal helpers and mixed" },
+    { scenario: "goal helpers and mixed" }
   ] as const)("classifies $scenario without suppressing mixed or push runs", ({ scenario }) =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
 
-      const git = gitIn(tempRoot);
-      const profile = (eventName: string, outputPath = "") => changeProfile(tempRoot, eventName, outputPath);
+      const git = gitIn(tempRoot)
+      const profile = (eventName: string, outputPath = "") => changeProfile(tempRoot, eventName, outputPath)
 
-      git(["init"]);
-      git(["config", "user.email", "ci-profile@example.test"]);
-      git(["config", "user.name", "CI Profile Test"]);
-      git(["config", "commit.gpgsign", "false"]);
-      yield* fs.makeDirectory(path.join(tempRoot, "goals", "example"), { recursive: true });
-      yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# baseline\n");
-      git(["add", "."]);
-      git(["commit", "-m", "baseline"]);
-      git(["update-ref", "refs/remotes/origin/main", git(["rev-parse", "HEAD"])]);
+      git(["init"])
+      git(["config", "user.email", "ci-profile@example.test"])
+      git(["config", "user.name", "CI Profile Test"])
+      git(["config", "commit.gpgsign", "false"])
+      yield* fs.makeDirectory(path.join(tempRoot, "goals", "example"), { recursive: true })
+      yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# baseline\n")
+      git(["add", "."])
+      git(["commit", "-m", "baseline"])
+      git(["update-ref", "refs/remotes/origin/main", git(["rev-parse", "HEAD"])])
       const metadata = Effect.gen(function* () {
-        yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# goals-only\n");
-        git(["add", "."]);
-        git(["commit", "-m", "goals-only"]);
-        yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"));
-        yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n");
-        git(["add", "."]);
-        git(["commit", "-m", "goal metadata"]);
+        yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# goals-only\n")
+        git(["add", "."])
+        git(["commit", "-m", "goals-only"])
+        yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"))
+        yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n")
+        git(["add", "."])
+        git(["commit", "-m", "goal metadata"])
         for (const directory of ["history", "history/reflections", "research"]) {
-          yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true });
-          yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "");
+          yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true })
+          yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "")
         }
-        git(["add", "."]);
-        git(["commit", "-m", "generated packet scaffolding"]);
-        return git(["rev-parse", "HEAD"]);
-      });
+        git(["add", "."])
+        git(["commit", "-m", "generated packet scaffolding"])
+        return git(["rev-parse", "HEAD"])
+      })
       return yield* Match.value(scenario).pipe(
         Match.when("packet prose", () =>
           Effect.gen(function* () {
-            const baselineProfile = yield* profile("pull_request");
-            assert.strictEqual(baselineProfile.goals_only, "false");
-            assert.strictEqual(baselineProfile.docs_only, "false");
-            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# goals-only\n");
-            git(["add", "."]);
-            git(["commit", "-m", "goals-only"]);
-            const outputPath = path.join(tempRoot, "profile-output.txt");
-            const writtenProfile = yield* profile("pull_request", outputPath);
-            assert.strictEqual(writtenProfile.goals_only, "true");
-            const proseProfile = yield* profile("pull_request");
-            assert.strictEqual(proseProfile.docs_only, "true");
-            const writtenOutput = yield* fs.readFileString(outputPath);
-            assert.strictEqual(parseProfileOutput(writtenOutput).goals_only, "true");
-            yield* fs.remove(outputPath);
-            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"));
-            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n");
-            git(["add", "."]);
-            git(["commit", "-m", "goal metadata"]);
-            const metadataProfile = yield* profile("pull_request");
-            assert.strictEqual(metadataProfile.goals_only, "true");
+            const baselineProfile = yield* profile("pull_request")
+            assert.strictEqual(baselineProfile.goals_only, "false")
+            assert.strictEqual(baselineProfile.docs_only, "false")
+            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "GOAL.md"), "# goals-only\n")
+            git(["add", "."])
+            git(["commit", "-m", "goals-only"])
+            const outputPath = path.join(tempRoot, "profile-output.txt")
+            const writtenProfile = yield* profile("pull_request", outputPath)
+            assert.strictEqual(writtenProfile.goals_only, "true")
+            const proseProfile = yield* profile("pull_request")
+            assert.strictEqual(proseProfile.docs_only, "true")
+            const writtenOutput = yield* fs.readFileString(outputPath)
+            assert.strictEqual(parseProfileOutput(writtenOutput).goals_only, "true")
+            yield* fs.remove(outputPath)
+            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "ops"))
+            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "ops", "manifest.json"), "{}\n")
+            git(["add", "."])
+            git(["commit", "-m", "goal metadata"])
+            const metadataProfile = yield* profile("pull_request")
+            assert.strictEqual(metadataProfile.goals_only, "true")
             for (const directory of ["history", "history/reflections", "research"]) {
-              yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true });
-              yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "");
+              yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory), { recursive: true })
+              yield* fs.writeFileString(path.join(tempRoot, "goals", "example", directory, ".gitkeep"), "")
             }
-            git(["add", "."]);
-            git(["commit", "-m", "generated packet scaffolding"]);
-            const scaffoldingProfile = yield* profile("pull_request");
-            assert.strictEqual(scaffoldingProfile.goals_only, "true");
-            assert.strictEqual(scaffoldingProfile.docs_only, "true");
+            git(["add", "."])
+            git(["commit", "-m", "generated packet scaffolding"])
+            const scaffoldingProfile = yield* profile("pull_request")
+            assert.strictEqual(scaffoldingProfile.goals_only, "true")
+            assert.strictEqual(scaffoldingProfile.docs_only, "true")
           })
         ),
         Match.when("nested fixture paths", () =>
           Effect.gen(function* () {
-            const metadataHead = yield* metadata;
+            const metadataHead = yield* metadata
             for (const directory of ["docs", "designs", "history", "research"] as const) {
-              git(["reset", "--hard", metadataHead]);
+              git(["reset", "--hard", metadataHead])
               yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", directory, "fixtures"), {
-                recursive: true,
-              });
+                recursive: true
+              })
               yield* fs.writeFileString(
                 path.join(tempRoot, "goals", "example", directory, "fixtures", "expected.md"),
                 "# Executable test fixture\n"
-              );
-              git(["add", "."]);
-              git(["commit", "-m", `nested ${directory} markdown fixture`]);
-              const fixtureProfile = yield* profile("pull_request");
-              assert.strictEqual(fixtureProfile.goals_only, "false");
+              )
+              git(["add", "."])
+              git(["commit", "-m", `nested ${directory} markdown fixture`])
+              const fixtureProfile = yield* profile("pull_request")
+              assert.strictEqual(fixtureProfile.goals_only, "false")
               // Heavy admission's path rule counts markdown outside the code roots
               // as documentation, wherever it sits.
-              assert.strictEqual(fixtureProfile.docs_only, "true");
+              assert.strictEqual(fixtureProfile.docs_only, "true")
             }
           })
         ),
         Match.when("documentation and push", () =>
           Effect.gen(function* () {
-            const metadataHead = yield* metadata;
-            git(["reset", "--hard", metadataHead]);
+            const metadataHead = yield* metadata
+            git(["reset", "--hard", metadataHead])
             for (const [relative, content] of [
               ["docs/runbooks/ci.md", "# runbook\n"],
               ["explorations/ledger/claims.jsonl", "{}\n"],
               ["docs/quiet-lane.md", "---\n---\n"],
-              ["README.md", "# readme\n"],
+              ["README.md", "# readme\n"]
             ] as const) {
-              yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relative)), { recursive: true });
-              yield* fs.writeFileString(path.join(tempRoot, relative), content);
+              yield* fs.makeDirectory(path.dirname(path.join(tempRoot, relative)), { recursive: true })
+              yield* fs.writeFileString(path.join(tempRoot, relative), content)
             }
-            git(["add", "."]);
-            git(["commit", "-m", "documentation only"]);
-            const docsProfile = yield* profile("pull_request");
-            assert.strictEqual(docsProfile.goals_only, "false");
-            assert.strictEqual(docsProfile.docs_only, "true");
-            const docsPushProfile = yield* profile("push");
-            assert.strictEqual(docsPushProfile.docs_only, "false");
-            yield* fs.makeDirectory(path.join(tempRoot, "packages", "demo"), { recursive: true });
-            yield* fs.writeFileString(path.join(tempRoot, "packages", "demo", "README.md"), "# package readme\n");
-            git(["add", "."]);
-            git(["commit", "-m", "package readme"]);
-            const packageReadmeProfile = yield* profile("pull_request");
-            assert.strictEqual(packageReadmeProfile.docs_only, "false");
+            git(["add", "."])
+            git(["commit", "-m", "documentation only"])
+            const docsProfile = yield* profile("pull_request")
+            assert.strictEqual(docsProfile.goals_only, "false")
+            assert.strictEqual(docsProfile.docs_only, "true")
+            const docsPushProfile = yield* profile("push")
+            assert.strictEqual(docsPushProfile.docs_only, "false")
+            yield* fs.makeDirectory(path.join(tempRoot, "packages", "demo"), { recursive: true })
+            yield* fs.writeFileString(path.join(tempRoot, "packages", "demo", "README.md"), "# package readme\n")
+            git(["add", "."])
+            git(["commit", "-m", "package readme"])
+            const packageReadmeProfile = yield* profile("pull_request")
+            assert.strictEqual(packageReadmeProfile.docs_only, "false")
           })
         ),
         Match.when("goal helpers and mixed", () =>
           Effect.gen(function* () {
-            const metadataHead = yield* metadata;
-            git(["reset", "--hard", metadataHead]);
-            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "fixtures"));
+            const metadataHead = yield* metadata
+            git(["reset", "--hard", metadataHead])
+            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "fixtures"))
             yield* fs.writeFileString(
               path.join(tempRoot, "goals", "example", "fixtures", "expected.md"),
               "# Executable test fixture\n"
-            );
-            git(["add", "."]);
-            git(["commit", "-m", "goal markdown fixture"]);
-            const goalFixtureProfile = yield* profile("pull_request");
-            assert.strictEqual(goalFixtureProfile.goals_only, "false");
-            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "scripts"));
-            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "scripts", "verify.sh"), "exit 0\n");
-            git(["add", "."]);
-            git(["commit", "-m", "goal executable"]);
-            const executableProfile = yield* profile("pull_request");
-            assert.strictEqual(executableProfile.goals_only, "false");
-            assert.strictEqual(executableProfile.docs_only, "true");
-            yield* fs.makeDirectory(path.join(tempRoot, "src"));
-            yield* fs.writeFileString(path.join(tempRoot, "src", "index.ts"), "export {}\n");
-            git(["add", "."]);
-            git(["commit", "-m", "mixed"]);
-            const mixedProfile = yield* profile("pull_request");
-            assert.strictEqual(mixedProfile.goals_only, "false");
-            assert.strictEqual(mixedProfile.docs_only, "false");
-            const mixedPushProfile = yield* profile("push");
-            assert.strictEqual(mixedPushProfile.goals_only, "false");
+            )
+            git(["add", "."])
+            git(["commit", "-m", "goal markdown fixture"])
+            const goalFixtureProfile = yield* profile("pull_request")
+            assert.strictEqual(goalFixtureProfile.goals_only, "false")
+            yield* fs.makeDirectory(path.join(tempRoot, "goals", "example", "scripts"))
+            yield* fs.writeFileString(path.join(tempRoot, "goals", "example", "scripts", "verify.sh"), "exit 0\n")
+            git(["add", "."])
+            git(["commit", "-m", "goal executable"])
+            const executableProfile = yield* profile("pull_request")
+            assert.strictEqual(executableProfile.goals_only, "false")
+            assert.strictEqual(executableProfile.docs_only, "true")
+            yield* fs.makeDirectory(path.join(tempRoot, "src"))
+            yield* fs.writeFileString(path.join(tempRoot, "src", "index.ts"), "export {}\n")
+            git(["add", "."])
+            git(["commit", "-m", "mixed"])
+            const mixedProfile = yield* profile("pull_request")
+            assert.strictEqual(mixedProfile.goals_only, "false")
+            assert.strictEqual(mixedProfile.docs_only, "false")
+            const mixedPushProfile = yield* profile("push")
+            assert.strictEqual(mixedPushProfile.goals_only, "false")
           })
         ),
         Match.exhaustive
-      );
+      )
     })
-  );
+  )
 
   it.effect(
     "detects forbidden lanes in unexpected jobs, declared ids, and legacy matrix entries",
@@ -1320,33 +1315,33 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         { id: "coverage", yaml: "jobs:\n  coverage:\n    runs-on: ubuntu-24.04\n    steps: []\n" },
         {
           id: "effect-diagnostics",
-          yaml: "jobs:\n  unexpected:\n    env:\n      BEEP_CI_LANE_ID: effect-diagnostics\n      BEEP_CI_LANE_USES_TURBO: false\n    steps: []\n",
+          yaml: "jobs:\n  unexpected:\n    env:\n      BEEP_CI_LANE_ID: effect-diagnostics\n      BEEP_CI_LANE_USES_TURBO: false\n    steps: []\n"
         },
         {
           id: "coverage",
-          yaml: "jobs:\n  unexpected:\n    strategy:\n      matrix:\n        include:\n          - id: coverage\n    steps: []\n",
+          yaml: "jobs:\n  unexpected:\n    strategy:\n      matrix:\n        include:\n          - id: coverage\n    steps: []\n"
         },
-        { id: "coverage", yaml: "jobs:\n  coverage:\n    env:\n      BEEP_CI_LANE_ID: check\n    steps: []\n" },
+        { id: "coverage", yaml: "jobs:\n  coverage:\n    env:\n      BEEP_CI_LANE_ID: check\n    steps: []\n" }
       ]) {
-        const lanes = yield* heavyLaneParameters(parseWorkflowYaml(fixture.yaml));
-        const forbidden = A.findFirst(lanes, (lane) => A.contains(lane.ids, fixture.id));
-        assert.throws(() => assertNone(forbidden));
+        const lanes = yield* heavyLaneParameters(parseWorkflowYaml(fixture.yaml))
+        const forbidden = A.findFirst(lanes, (lane) => A.contains(lane.ids, fixture.id))
+        assert.throws(() => assertNone(forbidden))
       }
     })
-  );
+  )
 
   it.effect(
     "skips docs-only and path-gated tier-1 lanes before any install",
     Effect.fnUntraced(function* () {
-      const policy = yield* readCredentialPolicySources();
-      const jobs = yield* workflowJobs(policy.workflow);
+      const policy = yield* readCredentialPolicySources()
+      const jobs = yield* workflowJobs(policy.workflow)
       for (const jobId of ["verify", "lint-shard", "test-unit-shard", "property-laws-shard", "fallow-advisory"]) {
-        const steps = jobSteps(jobs, jobId);
-        const setupIndex = O.getOrThrow(A.findFirstIndex(steps, (step) => step.uses === SETUP_MONOREPO_ACTION));
-        const gates = tierOneGates(jobId);
-        assert.strictEqual(setupMonorepoStep(jobs, jobId).if, gates.setup, jobId);
-        assert.isBelow(stepIndexByName(steps, "Determine lane execution"), setupIndex, jobId);
-        assert.strictEqual(stepByName(steps, "Skip lane").if, gates.skip, jobId);
+        const steps = jobSteps(jobs, jobId)
+        const setupIndex = O.getOrThrow(A.findFirstIndex(steps, (step) => step.uses === SETUP_MONOREPO_ACTION))
+        const gates = tierOneGates(jobId)
+        assert.strictEqual(setupMonorepoStep(jobs, jobId).if, gates.setup, jobId)
+        assert.isBelow(stepIndexByName(steps, "Determine lane execution"), setupIndex, jobId)
+        assert.strictEqual(stepByName(steps, "Skip lane").if, gates.skip, jobId)
       }
       for (const jobId of ["lint-shard", "test-unit-shard", "property-laws-shard", "fallow-advisory"]) {
         // Fallow's depth-100 checkout defaults an unclassifiable diff to a full run.
@@ -1354,67 +1349,67 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           stepRun(jobSteps(jobs, jobId), "Determine lane execution"),
           /if \[\[ "\$(?:docs_only|\{docs_only:-false\})" == "true" \]\]; then\n\s+should_run=false/u,
           jobId
-        );
+        )
       }
-      const verifySteps = jobSteps(jobs, "verify");
-      const verifyGate = stepRun(verifySteps, "Determine lane execution");
+      const verifySteps = jobSteps(jobs, "verify")
+      const verifyGate = stepRun(verifySteps, "Determine lane execution")
       assert.strictEqual(
         yamlAt(policy.workflow, ["jobs", "verify", "if"]),
         "${{ !cancelled() && needs.change-profile.result == 'success' }}"
-      );
+      )
       assert.strictEqual(
         stepByName(verifySteps, "Determine lane execution").env?.DOCS_ONLY,
         "${{ needs.change-profile.outputs.docs_only }}"
-      );
+      )
       assert.include(
         verifyGate,
         'if [[ "${{ env.BEEP_CI_LANE_ID }}" == "repo-sanity" && "$DOCS_ONLY" == "true" ]]; then\n  should_run=false\n  docs_path=true'
-      );
-      assert.include(verifyGate, 'echo "docs_path=$docs_path" >> "$GITHUB_OUTPUT"');
-      const docsSanity = stepByName(verifySteps, "Check documentation sanity");
-      assert.strictEqual(docsSanity.if, "steps.lane-gate.outputs.docs_path == 'true'");
+      )
+      assert.include(verifyGate, 'echo "docs_path=$docs_path" >> "$GITHUB_OUTPUT"')
+      const docsSanity = stepByName(verifySteps, "Check documentation sanity")
+      assert.strictEqual(docsSanity.if, "steps.lane-gate.outputs.docs_path == 'true'")
       // The skills lock step of the lane body is skipped, on either path, only when the pull
       // request changes none of the `skills` pattern row's paths; an absent row keeps it.
-      assert.include(verifyGate, "skills_lock=true");
-      assert.include(verifyGate, "jq -r '.skills // empty'");
-      assert.include(verifyGate, 'echo "skills_lock=$skills_lock" >> "$GITHUB_OUTPUT"');
-      assert.strictEqual(yamlAt(docsSanity, ["env", "SKILLS_LOCK"]), "${{ steps.lane-gate.outputs.skills_lock }}");
-      const docsSanityRun = stepRun(verifySteps, "Check documentation sanity");
-      assert.include(docsSanityRun, 'if [[ "$SKILLS_LOCK" == "false" ]]; then');
-      assert.include(docsSanityRun, "bun run beep ci lane repo-sanity --docs-only --skip-skills-lock\nelse");
-      assert.include(docsSanityRun, "else\n  bun run beep ci lane repo-sanity --docs-only\nfi");
-      const laneRun = stepRun(verifySteps, "Run verification lane");
+      assert.include(verifyGate, "skills_lock=true")
+      assert.include(verifyGate, "jq -r '.skills // empty'")
+      assert.include(verifyGate, 'echo "skills_lock=$skills_lock" >> "$GITHUB_OUTPUT"')
+      assert.strictEqual(yamlAt(docsSanity, ["env", "SKILLS_LOCK"]), "${{ steps.lane-gate.outputs.skills_lock }}")
+      const docsSanityRun = stepRun(verifySteps, "Check documentation sanity")
+      assert.include(docsSanityRun, 'if [[ "$SKILLS_LOCK" == "false" ]]; then')
+      assert.include(docsSanityRun, "bun run beep ci lane repo-sanity --docs-only --skip-skills-lock\nelse")
+      assert.include(docsSanityRun, "else\n  bun run beep ci lane repo-sanity --docs-only\nfi")
+      const laneRun = stepRun(verifySteps, "Run verification lane")
       assert.include(
         laneRun,
         'if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then\n      run_lane ci lane repo-sanity --event-base --skip-skills-lock'
-      );
+      )
       // A push never passes the skip.
-      assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi");
-      assert.include(verifyGate, "'.lanes[$lane] // empty'");
-      assert.include(laneRow("codegen"), "^packages/(tooling|foundation|drivers)/");
+      assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi")
+      assert.include(verifyGate, "'.lanes[$lane] // empty'")
+      assert.include(laneRow("codegen"), "^packages/(tooling|foundation|drivers)/")
       assert.include(
         stepRun(jobSteps(jobs, "coverage-regression"), "Determine comparison execution"),
         '[[ "$docs_only" == "true" ]]'
-      );
+      )
 
-      const sast = jobSteps(jobs, "sast");
-      assertNone(A.findFirst(sast, (step) => step.uses === SETUP_MONOREPO_ACTION));
+      const sast = jobSteps(jobs, "sast")
+      assertNone(A.findFirst(sast, (step) => step.uses === SETUP_MONOREPO_ACTION))
       assert.strictEqual(
         stepRun(sast, "Install dependencies for SAST dispatch"),
         "bun install --frozen-lockfile --ignore-scripts"
-      );
-      assert.include(stepRun(sast, "Run SAST"), "bun run beep ci lane sast");
+      )
+      assert.include(stepRun(sast, "Run SAST"), "bun run beep ci lane sast")
 
       // Docs-only (and green-shard) aggregates skip before any install; the exact conditions and their
       // every needs combination are pinned in ci-docs-job-admission.test.ts.
       for (const jobId of ["lint", "test-unit"]) {
-        const guard = String(yamlAt(policy.workflow, ["jobs", jobId, "if"]));
-        assert.include(guard, "!cancelled() && !(needs.change-profile.result == 'success' && ", jobId);
-        assert.include(guard, "needs.change-profile.outputs.docs_only == 'true' && ", jobId);
-        assert.include(guard, `needs.${jobId}-shard.result == 'skipped'`, jobId);
+        const guard = String(yamlAt(policy.workflow, ["jobs", jobId, "if"]))
+        assert.include(guard, "!cancelled() && !(needs.change-profile.result == 'success' && ", jobId)
+        assert.include(guard, "needs.change-profile.outputs.docs_only == 'true' && ", jobId)
+        assert.include(guard, `needs.${jobId}-shard.result == 'skipped'`, jobId)
       }
     })
-  );
+  )
 
   // Hosted Ubuntu mirrors return 503 / "Connection failed" on InRelease and
   // "File has unexpected size ... Mirror sync in progress?" for minutes at a
@@ -1423,22 +1418,22 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   it.effect(
     "retries apt update and install a bounded number of times through the shared action",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const repoRoot = yield* findRepoRoot();
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const actionText = yield* fs.readFileString(`${repoRoot}/.github/actions/apt-install/action.yml`);
-      const action = parseWorkflowYaml(actionText);
-      const actionSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]));
-      const script = stepRun(actionSteps, "Install apt packages with retries");
-      assertPrunesAptSourcesBefore(script, 'apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update');
-      assert.include(script, "-o Acquire::Retries=3");
-      assert.include(script, "-o APT::Keep-Downloaded-Packages=true");
+      const fs = yield* FileSystem.FileSystem
+      const repoRoot = yield* findRepoRoot()
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+      const actionText = yield* fs.readFileString(`${repoRoot}/.github/actions/apt-install/action.yml`)
+      const action = parseWorkflowYaml(actionText)
+      const actionSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]))
+      const script = stepRun(actionSteps, "Install apt packages with retries")
+      assertPrunesAptSourcesBefore(script, 'apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update')
+      assert.include(script, "-o Acquire::Retries=3")
+      assert.include(script, "-o APT::Keep-Downloaded-Packages=true")
 
       // setup-monorepo-ci installs poppler-utils through the same action.
-      const setupText = yield* fs.readFileString(`${repoRoot}/.github/actions/setup-monorepo-ci/action.yml`);
-      const setup = parseWorkflowYaml(setupText);
-      const setupSteps = yield* decodeWorkflowSteps(yamlAt(setup, ["runs", "steps"]));
-      assertUsesAptInstall(stepByName(setupSteps, "Install native PDF text extraction (apt)"), ["poppler-utils"]);
+      const setupText = yield* fs.readFileString(`${repoRoot}/.github/actions/setup-monorepo-ci/action.yml`)
+      const setup = parseWorkflowYaml(setupText)
+      const setupSteps = yield* decodeWorkflowSteps(yamlAt(setup, ["runs", "steps"]))
+      assertUsesAptInstall(stepByName(setupSteps, "Install native PDF text extraction (apt)"), ["poppler-utils"])
 
       const runCase = Effect.fnUntraced(function* (
         failUpdates: number,
@@ -1448,38 +1443,38 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         budgetSeconds = "1500",
         debCache = "off"
       ) {
-        const directory = yield* fs.makeTempDirectoryScoped();
-        const work = yield* fs.realPath(directory);
-        const stubs = `${work}/bin`;
-        yield* fs.makeDirectory(stubs, { recursive: true });
-        yield* fs.makeDirectory(`${work}/sources.list.d`, { recursive: true });
-        yield* fs.makeDirectory(`${work}/archives`, { recursive: true });
+        const directory = yield* fs.makeTempDirectoryScoped()
+        const work = yield* fs.realPath(directory)
+        const stubs = `${work}/bin`
+        yield* fs.makeDirectory(stubs, { recursive: true })
+        yield* fs.makeDirectory(`${work}/sources.list.d`, { recursive: true })
+        yield* fs.makeDirectory(`${work}/archives`, { recursive: true })
         if (debCache === "on") {
-          yield* fs.makeDirectory(`${work}/debs`, { recursive: true });
-          yield* fs.writeFileString(`${work}/debs/cached.deb`, "cached");
-          yield* fs.writeFileString(`${work}/debs/superseded.deb`, "superseded");
-          yield* fs.writeFileString(`${work}/archives/image.deb`, "image");
+          yield* fs.makeDirectory(`${work}/debs`, { recursive: true })
+          yield* fs.writeFileString(`${work}/debs/cached.deb`, "cached")
+          yield* fs.writeFileString(`${work}/debs/superseded.deb`, "superseded")
+          yield* fs.writeFileString(`${work}/archives/image.deb`, "image")
         }
         yield* fs.writeFileString(
           `${work}/sources.list`,
           "deb http://us-east-2.ec2.archive.ubuntu.com/ubuntu noble main\n"
-        );
+        )
         yield* fs.writeFileString(
           `${work}/sources.list.d/ubuntu.sources`,
           "URIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: noble\n\nURIs: http://security.ubuntu.com/ubuntu/\n"
-        );
+        )
         const stub = (name: string, body: string) =>
           Effect.andThen(fs.writeFileString(`${stubs}/${name}`, `#!/usr/bin/bash\n${body}\n`), () =>
             fs.chmod(`${stubs}/${name}`, 0o755)
-          );
-        yield* stub("beep", 'echo "beep $*" >> "$APT_LOG"');
-        yield* stub("sudo", '[[ "$1" == "-n" ]] && shift\nexec "$@"');
-        yield* stub("sleep", 'echo "sleep $*" >> "$APT_LOG"');
-        yield* stub("timeout", 'echo "timeout $*" >> "$APT_LOG"\nshift 3\nexec "$@"');
+          )
+        yield* stub("beep", 'echo "beep $*" >> "$APT_LOG"')
+        yield* stub("sudo", '[[ "$1" == "-n" ]] && shift\nexec "$@"')
+        yield* stub("sleep", 'echo "sleep $*" >> "$APT_LOG"')
+        yield* stub("timeout", 'echo "timeout $*" >> "$APT_LOG"\nshift 3\nexec "$@"')
         yield* stub(
           "apt-config",
           "echo \"source_list='$APT_STATE/sources.list' source_parts='$APT_STATE/sources.list.d/' archives='$APT_STATE/archives/'\""
-        );
+        )
         yield* stub(
           "apt-get",
           A.join(
@@ -1492,11 +1487,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               'echo "$count" > "$count_file"',
               'limit=APT_FAIL_UPDATES; [[ "$phase" == install ]] && limit=APT_FAIL_INSTALLS',
               '(( count > ${!limit} )) || { echo "E: Failed to fetch InRelease  503  Service Unavailable" >&2; exit 100; }',
-              'if [[ "$phase" == install ]]; then echo fetched > "$APT_STATE/archives/fetched.deb"; fi',
+              'if [[ "$phase" == install ]]; then echo fetched > "$APT_STATE/archives/fetched.deb"; fi'
             ],
             "\n"
           )
-        );
+        )
         const child = yield* spawner.spawn(
           ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
             cwd: work,
@@ -1514,139 +1509,139 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               APT_INSTALL_TIMEOUT_SECONDS: "900",
               APT_INSTALL_BUDGET_SECONDS: budgetSeconds,
               APT_INSTALL_FALLBACK_ATTEMPT: fallbackAttempt,
-              APT_INSTALL_DEB_CACHE_DIR: debCache === "on" ? `${work}/debs` : "",
+              APT_INSTALL_DEB_CACHE_DIR: debCache === "on" ? `${work}/debs` : ""
             },
             extendEnv: false,
             stdout: "pipe",
-            stderr: "pipe",
+            stderr: "pipe"
           })
-        );
+        )
         const [status, stdout] = yield* Effect.all(
           [child.exitCode, child.stdout.pipe(Stream.decodeText(), Stream.mkString)],
           { concurrency: "unbounded" }
-        );
-        const logText = yield* fs.readFileString(`${work}/log`);
-        const log = A.filter(Str.split(logText, "\n"), Str.isNonEmpty);
-        const sourcesList = yield* fs.readFileString(`${work}/sources.list`);
-        const ubuntuSources = yield* fs.readFileString(`${work}/sources.list.d/ubuntu.sources`);
-        const archiveNames = yield* fs.readDirectory(`${work}/archives`);
-        const keptNames = debCache === "on" ? yield* fs.readDirectory(`${work}/debs`) : [];
-        const archives = A.sort(archiveNames, Order.String);
-        const kept = A.sort(keptNames, Order.String);
-        return { status: Number(status), stdout, log, sourcesList, ubuntuSources, archives, kept };
-      });
-      const aptCalls = (log: ReadonlyArray<string>) => A.filter(log, Str.startsWith("apt-get "));
-      const updates = (log: ReadonlyArray<string>) => A.filter(aptCalls(log), Str.endsWith(" update")).length;
-      const installs = (log: ReadonlyArray<string>) => A.filter(aptCalls(log), Str.includes(" install ")).length;
+        )
+        const logText = yield* fs.readFileString(`${work}/log`)
+        const log = A.filter(Str.split(logText, "\n"), Str.isNonEmpty)
+        const sourcesList = yield* fs.readFileString(`${work}/sources.list`)
+        const ubuntuSources = yield* fs.readFileString(`${work}/sources.list.d/ubuntu.sources`)
+        const archiveNames = yield* fs.readDirectory(`${work}/archives`)
+        const keptNames = debCache === "on" ? yield* fs.readDirectory(`${work}/debs`) : []
+        const archives = A.sort(archiveNames, Order.String)
+        const kept = A.sort(keptNames, Order.String)
+        return { status: Number(status), stdout, log, sourcesList, ubuntuSources, archives, kept }
+      })
+      const aptCalls = (log: ReadonlyArray<string>) => A.filter(log, Str.startsWith("apt-get "))
+      const updates = (log: ReadonlyArray<string>) => A.filter(aptCalls(log), Str.endsWith(" update")).length
+      const installs = (log: ReadonlyArray<string>) => A.filter(aptCalls(log), Str.includes(" install ")).length
       const timeouts = (log: ReadonlyArray<string>) =>
-        A.map(A.filter(log, Str.startsWith("timeout ")), (line) => A.join(A.take(Str.split(line, " "), 5), " "));
-      const sleeps = (log: ReadonlyArray<string>) => A.filter(log, Str.startsWith("sleep "));
+        A.map(A.filter(log, Str.startsWith("timeout ")), (line) => A.join(A.take(Str.split(line, " "), 5), " "))
+      const sleeps = (log: ReadonlyArray<string>) => A.filter(log, Str.startsWith("sleep "))
 
       // Two mirror failures on update, then success: three updates, one install, doubling pauses.
-      const recovered = yield* runCase(2, 0, "true");
-      assert.strictEqual(recovered.status, 0);
-      assert.strictEqual(recovered.log[0], "beep ci prune-apt");
-      assert.strictEqual(updates(recovered.log), 3);
-      assert.strictEqual(installs(recovered.log), 1);
-      assert.deepStrictEqual(sleeps(recovered.log), ["sleep 15", "sleep 30"]);
+      const recovered = yield* runCase(2, 0, "true")
+      assert.strictEqual(recovered.status, 0)
+      assert.strictEqual(recovered.log[0], "beep ci prune-apt")
+      assert.strictEqual(updates(recovered.log), 3)
+      assert.strictEqual(installs(recovered.log), 1)
+      assert.deepStrictEqual(sleeps(recovered.log), ["sleep 15", "sleep 30"])
       assert.include(
         A.findFirst(aptCalls(recovered.log), Str.includes(" install ")).pipe(O.getOrElse(constant(""))),
         "install -y --no-install-recommends poppler-utils libssl-dev"
-      );
-      assert.include(recovered.stdout, "::warning::apt-install: attempt 2 of 5 failed");
+      )
+      assert.include(recovered.stdout, "::warning::apt-install: attempt 2 of 5 failed")
       assert.include(
         recovered.stdout,
         "::warning::apt-install: attempt 2 of 5 falls back from the regional mirror to http://archive.ubuntu.com/ubuntu/"
-      );
-      assert.strictEqual(recovered.sourcesList, "deb http://archive.ubuntu.com/ubuntu/ noble main\n");
+      )
+      assert.strictEqual(recovered.sourcesList, "deb http://archive.ubuntu.com/ubuntu/ noble main\n")
       assert.strictEqual(
         recovered.ubuntuSources,
         "URIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble\n\nURIs: http://security.ubuntu.com/ubuntu/\n"
-      );
+      )
       assert.deepStrictEqual(timeouts(recovered.log), [
         "timeout --signal=TERM --kill-after=15s 180s apt-get",
         "timeout --signal=TERM --kill-after=15s 180s apt-get",
         "timeout --signal=TERM --kill-after=15s 180s apt-get",
-        "timeout --signal=TERM --kill-after=15s 900s apt-get",
-      ]);
+        "timeout --signal=TERM --kill-after=15s 900s apt-get"
+      ])
 
       // A failed install starts the next attempt from update, and the recommends flag is optional.
-      const reinstalled = yield* runCase(0, 1, "false", "0");
-      assert.strictEqual(reinstalled.status, 0);
-      assert.notInclude(reinstalled.stdout, "falls back");
-      assert.strictEqual(reinstalled.sourcesList, "deb http://us-east-2.ec2.archive.ubuntu.com/ubuntu noble main\n");
-      assert.strictEqual(updates(reinstalled.log), 2);
-      assert.strictEqual(installs(reinstalled.log), 2);
+      const reinstalled = yield* runCase(0, 1, "false", "0")
+      assert.strictEqual(reinstalled.status, 0)
+      assert.notInclude(reinstalled.stdout, "falls back")
+      assert.strictEqual(reinstalled.sourcesList, "deb http://us-east-2.ec2.archive.ubuntu.com/ubuntu noble main\n")
+      assert.strictEqual(updates(reinstalled.log), 2)
+      assert.strictEqual(installs(reinstalled.log), 2)
       assertTrue(
         A.every(
           A.filter(aptCalls(reinstalled.log), Str.includes(" install ")),
           (line) => !Str.includes("--no-install-recommends")(line)
         )
-      );
+      )
 
       // A mirror that never recovers fails the step after exactly three attempts, with an error annotation.
-      const exhausted = yield* runCase(99, 0, "true");
-      assert.strictEqual(exhausted.status, 1);
-      assert.strictEqual(updates(exhausted.log), 5);
-      assert.strictEqual(installs(exhausted.log), 0);
-      assert.deepStrictEqual(sleeps(exhausted.log), ["sleep 15", "sleep 30", "sleep 60", "sleep 120"]);
-      assert.include(exhausted.stdout, "::error::apt-install: apt-get update and install failed after 5 attempts");
+      const exhausted = yield* runCase(99, 0, "true")
+      assert.strictEqual(exhausted.status, 1)
+      assert.strictEqual(updates(exhausted.log), 5)
+      assert.strictEqual(installs(exhausted.log), 0)
+      assert.deepStrictEqual(sleeps(exhausted.log), ["sleep 15", "sleep 30", "sleep 60", "sleep 120"])
+      assert.include(exhausted.stdout, "::error::apt-install: apt-get update and install failed after 5 attempts")
 
-      assert.notInclude(recovered.stdout, "cached .deb archives");
-      assert.deepStrictEqual(recovered.archives, ["fetched.deb"]);
+      assert.notInclude(recovered.stdout, "cached .deb archives")
+      assert.deepStrictEqual(recovered.archives, ["fetched.deb"])
 
-      const cachedDebs = yield* runCase(0, 0, "true", "2", "1500", "on");
-      assert.strictEqual(cachedDebs.status, 0);
-      assert.include(cachedDebs.stdout, "apt-install: restored 2 cached .deb archives into ");
-      assert.include(cachedDebs.stdout, "apt-install: kept 2 .deb archives in ");
-      assert.notInclude(cachedDebs.stdout, "kept no .deb archives");
-      assertTrue(A.some(aptCalls(cachedDebs.log), Str.endsWith(" autoclean")));
-      assert.deepStrictEqual(cachedDebs.archives, ["cached.deb", "fetched.deb", "image.deb"]);
-      assert.deepStrictEqual(cachedDebs.kept, ["cached.deb", "fetched.deb"]);
+      const cachedDebs = yield* runCase(0, 0, "true", "2", "1500", "on")
+      assert.strictEqual(cachedDebs.status, 0)
+      assert.include(cachedDebs.stdout, "apt-install: restored 2 cached .deb archives into ")
+      assert.include(cachedDebs.stdout, "apt-install: kept 2 .deb archives in ")
+      assert.notInclude(cachedDebs.stdout, "kept no .deb archives")
+      assertTrue(A.some(aptCalls(cachedDebs.log), Str.endsWith(" autoclean")))
+      assert.deepStrictEqual(cachedDebs.archives, ["cached.deb", "fetched.deb", "image.deb"])
+      assert.deepStrictEqual(cachedDebs.kept, ["cached.deb", "fetched.deb"])
 
-      const cachedFailure = yield* runCase(99, 0, "true", "2", "70", "on");
-      assert.strictEqual(cachedFailure.status, 1);
-      assert.deepStrictEqual(cachedFailure.kept, ["cached.deb", "superseded.deb"]);
+      const cachedFailure = yield* runCase(99, 0, "true", "2", "70", "on")
+      assert.strictEqual(cachedFailure.status, 1)
+      assert.deepStrictEqual(cachedFailure.kept, ["cached.deb", "superseded.deb"])
 
-      const keyStep = stepByName(actionSteps, "Resolve apt deb cache key");
-      const restoreStep = stepByName(actionSteps, "Restore apt deb cache");
-      const saveStep = stepByName(actionSteps, "Save apt deb cache");
-      assert.strictEqual(keyStep.if, "inputs.deb-cache == 'true'");
-      assert.strictEqual(restoreStep.uses, "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-      assert.strictEqual(saveStep.uses, "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-      assert.strictEqual(saveStep.if, "inputs.deb-cache == 'true' && steps.deb-cache.outputs.cache-hit != 'true'");
+      const keyStep = stepByName(actionSteps, "Resolve apt deb cache key")
+      const restoreStep = stepByName(actionSteps, "Restore apt deb cache")
+      const saveStep = stepByName(actionSteps, "Save apt deb cache")
+      assert.strictEqual(keyStep.if, "inputs.deb-cache == 'true'")
+      assert.strictEqual(restoreStep.uses, "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
+      assert.strictEqual(saveStep.uses, "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
+      assert.strictEqual(saveStep.if, "inputs.deb-cache == 'true' && steps.deb-cache.outputs.cache-hit != 'true'")
       assert.include(
         stepRun(actionSteps, "Resolve apt deb cache key"),
         'echo "key=${prefix}${ImageVersion:-unversioned}"'
-      );
+      )
       assert.isBelow(
         stepIndexByName(actionSteps, "Restore apt deb cache"),
         stepIndexByName(actionSteps, "Install apt packages with retries")
-      );
+      )
       assert.isBelow(
         stepIndexByName(actionSteps, "Install apt packages with retries"),
         stepIndexByName(actionSteps, "Save apt deb cache")
-      );
+      )
 
-      const outOfBudget = yield* runCase(99, 0, "true", "2", "70");
-      assert.strictEqual(outOfBudget.status, 1);
-      assert.strictEqual(updates(outOfBudget.log), 1);
-      assert.deepStrictEqual(sleeps(outOfBudget.log), []);
+      const outOfBudget = yield* runCase(99, 0, "true", "2", "70")
+      assert.strictEqual(outOfBudget.status, 1)
+      assert.strictEqual(updates(outOfBudget.log), 1)
+      assert.deepStrictEqual(sleeps(outOfBudget.log), [])
       assert.match(
         O.getOrElse(A.head(timeouts(outOfBudget.log)), constant("")),
         /^timeout --signal=TERM --kill-after=15s (?:69|70)s apt-get$/u
-      );
-      assert.include(outOfBudget.stdout, "::error::apt-install: the 70s budget leaves no room for attempt 2");
+      )
+      assert.include(outOfBudget.stdout, "::error::apt-install: the 70s budget leaves no room for attempt 2")
     })
-  );
+  )
 
   it.effect(
     "keeps every hand-copied Turbo credential and secret inventory out of the workflows",
     Effect.fnUntraced(function* () {
-      const policy = yield* readCredentialPolicySources();
+      const policy = yield* readCredentialPolicySources()
 
-      assert.isUndefined(yamlAt(policy.workflow, ["on", "pull_request_target"]));
-      assert.isDefined(yamlAt(policy.workflow, ["on", "pull_request"]));
+      assert.isUndefined(yamlAt(policy.workflow, ["on", "pull_request_target"]))
+      assert.isDefined(yamlAt(policy.workflow, ["on", "pull_request"]))
       // No workflow hand-copies the credential tuple any more: the selection
       // lives once in packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts behind the composite action. The
       // only secret references left are the explicit input pass-throughs the
@@ -1654,207 +1649,207 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       // job's log header cannot inventory the repository's secret names.
       for (const [name, text] of [
         ["check.yml", policy.workflowText],
-        ["heavy.yml", policy.heavyWorkflowText],
+        ["heavy.yml", policy.heavyWorkflowText]
       ] as const) {
-        assertNoInlineCredentialTuple(name, text);
+        assertNoInlineCredentialTuple(name, text)
       }
     })
-  );
+  )
 
   it.effect(
     "maps each explicit setup-monorepo-ci secret input onto the policy script's allowlist",
     Effect.fnUntraced(function* () {
-      const { action, actionText, jobEnvScriptText } = yield* readCredentialPolicySources();
+      const { action, actionText, jobEnvScriptText } = yield* readCredentialPolicySources()
 
-      assert.include(actionText, "run: bun run beep ci job-env");
-      assert.include(actionText, "BEEP_CI_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}");
+      assert.include(actionText, "run: bun run beep ci job-env")
+      assert.include(actionText, "BEEP_CI_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}")
       // The action maps each explicit input to BEEP_CI_SECRET_<NAME>; the
       // script's allowlist names the same secrets.
-      assert.notInclude(actionText, "toJSON(secrets)");
-      assert.isUndefined(yamlAt(action, ["inputs", "repository-secrets"]));
-      const decodedWorkflowSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]));
-      const exportEnvironment = stepEnvironment(stepByName(decodedWorkflowSteps, "Export job environment"));
-      assert.isUndefined(exportEnvironment.BEEP_CI_SECRETS_JSON);
+      assert.notInclude(actionText, "toJSON(secrets)")
+      assert.isUndefined(yamlAt(action, ["inputs", "repository-secrets"]))
+      const decodedWorkflowSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]))
+      const exportEnvironment = stepEnvironment(stepByName(decodedWorkflowSteps, "Export job environment"))
+      assert.isUndefined(exportEnvironment.BEEP_CI_SECRETS_JSON)
       for (const [input, name] of SECRET_INPUTS) {
-        assert.strictEqual(yamlAt(action, ["inputs", input, "default"]), "", input);
-        assert.strictEqual(exportEnvironment[`BEEP_CI_SECRET_${name}`], `\${{ inputs.${input} }}`, input);
-        assert.include(jobEnvScriptText, `"${name}"`, name);
+        assert.strictEqual(yamlAt(action, ["inputs", input, "default"]), "", input)
+        assert.strictEqual(exportEnvironment[`BEEP_CI_SECRET_${name}`], `\${{ inputs.${input} }}`, input)
+        assert.include(jobEnvScriptText, `"${name}"`, name)
       }
     })
-  );
+  )
 
   it.effect(
     "routes every Turbo job's cache credentials through the single setup-monorepo-ci policy",
     Effect.fnUntraced(function* () {
-      const policy = yield* readCredentialPolicySources();
+      const policy = yield* readCredentialPolicySources()
 
       for (const [jobs, jobId, appSecrets] of yield* turboJobTable(policy)) {
-        assertTurboJobSetup(jobs, jobId, appSecrets);
+        assertTurboJobSetup(jobs, jobId, appSecrets)
       }
     })
-  );
+  )
 
   it.effect(
     "saves the Turbo cache only on push, with Build dispatched from heavy.yml",
     Effect.fnUntraced(function* () {
-      const policy = yield* readCredentialPolicySources();
-      const { workflow, heavyWorkflow, heavyWorkflowText } = policy;
+      const policy = yield* readCredentialPolicySources()
+      const { workflow, heavyWorkflow, heavyWorkflowText } = policy
 
       // Pull requests never publish a cache entry. The SHA-keyed post-lane
       // Turbo fallback was write-only (audit M13: 589 entries, 7.4 GB, zero
       // restores), so the main Turbo build snapshot and
       // the push-only Playwright browsers are the only saves left, all
       // push-gated.
-      const checkJobs = yield* workflowJobs(workflow);
-      const heavyJobs = yield* workflowJobs(heavyWorkflow);
-      assert.deepStrictEqual(cacheSaveSteps(checkJobs), []);
+      const checkJobs = yield* workflowJobs(workflow)
+      const heavyJobs = yield* workflowJobs(heavyWorkflow)
+      assert.deepStrictEqual(cacheSaveSteps(checkJobs), [])
       assert.deepStrictEqual(
         cacheSaveSteps(heavyJobs),
         A.map(["verify", "check", "doctest", "build"], (job) => `${job}/Save main Turbo build cache`)
-      );
+      )
       // Quality-lane audit D12: Build runs on pull requests (affected-scoped,
       // remote-cache read) and keeps the write environment for pushes only.
       // It dispatches from heavy.yml: the beep-ec2-heavy runner group admits
       // heavy.yml@main on pull requests, never a job declared in check.yml.
-      assert.isUndefined(yamlAt(workflow, ["jobs", "build"]));
+      assert.isUndefined(yamlAt(workflow, ["jobs", "build"]))
       assert.strictEqual(
         yamlAt(heavyWorkflow, ["jobs", "verify", "environment"]),
         "${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}"
-      );
-      const heavyLaneParameters16 = yield* heavyLaneParameters(heavyWorkflow);
+      )
+      const heavyLaneParameters16 = yield* heavyLaneParameters(heavyWorkflow)
       const buildLane = O.getOrThrowWith(
         A.findFirst(heavyLaneParameters16, (lane) => lane.id === "build"),
         () => new Error("heavy.yml declares no build lane.")
-      );
-      assert.strictEqual(buildLane.name, "Build");
-      assert.strictEqual(buildLane.uses_turbo, "true");
+      )
+      assert.strictEqual(buildLane.name, "Build")
+      assert.strictEqual(buildLane.uses_turbo, "true")
       // Effect rules run inside the patched tsrs typecheck, so the standalone
       // diagnostics matrix lane is retired.
-      const heavyLaneParameters17 = yield* heavyLaneParameters(heavyWorkflow);
-      assertNone(A.findFirst(heavyLaneParameters17, (lane) => A.contains(lane.ids, "effect-diagnostics")));
-      assert.notInclude(heavyWorkflowText, "run_lane ci lane effect-diagnostics");
-      assert.notInclude(heavyWorkflowText, "commands/Quality/EffectDiagnostics.ts");
+      const heavyLaneParameters17 = yield* heavyLaneParameters(heavyWorkflow)
+      assertNone(A.findFirst(heavyLaneParameters17, (lane) => A.contains(lane.ids, "effect-diagnostics")))
+      assert.notInclude(heavyWorkflowText, "run_lane ci lane effect-diagnostics")
+      assert.notInclude(heavyWorkflowText, "commands/Quality/EffectDiagnostics.ts")
       // Test Integration runs as hosted check.yml partitions since 2026-11-09, never on this pool.
-      assert.include(heavyWorkflowText, "check|build)");
-      assert.notInclude(heavyWorkflowText, "BEEP_CI_LANE_ID: test-integration");
+      assert.include(heavyWorkflowText, "check|build)")
+      assert.notInclude(heavyWorkflowText, "BEEP_CI_LANE_ID: test-integration")
     })
-  );
+  )
 
   it.effect(
     "keeps the lane shapes the workflows hand to the CLI",
     Effect.fnUntraced(function* () {
-      const { workflowText, heavyWorkflowText } = yield* readCredentialPolicySources();
+      const { workflowText, heavyWorkflowText } = yield* readCredentialPolicySources()
 
-      assert.include(workflowText, 'eval "$(beep ci change-profile');
-      assert.include(workflowText, 'if [[ "$docs_only" == "true" ]]');
-      assert.notInclude(heavyWorkflowText, "Determine lane execution");
-      assert.notInclude(heavyWorkflowText, "steps.lane-gate");
-      assert.include(workflowText, "- name: Skip lane");
+      assert.include(workflowText, 'eval "$(beep ci change-profile')
+      assert.include(workflowText, 'if [[ "$docs_only" == "true" ]]')
+      assert.notInclude(heavyWorkflowText, "Determine lane execution")
+      assert.notInclude(heavyWorkflowText, "steps.lane-gate")
+      assert.include(workflowText, "- name: Skip lane")
       // The heavy lane ids live in heavy.yml; check.yml's verify matrix keeps
       // only arms for the ids it declares.
-      assert.notInclude(workflowText, "check|test-integration|coverage)");
-      assert.notInclude(workflowText, "lint-policy|codegen)");
-      assert.include(workflowText, "codegen)");
+      assert.notInclude(workflowText, "check|test-integration|coverage)")
+      assert.notInclude(workflowText, "lint-policy|codegen)")
+      assert.include(workflowText, "codegen)")
       const typosPins = (text: string) =>
-        A.dedupe(O.getOrElse(Str.match(/typos-cli@[0-9.]+/gu)(text), () => A.empty<string>()));
-      assert.deepStrictEqual(typosPins(workflowText), typosPins(heavyWorkflowText));
-      assert.lengthOf(typosPins(heavyWorkflowText), 1);
-      assert.notInclude(workflowText, "install_typos");
+        A.dedupe(O.getOrElse(Str.match(/typos-cli@[0-9.]+/gu)(text), () => A.empty<string>()))
+      assert.deepStrictEqual(typosPins(workflowText), typosPins(heavyWorkflowText))
+      assert.lengthOf(typosPins(heavyWorkflowText), 1)
+      assert.notInclude(workflowText, "install_typos")
     })
-  );
+  )
 
   it.effect(
     "orders the required heavy lanes first and skips heavy lanes at job level (ruleset parity ledger)",
     Effect.fnUntraced(function* () {
-      const { workflow, heavyWorkflow, heavyWorkflowText } = yield* readCredentialPolicySources();
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
+      const { workflow, heavyWorkflow, heavyWorkflowText } = yield* readCredentialPolicySources()
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
       const contexts = yield* fs
         .readFileString(path.join(repoRoot, "ledgers/branch-protection-contexts.json"))
-        .pipe(Effect.flatMap(decodeBranchProtectionContexts));
-      const heavyJobs = yield* decodeYamlRecord(yamlAt(heavyWorkflow, ["jobs"]));
-      const checkJobs = yield* decodeYamlRecord(yamlAt(workflow, ["jobs"]));
+        .pipe(Effect.flatMap(decodeBranchProtectionContexts))
+      const heavyJobs = yield* decodeYamlRecord(yamlAt(heavyWorkflow, ["jobs"]))
+      const checkJobs = yield* decodeYamlRecord(yamlAt(workflow, ["jobs"]))
       const jobText = (jobs: unknown, job: string, key: string): string => {
-        const value = yamlAt(jobs, [job, key]);
-        return typeof value === "string" ? value : "";
-      };
+        const value = yamlAt(jobs, [job, key])
+        return typeof value === "string" ? value : ""
+      }
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
-      );
-      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS));
+      )
+      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS))
       for (const job of laneJobs) {
-        const lane = String(yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]));
-        const name = jobText(heavyJobs, job, "name");
-        const guard = jobText(heavyJobs, job, "if");
-        assert.notInclude(name, "${{", job);
-        assert.strictEqual(name, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_NAME"]), job);
-        assert.isUndefined(yamlAt(heavyJobs, [job, "strategy"]), job);
-        assert.include(guard, `!contains(format(',{0},', inputs.lane_skips), ',${lane},')`, job);
+        const lane = String(yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
+        const name = jobText(heavyJobs, job, "name")
+        const guard = jobText(heavyJobs, job, "if")
+        assert.notInclude(name, "${{", job)
+        assert.strictEqual(name, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_NAME"]), job)
+        assert.isUndefined(yamlAt(heavyJobs, [job, "strategy"]), job)
+        assert.include(guard, `!contains(format(',{0},', inputs.lane_skips), ',${lane},')`, job)
         assert.include(
           guard,
           "(github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)",
           job
-        );
+        )
       }
-      assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "doctest"]);
-      assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
-      assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));
+      assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "doctest"])
+      assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")))
+      assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]))
       for (const job of ["check", "doctest"]) {
-        assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job);
+        assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job)
       }
       // The input is additive (empty default) so callers that predate it keep today's behaviour.
-      assert.deepStrictEqual(yamlAt(heavyWorkflow, ["on", "workflow_call", "inputs", "lane_skips", "default"]), "");
+      assert.deepStrictEqual(yamlAt(heavyWorkflow, ["on", "workflow_call", "inputs", "lane_skips", "default"]), "")
       // Slice 6 retired the in-VM gate: no lane greps the diff or runs a change profile in the VM.
-      assert.notInclude(heavyWorkflowText, "beep ci change-profile");
-      assert.notInclude(heavyWorkflowText, "should_run");
+      assert.notInclude(heavyWorkflowText, "beep ci change-profile")
+      assert.notInclude(heavyWorkflowText, "should_run")
       // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
       // either a heavy.yml lane job called through check.yml's `Heavy` caller or a check.yml job
       // that reports the full context itself.
       const heavyContexts = A.filter(
         withChecksBehindGate(contexts.requiredStatusChecks, []),
         Str.startsWith("Heavy / ")
-      );
-      assert.isAbove(A.length(heavyContexts), 0);
+      )
+      assert.isAbove(A.length(heavyContexts), 0)
       for (const context of heavyContexts) {
-        const lane = Str.slice(Str.length("Heavy / "))(context);
-        const heavyOwners = A.filter(R.keys(heavyJobs), (job) => jobText(heavyJobs, job, "name") === lane);
-        const checkOwners = A.filter(R.keys(checkJobs), (job) => jobText(checkJobs, job, "name") === context);
-        assert.lengthOf([...heavyOwners, ...checkOwners], 1, context);
+        const lane = Str.slice(Str.length("Heavy / "))(context)
+        const heavyOwners = A.filter(R.keys(heavyJobs), (job) => jobText(heavyJobs, job, "name") === lane)
+        const checkOwners = A.filter(R.keys(checkJobs), (job) => jobText(checkJobs, job, "name") === context)
+        assert.lengthOf([...heavyOwners, ...checkOwners], 1, context)
       }
-      assert.strictEqual(jobText(checkJobs, "heavy", "name"), "Heavy");
+      assert.strictEqual(jobText(checkJobs, "heavy", "name"), "Heavy")
     })
-  );
+  )
 
   it.effect(
     "gives same-repository pull requests and main schedule or dispatch runs read-only cache access while forks and other events stay local-only",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
       const secrets = {
         TURBO_TOKEN: "write-token",
         TURBO_READ_TOKEN: "read-token",
         EMAIL_RESEND_API_KEY: "resend-push-only",
         AUTH_SECRET: "auth-secret\nwith newline",
-        UNRELATED_SECRET: "never exported",
-      };
+        UNRELATED_SECRET: "never exported"
+      }
       // The composite action hands the script one BEEP_CI_SECRET_<NAME>
       // variable per explicit input; the allowlist still decides what is
       // exported, so UNRELATED_SECRET stays out even when it is present.
       const secretEnvironment = (values: Readonly<Record<string, string>>) =>
-        R.mapKeys(values, (name) => `BEEP_CI_SECRET_${name}`);
-      let scenario = 0;
+        R.mapKeys(values, (name) => `BEEP_CI_SECRET_${name}`)
+      let scenario = 0
       type JobEnvInput = {
-        readonly eventName: string;
-        readonly headRepository: string;
-        readonly turboRemoteCache: boolean;
-        readonly appSecrets: boolean;
-        readonly turboApi?: string;
-        readonly ref?: string;
-        readonly secrets?: Readonly<Record<string, string>>;
-      };
+        readonly eventName: string
+        readonly headRepository: string
+        readonly turboRemoteCache: boolean
+        readonly appSecrets: boolean
+        readonly turboApi?: string
+        readonly ref?: string
+        readonly secrets?: Readonly<Record<string, string>>
+      }
       const jobEnvironment = (input: JobEnvInput, outputPath: string): Readonly<Record<string, string>> => ({
         ...secretEnvironment(input.secrets ?? secrets),
         GITHUB_EVENT_NAME: input.eventName,
@@ -1865,43 +1860,43 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         BEEP_CI_TURBO_REMOTE_CACHE: input.turboRemoteCache ? "true" : "false",
         BEEP_CI_APP_SECRETS: input.appSecrets ? "true" : "false",
         BEEP_CI_TURBO_API: input.turboApi ?? "https://cache.example.test",
-        BEEP_CI_TURBO_TEAM: "team_beep",
-      });
+        BEEP_CI_TURBO_TEAM: "team_beep"
+      })
       const assertNoSecretIn = (logged: string) => {
-        assert.notInclude(logged, "write-token");
-        assert.notInclude(logged, "read-token");
-        assert.notInclude(logged, "resend-push-only");
-      };
+        assert.notInclude(logged, "write-token")
+        assert.notInclude(logged, "read-token")
+        assert.notInclude(logged, "resend-push-only")
+      }
       const emptyOutput = Effect.fnUntraced(function* () {
-        scenario += 1;
-        const outputPath = path.join(tempRoot, `job-env-${scenario}.txt`);
-        yield* fs.writeFileString(outputPath, "");
-        return outputPath;
-      });
+        scenario += 1
+        const outputPath = path.join(tempRoot, `job-env-${scenario}.txt`)
+        yield* fs.writeFileString(outputPath, "")
+        return outputPath
+      })
       const jobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
-        const outputPath = yield* emptyOutput();
-        const { exitCode, stdout, stderr } = yield* runCiInProcess(["job-env"], jobEnvironment(input, outputPath));
-        assert.strictEqual(exitCode, 0, stderr);
-        assertNoSecretIn(stdout);
-        assertNoSecretIn(stderr);
-        return yield* fs.readFileString(outputPath);
-      });
+        const outputPath = yield* emptyOutput()
+        const { exitCode, stdout, stderr } = yield* runCiInProcess(["job-env"], jobEnvironment(input, outputPath))
+        assert.strictEqual(exitCode, 0, stderr)
+        assertNoSecretIn(stdout)
+        assertNoSecretIn(stderr)
+        return yield* fs.readFileString(outputPath)
+      })
       const spawnedJobEnvText = Effect.fnUntraced(function* (input: JobEnvInput) {
-        const outputPath = yield* emptyOutput();
+        const outputPath = yield* emptyOutput()
         const result = Bun.spawnSync(["bun", "run", "beep", "ci", "job-env"], {
           cwd: repoRoot,
           env: {
             ...R.map(process.env, (value, name) => (Str.startsWith("BEEP_CI_SECRET_")(name) ? "" : value)),
-            ...jobEnvironment(input, outputPath),
+            ...jobEnvironment(input, outputPath)
           },
           stderr: "pipe",
-          stdout: "pipe",
-        });
-        assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-        assertNoSecretIn(result.stdout.toString());
-        return yield* fs.readFileString(outputPath);
-      });
-      const jobEnv = (input: Parameters<typeof jobEnvText>[0]) => jobEnvText(input).pipe(Effect.map(parseGithubEnv));
+          stdout: "pipe"
+        })
+        assert.strictEqual(result.exitCode, 0, result.stderr.toString())
+        assertNoSecretIn(result.stdout.toString())
+        return yield* fs.readFileString(outputPath)
+      })
+      const jobEnv = (input: Parameters<typeof jobEnvText>[0]) => jobEnvText(input).pipe(Effect.map(parseGithubEnv))
       // The exact GITHUB_ENV bytes the script wrote for a push and a same-repository pull
       // request before main schedule and dispatch runs gained read access: that grant must
       // not change either event's output by a byte.
@@ -1909,24 +1904,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         A.join(
           A.map(entries, ([name, value]) => `${name}<<EFFECTED_EOF\n${value}\nEFFECTED_EOF\n`),
           ""
-        );
+        )
       const blankAppSecrets = A.map(
         ["AUTH_SECRET", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "SECURITY_TRUSTED_ORIGINS", "LIVEBLOCKS_SECRET_KEY"],
         (name) => [name, ""] as const
-      );
+      )
       const pinnedSecrets = {
         TURBO_TOKEN: "write-token",
         TURBO_READ_TOKEN: "read-token",
-        EMAIL_RESEND_API_KEY: "resend-push-only",
-      };
+        EMAIL_RESEND_API_KEY: "resend-push-only"
+      }
       const pinnedPush = yield* spawnedJobEnvText({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
         appSecrets: true,
         ref: "refs/heads/main",
-        secrets: pinnedSecrets,
-      });
+        secrets: pinnedSecrets
+      })
       assert.strictEqual(
         pinnedPush,
         githubEnvText([
@@ -1937,17 +1932,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           ["TURBO_LOG_ORDER", "stream"],
           ["BEEP_CI_TURBO_REMOTE_MODE", "read-write (trusted push)"],
           ["EMAIL_RESEND_API_KEY", "resend-push-only"],
-          ...blankAppSecrets,
+          ...blankAppSecrets
         ])
-      );
+      )
       const pinnedPullRequest = yield* jobEnvText({
         eventName: "pull_request",
         headRepository: "beep-effect/beep-effect",
         turboRemoteCache: true,
         appSecrets: true,
         ref: "refs/pull/1/merge",
-        secrets: pinnedSecrets,
-      });
+        secrets: pinnedSecrets
+      })
       assert.strictEqual(
         pinnedPullRequest,
         githubEnvText([
@@ -1958,9 +1953,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           ["TURBO_LOG_ORDER", "stream"],
           ["BEEP_CI_TURBO_REMOTE_MODE", "read-only (same-repository pull request)"],
           ["EMAIL_RESEND_API_KEY", ""],
-          ...blankAppSecrets,
+          ...blankAppSecrets
         ])
-      );
+      )
 
       // A scheduled or dispatched run on refs/heads/main reads with the read token,
       // never writes and never receives application secrets; the same events on any
@@ -1971,95 +1966,95 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           headRepository: "",
           turboRemoteCache: true,
           appSecrets: true,
-          ref: "refs/heads/main",
-        });
-        assert.strictEqual(mainRun.TURBO_TOKEN, "read-token", eventName);
-        assert.strictEqual(mainRun.TURBO_CACHE, "local:rw,remote:r", eventName);
-        assert.strictEqual(mainRun.BEEP_CI_TURBO_REMOTE_MODE, "read-only (main schedule or dispatch)", eventName);
-        assert.strictEqual(mainRun.EMAIL_RESEND_API_KEY, "", eventName);
+          ref: "refs/heads/main"
+        })
+        assert.strictEqual(mainRun.TURBO_TOKEN, "read-token", eventName)
+        assert.strictEqual(mainRun.TURBO_CACHE, "local:rw,remote:r", eventName)
+        assert.strictEqual(mainRun.BEEP_CI_TURBO_REMOTE_MODE, "read-only (main schedule or dispatch)", eventName)
+        assert.strictEqual(mainRun.EMAIL_RESEND_API_KEY, "", eventName)
         const branchRun = yield* jobEnv({
           eventName,
           headRepository: "",
           turboRemoteCache: true,
           appSecrets: false,
-          ref: "refs/heads/feature",
-        });
-        assert.strictEqual(branchRun.TURBO_TOKEN, "", eventName);
-        assert.strictEqual(branchRun.TURBO_API, "", eventName);
-        assert.strictEqual(branchRun.TURBO_CACHE, "local:rw", eventName);
+          ref: "refs/heads/feature"
+        })
+        assert.strictEqual(branchRun.TURBO_TOKEN, "", eventName)
+        assert.strictEqual(branchRun.TURBO_API, "", eventName)
+        assert.strictEqual(branchRun.TURBO_CACHE, "local:rw", eventName)
       }
 
       const push = yield* jobEnv({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
-        appSecrets: true,
-      });
-      assert.strictEqual(push.TURBO_TOKEN, "write-token");
-      assert.strictEqual(push.TURBO_CACHE, "local:rw,remote:rw");
-      assert.strictEqual(push.TURBO_API, "https://cache.example.test");
-      assert.strictEqual(push.TURBO_TEAM, "team_beep");
-      assert.strictEqual(push.TURBO_LOG_ORDER, "stream");
-      assert.strictEqual(push.EMAIL_RESEND_API_KEY, "resend-push-only");
-      assert.strictEqual(push.AUTH_SECRET, "auth-secret\nwith newline");
-      assert.strictEqual(push.BETTER_AUTH_URL, "");
-      assert.isUndefined(push.UNRELATED_SECRET);
+        appSecrets: true
+      })
+      assert.strictEqual(push.TURBO_TOKEN, "write-token")
+      assert.strictEqual(push.TURBO_CACHE, "local:rw,remote:rw")
+      assert.strictEqual(push.TURBO_API, "https://cache.example.test")
+      assert.strictEqual(push.TURBO_TEAM, "team_beep")
+      assert.strictEqual(push.TURBO_LOG_ORDER, "stream")
+      assert.strictEqual(push.EMAIL_RESEND_API_KEY, "resend-push-only")
+      assert.strictEqual(push.AUTH_SECRET, "auth-secret\nwith newline")
+      assert.strictEqual(push.BETTER_AUTH_URL, "")
+      assert.isUndefined(push.UNRELATED_SECRET)
 
       const sameRepositoryPullRequest = yield* jobEnv({
         eventName: "pull_request",
         headRepository: "beep-effect/beep-effect",
         turboRemoteCache: true,
-        appSecrets: true,
-      });
-      assert.strictEqual(sameRepositoryPullRequest.TURBO_TOKEN, "read-token");
-      assert.strictEqual(sameRepositoryPullRequest.TURBO_CACHE, "local:rw,remote:r");
-      assert.strictEqual(sameRepositoryPullRequest.TURBO_API, "https://cache.example.test");
-      assert.strictEqual(sameRepositoryPullRequest.EMAIL_RESEND_API_KEY, "");
-      assert.strictEqual(sameRepositoryPullRequest.AUTH_SECRET, "");
+        appSecrets: true
+      })
+      assert.strictEqual(sameRepositoryPullRequest.TURBO_TOKEN, "read-token")
+      assert.strictEqual(sameRepositoryPullRequest.TURBO_CACHE, "local:rw,remote:r")
+      assert.strictEqual(sameRepositoryPullRequest.TURBO_API, "https://cache.example.test")
+      assert.strictEqual(sameRepositoryPullRequest.EMAIL_RESEND_API_KEY, "")
+      assert.strictEqual(sameRepositoryPullRequest.AUTH_SECRET, "")
 
       const forkPullRequest = yield* jobEnv({
         eventName: "pull_request",
         headRepository: "someone-else/beep-effect",
         turboRemoteCache: true,
-        appSecrets: true,
-      });
-      assert.strictEqual(forkPullRequest.TURBO_TOKEN, "");
-      assert.strictEqual(forkPullRequest.TURBO_API, "");
-      assert.strictEqual(forkPullRequest.TURBO_TEAM, "");
-      assert.strictEqual(forkPullRequest.TURBO_CACHE, "local:rw");
-      assert.strictEqual(forkPullRequest.EMAIL_RESEND_API_KEY, "");
+        appSecrets: true
+      })
+      assert.strictEqual(forkPullRequest.TURBO_TOKEN, "")
+      assert.strictEqual(forkPullRequest.TURBO_API, "")
+      assert.strictEqual(forkPullRequest.TURBO_TEAM, "")
+      assert.strictEqual(forkPullRequest.TURBO_CACHE, "local:rw")
+      assert.strictEqual(forkPullRequest.EMAIL_RESEND_API_KEY, "")
 
       const partialTuple = yield* jobEnv({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
         appSecrets: false,
-        turboApi: "",
-      });
-      assert.strictEqual(partialTuple.TURBO_TOKEN, "");
-      assert.strictEqual(partialTuple.TURBO_CACHE, "local:rw");
-      assert.isUndefined(partialTuple.EMAIL_RESEND_API_KEY);
+        turboApi: ""
+      })
+      assert.strictEqual(partialTuple.TURBO_TOKEN, "")
+      assert.strictEqual(partialTuple.TURBO_CACHE, "local:rw")
+      assert.isUndefined(partialTuple.EMAIL_RESEND_API_KEY)
 
       const turboOnly = yield* jobEnv({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
-        appSecrets: false,
-      });
-      assert.strictEqual(turboOnly.TURBO_TOKEN, "write-token");
-      assert.isUndefined(turboOnly.EMAIL_RESEND_API_KEY);
+        appSecrets: false
+      })
+      assert.strictEqual(turboOnly.TURBO_TOKEN, "write-token")
+      assert.isUndefined(turboOnly.EMAIL_RESEND_API_KEY)
 
       const emptySecrets = yield* jobEnv({
         eventName: "push",
         headRepository: "",
         turboRemoteCache: true,
         appSecrets: true,
-        secrets: {},
-      });
-      assert.strictEqual(emptySecrets.TURBO_CACHE, "local:rw");
-      assert.strictEqual(emptySecrets.EMAIL_RESEND_API_KEY, "");
+        secrets: {}
+      })
+      assert.strictEqual(emptySecrets.TURBO_CACHE, "local:rw")
+      assert.strictEqual(emptySecrets.EMAIL_RESEND_API_KEY, "")
     })
-  );
+  )
 
   // Audit M13: nothing ever restored the SHA-keyed local fallback (589
   // entries, 7.4 GB, zero restores on 2026-11-02), so the composite action
@@ -2067,155 +2062,155 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   it.effect(
     "keeps the setup action free of Actions cache steps and their inputs",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const actionText = yield* fs.readFileString(path.join(repoRoot, ".github/actions/setup-monorepo-ci/action.yml"));
-      const checkText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const heavyText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"));
-      const action = parseWorkflowYaml(actionText);
-      const check = parseWorkflowYaml(checkText);
-      const heavy = parseWorkflowYaml(heavyText);
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const actionText = yield* fs.readFileString(path.join(repoRoot, ".github/actions/setup-monorepo-ci/action.yml"))
+      const checkText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
+      const heavyText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"))
+      const action = parseWorkflowYaml(actionText)
+      const check = parseWorkflowYaml(checkText)
+      const heavy = parseWorkflowYaml(heavyText)
 
-      const retiredInputs = ["cache-turbo", "cache-write", "turbo-cache-key-suffix"];
+      const retiredInputs = ["cache-turbo", "cache-write", "turbo-cache-key-suffix"]
       for (const input of retiredInputs) {
-        assert.isUndefined(yamlAt(action, ["inputs", input]), input);
+        assert.isUndefined(yamlAt(action, ["inputs", input]), input)
       }
-      const actionSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]));
-      assertNone(A.findFirst(actionSteps, (step) => Str.startsWith("actions/cache")(step.uses ?? "")));
+      const actionSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]))
+      assertNone(A.findFirst(actionSteps, (step) => Str.startsWith("actions/cache")(step.uses ?? "")))
       assert.isBelow(
         stepIndexByName(actionSteps, "Install dependencies"),
         stepIndexByName(actionSteps, "Export job environment")
-      );
+      )
       assert.isBelow(
         stepIndexByName(actionSteps, "Free runner disk"),
         stepIndexByName(actionSteps, "Install dependencies")
-      );
-      const readDirectory19 = yield* fs.readDirectory(path.join(repoRoot, ".github/workflows"));
-      const workflowFiles = A.filter(readDirectory19, Str.endsWith(".yml"));
+      )
+      const readDirectory19 = yield* fs.readDirectory(path.join(repoRoot, ".github/workflows"))
+      const workflowFiles = A.filter(readDirectory19, Str.endsWith(".yml"))
       for (const file of workflowFiles) {
-        const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows", file));
+        const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows", file))
         for (const input of retiredInputs) {
-          assert.notInclude(text, `${input}:`, `${file} passes the retired ${input} input`);
+          assert.notInclude(text, `${input}:`, `${file} passes the retired ${input} input`)
         }
       }
 
       // Disk cleanup is the composite action's job now; the shards keep the
       // 64 GiB short-circuit and the matrix lanes always clean.
-      const checkJobs = yield* workflowJobs(check);
-      const heavyJobs = yield* workflowJobs(heavy);
-      assert.notInclude(checkText, "Free runner disk");
-      assert.notInclude(heavyText, "Free runner disk");
+      const checkJobs = yield* workflowJobs(check)
+      const heavyJobs = yield* workflowJobs(heavy)
+      assert.notInclude(checkText, "Free runner disk")
+      assert.notInclude(heavyText, "Free runner disk")
       // Repo Sanity's documentation path skips the cleanup and the application
       // secrets; every full lane run keeps both.
-      const lawOnlyLight = "${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}";
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["free-disk"], lawOnlyLight);
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["app-secrets"], lawOnlyLight);
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "lint-shard")["free-disk-min-gib"], "64");
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "test-unit-shard")["free-disk-min-gib"], "64");
-      assert.strictEqual(setupMonorepoInputs(checkJobs, "fallow-advisory")["free-disk"], "true");
-      assert.strictEqual(setupMonorepoInputs(heavyJobs, "verify")["free-disk"], "true");
+      const lawOnlyLight = "${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}"
+      assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["free-disk"], lawOnlyLight)
+      assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["app-secrets"], lawOnlyLight)
+      assert.strictEqual(setupMonorepoInputs(checkJobs, "lint-shard")["free-disk-min-gib"], "64")
+      assert.strictEqual(setupMonorepoInputs(checkJobs, "test-unit-shard")["free-disk-min-gib"], "64")
+      assert.strictEqual(setupMonorepoInputs(checkJobs, "fallow-advisory")["free-disk"], "true")
+      assert.strictEqual(setupMonorepoInputs(heavyJobs, "verify")["free-disk"], "true")
     })
-  );
+  )
 
   it.effect(
     "gives each heavy lane the remote cache its Turbo flag asks for and no in-VM skip",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"));
-      const workflow = parseWorkflowYaml(workflowText);
-      const jobs = yield* workflowJobs(workflow);
-      const setup = setupMonorepoStep(jobs, "verify");
-      assert.strictEqual(setup.with?.["turbo-remote-cache"], "${{ env.BEEP_CI_LANE_USES_TURBO }}");
-      assert.notInclude(workflowText, "goals_only");
-      assert.notInclude(workflowText, "- name: Skip lane");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"))
+      const workflow = parseWorkflowYaml(workflowText)
+      const jobs = yield* workflowJobs(workflow)
+      const setup = setupMonorepoStep(jobs, "verify")
+      assert.strictEqual(setup.with?.["turbo-remote-cache"], "${{ env.BEEP_CI_LANE_USES_TURBO }}")
+      assert.notInclude(workflowText, "goals_only")
+      assert.notInclude(workflowText, "- name: Skip lane")
     })
-  );
+  )
 
   // The main Turbo build snapshot: pull requests restore it, only a push to
   // main saves it, and nothing about it reaches Turbo's task hashing.
-  const turboBuildCacheAction = "./.github/actions/turbo-build-cache";
-  const turboBuildCachePushToMain = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+  const turboBuildCacheAction = "./.github/actions/turbo-build-cache"
+  const turboBuildCachePushToMain = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
   const readRepoText = Effect.fnUntraced(function* (relative: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const repoRoot = yield* findRepoRoot();
-    return yield* fs.readFileString(path.join(repoRoot, relative));
-  });
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const repoRoot = yield* findRepoRoot()
+    return yield* fs.readFileString(path.join(repoRoot, relative))
+  })
 
   it.effect(
     "keeps the Turbo build-cache action restore-only on pull requests and out of Turbo hashing",
     Effect.fnUntraced(function* () {
-      const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml");
-      const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]));
+      const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml")
+      const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]))
 
       // Check 1: the shared action never saves. Its restore acts only on pull
       // requests and its prune only on a push to main.
-      const usesOf = (step: (typeof actionSteps)[number]) => step.uses ?? "";
+      const usesOf = (step: (typeof actionSteps)[number]) => step.uses ?? ""
       assert.deepStrictEqual(
         A.filter(actionSteps, (step) =>
           A.some(["actions/cache@", "actions/cache/save@"], (prefix) => Str.startsWith(prefix)(usesOf(step)))
         ),
         []
-      );
-      const restore = stepByName(actionSteps, "Restore main Turbo build cache");
-      assert.strictEqual(restore.uses, "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-      assert.strictEqual(restore.if, "inputs.operation == 'restore' && github.event_name == 'pull_request'");
+      )
+      const restore = stepByName(actionSteps, "Restore main Turbo build cache")
+      assert.strictEqual(restore.uses, "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
+      assert.strictEqual(restore.if, "inputs.operation == 'restore' && github.event_name == 'pull_request'")
       assert.deepStrictEqual(restore.with, {
         path: ".turbo/cache",
         key: "${{ steps.key.outputs.key }}",
-        "restore-keys": "${{ steps.key.outputs.prefix }}",
-      });
-      const pruneName = "Prune Turbo cache to environment-free build artifacts";
+        "restore-keys": "${{ steps.key.outputs.prefix }}"
+      })
+      const pruneName = "Prune Turbo cache to environment-free build artifacts"
       assert.strictEqual(
         stepByName(actionSteps, pruneName).if,
         `inputs.operation == 'prune' && ${turboBuildCachePushToMain}`
-      );
+      )
       assert.include(
         stepRun(actionSteps, "Resolve Turbo build cache key"),
         'prefix="turbo-${RUNNER_OS}-build-outputs-main-"'
-      );
+      )
       // The snapshot never carries a task that reads environment values.
-      const pruneRun = stepRun(actionSteps, pruneName);
-      assert.include(pruneRun, 'select(.task == "build" and .envMode == "strict")');
+      const pruneRun = stepRun(actionSteps, pruneName)
+      assert.include(pruneRun, 'select(.task == "build" and .envMode == "strict")')
       for (const field of ["specified.env", "specified.passThroughEnv", "configured", "inferred", "passthrough"]) {
-        assert.include(pruneRun, `.environmentVariables.${field} // []`);
+        assert.include(pruneRun, `.environmentVariables.${field} // []`)
       }
 
       // Check 2: no Turbo input, output, environment or hashing knob. The
       // action exports nothing to the job environment and names no Turbo
       // configuration; it only moves files under .turbo/cache.
-      assert.notInclude(actionText, "GITHUB_ENV");
-      assert.notInclude(actionText, "turbo.json");
-      assert.notMatch(actionText, /\bTURBO_[A-Z_]+/u);
+      assert.notInclude(actionText, "GITHUB_ENV")
+      assert.notInclude(actionText, "turbo.json")
+      assert.notMatch(actionText, /\bTURBO_[A-Z_]+/u)
     })
-  );
+  )
 
   it.effect(
     "prunes the Turbo build snapshot to the three exact file names of each kept hash",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const tempRoot = yield* fs.makeTempDirectoryScoped();
-      const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml");
-      const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]));
-      const run = stepRun(actionSteps, "Prune Turbo cache to environment-free build artifacts");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const tempRoot = yield* fs.makeTempDirectoryScoped()
+      const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml")
+      const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]))
+      const run = stepRun(actionSteps, "Prune Turbo cache to environment-free build artifacts")
       // A Turbo run summary with one environment-free build (kept) and one that hashes a variable (dropped).
-      const noEnv = '"configured":[],"inferred":[],"passthrough":[]';
+      const noEnv = '"configured":[],"inferred":[],"passthrough":[]'
       const summaryJson = A.join(
         [
           '{"tasks":[',
           `{"task":"build","envMode":"strict","hash":"aaaa1111","environmentVariables":{"specified":{"env":[],"passThroughEnv":[]},${noEnv}}},`,
           `{"task":"build","envMode":"strict","hash":"bbbb2222","environmentVariables":{"specified":{"env":["APP_SECRET"],"passThroughEnv":[]},${noEnv}}}`,
-          "]}",
+          "]}"
         ],
         ""
-      );
-      yield* fs.makeDirectory(path.join(tempRoot, ".turbo", "runs"), { recursive: true });
-      yield* fs.makeDirectory(path.join(tempRoot, ".turbo", "cache"), { recursive: true });
-      yield* fs.writeFileString(path.join(tempRoot, ".turbo", "runs", "summary.json"), summaryJson);
+      )
+      yield* fs.makeDirectory(path.join(tempRoot, ".turbo", "runs"), { recursive: true })
+      yield* fs.makeDirectory(path.join(tempRoot, ".turbo", "cache"), { recursive: true })
+      yield* fs.writeFileString(path.join(tempRoot, ".turbo", "runs", "summary.json"), summaryJson)
       const cacheFiles = [
         "aaaa1111.tar.zst",
         "aaaa1111-meta.json",
@@ -2224,178 +2219,178 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "aaaa1111.tar.zst.tmp",
         "aaaa1111.unknown",
         "bbbb2222.tar.zst",
-        "cccc3333-meta.json",
-      ];
+        "cccc3333-meta.json"
+      ]
       yield* Effect.forEach(
         cacheFiles,
         (name) => fs.writeFileString(path.join(tempRoot, ".turbo", "cache", name), name),
         {
           concurrency: 1,
-          discard: true,
+          discard: true
         }
-      );
-      const outputFile = path.join(tempRoot, "github-output");
+      )
+      const outputFile = path.join(tempRoot, "github-output")
       const result = Bun.spawnSync(["bash", "-c", run], {
         cwd: tempRoot,
         env: { ...process.env, GITHUB_OUTPUT: outputFile, MAX_SNAPSHOT_MIB: "64" },
         stderr: "pipe",
-        stdout: "pipe",
-      });
-      assert.strictEqual(result.exitCode, 0, result.stderr.toString());
-      const kept = yield* fs.readDirectory(path.join(tempRoot, ".turbo", "cache"));
+        stdout: "pipe"
+      })
+      assert.strictEqual(result.exitCode, 0, result.stderr.toString())
+      const kept = yield* fs.readDirectory(path.join(tempRoot, ".turbo", "cache"))
       assert.deepStrictEqual(A.sort(kept, Order.String), [
         "aaaa1111-manifest.json",
         "aaaa1111-meta.json",
-        "aaaa1111.tar.zst",
-      ]);
-      const output = yield* fs.readFileString(outputFile);
-      assert.include(output, "ready=true");
-      assert.include(result.stdout.toString(), "3 files kept, 5 removed");
+        "aaaa1111.tar.zst"
+      ])
+      const output = yield* fs.readFileString(outputFile)
+      assert.include(output, "ready=true")
+      assert.include(result.stdout.toString(), "3 files kept, 5 removed")
     })
-  );
+  )
 
   it.effect(
     "restores the Turbo build snapshot in Heavy Check and Build and saves it only from a main push of Check",
     Effect.fnUntraced(function* () {
-      const heavyText = yield* readRepoText(".github/workflows/heavy.yml");
-      const heavyJobs = yield* workflowJobs(parseWorkflowYaml(heavyText));
-      const heavySteps = jobSteps(heavyJobs, "check");
-      const heavyRestore = stepByName(heavySteps, "Restore main Turbo build cache");
-      assert.strictEqual(heavyRestore.uses, turboBuildCacheAction);
-      assert.deepStrictEqual(heavyRestore.with, { operation: "restore" });
+      const heavyText = yield* readRepoText(".github/workflows/heavy.yml")
+      const heavyJobs = yield* workflowJobs(parseWorkflowYaml(heavyText))
+      const heavySteps = jobSteps(heavyJobs, "check")
+      const heavyRestore = stepByName(heavySteps, "Restore main Turbo build cache")
+      assert.strictEqual(heavyRestore.uses, turboBuildCacheAction)
+      assert.deepStrictEqual(heavyRestore.with, { operation: "restore" })
       assert.strictEqual(
         heavyRestore.if,
         "(env.BEEP_CI_LANE_ID == 'check' || env.BEEP_CI_LANE_ID == 'build') && github.event_name == 'pull_request' && hashFiles('.github/actions/turbo-build-cache/action.yml') != ''"
-      );
-      const heavyPrune = stepByName(heavySteps, "Prune main Turbo build cache");
-      assert.strictEqual(heavyPrune.uses, turboBuildCacheAction);
-      assert.deepStrictEqual(heavyPrune.with, { operation: "prune" });
-      assert.strictEqual(heavyPrune.if, `env.BEEP_CI_LANE_ID == 'check' && ${turboBuildCachePushToMain}`);
-      const heavySave = stepByName(heavySteps, "Save main Turbo build cache");
-      assert.strictEqual(heavySave.uses, "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
+      )
+      const heavyPrune = stepByName(heavySteps, "Prune main Turbo build cache")
+      assert.strictEqual(heavyPrune.uses, turboBuildCacheAction)
+      assert.deepStrictEqual(heavyPrune.with, { operation: "prune" })
+      assert.strictEqual(heavyPrune.if, `env.BEEP_CI_LANE_ID == 'check' && ${turboBuildCachePushToMain}`)
+      const heavySave = stepByName(heavySteps, "Save main Turbo build cache")
+      assert.strictEqual(heavySave.uses, "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
       assert.strictEqual(
         heavySave.if,
         `env.BEEP_CI_LANE_ID == 'check' && ${turboBuildCachePushToMain} && steps.turbo-build-cache.outputs.ready == 'true'`
-      );
+      )
       assert.deepStrictEqual(heavySave.with, {
         path: ".turbo/cache",
-        key: "${{ steps.turbo-build-cache.outputs.key }}",
-      });
+        key: "${{ steps.turbo-build-cache.outputs.key }}"
+      })
       const order = A.map(
         [
           "Setup monorepo CI",
           "Restore main Turbo build cache",
           "Run verification lane",
           "Prune main Turbo build cache",
-          "Save main Turbo build cache",
+          "Save main Turbo build cache"
         ],
         (name) => stepIndexByName(heavySteps, name)
-      );
-      assert.deepStrictEqual(order, A.sort(order, Order.Number));
+      )
+      assert.deepStrictEqual(order, A.sort(order, Order.Number))
     })
-  );
+  )
 
   it.effect(
     "restores the Turbo build snapshot in check.yml only on pull requests and never saves it there",
     Effect.fnUntraced(function* () {
-      const checkText = yield* readRepoText(".github/workflows/check.yml");
-      const checkJobs = yield* workflowJobs(parseWorkflowYaml(checkText));
-      const stepsOf = (job: (typeof checkJobs)[string]) => job.steps ?? [];
+      const checkText = yield* readRepoText(".github/workflows/check.yml")
+      const checkJobs = yield* workflowJobs(parseWorkflowYaml(checkText))
+      const stepsOf = (job: (typeof checkJobs)[string]) => job.steps ?? []
       const consumerSteps = A.flatMap(R.toEntries(checkJobs), ([jobId, job]) =>
         A.map(
           A.filter(stepsOf(job), (step) => step.uses === turboBuildCacheAction),
           (step) => ({
             jobId,
             operation: step.with?.operation,
-            onPullRequest: Str.includes("github.event_name == 'pull_request'")(step.if ?? ""),
+            onPullRequest: Str.includes("github.event_name == 'pull_request'")(step.if ?? "")
           })
         )
-      );
+      )
       assert.deepStrictEqual(consumerSteps, [
-        { jobId: "test-integration-shard", operation: "restore", onPullRequest: true },
-      ]);
+        { jobId: "test-integration-shard", operation: "restore", onPullRequest: true }
+      ])
       assert.include(
         stepByName(jobSteps(checkJobs, "test-integration-shard"), "Restore main Turbo build cache").if,
         "matrix.partition == 'int-rest'"
-      );
+      )
     })
-  );
+  )
 
   it.effect(
     "runs full Doctest through the CLI without a workflow mode gate",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"));
-      assert.notInclude(workflowText, "doctest_mode");
-      assert.notInclude(workflowText, "vitest.docs");
-      assert.include(workflowText, "run_lane ci lane doctest\n");
-      assert.notInclude(workflowText, "run_lane ci lane doctest --mode");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/heavy.yml"))
+      assert.notInclude(workflowText, "doctest_mode")
+      assert.notInclude(workflowText, "vitest.docs")
+      assert.include(workflowText, "run_lane ci lane doctest\n")
+      assert.notInclude(workflowText, "run_lane ci lane doctest --mode")
     })
-  );
+  )
 
   it.effect(
     "retires the root Doctest script and keeps the plugin dependency",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const packageJson = yield* fs.readFileString(path.join(repoRoot, "package.json"));
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const packageJson = yield* fs.readFileString(path.join(repoRoot, "package.json"))
 
-      assert.notInclude(packageJson, '"doctest":');
-      assert.include(packageJson, '"@effect/doctest": "catalog:"');
-      const exists21 = yield* fs.exists(path.join(repoRoot, "vitest.docs.ts"));
-      assert.isFalse(exists21);
+      assert.notInclude(packageJson, '"doctest":')
+      assert.include(packageJson, '"@effect/doctest": "catalog:"')
+      const exists21 = yield* fs.exists(path.join(repoRoot, "vitest.docs.ts"))
+      assert.isFalse(exists21)
     })
-  );
+  )
 
   it.effect(
     "checks out again on a new connection when Git gives up on a stalled one",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* findRepoRoot();
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const root = yield* findRepoRoot()
       for (const file of CHECKOUT_RETRY_WORKFLOWS) {
-        const source = yield* fs.readFileString(path.join(root, ".github/workflows", file));
-        const workflow = parseWorkflowYaml(source);
-        const jobs = yield* workflowJobs(workflow);
+        const source = yield* fs.readFileString(path.join(root, ".github/workflows", file))
+        const workflow = parseWorkflowYaml(source)
+        const jobs = yield* workflowJobs(workflow)
         const checkouts = A.flatMap(R.toEntries(jobs), ([job, { steps = [] }]) => {
           const positions = A.filter(A.range(0, A.length(steps)), (at) =>
             Str.startsWith("actions/checkout@")(steps[at]?.uses ?? "")
-          );
-          return A.isReadonlyArrayNonEmpty(positions) ? [{ job, positions }] : [];
-        });
-        expect(checkouts, file).not.toStrictEqual([]);
+          )
+          return A.isReadonlyArrayNonEmpty(positions) ? [{ job, positions }] : []
+        })
+        expect(checkouts, file).not.toStrictEqual([])
         for (const { job, positions } of checkouts) {
-          const at = positions[0];
-          const first = yamlAt(workflow, ["jobs", job, "steps", at]);
-          expect(positions, `${file} ${job}`).toStrictEqual([at, at + 1]);
+          const at = positions[0]
+          const first = yamlAt(workflow, ["jobs", job, "steps", at])
+          expect(positions, `${file} ${job}`).toStrictEqual([at, at + 1])
           expect(
             yamlAt(workflow, ["jobs", job, "steps", at - 1, "run"]) === "sudo -n sysctl -w net.ipv4.tcp_syn_retries=3",
             `${file} ${job}`
-          ).toBe(A.contains(CONNECT_LIMIT_WORKFLOWS, file));
+          ).toBe(A.contains(CONNECT_LIMIT_WORKFLOWS, file))
           expect(first, `${file} ${job}`).toMatchObject({
             id: "checkout",
             "continue-on-error": true,
-            env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000000", GIT_HTTP_LOW_SPEED_TIME: "20" },
-          });
+            env: { GIT_HTTP_LOW_SPEED_LIMIT: "1000000", GIT_HTTP_LOW_SPEED_TIME: "20" }
+          })
           expect(yamlAt(workflow, ["jobs", job, "steps", at + 1]), `${file} ${job}`).toStrictEqual({
             name: "Checkout repository again",
             if: expect.stringContaining("steps.checkout.outcome == 'failure'"),
             uses: yamlAt(first, ["uses"]),
-            with: { "fetch-depth": 0, filter: "blob:none", "persist-credentials": false },
-          });
+            with: { "fetch-depth": 0, filter: "blob:none", "persist-credentials": false }
+          })
         }
       }
     })
-  );
+  )
 
   it.effect(
     "maps every hosted job to a descriptor or explicit orchestration exemption",
     Effect.fnUntraced(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = NodeURL.fileURLToPath(new URL("../../../../..", import.meta.url));
+      const fs = yield* FileSystem.FileSystem
+      const root = NodeURL.fileURLToPath(new URL("../../../../..", import.meta.url))
       const exemptions = [
         "check.yml:Change Profile",
         "job-context-contract.yml:Active Static Context",
@@ -2444,63 +2439,63 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "rerun-runner-loss.yml:Rerun Runner Loss",
         // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
-        "vercel-deploy.yml:Deploy ${{ matrix.project }} (${{ matrix.target }})",
-      ];
-      const readDirectory22 = yield* fs.readDirectory(`${root}/.github/workflows`);
-      const files = A.filter(readDirectory22, Str.endsWith(".yml"));
-      let observedContexts: ReadonlyArray<string> = [];
+        "vercel-deploy.yml:Deploy ${{ matrix.project }} (${{ matrix.target }})"
+      ]
+      const readDirectory22 = yield* fs.readDirectory(`${root}/.github/workflows`)
+      const files = A.filter(readDirectory22, Str.endsWith(".yml"))
+      let observedContexts: ReadonlyArray<string> = []
       for (const file of files) {
-        const workflow = Str.replace(/\.yml$/, "")(file);
-        const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
-        const workflowPolicyDiagnostics23 = yield* workflowPolicyDiagnostics(file, text);
-        expect(workflowPolicyDiagnostics23).toEqual([]);
-        const contexts = yield* workflowJobContexts(file, text);
+        const workflow = Str.replace(/\.yml$/, "")(file)
+        const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`)
+        const workflowPolicyDiagnostics23 = yield* workflowPolicyDiagnostics(file, text)
+        expect(workflowPolicyDiagnostics23).toEqual([])
+        const contexts = yield* workflowJobContexts(file, text)
         observedContexts = A.appendAll(
           observedContexts,
           A.map(contexts, (context) => `${file}:${context}`)
-        );
+        )
         const declared = A.map(
           A.filter(CI_LANE_DESCRIPTORS, (row) => row.workflow === workflow),
           (row) => row.contextName
-        );
+        )
         expect(
           A.filter(
             contexts,
             (context) => !A.contains(declared, context) && !A.contains(exemptions, `${file}:${context}`)
           )
-        ).toEqual([]);
-        expect(A.filter(declared, (context) => !A.contains(contexts, context))).toEqual([]);
+        ).toEqual([])
+        expect(A.filter(declared, (context) => !A.contains(contexts, context))).toEqual([])
       }
       // A stale exemption would silently admit a future job of that name without a lane descriptor.
-      expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([]);
+      expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([])
     })
-  );
+  )
 
   it.effect("opens the pin-bump pull request from release state on the default branch only", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-      const workflow = parseWorkflowYaml(workflowText);
-      expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" });
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`)
+      const workflow = parseWorkflowYaml(workflowText)
+      expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" })
       expect(yamlAt(workflow, ["jobs", "publish", "permissions"])).toEqual({
         contents: "write",
-        "pull-requests": "read",
-      });
+        "pull-requests": "read"
+      })
       expect(yamlAt(workflow, ["concurrency"])).toEqual({
         group: "beep-ci-binary-${{ github.ref }}",
-        "cancel-in-progress": false,
-      });
-      expect(yamlAt(workflow, ["on", "push", "branches"])).toEqual(["main"]);
-      const jobs = yield* workflowJobs(workflow);
-      const steps = jobSteps(jobs, "publish");
-      expect(steps[0]?.name).toBe("Require the default branch");
+        "cancel-in-progress": false
+      })
+      expect(yamlAt(workflow, ["on", "push", "branches"])).toEqual(["main"])
+      const jobs = yield* workflowJobs(workflow)
+      const steps = jobSteps(jobs, "publish")
+      expect(steps[0]?.name).toBe("Require the default branch")
       const stepId = (name: string) =>
-        yamlAt(workflow, ["jobs", "publish", "steps", stepIndexByName(steps, name), "id"]);
-      const publish = stepIndexByName(steps, "Publish the release asset");
+        yamlAt(workflow, ["jobs", "publish", "steps", stepIndexByName(steps, name), "id"])
+      const publish = stepIndexByName(steps, "Publish the release asset")
       expect(stepByName(steps, "Publish the release asset").if).toBe(
         "steps.closure.outputs.changed == 'true' && steps.bytes.outputs.same != 'true'"
-      );
+      )
       // The pin bump follows the publish step directly, in this order, and nothing follows it.
       const pinSteps = [
         "Rewrite the pin to the newest release",
@@ -2508,51 +2503,49 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "Create pin-bump App token",
         "Supersede or report on the pin-bump pull request",
         "Push main merged into the pin-bump branch",
-        "Open or update the pin-bump pull request",
-      ];
-      expect(A.map(A.drop(steps, publish + 1), (step) => step.name)).toEqual(pinSteps);
-      expect(stepId("Rewrite the pin to the newest release")).toBe("pin");
-      const pinStep = stepByName(steps, "Rewrite the pin to the newest release");
+        "Open or update the pin-bump pull request"
+      ]
+      expect(A.map(A.drop(steps, publish + 1), (step) => step.name)).toEqual(pinSteps)
+      expect(stepId("Rewrite the pin to the newest release")).toBe("pin")
+      const pinStep = stepByName(steps, "Rewrite the pin to the newest release")
       // Re-run case: no condition on this attempt's closure, compile or publish outcome, so a re-run on
       // the skip path still compares the newest release with the pin.
       expect(pinStep.if).toBe(
         "!inputs.verify_reproducible && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
-      );
-      const pinStepText = yield* encodeJobsFixture(pinStep);
+      )
+      const pinStepText = yield* encodeJobsFixture(pinStep)
       for (const fragment of ["steps.publish", "steps.closure", "steps.bytes"]) {
-        expect(pinStepText).not.toContain(fragment);
+        expect(pinStepText).not.toContain(fragment)
       }
       // The App credential and token serve every writer: the pull-request step (bump), the push of a main
       // merge (push), and the supersede or report step (supersede, report).
       for (const name of ["Check the pin-bump App credential", "Create pin-bump App token"]) {
         expect(stepByName(steps, name).if).toBe(
           "steps.pin.outputs.bump == 'true' || steps.pin.outputs.push == 'true' || steps.pin.outputs.supersede == 'true' || steps.pin.outputs.report == 'true' || steps.pin.outputs.relabel == 'true'"
-        );
+        )
       }
       expect(stepByName(steps, "Supersede or report on the pin-bump pull request").if).toBe(
         "steps.pin.outputs.supersede == 'true' || steps.pin.outputs.report == 'true' || steps.pin.outputs.relabel == 'true'"
-      );
-      expect(stepByName(steps, "Push main merged into the pin-bump branch").if).toBe(
-        "steps.pin.outputs.push == 'true'"
-      );
-      expect(stepId("Supersede or report on the pin-bump pull request")).toBe("settle");
+      )
+      expect(stepByName(steps, "Push main merged into the pin-bump branch").if).toBe("steps.pin.outputs.push == 'true'")
+      expect(stepId("Supersede or report on the pin-bump pull request")).toBe("settle")
       expect(stepByName(steps, "Open or update the pin-bump pull request").if).toBe(
         "steps.pin.outputs.bump == 'true' && steps.settle.outputs.merged != 'true'"
-      );
+      )
       // The newest release is chosen exactly as the closure comparison chooses it, the rewrite is the
       // tested command (not a text edit in shell), and the decision is whether it changed the pin.
-      const rewrite = stepRun(steps, "Rewrite the pin to the newest release");
-      expect(rewrite).toContain(`--jq '[.[] | select(.tagName | startswith("beep-ci-"))]' > "$releases"`);
-      expect(rewrite).toContain(`jq -r 'sort_by(.createdAt) | last | .tagName // ""' "$releases"`);
+      const rewrite = stepRun(steps, "Rewrite the pin to the newest release")
+      expect(rewrite).toContain(`--jq '[.[] | select(.tagName | startswith("beep-ci-"))]' > "$releases"`)
+      expect(rewrite).toContain(`jq -r 'sort_by(.createdAt) | last | .tagName // ""' "$releases"`)
       expect(stepRun(steps, "Compare the closure digest with the latest release")).toContain(
         `--jq '[.[] | select(.tagName | startswith("beep-ci-"))] | sort_by(.createdAt) | last | .tagName // ""'`
-      );
-      expect(rewrite).toContain('bun run beep ci binary-pin --tag "$tag" --sha256 "$sha256" --write');
-      expect(rewrite).toContain("git diff --quiet -- .github/actions/fetch-beep-ci/action.yml");
-      expect(rewrite).toContain('echo "changed=$changed"');
+      )
+      expect(rewrite).toContain('bun run beep ci binary-pin --tag "$tag" --sha256 "$sha256" --write')
+      expect(rewrite).toContain("git diff --quiet -- .github/actions/fetch-beep-ci/action.yml")
+      expect(rewrite).toContain('echo "changed=$changed"')
       // An open pin-bump branch that already pins the newest release is left alone, so a main push
       // alone never force-updates it and restarts its heavy Check (#3299 review).
-      expect(rewrite).toContain('gh api "repos/${GH_REPO}/contents/.github/actions/fetch-beep-ci/action.yml?ref=$1"');
+      expect(rewrite).toContain('gh api "repos/${GH_REPO}/contents/.github/actions/fetch-beep-ci/action.yml?ref=$1"')
       for (const fragment of [
         'grep -Eq "^[[:space:]]*BEEP_CI_RELEASE_TAG:[[:space:]]*${tag}[[:space:]]*$" <<<"$1"',
         'grep -Eq "^[[:space:]]*BEEP_CI_SHA256:[[:space:]]*${sha256}[[:space:]]*$" <<<"$1"',
@@ -2570,102 +2563,102 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         'echo "supersede=$supersede"',
         'echo "report=$report"',
         `declined='select(.state == "CLOSED" and (any(.labels[]; .name == "superseded") | not))'`,
-        'echo "parked=$parked"',
+        'echo "parked=$parked"'
       ]) {
-        expect(rewrite).toContain(fragment);
+        expect(rewrite).toContain(fragment)
       }
-      expect(rewrite).toContain('echo "bump=$bump"');
+      expect(rewrite).toContain('echo "bump=$bump"')
       // ...and only when the bump is done in its whole end state: an open pin-bump PR carrying the label.
-      expect(rewrite).not.toMatch(/\bsed\b/u);
+      expect(rewrite).not.toMatch(/\bsed\b/u)
       expect(stepEnvironment(pinStep)).toEqual({
         GH_TOKEN: "${{ github.token }}",
         GH_REPO: "${{ github.repository }}",
         PIN_BRANCH: "ci/beep-ci-pin-bump",
-        DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}",
-      });
+        DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}"
+      })
       expect(stepEnvironment(stepByName(steps, "Check the pin-bump App credential"))).toEqual({
-        APP_CLIENT_ID: "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
-      });
+        APP_CLIENT_ID: "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}"
+      })
       expect(stepByName(steps, "Create pin-bump App token").uses).toBe(
         "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
-      );
+      )
       expect(stepInputs(stepByName(steps, "Create pin-bump App token"))).toEqual({
         "client-id": "${{ vars.KNOWLEDGE_MINT_APP_CLIENT_ID }}",
         "private-key": "${{ secrets.KNOWLEDGE_MINT_APP_PRIVATE_KEY }}",
         "permission-contents": "write",
         "permission-pull-requests": "write",
-        "permission-issues": "write",
-      });
-      const open = stepByName(steps, "Open or update the pin-bump pull request");
-      expect(open.uses).toBe("peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03");
-      const inputs = stepInputs(open);
-      expect(inputs.branch).toBe("ci/beep-ci-pin-bump");
-      expect(inputs.token).toBe("${{ steps.app-token.outputs.token }}");
-      expect(inputs["add-paths"]).toBe(".github/actions/fetch-beep-ci/action.yml");
-      expect(inputs.title).toBe("ci: bump the beep CI binary pin to ${{ steps.pin.outputs.tag }}");
-      expect(inputs["commit-message"]).toBe(inputs.title);
-      expect(inputs).not.toHaveProperty("auto-merge");
+        "permission-issues": "write"
+      })
+      const open = stepByName(steps, "Open or update the pin-bump pull request")
+      expect(open.uses).toBe("peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03")
+      const inputs = stepInputs(open)
+      expect(inputs.branch).toBe("ci/beep-ci-pin-bump")
+      expect(inputs.token).toBe("${{ steps.app-token.outputs.token }}")
+      expect(inputs["add-paths"]).toBe(".github/actions/fetch-beep-ci/action.yml")
+      expect(inputs.title).toBe("ci: bump the beep CI binary pin to ${{ steps.pin.outputs.tag }}")
+      expect(inputs["commit-message"]).toBe(inputs.title)
+      expect(inputs).not.toHaveProperty("auto-merge")
       for (const fragment of [
         "${{ steps.pin.outputs.tag }}",
         "${{ steps.pin.outputs.digest }}",
         "${{ steps.pin.outputs.sha256 }}",
         "${{ steps.pin.outputs.target }}",
         "${{ github.sha }}",
-        "never auto-merged",
+        "never auto-merged"
       ]) {
-        expect(inputs.body).toEqual(expect.stringContaining(fragment));
+        expect(inputs.body).toEqual(expect.stringContaining(fragment))
       }
       // The App token reaches the pull-request step alone; the private key reaches the mint alone.
-      const tokenReaders = yield* stepsReferencing(jobs, "steps.app-token.outputs.token");
-      const secretReaders = yield* stepsReferencing(jobs, "secrets.");
+      const tokenReaders = yield* stepsReferencing(jobs, "steps.app-token.outputs.token")
+      const secretReaders = yield* stepsReferencing(jobs, "secrets.")
       expect(tokenReaders).toEqual([
         "publish/Supersede or report on the pin-bump pull request",
         "publish/Push main merged into the pin-bump branch",
-        "publish/Open or update the pin-bump pull request",
-      ]);
+        "publish/Open or update the pin-bump pull request"
+      ])
       // The merge push is a plain fast-forward push on an explicit URL: never forced, so the pull request
       // keeps its number and review history, and the token never enters git config.
-      const push = stepRun(steps, "Push main merged into the pin-bump branch");
+      const push = stepRun(steps, "Push main merged into the pin-bump branch")
       expect(push).toContain(
         '"https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${PIN_BRANCH}"'
-      );
+      )
       // The success line is written by the push step itself, after the push.
-      expect(push).toMatch(/HEAD:refs\/heads\/\$\{PIN_BRANCH\}"[\s\S]*pushed main merged into/u);
-      expect(rewrite).not.toContain("pushed without force");
+      expect(push).toMatch(/HEAD:refs\/heads\/\$\{PIN_BRANCH\}"[\s\S]*pushed main merged into/u)
+      expect(rewrite).not.toContain("pushed without force")
       // Supersede labels the pull request `superseded` first and takes the label off again if the delete
       // fails; a report is posted once per branch head.
-      const settle = stepRun(steps, "Supersede or report on the pin-bump pull request");
+      const settle = stepRun(steps, "Supersede or report on the pin-bump pull request")
       for (const fragment of [
         'if [[ ! "$BRANCH_HEAD" =~ ^[0-9a-f]{40}$ ]]; then',
         'if [[ "$live" != "$BRANCH_HEAD" ]]; then',
         "-f 'labels[]=superseded'",
         'gh api -X DELETE "repos/${GH_REPO}/issues/${PULL}/labels/superseded"',
         'marker="<!-- beep-ci-pin-sync blocked ${BRANCH_HEAD} -->"',
-        "-f 'labels[]=ready-for-heavy'",
+        "-f 'labels[]=ready-for-heavy'"
       ]) {
-        expect(settle).toContain(fragment);
+        expect(settle).toContain(fragment)
       }
-      expect(settle).toMatch(/labels\[\]=superseded[\s\S]*--force-with-lease=/u);
+      expect(settle).toMatch(/labels\[\]=superseded[\s\S]*--force-with-lease=/u)
       // The allow-list holds across EVERY run script of the workflow, and each permitted push appears once:
       // the merge push in the push step, the leased delete in the supersede step.
       const scripts = A.flatMap(R.values(jobs), (job) =>
         A.getSomes(A.map(job.steps ?? [], (step) => O.fromUndefinedOr(step.run)))
-      );
-      expect(A.flatMap(scripts, pinPushViolations)).toStrictEqual([]);
+      )
+      expect(A.flatMap(scripts, pinPushViolations)).toStrictEqual([])
       expect(A.sort(A.flatMap(scripts, gitPushCommands), Str.Order)).toStrictEqual(
         A.sort(ALLOWED_PIN_PUSHES, Str.Order)
-      );
-      expect(gitPushCommands(push)).toStrictEqual([ALLOWED_PIN_PUSHES[0]]);
-      expect(gitPushCommands(settle)).toStrictEqual([ALLOWED_PIN_PUSHES[1]]);
+      )
+      expect(gitPushCommands(push)).toStrictEqual([ALLOWED_PIN_PUSHES[0]])
+      expect(gitPushCommands(settle)).toStrictEqual([ALLOWED_PIN_PUSHES[1]])
       // ...and the allow-list refuses every other form, each way the forced push could be hidden.
       for (const [text, violates] of [
         [
           `git -C "$WORKTREE" -c core.hooksPath=/dev/null push \\\n  "https://x-access-token:\${PUSH_TOKEN}@github.com/\${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/\${PIN_BRANCH}"`,
-          false,
+          false
         ],
         [
           `if ! git -c core.hooksPath=/dev/null push --force-with-lease="refs/heads/\${PIN_BRANCH}:\${BRANCH_HEAD}" \\\n  "https://x-access-token:\${GH_TOKEN}@github.com/\${GH_REPO}.git" ":refs/heads/\${PIN_BRANCH}"; then`,
-          false,
+          false
         ],
         ['git push "$url" "$spec"', true],
         ["git push origin '+HEAD:refs/heads/x'", true],
@@ -2677,13 +2670,13 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         [`${ALLOWED_PIN_PUSHES[1]}\ngit push "$url" ":refs/heads/\${PIN_BRANCH}"`, true],
         ['gh api -X PATCH "repos/o/r/git/refs/heads/x" -F force=true -f sha="$sha"', true],
         ['gh api --method DELETE "repos/o/r/git/ref/heads/x"', true],
-        ['gh api "repos/${GH_REPO}/git/ref/heads/${PIN_BRANCH}" --jq .object.sha', false],
+        ['gh api "repos/${GH_REPO}/git/ref/heads/${PIN_BRANCH}" --jq .object.sha', false]
       ] as const) {
-        expect(A.isReadonlyArrayNonEmpty(pinPushViolations(text))).toBe(violates);
+        expect(A.isReadonlyArrayNonEmpty(pinPushViolations(text))).toBe(violates)
       }
-      expect(secretReaders).toEqual(["publish/Create pin-bump App token"]);
+      expect(secretReaders).toEqual(["publish/Create pin-bump App token"])
     })
-  );
+  )
 
   // The pin step's own script, run against stub `gh` and `bun` in a real git checkout: it decides from
   // release state, so a re-run (pin-bump branch never created) still bumps. A bump in its whole end
@@ -2691,23 +2684,23 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   // no-op, so a main push alone never restarts that PR's heavy Check; a current branch whose PR was
   // never opened or labelled runs the PR step again; a PR for the release closed unmerged parks it
   // until a newer release (#3299 review).
-  const oldTag = "beep-ci-a56516d6d309";
-  const oldSha = A.join(A.replicate("1", 64), "");
-  const newTag = "beep-ci-0123456789ab";
-  const newSha = A.join(A.replicate("2", 64), "");
+  const oldTag = "beep-ci-a56516d6d309"
+  const oldSha = A.join(A.replicate("1", 64), "")
+  const newTag = "beep-ci-0123456789ab"
+  const newSha = A.join(A.replicate("2", 64), "")
   const pinText = (tag: string, sha: string) =>
     A.join(
       ["runs:", "  steps:", "    - env:", `        BEEP_CI_RELEASE_TAG: ${tag}`, `        BEEP_CI_SHA256: ${sha}`, ""],
       "\n"
-    );
+    )
   const pull = (state: string, tag: string, labels: ReadonlyArray<string>, fork = false) =>
     `{"number":7,"state":"${state}","isCrossRepository":${fork},"baseRefName":"main","title":"ci: bump the beep CI binary pin to ${tag}","labels":[${A.join(
       A.map(labels, (name) => `{"name":"${name}"}`),
       ","
-    )}]}`;
-  const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`;
-  const mainOld = pinText(oldTag, oldSha);
-  const branchNew = O.some(pinText(newTag, newSha));
+    )}]}`
+  const pulls = (...entries: ReadonlyArray<string>) => `[${A.join(entries, ",")}]`
+  const mainOld = pinText(oldTag, oldSha)
+  const branchNew = O.some(pinText(newTag, newSha))
   const bumps = {
     changed: "true",
     bump: "true",
@@ -2715,8 +2708,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     push: "false",
     supersede: "false",
     report: "false",
-    relabel: "false",
-  };
+    relabel: "false"
+  }
   const idle = {
     changed: "true",
     bump: "false",
@@ -2724,8 +2717,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     push: "false",
     supersede: "false",
     report: "false",
-    relabel: "false",
-  };
+    relabel: "false"
+  }
   const pushes = {
     changed: "true",
     bump: "false",
@@ -2733,17 +2726,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     push: "true",
     supersede: "false",
     report: "false",
-    relabel: "false",
-  };
-  const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha));
-  const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]));
+    relabel: "false"
+  }
+  const newerBranch = O.some(pinText("beep-ci-fedcba987654", newSha))
+  const newerPull = pulls(pull("OPEN", "beep-ci-fedcba987654", ["ready-for-heavy"]))
   const pinStepRunner = Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const root = yield* findRepoRoot();
-    const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-    const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
-    const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release");
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const fs = yield* FileSystem.FileSystem
+    const root = yield* findRepoRoot()
+    const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`)
+    const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText))
+    const script = stepRun(jobSteps(jobs, "publish"), "Rewrite the pin to the newest release")
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
     const runBash = Effect.fnUntraced(function* (cwd: string, text: string, env: Readonly<Record<string, string>>) {
       const child = yield* spawner.spawn(
         ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", text], {
@@ -2751,29 +2744,29 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           env,
           extendEnv: true,
           stdout: "pipe",
-          stderr: "pipe",
+          stderr: "pipe"
         })
-      );
+      )
       const [status, stderr] = yield* Effect.all(
         [child.exitCode, child.stderr.pipe(Stream.decodeText(), Stream.mkString)],
         { concurrency: "unbounded" }
-      );
-      return { status: Number(status), stderr };
-    });
+      )
+      return { status: Number(status), stderr }
+    })
     return Effect.fnUntraced(function* (
       mainPin: string,
       branchPin: O.Option<string>,
       pulls: string,
       options: {
-        readonly newest?: { readonly tag: string; readonly sha: string };
-        readonly failing?: "none" | "pulls" | "branch" | "main" | "tie";
-        readonly liveMain?: string;
-        readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked";
-        readonly syncTag?: string;
-        readonly syncReason?: string;
-        readonly releases?: string;
-        readonly branchExists?: boolean;
-        readonly pinOnly?: "true" | "false";
+        readonly newest?: { readonly tag: string; readonly sha: string }
+        readonly failing?: "none" | "pulls" | "branch" | "main" | "tie"
+        readonly liveMain?: string
+        readonly sync?: "stale" | "current" | "merged" | "supersede" | "blocked"
+        readonly syncTag?: string
+        readonly syncReason?: string
+        readonly releases?: string
+        readonly branchExists?: boolean
+        readonly pinOnly?: "true" | "false"
       } = {}
     ) {
       // One defaults object instead of a fallback per option keeps this helper's branch count flat.
@@ -2787,19 +2780,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         releases: "",
         branchExists: O.isSome(branchPin),
         pinOnly: "true",
-        ...options,
-      };
-      const { newest, failing } = settings;
-      const directory = yield* fs.makeTempDirectoryScoped();
-      const work = yield* fs.realPath(directory);
-      const repo = `${work}/repo`;
-      const stubs = `${work}/bin`;
-      yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true });
-      yield* fs.makeDirectory(stubs, { recursive: true });
-      yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin);
-      if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value);
+        ...options
+      }
+      const { newest, failing } = settings
+      const directory = yield* fs.makeTempDirectoryScoped()
+      const work = yield* fs.realPath(directory)
+      const repo = `${work}/repo`
+      const stubs = `${work}/bin`
+      yield* fs.makeDirectory(`${repo}/.github/actions/fetch-beep-ci`, { recursive: true })
+      yield* fs.makeDirectory(stubs, { recursive: true })
+      yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin)
+      if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value)
       // Live main pins what the checkout pins unless a case says main has moved since.
-      yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain);
+      yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain)
       yield* fs.writeFileString(
         `${stubs}/gh`,
         A.join(
@@ -2821,11 +2814,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             '  "pr list") if [ "$FAILING" = pulls ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "$PULLS" ;;',
             "  *) exit 2 ;;",
             "esac",
-            "",
+            ""
           ],
           "\n"
         )
-      );
+      )
       yield* fs.writeFileString(
         `${stubs}/bun`,
         A.join(
@@ -2842,12 +2835,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             "fi",
             'while [ $# -gt 0 ]; do case "$1" in --tag) t="$2"; shift 2 ;; --sha256) s="$2"; shift 2 ;; *) shift ;; esac; done',
             'sed -i -E "s/^( *BEEP_CI_RELEASE_TAG: ).*/\\1$t/; s/^( *BEEP_CI_SHA256: ).*/\\1$s/" .github/actions/fetch-beep-ci/action.yml',
-            "",
+            ""
           ],
           "\n"
         )
-      );
-      yield* fs.chmod(`${stubs}/gh`, 0o755);
+      )
+      yield* fs.chmod(`${stubs}/gh`, 0o755)
       // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
       // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
       // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
@@ -2862,24 +2855,24 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             'case "$1 $2" in "rev-parse refs/remotes/"*) echo 0123456789abcdef0123456789abcdef0badbeef; exit 0 ;; esac',
             'if [ "$1" = -C ] && [ "$3" = config ]; then exit 0; fi',
             'PATH="${PATH#*:}" exec git "${original[@]}"',
-            "",
+            ""
           ],
           "\n"
         )
-      );
-      yield* fs.chmod(`${stubs}/git`, 0o755);
-      yield* fs.chmod(`${stubs}/bun`, 0o755);
+      )
+      yield* fs.chmod(`${stubs}/git`, 0o755)
+      yield* fs.chmod(`${stubs}/bun`, 0o755)
       const setup = yield* runBash(
         repo,
         "git -c init.defaultBranch=main init -q . && git add -A && git -c user.name=fixture -c user.email=fixture@example.invalid -c core.hooksPath=/dev/null commit -qm main",
         {}
-      );
-      expect(setup).toEqual({ status: 0, stderr: "" });
-      const outputPath = `${work}/github-output`;
-      yield* fs.writeFileString(outputPath, "");
-      const searchPath = yield* Config.String("PATH");
-      const summaryPath = `${work}/summary.md`;
-      yield* fs.writeFileString(summaryPath, "");
+      )
+      expect(setup).toEqual({ status: 0, stderr: "" })
+      const outputPath = `${work}/github-output`
+      yield* fs.writeFileString(outputPath, "")
+      const searchPath = yield* Config.String("PATH")
+      const summaryPath = `${work}/summary.md`
+      yield* fs.writeFileString(summaryPath, "")
       const run = yield* runBash(repo, script, {
         PATH: `${stubs}:${searchPath}`,
         GH_REPO: "fixture/repo",
@@ -2901,17 +2894,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         RELEASES_JSON: settings.releases,
         BRANCH_EXISTS: `${Number(settings.branchExists)}`,
         SYNC_PIN_ONLY: settings.pinOnly,
-        GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567",
-      });
-      if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" });
-      const summary = yield* fs.readFileString(summaryPath);
-      const outputText = yield* fs.readFileString(outputPath);
+        GITHUB_SHA: "0123456789abcdef0123456789abcdef01234567"
+      })
+      if (failing === "none") expect(run).toEqual({ status: 0, stderr: "" })
+      const summary = yield* fs.readFileString(summaryPath)
+      const outputText = yield* fs.readFileString(outputPath)
       const outputs = R.fromEntries(
         A.map(Str.split(Str.trim(outputText), "\n"), (line) => {
-          const [key = "", ...rest] = Str.split(line, "=");
-          return [key, A.join(rest, "=")] as const;
+          const [key = "", ...rest] = Str.split(line, "=")
+          return [key, A.join(rest, "=")] as const
         })
-      );
+      )
       return {
         decision: {
           changed: outputs.changed,
@@ -2920,188 +2913,188 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           push: outputs.push,
           supersede: outputs.supersede,
           report: outputs.report,
-          relabel: outputs.relabel,
+          relabel: outputs.relabel
         },
         outputs,
         syncArgs: yield* fs.readFileString(`${work}/sync-args`).pipe(Effect.orElseSucceed(() => "")),
         workDir: work,
         status: run.status,
         stderr: run.stderr,
-        summary,
-      };
-    });
-  });
+        summary
+      }
+    })
+  })
 
   it.effect("runs the pin step from release state: re-run, done, behind and newer branches", () =>
     Effect.gen(function* () {
-      const runCase = yield* pinStepRunner;
+      const runCase = yield* pinStepRunner
       // Re-run after a failed pull-request step: the branch was never created, so the step bumps.
-      const rerun = yield* runCase(mainOld, O.none(), pulls());
-      expect(rerun.decision).toEqual(bumps);
-      expect(rerun.syncArgs).toBe("");
+      const rerun = yield* runCase(mainOld, O.none(), pulls())
+      expect(rerun.decision).toEqual(bumps)
+      expect(rerun.syncArgs).toBe("")
       // Done: the branch pins the newest tag and sha256 and an open PR for it carries ready-for-heavy.
       // binary-pin-sync finds it contains main: no push, no pull-request edit.
       const done = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
-        sync: "current",
-      });
-      expect(done.decision).toEqual(idle);
+        sync: "current"
+      })
+      expect(done.decision).toEqual(idle)
       // Done, but main moved on and the branch is behind it or in conflict with it: binary-pin-sync merges
       // main in with the release's own sha256, and the push step pushes it without force; no pull-request
       // edit (observed on #3405, where the branch otherwise stayed DIRTY with no signal).
       const behind = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
-        sync: "merged",
-      });
-      expect(behind.decision).toEqual(pushes);
+        sync: "merged"
+      })
+      expect(behind.decision).toEqual(pushes)
       expect(behind.syncArgs).toContain(
         `ci binary-pin-sync --cwd ${behind.workDir}/pin-bump-branch --base 0123456789abcdef0123456789abcdef01234567 --tag ${newTag} --sha256 ${newSha} --releases ${behind.workDir}/beep-ci-releases.json`
-      );
+      )
       // The pin step only announces the push; the push step reports it after it succeeds.
-      expect(behind.summary).toContain("the push step below pushes it");
-      expect(behind.summary).not.toContain("pushed without force");
+      expect(behind.summary).toContain("the push step below pushes it")
+      expect(behind.summary).not.toContain("pushed without force")
       // The branch pins a release created after the one resolved: only ever merged with main, never bumped
       // back, whether or not its pull request is open and labelled.
       expect(
         (yield* runCase(mainOld, newerBranch, newerPull, { sync: "merged", syncTag: "beep-ci-fedcba987654" })).decision
-      ).toEqual(pushes);
+      ).toEqual(pushes)
       expect(
         (yield* runCase(mainOld, newerBranch, newerPull, { sync: "current", syncTag: "beep-ci-fedcba987654" })).decision
-      ).toEqual(idle);
+      ).toEqual(idle)
       expect(
         (yield* runCase(mainOld, newerBranch, pulls(), { sync: "current", syncTag: "beep-ci-fedcba987654" })).decision
-      ).toEqual(idle);
+      ).toEqual(idle)
     })
-  );
+  )
 
   it.effect("runs the pin step from release state: superseded, stale and unparseable branches", () =>
     Effect.gen(function* () {
-      const runCase = yield* pinStepRunner;
+      const runCase = yield* pinStepRunner
       // Merging main would carry workflow files the pin-bump App cannot push onto the existing branch,
       // and the branch holds only the pin: supersede it. The pull-request step then runs (bump) and the
       // supersede step gets the pull request number and the checked branch head.
       const superseding = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "supersede",
-        syncTag: newTag,
-      });
-      expect(superseding.decision).toEqual({ ...bumps, supersede: "true" });
-      expect(superseding.outputs.pull).toBe("7");
-      expect(superseding.outputs.branch_head).toBe("0123456789abcdef0123456789abcdef0badbeef");
-      expect(superseding.outputs.tag).toBe(newTag);
-      expect(superseding.summary).toContain("closed as `superseded`");
+        syncTag: newTag
+      })
+      expect(superseding.decision).toEqual({ ...bumps, supersede: "true" })
+      expect(superseding.outputs.pull).toBe("7")
+      expect(superseding.outputs.branch_head).toBe("0123456789abcdef0123456789abcdef0badbeef")
+      expect(superseding.outputs.tag).toBe(newTag)
+      expect(superseding.summary).toContain("closed as `superseded`")
       // A branch holding a newer release supersedes with that release, its facts read from the release.
       const supersedingNewer = yield* runCase(mainOld, newerBranch, newerPull, {
         sync: "supersede",
-        syncTag: "beep-ci-fedcba987654",
-      });
-      expect(supersedingNewer.decision).toEqual({ ...bumps, supersede: "true" });
-      expect(supersedingNewer.outputs.tag).toBe("beep-ci-fedcba987654");
+        syncTag: "beep-ci-fedcba987654"
+      })
+      expect(supersedingNewer.decision).toEqual({ ...bumps, supersede: "true" })
+      expect(supersedingNewer.outputs.tag).toBe("beep-ci-fedcba987654")
       // A stale branch (an older release) whose create-pull-request update would carry workflow files:
       // a pin-only branch is superseded and the fresh pull request carries the NEWEST release...
-      const staleOlder = pulls(pull("OPEN", oldTag, ["ready-for-heavy"]));
+      const staleOlder = pulls(pull("OPEN", oldTag, ["ready-for-heavy"]))
       const staleSuperseded = yield* runCase(mainOld, O.some(mainOld), staleOlder, {
         sync: "supersede",
-        syncTag: newTag,
-      });
-      expect(staleSuperseded.decision).toEqual({ ...bumps, supersede: "true" });
-      expect(staleSuperseded.outputs.tag).toBe(newTag);
-      expect(staleSuperseded.outputs.sha256).toBe(newSha);
-      expect(staleSuperseded.outputs.pull).toBe("7");
+        syncTag: newTag
+      })
+      expect(staleSuperseded.decision).toEqual({ ...bumps, supersede: "true" })
+      expect(staleSuperseded.outputs.tag).toBe(newTag)
+      expect(staleSuperseded.outputs.sha256).toBe(newSha)
+      expect(staleSuperseded.outputs.pull).toBe("7")
       // ...and a branch holding more is blocked: reported once, the job green, nothing bumped, and the
       // report says a newer release is waiting.
       const staleBlocked = yield* runCase(mainOld, O.some(mainOld), staleOlder, {
         sync: "blocked",
-        syncReason: `a newer release ${newTag} is waiting, but updating the branch to it carries workflow changes`,
-      });
-      expect(staleBlocked.status).toBe(0);
-      expect(staleBlocked.decision).toEqual({ ...idle, report: "true" });
-      expect(staleBlocked.summary).toContain(`a newer release ${newTag} is waiting`);
+        syncReason: `a newer release ${newTag} is waiting, but updating the branch to it carries workflow changes`
+      })
+      expect(staleBlocked.status).toBe(0)
+      expect(staleBlocked.decision).toEqual({ ...idle, report: "true" })
+      expect(staleBlocked.summary).toContain(`a newer release ${newTag} is waiting`)
       // A stale branch whose update carries no workflow file keeps today's path: the pull-request step.
-      const staleOnly = yield* runCase(mainOld, O.some(mainOld), staleOlder, { sync: "stale" });
-      expect(staleOnly.decision).toEqual(bumps);
+      const staleOnly = yield* runCase(mainOld, O.some(mainOld), staleOlder, { sync: "stale" })
+      expect(staleOnly.decision).toEqual(bumps)
       // A bot branch whose pin line does not parse still exists, so the sync decides it like a stale one
       // (create-pull-request would update it too); the open pull request is found by branch, not title.
-      const unparseable = O.some(pinText("beep-ci-PENDING", oldSha));
+      const unparseable = O.some(pinText("beep-ci-PENDING", oldSha))
       const unparseableSuperseded = yield* runCase(mainOld, unparseable, pulls(pull("OPEN", "beep-ci-PENDING", [])), {
         sync: "supersede",
-        syncTag: newTag,
-      });
-      expect(unparseableSuperseded.decision).toEqual({ ...bumps, supersede: "true" });
-      expect(unparseableSuperseded.outputs.pull).toBe("7");
-      expect(unparseableSuperseded.syncArgs).toContain("ci binary-pin-sync");
+        syncTag: newTag
+      })
+      expect(unparseableSuperseded.decision).toEqual({ ...bumps, supersede: "true" })
+      expect(unparseableSuperseded.outputs.pull).toBe("7")
+      expect(unparseableSuperseded.syncArgs).toContain("ci binary-pin-sync")
       // An EXISTING bot branch whose pin file was deleted (the contents read 404s, like a missing branch)
       // is found by its ref and goes through the sync as an unparseable pin, never a blind reset.
       const noPinFile = yield* runCase(mainOld, O.none(), pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         branchExists: true,
         sync: "supersede",
-        syncTag: newTag,
-      });
-      expect(noPinFile.decision).toEqual({ ...bumps, supersede: "true" });
-      expect(noPinFile.syncArgs).toContain("ci binary-pin-sync");
-      expect(noPinFile.outputs.pull).toBe("7");
+        syncTag: newTag
+      })
+      expect(noPinFile.decision).toEqual({ ...bumps, supersede: "true" })
+      expect(noPinFile.syncArgs).toContain("ci binary-pin-sync")
+      expect(noPinFile.outputs.pull).toBe("7")
     })
-  );
+  )
 
   it.effect("runs the pin step from release state: blocked, tied, unlabelled and moved branches", () =>
     Effect.gen(function* () {
-      const runCase = yield* pinStepRunner;
+      const runCase = yield* pinStepRunner
       // A branch the sync cannot heal is reported (warning, summary, one comment) and the job stays green.
       const blocked = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "blocked",
         syncTag: newTag,
-        syncReason: "merging origin/main conflicts outside the pin file: docs/notes.md",
-      });
-      expect(blocked.status).toBe(0);
-      expect(blocked.decision).toEqual({ ...idle, report: "true" });
-      expect(blocked.outputs.reason).toBe("merging origin/main conflicts outside the pin file: docs/notes.md");
-      expect(blocked.summary).toContain("cannot be brought up to date");
+        syncReason: "merging origin/main conflicts outside the pin file: docs/notes.md"
+      })
+      expect(blocked.status).toBe(0)
+      expect(blocked.decision).toEqual({ ...idle, report: "true" })
+      expect(blocked.outputs.reason).toBe("merging origin/main conflicts outside the pin file: docs/notes.md")
+      expect(blocked.summary).toContain("cannot be brought up to date")
       // A pull request this workflow closed as `superseded` does not park the release...
-      const supersededClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["superseded"])));
-      expect(supersededClosed.decision).toEqual(bumps);
+      const supersededClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["superseded"])))
+      expect(supersededClosed.decision).toEqual(bumps)
       // ...and two releases created at the same instant have no order: the step fails closed.
       const tie = yield* runCase(mainOld, O.none(), pulls(), {
         failing: "tie",
-        releases: `[{"tagName":"${newTag}","createdAt":"2026-11-18T00:00:00Z"},{"tagName":"beep-ci-fedcba987654","createdAt":"2026-11-18T00:00:00Z"}]`,
-      });
-      expect(tie.status).not.toBe(0);
-      expect(tie.decision.bump).toBeUndefined();
+        releases: `[{"tagName":"${newTag}","createdAt":"2026-11-18T00:00:00Z"},{"tagName":"beep-ci-fedcba987654","createdAt":"2026-11-18T00:00:00Z"}]`
+      })
+      expect(tie.status).not.toBe(0)
+      expect(tie.decision.bump).toBeUndefined()
       // The branch is current but no PR exists for the release (creation failed after the push).
-      const noPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current" });
-      expect(noPull.decision).toEqual(bumps);
+      const noPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current" })
+      expect(noPull.decision).toEqual(bumps)
       // The branch merged main and its pull request is open but unlabelled: push the merge and restore the
       // label without create-pull-request, which would rebuild the branch and drop anything else on it.
-      const unlabelled = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ci"])), { sync: "merged" });
-      expect(unlabelled.decision).toEqual({ ...idle, push: "true", relabel: "true" });
-      expect(unlabelled.outputs.pull).toBe("7");
+      const unlabelled = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ci"])), { sync: "merged" })
+      expect(unlabelled.decision).toEqual({ ...idle, push: "true", relabel: "true" })
+      expect(unlabelled.outputs.pull).toBe("7")
       // The contents read saw T, but the branch moved to a newer U before the fetch: the decision follows the
       // pin the sync read at the checked head (U), so no T pull request is opened over it.
-      const movedOn = yield* runCase(mainOld, branchNew, pulls(), { sync: "merged", syncTag: "beep-ci-fedcba987654" });
-      expect(movedOn.decision).toEqual(pushes);
+      const movedOn = yield* runCase(mainOld, branchNew, pulls(), { sync: "merged", syncTag: "beep-ci-fedcba987654" })
+      expect(movedOn.decision).toEqual(pushes)
       // No pull request for T and the branch holds more than the pin: report instead of a rebuild that would
       // discard it, and still push the merge.
       const notPinOnly = yield* runCase(mainOld, branchNew, pulls(), {
         sync: "merged",
         syncTag: newTag,
-        pinOnly: "false",
-      });
-      expect(notPinOnly.status).toBe(0);
-      expect(notPinOnly.decision).toEqual({ ...idle, push: "true", report: "true" });
-      expect(notPinOnly.summary).toContain("holds changes besides the pin");
+        pinOnly: "false"
+      })
+      expect(notPinOnly.status).toBe(0)
+      expect(notPinOnly.decision).toEqual({ ...idle, push: "true", report: "true" })
+      expect(notPinOnly.summary).toContain("holds changes besides the pin")
       // The same with the branch already current: it is up to date, so the summary says so and names only
       // the hand step the reason gives (opening the pull request), never "Bring it up to date by hand".
-      const currentNoPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current", pinOnly: "false" });
-      expect(currentNoPull.decision).toEqual({ ...idle, report: "true" });
-      expect(currentNoPull.summary).toContain("is current with `main`; nothing was pushed");
-      expect(currentNoPull.summary).toContain("open the pull request by hand");
-      expect(currentNoPull.summary).not.toContain("cannot be brought up to date");
-      expect(currentNoPull.summary).not.toContain("Bring it up to date by hand");
+      const currentNoPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current", pinOnly: "false" })
+      expect(currentNoPull.decision).toEqual({ ...idle, report: "true" })
+      expect(currentNoPull.summary).toContain("is current with `main`; nothing was pushed")
+      expect(currentNoPull.summary).toContain("open the pull request by hand")
+      expect(currentNoPull.summary).not.toContain("cannot be brought up to date")
+      expect(currentNoPull.summary).not.toContain("Bring it up to date by hand")
     })
-  );
+  )
 
   it.effect("runs the pin step from release state: parked, refreshed and merged releases", () =>
     Effect.gen(function* () {
-      const runCase = yield* pinStepRunner;
+      const runCase = yield* pinStepRunner
       // A PR for the release a person closed unmerged (no `superseded` label): parked on purpose, no push
       // and no reopen.
-      const closed = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])));
+      const closed = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])))
       expect(closed.decision).toEqual({
         changed: "true",
         bump: "false",
@@ -3109,27 +3102,27 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         push: "false",
         supersede: "false",
         report: "false",
-        relabel: "false",
-      });
+        relabel: "false"
+      })
       // Closed for that release, then a newer release T2: a new bump opens normally.
-      const newerTag = "beep-ci-fedcba987654";
-      const newerSha = A.join(A.replicate("3", 64), "");
+      const newerTag = "beep-ci-fedcba987654"
+      const newerSha = A.join(A.replicate("3", 64), "")
       const newer = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {
-        newest: { tag: newerTag, sha: newerSha },
-      });
-      expect(newer.decision).toEqual(bumps);
+        newest: { tag: newerTag, sha: newerSha }
+      })
+      expect(newer.decision).toEqual(bumps)
       // The branch pins the newest tag with a different sha256: refresh it.
       const staleSha = yield* runCase(
         mainOld,
         O.some(pinText(newTag, oldSha)),
         pulls(pull("OPEN", newTag, ["ready-for-heavy"]))
-      );
-      expect(staleSha.decision).toEqual(bumps);
+      )
+      expect(staleSha.decision).toEqual(bumps)
       // The branch pins an older release: a newer release updates it.
-      const older = yield* runCase(mainOld, O.some(mainOld), pulls(pull("OPEN", oldTag, ["ready-for-heavy"])));
-      expect(older.decision).toEqual(bumps);
+      const older = yield* runCase(mainOld, O.some(mainOld), pulls(pull("OPEN", oldTag, ["ready-for-heavy"])))
+      expect(older.decision).toEqual(bumps)
       // Main already pins the newest release (a bump merged): nothing to do.
-      const merged = yield* runCase(pinText(newTag, newSha), branchNew, pulls(pull("MERGED", newTag, [])));
+      const merged = yield* runCase(pinText(newTag, newSha), branchNew, pulls(pull("MERGED", newTag, [])))
       expect(merged.decision).toEqual({
         changed: "false",
         bump: "false",
@@ -3137,39 +3130,39 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         push: "false",
         supersede: "false",
         report: "false",
-        relabel: "false",
-      });
+        relabel: "false"
+      })
     })
-  );
+  )
 
   it.effect("runs the pin step from release state: failed reads and fork pull requests", () =>
     Effect.gen(function* () {
-      const runCase = yield* pinStepRunner;
+      const runCase = yield* pinStepRunner
       // A failed pull-request lookup is unknown state, never "no PR": the step fails and reports it,
       // and writes no decision, so nothing is pushed and no PR is opened (#3299 review).
       const pullsDown = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {
-        failing: "pulls",
-      });
-      expect(pullsDown.status).not.toBe(0);
-      expect(pullsDown.decision.bump).toBeUndefined();
-      expect(pullsDown.stderr).toContain("HTTP 502");
-      expect(pullsDown.summary).toContain("the pin-bump pull request lookup failed");
+        failing: "pulls"
+      })
+      expect(pullsDown.status).not.toBe(0)
+      expect(pullsDown.decision.bump).toBeUndefined()
+      expect(pullsDown.stderr).toContain("HTTP 502")
+      expect(pullsDown.summary).toContain("the pin-bump pull request lookup failed")
       // A failed branch read other than a 404 is unknown state too; only a 404 means "no branch".
       const branchDown = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
-        failing: "branch",
-      });
-      expect(branchDown.status).not.toBe(0);
-      expect(branchDown.decision.bump).toBeUndefined();
-      expect(branchDown.stderr).toContain("HTTP 502");
-      expect(branchDown.summary).toContain("the pin-bump branch read failed");
+        failing: "branch"
+      })
+      expect(branchDown.status).not.toBe(0)
+      expect(branchDown.decision.bump).toBeUndefined()
+      expect(branchDown.stderr).toContain("HTTP 502")
+      expect(branchDown.summary).toContain("the pin-bump branch read failed")
       // A successful lookup that returns no PR, with the branch missing (a 404), runs the PR step.
-      const nothingThere = yield* runCase(mainOld, O.none(), pulls());
-      expect(nothingThere.decision).toEqual(bumps);
+      const nothingThere = yield* runCase(mainOld, O.none(), pulls())
+      expect(nothingThere.decision).toEqual(bumps)
       // A re-run of an older job after the bump merged: the checkout still has the old pin, but live main
       // already pins the release, so there is nothing to bump (#3299 review).
       const staleCheckout = yield* runCase(mainOld, branchNew, pulls(pull("MERGED", newTag, [])), {
-        liveMain: pinText(newTag, newSha),
-      });
+        liveMain: pinText(newTag, newSha)
+      })
       expect(staleCheckout.decision).toEqual({
         changed: "false",
         bump: "false",
@@ -3177,40 +3170,40 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         push: "false",
         supersede: "false",
         report: "false",
-        relabel: "false",
-      });
+        relabel: "false"
+      })
       // A failed live-main read is unknown state: the step fails and reports it, and nothing is bumped.
-      const mainDown = yield* runCase(mainOld, branchNew, pulls(), { failing: "main" });
-      expect(mainDown.status).not.toBe(0);
-      expect(mainDown.decision.bump).toBeUndefined();
-      expect(mainDown.summary).toContain("the live main pin read failed");
+      const mainDown = yield* runCase(mainOld, branchNew, pulls(), { failing: "main" })
+      expect(mainDown.status).not.toBe(0)
+      expect(mainDown.decision.bump).toBeUndefined()
+      expect(mainDown.summary).toContain("the live main pin read failed")
       // A fork PR with the same branch name and title, closed, does not park the real bump; an open,
       // labelled fork PR does not count as done (#3299 review).
-      const forkClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["ready-for-heavy"], true)));
-      expect(forkClosed.decision).toEqual(bumps);
+      const forkClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["ready-for-heavy"], true)))
+      expect(forkClosed.decision).toEqual(bumps)
       const forkOpen = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"], true)), {
-        sync: "current",
-      });
-      expect(forkOpen.decision).toEqual(bumps);
+        sync: "current"
+      })
+      expect(forkOpen.decision).toEqual(bumps)
     })
-  );
+  )
 
   // The supersede-or-report step's own script, run against a stub `gh` that records every write: a
   // supersede labels, comments and only then deletes the branch, and only while the branch still points
   // at the head the sync checked; a report comments once per branch head and never fails the job.
   it.effect("runs the supersede-or-report step: ordered supersede, head guard, report once", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
-      const script = stepRun(jobSteps(jobs, "publish"), "Supersede or report on the pin-bump pull request");
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const head = "0123456789abcdef0123456789abcdef0badbeef";
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`)
+      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText))
+      const script = stepRun(jobSteps(jobs, "publish"), "Supersede or report on the pin-bump pull request")
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+      const head = "0123456789abcdef0123456789abcdef0badbeef"
       const runSettle = Effect.fnUntraced(function* (env: Readonly<Record<string, string>>) {
-        const scratch = yield* fs.makeTempDirectoryScoped();
-        const work = yield* fs.realPath(scratch);
-        yield* fs.makeDirectory(`${work}/bin`);
+        const scratch = yield* fs.makeTempDirectoryScoped()
+        const work = yield* fs.realPath(scratch)
+        yield* fs.makeDirectory(`${work}/bin`)
         yield* fs.writeFileString(
           `${work}/bin/gh`,
           A.join(
@@ -3222,12 +3215,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               '  *"--paginate"*) echo "$SEEN" ;;',
               '  *) echo "$*" >> "$CALLS" ;;',
               "esac",
-              "",
+              ""
             ],
             "\n"
           )
-        );
-        yield* fs.chmod(`${work}/bin/gh`, 0o755);
+        )
+        yield* fs.chmod(`${work}/bin/gh`, 0o755)
         // `git push` is the lease-protected delete; it records its argv and fails when GIT_FAIL is set.
         yield* fs.writeFileString(
           `${work}/bin/git`,
@@ -3235,12 +3228,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             ["#!/usr/bin/env bash", 'echo "git $*" >> "$CALLS"', 'if [ "$GIT_FAIL" = 1 ]; then exit 1; fi', ""],
             "\n"
           )
-        );
-        yield* fs.chmod(`${work}/bin/git`, 0o755);
-        yield* fs.writeFileString(`${work}/calls`, "");
-        yield* fs.writeFileString(`${work}/summary.md`, "");
-        yield* fs.writeFileString(`${work}/output`, "");
-        const searchPath = yield* Config.String("PATH");
+        )
+        yield* fs.chmod(`${work}/bin/git`, 0o755)
+        yield* fs.writeFileString(`${work}/calls`, "")
+        yield* fs.writeFileString(`${work}/summary.md`, "")
+        yield* fs.writeFileString(`${work}/output`, "")
+        const searchPath = yield* Config.String("PATH")
         const child = yield* spawner.spawn(
           ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
             cwd: work,
@@ -3267,15 +3260,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               MISSING_PR: "false",
               GIT_FAIL: "0",
               GH_TOKEN: "app-token",
-              ...env,
+              ...env
             },
             extendEnv: true,
             stdout: "pipe",
-            stderr: "pipe",
+            stderr: "pipe"
           })
-        );
-        const status = yield* child.exitCode;
-        const calls = yield* fs.readFileString(`${work}/calls`);
+        )
+        const status = yield* child.exitCode
+        const calls = yield* fs.readFileString(`${work}/calls`)
         // One entry per gh write; a multi-line comment body continues on the following lines.
         return {
           status: Number(status),
@@ -3284,80 +3277,80 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             (line) => Str.startsWith("api ")(line) || Str.startsWith("git ")(line)
           ),
           text: calls,
-          output: yield* fs.readFileString(`${work}/output`),
-        };
-      });
+          output: yield* fs.readFileString(`${work}/output`)
+        }
+      })
       // Supersede: label, then the lease-protected delete at the checked 40-character head, then the comment.
-      const superseded = yield* runSettle({ SUPERSEDE: "true" });
-      expect(superseded.status).toBe(0);
+      const superseded = yield* runSettle({ SUPERSEDE: "true" })
+      expect(superseded.status).toBe(0)
       expect(A.map(superseded.calls, (call) => A.join(A.take(Str.split(call, " "), 4), " "))).toStrictEqual([
         "api -X POST repos/fixture/repo/issues/7/labels",
         "git -c core.hooksPath=/dev/null push",
-        "api -X POST repos/fixture/repo/issues/7/comments",
-      ]);
+        "api -X POST repos/fixture/repo/issues/7/comments"
+      ])
       expect(superseded.calls[1]).toBe(
         `git -c core.hooksPath=/dev/null push --force-with-lease=refs/heads/ci/beep-ci-pin-bump:${head} https://x-access-token:app-token@github.com/fixture/repo.git :refs/heads/ci/beep-ci-pin-bump`
-      );
+      )
       // The delete fails (the branch moved after the check): the label comes off again and the step fails,
       // so a still-open pull request never keeps a `superseded` label.
-      const failedDelete = yield* runSettle({ SUPERSEDE: "true", GIT_FAIL: "1" });
-      expect(failedDelete.status).not.toBe(0);
+      const failedDelete = yield* runSettle({ SUPERSEDE: "true", GIT_FAIL: "1" })
+      expect(failedDelete.status).not.toBe(0)
       expect(A.map(failedDelete.calls, (call) => A.join(A.take(Str.split(call, " "), 4), " "))).toStrictEqual([
         "api -X POST repos/fixture/repo/issues/7/labels",
         "git -c core.hooksPath=/dev/null push",
-        "api -X DELETE repos/fixture/repo/issues/7/labels/superseded",
-      ]);
+        "api -X DELETE repos/fixture/repo/issues/7/labels/superseded"
+      ])
       // A head that is not a full sha is refused before any write.
-      const shortHead = yield* runSettle({ SUPERSEDE: "true", BRANCH_HEAD: "0badbeef" });
-      expect(shortHead.status).not.toBe(0);
-      expect(shortHead.calls).toStrictEqual([]);
+      const shortHead = yield* runSettle({ SUPERSEDE: "true", BRANCH_HEAD: "0badbeef" })
+      expect(shortHead.status).not.toBe(0)
+      expect(shortHead.calls).toStrictEqual([])
       // Relabel: one label write, no branch write.
-      const relabelled = yield* runSettle({ RELABEL: "true" });
-      expect(relabelled.status).toBe(0);
-      expect(relabelled.calls).toHaveLength(1);
-      expect(relabelled.calls[0]).toContain("labels[]=ready-for-heavy");
+      const relabelled = yield* runSettle({ RELABEL: "true" })
+      expect(relabelled.status).toBe(0)
+      expect(relabelled.calls).toHaveLength(1)
+      expect(relabelled.calls[0]).toContain("labels[]=ready-for-heavy")
       // The branch moved after the sync checked it: nothing is superseded and the step fails.
-      const moved = yield* runSettle({ SUPERSEDE: "true", LIVE_HEAD: A.join(A.replicate("f", 40), "") });
-      expect(moved.status).not.toBe(0);
-      expect(moved.calls).toStrictEqual([]);
-      const notFound = "Not Found (HTTP 404)";
-      const mergedMidRun = yield* runSettle({ SUPERSEDE: "true", REF_ERROR: notFound, MERGED: "true" });
+      const moved = yield* runSettle({ SUPERSEDE: "true", LIVE_HEAD: A.join(A.replicate("f", 40), "") })
+      expect(moved.status).not.toBe(0)
+      expect(moved.calls).toStrictEqual([])
+      const notFound = "Not Found (HTTP 404)"
+      const mergedMidRun = yield* runSettle({ SUPERSEDE: "true", REF_ERROR: notFound, MERGED: "true" })
       expect(mergedMidRun, "a pull request merged mid-run ends the step green and skips the bump").toStrictEqual({
         status: 0,
         calls: [],
         text: "",
-        output: "merged=true\n",
-      });
+        output: "merged=true\n"
+      })
       for (const [reason, env] of [
         ["the pull request is not merged", { REF_ERROR: notFound }],
         ["no pull request is known", { REF_ERROR: notFound, MERGED: "true", PULL: "" }],
-        ["the read failed for another reason", { REF_ERROR: "Server Error (HTTP 502)", MERGED: "true" }],
+        ["the read failed for another reason", { REF_ERROR: "Server Error (HTTP 502)", MERGED: "true" }]
       ] as const) {
-        const refused = yield* runSettle({ SUPERSEDE: "true", ...env });
-        expect(refused.status, reason).not.toBe(0);
-        expect([refused.calls, refused.output], reason).toStrictEqual([[], ""]);
+        const refused = yield* runSettle({ SUPERSEDE: "true", ...env })
+        expect(refused.status, reason).not.toBe(0)
+        expect([refused.calls, refused.output], reason).toStrictEqual([[], ""])
       }
       // Report: one comment for an unseen head, none once that head was reported; green both times.
-      const first = yield* runSettle({});
-      expect(first.status).toBe(0);
-      expect(first.calls).toHaveLength(1);
-      expect(first.calls[0]).toContain("api -X POST repos/fixture/repo/issues/7/comments");
-      expect(first.calls[0]).toContain(`<!-- beep-ci-pin-sync blocked ${head} -->`);
-      const again = yield* runSettle({ SEEN: "1" });
-      expect(again.status).toBe(0);
-      expect(again.calls).toStrictEqual([]);
+      const first = yield* runSettle({})
+      expect(first.status).toBe(0)
+      expect(first.calls).toHaveLength(1)
+      expect(first.calls[0]).toContain("api -X POST repos/fixture/repo/issues/7/comments")
+      expect(first.calls[0]).toContain(`<!-- beep-ci-pin-sync blocked ${head} -->`)
+      const again = yield* runSettle({ SEEN: "1" })
+      expect(again.status).toBe(0)
+      expect(again.calls).toStrictEqual([])
       // The comment says what the run does: "Nothing was pushed" only when nothing is pushed.
-      expect(first.text).toContain("Nothing was pushed");
-      const pushedToo = yield* runSettle({ PUSHED: "true" });
-      expect(pushedToo.status).toBe(0);
-      expect(pushedToo.text).not.toContain("Nothing was pushed");
-      expect(pushedToo.text).toContain("This run merged main in and pushes that merge without force");
-      const currentToo = yield* runSettle({ MISSING_PR: "true" });
-      expect(currentToo.status).toBe(0);
-      expect(currentToo.text).toContain("The branch is current with main and nothing was pushed");
-      expect(currentToo.text).not.toContain("Bring the branch up to date by hand");
+      expect(first.text).toContain("Nothing was pushed")
+      const pushedToo = yield* runSettle({ PUSHED: "true" })
+      expect(pushedToo.status).toBe(0)
+      expect(pushedToo.text).not.toContain("Nothing was pushed")
+      expect(pushedToo.text).toContain("This run merged main in and pushes that merge without force")
+      const currentToo = yield* runSettle({ MISSING_PR: "true" })
+      expect(currentToo.status).toBe(0)
+      expect(currentToo.text).toContain("The branch is current with main and nothing was pushed")
+      expect(currentToo.text).not.toContain("Bring the branch up to date by hand")
     })
-  );
+  )
 
   // The closure compare and re-record steps' own scripts, run against stub `gh` and `bun` with real bash
   // and jq. The compare step takes the newest `beep-ci-*` release by createdAt, never GitHub's Latest
@@ -3367,29 +3360,29 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   // closed when the earlier manifest cannot be read (run 44631311634 overwrote it on beep-ci-7e2128d77b29).
   it.effect("selects the newest release by createdAt and keeps the superseded closure on a re-record", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`);
-      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText));
-      const steps = jobSteps(jobs, "publish");
-      const compare = stepRun(steps, "Compare the closure digest with the latest release");
-      const rerecord = stepRun(steps, "Re-record the closure digest on the byte-identical release");
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const workflowText = yield* fs.readFileString(`${root}/.github/workflows/beep-ci-binary.yml`)
+      const jobs = yield* workflowJobs(parseWorkflowYaml(workflowText))
+      const steps = jobSteps(jobs, "publish")
+      const compare = stepRun(steps, "Compare the closure digest with the latest release")
+      const rerecord = stepRun(steps, "Re-record the closure digest on the byte-identical release")
       for (const script of [compare, stepRun(steps, "Rewrite the pin to the newest release")]) {
-        expect(script).not.toMatch(/isLatest|releases\/latest/u);
+        expect(script).not.toMatch(/isLatest|releases\/latest/u)
       }
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const searchPath = yield* Config.String("PATH");
-      const oldDigest = A.join(A.replicate("a", 64), "");
-      const newDigest = A.join(A.replicate("b", 64), "");
-      const archive = `beep-linux-x64.closure.${oldDigest}.json`;
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+      const searchPath = yield* Config.String("PATH")
+      const oldDigest = A.join(A.replicate("a", 64), "")
+      const newDigest = A.join(A.replicate("b", 64), "")
+      const archive = `beep-linux-x64.closure.${oldDigest}.json`
       const runStep = Effect.fnUntraced(function* (script: string, env: Readonly<Record<string, string>>) {
-        const scratch = yield* fs.makeTempDirectoryScoped();
-        const work = yield* fs.realPath(scratch);
-        yield* fs.makeDirectory(`${work}/bin`);
-        yield* fs.makeDirectory(`${work}/dist`);
-        yield* fs.makeDirectory(`${work}/uploaded`);
-        yield* fs.makeDirectory(`${work}/tmp`);
-        yield* fs.writeFileString(`${work}/dist/beep-linux-x64.closure.json`, `{"digest":"${newDigest}"}\n`);
+        const scratch = yield* fs.makeTempDirectoryScoped()
+        const work = yield* fs.realPath(scratch)
+        yield* fs.makeDirectory(`${work}/bin`)
+        yield* fs.makeDirectory(`${work}/dist`)
+        yield* fs.makeDirectory(`${work}/uploaded`)
+        yield* fs.makeDirectory(`${work}/tmp`)
+        yield* fs.writeFileString(`${work}/dist/beep-linux-x64.closure.json`, `{"digest":"${newDigest}"}\n`)
         yield* fs.writeFileString(
           `${work}/bin/gh`,
           A.join(
@@ -3418,18 +3411,18 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               '  "release edit") printf "%s" "$5" > "$NOTES" ;;',
               '  *) echo "unexpected gh $*" >&2; exit 2 ;;',
               "esac",
-              "",
+              ""
             ],
             "\n"
           )
-        );
-        yield* fs.chmod(`${work}/bin/gh`, 0o755);
+        )
+        yield* fs.chmod(`${work}/bin/gh`, 0o755)
         // The compare step's closure command; the fixture's current closure is already in dist/.
-        yield* fs.writeFileString(`${work}/bin/bun`, "#!/usr/bin/env bash\nexit 0\n");
-        yield* fs.chmod(`${work}/bin/bun`, 0o755);
-        yield* fs.writeFileString(`${work}/calls`, "");
-        yield* fs.writeFileString(`${work}/notes`, "");
-        yield* fs.writeFileString(`${work}/output`, "");
+        yield* fs.writeFileString(`${work}/bin/bun`, "#!/usr/bin/env bash\nexit 0\n")
+        yield* fs.chmod(`${work}/bin/bun`, 0o755)
+        yield* fs.writeFileString(`${work}/calls`, "")
+        yield* fs.writeFileString(`${work}/notes`, "")
+        yield* fs.writeFileString(`${work}/output`, "")
         const child = yield* spawner.spawn(
           ChildProcess.make("/usr/bin/bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
             cwd: work,
@@ -3451,174 +3444,174 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
               ASSETS: "beep-linux-x64\nbeep-linux-x64.sha256\nbeep-linux-x64.closure.json\n",
               EARLIER_CLOSURE: `{"digest":"${oldDigest}"}\n`,
               DOWNLOAD_FAIL: "0",
-              ...env,
+              ...env
             },
             extendEnv: true,
             stdout: "pipe",
-            stderr: "pipe",
+            stderr: "pipe"
           })
-        );
-        const exitCode = yield* child.exitCode;
-        const callsText = yield* fs.readFileString(`${work}/calls`);
-        const status = Number(exitCode);
-        const calls = A.filter(Str.split(callsText, "\n"), Str.isNonEmpty);
-        const notes = yield* fs.readFileString(`${work}/notes`);
-        const output = yield* fs.readFileString(`${work}/output`);
-        const kept = yield* fs.exists(`${work}/uploaded/${archive}`);
-        const keptText = kept ? yield* fs.readFileString(`${work}/uploaded/${archive}`) : "";
-        return { status, calls, notes, output, keptText };
-      });
+        )
+        const exitCode = yield* child.exitCode
+        const callsText = yield* fs.readFileString(`${work}/calls`)
+        const status = Number(exitCode)
+        const calls = A.filter(Str.split(callsText, "\n"), Str.isNonEmpty)
+        const notes = yield* fs.readFileString(`${work}/notes`)
+        const output = yield* fs.readFileString(`${work}/output`)
+        const kept = yield* fs.exists(`${work}/uploaded/${archive}`)
+        const keptText = kept ? yield* fs.readFileString(`${work}/uploaded/${archive}`) : ""
+        return { status, calls, notes, output, keptText }
+      })
       // Compare: GitHub's Latest flag and list order both point at the older release; createdAt decides.
       const releases = yield* encodeJobsFixture([
         { tagName: "beep-ci-f9982f3b5e65", createdAt: "2026-11-18T10:00:00Z", isLatest: true },
         { tagName: "beep-ci-7e2128d77b29", createdAt: "2026-11-19T20:00:00Z", isLatest: false },
-        { tagName: "v9.9.9", createdAt: "2026-11-19T23:00:00Z", isLatest: false },
-      ]);
-      const compared = yield* runStep(compare, { RELEASES: releases });
-      expect(compared.status).toBe(0);
-      expect(compared.calls).toStrictEqual(["download beep-ci-7e2128d77b29"]);
-      expect(compared.output).toContain("latest=beep-ci-7e2128d77b29\n");
-      expect(compared.output).toContain("changed=true\n");
+        { tagName: "v9.9.9", createdAt: "2026-11-19T23:00:00Z", isLatest: false }
+      ])
+      const compared = yield* runStep(compare, { RELEASES: releases })
+      expect(compared.status).toBe(0)
+      expect(compared.calls).toStrictEqual(["download beep-ci-7e2128d77b29"])
+      expect(compared.output).toContain("latest=beep-ci-7e2128d77b29\n")
+      expect(compared.output).toContain("changed=true\n")
       // Re-record: archive the earlier manifest first, without --clobber, then replace the latest one.
-      const recorded = yield* runStep(rerecord, {});
-      expect(recorded.status).toBe(0);
+      const recorded = yield* runStep(rerecord, {})
+      expect(recorded.status).toBe(0)
       expect(recorded.calls).toStrictEqual([
         "download beep-ci-7e2128d77b29",
         `upload ${archive}`,
-        "upload beep-linux-x64.closure.json --clobber",
-      ]);
-      expect(recorded.keptText).toBe(`{"digest":"${oldDigest}"}\n`);
+        "upload beep-linux-x64.closure.json --clobber"
+      ])
+      expect(recorded.keptText).toBe(`{"digest":"${oldDigest}"}\n`)
       expect(recorded.notes).toBe(
         `Earlier notes.\nClosure digest re-recorded: ${newDigest} at 0123456789abcdef0123456789abcdef01234567 (byte-identical rebuild; superseded ${oldDigest}, kept as ${archive}).`
-      );
+      )
       // A re-run finds the archive already kept and never uploads it again.
       const rerun = yield* runStep(rerecord, {
-        ASSETS: `beep-linux-x64\nbeep-linux-x64.closure.json\n${archive}\n`,
-      });
-      expect(rerun.status).toBe(0);
+        ASSETS: `beep-linux-x64\nbeep-linux-x64.closure.json\n${archive}\n`
+      })
+      expect(rerun.status).toBe(0)
       expect(rerun.calls).toStrictEqual([
         "download beep-ci-7e2128d77b29",
-        "upload beep-linux-x64.closure.json --clobber",
-      ]);
+        "upload beep-linux-x64.closure.json --clobber"
+      ])
       // A release from before closure assets has nothing to keep; the notes say so.
-      const legacy = yield* runStep(rerecord, { ASSETS: "beep-linux-x64\nbeep-linux-x64.sha256\n" });
-      expect(legacy.status).toBe(0);
-      expect(legacy.calls).toStrictEqual(["upload beep-linux-x64.closure.json --clobber"]);
-      expect(legacy.notes).toContain("(byte-identical rebuild; no earlier closure asset to keep).");
+      const legacy = yield* runStep(rerecord, { ASSETS: "beep-linux-x64\nbeep-linux-x64.sha256\n" })
+      expect(legacy.status).toBe(0)
+      expect(legacy.calls).toStrictEqual(["upload beep-linux-x64.closure.json --clobber"])
+      expect(legacy.notes).toContain("(byte-identical rebuild; no earlier closure asset to keep).")
       // A listed manifest that cannot be downloaded or records no digest changes nothing.
       for (const env of [{ DOWNLOAD_FAIL: "1" }, { EARLIER_CLOSURE: '{"digest":null}' }]) {
-        const refused = yield* runStep(rerecord, env);
-        expect(refused.status).not.toBe(0);
-        expect(refused.calls).toStrictEqual(["download beep-ci-7e2128d77b29"]);
-        expect(refused.notes).toBe("");
+        const refused = yield* runStep(rerecord, env)
+        expect(refused.status).not.toBe(0)
+        expect(refused.calls).toStrictEqual(["download beep-ci-7e2128d77b29"])
+        expect(refused.notes).toBe("")
       }
     })
-  );
+  )
 
   it.effect("keeps reusable Heavy callers compatible with the Heavy permission ceiling", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`);
-      const heavy = parseWorkflowYaml(heavyText);
-      const callers = [["check.yml", "heavy"]] as const;
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const heavyText = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`)
+      const heavy = parseWorkflowYaml(heavyText)
+      const callers = [["check.yml", "heavy"]] as const
       for (const [file, job] of callers) {
-        const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`);
-        const caller = parseWorkflowYaml(text);
-        const diagnostics = yield* workflowPolicyDiagnostics(file, text);
-        expect(diagnostics, file).toEqual([]);
+        const text = yield* fs.readFileString(`${root}/.github/workflows/${file}`)
+        const caller = parseWorkflowYaml(text)
+        const diagnostics = yield* workflowPolicyDiagnostics(file, text)
+        expect(diagnostics, file).toEqual([])
         expect(yamlAt(caller, ["jobs", job, "uses"]), file).toBe(
           "beep-effect/beep-effect/.github/workflows/heavy.yml@main"
-        );
-        const allowed = yamlAt(caller, ["jobs", job, "permissions"]) ?? yamlAt(caller, ["permissions"]);
-        expect(allowed, file).toEqual({ contents: "read", actions: "read" });
+        )
+        const allowed = yamlAt(caller, ["jobs", job, "permissions"]) ?? yamlAt(caller, ["permissions"])
+        expect(allowed, file).toEqual({ contents: "read", actions: "read" })
       }
-      expect(yamlAt(heavy, ["jobs", "verify", "permissions"])).toEqual({ contents: "read" });
+      expect(yamlAt(heavy, ["jobs", "verify", "permissions"])).toEqual({ contents: "read" })
     })
-  );
+  )
 
   it.effect("keeps native Windows pipe verification read-only and bound to the collected scripts", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const root = yield* findRepoRoot();
-      const readFileString30 = yield* fs.readFileString(`${root}/.github/workflows/hub-pipe-security.yml`);
-      const workflow = parseWorkflowYaml(readFileString30);
-      const jobs = yield* workflowJobs(workflow);
-      expect(yamlAt(workflow, ["permissions", "contents"])).toBe("read");
-      expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 0, "with", "persist-credentials"])).toBe(false);
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const readFileString30 = yield* fs.readFileString(`${root}/.github/workflows/hub-pipe-security.yml`)
+      const workflow = parseWorkflowYaml(readFileString30)
+      const jobs = yield* workflowJobs(workflow)
+      expect(yamlAt(workflow, ["permissions", "contents"])).toBe("read")
+      expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 0, "with", "persist-credentials"])).toBe(false)
       expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 0, "with", "sparse-checkout"])).toBe(
         "/apps/practice-service/deploy/windows/"
-      );
-      expect(yamlAt(workflow, ["jobs", "windows-pipe", "needs"])).toBe("pipe-scripts");
-      expect(yamlAt(workflow, ["jobs", "windows-pipe", "runs-on"])).toBe("windows-latest");
+      )
+      expect(yamlAt(workflow, ["jobs", "windows-pipe", "needs"])).toBe("pipe-scripts")
+      expect(yamlAt(workflow, ["jobs", "windows-pipe", "runs-on"])).toBe("windows-latest")
       expect(yamlAt(workflow, ["jobs", "pipe-scripts", "steps", 1, "with", "name"])).toBe(
         yamlAt(workflow, ["jobs", "windows-pipe", "steps", 0, "with", "name"])
-      );
+      )
       const verification = stepByName(
         jobSteps(jobs, "windows-pipe"),
         "Check same-user transfer and foreign-owned replacements"
-      );
-      expect(verification.run).toBe("./apps/practice-service/deploy/windows/test-send-token.ps1");
-      expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell");
+      )
+      expect(verification.run).toBe("./apps/practice-service/deploy/windows/test-send-token.ps1")
+      expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell")
     })
-  );
+  )
   it.effect("calls Heavy without the removed Docgen lane", () =>
     Effect.gen(function* () {
-      const policy = yield* readCredentialPolicySources();
-      const inputs = yield* decodeYamlRecord(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs"]));
-      expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"]);
+      const policy = yield* readCredentialPolicySources()
+      const inputs = yield* decodeYamlRecord(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs"]))
+      expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"])
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
         admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
-        lane_skips: "lint-policy",
-      });
-      const jobs = yield* workflowJobs(policy.heavyWorkflow);
+        lane_skips: "lint-policy"
+      })
+      const jobs = yield* workflowJobs(policy.heavyWorkflow)
       for (const jobId of ["verify", "check", "doctest", "build"]) {
-        const steps = jobSteps(jobs, jobId);
-        expect(A.some(steps, (step) => step.name === "Determine lane execution")).toBe(false);
-        expect(A.some(steps, (step) => Str.includes("steps.lane-gate")(step.if ?? ""))).toBe(false);
+        const steps = jobSteps(jobs, jobId)
+        expect(A.some(steps, (step) => step.name === "Determine lane execution")).toBe(false)
+        expect(A.some(steps, (step) => Str.includes("steps.lane-gate")(step.if ?? ""))).toBe(false)
       }
     })
-  );
+  )
   it.effect("summarizes every Turbo run of a heavy lane, because a lane may start several", () =>
     Effect.gen(function* () {
-      const policy = yield* readCredentialPolicySources();
-      expect(policy.heavyWorkflowText).toContain("run: bun run beep ci append-turbo-summary --all\n");
+      const policy = yield* readCredentialPolicySources()
+      expect(policy.heavyWorkflowText).toContain("run: bun run beep ci append-turbo-summary --all\n")
     })
-  );
+  )
   it.effect("keeps coverage comparison separate from Heavy and validates same-run producer artifacts", () =>
     Effect.gen(function* () {
-      const policy = yield* readCredentialPolicySources();
-      const jobs = yield* workflowJobs(policy.workflow);
-      const comparison = jobSteps(jobs, "coverage-regression");
-      expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile"]);
+      const policy = yield* readCredentialPolicySources()
+      const jobs = yield* workflowJobs(policy.workflow)
+      const comparison = jobSteps(jobs, "coverage-regression")
+      expect(yamlAt(policy.workflow, ["jobs", "heavy", "needs"])).toEqual(["change-profile"])
       expect(
         yamlAt(policy.workflow, ["jobs", "coverage-regression", "needs"]),
         "the comparison waits for Test Plan and both Test Unit halves, not for the whole verify matrix"
-      ).toEqual(["change-profile", "test-plan", "test-unit", "test-unit-shard", "test-unit-overflow"]);
+      ).toEqual(["change-profile", "test-plan", "test-unit", "test-unit-shard", "test-unit-overflow"])
       expect(yamlAt(policy.workflow, ["jobs", "coverage-regression", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' }}"
-      );
-      const coverageName = yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"]);
-      expect(coverageName).toBe("Heavy / Coverage Regression");
-      expect(stepByName(comparison, "Report gate records").with).toMatchObject({ "job-name": coverageName });
-      const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow);
-      expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false);
-      expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features");
-      const download = stepByName(comparison, "Download coverage evidence");
-      expect(download.uses).toBe("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333");
+      )
+      const coverageName = yamlAt(policy.workflow, ["jobs", "coverage-regression", "name"])
+      expect(coverageName).toBe("Heavy / Coverage Regression")
+      expect(stepByName(comparison, "Report gate records").with).toMatchObject({ "job-name": coverageName })
+      const heavyLaneParameters31 = yield* heavyLaneParameters(policy.heavyWorkflow)
+      expect(A.some(heavyLaneParameters31, (lane) => A.contains(lane.ids, "coverage"))).toBe(false)
+      expect(policy.heavyWorkflowText).not.toContain("Verify coverage runtime features")
+      const download = stepByName(comparison, "Download coverage evidence")
+      expect(download.uses).toBe("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333")
       expect(download.with).toMatchObject({
         pattern: "unit-coverage-${{ github.run_id }}-*",
         path: ".beep/ci-coverage-inputs",
-        "merge-multiple": false,
-      });
-      const compare = stepByName(comparison, "Compare coverage evidence");
-      expect(compare.run).toContain("ci lane coverage --compare-only --coverage-input .beep/ci-coverage-inputs");
-      expect(compare.run).not.toContain("ci lane test");
-      assertNone(A.findFirst(comparison, (step) => step.uses === SETUP_MONOREPO_ACTION));
+        "merge-multiple": false
+      })
+      const compare = stepByName(comparison, "Compare coverage evidence")
+      expect(compare.run).toContain("ci lane coverage --compare-only --coverage-input .beep/ci-coverage-inputs")
+      expect(compare.run).not.toContain("ci lane test")
+      assertNone(A.findFirst(comparison, (step) => step.uses === SETUP_MONOREPO_ACTION))
       expect(stepRun(comparison, "Install dependencies for coverage comparison")).toBe(
         "bun install --frozen-lockfile --ignore-scripts"
-      );
-      expect(stepByName(comparison, "Setup Node.js for coverage comparison").with?.["node-version"]).toBe("22.23.4");
+      )
+      expect(stepByName(comparison, "Setup Node.js for coverage comparison").with?.["node-version"]).toBe("22.23.4")
       expect(
         A.every(comparison, (step) =>
           A.every(
@@ -3626,29 +3619,29 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             (value) => !Str.includes("secrets.")(String(value))
           )
         )
-      ).toBe(true);
-      expect(jobs["coverage-regression"]?.permissions).toEqual({ contents: "read" });
-      const upload = stepByName(jobSteps(jobs, "test-unit-shard"), "Upload Unit coverage evidence");
-      expect(upload.if).toContain("always()");
-      expect(upload.with?.["include-hidden-files"]).toBe(true);
-      expect(upload.with?.["if-no-files-found"]).toBe("error");
-      expect(upload.with?.name).toContain("${{ github.run_id }}-${{ github.run_attempt }}");
-      const gate = stepByName(comparison, "Determine comparison execution");
+      ).toBe(true)
+      expect(jobs["coverage-regression"]?.permissions).toEqual({ contents: "read" })
+      const upload = stepByName(jobSteps(jobs, "test-unit-shard"), "Upload Unit coverage evidence")
+      expect(upload.if).toContain("always()")
+      expect(upload.with?.["include-hidden-files"]).toBe(true)
+      expect(upload.with?.["if-no-files-found"]).toBe("error")
+      expect(upload.with?.name).toContain("${{ github.run_id }}-${{ github.run_attempt }}")
+      const gate = stepByName(comparison, "Determine comparison execution")
       expect(gate.env).toMatchObject({
         PLAN_RESULT: "${{ needs.test-plan.result }}",
         UNIT_RESULT: "${{ needs.test-unit.result }}",
         UNIT_SHARDS_RESULT: "${{ needs.test-unit-shard.result }}",
         UNIT_OVERFLOW_RESULT: "${{ needs.test-unit-overflow.result }}",
         HOSTED_PARTITIONS: "${{ needs.test-plan.outputs.test_unit_hosted }}",
-        OVERFLOW_PARTITIONS: "${{ needs.test-plan.outputs.test_unit_overflow }}",
-      });
+        OVERFLOW_PARTITIONS: "${{ needs.test-plan.outputs.test_unit_overflow }}"
+      })
       // Every Test Unit outcome the comparison can meet, across both halves: the checked-in lines proceed on a
       // passed verdict only.
-      const gateLines = Str.split(gate.run ?? "", "\n");
-      const unitLines = A.filter(gateLines, (line) => Str.includes("unit_half")(line));
-      expect(A.length(unitLines)).toBe(2);
-      const unitCheck = A.join(["set -euo pipefail", ...A.map(unitLines, Str.trim)], "\n");
-      const one = '["unit-a"]';
+      const gateLines = Str.split(gate.run ?? "", "\n")
+      const unitLines = A.filter(gateLines, (line) => Str.includes("unit_half")(line))
+      expect(A.length(unitLines)).toBe(2)
+      const unitCheck = A.join(["set -euo pipefail", ...A.map(unitLines, Str.trim)], "\n")
+      const one = '["unit-a"]'
       for (const [unit, plan, hosted, shards, overflow, routed, proceeds] of [
         ["success", "success", one, "success", "[]", "skipped", true],
         ["skipped", "success", one, "success", "[]", "skipped", true],
@@ -3667,7 +3660,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         ["skipped", "", "", "success", "", "skipped", false],
         ["failure", "success", one, "success", "[]", "skipped", false],
         ["cancelled", "success", one, "success", "[]", "skipped", false],
-        ["", "", "", "", "", "", false],
+        ["", "", "", "", "", "", false]
       ] as const) {
         const check = Bun.spawnSync(["bash", "-c", unitCheck], {
           env: {
@@ -3676,32 +3669,32 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
             HOSTED_PARTITIONS: hosted,
             UNIT_SHARDS_RESULT: shards,
             OVERFLOW_PARTITIONS: overflow,
-            UNIT_OVERFLOW_RESULT: routed,
-          },
-        });
-        expect(check.exitCode === 0, `${unit}/${plan}/${hosted}:${shards}/${overflow}:${routed}`).toBe(proceeds);
+            UNIT_OVERFLOW_RESULT: routed
+          }
+        })
+        expect(check.exitCode === 0, `${unit}/${plan}/${hosted}:${shards}/${overflow}:${routed}`).toBe(proceeds)
       }
-      expect(gate.run).not.toContain("verify.result");
+      expect(gate.run).not.toContain("verify.result")
     })
-  );
+  )
 
   it.effect("reports Heavy coverage and integration contexts without a resolved reusable workflow probe", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* findRepoRoot();
-      const text = yield* fs.readFileString(path.join(root, ".github/workflows/check.yml"));
-      const workflow = parseWorkflowYaml(text);
-      const jobs = yield* workflowJobs(workflow);
-      expect(text).not.toContain("steps.coverage-rollout");
-      expect(text).not.toContain(".referenced_workflows[]?");
-      expect(text).not.toContain("legacy_integration");
-      expect(text).not.toContain("legacy_coverage");
-      expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration");
-      const laneGate = stepByName(jobSteps(jobs, "coverage-regression"), "Determine comparison execution");
-      expect(laneGate.env).not.toHaveProperty("LEGACY_COVERAGE");
-      expect(laneGate.run ?? "").not.toContain("LEGACY_COVERAGE");
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const root = yield* findRepoRoot()
+      const text = yield* fs.readFileString(path.join(root, ".github/workflows/check.yml"))
+      const workflow = parseWorkflowYaml(text)
+      const jobs = yield* workflowJobs(workflow)
+      expect(text).not.toContain("steps.coverage-rollout")
+      expect(text).not.toContain(".referenced_workflows[]?")
+      expect(text).not.toContain("legacy_integration")
+      expect(text).not.toContain("legacy_coverage")
+      expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration")
+      const laneGate = stepByName(jobSteps(jobs, "coverage-regression"), "Determine comparison execution")
+      expect(laneGate.env).not.toHaveProperty("LEGACY_COVERAGE")
+      expect(laneGate.run ?? "").not.toContain("LEGACY_COVERAGE")
     })
-  );
-});
-const OperationalPatternsJson = S.fromJsonString(CiOperationalPatterns);
+  )
+})
+const OperationalPatternsJson = S.fromJsonString(CiOperationalPatterns)

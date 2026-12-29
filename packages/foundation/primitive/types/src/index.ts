@@ -20,4 +20,4 @@
  * @category utilities
  * @since 0.0.0
  */
-export type * as TString from "./TString.types.ts";
+export type * as TString from "./TString.types.ts"

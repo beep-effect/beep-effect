@@ -1,36 +1,37 @@
-import { it } from "@beep/test-runner";
-import { NodeServices } from "@effect/platform-node";
-import { expect } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
+import { NodeServices } from "@effect/platform-node"
+import { expect } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+
+import { it } from "@beep/test-runner"
 
 // `beep ci prune-apt` through the slim entry the compiled CI binary is built from.
 const runPruneApt = Effect.fn("RetainedScriptAdaptersTest.runPruneApt")(function* (cwd: string, directory: string) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const entry = yield* path.fromFileUrl(
     new URL("../../../../../packages/tooling/tool/cli/src/bin-ci.ts", import.meta.url)
-  );
+  )
   const handle = yield* ChildProcess.make("bun", [entry, "ci", "prune-apt", directory], {
     cwd,
     stdin: "ignore",
     stdout: "pipe",
-    stderr: "pipe",
-  });
+    stderr: "pipe"
+  })
   const [exitCode, stdout, stderr] = yield* Effect.all(
     [
       handle.exitCode,
       handle.stdout.pipe(Stream.decodeText, Stream.mkString),
-      handle.stderr.pipe(Stream.decodeText, Stream.mkString),
+      handle.stderr.pipe(Stream.decodeText, Stream.mkString)
     ],
     { concurrency: "unbounded" }
-  );
-  return { exitCode, stdout, stderr };
-}, Effect.scoped);
+  )
+  return { exitCode, stdout, stderr }
+}, Effect.scoped)
 
 const cloudDownloadScenarios = [
   {
@@ -38,21 +39,21 @@ const cloudDownloadScenarios = [
     phase: "escaped",
     worker: "unzip",
     exitCode: 143,
-    name: "negative control without worker TERM ownership",
+    name: "negative control without worker TERM ownership"
   },
   {
     signal: "TERM",
     phase: "wait",
     worker: "checksum",
     exitCode: 143,
-    name: "TERM during unresponsive Node checksum",
+    name: "TERM during unresponsive Node checksum"
   },
   {
     signal: "",
     phase: "deadline",
     worker: "checksum",
     exitCode: 1,
-    name: "timeout expiry during unresponsive Node checksum",
+    name: "timeout expiry during unresponsive Node checksum"
   },
   { signal: "TERM", phase: "wait", worker: "unzip", exitCode: 143, name: "TERM during unresponsive extraction" },
   {
@@ -60,7 +61,7 @@ const cloudDownloadScenarios = [
     phase: "deadline",
     worker: "unzip",
     exitCode: 1,
-    name: "timeout expiry during unresponsive extraction",
+    name: "timeout expiry during unresponsive extraction"
   },
   { signal: "", phase: "await", worker: "node", exitCode: 1, name: "failed Bun download" },
   { signal: "", phase: "wait", worker: "op", exitCode: 1, name: "failed Bun with optional op still running" },
@@ -74,15 +75,15 @@ const cloudDownloadScenarios = [
     // still in flight when cleanup starts.
     worker: "op",
     exitCode: 143,
-    name: "TERM at failed-download cleanup entry",
+    name: "TERM at failed-download cleanup entry"
   },
   { signal: "HUP", phase: "wait", worker: "node", exitCode: 129, name: "HUP interruption" },
   { signal: "HUP", phase: "register", worker: "bun", exitCode: 129, name: "HUP before PID registration" },
   { signal: "HUP", phase: "cleanup", worker: "node", exitCode: 129, name: "repeated HUP at cleanup entry" },
   { signal: "INT", phase: "wait", worker: "node", exitCode: 130, name: "INT interruption" },
   { signal: "INT", phase: "register", worker: "bun", exitCode: 130, name: "INT before PID registration" },
-  { signal: "INT", phase: "cleanup", worker: "node", exitCode: 130, name: "repeated INT at cleanup entry" },
-];
+  { signal: "INT", phase: "cleanup", worker: "node", exitCode: 130, name: "repeated INT at cleanup entry" }
+]
 
 const gnuTimeoutStub = `#!/bin/sh
 real=/usr/bin/gnutimeout
@@ -95,36 +96,36 @@ if [ "$1" = --kill-after=5s ]; then
   fi
 fi
 exec "$real" "$@"
-`;
+`
 
 const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepareCloudDownloadFixture")(function* (
   scenario: (typeof cloudDownloadScenarios)[number]
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "cloud-download-failure-" });
-  const repoRoot = yield* path.fromFileUrl(new URL("../../../../../", import.meta.url));
-  const bin = path.join(root, "bin");
-  const home = path.join(root, "home");
-  yield* fs.makeDirectory(path.join(root, "scripts/cloud"), { recursive: true });
-  yield* fs.makeDirectory(bin);
-  yield* fs.makeDirectory(home);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "cloud-download-failure-" })
+  const repoRoot = yield* path.fromFileUrl(new URL("../../../../../", import.meta.url))
+  const bin = path.join(root, "bin")
+  const home = path.join(root, "home")
+  yield* fs.makeDirectory(path.join(root, "scripts/cloud"), { recursive: true })
+  yield* fs.makeDirectory(bin)
+  yield* fs.makeDirectory(home)
   for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256", "mise.toml"]) {
-    yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file));
+    yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file))
   }
-  const coveragePin = path.join(root, "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts");
-  yield* fs.makeDirectory(path.dirname(coveragePin), { recursive: true });
-  const defaultPin = yield* fs.readFileString(path.join(root, ".nvmrc"));
-  const defaultNode = Str.trim(defaultPin);
-  yield* fs.writeFileString(coveragePin, `export const coverageNodeVersion = "${defaultNode}";\n`);
+  const coveragePin = path.join(root, "packages/tooling/tool/cli/src/commands/Quality/internal/CoverageEnvironment.ts")
+  yield* fs.makeDirectory(path.dirname(coveragePin), { recursive: true })
+  const defaultPin = yield* fs.readFileString(path.join(root, ".nvmrc"))
+  const defaultNode = Str.trim(defaultPin)
+  yield* fs.writeFileString(coveragePin, `export const coverageNodeVersion = "${defaultNode}";\n`)
   if (scenario.phase === "escaped") {
-    const workerPath = path.join(root, "scripts/cloud/bootstrap.sh");
-    const worker = yield* fs.readFileString(workerPath);
-    yield* fs.writeFileString(workerPath, Str.replace("trap 'exit 143' TERM", "")(worker));
+    const workerPath = path.join(root, "scripts/cloud/bootstrap.sh")
+    const worker = yield* fs.readFileString(workerPath)
+    yield* fs.writeFileString(workerPath, Str.replace("trap 'exit 143' TERM", "")(worker))
   }
   if (scenario.phase === "cleanup" || scenario.phase === "exit-cleanup") {
-    const bootstrapPath = path.join(root, "scripts/cloud/bootstrap.sh");
-    const bootstrap = yield* fs.readFileString(bootstrapPath);
+    const bootstrapPath = path.join(root, "scripts/cloud/bootstrap.sh")
+    const bootstrap = yield* fs.readFileString(bootstrapPath)
     // Deliver the next signal at the copied function's entry, before its
     // first mask. The marker prevents a recursive cleanup from reinjecting.
     yield* fs.writeFileString(
@@ -137,13 +138,13 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
     kill -"$BEEP_BOOTSTRAP_SIGNAL" "$BASHPID"
   fi`
       )(bootstrap)
-    );
+    )
   }
   // Deliver signals only after the selected fake child is running. A DEBUG
   // hook covers the gap between launch and PID registration without sleeps.
   // Expiry cases deliver GNU timeout's ALRM event after child readiness,
   // avoiding a deadline that expires before a loaded runner starts the child.
-  const bashEnv = path.join(root, "bash-env");
+  const bashEnv = path.join(root, "bash-env")
   yield* fs.writeFileString(
     bashEnv,
     `signal_sent=0
@@ -164,13 +165,13 @@ wait() {
   builtin wait "$@"
 }
 `
-  );
+  )
   for (const [name, source] of [
     [
       "bun",
       `#!/bin/sh
 if [ "$BEEP_BOOTSTRAP_WORKER" = checksum ] && [ "$BEEP_BOOTSTRAP_PHASE" = deadline ]; then cat .bun-version; else printf '0.0.0\\n'; fi
-`,
+`
     ],
     ["node", '#!/bin/sh\nprintf "v0.0.0\\n"\n'],
     ["sudo", "#!/bin/sh\nexit 1\n"],
@@ -192,7 +193,7 @@ done
 fi
 cat >/dev/null
 exit 0
-`,
+`
     ],
     ["timeout", "#!/bin/sh\necho 'bootstrap ran timeout although gnutimeout is present' >&2\nexit 86\n"],
     ["gnutimeout", gnuTimeoutStub],
@@ -211,7 +212,7 @@ while [ -d "$BEEP_BOOTSTRAP_FIXTURE" ] && [ ! -f "$BEEP_BOOTSTRAP_FIXTURE/releas
   fi
   sleep 0.01
 done
-`,
+`
     ],
     ["uname", '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n'],
     [
@@ -263,7 +264,7 @@ elif [ "$worker" = bun ]; then
   if [ "$BEEP_BOOTSTRAP_PHASE" = await ]; then : > "$BEEP_BOOTSTRAP_FIXTURE/release-workers"; fi
 fi
 exit 22
-`,
+`
     ],
     [
       "rm",
@@ -284,40 +285,40 @@ fi
 printf 'cleanup\\n' >> "$BEEP_BOOTSTRAP_FIXTURE/events"
 : > "$BEEP_BOOTSTRAP_FIXTURE/release-workers"
 exec /bin/rm "$@"
-`,
-    ],
+`
+    ]
   ] as const) {
-    const target = path.join(bin, name);
-    yield* fs.writeFileString(target, source);
-    yield* fs.chmod(target, 0o755);
+    const target = path.join(bin, name)
+    yield* fs.writeFileString(target, source)
+    yield* fs.chmod(target, 0o755)
   }
-  return { root, bin, home, bashEnv };
-});
+  return { root, bin, home, bashEnv }
+})
 
 const holdStaleCloudRuns = Effect.fn("RetainedScriptAdaptersTest.holdStaleCloudRuns")(function* (root: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const cache = path.join(root, "cache/beep/cloud-bootstrap");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const cache = path.join(root, "cache/beep/cloud-bootstrap")
   for (const name of ["run.active", "run.orphan", "run.legacy"]) {
-    const directory = path.join(cache, name);
-    yield* fs.makeDirectory(directory, { recursive: true });
-    if (name !== "run.legacy") yield* fs.writeFileString(path.join(directory, ".lock"), "");
+    const directory = path.join(cache, name)
+    yield* fs.makeDirectory(directory, { recursive: true })
+    if (name !== "run.legacy") yield* fs.writeFileString(path.join(directory, ".lock"), "")
     const touch = yield* ChildProcess.make("touch", ["-d", "2 hours ago", directory], {
       stdin: "ignore",
       stdout: "ignore",
-      stderr: "ignore",
-    });
-    const exitCode1 = yield* touch.exitCode;
-    expect(exitCode1).toBe(0);
+      stderr: "ignore"
+    })
+    const exitCode1 = yield* touch.exitCode
+    expect(exitCode1).toBe(0)
   }
   const owner = yield* ChildProcess.make(
     "flock",
     ["--exclusive", path.join(cache, "run.active/.lock"), "sh", "-c", "printf 'locked\\n'; sleep 30"],
     { stdin: "ignore", stdout: "pipe", stderr: "ignore" }
-  );
+  )
   // The child prints only after acquiring the lock, before bootstrap sweeps.
-  yield* Stream.runHead(owner.stdout);
-});
+  yield* Stream.runHead(owner.stdout)
+})
 
 const assertCloudDownloadEvents = (
   scenario: (typeof cloudDownloadScenarios)[number],
@@ -325,28 +326,28 @@ const assertCloudDownloadEvents = (
   stderr: string
 ) => {
   if (scenario.phase === "escaped") {
-    expect(events).toContain("worker-after-cleanup");
-    expect(events).toContain("worker-live");
+    expect(events).toContain("worker-after-cleanup")
+    expect(events).toContain("worker-live")
   } else {
     expect(events, stderr).toBe(
       scenario.worker === "unzip" || scenario.worker === "checksum" || scenario.phase === "await"
         ? "cleanup\n"
         : `${scenario.worker}-finished\ncleanup\n`
-    );
+    )
   }
-};
+}
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("retained install and pre-runtime adapters", (it) => {
   for (const scenario of cloudDownloadScenarios) {
     it.effect(
       `settles parallel cloud downloads before cleanup after ${scenario.name}`,
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { root, bin, home, bashEnv } = yield* prepareCloudDownloadFixture(scenario);
-        const checkStaleRuns = scenario.name === "failed Bun download";
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { root, bin, home, bashEnv } = yield* prepareCloudDownloadFixture(scenario)
+        const checkStaleRuns = scenario.name === "failed Bun download"
         if (checkStaleRuns) {
-          yield* holdStaleCloudRuns(root);
+          yield* holdStaleCloudRuns(root)
         }
         const handle = yield* ChildProcess.make("bash", [path.join(root, "scripts/cloud/bootstrap.sh")], {
           cwd: root,
@@ -361,101 +362,101 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("retained install and pr
             HOME: home,
             NVM_DIR: path.join(home, ".nvm"),
             PATH: `${bin}:/usr/bin:/bin`,
-            XDG_CACHE_HOME: path.join(root, "cache"),
+            XDG_CACHE_HOME: path.join(root, "cache")
           },
           stdin: "ignore",
           stdout: "pipe",
-          stderr: "pipe",
-        });
+          stderr: "pipe"
+        })
         // Finalizers run in reverse acquisition order: release the fixture worker
         // before the child-process finalizer runs on an interrupted test.
-        yield* Effect.addFinalizer(() => fs.writeFileString(path.join(root, "release-workers"), "").pipe(Effect.orDie));
+        yield* Effect.addFinalizer(() => fs.writeFileString(path.join(root, "release-workers"), "").pipe(Effect.orDie))
         const [exitCode, stderr] = yield* Effect.all(
           [handle.exitCode, handle.stderr.pipe(Stream.decodeText, Stream.mkString), Stream.runDrain(handle.stdout)],
           { concurrency: "unbounded" }
-        );
-        expect(exitCode).toBe(scenario.exitCode);
-        const exists2 = yield* fs.exists(path.join(root, "worker-ready"));
-        expect(exists2, stderr).toBe(true);
+        )
+        expect(exitCode).toBe(scenario.exitCode)
+        const exists2 = yield* fs.exists(path.join(root, "worker-ready"))
+        expect(exists2, stderr).toBe(true)
         if (scenario.phase === "cleanup" || scenario.phase === "exit-cleanup") {
-          const exists3 = yield* fs.exists(path.join(root, "repeated-signal"));
-          expect(exists3).toBe(true);
+          const exists3 = yield* fs.exists(path.join(root, "repeated-signal"))
+          expect(exists3).toBe(true)
         }
         if (scenario.signal === "") {
           expect(stderr).toContain(
             scenario.worker === "checksum" ? "provisioning failed" : "download or checksum failed"
-          );
+          )
         }
-        expect(stderr).not.toContain("missing download bounds");
-        const events = yield* fs.readFileString(path.join(root, "events"));
-        assertCloudDownloadEvents(scenario, events, stderr);
-        const readDirectory4 = yield* fs.readDirectory(path.join(root, "cache/beep/cloud-bootstrap"));
-        expect(A.sort(readDirectory4, Str.Order)).toEqual(checkStaleRuns ? ["run.active", "run.legacy"] : []);
-        const exists5 = yield* fs.exists(path.join(home, ".bun"));
-        expect(exists5).toBe(false);
-        const exists6 = yield* fs.exists(path.join(root, "node_modules"));
-        expect(exists6).toBe(false);
+        expect(stderr).not.toContain("missing download bounds")
+        const events = yield* fs.readFileString(path.join(root, "events"))
+        assertCloudDownloadEvents(scenario, events, stderr)
+        const readDirectory4 = yield* fs.readDirectory(path.join(root, "cache/beep/cloud-bootstrap"))
+        expect(A.sort(readDirectory4, Str.Order)).toEqual(checkStaleRuns ? ["run.active", "run.legacy"] : [])
+        const exists5 = yield* fs.exists(path.join(home, ".bun"))
+        expect(exists5).toBe(false)
+        const exists6 = yield* fs.exists(path.join(root, "node_modules"))
+        expect(exists6).toBe(false)
       })
-    );
+    )
   }
 
   for (const [names, chosen] of [
     [["timeout", "gnutimeout"], "gnutimeout"],
-    [["timeout"], "timeout"],
+    [["timeout"], "timeout"]
   ] as const) {
     it.effect(`bounds cloud workers with ${chosen} where the host has ${A.join(names, " and ")}`, () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "timeout-choice-fixture-" });
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "timeout-choice-fixture-" })
         for (const name of names) {
-          yield* fs.writeFileString(path.join(root, name), "#!/bin/sh\n", { mode: 0o755 });
+          yield* fs.writeFileString(path.join(root, name), "#!/bin/sh\n", { mode: 0o755 })
         }
         const bootstrapPath = yield* path.fromFileUrl(
           new URL("../../../../../scripts/cloud/bootstrap.sh", import.meta.url)
-        );
-        const bootstrap = yield* fs.readFileString(bootstrapPath);
-        const selection = A.filter(Str.split("\n")(bootstrap), Str.startsWith("gnu_timeout="));
-        expect(selection).toHaveLength(1);
+        )
+        const bootstrap = yield* fs.readFileString(bootstrapPath)
+        const selection = A.filter(Str.split("\n")(bootstrap), Str.startsWith("gnu_timeout="))
+        expect(selection).toHaveLength(1)
         const handle = yield* ChildProcess.make(
           "/bin/bash",
           ["-c", `${A.join(selection, "\n")}\nprintf '%s' "${"$"}{gnu_timeout}"`],
           { env: { PATH: root }, extendEnv: false, stdin: "ignore", stdout: "pipe", stderr: "ignore" }
-        );
-        const picked = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString);
-        expect(picked).toBe(path.join(root, chosen));
+        )
+        const picked = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString)
+        expect(picked).toBe(path.join(root, chosen))
       })
-    );
+    )
   }
 
   it.effect("prunes only top-level third-party apt sources in a synthetic tree without privilege", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "apt-sources-fixture-" });
-      const sources = path.join(root, "sources.list.d");
-      yield* fs.makeDirectory(path.join(sources, "nested"), { recursive: true });
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "apt-sources-fixture-" })
+      const sources = path.join(root, "sources.list.d")
+      yield* fs.makeDirectory(path.join(sources, "nested"), { recursive: true })
       for (const file of ["ubuntu.sources", "vendor.list", "vendor.sources", "README", "nested/keep.list"]) {
-        yield* fs.writeFileString(path.join(sources, file), file);
+        yield* fs.writeFileString(path.join(sources, file), file)
       }
-      yield* fs.writeFileString(path.join(root, "sources.list"), "archive");
-      yield* fs.symlink(path.join(root, "sources.list"), path.join(sources, "linked.list"));
-      const result = yield* runPruneApt(root, sources);
-      expect(result.exitCode, result.stderr).toBe(0);
-      const exists14 = yield* fs.exists(path.join(sources, "vendor.list"));
-      expect(exists14).toBe(false);
-      const exists15 = yield* fs.exists(path.join(sources, "vendor.sources"));
-      expect(exists15).toBe(false);
+      yield* fs.writeFileString(path.join(root, "sources.list"), "archive")
+      yield* fs.symlink(path.join(root, "sources.list"), path.join(sources, "linked.list"))
+      const result = yield* runPruneApt(root, sources)
+      expect(result.exitCode, result.stderr).toBe(0)
+      const exists14 = yield* fs.exists(path.join(sources, "vendor.list"))
+      expect(exists14).toBe(false)
+      const exists15 = yield* fs.exists(path.join(sources, "vendor.sources"))
+      expect(exists15).toBe(false)
       for (const file of ["ubuntu.sources", "README", "nested/keep.list"]) {
-        const readFileString16 = yield* fs.readFileString(path.join(sources, file));
-        expect(readFileString16).toBe(file);
+        const readFileString16 = yield* fs.readFileString(path.join(sources, file))
+        expect(readFileString16).toBe(file)
       }
-      const readFileString17 = yield* fs.readFileString(path.join(root, "sources.list"));
-      expect(readFileString17).toBe("archive");
-      const readLink18 = yield* fs.readLink(path.join(sources, "linked.list"));
-      expect(readLink18).toBe(path.join(root, "sources.list"));
-      expect((yield* runPruneApt(root, sources)).exitCode).toBe(0);
-      expect((yield* runPruneApt(root, path.join(root, "missing"))).exitCode).not.toBe(0);
+      const readFileString17 = yield* fs.readFileString(path.join(root, "sources.list"))
+      expect(readFileString17).toBe("archive")
+      const readLink18 = yield* fs.readLink(path.join(sources, "linked.list"))
+      expect(readLink18).toBe(path.join(root, "sources.list"))
+      expect((yield* runPruneApt(root, sources)).exitCode).toBe(0)
+      expect((yield* runPruneApt(root, path.join(root, "missing"))).exitCode).not.toBe(0)
     })
-  );
-});
+  )
+})

@@ -1,7 +1,8 @@
-import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest"
 
-const scan = (...argv: ReadonlyArray<string>) => scanAudience(argv);
+import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience"
+
+const scan = (...argv: ReadonlyArray<string>) => scanAudience(argv)
 
 describe("scanAudience mirrors how core parses the four flags", () => {
   const cases: ReadonlyArray<readonly [string, ReadonlyArray<string>, ReadonlyArray<string>, boolean]> = [
@@ -33,28 +34,28 @@ describe("scanAudience mirrors how core parses the four flags", () => {
     ["--audience followed by a flag has no value", ["--audience", "--agent", "init"], ["agent"], false],
     ["an invalid boolean spelling is core's parse error, not counted", ["--agent=TRUE", "init"], [], false],
     ["flags are case-sensitive", ["--AGENT", "--Ci", "init"], [], false],
-    ["an unrelated flag is ignored", ["--profile", "x", "--log-level", "debug", "init"], [], false],
-  ];
+    ["an unrelated flag is ignored", ["--profile", "x", "--log-level", "debug", "init"], [], false]
+  ]
   for (const [label, argv, given, conflict] of cases) {
     it(label, () => {
-      assert.deepStrictEqual(scan(...argv), { given, conflict });
-    });
+      assert.deepStrictEqual(scan(...argv), { given, conflict })
+    })
   }
 
   it("an empty argv names nothing", () => {
-    assert.deepStrictEqual(scan(), { given: [], conflict: false });
-  });
-});
+    assert.deepStrictEqual(scan(), { given: [], conflict: false })
+  })
+})
 
 describe("tallyAudience is the one counting rule", () => {
   it("counts audience entries and true booleans only", () => {
     assert.deepStrictEqual(tallyAudience({ audience: ["ci"], human: [false], agent: [], ci: [false, false] }), {
       given: ["ci"],
-      conflict: false,
-    });
+      conflict: false
+    })
     assert.deepStrictEqual(tallyAudience({ audience: [], human: [true], agent: [true], ci: [] }), {
       given: ["human", "agent"],
-      conflict: true,
-    });
-  });
-});
+      conflict: true
+    })
+  })
+})

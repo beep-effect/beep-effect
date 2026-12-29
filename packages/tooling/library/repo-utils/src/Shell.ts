@@ -12,7 +12,7 @@
  * @since 0.0.0
  */
 
-import { Str } from "@beep/utils";
+import { Str } from "@beep/utils"
 
 /**
  * Quote a value as one POSIX shell token.
@@ -37,4 +37,4 @@ import { Str } from "@beep/utils";
  * @category utilities
  * @since 0.0.0
  */
-export const shellQuote = (value: string): string => `'${Str.replace(/'/gu, "'\\''")(value)}'`;
+export const shellQuote = (value: string): string => `'${Str.replace(/'/gu, "'\\''")(value)}'`

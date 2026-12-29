@@ -14,12 +14,14 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
-import { Sha256Hex } from "./Manifest.schemas.ts";
+import * as S from "effect/Schema"
 
-const $I = $TechnicalDrawingId.create("Approval.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { Sha256Hex } from "./Manifest.schemas.ts"
+
+const $I = $TechnicalDrawingId.create("Approval.schemas")
 
 /**
  * The verbatim approval line an approver must write for a sheet set.
@@ -37,7 +39,7 @@ const $I = $TechnicalDrawingId.create("Approval.schemas");
  * @since 0.0.0
  */
 export const approvalStatement = (sheetSetSha256: Sha256Hex): string =>
-  `I approve design-figure sheet set ${sheetSetSha256} for filing.`;
+  `I approve design-figure sheet set ${sheetSetSha256} for filing.`
 
 /**
  * Trimmed, lower-cased email address (`@beep/schema`'s `EmailString`).
@@ -54,7 +56,7 @@ export const approvalStatement = (sheetSetSha256: Sha256Hex): string =>
  * @category models
  * @since 0.0.0
  */
-export const EmailAddress = EmailString;
+export const EmailAddress = EmailString
 
 /**
  * Type for {@link EmailAddress}.
@@ -72,7 +74,7 @@ export const EmailAddress = EmailString;
  * @category models
  * @since 0.0.0
  */
-export type EmailAddress = typeof EmailAddress.Type;
+export type EmailAddress = typeof EmailAddress.Type
 
 /**
  * An email confirmation, as read from the mail service.
@@ -107,10 +109,10 @@ export class EmailConfirmation extends S.Opaque<EmailConfirmation, { readonly br
     from: EmailAddress.annotateKey({ description: "Graph `from` address." }),
     sender: EmailAddress.annotateKey({ description: "Graph `sender` address." }),
     receivedAt: S.NonEmptyString.annotateKey({ description: "Graph `receivedDateTime`." }),
-    authoredText: S.String.annotateKey({ description: "Plain-text `uniqueBody`: the portion the sender wrote." }),
+    authoredText: S.String.annotateKey({ description: "Plain-text `uniqueBody`: the portion the sender wrote." })
   }).pipe(
     $I.annoteSchema("EmailConfirmation", {
-      description: "An email reply's sender addresses and attorney-authored plain text.",
+      description: "An email reply's sender addresses and attorney-authored plain text."
     })
   )
 ) {}
@@ -144,16 +146,16 @@ export class PdfConfirmation extends S.Opaque<PdfConfirmation, { readonly brand:
         $I.annote("InitialedPageCheck", {
           title: "Initialed Page",
           description: "PDF pages are numbered from one.",
-          message: "Expected a page number of at least 1",
+          message: "Expected a page number of at least 1"
         })
       )
     ).annotateKey({ description: "One-based page the approver initialed; named by the operator." }),
     pageText: S.String.annotateKey({ description: "Extracted text of the initialed page only." }),
     deliveredBy: EmailAddress.annotateKey({ description: "Approver the operator attests delivered the PDF." }),
-    attestedBy: S.NonEmptyString.annotateKey({ description: "Operator making the delivery attestation." }),
+    attestedBy: S.NonEmptyString.annotateKey({ description: "Operator making the delivery attestation." })
   }).pipe(
     $I.annoteSchema("PdfConfirmation", {
-      description: "The text of the page an approver initialed, with the operator's delivery attestation.",
+      description: "The text of the page an approver initialed, with the operator's delivery attestation."
     })
   )
 ) {}
@@ -177,9 +179,9 @@ export class PdfConfirmation extends S.Opaque<PdfConfirmation, { readonly brand:
 export const Confirmation = S.Union([EmailConfirmation, PdfConfirmation]).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("Confirmation", {
-    description: "Email reply or initialed PDF page offered as the approver's confirmation.",
+    description: "Email reply or initialed PDF page offered as the approver's confirmation."
   })
-);
+)
 
 /**
  * **Example** (Annotate a confirmation)
@@ -195,14 +197,14 @@ export const Confirmation = S.Union([EmailConfirmation, PdfConfirmation]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Confirmation = typeof Confirmation.Type;
+export type Confirmation = typeof Confirmation.Type
 
 const ApprovalRefusalReasonBase = LiteralKit([
   "statement-missing",
   "statement-only-quoted",
   "sender-mismatch",
-  "delivery-mismatch",
-]);
+  "delivery-mismatch"
+])
 
 /**
  * Why a confirmation does not approve a sheet set.
@@ -221,10 +223,10 @@ const ApprovalRefusalReasonBase = LiteralKit([
 export const ApprovalRefusalReason = ApprovalRefusalReasonBase.pipe(
   $I.annoteSchema("ApprovalRefusalReason", {
     description:
-      "No verbatim statement line; the line appears only below a reply/forward boundary; the email sender is not the approver; or the PDF was not delivered by the approver.",
+      "No verbatim statement line; the line appears only below a reply/forward boundary; the email sender is not the approver; or the PDF was not delivered by the approver."
   }),
   SchemaUtils.withLiteralKitStatics(ApprovalRefusalReasonBase)
-);
+)
 
 /**
  * **Example** (Annotate a reason)
@@ -239,7 +241,7 @@ export const ApprovalRefusalReason = ApprovalRefusalReasonBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ApprovalRefusalReason = typeof ApprovalRefusalReason.Type;
+export type ApprovalRefusalReason = typeof ApprovalRefusalReason.Type
 
 /**
  * **Details**
@@ -280,16 +282,16 @@ export class ApprovalRecord extends S.Opaque<ApprovalRecord, { readonly brand: u
     recordedAt: S.NonEmptyString.annotateKey({ description: "ISO-8601 time the record was written." }),
     confirmationKind: S.Literals(["email", "pdf"]).annotateKey({ description: "Kind of confirmation artifact." }),
     confirmationLocator: S.NonEmptyString.annotateKey({
-      description: "Internet Message-ID of the reply, or the PDF path and page (`path#page=n`).",
+      description: "Internet Message-ID of the reply, or the PDF path and page (`path#page=n`)."
     }),
     confirmationSha256: Sha256Hex.annotateKey({ description: "Hash of the matched confirmation text." }),
     matchedAddress: EmailAddress.annotateKey({
-      description: "Sender (email) or attested deliverer (PDF) that matched.",
+      description: "Sender (email) or attested deliverer (PDF) that matched."
     }),
-    attestedBy: S.String.annotateKey({ description: "Operator delivery attestation for a PDF; empty for email." }),
+    attestedBy: S.String.annotateKey({ description: "Operator delivery attestation for a PDF; empty for email." })
   }).pipe(
     $I.annoteSchema("ApprovalRecord", {
-      description: "Sheet-set hash, approver, matched statement, and the confirmation evidence of one approval.",
+      description: "Sheet-set hash, approver, matched statement, and the confirmation evidence of one approval."
     })
   )
 ) {}

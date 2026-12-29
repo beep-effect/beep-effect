@@ -5,10 +5,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Str from "effect/String";
+import * as Str from "effect/String"
 
 const ESCAPES =
-  /(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[ -/]+[0-~]|\u001b[0-~]/gu;
+  /(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[ -/]+[0-~]|\u001b[0-~]/gu
 
 /**
  * Remove every terminal escape sequence from a text, leaving what it styled.
@@ -34,4 +34,4 @@ const ESCAPES =
  * @category utilities
  * @since 0.0.0
  */
-export const stripEscapes: (text: string) => string = Str.replace(ESCAPES, "");
+export const stripEscapes: (text: string) => string = Str.replace(ESCAPES, "")

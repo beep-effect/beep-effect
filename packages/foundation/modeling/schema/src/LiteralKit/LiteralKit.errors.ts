@@ -6,12 +6,13 @@
  * @packageDocumentation
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "../internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("LiteralKit/LiteralKit.errors");
+import { $SchemaId } from "../internal/SchemaId.ts"
 
-const LiteralValueSchema = S.Union([S.String, S.BigInt, S.Boolean, S.Finite]);
+const $I = $SchemaId.create("LiteralKit/LiteralKit.errors")
+
+const LiteralValueSchema = S.Union([S.String, S.BigInt, S.Boolean, S.Finite])
 
 /**
  * Error thrown when `LiteralKit.toTaggedUnion` receives a literal that cannot
@@ -37,11 +38,11 @@ export class LiteralKitTaggedUnionLiteralError extends S.TaggedError<
 >($I.make("LiteralKitTaggedUnionLiteralError"))(
   "LiteralKitTaggedUnionLiteralError",
   {
-    literal: LiteralValueSchema,
+    literal: LiteralValueSchema
   },
   $I.annoteError<LiteralKitTaggedUnionLiteralError>("LiteralKitTaggedUnionLiteralError", {
     title: "LiteralKit Tagged Union Literal Error",
-    description: "LiteralKit.toTaggedUnion only supports literals that can be used as object property keys.",
+    description: "LiteralKit.toTaggedUnion only supports literals that can be used as object property keys."
   })
 ) {}
 
@@ -80,11 +81,11 @@ export class LiteralKitKeyCollisionError extends S.TaggedError<
   {
     key: S.String,
     existing: LiteralValueSchema,
-    incoming: LiteralValueSchema,
+    incoming: LiteralValueSchema
   },
   $I.annoteError<LiteralKitKeyCollisionError>("LiteralKitKeyCollisionError", {
     title: "LiteralKit Key Collision Error",
-    description: "Two distinct LiteralKit literals derived the same helper key.",
+    description: "Two distinct LiteralKit literals derived the same helper key."
   })
 ) {}
 
@@ -126,11 +127,11 @@ export class LiteralKitUnhandledCaseError extends S.TaggedError<
   {
     key: S.String,
     value: S.Unknown,
-    literals: S.Array(LiteralValueSchema),
+    literals: S.Array(LiteralValueSchema)
   },
   $I.annoteError<LiteralKitUnhandledCaseError>("LiteralKitUnhandledCaseError", {
     title: "LiteralKit Unhandled Case Error",
-    description: "A LiteralKit match received a value that no case handles.",
+    description: "A LiteralKit match received a value that no case handles."
   })
 ) {}
 
@@ -168,10 +169,10 @@ export class LiteralKitEmptySubsetError extends S.TaggedError<
   {
     operation: S.Literals(["pick", "omit"]),
     literals: S.Array(LiteralValueSchema),
-    argument: S.Array(S.Unknown),
+    argument: S.Array(S.Unknown)
   },
   $I.annoteError<LiteralKitEmptySubsetError>("LiteralKitEmptySubsetError", {
     title: "LiteralKit Empty Subset Error",
-    description: "LiteralKit.pick or LiteralKit.omit would leave the kit with no members.",
+    description: "LiteralKit.pick or LiteralKit.omit would leave the kit with no members."
   })
 ) {}

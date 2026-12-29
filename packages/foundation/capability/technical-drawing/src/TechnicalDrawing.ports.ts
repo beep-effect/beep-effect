@@ -6,18 +6,20 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type * as Effect from "effect/Effect";
-import type * as O from "effect/Option";
-import type { EmailConfirmation } from "./Approval.schemas.ts";
-import type { Camera, EdgeSet, ModelSpec, ModelSummary, ShadingPlan } from "./Geometry.schemas.ts";
-import type { EngineInfo } from "./Manifest.schemas.ts";
-import type { SheetFonts } from "./Sheet.schemas.ts";
-import type { DrawingError } from "./TechnicalDrawing.errors.ts";
-import type { PageMetrics, PdfFacts } from "./Validation.schemas.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
 
-const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+
+import type { EmailConfirmation } from "./Approval.schemas.ts"
+import type { Camera, EdgeSet, ModelSpec, ModelSummary, ShadingPlan } from "./Geometry.schemas.ts"
+import type { EngineInfo } from "./Manifest.schemas.ts"
+import type { SheetFonts } from "./Sheet.schemas.ts"
+import type { DrawingError } from "./TechnicalDrawing.errors.ts"
+import type { PageMetrics, PdfFacts } from "./Validation.schemas.ts"
+
+const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports")
 
 /**
  * Shape of the {@link GeometryEngine} port.
@@ -39,13 +41,13 @@ const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports");
  * @since 0.0.0
  */
 export interface GeometryEngineShape {
-  readonly info: Effect.Effect<EngineInfo, DrawingError>;
+  readonly info: Effect.Effect<EngineInfo, DrawingError>
   readonly project: (
     model: ModelSpec,
     cameras: ReadonlyArray<Camera>,
     shading: O.Option<ShadingPlan>
-  ) => Effect.Effect<ReadonlyArray<EdgeSet>, DrawingError>;
-  readonly summarize: (model: ModelSpec) => Effect.Effect<ModelSummary, DrawingError>;
+  ) => Effect.Effect<ReadonlyArray<EdgeSet>, DrawingError>
+  readonly summarize: (model: ModelSpec) => Effect.Effect<ModelSummary, DrawingError>
 }
 
 /**
@@ -87,19 +89,19 @@ export class GeometryEngine extends Context.Service<GeometryEngine, GeometryEngi
  * @since 0.0.0
  */
 export interface PdfBackendShape {
-  readonly inspect: (pdfPath: string) => Effect.Effect<PdfFacts, DrawingError>;
+  readonly inspect: (pdfPath: string) => Effect.Effect<PdfFacts, DrawingError>
   readonly measurePage: (request: {
-    readonly pdfPath: string;
-    readonly page: number;
-    readonly dpi: number;
-    readonly antiAlias: boolean;
-  }) => Effect.Effect<PageMetrics, DrawingError>;
-  readonly pageText: (pdfPath: string, page: number) => Effect.Effect<string, DrawingError>;
+    readonly pdfPath: string
+    readonly page: number
+    readonly dpi: number
+    readonly antiAlias: boolean
+  }) => Effect.Effect<PageMetrics, DrawingError>
+  readonly pageText: (pdfPath: string, page: number) => Effect.Effect<string, DrawingError>
   readonly svgToPdf: (
     svgPaths: ReadonlyArray<string>,
     outputPath: string,
     fonts: O.Option<SheetFonts>
-  ) => Effect.Effect<void, DrawingError>;
+  ) => Effect.Effect<void, DrawingError>
 }
 
 /**
@@ -142,7 +144,7 @@ export class PdfBackend extends Context.Service<PdfBackend, PdfBackendShape>()($
  * @since 0.0.0
  */
 export interface MailReaderShape {
-  readonly authoredText: (messageId: string) => Effect.Effect<EmailConfirmation, DrawingError>;
+  readonly authoredText: (messageId: string) => Effect.Effect<EmailConfirmation, DrawingError>
 }
 
 /**

@@ -1,14 +1,15 @@
-import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import type * as FileSystem from "effect/FileSystem";
+import type * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 /** A fixture file tree: absolute file path -> file contents. */
-export type FixtureTree = Readonly<Record<string, string>>;
+export type FixtureTree = Readonly<Record<string, string>>
 
 /** Build a fixture tree from `[absolutePath, contents]` pairs (forward-slash keys). */
-export const tree = (...entries: ReadonlyArray<readonly [string, string]>): FixtureTree => R.fromEntries(entries);
+export const tree = (...entries: ReadonlyArray<readonly [string, string]>): FixtureTree => R.fromEntries(entries)
 
 /**
  * The fixture filesystem merged with a POSIX `Path`, the layer every resolution suite provides.
@@ -27,4 +28,4 @@ export const tree = (...entries: ReadonlyArray<readonly [string, string]>): Fixt
  * resolution engine probes config *files*, never directories.
  */
 export const fixtureLayer = (files: FixtureTree): Layer.Layer<FileSystem.FileSystem | Path.Path> =>
-  Layer.mergeAll(MemoryFileSystem.layerWith(files), Path.layer);
+  Layer.mergeAll(MemoryFileSystem.layerWith(files), Path.layer)

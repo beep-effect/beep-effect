@@ -5,23 +5,24 @@
  * @since 0.0.0
  */
 
-import { $UsptoId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const $I = $UsptoId.create("Uspto.errors");
+import { $UsptoId } from "@beep/identity"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+const $I = $UsptoId.create("Uspto.errors")
 const UsptoErrorReasonKit = LiteralKit([
   "config",
   "not-found",
   "rate-limited",
   "response-decoding",
   "response-status",
-  "transport",
-]);
+  "transport"
+])
 
 /**
  * **Example** (Log UsptoErrorReason values)
@@ -37,10 +38,10 @@ const UsptoErrorReasonKit = LiteralKit([
  */
 export const UsptoErrorReason = UsptoErrorReasonKit.pipe(
   $I.annoteSchema("UsptoErrorReason", {
-    description: "Redacted technical error reasons emitted by the USPTO driver.",
+    description: "Redacted technical error reasons emitted by the USPTO driver."
   }),
   SchemaUtils.withLiteralKitStatics(UsptoErrorReasonKit)
-);
+)
 
 /**
  * **Example** (Assign typed transport reason)
@@ -55,27 +56,27 @@ export const UsptoErrorReason = UsptoErrorReasonKit.pipe(
  * @category errors
  * @since 0.0.0
  */
-export type UsptoErrorReason = typeof UsptoErrorReason.Type;
+export type UsptoErrorReason = typeof UsptoErrorReason.Type
 
 const UsptoErrorContextFields = {
   cause: S.OptionFromOptionalKey(S.String).pipe(
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({
-      description: "Sanitized technical cause when one is available.",
+      description: "Sanitized technical cause when one is available."
     })
   ),
   status: S.OptionFromOptionalKey(S.Natural).pipe(
     S.withConstructorDefault(Effect.succeedNone),
     S.annotateKey({
-      description: "HTTP response status associated with the failure when one is available.",
+      description: "HTTP response status associated with the failure when one is available."
     })
-  ),
-} satisfies S.Struct.Fields;
+  )
+} satisfies S.Struct.Fields
 
 class UsptoErrorOptions extends S.Opaque<UsptoErrorOptions, { readonly brand: unique symbol }>()(
   S.Struct(UsptoErrorContextFields).pipe(
     $I.annoteSchema("UsptoErrorOptions", {
-      description: "Options for configuring sanitized USPTO driver errors.",
+      description: "Options for configuring sanitized USPTO driver errors."
     })
   )
 ) {}
@@ -98,11 +99,11 @@ export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: uniq
   {
     ...UsptoErrorContextFields,
     reason: UsptoErrorReason.annotateKey({
-      description: "Redacted technical error reason.",
-    }),
+      description: "Redacted technical error reason."
+    })
   },
   $I.annoteError<UsptoError>("UsptoError", {
-    description: "Redacted technical failure raised inside the USPTO driver boundary.",
+    description: "Redacted technical failure raised inside the USPTO driver boundary."
   })
 ) {
   /**
@@ -117,14 +118,14 @@ export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: uniq
   ): UsptoError => {
     const context = UsptoErrorOptions.make({
       cause: O.fromUndefinedOr(options.cause),
-      status: O.fromUndefinedOr(options.status),
-    });
+      status: O.fromUndefinedOr(options.status)
+    })
     return UsptoError.make({
       cause: context.cause,
       reason,
-      status: context.status,
-    });
-  };
+      status: context.status
+    })
+  }
 }
 
 /**
@@ -145,6 +146,6 @@ export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: uniq
  * @since 0.0.0
  */
 export const makeUsptoError: {
-  (options?: { readonly cause?: string; readonly status?: number }): (reason: UsptoErrorReason) => UsptoError;
-  (reason: UsptoErrorReason, options?: { readonly cause?: string; readonly status?: number }): UsptoError;
-} = dual((args) => P.isString(args[0]), UsptoError.fromReason);
+  (options?: { readonly cause?: string; readonly status?: number }): (reason: UsptoErrorReason) => UsptoError
+  (reason: UsptoErrorReason, options?: { readonly cause?: string; readonly status?: number }): UsptoError
+} = dual((args) => P.isString(args[0]), UsptoError.fromReason)

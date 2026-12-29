@@ -11,34 +11,38 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import { $ObservabilityId } from "@beep/identity/packages"
+
+import type { CatalogConflict } from "./Catalog.errors.ts"
 import {
   DuplicateAttributeKey,
   DuplicateInstrumentName,
-  describeConflict,
   MissingAttributeKey,
   SignalNotAllowed,
   TierLooserThanAttribute,
   UnboundedMetricLabel,
-} from "./Catalog.errors.ts";
+  describeConflict
+} from "./Catalog.errors.ts"
 import {
   AttributeValueType,
   CardinalityClass,
   IdentitySource,
   InstrumentOrigin,
-  isStricterTier,
   MetricKind,
   PackageFamily,
   SignalKind,
   SpanKind,
   TelemetryTier,
-} from "./Catalog.literals.ts";
+  isStricterTier
+} from "./Catalog.literals.ts"
 import {
   AttributeKeyName,
   CloudProviderName,
@@ -49,32 +53,31 @@ import {
   ProtocolSpanName,
   SpanName,
   UcumUnit,
-  VcsRevision,
-} from "./Catalog.names.ts";
-import type { CatalogConflict } from "./Catalog.errors.ts";
+  VcsRevision
+} from "./Catalog.names.ts"
 
-const $I = $ObservabilityId.create("catalog/Catalog.models");
+const $I = $ObservabilityId.create("catalog/Catalog.models")
 
 const Description = S.NonEmptyString.check(S.isTrimmed()).pipe(
   $I.annoteSchema("CatalogDescription", {
-    description: "Non-empty, trimmed human description of a catalog entry.",
+    description: "Non-empty, trimmed human description of a catalog entry."
   })
-);
+)
 
 const Token = S.NonEmptyString.check(S.isTrimmed()).pipe(
   $I.annoteSchema("CatalogToken", {
-    description: "Non-empty, trimmed identifier reported by an emitter.",
+    description: "Non-empty, trimmed identifier reported by an emitter."
   })
-);
+)
 
 const AttributeKeyNames = S.Array(AttributeKeyName).pipe(
   S.check(S.isUnique()),
   S.withDecodingDefaultKey(Effect.succeed([])),
   S.withConstructorDefault(Effect.succeed([]))
-);
+)
 
 const isStrictlyAscending = (values: ReadonlyArray<number>): boolean =>
-  A.every(values, (value, index) => index === 0 || value > (values[index - 1] ?? value));
+  A.every(values, (value, index) => index === 0 || value > (values[index - 1] ?? value))
 
 /**
  * One attribute key: its value type, the signals that may carry it, its
@@ -113,10 +116,10 @@ export class AttributeKey extends S.Opaque<AttributeKey, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeedNone)
     ),
     owner: PackageName,
-    description: Description,
+    description: Description
   }).pipe(
     $I.annoteSchema("AttributeKey", {
-      description: "Attribute key declaration: value type, allowed signals, cardinality and strictest allowed tier.",
+      description: "Attribute key declaration: value type, allowed signals, cardinality and strictest allowed tier."
     })
   )
 ) {}
@@ -132,7 +135,7 @@ export declare namespace AttributeKey {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof AttributeKey.Encoded;
+  export type Encoded = typeof AttributeKey.Encoded
 }
 
 /**
@@ -173,7 +176,7 @@ export class MetricInstrument extends S.Opaque<MetricInstrument, { readonly bran
     unit: UcumUnit,
     boundaries: S.OptionFromOptionalKey(S.Finite.pipe(S.NonEmptyArray)).pipe(
       S.withConstructorDefault(Effect.succeedNone)
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -181,7 +184,7 @@ export class MetricInstrument extends S.Opaque<MetricInstrument, { readonly bran
         $I.annote("MetricInstrumentBoundariesKindCheck", {
           title: "Metric Boundaries Kind",
           description: "Histogram boundaries are allowed only on histogram metrics.",
-          message: "Expected boundaries only on a histogram metric",
+          message: "Expected boundaries only on a histogram metric"
         })
       ),
       S.makeFilter(
@@ -189,13 +192,13 @@ export class MetricInstrument extends S.Opaque<MetricInstrument, { readonly bran
         $I.annote("MetricInstrumentBoundariesOrderCheck", {
           title: "Metric Boundaries Order",
           description: "Histogram boundaries are strictly ascending.",
-          message: "Expected strictly ascending histogram boundaries",
+          message: "Expected strictly ascending histogram boundaries"
         })
       )
     )
     .pipe(
       $I.annoteSchema("MetricInstrument", {
-        description: "Metric instrument declaration with kind, UCUM unit and optional histogram boundaries.",
+        description: "Metric instrument declaration with kind, UCUM unit and optional histogram boundaries."
       })
     )
 ) {}
@@ -211,7 +214,7 @@ export declare namespace MetricInstrument {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof MetricInstrument.Encoded;
+  export type Encoded = typeof MetricInstrument.Encoded
 }
 
 /**
@@ -265,7 +268,7 @@ export class SpanInstrument extends S.Opaque<SpanInstrument, { readonly brand: u
     conforms: S.Boolean.pipe(
       S.withDecodingDefaultKey(Effect.succeed(true)),
       S.withConstructorDefault(Effect.succeed(true))
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -274,7 +277,7 @@ export class SpanInstrument extends S.Opaque<SpanInstrument, { readonly brand: u
           title: "Span Name Conformance",
           description:
             "conforms is true exactly when the span is a protocol span or its name is in Concept.action form.",
-          message: "Expected conforms to match whether the name is a protocol or Concept(.Sub)*.action span name",
+          message: "Expected conforms to match whether the name is a protocol or Concept(.Sub)*.action span name"
         })
       ),
       S.makeFilter(
@@ -282,13 +285,13 @@ export class SpanInstrument extends S.Opaque<SpanInstrument, { readonly brand: u
         $I.annote("SpanInstrumentProtocolNameCheck", {
           title: "Span Protocol Name",
           description: "Only protocol spans and legacy harvested spans may use a name outside the Concept.action form.",
-          message: "Expected a Concept(.Sub)*.action span name, or protocol: true",
+          message: "Expected a Concept(.Sub)*.action span name, or protocol: true"
         })
       )
     )
     .pipe(
       $I.annoteSchema("SpanInstrument", {
-        description: "Span instrument entry, harvested from source or declared by hand.",
+        description: "Span instrument entry, harvested from source or declared by hand."
       })
     )
 ) {}
@@ -304,7 +307,7 @@ export declare namespace SpanInstrument {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof SpanInstrument.Encoded;
+  export type Encoded = typeof SpanInstrument.Encoded
 }
 
 /**
@@ -331,10 +334,10 @@ export class EventInstrument extends S.Opaque<EventInstrument, { readonly brand:
     owner: PackageName,
     attributes: AttributeKeyNames,
     minTier: TelemetryTier,
-    description: Description,
+    description: Description
   }).pipe(
     $I.annoteSchema("EventInstrument", {
-      description: "Event instrument declaration.",
+      description: "Event instrument declaration."
     })
   )
 ) {}
@@ -350,7 +353,7 @@ export declare namespace EventInstrument {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof EventInstrument.Encoded;
+  export type Encoded = typeof EventInstrument.Encoded
 }
 
 /**
@@ -374,15 +377,15 @@ export declare namespace EventInstrument {
 export const Instrument = S.Union([MetricInstrument, SpanInstrument, EventInstrument]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("Instrument", {
-    description: "Catalog instrument: a metric, span or event declaration.",
+    description: "Catalog instrument: a metric, span or event declaration."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Instrument = typeof Instrument.Type;
+export type Instrument = typeof Instrument.Type
 
 /**
  * Signal an instrument emits.
@@ -407,8 +410,8 @@ export type Instrument = typeof Instrument.Type;
 export const instrumentSignal: (instrument: Instrument) => SignalKind = Instrument.match({
   MetricInstrument: () => SignalKind.Enum.metric,
   SpanInstrument: () => SignalKind.Enum.span,
-  EventInstrument: () => SignalKind.Enum.event,
-});
+  EventInstrument: () => SignalKind.Enum.event
+})
 
 /**
  * One package's instrument declarations file content.
@@ -434,10 +437,10 @@ export class InstrumentDeclarations extends S.Opaque<InstrumentDeclarations, { r
     instruments: S.Array(Instrument).pipe(
       S.withDecodingDefaultKey(Effect.succeed([])),
       S.withConstructorDefault(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("InstrumentDeclarations", {
-      description: "One package's attribute key and instrument declarations.",
+      description: "One package's attribute key and instrument declarations."
     })
   )
 ) {}
@@ -463,10 +466,10 @@ export class InstrumentDeclarations extends S.Opaque<InstrumentDeclarations, { r
 export class InstrumentCatalogContent extends S.Opaque<InstrumentCatalogContent, { readonly brand: unique symbol }>()(
   S.Struct({
     attributes: S.Array(AttributeKey),
-    instruments: S.Array(Instrument),
+    instruments: S.Array(Instrument)
   }).pipe(
     $I.annoteSchema("InstrumentCatalogContent", {
-      description: "Attribute keys and instruments before the catalog conflict checks run.",
+      description: "Attribute keys and instruments before the catalog conflict checks run."
     })
   )
 ) {}
@@ -474,41 +477,39 @@ export class InstrumentCatalogContent extends S.Opaque<InstrumentCatalogContent,
 const conflictKey = (instrument: Instrument): string =>
   Instrument.guards.SpanInstrument(instrument) && instrument.protocol
     ? `${instrumentSignal(instrument)} ${instrument.owner} ${instrument.name}`
-    : `${instrumentSignal(instrument)} ${instrument.name}`;
+    : `${instrumentSignal(instrument)} ${instrument.name}`
 
 const attributeConflicts = (
   instrument: Instrument,
   attributes: HashMap.HashMap<AttributeKeyName, AttributeKey>
 ): ReadonlyArray<CatalogConflict> => {
-  const signal = instrumentSignal(instrument);
-  const { name } = instrument;
-  return A.flatMap(
-    instrument.attributes,
-    (key): ReadonlyArray<CatalogConflict> =>
-      O.match(HashMap.get(attributes, key), {
-        onNone: () => [MissingAttributeKey.make({ signal, instrumentName: name, key })],
-        onSome: (attribute) => [
-          ...(A.contains(attribute.signals, signal)
-            ? []
-            : [SignalNotAllowed.make({ signal, instrumentName: name, key })]),
-          ...(Instrument.guards.MetricInstrument(instrument) && CardinalityClass.is.unbounded(attribute.cardinality)
-            ? [UnboundedMetricLabel.make({ instrumentName: instrument.name, key })]
-            : []),
-          ...(isStricterTier(instrument.minTier, attribute.minTier)
-            ? [
-                TierLooserThanAttribute.make({
-                  signal,
-                  instrumentName: name,
-                  key,
-                  instrumentTier: instrument.minTier,
-                  attributeTier: attribute.minTier,
-                }),
-              ]
-            : []),
-        ],
-      })
-  );
-};
+  const signal = instrumentSignal(instrument)
+  const { name } = instrument
+  return A.flatMap(instrument.attributes, (key): ReadonlyArray<CatalogConflict> =>
+    O.match(HashMap.get(attributes, key), {
+      onNone: () => [MissingAttributeKey.make({ signal, instrumentName: name, key })],
+      onSome: (attribute) => [
+        ...(A.contains(attribute.signals, signal)
+          ? []
+          : [SignalNotAllowed.make({ signal, instrumentName: name, key })]),
+        ...(Instrument.guards.MetricInstrument(instrument) && CardinalityClass.is.unbounded(attribute.cardinality)
+          ? [UnboundedMetricLabel.make({ instrumentName: instrument.name, key })]
+          : []),
+        ...(isStricterTier(instrument.minTier, attribute.minTier)
+          ? [
+              TierLooserThanAttribute.make({
+                signal,
+                instrumentName: name,
+                key,
+                instrumentTier: instrument.minTier,
+                attributeTier: attribute.minTier
+              })
+            ]
+          : [])
+      ]
+    })
+  )
+}
 
 /**
  * Every conflict in a set of attribute keys and instruments.
@@ -547,27 +548,27 @@ const attributeConflicts = (
  */
 export const catalogConflicts = ({
   attributes,
-  instruments,
+  instruments
 }: Pick<InstrumentCatalogContent, "attributes" | "instruments">): ReadonlyArray<CatalogConflict> => {
   const repeated = <T>(groups: Record<string, A.NonEmptyArray<T>>): ReadonlyArray<A.NonEmptyArray<T>> =>
-    A.filter(R.values(groups), (group) => group.length > 1);
+    A.filter(R.values(groups), (group) => group.length > 1)
   const duplicateKeys = A.map(repeated(A.groupBy(attributes, (attribute) => attribute.key)), (group) =>
     DuplicateAttributeKey.make({ key: group[0].key, owners: A.map(group, (attribute) => attribute.owner) })
-  );
+  )
   const duplicateNames = A.map(repeated(A.groupBy(instruments, conflictKey)), (group) =>
     DuplicateInstrumentName.make({
       signal: instrumentSignal(group[0]),
       instrumentName: group[0].name,
-      owners: A.map(group, (instrument) => instrument.owner),
+      owners: A.map(group, (instrument) => instrument.owner)
     })
-  );
-  const index = HashMap.fromIterable(A.map(attributes, (attribute) => [attribute.key, attribute] as const));
+  )
+  const index = HashMap.fromIterable(A.map(attributes, (attribute) => [attribute.key, attribute] as const))
   return [
     ...duplicateKeys,
     ...duplicateNames,
-    ...A.flatMap(instruments, (instrument) => attributeConflicts(instrument, index)),
-  ];
-};
+    ...A.flatMap(instruments, (instrument) => attributeConflicts(instrument, index))
+  ]
+}
 
 /**
  * Merged, checked instrument catalog: every attribute key and instrument in
@@ -593,24 +594,24 @@ export const catalogConflicts = ({
 export class InstrumentCatalog extends S.Opaque<InstrumentCatalog, { readonly brand: unique symbol }>()(
   S.Struct({
     version: S.tag(1),
-    ...InstrumentCatalogContent.fields,
+    ...InstrumentCatalogContent.fields
   })
     .check(
       S.makeFilter(
         (catalog) => {
-          const conflicts = catalogConflicts(catalog);
-          return A.isReadonlyArrayNonEmpty(conflicts) ? A.map(conflicts, describeConflict) : undefined;
+          const conflicts = catalogConflicts(catalog)
+          return A.isReadonlyArrayNonEmpty(conflicts) ? A.map(conflicts, describeConflict) : undefined
         },
         $I.annote("InstrumentCatalogConflictCheck", {
           title: "Instrument Catalog Conflicts",
           description:
-            "Names are unique per signal, referenced keys exist and allow the signal, metric labels are bounded, and instrument tiers are no looser than their attributes.",
+            "Names are unique per signal, referenced keys exist and allow the signal, metric labels are bounded, and instrument tiers are no looser than their attributes."
         })
       )
     )
     .pipe(
       $I.annoteSchema("InstrumentCatalog", {
-        description: "Merged instrument catalog, checked for name, attribute, cardinality and tier conflicts.",
+        description: "Merged instrument catalog, checked for name, attribute, cardinality and tier conflicts."
       })
     )
 ) {}
@@ -626,7 +627,7 @@ export declare namespace InstrumentCatalog {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof InstrumentCatalog.Encoded;
+  export type Encoded = typeof InstrumentCatalog.Encoded
 }
 
 /**
@@ -683,7 +684,7 @@ export class Server extends S.Opaque<Server, { readonly brand: unique symbol }>(
 export class StrictDesktop extends S.Opaque<StrictDesktop, { readonly brand: unique symbol }>()(
   S.TaggedStruct("StrictDesktop", { identitySource: IdentitySource }).pipe(
     $I.annoteSchema("StrictDesktop", {
-      description: "Strict-tier desktop emitter whose host the gateway stamps; tier ceiling shape-only.",
+      description: "Strict-tier desktop emitter whose host the gateway stamps; tier ceiling shape-only."
     })
   )
 ) {}
@@ -753,7 +754,7 @@ export class Serverless extends S.Opaque<Serverless, { readonly brand: unique sy
     identitySource: IdentitySource,
     cloudProvider: CloudProviderName,
     faasName: Token,
-    deploymentEnvironment: Token,
+    deploymentEnvironment: Token
   }).pipe($I.annoteSchema("Serverless", { description: "Serverless function emitter; tier ceiling standard." }))
 ) {}
 
@@ -797,16 +798,16 @@ export const EmitterContext = S.Union([
   CiRunner,
   CloudVm,
   Serverless,
-  Browser,
+  Browser
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("EmitterContext", {
-    description: "Where a telemetry record ran, with its identity source; each variant implies a tier ceiling.",
+    description: "Where a telemetry record ran, with its identity source; each variant implies a tier ceiling."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type EmitterContext = typeof EmitterContext.Type;
+export type EmitterContext = typeof EmitterContext.Type

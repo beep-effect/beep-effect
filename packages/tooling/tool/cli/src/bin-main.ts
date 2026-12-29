@@ -7,14 +7,15 @@
  * @since 0.0.0
  */
 
-import * as Result from "effect/Result";
-import type * as HashSetType from "effect/HashSet";
-import type { DispatchTarget, RuntimeService } from "./internal/dispatch/Dispatch.schemas.ts";
+import type * as HashSetType from "effect/HashSet"
+import * as Result from "effect/Result"
 
-const { A, Str } = await import("@beep/utils");
+import type { DispatchTarget, RuntimeService } from "./internal/dispatch/Dispatch.schemas.ts"
 
-const { BunCrypto, BunHttpClient, BunRuntime, BunServices } = await import("@effect/platform-bun");
-const { Git } = await import("@beep/git/Git");
+const { A, Str } = await import("@beep/utils")
+
+const { BunCrypto, BunHttpClient, BunRuntime, BunServices } = await import("@effect/platform-bun")
+const { Git } = await import("@beep/git/Git")
 const [ConfigProvider, Console, Effect, Layer, Logger, R, Runtime, { CliRuntime }, { renderCliFailure }] =
   await Promise.all([
     import("effect/ConfigProvider"),
@@ -25,17 +26,17 @@ const [ConfigProvider, Console, Effect, Layer, Logger, R, Runtime, { CliRuntime 
     import("effect/Record"),
     import("effect/Runtime"),
     import("@beep/cli-kit/CliRuntime"),
-    import("@beep/repo-cli-kit/cli/FailureRendering"),
-  ]);
-const { streamConsole } = await import("@beep/repo-cli-kit/cli/Stdout");
-const { drainThenExit } = await import("@beep/repo-cli-kit/cli/ExitDrain");
+    import("@beep/repo-cli-kit/cli/FailureRendering")
+  ])
+const { streamConsole } = await import("@beep/repo-cli-kit/cli/Stdout")
+const { drainThenExit } = await import("@beep/repo-cli-kit/cli/ExitDrain")
 const [Dispatch, { loadQualityTasks }, HashSet, Command] = await Promise.all([
   import("./internal/dispatch/Dispatch.ts"),
   import("./internal/dispatch/Dispatch.manifest.ts"),
   import("effect/HashSet"),
-  import("effect/cli/Command"),
-]);
-const O = await import("effect/Option");
+  import("effect/cli/Command")
+])
+const O = await import("effect/Option")
 
 /**
  * Foundation layer providing Node.js implementations of FileSystem, Path, and Terminal,
@@ -52,7 +53,7 @@ const O = await import("effect/Option");
 const BaseLayers = Layer.provideMerge(
   Git.layer,
   Layer.mergeAll(BunServices.layer, BunHttpClient.layer, BunCrypto.layer)
-);
+)
 
 /**
  * Effect's default loggers, provided around each whole program.
@@ -68,7 +69,7 @@ const BaseLayers = Layer.provideMerge(
  * @category configuration
  * @since 0.0.0
  */
-const ProgramLoggers = Logger.layer([Logger.defaultLogger, Logger.tracerLogger]);
+const ProgramLoggers = Logger.layer([Logger.defaultLogger, Logger.tracerLogger])
 
 /**
  * Run a program under {@link ProgramLoggers}, built once like every path's own layers.
@@ -80,9 +81,9 @@ const ProgramLoggers = Logger.layer([Logger.defaultLogger, Logger.tracerLogger])
  * @since 0.0.0
  */
 const withProgramLoggers = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
-  Effect.scoped(Effect.flatMap(Layer.build(ProgramLoggers), (context) => Effect.provide(effect, context)));
+  Effect.scoped(Effect.flatMap(Layer.build(ProgramLoggers), (context) => Effect.provide(effect, context)))
 
-const argv = A.slice(process.argv, { start: 2 });
+const argv = A.slice(process.argv, { start: 2 })
 
 /**
  * Reset the shared terminal on CLI exit.
@@ -104,17 +105,17 @@ const restoreSharedTerminal = (): void => {
     // Disable mouse tracking (?1000 normal, ?1002 button-event, ?1003
     // any-motion, ?1006 SGR) and show the cursor (?25h).
     // A dead stdout must not skip the raw-mode reset.
-    Result.try(() => process.stdout.write("\u001B[?1000l\u001B[?1002l\u001B[?1003l\u001B[?1006l\u001B[?25h"));
+    Result.try(() => process.stdout.write("\u001B[?1000l\u001B[?1002l\u001B[?1003l\u001B[?1006l\u001B[?25h"))
   }
   if (process.stdin.isTTY) {
-    process.stdin.setRawMode(false);
+    process.stdin.setRawMode(false)
   }
-};
+}
 
 // Environment mutation belongs to this process entry point. Libraries only return defaults.
 const applyHostTurboCacheDefaults = (defaults: Readonly<Record<string, string>>): void => {
-  for (const [name, value] of R.toEntries(defaults)) Bun.env[name] = value;
-};
+  for (const [name, value] of R.toEntries(defaults)) Bun.env[name] = value
+}
 
 const currentGitOrigin = (): string =>
   Result.getOrElse(
@@ -125,25 +126,25 @@ const currentGitOrigin = (): string =>
       (result) => (result.success ? Str.trim(result.stdout.toString()) : "")
     ),
     () => ""
-  );
+  )
 
 const withHostTurboCacheDefaults = Effect.fn("RepoCli.withHostTurboCacheDefaults")(function* <A, E, R>(
   effect: import("effect/Effect").Effect<A, E, R>
 ) {
   const { configStringOption, isCiSync, loadHostTurboCacheDefaults } = yield* Effect.promise(
     () => import("@beep/repo-cli-kit/cli/EnvConfig")
-  );
-  const defaults = yield* loadHostTurboCacheDefaults(Bun.env, isCiSync(), currentGitOrigin());
-  const configuredApi = yield* configStringOption("TURBO_API");
-  const configuredSummary = yield* configStringOption("TURBO_RUN_SUMMARY");
-  const selectedApi = O.orElse(O.fromUndefinedOr(defaults.TURBO_API), () => configuredApi);
-  const summarize = O.isNone(configuredSummary) && O.exists(selectedApi, Str.startsWith("http://127.0.0.1:"));
+  )
+  const defaults = yield* loadHostTurboCacheDefaults(Bun.env, isCiSync(), currentGitOrigin())
+  const configuredApi = yield* configStringOption("TURBO_API")
+  const configuredSummary = yield* configStringOption("TURBO_RUN_SUMMARY")
+  const selectedApi = O.orElse(O.fromUndefinedOr(defaults.TURBO_API), () => configuredApi)
+  const summarize = O.isNone(configuredSummary) && O.exists(selectedApi, Str.startsWith("http://127.0.0.1:"))
   yield* Effect.sync(() =>
     applyHostTurboCacheDefaults(summarize ? R.set(defaults, "TURBO_RUN_SUMMARY", "true") : defaults)
-  );
+  )
   // Rebuild the provider trie after adding defaults so effectful readers see the new keys.
-  return yield* effect.pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()));
-});
+  return yield* effect.pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()))
+})
 
 // decision: force-exit-after-drain
 const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
@@ -155,7 +156,7 @@ const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
         // Every path builds its own platform layer inside the program.
         platform: Layer.empty,
         usageExitCode: 1,
-        render: renderCliFailure(argv),
+        render: renderCliFailure(argv)
       }),
       Console.Console,
       streamConsole
@@ -163,20 +164,20 @@ const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
     {
       disableErrorReporting: true,
       teardown: (exit, onExit) => {
-        Result.try(restoreSharedTerminal);
+        Result.try(restoreSharedTerminal)
         Runtime.defaultTeardown(exit, (code) =>
           drainThenExit({
             label: "beep-cli",
             code,
             onDrained: () => {
-              onExit(code);
-              process.exit(code);
-            },
+              onExit(code)
+              process.exit(code)
+            }
           })
-        );
-      },
+        )
+      }
     }
-  );
+  )
 
 /**
  * Build the platform base plus only the runtime services the dispatched groups declare.
@@ -191,13 +192,13 @@ const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
  * @since 0.0.0
  */
 const runtimeLayerFor = Effect.fnUntraced(function* (services: HashSetType.HashSet<RuntimeService>) {
-  const needsRepoUtils = HashSet.has(services, "fs-utils") || HashSet.has(services, "ts-morph");
-  const repoUtils = needsRepoUtils ? yield* Effect.asSome(Effect.promise(() => import("@beep/repo-utils"))) : O.none();
+  const needsRepoUtils = HashSet.has(services, "fs-utils") || HashSet.has(services, "ts-morph")
+  const repoUtils = needsRepoUtils ? yield* Effect.asSome(Effect.promise(() => import("@beep/repo-utils"))) : O.none()
   const commandTree = HashSet.has(services, "command-tree")
     ? yield* Effect.asSome(
         Effect.promise(() => Promise.all([import("./commands/Docs/index.ts"), import("./commands/Root.ts")]))
       )
-    : O.none();
+    : O.none()
   const extras = A.getSomes([
     O.filter(
       O.map(repoUtils, ({ FsUtilsLive }) => FsUtilsLive),
@@ -207,10 +208,10 @@ const runtimeLayerFor = Effect.fnUntraced(function* (services: HashSetType.HashS
       O.map(repoUtils, ({ TSMorphServiceLive }) => TSMorphServiceLive),
       () => HashSet.has(services, "ts-morph")
     ),
-    O.map(commandTree, ([{ CommandTree }, { rootCommand }]) => Layer.succeed(CommandTree, rootCommand)),
-  ]);
-  return Layer.mergeAll(Layer.empty, ...extras).pipe(Layer.provideMerge(BaseLayers));
-});
+    O.map(commandTree, ([{ CommandTree }, { rootCommand }]) => Layer.succeed(CommandTree, rootCommand))
+  ])
+  return Layer.mergeAll(Layer.empty, ...extras).pipe(Layer.provideMerge(BaseLayers))
+})
 
 /**
  * Run the command groups argv names through the lazy dispatch manifest.
@@ -231,24 +232,24 @@ const commandProgram = (target: DispatchTarget) =>
       Layer.build(Layer.provideMerge(Dispatch.rootHelpFormatterLayer, layer)).pipe(
         Effect.flatMap(
           Effect.fnUntraced(function* (context) {
-            const commands = yield* Dispatch.loadDispatchTarget(target);
-            const root = Dispatch.makeRootCommand(commands);
-            const program = Command.run(root, { version: "0.0.0" });
-            return yield* program.pipe(withHostTurboCacheDefaults, Effect.provide(context));
+            const commands = yield* Dispatch.loadDispatchTarget(target)
+            const root = Dispatch.makeRootCommand(commands)
+            const program = Command.run(root, { version: "0.0.0" })
+            return yield* program.pipe(withHostTurboCacheDefaults, Effect.provide(context))
           })
         )
       )
     )
-  );
+  )
 
-const dispatchTarget = Dispatch.resolveDispatchTarget(argv);
+const dispatchTarget = Dispatch.resolveDispatchTarget(argv)
 
 const qualityTaskInvocation =
   dispatchTarget._tag === "quality-task"
     ? await loadQualityTasks().then(({ parseQualityTaskInvocation, runQualityTask }) =>
         O.map(parseQualityTaskInvocation(argv), (invocation) => runQualityTask(invocation))
       )
-    : O.none();
+    : O.none()
 
 if (O.isSome(qualityTaskInvocation)) {
   runRepoCliMain(
@@ -259,9 +260,9 @@ if (O.isSome(qualityTaskInvocation)) {
         )
       )
     )
-  );
+  )
 } else {
   runRepoCliMain(
     commandProgram(dispatchTarget._tag === "quality-task" ? Dispatch.resolveCommandTarget(argv) : dispatchTarget)
-  );
+  )
 }

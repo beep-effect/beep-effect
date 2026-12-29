@@ -13,40 +13,42 @@
  * @since 0.0.0
  */
 
-import { thunkUndefined } from "@beep/utils";
-import { DuckDBInstance } from "@duckdb/node-api";
-import * as Data from "effect/Data";
-import * as Effect from "effect/Effect";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
-import type { DuckDBConnection } from "@duckdb/node-api";
+import * as Data from "effect/Data"
+import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
 
-const MEMORY_PATH = ":memory:";
+import type { DuckDBConnection } from "@duckdb/node-api"
+import { DuckDBInstance } from "@duckdb/node-api"
+
+import { thunkUndefined } from "@beep/utils"
+
+const MEMORY_PATH = ":memory:"
 
 class ResolvedInstance extends Data.Class<{
-  readonly path: string;
-  readonly options: Record<string, string>;
-  readonly cached: boolean;
+  readonly path: string
+  readonly options: Record<string, string>
+  readonly cached: boolean
 }> {}
 
 type InstanceInput = {
-  readonly databasePath: string;
-  readonly databaseOptions?: Record<string, string> | undefined;
-};
+  readonly databasePath: string
+  readonly databaseOptions?: Record<string, string> | undefined
+}
 
-const isInMemoryPath = (path: string): boolean => path === "" || Str.startsWith(MEMORY_PATH)(path);
+const isInMemoryPath = (path: string): boolean => path === "" || Str.startsWith(MEMORY_PATH)(path)
 
 const resolveInstance = (input: InstanceInput): ResolvedInstance =>
   new ResolvedInstance({
     path: input.databasePath,
     options: input.databaseOptions ?? {},
-    cached: !isInMemoryPath(input.databasePath),
-  });
+    cached: !isInMemoryPath(input.databasePath)
+  })
 
 const openNativeInstance = (resolved: ResolvedInstance): Promise<DuckDBInstance> =>
   resolved.cached
     ? DuckDBInstance.fromCache(resolved.path, resolved.options)
-    : DuckDBInstance.create(resolved.path, resolved.options);
+    : DuckDBInstance.create(resolved.path, resolved.options)
 
 /**
  * Run a native DuckDB call and ignore any failure it throws.
@@ -67,8 +69,8 @@ const openNativeInstance = (resolved: ResolvedInstance): Promise<DuckDBInstance>
  * @since 0.0.0
  */
 export const ignoreNative = (f: () => void): void => {
-  Result.try(f).pipe(Result.getOrElse(thunkUndefined));
-};
+  Result.try(f).pipe(Result.getOrElse(thunkUndefined))
+}
 
 /**
  * Close a native DuckDB resource while suppressing close-time failures.
@@ -88,7 +90,7 @@ export const ignoreNative = (f: () => void): void => {
  * @category utilities
  * @since 0.0.0
  */
-export const ignoreNativeClose: (close: () => void) => void = ignoreNative;
+export const ignoreNativeClose: (close: () => void) => void = ignoreNative
 
 /**
  * Open an unscoped DuckDB instance.
@@ -112,7 +114,7 @@ export const ignoreNativeClose: (close: () => void) => void = ignoreNative;
  * @since 0.0.0
  */
 export const openInstance = (input: InstanceInput): Promise<DuckDBInstance> =>
-  openNativeInstance(resolveInstance(input));
+  openNativeInstance(resolveInstance(input))
 
 /**
  * Release a native DuckDB connection and its owning instance.
@@ -131,10 +133,10 @@ export const openInstance = (input: InstanceInput): Promise<DuckDBInstance> =>
  * @since 0.0.0
  */
 export const releaseNativeConnection = (native: {
-  readonly connection: DuckDBConnection;
-  readonly instance: DuckDBInstance;
+  readonly connection: DuckDBConnection
+  readonly instance: DuckDBInstance
 }): Effect.Effect<void> =>
   Effect.sync(() => {
-    ignoreNativeClose(() => native.connection.closeSync());
-    ignoreNativeClose(() => native.instance.closeSync());
-  });
+    ignoreNativeClose(() => native.connection.closeSync())
+    ignoreNativeClose(() => native.instance.closeSync())
+  })

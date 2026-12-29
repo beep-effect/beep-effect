@@ -33,25 +33,28 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { CiCommandError } from "./Ci.errors.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiShardOverflow");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CiCommandError } from "./Ci.errors.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiShardOverflow")
 
 /**
  * The runner label a routed shard requests: the overflow pool's only label.
@@ -73,7 +76,7 @@ const $I = $RepoCliId.create("commands/Ci/CiShardOverflow");
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow";
+export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow"
 
 /**
  * The organization runner group the overflow pool's runners register in.
@@ -97,7 +100,7 @@ export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow";
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_RUNNER_GROUP = "beep-shard-overflow";
+export const SHARD_OVERFLOW_RUNNER_GROUP = "beep-shard-overflow"
 
 /**
  * The overflow pool's VM cap: 48 eight-vCPU `.2xlarge` workers, 384 vCPU.
@@ -118,7 +121,7 @@ export const SHARD_OVERFLOW_RUNNER_GROUP = "beep-shard-overflow";
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_POOL_SIZE = 48;
+export const SHARD_OVERFLOW_POOL_SIZE = 48
 
 /**
  * The predicted hosted wait above which a run routes: the operator's ten minutes.
@@ -134,7 +137,7 @@ export const SHARD_OVERFLOW_POOL_SIZE = 48;
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_WAIT_LIMIT_SECONDS = 600;
+export const SHARD_OVERFLOW_WAIT_LIMIT_SECONDS = 600
 
 /**
  * Concurrent GitHub-hosted jobs the organization's plan admits.
@@ -150,7 +153,7 @@ export const SHARD_OVERFLOW_WAIT_LIMIT_SECONDS = 600;
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_HOSTED_CONCURRENCY = 60;
+export const SHARD_OVERFLOW_HOSTED_CONCURRENCY = 60
 
 /**
  * Mean hosted job body in seconds over the 2026-11-10..13 Check runs.
@@ -166,7 +169,7 @@ export const SHARD_OVERFLOW_HOSTED_CONCURRENCY = 60;
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330;
+export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330
 
 /**
  * Most workflow runs whose jobs one decision lists: a bound on its API calls.
@@ -187,10 +190,10 @@ export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330;
  * @category constants
  * @since 0.0.0
  */
-export const SHARD_OVERFLOW_MAX_RUNS_READ = 40;
+export const SHARD_OVERFLOW_MAX_RUNS_READ = 40
 
-const GITHUB_HOSTED_LABEL_PATTERN = /^(?:ubuntu|windows|macos)-/u;
-const JOBS_READ_CONCURRENCY = 8;
+const GITHUB_HOSTED_LABEL_PATTERN = /^(?:ubuntu|windows|macos)-/u
+const JOBS_READ_CONCURRENCY = 8
 
 /**
  * How `check.yml` calls the overflow workflow, which decides who may route.
@@ -217,9 +220,9 @@ const JOBS_READ_CONCURRENCY = 8;
  */
 export const ShardOverflowCallee = LiteralKit(["local", "pinned"]).pipe(
   $I.annoteSchema("ShardOverflowCallee", {
-    description: "How check.yml calls the overflow reusable workflow: by local path or pinned to main.",
+    description: "How check.yml calls the overflow reusable workflow: by local path or pinned to main."
   })
-);
+)
 
 /**
  * How `check.yml` calls the overflow workflow.
@@ -227,7 +230,7 @@ export const ShardOverflowCallee = LiteralKit(["local", "pinned"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type ShardOverflowCallee = typeof ShardOverflowCallee.Type;
+export type ShardOverflowCallee = typeof ShardOverflowCallee.Type
 
 /**
  * Why a run did or did not route partitions to the overflow pool.
@@ -261,12 +264,12 @@ export const ShardOverflowReason = LiteralKit([
   "queue-unreadable",
   "below-limit",
   "pool-full",
-  "routed",
+  "routed"
 ]).pipe(
   $I.annoteSchema("ShardOverflowReason", {
-    description: "Why a Check run did or did not route Test Unit partitions to the overflow pool.",
+    description: "Why a Check run did or did not route Test Unit partitions to the overflow pool."
   })
-);
+)
 
 /**
  * Why a run did or did not route partitions to the overflow pool.
@@ -274,11 +277,11 @@ export const ShardOverflowReason = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type ShardOverflowReason = typeof ShardOverflowReason.Type;
+export type ShardOverflowReason = typeof ShardOverflowReason.Type
 
-const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0));
-const PositiveInt = S.Int.check(S.isGreaterThanOrEqualTo(1));
-const Partitions = S.Array(S.NonEmptyString);
+const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0))
+const PositiveInt = S.Int.check(S.isGreaterThanOrEqualTo(1))
+const Partitions = S.Array(S.NonEmptyString)
 
 /**
  * What one read of the Actions API says about both runner queues.
@@ -299,11 +302,10 @@ export class ShardOverflowQueue extends S.Opaque<ShardOverflowQueue, { readonly 
   S.Struct({
     queuedHostedJobs: NonNegativeInt,
     overflowJobs: NonNegativeInt,
-    runsRead: NonNegativeInt,
+    runsRead: NonNegativeInt
   }).pipe(
     $I.annoteSchema("ShardOverflowQueue", {
-      description:
-        "Jobs waiting for a GitHub-hosted runner, and overflow jobs queued or running, across the runs read.",
+      description: "Jobs waiting for a GitHub-hosted runner, and overflow jobs queued or running, across the runs read."
     })
   )
 ) {}
@@ -354,10 +356,10 @@ export class ShardOverflowFacts extends S.Opaque<ShardOverflowFacts, { readonly 
     partitions: Partitions,
     queue: S.Option(ShardOverflowQueue),
     waitLimitSeconds: S.Option(NonNegativeInt),
-    poolSize: S.Option(PositiveInt),
+    poolSize: S.Option(PositiveInt)
   }).pipe(
     $I.annoteSchema("ShardOverflowFacts", {
-      description: "Event, switch, plan and queue facts the shard overflow decision reads.",
+      description: "Event, switch, plan and queue facts the shard overflow decision reads."
     })
   )
 ) {}
@@ -389,10 +391,10 @@ export class ShardOverflowDecision extends S.Opaque<ShardOverflowDecision, { rea
     hosted: Partitions,
     overflow: Partitions,
     predictedWaitSeconds: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    freeVms: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    freeVms: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ShardOverflowDecision", {
-      description: "The hosted and overflow halves of a Test Unit plan and the reason for the split.",
+      description: "The hosted and overflow halves of a Test Unit plan and the reason for the split."
     })
   )
 ) {}
@@ -414,10 +416,10 @@ export class ShardOverflowDecision extends S.Opaque<ShardOverflowDecision, { rea
 export class ShardOverflowJob extends S.Opaque<ShardOverflowJob, { readonly brand: unique symbol }>()(
   S.Struct({
     status: S.String,
-    labels: S.Array(S.String),
+    labels: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("ShardOverflowJob", {
-      description: "A workflow job's status and requested runner labels.",
+      description: "A workflow job's status and requested runner labels."
     })
   )
 ) {}
@@ -445,7 +447,7 @@ export class ShardOverflowJob extends S.Opaque<ShardOverflowJob, { readonly bran
  * @since 0.0.0
  */
 export const predictedHostedWaitSeconds = (queued: number): number =>
-  (queued * SHARD_OVERFLOW_HOSTED_BODY_SECONDS) / SHARD_OVERFLOW_HOSTED_CONCURRENCY;
+  (queued * SHARD_OVERFLOW_HOSTED_BODY_SECONDS) / SHARD_OVERFLOW_HOSTED_CONCURRENCY
 
 /**
  * Whether the event may ever reach a self-hosted runner.
@@ -479,7 +481,7 @@ export const isShardOverflowTrustedEvent = (
   event: Pick<ShardOverflowFacts, "eventName" | "headRepository" | "repository">
 ): boolean =>
   event.eventName === "push" ||
-  (event.eventName === "pull_request" && Str.isNonEmpty(event.repository) && event.headRepository === event.repository);
+  (event.eventName === "pull_request" && Str.isNonEmpty(event.repository) && event.headRepository === event.repository)
 
 /**
  * Count the hosted queue and the overflow pool's load from a jobs listing.
@@ -512,39 +514,37 @@ export const isShardOverflowTrustedEvent = (
  * @since 0.0.0
  */
 export const shardOverflowQueueOf: {
-  (runsRead: number): (jobs: ReadonlyArray<ShardOverflowJob>) => ShardOverflowQueue;
-  (jobs: ReadonlyArray<ShardOverflowJob>, runsRead: number): ShardOverflowQueue;
-} = dual(
-  2,
-  (jobs: ReadonlyArray<ShardOverflowJob>, runsRead: number): ShardOverflowQueue =>
-    ShardOverflowQueue.make({
-      queuedHostedJobs: A.length(
-        A.filter(
-          jobs,
-          (job) => job.status === "queued" && A.some(job.labels, (label) => GITHUB_HOSTED_LABEL_PATTERN.test(label))
-        )
-      ),
-      overflowJobs: A.length(
-        A.filter(
-          jobs,
-          (job) =>
-            (job.status === "queued" || job.status === "in_progress") &&
-            A.contains(job.labels, SHARD_OVERFLOW_RUNNER_LABEL)
-        )
-      ),
-      runsRead,
-    })
-);
+  (runsRead: number): (jobs: ReadonlyArray<ShardOverflowJob>) => ShardOverflowQueue
+  (jobs: ReadonlyArray<ShardOverflowJob>, runsRead: number): ShardOverflowQueue
+} = dual(2, (jobs: ReadonlyArray<ShardOverflowJob>, runsRead: number): ShardOverflowQueue =>
+  ShardOverflowQueue.make({
+    queuedHostedJobs: A.length(
+      A.filter(
+        jobs,
+        (job) => job.status === "queued" && A.some(job.labels, (label) => GITHUB_HOSTED_LABEL_PATTERN.test(label))
+      )
+    ),
+    overflowJobs: A.length(
+      A.filter(
+        jobs,
+        (job) =>
+          (job.status === "queued" || job.status === "in_progress") &&
+          A.contains(job.labels, SHARD_OVERFLOW_RUNNER_LABEL)
+      )
+    ),
+    runsRead
+  })
+)
 
 const stayHosted = (
   facts: ShardOverflowFacts,
   reason: ShardOverflowReason,
   measured: Pick<ShardOverflowDecision, "predictedWaitSeconds" | "freeVms"> = {
     predictedWaitSeconds: O.none(),
-    freeVms: O.none(),
+    freeVms: O.none()
   }
 ): ShardOverflowDecision =>
-  ShardOverflowDecision.make({ reason, hosted: facts.partitions, overflow: A.empty(), ...measured });
+  ShardOverflowDecision.make({ reason, hosted: facts.partitions, overflow: A.empty(), ...measured })
 
 // The refusals that need no queue reading, in ShardOverflowReason order; the first that holds decides.
 const shardOverflowGates: ReadonlyArray<readonly [ShardOverflowReason, (facts: ShardOverflowFacts) => boolean]> = [
@@ -554,23 +554,23 @@ const shardOverflowGates: ReadonlyArray<readonly [ShardOverflowReason, (facts: S
   // A local call resolves to refs/heads/main, which the runner group admits, only on a push to main.
   [
     "callee-not-pinned",
-    (facts) => facts.callee === "local" && !(facts.eventName === "push" && facts.ref === "refs/heads/main"),
+    (facts) => facts.callee === "local" && !(facts.eventName === "push" && facts.ref === "refs/heads/main")
   ],
-  ["invalid-setting", (facts) => O.isNone(facts.waitLimitSeconds) || O.isNone(facts.poolSize)],
-];
+  ["invalid-setting", (facts) => O.isNone(facts.waitLimitSeconds) || O.isNone(facts.poolSize)]
+]
 
 const routeIntoFreeVms = (
   facts: ShardOverflowFacts,
   read: { readonly queue: ShardOverflowQueue; readonly poolSize: number; readonly waitLimit: number }
 ): ShardOverflowDecision => {
-  const predictedWaitSeconds = predictedHostedWaitSeconds(read.queue.queuedHostedJobs);
-  const freeVms = Math.max(0, read.poolSize - read.queue.overflowJobs);
-  const measured = { predictedWaitSeconds: O.some(predictedWaitSeconds), freeVms: O.some(freeVms) };
-  if (predictedWaitSeconds <= read.waitLimit) return stayHosted(facts, "below-limit", measured);
-  if (freeVms === 0) return stayHosted(facts, "pool-full", measured);
-  const [overflow, hosted] = A.splitAt(facts.partitions, freeVms);
-  return ShardOverflowDecision.make({ reason: "routed", hosted, overflow, ...measured });
-};
+  const predictedWaitSeconds = predictedHostedWaitSeconds(read.queue.queuedHostedJobs)
+  const freeVms = Math.max(0, read.poolSize - read.queue.overflowJobs)
+  const measured = { predictedWaitSeconds: O.some(predictedWaitSeconds), freeVms: O.some(freeVms) }
+  if (predictedWaitSeconds <= read.waitLimit) return stayHosted(facts, "below-limit", measured)
+  if (freeVms === 0) return stayHosted(facts, "pool-full", measured)
+  const [overflow, hosted] = A.splitAt(facts.partitions, freeVms)
+  return ShardOverflowDecision.make({ reason: "routed", hosted, overflow, ...measured })
+}
 
 /**
  * Split a run's Test Unit plan between the hosted queue and the overflow pool.
@@ -618,15 +618,15 @@ export const decideShardOverflow = (facts: ShardOverflowFacts): ShardOverflowDec
       onNone: () =>
         O.match(O.all({ queue: facts.queue, poolSize: facts.poolSize, waitLimit: facts.waitLimitSeconds }), {
           onNone: () => stayHosted(facts, "queue-unreadable"),
-          onSome: (read) => routeIntoFreeVms(facts, read),
-        }),
+          onSome: (read) => routeIntoFreeVms(facts, read)
+        })
     }
-  );
+  )
 
 const minutesAndSeconds = (seconds: number): string => {
-  const whole = Math.round(seconds);
-  return `${Math.floor(whole / 60)}m${Str.padStart(2, "0")(`${whole % 60}`)}s`;
-};
+  const whole = Math.round(seconds)
+  return `${Math.floor(whole / 60)}m${Str.padStart(2, "0")(`${whole % 60}`)}s`
+}
 
 /**
  * The one-line log summary of a decision.
@@ -654,7 +654,7 @@ const minutesAndSeconds = (seconds: number): string => {
  * @since 0.0.0
  */
 export const renderShardOverflowSummary = (decision: ShardOverflowDecision): string => {
-  const total = A.length(decision.hosted) + A.length(decision.overflow);
+  const total = A.length(decision.hosted) + A.length(decision.overflow)
   const measured = pipe(
     O.zipWith(
       decision.predictedWaitSeconds,
@@ -662,11 +662,11 @@ export const renderShardOverflowSummary = (decision: ShardOverflowDecision): str
       (wait, free) => ` (predicted hosted wait ${minutesAndSeconds(wait)}; ${free} overflow VMs free)`
     ),
     O.getOrElse(() => "")
-  );
-  return `shard-overflow: ${decision.reason}; ${A.length(decision.overflow)} of ${total} Test Unit partitions to ${SHARD_OVERFLOW_RUNNER_LABEL}${measured}`;
-};
+  )
+  return `shard-overflow: ${decision.reason}; ${A.length(decision.overflow)} of ${total} Test Unit partitions to ${SHARD_OVERFLOW_RUNNER_LABEL}${measured}`
+}
 
-const encodePartitions = S.encodeEffect(S.fromJsonString(Partitions));
+const encodePartitions = S.encodeEffect(S.fromJsonString(Partitions))
 
 /**
  * The `GITHUB_OUTPUT` lines `check.yml` reads from a decision.
@@ -691,27 +691,27 @@ const encodePartitions = S.encodeEffect(S.fromJsonString(Partitions));
 export const renderShardOverflowOutputs = Effect.fn("Ci.renderShardOverflowOutputs")(function* (
   decision: ShardOverflowDecision
 ) {
-  const hosted = yield* encodePartitions(decision.hosted);
-  const overflow = yield* encodePartitions(decision.overflow);
+  const hosted = yield* encodePartitions(decision.hosted)
+  const overflow = yield* encodePartitions(decision.overflow)
   return A.join(
     [`test_unit_hosted=${hosted}`, `test_unit_overflow=${overflow}`, `shard_overflow_reason=${decision.reason}`, ""],
     "\n"
-  );
-}, CiCommandError.mapError("shard-overflow: could not encode the partition split"));
+  )
+}, CiCommandError.mapError("shard-overflow: could not encode the partition split"))
 
-const decodeRunIdLine = S.decodeUnknownOption(S.FiniteFromString);
-const decodeJobLine = S.decodeUnknownOption(S.fromJsonString(ShardOverflowJob));
+const decodeRunIdLine = S.decodeUnknownOption(S.FiniteFromString)
+const decodeJobLine = S.decodeUnknownOption(S.fromJsonString(ShardOverflowJob))
 
 const ghLines = Effect.fn("Ci.shardOverflowGhLines")(function* (args: ReadonlyArray<string>) {
   const gh = yield* ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
     // KEEP (D-22): `GithubRest` has no listing of runs by status or of a run's jobs with runner `labels`;
     // both reads are gh `--jq` projections of the raw pages.
     spawner.spawn(ChildProcess.make("gh", args, { stdin: "ignore", stderr: "inherit" }))
-  );
-  const lines = gh.stdout.pipe(Stream.decodeText, Stream.splitLines, Stream.filter(Str.isNonEmpty), Stream.runCollect);
-  const [collected, exit] = yield* Effect.zip(lines, gh.exitCode, { concurrent: true });
-  return exit === 0 ? A.fromIterable(collected) : yield* Effect.fail(`gh ${A.join(args, " ")} exited ${exit}`);
-}, Effect.scoped);
+  )
+  const lines = gh.stdout.pipe(Stream.decodeText, Stream.splitLines, Stream.filter(Str.isNonEmpty), Stream.runCollect)
+  const [collected, exit] = yield* Effect.zip(lines, gh.exitCode, { concurrent: true })
+  return exit === 0 ? A.fromIterable(collected) : yield* Effect.fail(`gh ${A.join(args, " ")} exited ${exit}`)
+}, Effect.scoped)
 
 const runIdsWithStatus = (status: string) =>
   ghLines([
@@ -724,14 +724,14 @@ const runIdsWithStatus = (status: string) =>
     "-f",
     "per_page=100",
     "--jq",
-    ".workflow_runs[].id",
+    ".workflow_runs[].id"
   ]).pipe(
     Effect.flatMap((lines) =>
       Effect.forEach(lines, (line) => Effect.fromOption(decodeRunIdLine(line), () => `unexpected run id ${line}`), {
-        concurrency: 1,
+        concurrency: 1
       })
     )
-  );
+  )
 
 const runJobs = (runId: number) =>
   ghLines([
@@ -745,14 +745,14 @@ const runJobs = (runId: number) =>
     "-f",
     "per_page=100",
     "--jq",
-    ".jobs[] | {status, labels}",
+    ".jobs[] | {status, labels}"
   ]).pipe(
     Effect.flatMap((lines) =>
       Effect.forEach(lines, (line) => Effect.fromOption(decodeJobLine(line), () => `unexpected job ${line}`), {
-        concurrency: 1,
+        concurrency: 1
       })
     )
-  );
+  )
 
 /**
  * Read this repository's hosted and overflow jobs with its own `GITHUB_TOKEN`.
@@ -783,14 +783,14 @@ export const readShardOverflowQueue: Effect.Effect<
   never,
   ChildProcessSpawner.ChildProcessSpawner
 > = Effect.gen(function* () {
-  const queued = yield* runIdsWithStatus("queued");
-  const inProgress = yield* runIdsWithStatus("in_progress");
-  const runIds = A.dedupe(A.appendAll(queued, inProgress));
+  const queued = yield* runIdsWithStatus("queued")
+  const inProgress = yield* runIdsWithStatus("in_progress")
+  const runIds = A.dedupe(A.appendAll(queued, inProgress))
   if (A.length(runIds) > SHARD_OVERFLOW_MAX_RUNS_READ) {
-    return yield* Effect.fail("too many active runs for a complete queue read");
+    return yield* Effect.fail("too many active runs for a complete queue read")
   }
-  const jobs = yield* Effect.forEach(runIds, runJobs, { concurrency: JOBS_READ_CONCURRENCY });
-  return shardOverflowQueueOf(A.flatten(jobs), A.length(runIds));
+  const jobs = yield* Effect.forEach(runIds, runJobs, { concurrency: JOBS_READ_CONCURRENCY })
+  return shardOverflowQueueOf(A.flatten(jobs), A.length(runIds))
 }).pipe(
   Effect.asSome,
   Effect.catch((failure) =>
@@ -798,13 +798,13 @@ export const readShardOverflowQueue: Effect.Effect<
       Effect.as(O.none<ShardOverflowQueue>())
     )
   )
-);
+)
 
-const decodePlan = S.decodeUnknownEffect(S.fromJsonString(Partitions));
-const optionalText = (name: string) => Config.String(name).pipe(Config.withDefault(""));
-const decodeWholeNumber = S.decodeUnknownOption(S.FiniteFromString.check(S.isInt()));
+const decodePlan = S.decodeUnknownEffect(S.fromJsonString(Partitions))
+const optionalText = (name: string) => Config.String(name).pipe(Config.withDefault(""))
+const decodeWholeNumber = S.decodeUnknownOption(S.FiniteFromString.check(S.isInt()))
 const setting = (raw: string, fallback: number): O.Option<number> =>
-  Str.isEmpty(Str.trim(raw)) ? O.some(fallback) : O.filter(decodeWholeNumber(Str.trim(raw)), (value) => value >= 0);
+  Str.isEmpty(Str.trim(raw)) ? O.some(fallback) : O.filter(decodeWholeNumber(Str.trim(raw)), (value) => value >= 0)
 
 /**
  * Gather the facts, decide, and publish the split to `GITHUB_OUTPUT`.
@@ -834,23 +834,23 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
  * @since 0.0.0
  */
 export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (input: {
-  readonly partitions: string;
-  readonly callee: ShardOverflowCallee;
-  readonly partnerJobs?: string;
+  readonly partitions: string
+  readonly callee: ShardOverflowCallee
+  readonly partnerJobs?: string
 }) {
   const partitions = yield* decodePlan(input.partitions).pipe(
     CiCommandError.mapError("shard-overflow: --partitions must be a JSON array of partition ids")
-  );
+  )
   if (A.length(A.dedupe(partitions)) !== A.length(partitions)) {
-    return yield* CiCommandError.make({ message: "shard-overflow: --partitions repeats a partition id" });
+    return yield* CiCommandError.make({ message: "shard-overflow: --partitions repeats a partition id" })
   }
-  const switchValue = yield* optionalText("BEEP_SHARD_OVERFLOW");
-  const eventName = yield* optionalText("GITHUB_EVENT_NAME");
-  const ref = yield* optionalText("GITHUB_REF");
-  const repository = yield* optionalText("GITHUB_REPOSITORY");
-  const headRepository = yield* optionalText("BEEP_CI_HEAD_REPOSITORY");
-  const waitLimit = yield* optionalText("BEEP_SHARD_OVERFLOW_WAIT_SECONDS");
-  const poolSize = yield* optionalText("BEEP_SHARD_OVERFLOW_POOL_SIZE");
+  const switchValue = yield* optionalText("BEEP_SHARD_OVERFLOW")
+  const eventName = yield* optionalText("GITHUB_EVENT_NAME")
+  const ref = yield* optionalText("GITHUB_REF")
+  const repository = yield* optionalText("GITHUB_REPOSITORY")
+  const headRepository = yield* optionalText("BEEP_CI_HEAD_REPOSITORY")
+  const waitLimit = yield* optionalText("BEEP_SHARD_OVERFLOW_WAIT_SECONDS")
+  const poolSize = yield* optionalText("BEEP_SHARD_OVERFLOW_POOL_SIZE")
   const gates = ShardOverflowFacts.make({
     enabled: Str.trim(switchValue) === "on",
     callee: input.callee,
@@ -864,29 +864,29 @@ export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (inpu
     poolSize: O.filter(
       setting(poolSize, SHARD_OVERFLOW_POOL_SIZE),
       (size) => size >= 1 && size <= SHARD_OVERFLOW_POOL_SIZE
-    ),
-  });
-  const gated = decideShardOverflow(gates);
-  const partner = input.partnerJobs ?? "";
+    )
+  })
+  const gated = decideShardOverflow(gates)
+  const partner = input.partnerJobs ?? ""
   const localQueue =
     gated.reason === "queue-unreadable" && /^(?:0|[1-9][0-9]{0,4})$/u.test(partner)
       ? yield* readShardOverflowQueue
-      : O.none<ShardOverflowQueue>();
+      : O.none<ShardOverflowQueue>()
   const queue = O.map(localQueue, (local) =>
     ShardOverflowQueue.make({ ...local, overflowJobs: local.overflowJobs + Number(partner) })
-  );
-  const decision = O.isSome(queue) ? decideShardOverflow(ShardOverflowFacts.make({ ...gates, queue })) : gated;
-  const target = yield* optionalText("GITHUB_OUTPUT");
+  )
+  const decision = O.isSome(queue) ? decideShardOverflow(ShardOverflowFacts.make({ ...gates, queue })) : gated
+  const target = yield* optionalText("GITHUB_OUTPUT")
   if (Str.isNonEmpty(target)) {
-    const fs = yield* FileSystem.FileSystem;
-    const outputs = yield* renderShardOverflowOutputs(decision);
+    const fs = yield* FileSystem.FileSystem
+    const outputs = yield* renderShardOverflowOutputs(decision)
     yield* fs
       .writeFileString(target, outputs, { flag: "a" })
-      .pipe(CiCommandError.mapError(`shard-overflow: could not append to ${target}`));
+      .pipe(CiCommandError.mapError(`shard-overflow: could not append to ${target}`))
   }
-  yield* Console.log(renderShardOverflowSummary(decision));
-  return decision;
-});
+  yield* Console.log(renderShardOverflowSummary(decision))
+  return decision
+})
 
 /**
  * `beep ci shard-overflow`: split the Test Unit plan between hosted runners and the overflow pool.
@@ -912,9 +912,9 @@ export const ciShardOverflowCommand = Command.make(
     ),
     callee: Flag.Literals("callee", ShardOverflowCallee.literals).pipe(
       Flag.withDescription("How check.yml calls shard-overflow.yml: local path or pinned to main")
-    ),
+    )
   },
   (input) => runShardOverflow(input).pipe(Effect.asVoid)
 ).pipe(
   Command.withDescription("Route Test Unit partitions to the self-hosted overflow pool when the hosted queue is long")
-);
+)

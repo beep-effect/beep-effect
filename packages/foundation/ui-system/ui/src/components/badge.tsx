@@ -4,12 +4,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import * as O from "@beep/utils/Option";
-import { cva } from "class-variance-authority";
-import { cn } from "../lib/index.ts";
-import type { VariantProps } from "class-variance-authority";
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+import type { VariantProps } from "class-variance-authority"
+import { cva } from "class-variance-authority"
+
+import * as O from "@beep/utils/Option"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Class variance helper for badge color and emphasis variants.
@@ -38,14 +40,14 @@ const badgeVariants = cva(
           "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
         outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
+        link: "text-primary underline-offset-4 hover:underline"
+      }
     },
     defaultVariants: {
-      variant: "default",
-    },
+      variant: "default"
+    }
   }
-);
+)
 
 /**
  * Inline status label that can render as a span or custom element.
@@ -73,20 +75,20 @@ function Badge({
     defaultTagName: "span",
     props: mergeProps<"span">(
       {
-        className: cn(badgeVariants({ className, variant })),
+        className: cn(badgeVariants({ className, variant }))
       },
       props
     ),
     ...O.getSomesStruct({ render: O.fromUndefinedOr(render) }),
     state: {
       slot: "badge",
-      variant,
-    },
-  });
+      variant
+    }
+  })
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Badge, badgeVariants };
+export { Badge, badgeVariants }

@@ -7,62 +7,65 @@
  * @since 0.0.0
  */
 
-import "./NativeAddon.install.ts";
-import { loadPracticeKgBundleContext, PracticeKgHostError } from "@beep/law-practice-server/PracticeKgHost";
-import * as Bool from "effect/Boolean";
-import * as Config from "effect/Config";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import { runEntrypoint } from "./entrypoint.ts";
-import { SelfCheckFailure } from "./PracticeKgMcp.errors.ts";
+import * as Bool from "effect/Boolean"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { PracticeKgHostError, loadPracticeKgBundleContext } from "@beep/law-practice-server/PracticeKgHost"
+
+import { SelfCheckFailure } from "./PracticeKgMcp.errors.ts"
+import { runEntrypoint } from "./entrypoint.ts"
 import {
   layerShapeOnlyStderr,
   makePracticeKgHostLayer,
   printPracticeKgSelfCheck,
-  runPracticeKgMcpSelfCheck,
-} from "./runtime/index.ts";
-import "../../../node_modules/@electric-sql/pglite/dist/initdb.wasm" with { type: "file" };
-import "../../../node_modules/@electric-sql/pglite/dist/pglite.data" with { type: "file" };
-import "../../../node_modules/@electric-sql/pglite/dist/pglite.wasm" with { type: "file" };
+  runPracticeKgMcpSelfCheck
+} from "./runtime/index.ts"
 
-const bundleDir = Flag.Directory("bundle-dir", { mustExist: true }).pipe(Flag.optional);
-const corpusRoot = Flag.Directory("corpus-root", { mustExist: true }).pipe(Flag.optional);
+import "./NativeAddon.install.ts"
+import "../../../node_modules/@electric-sql/pglite/dist/initdb.wasm" with { type: "file" }
+import "../../../node_modules/@electric-sql/pglite/dist/pglite.data" with { type: "file" }
+import "../../../node_modules/@electric-sql/pglite/dist/pglite.wasm" with { type: "file" }
+
+const bundleDir = Flag.Directory("bundle-dir", { mustExist: true }).pipe(Flag.optional)
+const corpusRoot = Flag.Directory("corpus-root", { mustExist: true }).pipe(Flag.optional)
 
 const selfCheck = Flag.Boolean("self-check").pipe(
   Flag.withDescription("Open the bundle, print one JSON line describing it, and exit without serving MCP."),
   Flag.withDefault(false)
-);
+)
 
 type BundleFlags = {
-  readonly bundleDir: O.Option<string>;
-  readonly corpusRoot: O.Option<string>;
-};
+  readonly bundleDir: O.Option<string>
+  readonly corpusRoot: O.Option<string>
+}
 
 const resolveBundle = Effect.fnUntraced(function* (flags: BundleFlags) {
-  const configuredBundleDir = yield* Config.option(Config.String("PRACTICE_KG_BUNDLE_DIR"));
-  const shortBundleDir = yield* Config.option(Config.String("BUNDLE_DIR"));
-  const configuredCorpusRoot = yield* Config.option(Config.String("PRACTICE_KG_CORPUS_ROOT"));
+  const configuredBundleDir = yield* Config.option(Config.String("PRACTICE_KG_BUNDLE_DIR"))
+  const shortBundleDir = yield* Config.option(Config.String("BUNDLE_DIR"))
+  const configuredCorpusRoot = yield* Config.option(Config.String("PRACTICE_KG_CORPUS_ROOT"))
   const bundleDir = yield* O.firstSomeOf([flags.bundleDir, configuredBundleDir, shortBundleDir]).pipe(
     O.match({
       onNone: () =>
         PracticeKgHostError.make({
-          message: "Provide --bundle-dir, PRACTICE_KG_BUNDLE_DIR, or BUNDLE_DIR.",
+          message: "Provide --bundle-dir, PRACTICE_KG_BUNDLE_DIR, or BUNDLE_DIR."
         }),
-      onSome: Effect.succeed,
+      onSome: Effect.succeed
     })
-  );
-  return { bundleDir, corpusRoot: O.getOrUndefined(O.firstSomeOf([flags.corpusRoot, configuredCorpusRoot])) };
-});
+  )
+  return { bundleDir, corpusRoot: O.getOrUndefined(O.firstSomeOf([flags.corpusRoot, configuredCorpusRoot])) }
+})
 
 const serve = Effect.fnUntraced(function* (flags: BundleFlags) {
   return yield* Effect.gen(function* () {
-    const resolved = yield* resolveBundle(flags);
-    yield* runPracticeKgMcpSelfCheck(resolved.bundleDir, resolved.corpusRoot);
-    const context = yield* loadPracticeKgBundleContext(resolved.bundleDir, resolved.corpusRoot);
-    return yield* Layer.launch(makePracticeKgHostLayer(context));
+    const resolved = yield* resolveBundle(flags)
+    yield* runPracticeKgMcpSelfCheck(resolved.bundleDir, resolved.corpusRoot)
+    const context = yield* loadPracticeKgBundleContext(resolved.bundleDir, resolved.corpusRoot)
+    return yield* Layer.launch(makePracticeKgHostLayer(context))
   }).pipe(
     // The message names bundle paths, and Claude Desktop keeps stderr, so
     // the refusal is logged as a shape-only line; `--self-check` prints the
@@ -70,8 +73,8 @@ const serve = Effect.fnUntraced(function* (flags: BundleFlags) {
     Effect.catchTag("PracticeKgHostError", (error) =>
       Effect.logError(error).pipe(Effect.andThen(SelfCheckFailure.make({ cause: error, message: error.message })))
     )
-  );
-});
+  )
+})
 
 const check = (flags: BundleFlags) =>
   resolveBundle(flags).pipe(
@@ -80,11 +83,11 @@ const check = (flags: BundleFlags) =>
     ),
     Effect.flatMap((resolved) => runPracticeKgMcpSelfCheck(resolved.bundleDir, resolved.corpusRoot)),
     printPracticeKgSelfCheck
-  );
+  )
 
 const serverCommand = Command.make("practice-kg-mcp", { bundleDir, corpusRoot, selfCheck }, (flags) =>
   Bool.match(flags.selfCheck, { onFalse: () => serve(flags), onTrue: () => check(flags) })
-);
+)
 
-const program = Command.run(serverCommand, { version: "0.0.0" });
-runEntrypoint({ isMain: import.meta.main, program, logger: layerShapeOnlyStderr });
+const program = Command.run(serverCommand, { version: "0.0.0" })
+runEntrypoint({ isMain: import.meta.main, program, logger: layerShapeOnlyStderr })

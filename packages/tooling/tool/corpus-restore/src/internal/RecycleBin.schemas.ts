@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $CorpusRestoreId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas");
+import { $CorpusRestoreId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas")
 
 /**
  * **Example** (Validate format version string)
@@ -26,15 +27,15 @@ const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas");
  */
 export const RecycleBinFormatVersion = LiteralKit(["v1", "v2"]).pipe(
   $I.annoteSchema("RecycleBinFormatVersion", {
-    description: "Windows Recycle Bin $I metadata format family: v1 (Vista-8.1 fixed path) or v2 (10+ sized path).",
+    description: "Windows Recycle Bin $I metadata format family: v1 (Vista-8.1 fixed path) or v2 (10+ sized path)."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RecycleBinFormatVersion = typeof RecycleBinFormatVersion.Type;
+export type RecycleBinFormatVersion = typeof RecycleBinFormatVersion.Type
 
 /**
  * Original-file facts recovered from one `$I` recycle-bin metadata file.
@@ -66,10 +67,10 @@ export class RecycleBinOriginal extends S.Opaque<RecycleBinOriginal, { readonly 
     originalName: S.NonEmptyString,
     originalPath: S.NonEmptyString,
     originalSizeBytes: S.Natural,
-    version: RecycleBinFormatVersion,
+    version: RecycleBinFormatVersion
   }).pipe(
     $I.annoteSchema("RecycleBinOriginal", {
-      description: "Original path, name, size, and deletion time recovered from a $I recycle-bin metadata file.",
+      description: "Original path, name, size, and deletion time recovered from a $I recycle-bin metadata file."
     })
   )
 ) {}
@@ -91,12 +92,12 @@ export class RecycleBinOriginal extends S.Opaque<RecycleBinOriginal, { readonly 
  */
 export const RecycleBinEntryKind = LiteralKit(["metadata", "content"]).pipe(
   $I.annoteSchema("RecycleBinEntryKind", {
-    description: "Whether a recycle-bin artifact is a $I metadata file or a $R content file.",
+    description: "Whether a recycle-bin artifact is a $I metadata file or a $R content file."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RecycleBinEntryKind = typeof RecycleBinEntryKind.Type;
+export type RecycleBinEntryKind = typeof RecycleBinEntryKind.Type

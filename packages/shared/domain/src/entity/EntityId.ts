@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import { $SharedDomainId } from "@beep/identity";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $SharedDomainId.create("entity/EntityId");
+import { $SharedDomainId } from "@beep/identity"
+
+const $I = $SharedDomainId.create("entity/EntityId")
 
 /**
  * Storage-neutral positive integer used by every v1 persisted entity id.
@@ -35,19 +36,19 @@ export const EntityIdValue = S.Int.check(
   S.isBetween(
     {
       minimum: 1,
-      maximum: 2_147_483_647,
+      maximum: 2_147_483_647
     },
     {
       description: "A positive generated entity id in the v1 integer id range.",
-      title: "Generated Entity Id Range",
+      title: "Generated Entity Id Range"
     }
   )
 ).pipe(
   S.brand("EntityIdValue"),
   $I.annoteSchema("EntityIdValue", {
-    description: "Storage-neutral positive integer used by shared-kernel persisted entity ids.",
+    description: "Storage-neutral positive integer used by shared-kernel persisted entity ids."
   })
-);
+)
 
 /**
  * **Example** (Type annotated entity id)
@@ -63,4 +64,4 @@ export const EntityIdValue = S.Int.check(
  * @category models
  * @since 0.0.0
  */
-export type EntityIdValue = typeof EntityIdValue.Type;
+export type EntityIdValue = typeof EntityIdValue.Type

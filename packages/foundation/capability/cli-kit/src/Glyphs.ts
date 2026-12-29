@@ -4,10 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $CliKitId.create("Glyphs");
+import * as S from "effect/Schema"
+
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("Glyphs")
 
 /**
  * **Example** (Validate a built-in glyph set)
@@ -46,7 +48,7 @@ export class GlyphSet extends S.Opaque<GlyphSet, { readonly brand: unique symbol
       ),
       agent: S.String.pipe(
         $I.annoteKey("GlyphSet.pathSeparator.agent", { description: "The path separator shown to agents." })
-      ),
+      )
     }).pipe($I.annoteKey("GlyphSet.pathSeparator", { description: "Audience-specific path separators." })),
     /** How long a spinner frame is shown, in milliseconds. */
     spinnerIntervalMs: S.Finite.pipe(
@@ -60,8 +62,8 @@ export class GlyphSet extends S.Opaque<GlyphSet, { readonly brand: unique symbol
       branch: S.String.pipe($I.annoteKey("GlyphSet.tree.branch", { description: "The branch segment of a tree." })),
       last: S.String.pipe($I.annoteKey("GlyphSet.tree.last", { description: "The last segment of a tree." })),
       pipe: S.String.pipe($I.annoteKey("GlyphSet.tree.pipe", { description: "The pipe segment of a tree." })),
-      blank: S.String.pipe($I.annoteKey("GlyphSet.tree.blank", { description: "The blank segment of a tree." })),
-    }).pipe($I.annoteKey("GlyphSet.tree", { description: "Equal-width segments used to draw trees." })),
+      blank: S.String.pipe($I.annoteKey("GlyphSet.tree.blank", { description: "The blank segment of a tree." }))
+    }).pipe($I.annoteKey("GlyphSet.tree", { description: "Equal-width segments used to draw trees." }))
   }).pipe($I.annoteSchema("GlyphSet", { description: "The symbols and spinner timing a CLI theme draws with." }))
 ) {}
 /**
@@ -82,7 +84,7 @@ export declare namespace GlyphSet {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GlyphSet.Encoded;
+  export type Encoded = typeof GlyphSet.Encoded
 }
 
 /**
@@ -114,7 +116,7 @@ export class GlyphSelectOptions extends S.Opaque<GlyphSelectOptions, { readonly 
      */
     term: S.optionalKey(S.String).pipe(
       $I.annoteKey("GlyphSelectOptions.term", { description: "The term field of GlyphSelectOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("GlyphSelectOptions", { description: "Plain GlyphSelectOptions data." }))
 ) {}
 /**
@@ -136,7 +138,7 @@ export declare namespace GlyphSelectOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GlyphSelectOptions.Encoded;
+  export type Encoded = typeof GlyphSelectOptions.Encoded
 }
 
 /**
@@ -181,8 +183,8 @@ export abstract class Glyphs {
     arrow: "→",
     pathSeparator: { human: "›", agent: " > " },
     spinnerIntervalMs: 80,
-    tree: { branch: "├─ ", last: "└─ ", pipe: "│  ", blank: "   " },
-  };
+    tree: { branch: "├─ ", last: "└─ ", pipe: "│  ", blank: "   " }
+  }
 
   /**
    * Pick a glyph set without a service: the one `CliTheme` uses, as a pure function.
@@ -206,9 +208,9 @@ export abstract class Glyphs {
    * @since 0.0.0
    */
   static readonly select = (options?: GlyphSelectOptions.Encoded): GlyphSet.Encoded => {
-    const ascii = options?.ascii ?? "auto";
-    return ascii === true || (ascii === "auto" && options?.term === "dumb") ? Glyphs.ascii : Glyphs.unicode;
-  };
+    const ascii = options?.ascii ?? "auto"
+    return ascii === true || (ascii === "auto" && options?.term === "dumb") ? Glyphs.ascii : Glyphs.unicode
+  }
 
   /**
    * ASCII-only symbols.
@@ -232,6 +234,6 @@ export abstract class Glyphs {
     arrow: "->",
     pathSeparator: { human: ">", agent: " > " },
     spinnerIntervalMs: 80,
-    tree: { branch: "|-- ", last: "\\-- ", pipe: "|   ", blank: "    " },
-  };
+    tree: { branch: "|-- ", last: "\\-- ", pipe: "|   ", blank: "    " }
+  }
 }

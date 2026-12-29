@@ -9,31 +9,32 @@
  * @since 0.0.0
  */
 
-import { Verdict } from "@beep/law-practice-domain";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import type { ReviewBatchId, ReviewItemId, VerdictRow } from "@beep/law-practice-domain";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
 
-type LogRow = { readonly itemId: ReviewItemId; readonly recordedAt: DateTime.Utc; readonly revision: number };
+import type { ReviewBatchId, ReviewItemId, VerdictRow } from "@beep/law-practice-domain"
+import { Verdict } from "@beep/law-practice-domain"
 
-const LogRowRecency: Order.Order<LogRow> = Order.mapInput(DateTime.Order, (row: LogRow) => row.recordedAt);
+type LogRow = { readonly itemId: ReviewItemId; readonly recordedAt: DateTime.Utc; readonly revision: number }
 
-const isMoreRecent = Order.isGreaterThan(LogRowRecency);
+const LogRowRecency: Order.Order<LogRow> = Order.mapInput(DateTime.Order, (row: LogRow) => row.recordedAt)
 
-const isJudgementRow = (row: VerdictRow): boolean => O.isNone(row.lockedAt);
+const isMoreRecent = Order.isGreaterThan(LogRowRecency)
 
-const laterRow = <Row extends LogRow>(current: Row, next: Row): Row => (isMoreRecent(current, next) ? current : next);
+const isJudgementRow = (row: VerdictRow): boolean => O.isNone(row.lockedAt)
+
+const laterRow = <Row extends LogRow>(current: Row, next: Row): Row => (isMoreRecent(current, next) ? current : next)
 
 const revisionAfter = (rows: ReadonlyArray<LogRow>): number =>
   pipe(
     A.map(rows, (row) => row.revision),
     A.match({ onEmpty: () => 1, onNonEmpty: flow(A.max(Num.Order), Num.increment) })
-  );
+  )
 
 /**
  * Each item's latest row, keyed by item id.
@@ -68,7 +69,7 @@ export const latestRowByItem = <Row extends LogRow>(rows: ReadonlyArray<Row>): H
         O.getOrElse(() => row)
       )
     )
-  );
+  )
 
 /**
  * The revision the next row for an item carries in a log that numbers
@@ -87,11 +88,11 @@ export const latestRowByItem = <Row extends LogRow>(rows: ReadonlyArray<Row>): H
  * @since 0.0.0
  */
 export const nextItemRevision: {
-  (itemId: ReviewItemId): (rows: ReadonlyArray<LogRow>) => number;
-  (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): number;
+  (itemId: ReviewItemId): (rows: ReadonlyArray<LogRow>) => number
+  (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): number
 } = dual(2, (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): number =>
   revisionAfter(A.filter(rows, (row) => row.itemId === itemId))
-);
+)
 
 /**
  * Each item's latest verdict row across every batch, keyed by item id.
@@ -118,7 +119,7 @@ export const nextItemRevision: {
  * @since 0.0.0
  */
 export const latestVerdictByItem = (rows: ReadonlyArray<VerdictRow>): HashMap.HashMap<ReviewItemId, VerdictRow> =>
-  latestRowByItem(A.filter(rows, isJudgementRow));
+  latestRowByItem(A.filter(rows, isJudgementRow))
 
 /**
  * Whether a verdict row closes its item: `right` and `wrong` are final;
@@ -137,7 +138,7 @@ export const latestVerdictByItem = (rows: ReadonlyArray<VerdictRow>): HashMap.Ha
  * @since 0.0.0
  */
 export const isFinalVerdict = (row: VerdictRow): boolean =>
-  Verdict.is.right(row.verdict) || Verdict.is.wrong(row.verdict);
+  Verdict.is.right(row.verdict) || Verdict.is.wrong(row.verdict)
 
 /**
  * The batch's latest row (greatest `recordedAt`, then the row appended last),
@@ -156,19 +157,17 @@ export const isFinalVerdict = (row: VerdictRow): boolean =>
  * @since 0.0.0
  */
 export const latestBatchRow: {
-  (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<VerdictRow>;
-  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<VerdictRow>;
-} = dual(
-  2,
-  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<VerdictRow> =>
-    pipe(
-      A.filter(rows, (row) => row.batchId === batchId),
-      A.match({
-        onEmpty: O.none,
-        onNonEmpty: (batch) => O.some(A.reduce(A.tailNonEmpty(batch), A.headNonEmpty(batch), laterRow)),
-      })
-    )
-);
+  (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<VerdictRow>
+  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<VerdictRow>
+} = dual(2, (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<VerdictRow> =>
+  pipe(
+    A.filter(rows, (row) => row.batchId === batchId),
+    A.match({
+      onEmpty: O.none,
+      onNonEmpty: (batch) => O.some(A.reduce(A.tailNonEmpty(batch), A.headNonEmpty(batch), laterRow))
+    })
+  )
+)
 
 /**
  * The revision the next row for an item in a batch carries: one more than the
@@ -187,11 +186,11 @@ export const latestBatchRow: {
  * @since 0.0.0
  */
 export const nextRevision: {
-  (itemId: ReviewItemId, batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => number;
-  (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId): number;
+  (itemId: ReviewItemId, batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => number
+  (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId): number
 } = dual(3, (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId): number =>
   revisionAfter(A.filter(rows, (row) => row.itemId === itemId && row.batchId === batchId))
-);
+)
 
 /**
  * When the batch was locked: the `lockedAt` of its first row that carries
@@ -210,10 +209,8 @@ export const nextRevision: {
  * @since 0.0.0
  */
 export const batchLockedAt: {
-  (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<DateTime.Utc>;
-  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<DateTime.Utc>;
-} = dual(
-  2,
-  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<DateTime.Utc> =>
-    A.findFirst(rows, (row) => (row.batchId === batchId ? row.lockedAt : O.none()))
-);
+  (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<DateTime.Utc>
+  (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<DateTime.Utc>
+} = dual(2, (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId): O.Option<DateTime.Utc> =>
+  A.findFirst(rows, (row) => (row.batchId === batchId ? row.lockedAt : O.none()))
+)

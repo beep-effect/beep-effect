@@ -1,63 +1,65 @@
-import { Git } from "@beep/git/Git";
+import { NodeServices } from "@effect/platform-node"
+import { assert } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as Glob from "effect/Glob"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { Git } from "@beep/git/Git"
 import {
   CI_LANE_DESCRIPTORS,
   CI_RELEVANCE_LANE_VALUES,
-  ciOperationalPatterns,
-  classifyChangeProfile,
   DOCS_POLICY_EXCLUSIONS,
   DOCS_POLICY_ROOT_TASKS,
-  isHeavyDocsOnlyPath,
-} from "@beep/repo-cli/commands/Ci";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { it } from "@beep/test-runner";
-import { NodeServices } from "@effect/platform-node";
-import { assert } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as Glob from "effect/Glob";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
+  ciOperationalPatterns,
+  classifyChangeProfile,
+  isHeavyDocsOnlyPath
+} from "@beep/repo-cli/commands/Ci"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { it } from "@beep/test-runner"
+
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
 const TurboTask = S.Struct({
   inputs: S.String.pipe(S.Array, S.optionalKey),
-  cache: S.optionalKey(S.Boolean),
-});
-const TurboJson = S.Struct({ tasks: S.Record(S.String, TurboTask) });
-const DependencyMap = S.Record(S.String, S.String).pipe(S.optionalKey);
+  cache: S.optionalKey(S.Boolean)
+})
+const TurboJson = S.Struct({ tasks: S.Record(S.String, TurboTask) })
+const DependencyMap = S.Record(S.String, S.String).pipe(S.optionalKey)
 const WorkspaceManifest = S.Struct({
   name: S.String.pipe(S.optionalKey),
   dependencies: DependencyMap,
   devDependencies: DependencyMap,
-  peerDependencies: DependencyMap,
-});
-const decodeWorkspaceManifest = S.decodeUnknownEffect(S.fromJsonString(WorkspaceManifest));
+  peerDependencies: DependencyMap
+})
+const decodeWorkspaceManifest = S.decodeUnknownEffect(S.fromJsonString(WorkspaceManifest))
 // Fixture and installed manifests are not workspaces; a fixture may reuse a workspace name.
-const WORKSPACE_MANIFEST_EXCLUSION = /(^|\/)(node_modules|test|tests|fixtures|__fixtures__)\//u;
+const WORKSPACE_MANIFEST_EXCLUSION = /(^|\/)(node_modules|test|tests|fixtures|__fixtures__)\//u
 
-const isManifestPath = (file: string): boolean => file === "package.json" || Str.endsWith("/package.json")(file);
+const isManifestPath = (file: string): boolean => file === "package.json" || Str.endsWith("/package.json")(file)
 
-type Workspace = { readonly manifest: typeof WorkspaceManifest.Type; readonly directory: string };
+type Workspace = { readonly manifest: typeof WorkspaceManifest.Type; readonly directory: string }
 
 // Every workspace manifest in the tracked tree, by package name.
 const workspacesByName = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot();
-  const git = yield* Git;
-  const entries = yield* git.lsFiles(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot()
+  const git = yield* Git
+  const entries = yield* git.lsFiles(repoRoot)
   const manifestPaths = A.filter(
     A.map(entries, (entry) => entry.path),
     (file) => isManifestPath(file) && !WORKSPACE_MANIFEST_EXCLUSION.test(file)
-  );
+  )
   const manifests = yield* Effect.forEach(
     manifestPaths,
     (file) =>
@@ -67,19 +69,19 @@ const workspacesByName = Effect.fnUntraced(function* () {
         Effect.option
       ),
     { concurrency: 1 }
-  );
+  )
   return HashMap.fromIterable(
     A.flatMap(A.getSomes(manifests), (workspace) =>
       O.match(O.fromUndefinedOr(workspace.manifest.name), {
         onNone: () => [],
-        onSome: (name) => [[name, workspace] as const],
+        onSome: (name) => [[name, workspace] as const]
       })
     )
-  );
-});
+  )
+})
 
 const declaredDependencies = (manifest: typeof WorkspaceManifest.Type): ReadonlyArray<string> =>
-  A.flatMap([manifest.dependencies, manifest.devDependencies, manifest.peerDependencies], (map) => R.keys(map ?? {}));
+  A.flatMap([manifest.dependencies, manifest.devDependencies, manifest.peerDependencies], (map) => R.keys(map ?? {}))
 
 // The workspace dependency closure of `root`, the root included.
 const workspaceClosure = (byName: HashMap.HashMap<string, Workspace>, root: string): HashSet.HashSet<string> => {
@@ -88,16 +90,16 @@ const workspaceClosure = (byName: HashMap.HashMap<string, Workspace>, root: stri
       ? closure
       : O.match(HashMap.get(byName, name), {
           onNone: () => closure,
-          onSome: (workspace) => A.reduce(declaredDependencies(workspace.manifest), HashSet.add(closure, name), visit),
-        });
-  return visit(HashSet.empty(), root);
-};
+          onSome: (workspace) => A.reduce(declaredDependencies(workspace.manifest), HashSet.add(closure, name), visit)
+        })
+  return visit(HashSet.empty(), root)
+}
 
 const closureProbes = (byName: HashMap.HashMap<string, Workspace>, name: string): ReadonlyArray<string> =>
   O.match(HashMap.get(byName, name), {
     onNone: () => [],
-    onSome: ({ directory }) => [`${directory}/package.json`, `${directory}/src/index.ts`, `${directory}/README.md`],
-  });
+    onSome: ({ directory }) => [`${directory}/package.json`, `${directory}/src/index.ts`, `${directory}/README.md`]
+  })
 
 // The workspaces each lane's job executes, whose dependency closures its relevance row must cover.
 const LANE_EXECUTED_WORKSPACES: ReadonlyArray<
@@ -105,18 +107,18 @@ const LANE_EXECUTED_WORKSPACES: ReadonlyArray<
 > = [
   ["security", ["@beep/repo-cli"]],
   ["sast", ["@beep/repo-cli"]],
-  ["codegen", ["@beep/repo-cli"]],
-];
+  ["codegen", ["@beep/repo-cli"]]
+]
 
 const laneRow = (lane: (typeof CI_RELEVANCE_LANE_VALUES)[number]): string =>
-  O.getOrElse(O.fromUndefinedOr(ciOperationalPatterns.lanes?.[lane]), () => "^$");
+  O.getOrElse(O.fromUndefinedOr(ciOperationalPatterns.lanes?.[lane]), () => "^$")
 
-const isStepList = S.is(S.Array(S.Unknown));
-const isText = S.is(S.String);
-const decodeTurboJson = S.decodeUnknownEffect(S.fromJsonString(TurboJson));
+const isStepList = S.is(S.Array(S.Unknown))
+const isText = S.is(S.String)
+const decodeTurboJson = S.decodeUnknownEffect(S.fromJsonString(TurboJson))
 
-const ROOT_TASK_PREFIX = "//#";
-const CODE_ROOT_GLOB = /^(?:packages|apps|infra)\//u;
+const ROOT_TASK_PREFIX = "//#"
+const CODE_ROOT_GLOB = /^(?:packages|apps|infra)\//u
 
 // Shapes a docs root can hold, beside the tracked tree: a docs-classified path a future change adds
 // must be covered as surely as one that already exists.
@@ -132,8 +134,8 @@ const SYNTHETIC_DIRECTORIES = [
   ".github/",
   "docs/standards/",
   "decisions/",
-  "standards/",
-];
+  "standards/"
+]
 const SYNTHETIC_BASENAMES = [
   "README.md",
   "notes.md",
@@ -151,73 +153,73 @@ const SYNTHETIC_BASENAMES = [
   "tsconfig.json",
   "package.json",
   ".gitignore",
-  "biome.json",
+  ".oxfmtrc.json",
   "turbo.json",
   "components.json",
   "probe.ts",
   "probe.mjs",
   "requirements.txt",
-  "Cargo.toml",
-];
+  "Cargo.toml"
+]
 
-const globOptions = { dot: true };
+const globOptions = { dot: true }
 
 type RootTaskObligation = {
-  readonly task: string;
-  readonly uncached: boolean;
-  readonly docsHit: O.Option<string>;
-};
+  readonly task: string
+  readonly uncached: boolean
+  readonly docsHit: O.Option<string>
+}
 
 const rootTaskObligations = Effect.fnUntraced(function* (repoRoot: string, docsPaths: ReadonlyArray<string>) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const turbo = yield* fs.readFileString(path.join(repoRoot, "turbo.json")).pipe(Effect.flatMap(decodeTurboJson));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const turbo = yield* fs.readFileString(path.join(repoRoot, "turbo.json")).pipe(Effect.flatMap(decodeTurboJson))
   const rootTasks = pipe(
     R.toEntries(turbo.tasks),
     A.filter(([key]) => Str.startsWith(ROOT_TASK_PREFIX)(key))
-  );
+  )
   return yield* Effect.forEach(
     rootTasks,
     ([key, task]) =>
       Effect.gen(function* () {
         const sources = A.map(task.inputs ?? ["$TURBO_DEFAULT$"], (input) =>
           pipe(input, Str.replace("$TURBO_DEFAULT$", "**/*"), Str.replace("$TURBO_ROOT$/", ""))
-        );
-        const excludeSources = A.filter(sources, Str.startsWith("!"));
-        const includeSources = A.filter(sources, (source) => !Str.startsWith("!")(source));
+        )
+        const excludeSources = A.filter(sources, Str.startsWith("!"))
+        const includeSources = A.filter(sources, (source) => !Str.startsWith("!")(source))
         // A docs-classified path never sits under a code root, so those includes cannot match.
         const includes = A.map(
           A.filter(includeSources, (source) => !CODE_ROOT_GLOB.test(source)),
           (source) => Glob.make(source, globOptions)
-        );
-        const excludes = A.map(excludeSources, (source) => Glob.make(Str.slice(1)(source), globOptions));
+        )
+        const excludes = A.map(excludeSources, (source) => Glob.make(Str.slice(1)(source), globOptions))
         const docsHit = A.findFirst(
           docsPaths,
           (candidate) =>
             A.some(includes, (glob) => Glob.match(glob, candidate)) &&
             !A.some(excludes, (glob) => Glob.match(glob, candidate))
-        );
+        )
         return {
           task: Str.slice(ROOT_TASK_PREFIX.length)(key),
           uncached: task.cache === false,
-          docsHit,
-        } satisfies RootTaskObligation;
+          docsHit
+        } satisfies RootTaskObligation
       }),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 const docsClassifiedPaths = Effect.fnUntraced(function* (repoRoot: string) {
-  const git = yield* Git;
-  const entries = yield* git.lsFiles(repoRoot);
-  const tracked = A.map(entries, (entry) => entry.path);
+  const git = yield* Git
+  const entries = yield* git.lsFiles(repoRoot)
+  const tracked = A.map(entries, (entry) => entry.path)
   const synthetic = A.flatMap(SYNTHETIC_DIRECTORIES, (directory) =>
     A.map(SYNTHETIC_BASENAMES, (basename) => `${directory}${basename}`)
-  );
-  return A.filter(A.appendAll(synthetic, tracked), isHeavyDocsOnlyPath);
-});
+  )
+  return A.filter(A.appendAll(synthetic, tracked), isHeavyDocsOnlyPath)
+})
 
-const excludedTasks = A.map(DOCS_POLICY_EXCLUSIONS, (row) => row.task);
+const excludedTasks = A.map(DOCS_POLICY_EXCLUSIONS, (row) => row.task)
 
 it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seconds" })(
   "Docs Policy completeness",
@@ -225,41 +227,41 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
     it.effect(
       "runs or justifies every root Turbo task a documentation-only diff can fail",
       Effect.fnUntraced(function* () {
-        const repoRoot = yield* findRepoRoot();
-        const docsPaths = yield* docsClassifiedPaths(repoRoot);
-        assert.isAbove(A.length(docsPaths), 100, "the docs-classified probe set is not empty");
-        const obligations = yield* rootTaskObligations(repoRoot, docsPaths);
+        const repoRoot = yield* findRepoRoot()
+        const docsPaths = yield* docsClassifiedPaths(repoRoot)
+        assert.isAbove(A.length(docsPaths), 100, "the docs-classified probe set is not empty")
+        const obligations = yield* rootTaskObligations(repoRoot, docsPaths)
         const owned = (task: string) =>
-          A.contains(DOCS_POLICY_ROOT_TASKS as ReadonlyArray<string>, task) || A.contains(excludedTasks, task);
+          A.contains(DOCS_POLICY_ROOT_TASKS as ReadonlyArray<string>, task) || A.contains(excludedTasks, task)
         const missing = A.map(
           A.filter(obligations, (row) => (row.uncached || O.isSome(row.docsHit)) && !owned(row.task)),
           (row) => `${row.task} (${O.getOrElse(row.docsHit, () => "uncached")})`
-        );
-        assert.deepStrictEqual(missing, [], "add each task to DOCS_POLICY_ROOT_TASKS or DOCS_POLICY_EXCLUSIONS");
+        )
+        assert.deepStrictEqual(missing, [], "add each task to DOCS_POLICY_ROOT_TASKS or DOCS_POLICY_EXCLUSIONS")
 
-        const rootTasks = A.map(obligations, (row) => row.task);
+        const rootTasks = A.map(obligations, (row) => row.task)
         for (const task of [...DOCS_POLICY_ROOT_TASKS, ...excludedTasks]) {
-          assert.include(rootTasks, task, `${task} is a root task in turbo.json`);
+          assert.include(rootTasks, task, `${task} is a root task in turbo.json`)
         }
         // An exclusion is a standing claim that the task could run here; one for a task no
         // documentation diff can reach is stale.
         const staleExclusions = A.filter(
           obligations,
           (row) => A.contains(excludedTasks, row.task) && !row.uncached && O.isNone(row.docsHit)
-        );
+        )
         assert.deepStrictEqual(
           A.map(staleExclusions, (row) => row.task),
           [],
           "exclusions for tasks no documentation diff can reach"
-        );
+        )
         assert.deepStrictEqual(
           A.filter(DOCS_POLICY_ROOT_TASKS, (task) => A.contains(excludedTasks, task)),
           [],
           "a task is either run or excluded"
-        );
-        assert.strictEqual(A.length(A.dedupe(excludedTasks)), A.length(excludedTasks));
+        )
+        assert.strictEqual(A.length(A.dedupe(excludedTasks)), A.length(excludedTasks))
       })
-    );
+    )
 
     it.effect(
       "keeps code-shaped files inside docs roots on the code route",
@@ -281,91 +283,89 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
           "docs/example/pubspec.lock",
           "goals/demo/main.tf",
           "docs/example/build.gradle.kts",
-          "explorations/demo/demo.gemspec",
+          "explorations/demo/demo.gemspec"
         ]) {
-          assert.isFalse(isHeavyDocsOnlyPath(candidate), candidate);
+          assert.isFalse(isHeavyDocsOnlyPath(candidate), candidate)
         }
         for (const candidate of ["goals/demo/research/notes.md", "docs/runbooks/ci.md", "goals/demo/research/run.sh"]) {
-          assert.isTrue(isHeavyDocsOnlyPath(candidate), candidate);
+          assert.isTrue(isHeavyDocsOnlyPath(candidate), candidate)
         }
       })
-    );
+    )
   }
-);
+)
 
 const readCheckWorkflow = Effect.fnUntraced(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot();
-  const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-  return parseWorkflowYaml(text);
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot()
+  const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
+  return parseWorkflowYaml(text)
+})
 
 const RELEVANCE_JOBS = [
   ["codegen", "codegen"],
   ["sast", "sast"],
-  ["security", "security"],
-] as const;
+  ["security", "security"]
+] as const
 
 it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane relevance workflow contract", (it) => {
   it.effect(
     "runs Docs Policy on documentation-only pull requests right after Change Profile",
     Effect.fnUntraced(function* () {
-      const workflow = yield* readCheckWorkflow();
-      assert.strictEqual(yamlAt(workflow, ["jobs", "docs-policy", "name"]), "Docs Policy");
-      assert.deepStrictEqual(yamlAt(workflow, ["jobs", "docs-policy", "needs"]), ["change-profile"]);
+      const workflow = yield* readCheckWorkflow()
+      assert.strictEqual(yamlAt(workflow, ["jobs", "docs-policy", "name"]), "Docs Policy")
+      assert.deepStrictEqual(yamlAt(workflow, ["jobs", "docs-policy", "needs"]), ["change-profile"])
       assert.strictEqual(
         yamlAt(workflow, ["jobs", "docs-policy", "if"]),
         "${{ !cancelled() && needs.change-profile.outputs.docs_only == 'true' }}"
-      );
-      assert.deepStrictEqual(yamlAt(workflow, ["jobs", "docs-policy", "permissions"]), { contents: "read" });
-      assert.strictEqual(yamlAt(workflow, ["jobs", "docs-policy", "env", "BEEP_CI_LANE_ID"]), "docs-policy");
-      const steps = yamlAt(workflow, ["jobs", "docs-policy", "steps"]);
-      assert.isTrue(isStepList(steps));
+      )
+      assert.deepStrictEqual(yamlAt(workflow, ["jobs", "docs-policy", "permissions"]), { contents: "read" })
+      assert.strictEqual(yamlAt(workflow, ["jobs", "docs-policy", "env", "BEEP_CI_LANE_ID"]), "docs-policy")
+      const steps = yamlAt(workflow, ["jobs", "docs-policy", "steps"])
+      assert.isTrue(isStepList(steps))
       const runs = A.filter(
         A.map(isStepList(steps) ? steps : [], (step) => yamlAt(step, ["run"])),
         isText
-      );
-      assert.include(runs, "bun run beep ci lane docs-policy");
-      const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (row) => row.id === "docs-policy"));
-      assert.strictEqual(descriptor.contextName, "Docs Policy");
-      assert.isTrue(descriptor.required);
+      )
+      assert.include(runs, "bun run beep ci lane docs-policy")
+      const descriptor = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (row) => row.id === "docs-policy"))
+      assert.strictEqual(descriptor.contextName, "Docs Policy")
+      assert.isTrue(descriptor.required)
     })
-  );
+  )
 
   it.effect(
     "exports every relevance lane and guards each job so an older binary still runs it",
     Effect.fnUntraced(function* () {
-      const workflow = yield* readCheckWorkflow();
+      const workflow = yield* readCheckWorkflow()
       for (const lane of CI_RELEVANCE_LANE_VALUES) {
         assert.strictEqual(
           yamlAt(workflow, ["jobs", "change-profile", "outputs", `${lane}_relevant`]),
           `\${{ steps.profile.outputs.${lane}_relevant }}`,
           lane
-        );
+        )
       }
       for (const [lane, job] of RELEVANCE_JOBS) {
-        const guard = yamlAt(workflow, ["jobs", job, "if"]);
-        assert.isTrue(isText(guard), lane);
-        const guardText = isText(guard) ? guard : "";
-        assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane);
-        assert.include(guardText, "needs.change-profile.outputs.docs_only != 'true'", lane);
+        const guard = yamlAt(workflow, ["jobs", job, "if"])
+        assert.isTrue(isText(guard), lane)
+        const guardText = isText(guard) ? guard : ""
+        assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane)
+        assert.include(guardText, "needs.change-profile.outputs.docs_only != 'true'", lane)
       }
       // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty).
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const repoRoot = yield* findRepoRoot();
-      const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"));
-      const comparisons = A.fromIterable(
-        Str.matchAll(/outputs\.([a-z_]+)_relevant\s*(==|!=)\s*'(true|false)'/gu)(text)
-      );
-      assert.isAbove(A.length(comparisons), 0);
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const repoRoot = yield* findRepoRoot()
+      const text = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
+      const comparisons = A.fromIterable(Str.matchAll(/outputs\.([a-z_]+)_relevant\s*(==|!=)\s*'(true|false)'/gu)(text))
+      assert.isAbove(A.length(comparisons), 0)
       for (const match of comparisons) {
-        assert.strictEqual(`${match[2]} '${match[3]}'`, "!= 'false'", match[0]);
+        assert.strictEqual(`${match[2]} '${match[3]}'`, "!= 'false'", match[0])
       }
     })
-  );
-});
+  )
+})
 
 // [changed path, the relevance lanes it selects]
 const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
@@ -402,8 +402,8 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["bun.lock", ["codegen", "sast", "security"]],
   [".github/workflows/check.yml", ["codegen", "sast", "security"]],
   ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", ["codegen", "sast", "security"]],
-  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", ["codegen", "sast", "security"]],
-];
+  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", ["codegen", "sast", "security"]]
+]
 
 it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 seconds" })(
   "lane relevance patterns",
@@ -412,66 +412,66 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 secon
       "selects each lane from its inputs only",
       Effect.fnUntraced(function* () {
         for (const [changed, expected] of RELEVANCE_ROWS) {
-          const profile = classifyChangeProfile(ciOperationalPatterns, [changed]);
-          const relevant = A.filter(CI_RELEVANCE_LANE_VALUES, (lane) => profile.lanes[lane]);
-          assert.deepStrictEqual(relevant, [...expected], changed);
+          const profile = classifyChangeProfile(ciOperationalPatterns, [changed])
+          const relevant = A.filter(CI_RELEVANCE_LANE_VALUES, (lane) => profile.lanes[lane])
+          assert.deepStrictEqual(relevant, [...expected], changed)
         }
-        const empty = classifyChangeProfile(ciOperationalPatterns, []);
+        const empty = classifyChangeProfile(ciOperationalPatterns, [])
         assert.deepStrictEqual(
           A.filter(CI_RELEVANCE_LANE_VALUES, (lane) => empty.lanes[lane]),
           [],
           "an empty diff selects no lane"
-        );
+        )
       })
-    );
+    )
 
     it.effect(
       "covers each lane's executed workspace closure in its relevance row",
       Effect.fnUntraced(function* () {
-        const byName = yield* workspacesByName();
+        const byName = yield* workspacesByName()
         const misses = A.flatMap(LANE_EXECUTED_WORKSPACES, ([lane, roots]) => {
           const closure = A.reduce(roots, HashSet.empty<string>(), (acc, root) =>
             HashSet.union(acc, workspaceClosure(byName, root))
-          );
-          const row = new RegExp(laneRow(lane), "u");
+          )
+          const row = new RegExp(laneRow(lane), "u")
           return A.flatMap(A.fromIterable(closure), (name) =>
             A.map(
               A.filter(closureProbes(byName, name), (probe) => !row.test(probe)),
               (probe) => `${lane} misses ${name}: ${probe}`
             )
-          );
-        });
-        assert.deepStrictEqual(misses, []);
+          )
+        })
+        assert.deepStrictEqual(misses, [])
         for (const [lane, roots] of LANE_EXECUTED_WORKSPACES) {
           assert.isTrue(
             A.every(roots, (root) => HashMap.has(byName, root)),
             `${lane} roots are workspaces`
-          );
+          )
         }
       })
-    );
+    )
 
     // The check.yml path gates run the same pattern data through `grep -Eq`; POSIX ERE and the
     // binary's JavaScript RegExp must agree on every row.
     it.effect(
       "agrees with grep -E, the engine the check.yml path gates use",
       Effect.fnUntraced(function* () {
-        const lanes = ciOperationalPatterns.lanes;
-        assert.isDefined(lanes);
+        const lanes = ciOperationalPatterns.lanes
+        assert.isDefined(lanes)
         for (const lane of CI_RELEVANCE_LANE_VALUES) {
-          const pattern: string | undefined = lanes?.[lane];
-          assert.isDefined(pattern, lane);
+          const pattern: string | undefined = lanes?.[lane]
+          assert.isDefined(pattern, lane)
           for (const [changed] of RELEVANCE_ROWS) {
-            const grep = Bun.spawnSync(["bash", "-c", 'grep -Eq "$1" <<< "$2"', "_", pattern ?? "", changed]);
-            assert.oneOf(grep.exitCode, [0, 1], `${lane} ${changed}: ${grep.stderr.toString()}`);
+            const grep = Bun.spawnSync(["bash", "-c", 'grep -Eq "$1" <<< "$2"', "_", pattern ?? "", changed])
+            assert.oneOf(grep.exitCode, [0, 1], `${lane} ${changed}: ${grep.stderr.toString()}`)
             assert.strictEqual(
               grep.exitCode === 0,
               new RegExp(pattern ?? "", "u").test(changed),
               `${lane} disagrees on ${changed}`
-            );
+            )
           }
         }
       })
-    );
+    )
   }
-);
+)

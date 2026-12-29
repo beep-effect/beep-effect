@@ -4,10 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $RepoConfigsId.create("cache/Cache.policy");
+import * as S from "effect/Schema"
+
+import { $RepoConfigsId } from "@beep/identity/packages"
+
+const $I = $RepoConfigsId.create("cache/Cache.policy")
 
 /**
  * **Example** (Validate CacheTaskConfiguration)
@@ -32,10 +34,10 @@ export class CacheTaskConfiguration extends S.Opaque<CacheTaskConfiguration, { r
     persistent: S.Boolean,
     interactive: S.Boolean,
     interruptible: S.Boolean,
-    outputLogs: S.NonEmptyString,
+    outputLogs: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("CacheTaskConfiguration", {
-      description: "Reviewed effective Turbo settings, including dependency and persistence boundaries.",
+      description: "Reviewed effective Turbo settings, including dependency and persistence boundaries."
     })
   )
 ) {}

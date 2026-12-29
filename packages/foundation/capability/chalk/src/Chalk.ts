@@ -28,34 +28,34 @@
  * @since 0.0.0
  */
 
-import { makeCreateChalk } from "./internal/ChalkRuntime.ts";
+import { makeCreateChalk } from "./internal/ChalkRuntime.ts"
 import {
   BackgroundColorName as BackgroundColorNameDefinition,
-  backgroundColorNameValues,
   ChalkOptions as ChalkOptionsDefinition,
   ColorInfo as ColorInfoDefinition,
   ColorName as ColorNameDefinition,
   ColorSupport as ColorSupportDefinition,
   ColorSupportLevel as ColorSupportLevelDefinition,
-  colorNameValues,
   ForegroundColorName as ForegroundColorNameDefinition,
-  foregroundColorNameValues,
   ModifierName as ModifierNameDefinition,
-  modifierNameValues,
-} from "./internal/ChalkSchema.ts";
+  backgroundColorNameValues,
+  colorNameValues,
+  foregroundColorNameValues,
+  modifierNameValues
+} from "./internal/ChalkSchema.ts"
+import type {
+  ChalkConstructorOptions as ChalkConstructorOptionsType,
+  ChalkInstanceSurface
+} from "./internal/PublicSurface.ts"
 import {
   ChalkConstructorOptions as ChalkConstructorOptionsDefinition,
   ColorSupportLevelInput as ColorSupportLevelInputDefinition,
-  makeChalkConstructor,
-} from "./internal/PublicSurface.ts";
-import { detectedSupportsColor } from "./internal/SupportsColor.ts";
-import type {
-  ChalkConstructorOptions as ChalkConstructorOptionsType,
-  ChalkInstanceSurface,
-} from "./internal/PublicSurface.ts";
+  makeChalkConstructor
+} from "./internal/PublicSurface.ts"
+import { detectedSupportsColor } from "./internal/SupportsColor.ts"
 
-const createChalk = makeCreateChalk(detectedSupportsColor.stdout);
-const createChalkStderr = makeCreateChalk(detectedSupportsColor.stderr);
+const createChalk = makeCreateChalk(detectedSupportsColor.stdout)
+const createChalkStderr = makeCreateChalk(detectedSupportsColor.stderr)
 
 /**
  * Recursive callable Chalk builder surface.
@@ -89,7 +89,7 @@ const createChalkStderr = makeCreateChalk(detectedSupportsColor.stderr);
  * @since 0.0.0
  */
 export interface ChalkInstance extends ChalkInstanceSurface {
-  (...text: ReadonlyArray<unknown>): string;
+  (...text: ReadonlyArray<unknown>): string
 }
 
 /**
@@ -122,7 +122,7 @@ interface ChalkValue extends ChalkInstance {}
  * @category models
  * @since 0.0.0
  */
-export type Chalk = ChalkValue;
+export type Chalk = ChalkValue
 
 /**
  * Constructor for creating isolated Chalk instances.
@@ -153,7 +153,7 @@ export type Chalk = ChalkValue;
  * @category constructors
  * @since 0.0.0
  */
-export const Chalk = makeChalkConstructor(ChalkValue, createChalk);
+export const Chalk = makeChalkConstructor(ChalkValue, createChalk)
 
 /**
  * Schema for supported Chalk background color names.
@@ -176,7 +176,7 @@ export const Chalk = makeChalkConstructor(ChalkValue, createChalk);
  * @category schemas
  * @since 0.0.0
  */
-export const BackgroundColorName = BackgroundColorNameDefinition;
+export const BackgroundColorName = BackgroundColorNameDefinition
 
 /**
  * A supported Chalk background color name literal.
@@ -193,7 +193,7 @@ export const BackgroundColorName = BackgroundColorNameDefinition;
  * @category models
  * @since 0.0.0
  */
-export type BackgroundColorName = BackgroundColorNameDefinition;
+export type BackgroundColorName = BackgroundColorNameDefinition
 
 /**
  * Schema for constructor options accepted by {@link Chalk}.
@@ -216,7 +216,7 @@ export type BackgroundColorName = BackgroundColorNameDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ChalkConstructorOptions: typeof ChalkConstructorOptionsDefinition = ChalkConstructorOptionsDefinition;
+export const ChalkConstructorOptions: typeof ChalkConstructorOptionsDefinition = ChalkConstructorOptionsDefinition
 
 /**
  * Constructor options accepted by {@link Chalk}.
@@ -238,7 +238,7 @@ export const ChalkConstructorOptions: typeof ChalkConstructorOptionsDefinition =
  * @category models
  * @since 0.0.0
  */
-export type ChalkConstructorOptions = ChalkConstructorOptionsType;
+export type ChalkConstructorOptions = ChalkConstructorOptionsType
 
 /**
  * Schema for constructor options accepted by {@link Chalk}.
@@ -261,7 +261,7 @@ export type ChalkConstructorOptions = ChalkConstructorOptionsType;
  * @category schemas
  * @since 0.0.0
  */
-export const ChalkOptions = ChalkOptionsDefinition;
+export const ChalkOptions = ChalkOptionsDefinition
 
 /**
  * Constructor options for creating an isolated Chalk instance.
@@ -278,7 +278,7 @@ export const ChalkOptions = ChalkOptionsDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ChalkOptions = ChalkOptionsDefinition;
+export type ChalkOptions = ChalkOptionsDefinition
 
 /**
  * Schema for detected color support information.
@@ -301,7 +301,7 @@ export type ChalkOptions = ChalkOptionsDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ColorInfo = ColorInfoDefinition;
+export const ColorInfo = ColorInfoDefinition
 
 /**
  * Detected color support information, or `false` when color output is disabled.
@@ -318,7 +318,7 @@ export const ColorInfo = ColorInfoDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ColorInfo = ColorInfoDefinition;
+export type ColorInfo = ColorInfoDefinition
 
 /**
  * Schema for all supported Chalk color names (foreground and background).
@@ -341,7 +341,7 @@ export type ColorInfo = ColorInfoDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ColorName = ColorNameDefinition;
+export const ColorName = ColorNameDefinition
 
 /**
  * A supported Chalk color name literal (foreground or background).
@@ -358,7 +358,7 @@ export const ColorName = ColorNameDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ColorName = ColorNameDefinition;
+export type ColorName = ColorNameDefinition
 
 /**
  * Schema for terminal color support metadata.
@@ -386,7 +386,7 @@ export type ColorName = ColorNameDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ColorSupport = ColorSupportDefinition;
+export const ColorSupport = ColorSupportDefinition
 
 /**
  * Detected terminal color support capabilities for an output stream.
@@ -403,7 +403,7 @@ export const ColorSupport = ColorSupportDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ColorSupport = ColorSupportDefinition;
+export type ColorSupport = ColorSupportDefinition
 
 /**
  * Schema for Chalk color support levels.
@@ -425,7 +425,7 @@ export type ColorSupport = ColorSupportDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ColorSupportLevel = ColorSupportLevelDefinition;
+export const ColorSupportLevel = ColorSupportLevelDefinition
 
 /**
  * A Chalk color support level: `0` | `1` | `2` | `3`.
@@ -442,7 +442,7 @@ export const ColorSupportLevel = ColorSupportLevelDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ColorSupportLevel = ColorSupportLevelDefinition;
+export type ColorSupportLevel = ColorSupportLevelDefinition
 
 /**
  * Schema for broad numeric color support level input at constructor boundaries.
@@ -465,7 +465,7 @@ export type ColorSupportLevel = ColorSupportLevelDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ColorSupportLevelInput = ColorSupportLevelInputDefinition;
+export const ColorSupportLevelInput = ColorSupportLevelInputDefinition
 
 /**
  * Broad numeric color support level input accepted by constructor boundaries.
@@ -482,7 +482,7 @@ export const ColorSupportLevelInput = ColorSupportLevelInputDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ColorSupportLevelInput = typeof ColorSupportLevelInputDefinition.Type;
+export type ColorSupportLevelInput = typeof ColorSupportLevelInputDefinition.Type
 
 /**
  * Schema for supported Chalk foreground color names.
@@ -505,7 +505,7 @@ export type ColorSupportLevelInput = typeof ColorSupportLevelInputDefinition.Typ
  * @category schemas
  * @since 0.0.0
  */
-export const ForegroundColorName = ForegroundColorNameDefinition;
+export const ForegroundColorName = ForegroundColorNameDefinition
 
 /**
  * A supported Chalk foreground color name literal.
@@ -522,7 +522,7 @@ export const ForegroundColorName = ForegroundColorNameDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ForegroundColorName = ForegroundColorNameDefinition;
+export type ForegroundColorName = ForegroundColorNameDefinition
 
 /**
  * Schema for supported Chalk text modifier names.
@@ -545,7 +545,7 @@ export type ForegroundColorName = ForegroundColorNameDefinition;
  * @category schemas
  * @since 0.0.0
  */
-export const ModifierName = ModifierNameDefinition;
+export const ModifierName = ModifierNameDefinition
 
 /**
  * A supported Chalk text modifier name literal.
@@ -562,7 +562,7 @@ export const ModifierName = ModifierNameDefinition;
  * @category models
  * @since 0.0.0
  */
-export type ModifierName = ModifierNameDefinition;
+export type ModifierName = ModifierNameDefinition
 
 /**
  * Readonly tuple of all supported modifier name strings.
@@ -579,7 +579,7 @@ export type ModifierName = ModifierNameDefinition;
  * @category utilities
  * @since 0.0.0
  */
-export const modifierNames = modifierNameValues;
+export const modifierNames = modifierNameValues
 
 /**
  * Readonly tuple of all supported foreground color name strings.
@@ -596,7 +596,7 @@ export const modifierNames = modifierNameValues;
  * @category utilities
  * @since 0.0.0
  */
-export const foregroundColorNames = foregroundColorNameValues;
+export const foregroundColorNames = foregroundColorNameValues
 
 /**
  * Readonly tuple of all supported background color name strings.
@@ -613,7 +613,7 @@ export const foregroundColorNames = foregroundColorNameValues;
  * @category utilities
  * @since 0.0.0
  */
-export const backgroundColorNames = backgroundColorNameValues;
+export const backgroundColorNames = backgroundColorNameValues
 
 /**
  * Readonly tuple of all supported color name strings (foreground and background).
@@ -630,7 +630,7 @@ export const backgroundColorNames = backgroundColorNameValues;
  * @category utilities
  * @since 0.0.0
  */
-export const colorNames = colorNameValues;
+export const colorNames = colorNameValues
 
 /**
  * Alias for {@link modifierNames} preserved for Chalk API compatibility.
@@ -647,7 +647,7 @@ export const colorNames = colorNameValues;
  * @category utilities
  * @since 0.0.0
  */
-export const modifiers = modifierNames;
+export const modifiers = modifierNames
 
 /**
  * Alias for {@link foregroundColorNames} preserved for Chalk API compatibility.
@@ -664,7 +664,7 @@ export const modifiers = modifierNames;
  * @category utilities
  * @since 0.0.0
  */
-export const foregroundColors = foregroundColorNames;
+export const foregroundColors = foregroundColorNames
 
 /**
  * Alias for {@link backgroundColorNames} preserved for Chalk API compatibility.
@@ -681,7 +681,7 @@ export const foregroundColors = foregroundColorNames;
  * @category utilities
  * @since 0.0.0
  */
-export const backgroundColors = backgroundColorNames;
+export const backgroundColors = backgroundColorNames
 
 /**
  * Alias for {@link colorNames} preserved for Chalk API compatibility.
@@ -698,7 +698,7 @@ export const backgroundColors = backgroundColorNames;
  * @category utilities
  * @since 0.0.0
  */
-export const colors = colorNames;
+export const colors = colorNames
 
 /**
  * Color support detected for stdout in the current Node.js runtime.
@@ -720,7 +720,7 @@ export const colors = colorNames;
  * @category utilities
  * @since 0.0.0
  */
-export const supportsColor = detectedSupportsColor.stdout;
+export const supportsColor = detectedSupportsColor.stdout
 
 /**
  * Color support detected for stderr in the current Node.js runtime.
@@ -742,13 +742,13 @@ export const supportsColor = detectedSupportsColor.stdout;
  * @category utilities
  * @since 0.0.0
  */
-export const supportsColorStderr = detectedSupportsColor.stderr;
+export const supportsColorStderr = detectedSupportsColor.stderr
 
 class ChalkStderrValue {}
 
 interface ChalkStderrValue extends ChalkInstance {}
 
-const ChalkStderr = makeChalkConstructor(ChalkStderrValue, createChalkStderr);
+const ChalkStderr = makeChalkConstructor(ChalkStderrValue, createChalkStderr)
 
 /**
  * Shared Chalk instance configured from stderr color support detection.
@@ -769,7 +769,7 @@ const ChalkStderr = makeChalkConstructor(ChalkStderrValue, createChalkStderr);
  * @category utilities
  * @since 0.0.0
  */
-export const chalkStderr: ChalkInstance = new ChalkStderr();
+export const chalkStderr: ChalkInstance = new ChalkStderr()
 
 /**
  * Shared Chalk instance configured from stdout color support detection.
@@ -801,6 +801,6 @@ export const chalkStderr: ChalkInstance = new ChalkStderr();
  * @category utilities
  * @since 0.0.0
  */
-const chalk: ChalkInstance = new Chalk();
+const chalk: ChalkInstance = new Chalk()
 
-export default chalk;
+export default chalk

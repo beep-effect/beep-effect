@@ -5,15 +5,16 @@
  * @since 0.0.0
  */
 
-import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Ref from "effect/Ref";
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Ref from "effect/Ref"
 
-const NOTICE_TIME = { hour: 8, minute: 30, second: 0, millisecond: 0 };
-const LOOK_INTERVAL = Duration.minutes(1);
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
+
+const NOTICE_TIME = { hour: 8, minute: 30, second: 0, millisecond: 0 }
+const LOOK_INTERVAL = Duration.minutes(1)
 
 /**
  * Attempt the notice once a day, at 08:30 in the given time zone.
@@ -45,27 +46,27 @@ const LOOK_INTERVAL = Duration.minutes(1);
  * @since 0.0.0
  */
 export const attemptDaily = Effect.fn("ReviewNotice.attemptDaily")(function* <E, R>(options: {
-  readonly attempt: Effect.Effect<void, E, R>;
-  readonly timeZone: DateTime.TimeZone;
+  readonly attempt: Effect.Effect<void, E, R>
+  readonly timeZone: DateTime.TimeZone
 }) {
-  const lastAttempt = yield* Ref.make(O.none<string>());
+  const lastAttempt = yield* Ref.make(O.none<string>())
   const attempt = Effect.catchCause(options.attempt, (cause) =>
     Effect.logError("daily notice failed; the next attempt is tomorrow", cause)
-  );
+  )
 
   const look = Effect.gen(function* () {
-    const now = yield* DateTime.now;
-    const dueAt = now.pipe(DateTime.setZone(options.timeZone), DateTime.setParts(NOTICE_TIME));
+    const now = yield* DateTime.now
+    const dueAt = now.pipe(DateTime.setZone(options.timeZone), DateTime.setParts(NOTICE_TIME))
     if (DateTime.isLessThan(now, dueAt)) {
-      return Duration.min(LOOK_INTERVAL, DateTime.distance(now, dueAt));
+      return Duration.min(LOOK_INTERVAL, DateTime.distance(now, dueAt))
     }
-    const today = docketDayInZone(now, options.timeZone).toISOString();
-    const previous = yield* Ref.getAndSet(lastAttempt, O.some(today));
+    const today = docketDayInZone(now, options.timeZone).toISOString()
+    const previous = yield* Ref.getAndSet(lastAttempt, O.some(today))
     if (!O.contains(previous, today)) {
-      yield* attempt;
+      yield* attempt
     }
-    return LOOK_INTERVAL;
-  });
+    return LOOK_INTERVAL
+  })
 
-  return yield* look.pipe(Effect.flatMap(Effect.sleep), Effect.forever);
-});
+  return yield* look.pipe(Effect.flatMap(Effect.sleep), Effect.forever)
+})

@@ -17,21 +17,23 @@
  * @since 0.0.0
  */
 
-import { CliColor } from "@beep/cli-kit/CliColor";
-import * as A from "effect/Array";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { commandGroupRoutes, QUALITY_TASK_NAMES } from "./Dispatch.manifest.ts";
-import { DispatchTarget } from "./Dispatch.schemas.ts";
-import { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts";
-import type { CommandGroupHelp, RuntimeService } from "./Dispatch.schemas.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+
+import { CliColor } from "@beep/cli-kit/CliColor"
+
+import { QUALITY_TASK_NAMES, commandGroupRoutes } from "./Dispatch.manifest.ts"
+import type { CommandGroupHelp, RuntimeService } from "./Dispatch.schemas.ts"
+import { DispatchTarget } from "./Dispatch.schemas.ts"
+import { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts"
 
 /**
  * Name of the root command, shown in every usage line.
@@ -40,7 +42,7 @@ import type { CommandGroupHelp, RuntimeService } from "./Dispatch.schemas.ts";
  * @category configuration
  * @since 0.0.0
  */
-export const ROOT_COMMAND_NAME = "beep-cli";
+export const ROOT_COMMAND_NAME = "beep-cli"
 
 /**
  * Description of the root command, shown at the top of `beep --help`.
@@ -49,7 +51,7 @@ export const ROOT_COMMAND_NAME = "beep-cli";
  * @category configuration
  * @since 0.0.0
  */
-export const ROOT_COMMAND_DESCRIPTION = "CLI tool for managing beep-effect monorepo packages";
+export const ROOT_COMMAND_DESCRIPTION = "CLI tool for managing beep-effect monorepo packages"
 
 /**
  * The help formatter every `beep-cli` command renders with.
@@ -67,9 +69,9 @@ export const ROOT_COMMAND_DESCRIPTION = "CLI tool for managing beep-effect monor
  * @category configuration
  * @since 0.0.0
  */
-export const rootHelpFormatterLayer = CliColor.formatterLayer(R.empty(), { globalFlags: "summary" });
+export const rootHelpFormatterLayer = CliColor.formatterLayer(R.empty(), { globalFlags: "summary" })
 
-type CommandGroupRoute = (typeof commandGroupRoutes)[number];
+type CommandGroupRoute = (typeof commandGroupRoutes)[number]
 
 const ROOT_GLOBAL_FLAG_NAMES: ReadonlyArray<string> = [
   "--completions",
@@ -77,27 +79,27 @@ const ROOT_GLOBAL_FLAG_NAMES: ReadonlyArray<string> = [
   "--log-level",
   "--version",
   "-h",
-  "-v",
-];
+  "-v"
+]
 
 // Built-in root flags that take their value as the next token.
-export { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts";
+export { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts"
 
 // Built-in root flags that walk every group, so the whole tree must load.
-const FULL_TREE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--wizard"];
+const FULL_TREE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--wizard"]
 
 const isFlagNamed =
   (names: ReadonlyArray<string>) =>
   (token: string): boolean =>
-    A.contains(names, token) || A.some(names, (name) => Str.startsWith(`${name}=`)(token));
+    A.contains(names, token) || A.some(names, (name) => Str.startsWith(`${name}=`)(token))
 
-const isRootGlobalFlag = isFlagNamed(ROOT_GLOBAL_FLAG_NAMES);
-const isFullTreeFlag = isFlagNamed(FULL_TREE_FLAG_NAMES);
+const isRootGlobalFlag = isFlagNamed(ROOT_GLOBAL_FLAG_NAMES)
+const isFullTreeFlag = isFlagNamed(FULL_TREE_FLAG_NAMES)
 
 const isQualityTaskInvocation = (argv: ReadonlyArray<string>): boolean =>
   O.exists(A.get(argv, 0), (name) => A.contains(QUALITY_TASK_NAMES, name)) &&
   !A.some(argv, isRootGlobalFlag) &&
-  !(argv[0] === "lint" && O.exists(A.get(argv, 1), P.not(Str.startsWith("-"))));
+  !(argv[0] === "lint" && O.exists(A.get(argv, 1), P.not(Str.startsWith("-"))))
 
 // The first token that is neither a root flag nor a root flag's value names the group.
 const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<string> =>
@@ -109,7 +111,7 @@ const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<s
         : Str.startsWith("-")(token)
           ? firstPositional(argv, index + 1)
           : O.some(token)
-  );
+  )
 
 /**
  * Find the route a token names, by group name or alias.
@@ -121,7 +123,7 @@ const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<s
  * @since 0.0.0
  */
 export const findCommandGroupRoute = (token: string): O.Option<CommandGroupRoute> =>
-  A.findFirst(commandGroupRoutes, ({ help }) => help.name === token || help.alias === token);
+  A.findFirst(commandGroupRoutes, ({ help }) => help.name === token || help.alias === token)
 
 /**
  * Decide which command groups argv needs, ignoring the quality-task route.
@@ -147,9 +149,9 @@ export const resolveCommandTarget = (argv: ReadonlyArray<string>): DispatchTarge
         O.flatMap(findCommandGroupRoute),
         O.match({
           onNone: () => DispatchTarget.cases.root.make({}),
-          onSome: ({ help }) => DispatchTarget.cases.group.make({ name: help.name }),
+          onSome: ({ help }) => DispatchTarget.cases.group.make({ name: help.name })
         })
-      );
+      )
 
 /**
  * Decide what argv dispatches to: a root quality task, or the groups {@link resolveCommandTarget} picks.
@@ -173,7 +175,7 @@ export const resolveCommandTarget = (argv: ReadonlyArray<string>): DispatchTarge
  * @since 0.0.0
  */
 export const resolveDispatchTarget = (argv: ReadonlyArray<string>): DispatchTarget =>
-  isQualityTaskInvocation(argv) ? DispatchTarget.cases["quality-task"].make({}) : resolveCommandTarget(argv);
+  isQualityTaskInvocation(argv) ? DispatchTarget.cases["quality-task"].make({}) : resolveCommandTarget(argv)
 
 /**
  * A help-only command carrying one group's static root-help fields.
@@ -191,21 +193,21 @@ export const resolveDispatchTarget = (argv: ReadonlyArray<string>): DispatchTarg
  * @since 0.0.0
  */
 export const makeStubCommand = (help: CommandGroupHelp): Command.Command.Any => {
-  const named = Command.make(help.name);
-  const described = help.description === undefined ? named : Command.withDescription(named, help.description);
+  const named = Command.make(help.name)
+  const described = help.description === undefined ? named : Command.withDescription(named, help.description)
   const short =
-    help.shortDescription === undefined ? described : Command.withShortDescription(described, help.shortDescription);
-  const aliased = help.alias === undefined ? short : Command.withAlias(short, help.alias);
-  return help.unlisted === true ? Command.unlisted(aliased) : aliased;
-};
+    help.shortDescription === undefined ? described : Command.withShortDescription(described, help.shortDescription)
+  const aliased = help.alias === undefined ? short : Command.withAlias(short, help.alias)
+  return help.unlisted === true ? Command.unlisted(aliased) : aliased
+}
 
 const routesForTarget = (target: DispatchTarget): ReadonlyArray<CommandGroupRoute> =>
   DispatchTarget.match(target, {
     group: ({ name }) => A.filter(commandGroupRoutes, ({ help }) => help.name === name),
     root: () => A.empty(),
     "full-tree": () => commandGroupRoutes,
-    "quality-task": () => A.empty(),
-  });
+    "quality-task": () => A.empty()
+  })
 
 /**
  * The runtime services the groups a target names declare, read from the manifest without importing them.
@@ -217,7 +219,7 @@ const routesForTarget = (target: DispatchTarget): ReadonlyArray<CommandGroupRout
  * @since 0.0.0
  */
 export const dispatchRuntimeServices = (target: DispatchTarget): HashSet.HashSet<RuntimeService> =>
-  HashSet.fromIterable(A.flatMap(routesForTarget(target), ({ services }) => services));
+  HashSet.fromIterable(A.flatMap(routesForTarget(target), ({ services }) => services))
 
 /**
  * Import only the groups a dispatch target names.
@@ -229,15 +231,15 @@ export const dispatchRuntimeServices = (target: DispatchTarget): HashSet.HashSet
  * @since 0.0.0
  */
 export const loadDispatchTarget = Effect.fnUntraced(function* (target: DispatchTarget) {
-  const selected = routesForTarget(target);
-  const commands = yield* Effect.forEach(selected, ({ load }) => Effect.promise(load), { concurrency: "unbounded" });
+  const selected = routesForTarget(target)
+  const commands = yield* Effect.forEach(selected, ({ load }) => Effect.promise(load), { concurrency: "unbounded" })
   return HashMap.fromIterable(
     A.zip(
       A.map(selected, ({ help }) => help.name),
       commands
     )
-  );
-});
+  )
+})
 
 /**
  * Compose the `beep-cli` root from loaded groups, with help-only stubs for every other group.
@@ -256,4 +258,4 @@ export const makeRootCommand = (commands: HashMap.HashMap<string, Command.Comman
         O.getOrElse(HashMap.get(commands, help.name), () => makeStubCommand(help))
       )
     )
-  ) as Command.Command<typeof ROOT_COMMAND_NAME, {}, {}, never, never>;
+  ) as Command.Command<typeof ROOT_COMMAND_NAME, {}, {}, never, never>

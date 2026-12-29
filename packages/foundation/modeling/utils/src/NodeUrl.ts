@@ -11,19 +11,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as PlatformError from "effect/PlatformError";
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as PlatformError from "effect/PlatformError"
 
-type NodeUrlModule = typeof import("node:url");
+type NodeUrlModule = typeof import("node:url")
 
-let nodeUrlHandle: O.Option<NodeUrlModule> = O.none();
+let nodeUrlHandle: O.Option<NodeUrlModule> = O.none()
 const loadNodeUrl = (): O.Option<NodeUrlModule> => {
   if (O.isNone(nodeUrlHandle)) {
-    nodeUrlHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:url"));
+    nodeUrlHandle = O.fromUndefinedOr(globalThis.process?.getBuiltinModule?.("node:url"))
   }
-  return nodeUrlHandle;
-};
+  return nodeUrlHandle
+}
 
 const withNodeUrl = <A>(
   method: string,
@@ -37,16 +37,16 @@ const withNodeUrl = <A>(
           new PlatformError.BadArgument({
             module: "Path",
             method,
-            description: "node:url is not available in this runtime",
+            description: "node:url is not available in this runtime"
           })
         ),
       onSome: (nodeUrl) =>
         Effect.try({
           try: () => use(nodeUrl),
-          catch: () => new PlatformError.BadArgument({ module: "Path", method, description }),
-        }),
+          catch: () => new PlatformError.BadArgument({ module: "Path", method, description })
+        })
     })
-  );
+  )
 
 /**
  * Converts a `file:` URL into a platform path string.
@@ -93,7 +93,7 @@ const withNodeUrl = <A>(
  * @since 0.0.0
  */
 export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadArgument> =>
-  withNodeUrl("fromFileUrl", "URL must be a valid file: URL", (nodeUrl) => nodeUrl.fileURLToPath(url));
+  withNodeUrl("fromFileUrl", "URL must be a valid file: URL", (nodeUrl) => nodeUrl.fileURLToPath(url))
 
 /**
  * Converts a platform path string into a `file:` URL.
@@ -138,4 +138,4 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  * @since 0.0.0
  */
 export const toFileUrl = (path: string): Effect.Effect<URL, PlatformError.BadArgument> =>
-  withNodeUrl("toFileUrl", "Path must be a valid filesystem path", (nodeUrl) => nodeUrl.pathToFileURL(path));
+  withNodeUrl("toFileUrl", "Path must be a valid filesystem path", (nodeUrl) => nodeUrl.pathToFileURL(path))

@@ -6,21 +6,24 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import * as co from "@distilled.cloud/aws/compute-optimizer";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import { EnrollmentStatus } from "./EnrollmentStatus.ts";
-import { EnrollmentNotSettled } from "./Errors.ts";
-import { decodeProps } from "./internal/decodeProps.ts";
-import type { ExtrasResource } from "./internal/ExtrasResource.ts";
-import type { Providers } from "./Providers.ts";
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyAwsExtrasId.create("ComputeOptimizerEnrollment");
+import * as co from "@distilled.cloud/aws/compute-optimizer"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+
+import { EnrollmentStatus } from "./EnrollmentStatus.ts"
+import { EnrollmentNotSettled } from "./Errors.ts"
+import type { Providers } from "./Providers.ts"
+import type { ExtrasResource } from "./internal/ExtrasResource.ts"
+import { decodeProps } from "./internal/decodeProps.ts"
+
+const $I = $AlchemyAwsExtrasId.create("ComputeOptimizerEnrollment")
 
 /**
  * Resource type string registered by {@link ComputeOptimizerEnrollment}.
@@ -36,7 +39,7 @@ const $I = $AlchemyAwsExtrasId.create("ComputeOptimizerEnrollment");
  * @category constants
  * @since 0.0.0
  */
-export const ComputeOptimizerEnrollmentType = "BeepAWS.ComputeOptimizer.Enrollment" as const;
+export const ComputeOptimizerEnrollmentType = "BeepAWS.ComputeOptimizer.Enrollment" as const
 
 /**
  * **Details**
@@ -63,10 +66,10 @@ export class ComputeOptimizerEnrollmentProps extends S.Opaque<
 >()(
   S.Struct({
     status: S.optionalKey(EnrollmentStatus),
-    includeMemberAccounts: S.optionalKey(S.Boolean),
+    includeMemberAccounts: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("ComputeOptimizerEnrollmentProps", {
-      description: "Desired Compute Optimizer enrollment of the deploying account.",
+      description: "Desired Compute Optimizer enrollment of the deploying account."
     })
   )
 ) {}
@@ -82,7 +85,7 @@ export declare namespace ComputeOptimizerEnrollmentProps {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof ComputeOptimizerEnrollmentProps.Encoded;
+  export type Encoded = typeof ComputeOptimizerEnrollmentProps.Encoded
 }
 
 /**
@@ -108,10 +111,10 @@ export class ComputeOptimizerEnrollmentAttributes extends S.Opaque<
 >()(
   S.Struct({
     status: S.String,
-    memberAccountsEnrolled: S.Boolean,
+    memberAccountsEnrolled: S.Boolean
   }).pipe(
     $I.annoteSchema("ComputeOptimizerEnrollmentAttributes", {
-      description: "Observed Compute Optimizer enrollment of the deploying account.",
+      description: "Observed Compute Optimizer enrollment of the deploying account."
     })
   )
 ) {}
@@ -127,7 +130,7 @@ export declare namespace ComputeOptimizerEnrollmentAttributes {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof ComputeOptimizerEnrollmentAttributes.Encoded;
+  export type Encoded = typeof ComputeOptimizerEnrollmentAttributes.Encoded
 }
 
 /**
@@ -142,11 +145,11 @@ export type ComputeOptimizerEnrollment = Resource<
   ComputeOptimizerEnrollmentAttributes.Encoded,
   never,
   Providers
->;
+>
 
 const ComputeOptimizerEnrollmentResource = Resource<ComputeOptimizerEnrollment>(ComputeOptimizerEnrollmentType, {
-  defaultRemovalPolicy: "retain",
-});
+  defaultRemovalPolicy: "retain"
+})
 
 /**
  * Enrolls the deploying account in AWS Compute Optimizer.
@@ -171,41 +174,40 @@ const ComputeOptimizerEnrollmentResource = Resource<ComputeOptimizerEnrollment>(
  * @category resources
  * @since 0.0.0
  */
-export const ComputeOptimizerEnrollment: ExtrasResource<ComputeOptimizerEnrollment> =
-  ComputeOptimizerEnrollmentResource;
+export const ComputeOptimizerEnrollment: ExtrasResource<ComputeOptimizerEnrollment> = ComputeOptimizerEnrollmentResource
 
 const observe = Effect.fn("ComputeOptimizerEnrollment.observe")(function* () {
-  const response = yield* co.getEnrollmentStatus({});
+  const response = yield* co.getEnrollmentStatus({})
   return {
     status: response.status ?? "Inactive",
-    memberAccountsEnrolled: response.memberAccountsEnrolled ?? false,
-  } satisfies ComputeOptimizerEnrollmentAttributes.Encoded;
-});
+    memberAccountsEnrolled: response.memberAccountsEnrolled ?? false
+  } satisfies ComputeOptimizerEnrollmentAttributes.Encoded
+})
 
 const settle = Effect.fn("ComputeOptimizerEnrollment.settle")(function* (desired: EnrollmentStatus) {
   const settled = yield* observe().pipe(
     Effect.repeat({
       schedule: Schedule.spaced(Duration.seconds(5)),
       times: 24,
-      until: (attrs) => attrs.status !== "Pending",
+      until: (attrs) => attrs.status !== "Pending"
     })
-  );
+  )
   if (settled.status !== desired) {
-    return yield* EnrollmentNotSettled.make({ service: "compute-optimizer", desired, observed: settled.status });
+    return yield* EnrollmentNotSettled.make({ service: "compute-optimizer", desired, observed: settled.status })
   }
-  return settled;
-});
+  return settled
+})
 
 const apply = Effect.fn("ComputeOptimizerEnrollment.apply")(function* (
   desired: EnrollmentStatus,
   includeMemberAccounts: boolean
 ) {
-  const observed = yield* observe();
+  const observed = yield* observe()
   if (observed.status !== desired || observed.memberAccountsEnrolled !== includeMemberAccounts) {
-    yield* co.updateEnrollmentStatus({ status: desired, includeMemberAccounts });
+    yield* co.updateEnrollmentStatus({ status: desired, includeMemberAccounts })
   }
-  return yield* settle(desired);
-});
+  return yield* settle(desired)
+})
 
 /**
  * Provider layer for {@link ComputeOptimizerEnrollment}.
@@ -228,14 +230,14 @@ export const ComputeOptimizerEnrollmentProvider = Provider.succeed(ComputeOptimi
   reconcile: Effect.fn("ComputeOptimizerEnrollment.reconcile")(function* ({ news, session }) {
     const props = yield* decodeProps({
       resourceType: ComputeOptimizerEnrollmentType,
-      schema: ComputeOptimizerEnrollmentProps,
-    })(news ?? {});
-    const desired = props.status ?? "Active";
-    const attrs = yield* apply(desired, props.includeMemberAccounts ?? false);
-    yield* session.note(`compute-optimizer=${attrs.status}`);
-    return attrs;
+      schema: ComputeOptimizerEnrollmentProps
+    })(news ?? {})
+    const desired = props.status ?? "Active"
+    const attrs = yield* apply(desired, props.includeMemberAccounts ?? false)
+    yield* session.note(`compute-optimizer=${attrs.status}`)
+    return attrs
   }),
   delete: Effect.fn("ComputeOptimizerEnrollment.delete")(function* () {
-    yield* apply("Inactive", false);
-  }),
-});
+    yield* apply("Inactive", false)
+  })
+})

@@ -1,8 +1,11 @@
-import { RunnerLaunchTemplate, resolveSsmImageId } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate";
-import { describe, expect } from "@effect/vitest";
-import { adopt } from "alchemy/AdoptPolicy";
-import * as Effect from "effect/Effect";
-import * as FakeAws from "./support/FakeAws.ts";
+import { describe, expect } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+
+import { adopt } from "alchemy/AdoptPolicy"
+
+import { RunnerLaunchTemplate, resolveSsmImageId } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate"
+
+import * as FakeAws from "./support/FakeAws.ts"
 
 const fleetProps = {
   launchTemplateName: "beep-ci-runners",
@@ -22,43 +25,43 @@ const fleetProps = {
         iops: 3000,
         throughput: 250,
         encrypted: true,
-        deleteOnTermination: true,
-      },
-    },
+        deleteOnTermination: true
+      }
+    }
   ],
   instanceMarketOptions: {
     marketType: "spot",
-    spotOptions: { spotInstanceType: "one-time", instanceInterruptionBehavior: "terminate" },
+    spotOptions: { spotInstanceType: "one-time", instanceInterruptionBehavior: "terminate" }
   },
   metadataOptions: {
     httpEndpoint: "enabled",
     httpTokens: "required",
     httpPutResponseHopLimit: 1,
-    instanceMetadataTags: "enabled",
+    instanceMetadataTags: "enabled"
   },
   tagSpecifications: [{ resourceType: "instance", tags: { "beep-ci": "runner" } }],
-  tags: { App: "ci-runners", Project: "beep-ci" },
-} as const;
+  tags: { App: "ci-runners", Project: "beep-ci" }
+} as const
 
 const defaultVersion = (harness: ReturnType<typeof FakeAws.harness>, name: string) => {
-  const template = harness.findLaunchTemplate(name);
-  return template === undefined ? undefined : template.versions[template.defaultVersion - 1];
-};
+  const template = harness.findLaunchTemplate(name)
+  return template === undefined ? undefined : template.versions[template.defaultVersion - 1]
+}
 
 describe("RunnerLaunchTemplate", () => {
-  const lifecycle = FakeAws.harness();
+  const lifecycle = FakeAws.harness()
   lifecycle.provider("creates, updates, reads and deletes the runner template", (stack) =>
     Effect.gen(function* () {
-      const { account } = lifecycle;
+      const { account } = lifecycle
 
-      const created = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps));
+      const created = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps))
       expect(created).toMatchObject({
         launchTemplateName: "beep-ci-runners",
         launchTemplateArn: `arn:aws:ec2:${FakeAws.region}:${FakeAws.accountId}:launch-template/${created.launchTemplateId}`,
         defaultVersionNumber: 1,
         latestVersionNumber: 1,
-        tags: { App: "ci-runners", Project: "beep-ci", "alchemy::id": "Runners" },
-      });
+        tags: { App: "ci-runners", Project: "beep-ci", "alchemy::id": "Runners" }
+      })
       expect(defaultVersion(lifecycle, "beep-ci-runners")).toEqual({
         "BlockDeviceMapping.1.DeviceName": "/dev/xvda",
         "BlockDeviceMapping.1.Ebs.DeleteOnTermination": "true",
@@ -85,94 +88,94 @@ describe("RunnerLaunchTemplate", () => {
         "TagSpecification.1.ResourceType": "instance",
         "TagSpecification.1.Tag.1.Key": "beep-ci",
         "TagSpecification.1.Tag.1.Value": "runner",
-        UserData: "IyEvYmluL2Jhc2gKZWNobyByZWFkeQo=",
-      });
+        UserData: "IyEvYmluL2Jhc2gKZWNobyByZWFkeQo="
+      })
 
-      account.calls.length = 0;
-      const unchanged = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps));
-      expect(unchanged.launchTemplateId).toBe(created.launchTemplateId);
-      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion");
+      account.calls.length = 0
+      const unchanged = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps))
+      expect(unchanged.launchTemplateId).toBe(created.launchTemplateId)
+      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion")
 
-      account.calls.length = 0;
+      account.calls.length = 0
       const retagged = yield* stack.deploy(
         RunnerLaunchTemplate("Runners", { ...fleetProps, tags: { ...fleetProps.tags, Owner: "ci" } })
-      );
-      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion");
-      expect(FakeAws.operations(account)).toContain("CreateTags");
-      expect(retagged.defaultVersionNumber).toBe(1);
-      expect(retagged.tags).toMatchObject({ Owner: "ci" });
+      )
+      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion")
+      expect(FakeAws.operations(account)).toContain("CreateTags")
+      expect(retagged.defaultVersionNumber).toBe(1)
+      expect(retagged.tags).toMatchObject({ Owner: "ci" })
 
       const updated = yield* stack.deploy(
         RunnerLaunchTemplate("Runners", {
           ...fleetProps,
           blockDeviceMappings: [
-            { deviceName: "/dev/xvda", ebs: { volumeSize: 200, volumeType: "gp3", encrypted: true } },
+            { deviceName: "/dev/xvda", ebs: { volumeSize: 200, volumeType: "gp3", encrypted: true } }
           ],
-          tags: { App: "ci-runners" },
+          tags: { App: "ci-runners" }
         })
-      );
-      expect(updated.launchTemplateId).toBe(created.launchTemplateId);
-      expect(updated.defaultVersionNumber).toBe(2);
-      expect(updated.latestVersionNumber).toBe(2);
-      expect(updated.tags).not.toHaveProperty("Project");
+      )
+      expect(updated.launchTemplateId).toBe(created.launchTemplateId)
+      expect(updated.defaultVersionNumber).toBe(2)
+      expect(updated.latestVersionNumber).toBe(2)
+      expect(updated.tags).not.toHaveProperty("Project")
       expect(defaultVersion(lifecycle, "beep-ci-runners")).toMatchObject({
         "BlockDeviceMapping.1.Ebs.VolumeSize": "200",
-        InstanceInitiatedShutdownBehavior: "terminate",
-      });
+        InstanceInitiatedShutdownBehavior: "terminate"
+      })
 
-      yield* stack.destroy();
-      expect(lifecycle.findLaunchTemplate("beep-ci-runners")).toBeUndefined();
+      yield* stack.destroy()
+      expect(lifecycle.findLaunchTemplate("beep-ci-runners")).toBeUndefined()
     })
-  );
+  )
 
-  const replace = FakeAws.harness();
+  const replace = FakeAws.harness()
   replace.provider("replaces the template when its name changes", (stack) =>
     Effect.gen(function* () {
-      const first = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps));
+      const first = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps))
       const second = yield* stack.deploy(
         RunnerLaunchTemplate("Runners", { ...fleetProps, launchTemplateName: "beep-ci-runners-v2" })
-      );
-      expect(second.launchTemplateId).not.toBe(first.launchTemplateId);
-      expect(replace.findLaunchTemplate("beep-ci-runners")).toBeUndefined();
-      expect(replace.findLaunchTemplate("beep-ci-runners-v2")).toBeDefined();
+      )
+      expect(second.launchTemplateId).not.toBe(first.launchTemplateId)
+      expect(replace.findLaunchTemplate("beep-ci-runners")).toBeUndefined()
+      expect(replace.findLaunchTemplate("beep-ci-runners-v2")).toBeDefined()
     })
-  );
+  )
 
-  const generated = FakeAws.harness();
+  const generated = FakeAws.harness()
   generated.provider("generates a physical name when none is given", (stack) =>
     Effect.gen(function* () {
-      const { launchTemplateName: _name, ...rest } = fleetProps;
-      const created = yield* stack.deploy(RunnerLaunchTemplate("Runners", rest));
-      expect(created.launchTemplateName).toMatch(/runners/);
+      const { launchTemplateName: _name, ...rest } = fleetProps
+      const created = yield* stack.deploy(RunnerLaunchTemplate("Runners", rest))
+      expect(created.launchTemplateName).toMatch(/runners/)
     })
-  );
+  )
 
-  const foreign = FakeAws.harness();
+  const foreign = FakeAws.harness()
   foreign.provider("refuses an unowned same-name template unless adopted", (stack) =>
     Effect.gen(function* () {
-      const { account } = foreign;
-      const existingId = foreign.seedLaunchTemplate("beep-ci-runners", { Owner: "pulumi" });
+      const { account } = foreign
+      const existingId = foreign.seedLaunchTemplate("beep-ci-runners", { Owner: "pulumi" })
 
-      const refused = yield* FakeAws.deployFailure(stack)(RunnerLaunchTemplate("Runners", fleetProps));
-      expect(FakeAws.failureTags(refused)).toContain("OwnedBySomeoneElse");
-      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion");
+      const refused = yield* FakeAws.deployFailure(stack)(RunnerLaunchTemplate("Runners", fleetProps))
+      expect(FakeAws.failureTags(refused)).toContain("OwnedBySomeoneElse")
+      expect(FakeAws.operations(account)).not.toContain("CreateLaunchTemplateVersion")
 
-      const adopted = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps).pipe(adopt(true)));
-      expect(adopted.launchTemplateId).toBe(existingId);
-      expect(adopted.defaultVersionNumber).toBe(2);
-      expect(adopted.tags).toMatchObject({ "alchemy::id": "Runners", App: "ci-runners" });
-      expect(adopted.tags).not.toHaveProperty("Owner");
+      const adopted = yield* stack.deploy(RunnerLaunchTemplate("Runners", fleetProps).pipe(adopt(true)))
+      expect(adopted.launchTemplateId).toBe(existingId)
+      expect(adopted.defaultVersionNumber).toBe(2)
+      expect(adopted.tags).toMatchObject({ "alchemy::id": "Runners", App: "ci-runners" })
+      expect(adopted.tags).not.toHaveProperty("Owner")
     })
-  );
+  )
 
-  const invalid = FakeAws.harness();
+  const invalid = FakeAws.harness()
   invalid.provider("rejects an out-of-range IMDS hop limit before calling AWS", (stack) =>
     Effect.gen(function* () {
       const error = yield* FakeAws.deployFailure(stack)(
         RunnerLaunchTemplate("Runners", { ...fleetProps, metadataOptions: { httpPutResponseHopLimit: 0 } })
-      );
-      expect(FakeAws.failureTags(error)).toContain("InvalidResourceProps");
-      expect(FakeAws.operations(invalid.account)).not.toContain("CreateLaunchTemplate");
+      )
+      expect(FakeAws.failureTags(error)).toContain("InvalidResourceProps")
+      expect(FakeAws.operations(invalid.account)).not.toContain("CreateLaunchTemplate")
     })
-  );
-});
+  )
+})

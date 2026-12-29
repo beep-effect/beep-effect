@@ -5,29 +5,32 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { CurrentRuntimeEnv } from "@beep/runtime-env";
-import { AudienceKind } from "@beep/runtime-env/Audience";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { sanitize } from "./Fmt.ts";
-import { LinksService } from "./internal/declared.ts";
-import { isAllowedLinkUrl } from "./internal/linkScheme.ts";
-import { DRIVE, encodeForOsc8, fileUrlPath, UNC } from "./internal/linkTarget.ts";
-import type * as LayerType from "effect/Layer";
-import type { LinkTargetInput } from "./LinkTarget.ts";
 
-const $I = $CliKitId.create("CliLinks");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import type * as LayerType from "effect/Layer"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $CliKitId } from "@beep/identity/packages"
+import { CurrentRuntimeEnv } from "@beep/runtime-env"
+import { AudienceKind } from "@beep/runtime-env/Audience"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { sanitize } from "./Fmt.ts"
+import type { LinkTargetInput } from "./LinkTarget.ts"
+import { LinksService } from "./internal/declared.ts"
+import { isAllowedLinkUrl } from "./internal/linkScheme.ts"
+import { DRIVE, UNC, encodeForOsc8, fileUrlPath } from "./internal/linkTarget.ts"
+
+const $I = $CliKitId.create("CliLinks")
 
 /**
  * **Details**
@@ -49,7 +52,7 @@ const $I = $CliKitId.create("CliLinks");
  */
 export const EditorLinks = LiteralKit(["auto", "vscode", "file", "off"]).pipe(
   $I.annoteSchema("EditorLinks", { description: "Whether file links open in an editor." })
-);
+)
 
 /**
  * The editor link setting accepted by {@link CliLinks}.
@@ -58,7 +61,7 @@ export const EditorLinks = LiteralKit(["auto", "vscode", "file", "off"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type EditorLinks = typeof EditorLinks.Type;
+export type EditorLinks = typeof EditorLinks.Type
 
 /**
  * The shape of the {@link CliLinks} service: the mode decided, and the URL a link target becomes.
@@ -67,7 +70,7 @@ export type EditorLinks = typeof EditorLinks.Type;
  * @category models
  * @since 0.0.0
  */
-export type CliLinksShape = (typeof CliLinks)["Service"];
+export type CliLinksShape = (typeof CliLinks)["Service"]
 
 /**
  * **Example** (Validate plain options)
@@ -96,7 +99,7 @@ export class CliLinksOptions extends S.Opaque<CliLinksOptions, { readonly brand:
     /** The environment variable that overrides the setting, read through `Config`. Not read unless named. */
     envVar: S.optionalKey(S.String).pipe(
       $I.annoteKey("CliLinksOptions.envVar", { description: "The envVar field of CliLinksOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliLinksOptions", { description: "Plain CliLinksOptions data." }))
 ) {}
 /**
@@ -118,7 +121,7 @@ export declare namespace CliLinksOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliLinksOptions.Encoded;
+  export type Encoded = typeof CliLinksOptions.Encoded
 }
 
 /**
@@ -143,13 +146,13 @@ export class CliLinksLinkerOptions extends S.Opaque<CliLinksLinkerOptions, { rea
     /** Whether the stream's terminal renders OSC 8 hyperlinks. */
     hyperlinks: S.Boolean.pipe(
       $I.annoteKey("CliLinksLinkerOptions.hyperlinks", {
-        description: "The hyperlinks field of CliLinksLinkerOptions.",
+        description: "The hyperlinks field of CliLinksLinkerOptions."
       })
     ),
     /** The service that turns a target into a URL. */
     links: LinksService.pipe(
       $I.annoteKey("CliLinksLinkerOptions.links", { description: "The links field of CliLinksLinkerOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CliLinksLinkerOptions", { description: "Plain CliLinksLinkerOptions data." }))
 ) {}
 /**
@@ -170,72 +173,68 @@ export declare namespace CliLinksLinkerOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CliLinksLinkerOptions.Encoded;
+  export type Encoded = typeof CliLinksLinkerOptions.Encoded
 }
 
 /** The most directories the ascent climbs above the working directory, so it looks at most at 65. */
-const MAX_ASCENT = 64;
+const MAX_ASCENT = 64
 
-const isEditorLinks = S.is(EditorLinks);
+const isEditorLinks = S.is(EditorLinks)
 
 const parseSetting = (raw: string): EditorLinks | undefined => {
-  const normalized = Str.toLowerCase(Str.trim(raw));
-  return isEditorLinks(normalized) ? normalized : undefined;
-};
+  const normalized = Str.toLowerCase(Str.trim(raw))
+  return isEditorLinks(normalized) ? normalized : undefined
+}
 
 /** A URL with its control characters and line breaks removed: none is legal in one, and each could end an OSC 8 early. */
-const cleanUrl = (url: string): string => Str.replace(/[\r\n]/g, "")(sanitize(url));
+const cleanUrl = (url: string): string => Str.replace(/[\r\n]/g, "")(sanitize(url))
 
-type LinkMode = "vscode" | "file" | "off";
-type Absolute = (file: string) => string | undefined;
+type LinkMode = "vscode" | "file" | "off"
+type Absolute = (file: string) => string | undefined
 
 const editorUrl = (path: string, target: Extract<LinkTargetInput, { readonly file: string }>): string => {
   const position =
-    target.line === undefined ? "" : target.col === undefined ? `:${target.line}` : `:${target.line}:${target.col}`;
-  return `vscode://file${path}${position}`;
-};
+    target.line === undefined ? "" : target.col === undefined ? `:${target.line}` : `:${target.line}:${target.col}`
+  return `vscode://file${path}${position}`
+}
 
 const makeTarget: {
-  (mode: LinkMode, absolute: Absolute): (target: LinkTargetInput) => O.Option<string>;
-  (absolute: Absolute): (mode: LinkMode) => (target: LinkTargetInput) => O.Option<string>;
+  (mode: LinkMode, absolute: Absolute): (target: LinkTargetInput) => O.Option<string>
+  (absolute: Absolute): (mode: LinkMode) => (target: LinkTargetInput) => O.Option<string>
 } = dual(
   2,
   (mode: LinkMode, absolute: Absolute): ((target: LinkTargetInput) => O.Option<string>) =>
     (target: LinkTargetInput): O.Option<string> => {
       if ("url" in target) {
-        const url = cleanUrl(target.url);
-        return url === "" || !isAllowedLinkUrl(url) ? O.none() : O.some(url);
+        const url = cleanUrl(target.url)
+        return url === "" || !isAllowedLinkUrl(url) ? O.none() : O.some(url)
       }
-      if (mode === "off") return O.none();
-      const resolved = absolute(target.file);
-      if (resolved === undefined) return O.none();
-      const path = fileUrlPath(resolved);
-      if (O.isNone(path)) return O.none();
-      if (mode === "file") return O.some(`file://${path.value}`);
-      return O.some(editorUrl(path.value, target));
+      if (mode === "off") return O.none()
+      const resolved = absolute(target.file)
+      if (resolved === undefined) return O.none()
+      const path = fileUrlPath(resolved)
+      if (O.isNone(path)) return O.none()
+      if (mode === "file") return O.some(`file://${path.value}`)
+      return O.some(editorUrl(path.value, target))
     }
-);
+)
 
 const isDirectory: {
-  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean>;
-  (path: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean> =>
-    fs.stat(path).pipe(
-      Effect.map((info) => info.type === "Directory"),
-      Effect.orElseSucceed(() => false)
-    )
-);
+  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean>
+  (path: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>
+} = dual(2, (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean> =>
+  fs.stat(path).pipe(
+    Effect.map((info) => info.type === "Directory"),
+    Effect.orElseSucceed(() => false)
+  )
+)
 
 const exists: {
-  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean>;
-  (path: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>;
-} = dual(
-  2,
-  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean> =>
-    fs.exists(path).pipe(Effect.orElseSucceed(() => false))
-);
+  (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean>
+  (path: string): (fs: FileSystem.FileSystem) => Effect.Effect<boolean>
+} = dual(2, (fs: FileSystem.FileSystem, path: string): Effect.Effect<boolean> =>
+  fs.exists(path).pipe(Effect.orElseSucceed(() => false))
+)
 
 /**
  * The nearest directory, from `cwd` up, that holds `.git` or `pnpm-workspace.yaml`.
@@ -245,44 +244,44 @@ const exists: {
  * Probe the current directory and at most {@link MAX_ASCENT} ancestors, skipping unreadable markers.
  */
 const findRoot: {
-  (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>>;
-  (path: Path.Path, cwd: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>;
+  (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>>
+  (path: Path.Path, cwd: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>
 } = dual(
   3,
   Effect.fnUntraced(function* (fs: FileSystem.FileSystem, path: Path.Path, cwd: string) {
-    let directory = cwd;
+    let directory = cwd
     for (let depth = 0; depth <= MAX_ASCENT; depth++) {
       if (
         (yield* exists(fs, path.join(directory, ".git"))) ||
         (yield* exists(fs, path.join(directory, "pnpm-workspace.yaml")))
       )
-        return O.some(directory);
-      const parent = path.dirname(directory);
-      if (parent === directory) break;
-      directory = parent;
+        return O.some(directory)
+      const parent = path.dirname(directory)
+      if (parent === directory) break
+      directory = parent
     }
-    return O.none<string>();
+    return O.none<string>()
   })
-);
+)
 
 const readOption = (name: string): Effect.Effect<O.Option<string>> =>
-  Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>));
+  Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>))
 
 interface Ambient {
-  readonly fs: O.Option<FileSystem.FileSystem>;
-  readonly path: O.Option<Path.Path>;
+  readonly fs: O.Option<FileSystem.FileSystem>
+  readonly path: O.Option<Path.Path>
 }
 
 const resolveAbsolute =
   (path: Path.Path | undefined, cwd: string): Absolute =>
   (file: string): string | undefined => {
     // A UNC path is not on this machine: it must not be resolved against the working directory as a filename.
-    if (UNC.test(file)) return undefined;
-    if (DRIVE.test(file)) return file;
-    if (path === undefined) return Str.startsWith("/")(file) ? file : undefined;
-    if (path.isAbsolute(file)) return file;
-    return path.resolve(cwd, file);
-  };
+    if (UNC.test(file)) return undefined
+    if (DRIVE.test(file)) return file
+    if (path === undefined) return Str.startsWith("/")(file) ? file : undefined
+    if (path.isAbsolute(file)) return file
+    return path.resolve(cwd, file)
+  }
 
 const selectMode = Effect.fnUntraced(function* (
   setting: EditorLinks,
@@ -291,15 +290,15 @@ const selectMode = Effect.fnUntraced(function* (
   path: Path.Path | undefined,
   cwd: string
 ): Effect.fn.Return<LinkMode> {
-  if (setting !== "auto") return setting;
-  if (O.exists(runtime.terminal, (terminal) => terminal.name === "vscode")) return "vscode";
-  if (O.isNone(ambient.fs) || path === undefined) return "file";
+  if (setting !== "auto") return setting
+  if (O.exists(runtime.terminal, (terminal) => terminal.name === "vscode")) return "vscode"
+  if (O.isNone(ambient.fs) || path === undefined) return "file"
   {
-    const root = yield* findRoot(ambient.fs.value, path, cwd);
-    const base = O.getOrElse(root, () => cwd);
-    return (yield* isDirectory(ambient.fs.value, path.join(base, ".vscode"))) ? "vscode" : "file";
+    const root = yield* findRoot(ambient.fs.value, path, cwd)
+    const base = O.getOrElse(root, () => cwd)
+    return (yield* isDirectory(ambient.fs.value, path.join(base, ".vscode"))) ? "vscode" : "file"
   }
-});
+})
 
 /** Read one configured mode and warn once for an invalid override. */
 const configuredSetting = Effect.fn("CliLinks.configuredSetting")(function* (options: CliLinksOptions.Encoded) {
@@ -309,39 +308,36 @@ const configuredSetting = Effect.fn("CliLinks.configuredSetting")(function* (opt
       : yield* Effect.map(
           Effect.map(readOption(options.envVar), (value) => O.getOrElse(value, () => "")),
           Str.trim
-        );
-  const fromEnv = parseSetting(raw);
+        )
+  const fromEnv = parseSetting(raw)
   if (options.envVar !== undefined && raw !== "" && fromEnv === undefined) {
-    yield* Effect.logWarning(
-      `${options.envVar}=${raw} is not one of ${A.join(EditorLinks.literals, "|")}; ignoring it`
-    );
+    yield* Effect.logWarning(`${options.envVar}=${raw} is not one of ${A.join(EditorLinks.literals, "|")}; ignoring it`)
   }
-  return fromEnv ?? options.editorLinks ?? "auto";
-});
+  return fromEnv ?? options.editorLinks ?? "auto"
+})
 
 const build: {
-  (options: CliLinksOptions.Encoded, ambient: Ambient): Effect.Effect<CliLinksShape, never, CurrentRuntimeEnv>;
-  (ambient: Ambient): (options: CliLinksOptions.Encoded) => Effect.Effect<CliLinksShape, never, CurrentRuntimeEnv>;
+  (options: CliLinksOptions.Encoded, ambient: Ambient): Effect.Effect<CliLinksShape, never, CurrentRuntimeEnv>
+  (ambient: Ambient): (options: CliLinksOptions.Encoded) => Effect.Effect<CliLinksShape, never, CurrentRuntimeEnv>
 } = dual(
   2,
   Effect.fn("CliLinks.build")(function* (
     options: CliLinksOptions.Encoded,
     ambient: Ambient
   ): Effect.fn.Return<CliLinksShape, never, CurrentRuntimeEnv> {
-    const runtime = yield* CurrentRuntimeEnv;
-    const setting = yield* configuredSetting(options);
+    const runtime = yield* CurrentRuntimeEnv
+    const setting = yield* configuredSetting(options)
 
     // The working directory: the option, else PWD, else where the path service resolves ".".
-    const pwd = options.cwd === undefined ? yield* readOption("PWD") : O.none<string>();
-    const cwd =
-      options.cwd ?? O.getOrUndefined(pwd) ?? (O.isSome(ambient.path) ? ambient.path.value.resolve(".") : ".");
-    const path = O.getOrUndefined(ambient.path);
-    const absolute = resolveAbsolute(path, cwd);
+    const pwd = options.cwd === undefined ? yield* readOption("PWD") : O.none<string>()
+    const cwd = options.cwd ?? O.getOrUndefined(pwd) ?? (O.isSome(ambient.path) ? ambient.path.value.resolve(".") : ".")
+    const path = O.getOrUndefined(ambient.path)
+    const absolute = resolveAbsolute(path, cwd)
 
-    const mode = yield* selectMode(setting, runtime, ambient, path, cwd);
-    return { mode, target: makeTarget(mode, absolute) };
+    const mode = yield* selectMode(setting, runtime, ambient, path, cwd)
+    return { mode, target: makeTarget(mode, absolute) }
   })
-);
+)
 
 /**
  * Editor-aware links for file targets: where a link to a file opens.
@@ -374,7 +370,7 @@ export class CliLinks extends Context.Service<
   CliLinks,
   {
     /** The mode `auto` resolved to, or the one that was asked for. */
-    readonly mode: "vscode" | "file" | "off";
+    readonly mode: "vscode" | "file" | "off"
     /**
      * The URL a target opens, or `None` when it has none.
      *
@@ -384,7 +380,7 @@ export class CliLinks extends Context.Service<
      * `file://<path>`, with the path URL-encoded; `off` gives it none, and so does a relative path when the layer
      * has no working directory to resolve it against. A column needs a line.
      */
-    readonly target: (target: LinkTargetInput) => O.Option<string>;
+    readonly target: (target: LinkTargetInput) => O.Option<string>
   }
 >()($I`CliLinks`) {
   /**
@@ -414,11 +410,11 @@ export class CliLinks extends Context.Service<
     Layer.effect(
       CliLinks,
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        return yield* build(options, { fs: O.some(fs), path: O.some(path) });
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        return yield* build(options, { fs: O.some(fs), path: O.some(path) })
       })
-    );
+    )
 
   /**
    * Links fixed to a mode, with no filesystem: a relative path has no link, since there is no working directory.
@@ -444,8 +440,8 @@ export class CliLinks extends Context.Service<
   static readonly layerTest = (mode: "vscode" | "file" | "off"): LayerType.Layer<CliLinks> =>
     Layer.succeed(CliLinks, {
       mode,
-      target: makeTarget(mode, (file) => (Str.startsWith("/")(file) || DRIVE.test(file) ? file : undefined)),
-    });
+      target: makeTarget(mode, (file) => (Str.startsWith("/")(file) || DRIVE.test(file) ? file : undefined))
+    })
 
   /**
    * The function that writes a link: a target and a label in, the label out, wrapped in OSC 8 when it should be.
@@ -480,17 +476,17 @@ export class CliLinks extends Context.Service<
   static readonly linker = (
     options: CliLinksLinkerOptions.Encoded
   ): {
-    (target: LinkTargetInput, label: string): string;
-    (label: string): (target: LinkTargetInput) => string;
+    (target: LinkTargetInput, label: string): string
+    (label: string): (target: LinkTargetInput) => string
   } =>
     dual(2, (target: LinkTargetInput, label: string): string => {
-      if (!options.hyperlinks || options.audience === "agent") return label;
-      const url = options.links.target(target);
-      if (O.isNone(url)) return label;
-      const written = encodeForOsc8(cleanUrl(url.value));
-      if (!isAllowedLinkUrl(written)) return label;
-      return `\u001B]8;;${written}\u001B\\${label}\u001B]8;;\u001B\\`;
-    });
+      if (!options.hyperlinks || options.audience === "agent") return label
+      const url = options.links.target(target)
+      if (O.isNone(url)) return label
+      const written = encodeForOsc8(cleanUrl(url.value))
+      if (!isAllowedLinkUrl(written)) return label
+      return `\u001B]8;;${written}\u001B\\${label}\u001B]8;;\u001B\\`
+    })
 }
 
 /**
@@ -523,8 +519,8 @@ export const ambientLinksLayer = (
   Layer.effect(
     CliLinks,
     Effect.gen(function* () {
-      const fs = yield* Effect.serviceOption(FileSystem.FileSystem);
-      const path = yield* Effect.serviceOption(Path.Path);
-      return yield* build(options, { fs, path });
+      const fs = yield* Effect.serviceOption(FileSystem.FileSystem)
+      const path = yield* Effect.serviceOption(Path.Path)
+      return yield* build(options, { fs, path })
     })
-  );
+  )

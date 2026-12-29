@@ -10,6 +10,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { installNativeAddonResolver } from "./NativeAddon.ts";
+import { installNativeAddonResolver } from "./NativeAddon.ts"
 
-installNativeAddonResolver();
+installNativeAddonResolver()

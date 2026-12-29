@@ -5,14 +5,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { itemAnnotationFields, itemIdentityFields } from "./internal/itemFields.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { Position, Text } from "./Scalars.ts";
-import { ItemOutcome } from "./Vocabulary.ts";
 
-const $I = $GateReportId.create("Item");
+import * as S from "effect/Schema"
+
+import { $GateReportId } from "@beep/identity/packages"
+
+import { Position, Text } from "./Scalars.ts"
+import { ItemOutcome } from "./Vocabulary.ts"
+import { itemAnnotationFields, itemIdentityFields } from "./internal/itemFields.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("Item")
 
 /**
  * **Example** (Build a location)
@@ -31,10 +34,10 @@ export class Location extends S.Opaque<Location, { readonly brand: unique symbol
   S.Struct({
     file: Text,
     line: Position,
-    column: Position,
+    column: Position
   }).pipe(
     $I.annoteSchema("Location", {
-      description: "A position in a source file: the file, a one-based line and a one-based column.",
+      description: "A position in a source file: the file, a one-based line and a one-based column."
     })
   )
 ) {}
@@ -67,10 +70,10 @@ export class ItemDetail extends S.Opaque<ItemDetail, { readonly brand: unique sy
   S.Struct({
     message: S.String,
     diff: optionalSlot(S.String),
-    stack: optionalSlot(S.String),
+    stack: optionalSlot(S.String)
   }).pipe(
     $I.annoteSchema("ItemDetail", {
-      description: "The message, diff and stack of a failed or warned item.",
+      description: "The message, diff and stack of a failed or warned item."
     })
   )
 ) {}
@@ -108,10 +111,10 @@ export class Item extends S.Opaque<Item, { readonly brand: unique symbol }>()(
     outcome: ItemOutcome,
     location: optionalSlot(Location),
     detail: optionalSlot(ItemDetail),
-    ...itemAnnotationFields,
+    ...itemAnnotationFields
   }).pipe(
     $I.annoteSchema("Item", {
-      description: "One test case, diagnostic or step with its outcome, location, detail and history slot.",
+      description: "One test case, diagnostic or step with its outcome, location, detail and history slot."
     })
   )
 ) {}

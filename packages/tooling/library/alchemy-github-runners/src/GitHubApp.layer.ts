@@ -6,34 +6,36 @@
  * @since 0.0.0
  */
 
-import * as GitHubApp from "@distilled.cloud/github/App";
-import * as actions from "@distilled.cloud/github/actions";
-import * as apps from "@distilled.cloud/github/apps";
-import { Credentials as GitHubCredentials } from "@distilled.cloud/github/Credentials";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { GitHubAppAuth, GitHubRunners } from "./GitHubApp.service.ts";
-import { InstallationToken, JitRunnerConfig, SelfHostedRunner } from "./GitHubRunners.models.ts";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { GitHubApiError, GitHubAppAuthError } from "./RunnerFleet.errors.ts";
-import { AppParameterNames } from "./SsmParameters.models.ts";
-import { SsmStore } from "./SsmStore.service.ts";
-import type * as Context from "effect/Context";
-import type * as HttpClient from "effect/http/HttpClient";
-import type { RunnerOwner } from "./GitHubRunners.models.ts";
+import * as A from "effect/Array"
+import type * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Base64 from "effect/encoding/Base64"
+import type * as HttpClient from "effect/http/HttpClient"
 
-const $I = $AlchemyGithubRunnersId.create("GitHubApp.layer");
+import * as GitHubApp from "@distilled.cloud/github/App"
+import { Credentials as GitHubCredentials } from "@distilled.cloud/github/Credentials"
+import * as actions from "@distilled.cloud/github/actions"
+import * as apps from "@distilled.cloud/github/apps"
+
+import { GitHubAppAuth, GitHubRunners } from "./GitHubApp.service.ts"
+import type { RunnerOwner } from "./GitHubRunners.models.ts"
+import { InstallationToken, JitRunnerConfig, SelfHostedRunner } from "./GitHubRunners.models.ts"
+import { GitHubApiError, GitHubAppAuthError } from "./RunnerFleet.errors.ts"
+import { AppParameterNames } from "./SsmParameters.models.ts"
+import { SsmStore } from "./SsmStore.service.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("GitHubApp.layer")
 
 // A lagging read shows an earlier state, so only these two mean the job no longer needs a runner.
-const isTakenJobStatus = S.is(S.Literals(["in_progress", "completed"]));
+const isTakenJobStatus = S.is(S.Literals(["in_progress", "completed"]))
 
 const statusByTag: Readonly<Record<string, number>> = {
   BadRequest: 400,
@@ -48,8 +50,8 @@ const statusByTag: Readonly<Record<string, number>> = {
   InternalServerError: 500,
   BadGateway: 502,
   ServiceUnavailable: 503,
-  GatewayTimeout: 504,
-};
+  GatewayTimeout: 504
+}
 
 /**
  * Maps a distilled GitHub client error to the fleet's {@link GitHubApiError}.
@@ -95,8 +97,8 @@ export const toGitHubApiError =
       rateLimited:
         error._tag === "TooManyRequests" ||
         (error._tag === "Forbidden" && P.isString(error.message) && /rate limit/iu.test(error.message)),
-      message: P.isString(error.message) ? error.message : error._tag,
-    });
+      message: P.isString(error.message) ? error.message : error._tag
+    })
 
 /**
  * Options of the live GitHub layers.
@@ -118,17 +120,17 @@ export class GitHubLiveOptions extends S.Opaque<GitHubLiveOptions, { readonly br
   S.Struct({
     app: AppParameterNames,
     apiBaseUrl: S.String,
-    userAgent: S.String,
+    userAgent: S.String
   }).pipe($I.annoteSchema("GitHubLiveOptions", { description: "Options of the live GitHub layers." }))
 ) {}
 
 const redactedSecret = (secret: string | Redacted.Redacted<string>): Redacted.Redacted<string> =>
-  Redacted.isRedacted(secret) ? secret : Redacted.make(secret);
+  Redacted.isRedacted(secret) ? secret : Redacted.make(secret)
 
 const splitRepo = (owner: RunnerOwner) => {
-  const [repoOwner = "", repo = ""] = Str.split(owner.owner, "/");
-  return { owner: repoOwner, repo };
-};
+  const [repoOwner = "", repo = ""] = Str.split(owner.owner, "/")
+  return { owner: repoOwner, repo }
+}
 
 const withGitHubToken =
   (options: GitHubLiveOptions, services: Context.Context<HttpClient.HttpClient>, operation: string) =>
@@ -143,15 +145,15 @@ const withGitHubToken =
       ),
       Effect.provideContext(services),
       Effect.mapError(toGitHubApiError(operation))
-    );
+    )
 
 const toRunner = (runner: {
-  readonly id: number;
-  readonly name: string;
-  readonly status: string;
-  readonly busy: boolean;
+  readonly id: number
+  readonly name: string
+  readonly status: string
+  readonly busy: boolean
 }): SelfHostedRunner =>
-  SelfHostedRunner.make({ id: runner.id, name: runner.name, status: runner.status, busy: runner.busy });
+  SelfHostedRunner.make({ id: runner.id, name: runner.name, status: runner.status, busy: runner.busy })
 
 /**
  * A GitHub App id with its decoded PEM private key, the input of
@@ -200,7 +202,7 @@ export const appKeyCanSign = (key: AppSigningKey): Effect.Effect<boolean> =>
   GitHubApp.appJwt({ appId: key.appId, privateKey: key.privateKeyPem }).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false)
-  );
+  )
 
 /**
  * Live {@link GitHubAppAuth}: reads the App id and base64 PEM key from SSM on
@@ -231,51 +233,51 @@ export const gitHubAppAuthLive = (
   Layer.effect(
     GitHubAppAuth,
     Effect.gen(function* () {
-      const ssm = yield* SsmStore;
-      const services = yield* Effect.context<HttpClient.HttpClient>();
+      const ssm = yield* SsmStore
+      const services = yield* Effect.context<HttpClient.HttpClient>()
       const readParameter = Effect.fn("GitHubAppAuth.readParameter")(function* (name: string) {
         const value = yield* ssm.get(name).pipe(
           Effect.flatMap(Effect.fromOption),
           Effect.mapError(() => GitHubAppAuthError.make({ message: `App parameter ${name} is unavailable` }))
-        );
-        return value.pipe(Redacted.value, Str.trim);
-      });
+        )
+        return value.pipe(Redacted.value, Str.trim)
+      })
       const appCredentials = yield* Effect.cached(
         Effect.gen(function* () {
-          const appId = yield* readParameter(options.app.id);
-          const keyBase64 = yield* readParameter(options.app.keyBase64);
+          const appId = yield* readParameter(options.app.id)
+          const keyBase64 = yield* readParameter(options.app.keyBase64)
           const privateKeyPem = yield* Effect.fromResult(Base64.decodeString(keyBase64)).pipe(
             Effect.mapError(() => GitHubAppAuthError.make({ message: "App key parameter is not base64" }))
-          );
-          return { appId, privateKeyPem };
+          )
+          return { appId, privateKeyPem }
         })
-      );
+      )
       const appJwt = Effect.gen(function* () {
-        const credentials = yield* appCredentials;
+        const credentials = yield* appCredentials
         return yield* GitHubApp.appJwt({
           appId: credentials.appId,
-          privateKey: Redacted.make(credentials.privateKeyPem),
-        }).pipe(Effect.mapError((error) => GitHubAppAuthError.make({ message: error.message })));
-      });
+          privateKey: Redacted.make(credentials.privateKeyPem)
+        }).pipe(Effect.mapError((error) => GitHubAppAuthError.make({ message: error.message })))
+      })
       return GitHubAppAuth.of({
         installationFor: Effect.fn("GitHubAppAuth.installationFor")(function* (owner: RunnerOwner) {
-          const jwt = yield* appJwt;
-          const call = withGitHubToken(options, services, "getInstallation")(jwt);
+          const jwt = yield* appJwt
+          const call = withGitHubToken(options, services, "getInstallation")(jwt)
           const installation = yield* owner.type === "Org"
             ? call(apps.getOrgInstallation({ org: owner.owner }))
-            : call(apps.getRepoInstallation(splitRepo(owner)));
-          return installation.id;
+            : call(apps.getRepoInstallation(splitRepo(owner)))
+          return installation.id
         }),
         installationToken: Effect.fn("GitHubAppAuth.installationToken")(function* (installationId: number) {
-          const jwt = yield* appJwt;
+          const jwt = yield* appJwt
           const response = yield* withGitHubToken(options, services, "createInstallationAccessToken")(jwt)(
             apps.createInstallationAccessToken({ installation_id: installationId })
-          );
-          return InstallationToken.make({ installationId, token: redactedSecret(response.token) });
-        }),
-      });
+          )
+          return InstallationToken.make({ installationId, token: redactedSecret(response.token) })
+        })
+      })
     })
-  );
+  )
 
 /**
  * Live {@link GitHubRunners} over distilled GitHub's `actions` operations.
@@ -303,34 +305,34 @@ export const gitHubRunnersLive = (
   Layer.effect(
     GitHubRunners,
     Effect.gen(function* () {
-      const services = yield* Effect.context<HttpClient.HttpClient>();
+      const services = yield* Effect.context<HttpClient.HttpClient>()
       const call = (token: InstallationToken, operation: string) =>
-        withGitHubToken(options, services, operation)(token.token);
+        withGitHubToken(options, services, operation)(token.token)
       return GitHubRunners.of({
         isJobQueued: Effect.fn("GitHubRunners.isJobQueued")(function* (token, job) {
           const response = yield* call(
             token,
             "getJobForWorkflowRun"
-          )(actions.getJobForWorkflowRun({ owner: job.owner, repo: job.repo, job_id: job.jobId }));
-          const queued = !isTakenJobStatus(response.status);
+          )(actions.getJobForWorkflowRun({ owner: job.owner, repo: job.repo, job_id: job.jobId }))
+          const queued = !isTakenJobStatus(response.status)
           if (response.status !== "queued") {
             yield* Effect.logInfo("github: the job's status is not queued").pipe(
               Effect.annotateLogs({
                 jobId: job.jobId,
                 repository: `${job.owner}/${job.repo}`,
                 status: response.status,
-                queued,
+                queued
               })
-            );
+            )
           }
-          return queued;
+          return queued
         }),
         runnerGroupId: Effect.fn("GitHubRunners.runnerGroupId")(function* (token, org, groupName) {
           // Every page: a 404 is deterministic, so a group on a later page must not read as missing.
           const groups = yield* call(
             token,
             "listSelfHostedRunnerGroupsForOrg"
-          )(actions.listSelfHostedRunnerGroupsForOrg.items({ org, per_page: 100 }).pipe(Stream.runCollect));
+          )(actions.listSelfHostedRunnerGroupsForOrg.items({ org, per_page: 100 }).pipe(Stream.runCollect))
           const group = yield* Effect.fromOption(
             A.findFirst(A.fromIterable(groups), (candidate) => candidate.name === groupName)
           ).pipe(
@@ -339,14 +341,14 @@ export const gitHubRunnersLive = (
                 operation: "runnerGroupId",
                 // The org answered, without the group: a resend fails the same way.
                 status: O.some(404),
-                message: `Runner group ${groupName} does not exist`,
+                message: `Runner group ${groupName} does not exist`
               })
             )
-          );
-          return group.id;
+          )
+          return group.id
         }),
         generateJitConfig: Effect.fn("GitHubRunners.generateJitConfig")(function* (token, request) {
-          const labels = A.copy(request.labels);
+          const labels = A.copy(request.labels)
           const response = yield* request.owner.type === "Org"
             ? call(
                 token,
@@ -356,7 +358,7 @@ export const gitHubRunnersLive = (
                   org: request.owner.owner,
                   name: request.name,
                   runner_group_id: request.runnerGroupId,
-                  labels,
+                  labels
                 })
               )
             : call(
@@ -367,19 +369,19 @@ export const gitHubRunnersLive = (
                   ...splitRepo(request.owner),
                   name: request.name,
                   runner_group_id: request.runnerGroupId,
-                  labels,
+                  labels
                 })
-              );
+              )
           return JitRunnerConfig.make({
             runnerId: response.runner.id,
-            encodedJitConfig: Redacted.make(response.encoded_jit_config),
-          });
+            encodedJitConfig: Redacted.make(response.encoded_jit_config)
+          })
         }),
         registrationToken: Effect.fn("GitHubRunners.registrationToken")(function* (token, owner) {
           const response = yield* owner.type === "Org"
             ? call(token, "createRegistrationTokenForOrg")(actions.createRegistrationTokenForOrg({ org: owner.owner }))
-            : call(token, "createRegistrationTokenForRepo")(actions.createRegistrationTokenForRepo(splitRepo(owner)));
-          return redactedSecret(response.token);
+            : call(token, "createRegistrationTokenForRepo")(actions.createRegistrationTokenForRepo(splitRepo(owner)))
+          return redactedSecret(response.token)
         }),
         getRunner: Effect.fn("GitHubRunners.getRunner")(function* (token, owner, runnerId) {
           const lookup =
@@ -391,22 +393,22 @@ export const gitHubRunnersLive = (
               : call(
                   token,
                   "getSelfHostedRunnerForRepo"
-                )(actions.getSelfHostedRunnerForRepo({ ...splitRepo(owner), runner_id: runnerId }));
+                )(actions.getSelfHostedRunnerForRepo({ ...splitRepo(owner), runner_id: runnerId }))
           return yield* lookup.pipe(
             Effect.map((runner) => O.some(toRunner(runner))),
             Effect.catchIf(
               (error) => O.contains(error.status, 404),
               () => Effect.succeedNone
             )
-          );
+          )
         }),
         listRunners: Effect.fn("GitHubRunners.listRunners")(function* (token, owner) {
           const items =
             owner.type === "Org"
               ? actions.listSelfHostedRunnersForOrg.items({ org: owner.owner, per_page: 100 })
-              : actions.listSelfHostedRunnersForRepo.items({ ...splitRepo(owner), per_page: 100 });
-          const runners = yield* call(token, "listSelfHostedRunners")(items.pipe(Stream.runCollect));
-          return A.map(A.fromIterable(runners), toRunner);
+              : actions.listSelfHostedRunnersForRepo.items({ ...splitRepo(owner), per_page: 100 })
+          const runners = yield* call(token, "listSelfHostedRunners")(items.pipe(Stream.runCollect))
+          return A.map(A.fromIterable(runners), toRunner)
         }),
         deleteRunner: Effect.fn("GitHubRunners.deleteRunner")(function* (token, owner, runnerId) {
           yield* owner.type === "Org"
@@ -417,8 +419,8 @@ export const gitHubRunnersLive = (
             : call(
                 token,
                 "deleteSelfHostedRunnerFromRepo"
-              )(actions.deleteSelfHostedRunnerFromRepo({ ...splitRepo(owner), runner_id: runnerId }));
-        }),
-      });
+              )(actions.deleteSelfHostedRunnerFromRepo({ ...splitRepo(owner), runner_id: runnerId }))
+        })
+      })
     })
-  );
+  )

@@ -5,77 +5,79 @@
  * @packageDocumentation
  */
 
-import { defect } from "@beep/identity/Defect";
-import { A, R } from "@beep/utils";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import { LiteralKitEmptySubsetError, matchLiteral } from "../LiteralKit/index.ts";
-import { deriveKeys, literalKitBuilders, makeMatch, makeMatchOrElse } from "../LiteralKit/internal/builders.ts";
-import type * as SchemaAST from "effect/SchemaAST";
-import type { LiteralKit as LiteralKitSchema, LiteralToKey } from "../LiteralKit/index.ts";
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
 
-const $I = $SchemaId.create("MappedLiteralKit");
-type LiteralValue = SchemaAST.LiteralValue;
-type Literals = A.NonEmptyReadonlyArray<LiteralValue>;
-type MappedPair = readonly [LiteralValue, LiteralValue];
-type MappedPairs = A.NonEmptyReadonlyArray<MappedPair>;
+import { defect } from "@beep/identity/Defect"
+import { A, R } from "@beep/utils"
+
+import type { LiteralKit as LiteralKitSchema, LiteralToKey } from "../LiteralKit/index.ts"
+import { LiteralKitEmptySubsetError, matchLiteral } from "../LiteralKit/index.ts"
+import { deriveKeys, literalKitBuilders, makeMatch, makeMatchOrElse } from "../LiteralKit/internal/builders.ts"
+import { $SchemaId } from "../internal/SchemaId.ts"
+
+const $I = $SchemaId.create("MappedLiteralKit")
+type LiteralValue = SchemaAST.LiteralValue
+type Literals = A.NonEmptyReadonlyArray<LiteralValue>
+type MappedPair = readonly [LiteralValue, LiteralValue]
+type MappedPairs = A.NonEmptyReadonlyArray<MappedPair>
 
 type FromLiterals<M extends MappedPairs> = {
-  readonly [I in keyof M]: M[I] extends readonly [infer From extends LiteralValue, LiteralValue] ? From : never;
-};
+  readonly [I in keyof M]: M[I] extends readonly [infer From extends LiteralValue, LiteralValue] ? From : never
+}
 
 type ToLiterals<M extends MappedPairs> = {
-  readonly [I in keyof M]: M[I] extends readonly [LiteralValue, infer To extends LiteralValue] ? To : never;
-};
+  readonly [I in keyof M]: M[I] extends readonly [LiteralValue, infer To extends LiteralValue] ? To : never
+}
 
-type PairUnion<M extends MappedPairs> = M[number];
+type PairUnion<M extends MappedPairs> = M[number]
 
 type ForwardEnumMap<M extends MappedPairs> = {
-  readonly [Pair in PairUnion<M> as LiteralToKey<Pair[0]>]: Pair[1];
-};
+  readonly [Pair in PairUnion<M> as LiteralToKey<Pair[0]>]: Pair[1]
+}
 
 type ReverseEnumMap<M extends MappedPairs> = {
-  readonly [Pair in PairUnion<M> as LiteralToKey<Pair[1]>]: Pair[0];
-};
+  readonly [Pair in PairUnion<M> as LiteralToKey<Pair[1]>]: Pair[0]
+}
 
 type DirectionalHelpers<From extends Literals, Enum extends Record<string, LiteralValue>> = {
-  readonly is: LiteralKitSchema<From>["is"];
-  readonly Enum: Enum;
-  readonly match: LiteralKitSchema<From>["match"];
-  readonly matchOrElse: LiteralKitSchema<From>["matchOrElse"];
-};
+  readonly is: LiteralKitSchema<From>["is"]
+  readonly Enum: Enum
+  readonly match: LiteralKitSchema<From>["match"]
+  readonly matchOrElse: LiteralKitSchema<From>["matchOrElse"]
+}
 
-type NonEmptyOf<U> = readonly [U, ...Array<U>];
+type NonEmptyOf<U> = readonly [U, ...Array<U>]
 
-type FromLiteral<M extends MappedPairs> = FromLiterals<M>[number];
+type FromLiteral<M extends MappedPairs> = FromLiterals<M>[number]
 
 /**
  * The pairs of `M` whose from-side literal is one of `F`.
  */
-type PairsFrom<M extends MappedPairs, F extends LiteralValue> = Extract<M[number], readonly [F, LiteralValue]>;
+type PairsFrom<M extends MappedPairs, F extends LiteralValue> = Extract<M[number], readonly [F, LiteralValue]>
 
 /**
  * The pairs of `M` whose from-side literal is none of `F`.
  */
-type PairsExcept<M extends MappedPairs, F extends LiteralValue> = Exclude<M[number], readonly [F, LiteralValue]>;
+type PairsExcept<M extends MappedPairs, F extends LiteralValue> = Exclude<M[number], readonly [F, LiteralValue]>
 
 /**
  * Collapses the `omit` argument to `never` when it would drop every pair.
  */
 type NonEmptyPairComplement<M extends MappedPairs, Dropped extends ReadonlyArray<FromLiteral<M>>> = [
-  PairsExcept<M, Dropped[number]>,
+  PairsExcept<M, Dropped[number]>
 ] extends [never]
   ? never
-  : unknown;
+  : unknown
 
 type TransformedLiteralsSchema<
   From extends Literals,
-  To extends { readonly [I in keyof From]: LiteralValue },
-> = S.Union<{ readonly [I in keyof From]: S.decodeTo<S.Literal<To[I]>, S.Literal<From[I]>> }>;
+  To extends { readonly [I in keyof From]: LiteralValue }
+> = S.Union<{ readonly [I in keyof From]: S.decodeTo<S.Literal<To[I]>, S.Literal<From[I]>> }>
 
 /**
  * One direction of a {@link MappedLiteralKit}: the transformed literal union
@@ -102,10 +104,10 @@ type TransformedLiteralsSchema<
 export interface DirectionalKit<
   From extends Literals,
   To extends { readonly [I in keyof From]: LiteralValue },
-  Enum extends Record<string, LiteralValue>,
-> extends TransformedLiteralsSchema<From, To>,
-    DirectionalHelpers<From, Enum> {
-  readonly Rebuild: DirectionalKit<From, To, Enum>;
+  Enum extends Record<string, LiteralValue>
+>
+  extends TransformedLiteralsSchema<From, To>, DirectionalHelpers<From, Enum> {
+  readonly Rebuild: DirectionalKit<From, To, Enum>
 }
 
 /**
@@ -138,28 +140,28 @@ export class MappedLiteralDuplicateError extends S.TaggedError<
     side: S.Literals(["from", "to"]),
     literal: S.Union([S.String, S.BigInt, S.Boolean, S.Finite]),
     firstIndex: S.Int.check(S.isGreaterThanOrEqualTo(0)),
-    secondIndex: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    secondIndex: S.Int.check(S.isGreaterThanOrEqualTo(0))
   },
   $I.annoteError<MappedLiteralDuplicateError>("MappedLiteralDuplicateError", {
     title: "Mapped Literal Duplicate Error",
-    description: "Thrown when mapped literal entries are not one-to-one.",
+    description: "Thrown when mapped literal entries are not one-to-one."
   })
 ) {}
 
 type SeenState = {
-  readonly from: HashMap.HashMap<LiteralValue, number>;
-  readonly to: HashMap.HashMap<LiteralValue, number>;
-};
+  readonly from: HashMap.HashMap<LiteralValue, number>
+  readonly to: HashMap.HashMap<LiteralValue, number>
+}
 
 const makeForwardEnum = <M extends MappedPairs>(mappings: M): ForwardEnumMap<M> =>
   R.fromEntries(
     A.map(mappings, ([fromLiteral, toLiteral]: MappedPair) => [matchLiteral(fromLiteral), toLiteral] as const)
-  ) as ForwardEnumMap<M>;
+  ) as ForwardEnumMap<M>
 
 const makeReverseEnum = <M extends MappedPairs>(mappings: M): ReverseEnumMap<M> =>
   R.fromEntries(
     A.map(mappings, ([fromLiteral, toLiteral]: MappedPair) => [matchLiteral(toLiteral), fromLiteral] as const)
-  ) as ReverseEnumMap<M>;
+  ) as ReverseEnumMap<M>
 
 const validateMappings = <M extends MappedPairs>(mappings: M): void =>
   void pipe(
@@ -167,46 +169,46 @@ const validateMappings = <M extends MappedPairs>(mappings: M): void =>
     A.reduce(
       {
         from: HashMap.empty<LiteralValue, number>(),
-        to: HashMap.empty<LiteralValue, number>(),
+        to: HashMap.empty<LiteralValue, number>()
       } satisfies SeenState,
       (state, [fromLiteral, toLiteral], index): SeenState => {
-        const seenFrom = HashMap.get(state.from, fromLiteral);
+        const seenFrom = HashMap.get(state.from, fromLiteral)
         if (O.isSome(seenFrom)) {
           return defect(
             MappedLiteralDuplicateError.make({
               side: "from",
               literal: fromLiteral,
               firstIndex: seenFrom.value,
-              secondIndex: index,
+              secondIndex: index
             })
-          );
+          )
         }
 
-        const seenTo = HashMap.get(state.to, toLiteral);
+        const seenTo = HashMap.get(state.to, toLiteral)
         if (O.isSome(seenTo)) {
           return defect(
             MappedLiteralDuplicateError.make({
               side: "to",
               literal: toLiteral,
               firstIndex: seenTo.value,
-              secondIndex: index,
+              secondIndex: index
             })
-          );
+          )
         }
 
         return {
           from: HashMap.set(state.from, fromLiteral, index),
-          to: HashMap.set(state.to, toLiteral, index),
-        };
+          to: HashMap.set(state.to, toLiteral, index)
+        }
       }
     )
-  );
+  )
 
 const splitMappings = <M extends MappedPairs>(
   mappings: M
 ): {
-  readonly from: FromLiterals<M>;
-  readonly to: ToLiterals<M>;
+  readonly from: FromLiterals<M>
+  readonly to: ToLiterals<M>
 } => ({
   from: pipe(
     mappings,
@@ -215,30 +217,30 @@ const splitMappings = <M extends MappedPairs>(
   to: pipe(
     mappings,
     A.map(([_, to]) => to)
-  ) as ToLiterals<M>,
-});
+  ) as ToLiterals<M>
+})
 
 const makeDirectionalKit = <
   From extends Literals,
   To extends { readonly [I in keyof From]: LiteralValue },
-  Enum extends Record<string, LiteralValue>,
+  Enum extends Record<string, LiteralValue>
 >(
   from: From,
   to: To,
   Enum: Enum
 ): DirectionalKit<From, To, Enum> => {
-  const base = S.Literals(from).transform(to);
-  const keys = deriveKeys(from);
-  literalKitBuilders.assertUniqueHelperKeys(from, keys);
+  const base = S.Literals(from).transform(to)
+  const keys = deriveKeys(from)
+  literalKitBuilders.assertUniqueHelperKeys(from, keys)
   const helpers = {
     is: literalKitBuilders.guards(from, keys) as LiteralKitSchema<From>["is"],
     Enum,
     match: makeMatch(from) as LiteralKitSchema<From>["match"],
-    matchOrElse: makeMatchOrElse(from) as LiteralKitSchema<From>["matchOrElse"],
-  } satisfies DirectionalHelpers<From, Enum>;
+    matchOrElse: makeMatchOrElse(from) as LiteralKitSchema<From>["matchOrElse"]
+  } satisfies DirectionalHelpers<From, Enum>
 
-  return literalKitBuilders.attachStatics(base, () => helpers) as DirectionalKit<From, To, Enum>;
-};
+  return literalKitBuilders.attachStatics(base, () => helpers) as DirectionalKit<From, To, Enum>
+}
 
 /**
  * Runtime mapped literal kit that augments transformed literal schemas with directional helpers.
@@ -276,8 +278,8 @@ const makeDirectionalKit = <
  * @category models
  * @since 0.0.0
  */
-type ForwardDirectionalKit<M extends MappedPairs> = DirectionalKit<FromLiterals<M>, ToLiterals<M>, ForwardEnumMap<M>>;
-type ReverseDirectionalKit<M extends MappedPairs> = DirectionalKit<ToLiterals<M>, FromLiterals<M>, ReverseEnumMap<M>>;
+type ForwardDirectionalKit<M extends MappedPairs> = DirectionalKit<FromLiterals<M>, ToLiterals<M>, ForwardEnumMap<M>>
+type ReverseDirectionalKit<M extends MappedPairs> = DirectionalKit<ToLiterals<M>, FromLiterals<M>, ReverseEnumMap<M>>
 
 /**
  * Runtime type for the value returned by the {@link MappedLiteralKit}
@@ -288,16 +290,16 @@ type ReverseDirectionalKit<M extends MappedPairs> = DirectionalKit<ToLiterals<M>
  * @since 0.0.0
  */
 type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
-  readonly From: ForwardDirectionalKit<M>;
-  readonly To: ReverseDirectionalKit<M>;
-  readonly Pairs: M;
+  readonly From: ForwardDirectionalKit<M>
+  readonly To: ReverseDirectionalKit<M>
+  readonly Pairs: M
   readonly pick: <const Picked extends A.NonEmptyReadonlyArray<FromLiteral<M>>>(
     from: Picked
-  ) => MappedLiteralKit<NonEmptyOf<PairsFrom<M, Picked[number]>>>;
+  ) => MappedLiteralKit<NonEmptyOf<PairsFrom<M, Picked[number]>>>
   readonly omit: <const Dropped extends A.NonEmptyReadonlyArray<FromLiteral<M>>>(
     from: Dropped & NonEmptyPairComplement<M, Dropped>
-  ) => MappedLiteralKit<NonEmptyOf<PairsExcept<M, Dropped[number]>>>;
-};
+  ) => MappedLiteralKit<NonEmptyOf<PairsExcept<M, Dropped[number]>>>
+}
 
 /**
  * @since 0.0.0
@@ -319,8 +321,8 @@ type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
  * @since 0.0.0
  */
 export interface MappedLiteralKit<M extends MappedPairs> extends MappedLiteralKitBase<M> {
-  annotate(annotations: S.Annotations.Bottom<this["Type"], this["~type.parameters"]>): MappedLiteralKit<M>;
-  readonly Rebuild: MappedLiteralKit<M>;
+  annotate(annotations: S.Annotations.Bottom<this["Type"], this["~type.parameters"]>): MappedLiteralKit<M>
+  readonly Rebuild: MappedLiteralKit<M>
 }
 
 /**
@@ -353,30 +355,30 @@ export interface MappedLiteralKit<M extends MappedPairs> extends MappedLiteralKi
  * @since 0.0.0
  */
 export function MappedLiteralKit<const M extends MappedPairs>(mappings: M): MappedLiteralKit<M> {
-  validateMappings(mappings);
-  const { from, to } = splitMappings(mappings);
-  const forwardEnum = makeForwardEnum(mappings);
-  const reverseEnum = makeReverseEnum(mappings);
+  validateMappings(mappings)
+  const { from, to } = splitMappings(mappings)
+  const forwardEnum = makeForwardEnum(mappings)
+  const reverseEnum = makeReverseEnum(mappings)
 
-  const From = makeDirectionalKit(from, to, forwardEnum);
-  const To = makeDirectionalKit(to, from, reverseEnum);
+  const From = makeDirectionalKit(from, to, forwardEnum)
+  const To = makeDirectionalKit(to, from, reverseEnum)
 
   const pairsWhere = (keep: (fromLiteral: LiteralValue) => boolean): ReadonlyArray<MappedPair> =>
-    A.filter(mappings, ([fromLiteral]: MappedPair) => keep(fromLiteral));
+    A.filter(mappings, ([fromLiteral]: MappedPair) => keep(fromLiteral))
   const pick = (picked: Literals): MappedLiteralKit<MappedPairs> => {
-    const pickedSet = HashSet.fromIterable<LiteralValue>(picked);
-    const kept = pairsWhere((fromLiteral) => HashSet.has(pickedSet, fromLiteral));
+    const pickedSet = HashSet.fromIterable<LiteralValue>(picked)
+    const kept = pairsWhere((fromLiteral) => HashSet.has(pickedSet, fromLiteral))
     return A.isReadonlyArrayNonEmpty(kept)
       ? MappedLiteralKit(kept)
-      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals: from, argument: picked }));
-  };
+      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals: from, argument: picked }))
+  }
   const omit = (dropped: Literals): MappedLiteralKit<MappedPairs> => {
-    const droppedSet = HashSet.fromIterable<LiteralValue>(dropped);
-    const kept = pairsWhere((fromLiteral) => !HashSet.has(droppedSet, fromLiteral));
+    const droppedSet = HashSet.fromIterable<LiteralValue>(dropped)
+    const kept = pairsWhere((fromLiteral) => !HashSet.has(droppedSet, fromLiteral))
     return A.isReadonlyArrayNonEmpty(kept)
       ? MappedLiteralKit(kept)
-      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals: from, argument: dropped }));
-  };
+      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals: from, argument: dropped }))
+  }
 
   return literalKitBuilders.attachStatics(From, (schema) => ({
     is: From.is,
@@ -387,6 +389,6 @@ export function MappedLiteralKit<const M extends MappedPairs>(mappings: M): Mapp
     To,
     Pairs: mappings,
     pick: pick as unknown as MappedLiteralKit<M>["pick"],
-    omit: omit as unknown as MappedLiteralKit<M>["omit"],
-  })) as MappedLiteralKit<M>;
+    omit: omit as unknown as MappedLiteralKit<M>["omit"]
+  })) as MappedLiteralKit<M>
 }

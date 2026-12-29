@@ -13,15 +13,17 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { BoundingBox, ShadingSkipReason, Vec3 } from "./Geometry.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $TechnicalDrawingId.create("Shading.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
 
-const SurfaceClassBase = LiteralKit(["level", "upright", "inclined"]);
+import { BoundingBox, ShadingSkipReason, Vec3 } from "./Geometry.schemas.ts"
+
+const $I = $TechnicalDrawingId.create("Shading.schemas")
+
+const SurfaceClassBase = LiteralKit(["level", "upright", "inclined"])
 
 /**
  * Orientation class of a planar face against the model's up axis (+Z).
@@ -44,10 +46,10 @@ const SurfaceClassBase = LiteralKit(["level", "upright", "inclined"]);
  */
 export const SurfaceClass = SurfaceClassBase.pipe(
   $I.annoteSchema("SurfaceClass", {
-    description: "Planar face orientation against model +Z: level, upright, or inclined.",
+    description: "Planar face orientation against model +Z: level, upright, or inclined."
   }),
   SchemaUtils.withLiteralKitStatics(SurfaceClassBase)
-);
+)
 
 /**
  * **Example** (Annotate a class)
@@ -62,9 +64,9 @@ export const SurfaceClass = SurfaceClassBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type SurfaceClass = typeof SurfaceClass.Type;
+export type SurfaceClass = typeof SurfaceClass.Type
 
-const FaceAspectBase = LiteralKit(["square-on", "oblique", "sliver"]);
+const FaceAspectBase = LiteralKit(["square-on", "oblique", "sliver"])
 
 /**
  * How a planar face presents itself in one view.
@@ -88,10 +90,10 @@ const FaceAspectBase = LiteralKit(["square-on", "oblique", "sliver"]);
  */
 export const FaceAspect = FaceAspectBase.pipe(
   $I.annoteSchema("FaceAspect", {
-    description: "Square-on, oblique, or sliver presentation of a planar face in one view.",
+    description: "Square-on, oblique, or sliver presentation of a planar face in one view."
   }),
   SchemaUtils.withLiteralKitStatics(FaceAspectBase)
-);
+)
 
 /**
  * **Example** (Annotate an aspect)
@@ -106,9 +108,9 @@ export const FaceAspect = FaceAspectBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type FaceAspect = typeof FaceAspect.Type;
+export type FaceAspect = typeof FaceAspect.Type
 
-const ShadingToneBase = LiteralKit(["faint", "light", "medium", "dark"]);
+const ShadingToneBase = LiteralKit(["faint", "light", "medium", "dark"])
 
 /**
  * Banded exposure of a face to the 1.84(m) light, from most lit to darkest.
@@ -132,10 +134,10 @@ const ShadingToneBase = LiteralKit(["faint", "light", "medium", "dark"]);
  */
 export const ShadingTone = ShadingToneBase.pipe(
   $I.annoteSchema("ShadingTone", {
-    description: "Exposure band of a face under graded shading: faint, light, medium, or dark.",
+    description: "Exposure band of a face under graded shading: faint, light, medium, or dark."
   }),
   SchemaUtils.withLiteralKitStatics(ShadingToneBase)
-);
+)
 
 /**
  * **Example** (Annotate a tone)
@@ -150,7 +152,7 @@ export const ShadingTone = ShadingToneBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ShadingTone = typeof ShadingTone.Type;
+export type ShadingTone = typeof ShadingTone.Type
 
 /**
  * One straight boundary edge of a planar face, in model units.
@@ -170,10 +172,10 @@ export class FaceEdge extends S.Opaque<FaceEdge, { readonly brand: unique symbol
   S.Struct({
     start: Vec3.annotateKey({ description: "Start point of the edge." }),
     end: Vec3.annotateKey({ description: "End point of the edge." }),
-    length: S.Finite.annotateKey({ description: "Edge length as the kernel measured it." }),
+    length: S.Finite.annotateKey({ description: "Edge length as the kernel measured it." })
   }).pipe(
     $I.annoteSchema("FaceEdge", {
-      description: "A straight boundary edge of a planar face: end points and measured length.",
+      description: "A straight boundary edge of a planar face: end points and measured length."
     })
   )
 ) {}
@@ -213,10 +215,10 @@ export class FaceFacts extends S.Opaque<FaceFacts, { readonly brand: unique symb
     center: Vec3.annotateKey({ description: "Centre of mass of the face." }),
     edges: S.Array(FaceEdge).annotateKey({ description: "Straight boundary edges, in the kernel's order." }),
     outline: S.Array(Vec3).annotateKey({ description: "Sample points on every boundary edge." }),
-    bounds: BoundingBox.annotateKey({ description: "Kernel bounding box of the face." }),
+    bounds: BoundingBox.annotateKey({ description: "Kernel bounding box of the face." })
   }).pipe(
     $I.annoteSchema("FaceFacts", {
-      description: "Normal, centre, straight edges, outline samples, and bounds of one planar face.",
+      description: "Normal, centre, straight edges, outline samples, and bounds of one planar face."
     })
   )
 ) {}
@@ -254,13 +256,13 @@ export class ViewFacts extends S.Opaque<ViewFacts, { readonly brand: unique symb
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Unit normal of the picture plane, toward the viewer, when the sheet is not square to `eye` (a two-point view's level eye). None means the sheet is square to `eye`.",
+          "Unit normal of the picture plane, toward the viewer, when the sheet is not square to `eye` (a two-point view's level eye). None means the sheet is square to `eye`."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ViewFacts", {
       description:
-        "Sheet frame (eye, right, up), 1.84(m) light, and picture-plane normal (when not square to the eye) of one view in model coordinates.",
+        "Sheet frame (eye, right, up), 1.84(m) light, and picture-plane normal (when not square to the eye) of one view in model coordinates."
     })
   )
 ) {}
@@ -288,12 +290,12 @@ export class FaceAnchor extends S.Opaque<FaceAnchor, { readonly brand: unique sy
     edge: S.OptionFromOptionalKey(FaceEdge).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "The straight edge along the hatch direction that lies on the shadow side, when the face has one.",
+        description: "The straight edge along the hatch direction that lies on the shadow side, when the face has one."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("FaceAnchor", {
-      description: "Shadow-side anchor point, inward step, and anchor edge of graded shading on one face.",
+      description: "Shadow-side anchor point, inward step, and anchor edge of graded shading on one face."
     })
   )
 ) {}
@@ -304,7 +306,7 @@ const StrokeExtent = S.Finite.check(
     $I.annote("StrokeExtentMinCheck", {
       title: "Stroke Extent Minimum",
       description: "A stroke must have some length.",
-      message: "Expected a stroke extent above 0",
+      message: "Expected a stroke extent above 0"
     })
   ),
   S.isLessThanOrEqualTo(
@@ -312,10 +314,10 @@ const StrokeExtent = S.Finite.check(
     $I.annote("StrokeExtentMaxCheck", {
       title: "Stroke Extent Maximum",
       description: "A stroke cannot outrun the chord it is cut from.",
-      message: "Expected a stroke extent of at most 1",
+      message: "Expected a stroke extent of at most 1"
     })
   )
-);
+)
 
 /**
  * One shading line on a face: the section plane's position along the step
@@ -346,10 +348,10 @@ export class ShadingCut extends S.Opaque<ShadingCut, { readonly brand: unique sy
       S.withConstructorDefault(Effect.succeed(1)),
       S.annotateKey({ description: "Fraction of the chord drawn, centred on it. Defaults to 1 (the full chord)." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(1))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ShadingCut", {
-      description: "A section plane's offset along the step and the drawn fraction of its chord.",
+      description: "A section plane's offset along the step and the drawn fraction of its chord."
     })
   )
 ) {}
@@ -377,17 +379,17 @@ export class ShadingLines extends S.Opaque<ShadingLines, { readonly brand: uniqu
     origin: Vec3.annotateKey({ description: "Point the offsets are measured from." }),
     step: Vec3.annotateKey({ description: "Unit in-plane direction across the lines; also each plane's normal." }),
     cuts: S.Array(ShadingCut).annotateKey({
-      description: "Section planes along `step`, each with the fraction of its chord that is drawn.",
-    }),
+      description: "Section planes along `step`, each with the fraction of its chord that is drawn."
+    })
   }).pipe(
     $I.annoteSchema("ShadingLines", {
       description:
-        "Section planes, as origin, step, and cuts, that cut one face into shading lines drawn over a centred fraction of each chord.",
+        "Section planes, as origin, step, and cuts, that cut one face into shading lines drawn over a centred fraction of each chord."
     })
   )
 ) {}
 
-const CutIndex = S.Int.check(S.isGreaterThanOrEqualTo(0));
+const CutIndex = S.Int.check(S.isGreaterThanOrEqualTo(0))
 
 /**
  * The room a visible stretch of a face leaves a stroke at one position across
@@ -415,14 +417,14 @@ const CutIndex = S.Int.check(S.isGreaterThanOrEqualTo(0));
 export class ShadingRoom extends S.Opaque<ShadingRoom, { readonly brand: unique symbol }>()(
   S.Struct({
     offset: S.Finite.annotateKey({
-      description: "Position across the stretch along the step, from the shadow anchor.",
+      description: "Position across the stretch along the step, from the shadow anchor."
     }),
     length: S.Finite.check(S.isGreaterThanOrEqualTo(0)).annotateKey({
-      description: "Length along the lines of the longest piece of the chord there that the view shows.",
-    }),
+      description: "Length along the lines of the longest piece of the chord there that the view shows."
+    })
   }).pipe(
     $I.annoteSchema("ShadingRoom", {
-      description: "The visible room for a stroke at one offset across a stretch of a face, along its lines.",
+      description: "The visible room for a stroke at one offset across a stretch of a face, along its lines."
     })
   )
 ) {}
@@ -464,7 +466,7 @@ export class ShadingWindow extends S.Opaque<ShadingWindow, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Lowest position along the lines at which the stretch was seen, so tapered strokes centre on what shows. None centres them on the chord.",
+          "Lowest position along the lines at which the stretch was seen, so tapered strokes centre on what shows. None centres them on the chord."
       })
     ),
     high: S.OptionFromOptionalKey(S.Finite).pipe(
@@ -475,7 +477,7 @@ export class ShadingWindow extends S.Opaque<ShadingWindow, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Distance of the band's first line from the stretch's edge on the sheet, in model units: a gutter set where drawn lines beyond the edge would read with the band as one ladder. None puts the first line one minimum pitch in.",
+          "Distance of the band's first line from the stretch's edge on the sheet, in model units: a gutter set where drawn lines beyond the edge would read with the band as one ladder. None puts the first line one minimum pitch in."
       })
     ),
     room: ShadingRoom.pipe(
@@ -484,12 +486,12 @@ export class ShadingWindow extends S.Opaque<ShadingWindow, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "The stretch's measured room for a stroke at offsets across it, in offset order. None judges each position by the face's whole chord.",
+          "The stretch's measured room for a stroke at offsets across it, in offset order. None judges each position by the face's whole chord."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ShadingWindow", {
-      description: "A visible stretch of a face along its shading step, from the shadow anchor.",
+      description: "A visible stretch of a face along its shading step, from the shadow anchor."
     })
   )
 ) {}
@@ -525,16 +527,16 @@ export class ShadingProbe extends S.Opaque<ShadingProbe, { readonly brand: uniqu
     end: S.Finite.annotateKey({ description: "Offset of `to` along the step, from the shadow anchor." }),
     height: S.Finite.annotateKey({ description: "Position of the probe along the face's lines." }),
     reach: S.Finite.check(S.isGreaterThanOrEqualTo(0)).annotateKey({
-      description: "Half the spacing between the face's probes along its lines: what one probe stands for.",
-    }),
+      description: "Half the spacing between the face's probes along its lines: what one probe stands for."
+    })
   }).pipe(
     $I.annoteSchema("ShadingProbe", {
-      description: "A probe line across one face, for the hidden-line pass to read the face's visible stretches from.",
+      description: "A probe line across one face, for the hidden-line pass to read the face's visible stretches from."
     })
   )
 ) {}
 
-const BandTaperBase = LiteralKit(["full", "lit", "lit-floor"]);
+const BandTaperBase = LiteralKit(["full", "lit", "lit-floor"])
 
 /**
  * How far a graded band is cut back so a face turned toward the light never
@@ -562,10 +564,10 @@ const BandTaperBase = LiteralKit(["full", "lit", "lit-floor"]);
  */
 export const BandTaper = BandTaperBase.pipe(
   $I.annoteSchema("BandTaper", {
-    description: "How far a graded band is cut back against a darker neighbour: full, lit, or lit-floor.",
+    description: "How far a graded band is cut back against a darker neighbour: full, lit, or lit-floor."
   }),
   SchemaUtils.withLiteralKitStatics(BandTaperBase)
-);
+)
 
 /**
  * **Example** (Annotate a taper)
@@ -580,7 +582,7 @@ export const BandTaper = BandTaperBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type BandTaper = typeof BandTaper.Type;
+export type BandTaper = typeof BandTaper.Type
 
 /**
  * **Details**
@@ -605,11 +607,11 @@ export class BandInk extends S.Opaque<BandInk, { readonly brand: unique symbol }
     face: CutIndex.annotateKey({ description: "Index of the face in its shape." }),
     exposure: S.Finite.annotateKey({ description: "Cosine between the face normal and the 1.84(m) light." }),
     density: S.Finite.check(S.isGreaterThanOrEqualTo(0)).annotateKey({
-      description: "Planned stroke length times the minimum pitch, over the face's visible area on the view plane.",
-    }),
+      description: "Planned stroke length times the minimum pitch, over the face's visible area on the view plane."
+    })
   }).pipe(
     $I.annoteSchema("BandInk", {
-      description: "A banded face's exposure to the 1.84(m) light and its planned ink density in one view.",
+      description: "A banded face's exposure to the 1.84(m) light and its planned ink density in one view."
     })
   )
 ) {}
@@ -642,13 +644,13 @@ export class BandInk extends S.Opaque<BandInk, { readonly brand: unique symbol }
 export class BandRun extends S.Opaque<BandRun, { readonly brand: unique symbol }>()(
   S.Struct({
     length: S.Finite.check(S.isGreaterThanOrEqualTo(0)).annotateKey({
-      description: "Length of the visible run on the view plane.",
+      description: "Length of the visible run on the view plane."
     }),
     extent: StrokeExtent.annotateKey({ description: "Planned fraction of the chord the run's stroke draws." }),
-    rank: CutIndex.annotateKey({ description: "The run's line in its band, counted from the shadow edge, 0 first." }),
+    rank: CutIndex.annotateKey({ description: "The run's line in its band, counted from the shadow edge, 0 first." })
   }).pipe(
     $I.annoteSchema("BandRun", {
-      description: "A visible run of a band drawn on its whole chords, with its planned stroke's extent and rank.",
+      description: "A visible run of a band drawn on its whole chords, with its planned stroke's extent and rank."
     })
   )
 ) {}
@@ -681,12 +683,12 @@ export class BandRun extends S.Opaque<BandRun, { readonly brand: unique symbol }
 export class BandEdge extends S.Opaque<BandEdge, { readonly brand: unique symbol }>()(
   S.Struct({
     first: S.Array(S.Tuple([Vec3, Vec3])).annotateKey({
-      description: "Planned strokes of the band's first line, each by its two ends in model coordinates.",
+      description: "Planned strokes of the band's first line, each by its two ends in model coordinates."
     }),
-    back: Vec3.annotateKey({ description: "Step in model space from the band's first line back to its edge." }),
+    back: Vec3.annotateKey({ description: "Step in model space from the band's first line back to its edge." })
   }).pipe(
     $I.annoteSchema("BandEdge", {
-      description: "The planned first line of a graded band and the step back to the band's edge, in model space.",
+      description: "The planned first line of a graded band and the step back to the band's edge, in model space."
     })
   )
 ) {}
@@ -708,10 +710,10 @@ export class BandEdge extends S.Opaque<BandEdge, { readonly brand: unique symbol
 export class ShadingSkipped extends S.Opaque<ShadingSkipped, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("skipped").annotateKey({ description: "Treatment discriminator." }),
-    reason: ShadingSkipReason.annotateKey({ description: "Why the face gets no lines." }),
+    reason: ShadingSkipReason.annotateKey({ description: "Why the face gets no lines." })
   }).pipe(
     $I.annoteSchema("ShadingSkipped", {
-      description: "A face left unshaded, with the reason.",
+      description: "A face left unshaded, with the reason."
     })
   )
 ) {}
@@ -734,9 +736,9 @@ export class ShadingSkipped extends S.Opaque<ShadingSkipped, { readonly brand: u
 export const FaceTreatment = S.Union([ShadingLines, ShadingSkipped]).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("FaceTreatment", {
-    description: "Shading lines or a skip with its reason, discriminated on `kind`.",
+    description: "Shading lines or a skip with its reason, discriminated on `kind`."
   })
-);
+)
 
 /**
  * **Example** (Annotate a treatment)
@@ -752,4 +754,4 @@ export const FaceTreatment = S.Union([ShadingLines, ShadingSkipped]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FaceTreatment = typeof FaceTreatment.Type;
+export type FaceTreatment = typeof FaceTreatment.Type

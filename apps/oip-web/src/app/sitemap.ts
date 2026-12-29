@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { oipSiteContent } from "@/content";
-import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next"
+
+import { oipSiteContent } from "@/content"
 
 /**
  * Returns the OIP sitemap.
@@ -28,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: oipSiteContent.metadata.siteUrl,
       lastModified: "2026-05-14",
       changeFrequency: "weekly",
-      priority: 1,
-    },
-  ];
+      priority: 1
+    }
+  ]
 }

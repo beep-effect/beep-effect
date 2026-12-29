@@ -30,71 +30,71 @@
  * @category services
  * @since 0.0.0
  */
-export * from "./OutboxAttachmentSource.ts";
+export * from "./OutboxAttachmentSource.ts"
 /**
  * Local audit log of the outbox server.
  *
  * @category services
  * @since 0.0.0
  */
-export * from "./OutboxAuditLog.ts";
+export * from "./OutboxAuditLog.ts"
 /**
  * The basis of an outbox draft: pins, statuses and the pure comparison.
  *
  * @category guards
  * @since 0.0.0
  */
-export * from "./OutboxBasis.ts";
+export * from "./OutboxBasis.ts"
 /**
  * The reader that observes and rechecks a draft's pins.
  *
  * @category services
  * @since 0.0.0
  */
-export * from "./OutboxBasisReader.ts";
+export * from "./OutboxBasisReader.ts"
 /**
  * Outbox server configuration.
  *
  * @category configuration
  * @since 0.0.0
  */
-export * from "./OutboxConfig.ts";
+export * from "./OutboxConfig.ts"
 /**
  * @category guards
  * @since 0.0.0
  */
-export * from "./OutboxEventGuard.ts";
+export * from "./OutboxEventGuard.ts"
 /**
  * @category handlers
  * @since 0.0.0
  */
-export * from "./OutboxHandlers.ts";
+export * from "./OutboxHandlers.ts"
 /**
  * @category guards
  * @since 0.0.0
  */
-export * from "./OutboxSendGuard.ts";
+export * from "./OutboxSendGuard.ts"
 /**
  * Outbox server configuration and layer constructors.
  *
  * @category layers
  * @since 0.0.0
  */
-export * from "./OutboxServer.ts";
+export * from "./OutboxServer.ts"
 /**
  * Summaries of a draft's stored attachments.
  *
  * @category services
  * @since 0.0.0
  */
-export * from "./OutboxStoredAttachments.ts";
+export * from "./OutboxStoredAttachments.ts"
 /**
  * Schema-first outbox tool declarations.
  *
  * @category tools
  * @since 0.0.0
  */
-export * from "./OutboxTools.ts";
+export * from "./OutboxTools.ts"
 
 /**
  * Package version, sent as the MCP `serverInfo.version`.
@@ -116,4 +116,4 @@ export * from "./OutboxTools.ts";
  * @category constants
  * @since 0.0.0
  */
-export const VERSION = "0.0.0";
+export const VERSION = "0.0.0"

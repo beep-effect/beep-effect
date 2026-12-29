@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./PracticeKgEpistemicStatus.model.ts";
+export * from "./PracticeKgEpistemicStatus.model.ts"

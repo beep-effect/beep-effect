@@ -8,14 +8,14 @@
  * @category configuration
  * @since 0.0.0
  */
-export * from "./Config.ts";
+export * from "./Config.ts"
 /**
  * @category diagnostics
  * @since 0.0.0
  */
-export * from "./DevTools.ts";
+export * from "./DevTools.ts"
 /**
  * @category layers
  * @since 0.0.0
  */
-export * from "./Layer.ts";
+export * from "./Layer.ts"

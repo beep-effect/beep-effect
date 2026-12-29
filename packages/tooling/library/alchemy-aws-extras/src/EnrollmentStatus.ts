@@ -6,10 +6,10 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $AlchemyAwsExtrasId.create("EnrollmentStatus");
+const $I = $AlchemyAwsExtrasId.create("EnrollmentStatus")
 
 /**
  * Requested enrollment of an account in an AWS cost-optimization service.
@@ -27,12 +27,12 @@ const $I = $AlchemyAwsExtrasId.create("EnrollmentStatus");
  */
 export const EnrollmentStatus = LiteralKit(["Active", "Inactive"]).pipe(
   $I.annoteSchema("EnrollmentStatus", {
-    description: "Requested enrollment of the account in Compute Optimizer or Cost Optimization Hub.",
+    description: "Requested enrollment of the account in Compute Optimizer or Cost Optimization Hub."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type EnrollmentStatus = typeof EnrollmentStatus.Type;
+export type EnrollmentStatus = typeof EnrollmentStatus.Type

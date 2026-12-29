@@ -6,37 +6,39 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
-import { TermSnapshot } from "@beep/identity/Term";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Flag from "effect/cli/Flag"
+
+import { Git } from "@beep/git/Git"
+import { TermSnapshot } from "@beep/identity/Term"
+import { $RepoCliId } from "@beep/identity/packages"
+
 import {
   BaseSnapshot,
   DEFAULT_BASE_REF,
-  decodeBaseSnapshot,
   IdentityRegistryGeneratorError,
   RegistryLayout,
-} from "./Registry.ts";
+  decodeBaseSnapshot
+} from "./Registry.ts"
 
-const $I = $RepoCliId.create("commands/Identity/RegistryBase");
+const $I = $RepoCliId.create("commands/Identity/RegistryBase")
 
-const IDENTITY_PACKAGE_NAME = "@beep/identity";
+const IDENTITY_PACKAGE_NAME = "@beep/identity"
 
 class IdentityManifest extends S.Opaque<IdentityManifest, { readonly brand: unique symbol }>()(
   S.Struct({ name: S.tag(IDENTITY_PACKAGE_NAME) }).pipe(
     $I.annoteSchema("IdentityManifest", { description: "A package.json that names the @beep/identity package." })
   )
 ) {}
-const decodeIdentityManifest = S.decodeUnknownOption(S.fromJsonString(IdentityManifest));
+const decodeIdentityManifest = S.decodeUnknownOption(S.fromJsonString(IdentityManifest))
 
 const locateBaseSnapshot = Effect.fn("IdentityRegistryBase.locate")(function* (
   repoRoot: string,
@@ -44,16 +46,16 @@ const locateBaseSnapshot = Effect.fn("IdentityRegistryBase.locate")(function* (
   headPath: string,
   shown: string
 ) {
-  const git = yield* Git;
-  const path = yield* Path.Path;
-  const entries = yield* git.lsTree(repoRoot, commit, { fullTree: true });
-  const files = HashSet.fromIterable(A.map(entries, (entry) => entry.path));
+  const git = yield* Git
+  const path = yield* Path.Path
+  const entries = yield* git.lsTree(repoRoot, commit, { fullTree: true })
+  const files = HashSet.fromIterable(A.map(entries, (entry) => entry.path))
   const directories = A.filterMap(entries, (entry) => {
-    const directory = path.dirname(entry.path);
+    const directory = path.dirname(entry.path)
     return path.basename(entry.path) === "package.json" && HashSet.has(files, RegistryLayout.of(directory).snapshot)
       ? Result.succeed(directory)
-      : Result.failVoid;
-  });
+      : Result.failVoid
+  })
   const owners = yield* Effect.filter(
     directories,
     (directory) =>
@@ -62,17 +64,17 @@ const locateBaseSnapshot = Effect.fn("IdentityRegistryBase.locate")(function* (
         flow(O.flatMap(decodeIdentityManifest), O.isSome)
       ),
     { concurrency: 1 }
-  );
-  const paths = A.map(owners, (directory) => RegistryLayout.of(directory).snapshot);
+  )
+  const paths = A.map(owners, (directory) => RegistryLayout.of(directory).snapshot)
   if (A.contains(paths, headPath)) {
-    return O.some(headPath);
+    return O.some(headPath)
   }
   return A.length(paths) > 1
     ? yield* IdentityRegistryGeneratorError.make({
-        message: `The base ${shown} has more than one ${IDENTITY_PACKAGE_NAME} term snapshot (${A.join(paths, ", ")}) and none at ${headPath}, so the published term set is unknown.`,
+        message: `The base ${shown} has more than one ${IDENTITY_PACKAGE_NAME} term snapshot (${A.join(paths, ", ")}) and none at ${headPath}, so the published term set is unknown.`
       })
-    : A.head(paths);
-});
+    : A.head(paths)
+})
 
 /**
  * The `--base <ref>` flag of every command that reads a base snapshot.
@@ -96,7 +98,7 @@ export const baseFlag = Flag.String("base").pipe(
     `Git ref whose term snapshot the change is released and compared against (default: the merge base of HEAD with ${DEFAULT_BASE_REF})`
   ),
   Flag.optional
-);
+)
 
 /**
  * The base ref's term snapshot: `--base <ref>`, or the merge base of `HEAD` with `origin/main`.
@@ -140,37 +142,37 @@ export const readBaseSnapshot = Effect.fn("IdentityRegistryBase.read")(function*
   layout: RegistryLayout,
   ref: O.Option<string>
 ) {
-  const git = yield* Git;
-  const none = Result.succeed(BaseSnapshot.make({ snapshot: TermSnapshot.empty, ref }));
+  const git = yield* Git
+  const none = Result.succeed(BaseSnapshot.make({ snapshot: TermSnapshot.empty, ref }))
   const commit = yield* O.match(ref, {
     onNone: () =>
       git.mergeBaseOption(repoRoot, "HEAD", DEFAULT_BASE_REF).pipe(
         Effect.catchTags({
           NotARepositoryError: () => Effect.succeedNone,
-          UnknownRefError: () => Effect.succeedNone,
+          UnknownRefError: () => Effect.succeedNone
         })
       ),
-    onSome: (named) => Effect.asSome(git.revParse(repoRoot, named, { peel: "commit" })),
-  });
+    onSome: (named) => Effect.asSome(git.revParse(repoRoot, named, { peel: "commit" }))
+  })
   if (O.isNone(commit)) {
     yield* Console.log(
       `[${label}] no merge base with ${DEFAULT_BASE_REF}; the term-stability base is the empty snapshot.`
-    );
-    return Result.succeed(BaseSnapshot.make({ snapshot: TermSnapshot.empty, ref, resolved: false }));
+    )
+    return Result.succeed(BaseSnapshot.make({ snapshot: TermSnapshot.empty, ref, resolved: false }))
   }
-  const shown = O.getOrElse(ref, () => commit.value);
-  const located = yield* locateBaseSnapshot(repoRoot, commit.value, layout.snapshot, shown);
+  const shown = O.getOrElse(ref, () => commit.value)
+  const located = yield* locateBaseSnapshot(repoRoot, commit.value, layout.snapshot, shown)
   if (O.isNone(located)) {
     yield* Console.log(
       `[${label}] the base ${shown} has no ${IDENTITY_PACKAGE_NAME} term snapshot; the term-stability base is the empty snapshot.`
-    );
-    return none;
+    )
+    return none
   }
   if (located.value !== layout.snapshot) {
     yield* Console.log(
       `[${label}] the base ${shown} has its term snapshot at ${located.value}; this checkout has it at ${layout.snapshot}.`
-    );
+    )
   }
-  const text = yield* git.show(repoRoot, commit.value, located.value);
-  return Result.map(decodeBaseSnapshot(located.value, text), (snapshot) => BaseSnapshot.make({ snapshot, ref }));
-});
+  const text = yield* git.show(repoRoot, commit.value, located.value)
+  return Result.map(decodeBaseSnapshot(located.value, text), (snapshot) => BaseSnapshot.make({ snapshot, ref }))
+})

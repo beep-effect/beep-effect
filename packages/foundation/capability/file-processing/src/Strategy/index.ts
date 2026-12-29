@@ -11,4 +11,4 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./Strategy.schema.ts";
+export * from "./Strategy.schema.ts"

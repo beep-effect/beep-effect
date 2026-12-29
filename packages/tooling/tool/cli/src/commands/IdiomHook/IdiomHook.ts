@@ -21,29 +21,32 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { Sha256Hex } from "@beep/schema/Sha256";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { parseSync } from "oxc-parser";
-import { IdiomHookInput, IdiomHookOutput, IdiomScanSource } from "./IdiomHook.model.ts";
-import type { ParseResult } from "oxc-parser";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
 
-const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook");
+import type { ParseResult } from "oxc-parser"
+import { parseSync } from "oxc-parser"
 
-const STATE_LIMIT = 2000;
+import { $RepoCliId } from "@beep/identity/packages"
+import { Sha256Hex } from "@beep/schema/Sha256"
 
-const STATE_FILE_MODE = 0o600;
+import { IdiomHookInput, IdiomHookOutput, IdiomScanSource } from "./IdiomHook.model.ts"
+
+const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook")
+
+const STATE_LIMIT = 2000
+
+const STATE_FILE_MODE = 0o600
 
 /**
  * One idiom scanner the hook runs: which files it reads, the hints it finds in
@@ -83,41 +86,41 @@ const STATE_FILE_MODE = 0o600;
  * @since 0.0.0
  */
 export interface IdiomScanner<H = unknown> {
-  accepts(file: string): boolean;
-  readonly detailLimit: number;
-  hints(source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<H>;
-  readonly id: string;
-  keyParts(hint: H): A.NonEmptyReadonlyArray<string>;
-  render(hints: A.NonEmptyReadonlyArray<H>): string;
+  accepts(file: string): boolean
+  readonly detailLimit: number
+  hints(source: IdiomScanSource, parsed: ParseResult): ReadonlyArray<H>
+  readonly id: string
+  keyParts(hint: H): A.NonEmptyReadonlyArray<string>
+  render(hints: A.NonEmptyReadonlyArray<H>): string
 }
 
-const decodeHookInput = S.decodeUnknownEffect(S.fromJsonString(IdiomHookInput));
+const decodeHookInput = S.decodeUnknownEffect(S.fromJsonString(IdiomHookInput))
 
-const encodeHookOutput = S.encodeEffect(S.fromJsonString(IdiomHookOutput));
+const encodeHookOutput = S.encodeEffect(S.fromJsonString(IdiomHookOutput))
 
 const SeenHints = S.Array(S.String).pipe(
   $I.annoteSchema("SeenHints", {
-    description: "Entries of the hint state file, oldest first; only SHA-256 digest entries are kept.",
+    description: "Entries of the hint state file, oldest first; only SHA-256 digest entries are kept."
   })
-);
+)
 
-const SeenHintsJson = S.fromJsonString(SeenHints);
+const SeenHintsJson = S.fromJsonString(SeenHints)
 
 const HintKey = S.NonEmptyArray(S.String).pipe(
   $I.annoteSchema("IdiomHintKey", {
-    description: "The (session, file, ...key parts) array a shown hint is remembered by, before it is digested.",
+    description: "The (session, file, ...key parts) array a shown hint is remembered by, before it is digested."
   })
-);
+)
 
-const encodeHintKey = S.encodeEffect(S.fromJsonString(HintKey));
+const encodeHintKey = S.encodeEffect(S.fromJsonString(HintKey))
 
-const isSeenDigest = S.is(Sha256Hex);
+const isSeenDigest = S.is(Sha256Hex)
 
 type KeyedHint = {
-  readonly scanner: IdiomScanner;
-  readonly hint: unknown;
-  readonly key: string;
-};
+  readonly scanner: IdiomScanner
+  readonly hint: unknown
+  readonly key: string
+}
 
 /**
  * Parse a TypeScript source file once for every scanner, as a module, in TSX
@@ -139,44 +142,42 @@ type KeyedHint = {
  * @since 0.0.0
  */
 export const parseIdiomSource: {
-  (text: string): (file: string) => ParseResult;
-  (file: string, text: string): ParseResult;
-} = dual(
-  2,
-  (file: string, text: string): ParseResult =>
-    parseSync(file, text, { sourceType: "module", lang: Str.endsWith(".tsx")(file) ? "tsx" : "ts" })
-);
+  (text: string): (file: string) => ParseResult
+  (file: string, text: string): ParseResult
+} = dual(2, (file: string, text: string): ParseResult =>
+  parseSync(file, text, { sourceType: "module", lang: Str.endsWith(".tsx")(file) ? "tsx" : "ts" })
+)
 
 const writtenFragments = (input: IdiomHookInput): O.Option<A.NonEmptyReadonlyArray<string>> =>
   IdiomHookInput.match(input, {
     Edit: (edit) => O.some(A.of(edit.tool_input.new_string)),
-    Write: () => O.none(),
-  });
+    Write: () => O.none()
+  })
 
 const hintKey = Effect.fn("IdiomHook.hintKey")(function* (
   session: string,
   file: string,
   parts: A.NonEmptyReadonlyArray<string>
 ) {
-  const digest = yield* Digest.Digest;
-  const key = yield* encodeHintKey([session, file, ...parts]);
-  return yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(key));
-});
+  const digest = yield* Digest.Digest
+  const key = yield* encodeHintKey([session, file, ...parts])
+  return yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(key))
+})
 
 const isSymbolicLinkState = Effect.fn("IdiomHook.isSymbolicLinkState")(function* (statePath: O.Option<string>) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* O.match(statePath, {
     onNone: () => Effect.succeed(false),
     onSome: (file) =>
       fs.lstat(file).pipe(
         Effect.map((info) => info.type === "SymbolicLink"),
         Effect.orElseSucceed(constFalse)
-      ),
-  });
-});
+      )
+  })
+})
 
 const readSeen = Effect.fn("IdiomHook.readSeenHints")(function* (statePath: O.Option<string>) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* O.match(statePath, {
     onNone: () => Effect.succeed(A.empty<string>()),
     onSome: (file) =>
@@ -186,15 +187,15 @@ const readSeen = Effect.fn("IdiomHook.readSeenHints")(function* (statePath: O.Op
           Effect.flatMap(S.decodeUnknownEffect(SeenHintsJson)),
           Effect.map(A.filter(isSeenDigest)),
           Effect.orElseSucceed(A.empty<string>)
-        ),
-  });
-});
+        )
+  })
+})
 
 const writeSeen = Effect.fn("IdiomHook.writeSeenHints")(function* (
   statePath: O.Option<string>,
   seen: ReadonlyArray<string>
 ) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   yield* O.match(statePath, {
     onNone: () => Effect.void,
     onSome: (file) =>
@@ -202,26 +203,26 @@ const writeSeen = Effect.fn("IdiomHook.writeSeenHints")(function* (
         Effect.flatMap((text) => fs.writeFileString(file, text, { mode: STATE_FILE_MODE })),
         Effect.andThen(fs.chmod(file, STATE_FILE_MODE)),
         Effect.ignore
-      ),
-  });
-});
+      )
+  })
+})
 
 const keyedHints = Effect.fn("IdiomHook.keyedHints")(function* (
   scanners: A.NonEmptyReadonlyArray<IdiomScanner>,
   input: IdiomHookInput,
   text: string
 ) {
-  const file = input.tool_input.file_path;
-  const source = IdiomScanSource.make({ file, text, written: writtenFragments(input) });
-  const parsed = parseIdiomSource(file, text);
-  const found = A.flatMap(scanners, (scanner) => A.map(scanner.hints(source, parsed), (hint) => ({ scanner, hint })));
+  const file = input.tool_input.file_path
+  const source = IdiomScanSource.make({ file, text, written: writtenFragments(input) })
+  const parsed = parseIdiomSource(file, text)
+  const found = A.flatMap(scanners, (scanner) => A.map(scanner.hints(source, parsed), (hint) => ({ scanner, hint })))
   return yield* Effect.forEach(
     found,
     ({ scanner, hint }) =>
       Effect.map(hintKey(input.session_id, file, scanner.keyParts(hint)), (key): KeyedHint => ({ scanner, hint, key })),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 const renderFresh = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<KeyedHint>): string =>
   A.join(
@@ -237,7 +238,7 @@ const renderFresh = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray
       )
     ),
     "\n"
-  );
+  )
 
 const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<KeyedHint>): ReadonlyArray<string> =>
   A.flatMap(scanners, (scanner) =>
@@ -248,7 +249,7 @@ const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<
       ),
       (keyed) => keyed.key
     )
-  );
+  )
 
 /**
  * Compute the hook's stdout for one `PostToolUse` payload and a list of
@@ -284,39 +285,39 @@ const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<
  */
 export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
   function* (scanners: ReadonlyArray<IdiomScanner>, stdin: string, statePath: O.Option<string>) {
-    const fs = yield* FileSystem.FileSystem;
-    const input = yield* decodeHookInput(stdin);
-    const file = input.tool_input.file_path;
-    const refusedState = yield* isSymbolicLinkState(statePath);
-    const accepting = A.filter(scanners, (scanner) => scanner.accepts(file));
+    const fs = yield* FileSystem.FileSystem
+    const input = yield* decodeHookInput(stdin)
+    const file = input.tool_input.file_path
+    const refusedState = yield* isSymbolicLinkState(statePath)
+    const accepting = A.filter(scanners, (scanner) => scanner.accepts(file))
     if (refusedState || !A.isReadonlyArrayNonEmpty(accepting)) {
-      return O.none<string>();
+      return O.none<string>()
     }
     yield* Effect.annotateCurrentSpan(
       "idiomHook.scanners",
       A.map(accepting, (scanner) => scanner.id)
-    );
-    const text = yield* fs.readFileString(file);
-    const keyed = yield* keyedHints(accepting, input, text);
+    )
+    const text = yield* fs.readFileString(file)
+    const keyed = yield* keyedHints(accepting, input, text)
     if (!A.isReadonlyArrayNonEmpty(keyed)) {
-      return O.none<string>();
+      return O.none<string>()
     }
-    const seen = yield* readSeen(statePath);
-    const seenSet = HashSet.fromIterable(seen);
-    const fresh = A.filter(keyed, (entry) => !HashSet.has(seenSet, entry.key));
+    const seen = yield* readSeen(statePath)
+    const seenSet = HashSet.fromIterable(seen)
+    const fresh = A.filter(keyed, (entry) => !HashSet.has(seenSet, entry.key))
     if (!A.isReadonlyArrayNonEmpty(fresh)) {
-      return O.none<string>();
+      return O.none<string>()
     }
     const output = yield* encodeHookOutput(
       IdiomHookOutput.make({
-        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: renderFresh(accepting, fresh) },
+        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: renderFresh(accepting, fresh) }
       })
-    );
-    yield* writeSeen(statePath, A.appendAll(seen, listedKeys(accepting, fresh)));
-    return O.some(output);
+    )
+    yield* writeSeen(statePath, A.appendAll(seen, listedKeys(accepting, fresh)))
+    return O.some(output)
   },
   Effect.catchCause(() => Effect.succeed(O.none<string>()))
-);
+)
 
 /**
  * The hook program: read the payload from stdin and the state file path from
@@ -347,12 +348,12 @@ export const idiomHookMain = Effect.fn("IdiomHook.idiomHookMain")(function* (
   scanners: ReadonlyArray<IdiomScanner>,
   stateEnv: string
 ) {
-  const stdio = yield* Stdio.Stdio;
-  const stdin = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.mkString);
-  const statePath = yield* Config.option(Config.String(stateEnv)).pipe(Config.map(O.filter(Str.isNonEmpty)));
-  const output = yield* idiomHookOutput(scanners, stdin, statePath);
+  const stdio = yield* Stdio.Stdio
+  const stdin = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.mkString)
+  const statePath = yield* Config.option(Config.String(stateEnv)).pipe(Config.map(O.filter(Str.isNonEmpty)))
+  const output = yield* idiomHookOutput(scanners, stdin, statePath)
   yield* O.match(output, {
     onNone: () => Effect.void,
-    onSome: (line) => Stream.run(Stream.make(`${line}\n`), stdio.stdout()),
-  });
-}, Effect.ignoreCause());
+    onSome: (line) => Stream.run(Stream.make(`${line}\n`), stdio.stdout())
+  })
+}, Effect.ignoreCause())

@@ -5,16 +5,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { DomainError } from "@beep/repo-utils";
-import { thunkEmptyRecord } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as S from "effect/Schema";
-import Handlebars from "handlebars";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/CreatePackage/TemplateService");
+import Handlebars from "handlebars"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { DomainError } from "@beep/repo-utils"
+import { thunkEmptyRecord } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/CreatePackage/TemplateService")
 
 /**
  * **Example** (Validate TemplateSpec with Schema)
@@ -33,10 +35,10 @@ const $I = $RepoCliId.create("commands/CreatePackage/TemplateService");
 export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: unique symbol }>()(
   S.Struct({
     templateName: S.String,
-    outputPath: S.String,
+    outputPath: S.String
   }).pipe(
     $I.annoteSchema("TemplateSpec", {
-      description: "Mapping between template source file and output file path.",
+      description: "Mapping between template source file and output file path."
     })
   )
 ) {}
@@ -58,10 +60,10 @@ export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: uniqu
 export class RenderedTemplate extends S.Opaque<RenderedTemplate, { readonly brand: unique symbol }>()(
   S.Struct({
     outputPath: S.String,
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RenderedTemplate", {
-      description: "Rendered template output.",
+      description: "Rendered template output."
     })
   )
 ) {}
@@ -87,10 +89,10 @@ export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { rea
     context: S.Record(S.String, S.Unknown).pipe(
       S.withConstructorDefault(Effect.succeed(thunkEmptyRecord<string, unknown>())),
       S.withDecodingDefaultKey(Effect.succeed(thunkEmptyRecord<string, unknown>()))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TemplateRenderRequest", {
-      description: "Request payload for template rendering.",
+      description: "Request payload for template rendering."
     })
   )
 ) {}
@@ -112,8 +114,8 @@ export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { rea
 export type TemplateServiceShape = {
   readonly renderTemplates: (
     request: TemplateRenderRequest
-  ) => Effect.Effect<ReadonlyArray<RenderedTemplate>, DomainError, FileSystem.FileSystem>;
-};
+  ) => Effect.Effect<ReadonlyArray<RenderedTemplate>, DomainError, FileSystem.FileSystem>
+}
 
 /**
  * Service tag for template rendering.
@@ -149,12 +151,12 @@ export class TemplateService extends Context.Service<TemplateService, TemplateSe
  * @since 0.0.0
  */
 export const createTemplateService = (): TemplateServiceShape => {
-  const hbs = Handlebars.create();
+  const hbs = Handlebars.create()
 
   const renderTemplates: TemplateServiceShape["renderTemplates"] = Effect.fn(function* (
     request: TemplateRenderRequest
   ) {
-    const fs = yield* FileSystem.FileSystem;
+    const fs = yield* FileSystem.FileSystem
 
     return yield* Effect.forEach(
       request.templates,
@@ -165,19 +167,19 @@ export const createTemplateService = (): TemplateServiceShape => {
             Effect.mapError(
               DomainError.newCause(`Failed to read template "${templateName}" from "${request.templateDir}"`)
             )
-          );
+          )
 
-        const compile = hbs.compile(raw, { noEscape: true });
+        const compile = hbs.compile(raw, { noEscape: true })
         return RenderedTemplate.make({
           outputPath,
-          content: compile(request.context),
-        });
+          content: compile(request.context)
+        })
       }),
       { concurrency: 1 }
-    );
-  });
+    )
+  })
 
   return {
-    renderTemplates,
-  };
-};
+    renderTemplates
+  }
+}

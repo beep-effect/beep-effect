@@ -26,17 +26,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { A, Str } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import { OptionInjectionError } from "./errors/OptionInjectionError.ts";
+
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+
+import { A, Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import { OptionInjectionError } from "./errors/OptionInjectionError.ts"
 
 /**
  * @category errors
  * @since 0.0.0
  */
-export { OptionInjectionError } from "./errors/OptionInjectionError.ts";
+export { OptionInjectionError } from "./errors/OptionInjectionError.ts"
 
 /**
  * The POSIX end-of-options separator.
@@ -58,7 +61,7 @@ export { OptionInjectionError } from "./errors/OptionInjectionError.ts";
  * @category constants
  * @since 0.0.0
  */
-export const END_OF_OPTIONS = "--" as const;
+export const END_OF_OPTIONS = "--" as const
 
 /**
  * Predicate that reports whether a value is shaped like a command-line option.
@@ -85,7 +88,7 @@ export const END_OF_OPTIONS = "--" as const;
  * @category predicates
  * @since 0.0.0
  */
-export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) && Str.startsWith(value, "-");
+export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) && Str.startsWith(value, "-")
 
 /**
  * Insert the end-of-options separator (`--`) between option-position arguments
@@ -120,20 +123,20 @@ export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) &&
  * @since 0.0.0
  */
 export const insertEndOfOptions: {
-  (optionArgs: ReadonlyArray<string>, dataArgs: ReadonlyArray<string>): ReadonlyArray<string>;
-  (dataArgs: ReadonlyArray<string>): (optionArgs: ReadonlyArray<string>) => ReadonlyArray<string>;
+  (optionArgs: ReadonlyArray<string>, dataArgs: ReadonlyArray<string>): ReadonlyArray<string>
+  (dataArgs: ReadonlyArray<string>): (optionArgs: ReadonlyArray<string>) => ReadonlyArray<string>
 } = dual(2, (optionArgs: ReadonlyArray<string>, dataArgs: ReadonlyArray<string>): ReadonlyArray<string> => {
   if (A.isReadonlyArrayEmpty(dataArgs)) {
-    return optionArgs;
+    return optionArgs
   }
 
   const alreadyTerminated = pipe(
     A.last(optionArgs),
     O.exists((last) => last === END_OF_OPTIONS)
-  );
+  )
 
-  return alreadyTerminated ? [...optionArgs, ...dataArgs] : [...optionArgs, END_OF_OPTIONS, ...dataArgs];
-});
+  return alreadyTerminated ? [...optionArgs, ...dataArgs] : [...optionArgs, END_OF_OPTIONS, ...dataArgs]
+})
 
 /**
  * Validate a single data-derived argument value, failing closed when it is
@@ -169,8 +172,8 @@ export const guardLiteralArg: (value: string) => Effect.Effect<string, OptionInj
   if (isOptionLike(value)) {
     return yield* OptionInjectionError.make({
       value,
-      message: `Refusing to forward option-like child-process argument "${value}".`,
-    });
+      message: `Refusing to forward option-like child-process argument "${value}".`
+    })
   }
-  return value;
-});
+  return value
+})

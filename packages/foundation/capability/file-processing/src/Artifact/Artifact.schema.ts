@@ -5,19 +5,20 @@
  * @since 0.0.0
  */
 
-import { $FileProcessingId } from "@beep/identity";
-import { LiteralKit, Sha256Hex, Sha256PrefixedDigest } from "@beep/schema";
-import { FileExtension } from "@beep/schema/FileExtension";
-import { FileName } from "@beep/schema/FileName";
-import { MimeType } from "@beep/schema/MimeType";
-import { PosixPath } from "@beep/schema/PosixPath";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $FileProcessingId.create("Artifact");
-const artifactExtensionPattern = /^[^./\\\u0000][^/\\\u0000]*$/u;
-const artifactNamePattern = /^[^/\\\u0000]+$/u;
-const artifactExtensionArbitraryPattern = /^[a-z0-9][a-z0-9-]{0,15}$/;
-const artifactNameArbitraryPattern = /^[a-z0-9][a-z0-9-]{0,23}\.[a-z0-9][a-z0-9-]{0,15}$/;
+import { $FileProcessingId } from "@beep/identity"
+import { LiteralKit, Sha256Hex, Sha256PrefixedDigest } from "@beep/schema"
+import { FileExtension } from "@beep/schema/FileExtension"
+import { FileName } from "@beep/schema/FileName"
+import { MimeType } from "@beep/schema/MimeType"
+import { PosixPath } from "@beep/schema/PosixPath"
+
+const $I = $FileProcessingId.create("Artifact")
+const artifactExtensionPattern = /^[^./\\\u0000][^/\\\u0000]*$/u
+const artifactNamePattern = /^[^/\\\u0000]+$/u
+const artifactExtensionArbitraryPattern = /^[a-z0-9][a-z0-9-]{0,15}$/
+const artifactNameArbitraryPattern = /^[a-z0-9][a-z0-9-]{0,23}\.[a-z0-9][a-z0-9-]{0,15}$/
 
 const ArtifactExtension = S.Union([
   FileExtension,
@@ -29,16 +30,16 @@ const ArtifactExtension = S.Union([
         description:
           "A bare source extension. File processing accepts known MIME extensions plus local-corpus extensions such as pst.",
         arbitraryConstraint: { patterns: [artifactExtensionArbitraryPattern] },
-        message: "Expected a bare file extension without path separators, a leading dot, or NUL bytes.",
+        message: "Expected a bare file extension without path separators, a leading dot, or NUL bytes."
       })
     )
-  ),
+  )
 ]).pipe(
   $I.annoteSchema("ArtifactExtension", {
     description:
-      "Bare source extension accepted by the file-processing boundary. Reuses FileExtension when possible while allowing local-corpus extensions absent from the shared MIME table.",
+      "Bare source extension accepted by the file-processing boundary. Reuses FileExtension when possible while allowing local-corpus extensions absent from the shared MIME table."
   })
-);
+)
 
 const ArtifactName = S.Union([
   FileName,
@@ -49,16 +50,16 @@ const ArtifactName = S.Union([
         title: "Artifact Name",
         description: "A source artifact name without path separators or embedded NUL bytes.",
         arbitraryConstraint: { patterns: [artifactNameArbitraryPattern] },
-        message: "Expected a file name without path separators or embedded NUL bytes.",
+        message: "Expected a file name without path separators or embedded NUL bytes."
       })
     )
-  ),
+  )
 ]).pipe(
   $I.annoteSchema("ArtifactName", {
     description:
-      "Portable source artifact name. Reuses FileName when the suffix is known while allowing extensionless or local-corpus file names.",
+      "Portable source artifact name. Reuses FileName when the suffix is known while allowing extensionless or local-corpus file names."
   })
-);
+)
 
 /**
  * **Example** (Decode ArtifactId from string)
@@ -79,9 +80,9 @@ const ArtifactName = S.Union([
 export const ArtifactId = S.TemplateLiteral(["artifact:", Sha256Hex]).pipe(
   S.brand("FileProcessingArtifactId"),
   $I.annoteSchema("ArtifactId", {
-    description: "A stable file-processing artifact identifier derived from a SHA-256 content digest.",
+    description: "A stable file-processing artifact identifier derived from a SHA-256 content digest."
   })
-);
+)
 
 /**
  * **Example** (Annotate decoded ArtifactId type)
@@ -99,7 +100,7 @@ export const ArtifactId = S.TemplateLiteral(["artifact:", Sha256Hex]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type ArtifactId = typeof ArtifactId.Type;
+export type ArtifactId = typeof ArtifactId.Type
 
 /**
  * Stable operation identifier derived from source, operation kind, and strategy.
@@ -122,9 +123,9 @@ export type ArtifactId = typeof ArtifactId.Type;
 export const OperationId = S.TemplateLiteral(["operation:", Sha256Hex]).pipe(
   S.brand("FileProcessingOperationId"),
   $I.annoteSchema("OperationId", {
-    description: "A stable file-processing operation identifier derived from operation inputs.",
+    description: "A stable file-processing operation identifier derived from operation inputs."
   })
-);
+)
 
 /**
  * **Example** (Annotate decoded OperationId type)
@@ -142,7 +143,7 @@ export const OperationId = S.TemplateLiteral(["operation:", Sha256Hex]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type OperationId = typeof OperationId.Type;
+export type OperationId = typeof OperationId.Type
 
 /**
  * SHA-256 content digest recorded with the source or emitted artifact.
@@ -165,9 +166,9 @@ export type OperationId = typeof OperationId.Type;
 export const ContentDigest = Sha256PrefixedDigest.pipe(
   S.brand("FileProcessingContentDigest"),
   $I.annoteSchema("ContentDigest", {
-    description: "A SHA-256 content digest using the sha256:<hex> representation.",
+    description: "A SHA-256 content digest using the sha256:<hex> representation."
   })
-);
+)
 
 /**
  * **Example** (Annotate decoded ContentDigest type)
@@ -185,7 +186,7 @@ export const ContentDigest = Sha256PrefixedDigest.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ContentDigest = typeof ContentDigest.Type;
+export type ContentDigest = typeof ContentDigest.Type
 
 /**
  * Origin kind for a source artifact locator.
@@ -203,9 +204,9 @@ export type ContentDigest = typeof ContentDigest.Type;
  */
 export const ArtifactLocatorKind = LiteralKit(["file", "synthetic", "memory"]).pipe(
   $I.annoteSchema("ArtifactLocatorKind", {
-    description: "Runtime-neutral locator kinds accepted by file-processing operation inputs.",
+    description: "Runtime-neutral locator kinds accepted by file-processing operation inputs."
   })
-);
+)
 
 /**
  * **Example** (Narrow memory locator kind)
@@ -220,7 +221,7 @@ export const ArtifactLocatorKind = LiteralKit(["file", "synthetic", "memory"]).p
  * @category models
  * @since 0.0.0
  */
-export type ArtifactLocatorKind = typeof ArtifactLocatorKind.Type;
+export type ArtifactLocatorKind = typeof ArtifactLocatorKind.Type
 
 /**
  * **Example** (Create synthetic artifact locator)
@@ -245,10 +246,10 @@ export type ArtifactLocatorKind = typeof ArtifactLocatorKind.Type;
 export class ArtifactLocator extends S.Opaque<ArtifactLocator, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: ArtifactLocatorKind,
-    value: PosixPath,
+    value: PosixPath
   }).pipe(
     $I.annoteSchema("ArtifactLocator", {
-      description: "Runtime-neutral locator for a source artifact.",
+      description: "Runtime-neutral locator for a source artifact."
     })
   )
 ) {}
@@ -298,10 +299,10 @@ export class SourceArtifact extends S.Opaque<SourceArtifact, { readonly brand: u
     name: ArtifactName,
     relativePath: PosixPath,
     sizeBytes: S.Natural,
-    text: S.optionalKey(S.String),
+    text: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("SourceArtifact", {
-      description: "Runtime-neutral source artifact metadata and optional in-memory bytes or text.",
+      description: "Runtime-neutral source artifact metadata and optional in-memory bytes or text."
     })
   )
 ) {}
@@ -338,10 +339,10 @@ export class ArtifactReference extends S.Opaque<ArtifactReference, { readonly br
     id: ArtifactId,
     mediaType: S.optionalKey(MimeType),
     relativePath: PosixPath,
-    sizeBytes: S.optionalKey(S.Natural),
+    sizeBytes: S.optionalKey(S.Natural)
   }).pipe(
     $I.annoteSchema("ArtifactReference", {
-      description: "Reference to an artifact materialized by an operation.",
+      description: "Reference to an artifact materialized by an operation."
     })
   )
 ) {}

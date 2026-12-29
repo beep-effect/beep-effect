@@ -5,25 +5,27 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { PosInt } from "@beep/repo-cli-kit/schema/PosInt";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import { GitObjectId } from "@beep/schema/Conformance";
-import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
-import { IsoDateTimeString } from "@beep/skill-contract";
-import { A, Str } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
-import type { WorktreeEntry } from "@beep/git/Git";
+import * as Effect from "effect/Effect"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Worktree/Worktree.schemas");
+import type { WorktreeEntry } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
+import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+import { GitObjectId } from "@beep/schema/Conformance"
+import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults"
+import { IsoDateTimeString } from "@beep/skill-contract"
+import { A, Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
 
-const TrimmedNonEmptyString = S.Trim.check(S.isNonEmpty({ message: "String must not be empty" }));
+import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts"
 
-const REFS_HEADS_PREFIX = "refs/heads/";
+const $I = $RepoCliId.create("commands/Worktree/Worktree.schemas")
+
+const TrimmedNonEmptyString = S.Trim.check(S.isNonEmpty({ message: "String must not be empty" }))
+
+const REFS_HEADS_PREFIX = "refs/heads/"
 
 /**
  * **Example** (Construct a listing entry)
@@ -52,10 +54,10 @@ export class WorktreeListEntry extends S.Opaque<WorktreeListEntry, { readonly br
     branch: S.NullOr(S.String),
     detached: S.Boolean,
     locked: S.Boolean,
-    prunable: S.Boolean,
+    prunable: S.Boolean
   }).pipe(
     $I.annoteSchema("WorktreeListEntry", {
-      description: "One parsed entry from git worktree list --porcelain.",
+      description: "One parsed entry from git worktree list --porcelain."
     })
   )
 ) {}
@@ -76,16 +78,16 @@ export class WorktreeListEntry extends S.Opaque<WorktreeListEntry, { readonly br
  */
 export const WorktreeResidueReason = LiteralKit(["dirty", "unpushed-commits", "dirty+unpushed", "clean"]).pipe(
   $I.annoteSchema("WorktreeResidueReason", {
-    description: "Reason a worktree retirement did or did not require residue preservation.",
+    description: "Reason a worktree retirement did or did not require residue preservation."
   })
-);
+)
 
 /**
  * @see {@link WorktreeResidueReason} for the runtime schema and literal helpers.
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreeResidueReason = typeof WorktreeResidueReason.Type;
+export type WorktreeResidueReason = typeof WorktreeResidueReason.Type
 
 /**
  * Preservation step reported when archive retirement fails before removal.
@@ -114,21 +116,21 @@ export const WorktreePreservationStep = LiteralKit([
   "copy-untracked-files",
   "preserve-beep-material",
   "restore-beep-material",
-  "write-manifest",
+  "write-manifest"
 ]).pipe(
   $I.annoteSchema("WorktreePreservationStep", {
-    description: "Named preservation step that can abort archive retirement before worktree removal.",
+    description: "Named preservation step that can abort archive retirement before worktree removal."
   })
-);
+)
 
 /**
  * @see {@link WorktreePreservationStep} for the runtime schema and literal helpers.
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreePreservationStep = typeof WorktreePreservationStep.Type;
+export type WorktreePreservationStep = typeof WorktreePreservationStep.Type
 
-const worktreeRepositoryHashPattern = /^[0-9a-f]{12}$/u;
+const worktreeRepositoryHashPattern = /^[0-9a-f]{12}$/u
 
 /**
  * Stable short SHA-256 identity used to namespace one repository's residue.
@@ -151,15 +153,15 @@ export const WorktreeRepositoryHash = S.String.check(
     $I.annote("WorktreeRepositoryHashCheck", {
       title: "Worktree repository hash",
       description: "A lowercase 12-hex prefix of the absolute main-checkout SHA-256 digest.",
-      message: "Worktree repository hash must contain exactly 12 lowercase hexadecimal characters",
+      message: "Worktree repository hash must contain exactly 12 lowercase hexadecimal characters"
     })
   )
 ).pipe(
   S.brand("WorktreeRepositoryHash"),
   $I.annoteSchema("WorktreeRepositoryHash", {
-    description: "Stable 12-hex repository identity recorded in worktree residue manifests.",
+    description: "Stable 12-hex repository identity recorded in worktree residue manifests."
   })
-);
+)
 
 /**
  * Decoded short repository identity used by archive residue paths.
@@ -168,7 +170,7 @@ export const WorktreeRepositoryHash = S.String.check(
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreeRepositoryHash = typeof WorktreeRepositoryHash.Type;
+export type WorktreeRepositoryHash = typeof WorktreeRepositoryHash.Type
 
 /**
  * **Details**
@@ -202,19 +204,19 @@ export type WorktreeRepositoryHash = typeof WorktreeRepositoryHash.Type;
 export const WorktreeUpstreamVerdict = S.TaggedUnion({
   "ancestor-of-base": { base: S.NonEmptyString },
   "merged-pull-request": { number: PosInt },
-  unverified: {},
+  unverified: {}
 }).pipe(
   $I.annoteSchema("WorktreeUpstreamVerdict", {
-    description: "Evidence that decided whether a branch tip was pushed once its configured upstream was pruned.",
+    description: "Evidence that decided whether a branch tip was pushed once its configured upstream was pruned."
   })
-);
+)
 
 /**
  * @see {@link WorktreeUpstreamVerdict} for the runtime schema.
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreeUpstreamVerdict = typeof WorktreeUpstreamVerdict.Type;
+export type WorktreeUpstreamVerdict = typeof WorktreeUpstreamVerdict.Type
 
 /**
  * Where a branch's configured upstream stands when unpushed commits are counted.
@@ -248,20 +250,20 @@ export type WorktreeUpstreamVerdict = typeof WorktreeUpstreamVerdict.Type;
 export const WorktreeUpstreamState = S.TaggedUnion({
   unset: {},
   live: { ref: S.String },
-  pruned: { ref: S.String, verdict: WorktreeUpstreamVerdict },
+  pruned: { ref: S.String, verdict: WorktreeUpstreamVerdict }
 }).pipe(
   $I.annoteSchema("WorktreeUpstreamState", {
     description:
-      "A branch's configured upstream as the unpushed-commit probe sees it: unset, live, or pruned after a merge with the verdict that answered instead.",
+      "A branch's configured upstream as the unpushed-commit probe sees it: unset, live, or pruned after a merge with the verdict that answered instead."
   })
-);
+)
 
 /**
  * @see {@link WorktreeUpstreamState} for the runtime schema.
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreeUpstreamState = typeof WorktreeUpstreamState.Type;
+export type WorktreeUpstreamState = typeof WorktreeUpstreamState.Type
 
 /**
  * One git-ignored `.beep` entry an archive retirement preserved, with the tree
@@ -296,10 +298,10 @@ export class WorktreeBeepMaterialEntry extends S.Opaque<WorktreeBeepMaterialEntr
     name: TrimmedNonEmptyString,
     files: S.Natural,
     bytes: S.Natural,
-    digest: Sha256Hex,
+    digest: Sha256Hex
   }).pipe(
     $I.annoteSchema("WorktreeBeepMaterialEntry", {
-      description: "A preserved git-ignored .beep entry with its file count, byte size and verified tree digest.",
+      description: "A preserved git-ignored .beep entry with its file count, byte size and verified tree digest."
     })
   )
 ) {}
@@ -358,11 +360,11 @@ export class WorktreeResidueManifest extends S.Opaque<WorktreeResidueManifest, {
     reason: WorktreeResidueReason,
     upstream: WorktreeUpstreamState.pipe(
       S.withDecodingDefaultKey(Effect.succeed(WorktreeUpstreamState.cases.unset.make({})))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("WorktreeResidueManifest", {
       description:
-        "Durable receipt for a worktree HEAD, tracked patch, copied untracked files, preserved `.beep` material entries, and branch-upstream state preserved before removal.",
+        "Durable receipt for a worktree HEAD, tracked patch, copied untracked files, preserved `.beep` material entries, and branch-upstream state preserved before removal."
     })
   )
 ) {}
@@ -396,10 +398,10 @@ export class WorktreeArchivePlan extends S.Opaque<WorktreeArchivePlan, { readonl
     patchPath: S.String,
     untrackedRoot: S.String,
     materialRoot: S.String,
-    manifestPath: S.String,
+    manifestPath: S.String
   }).pipe(
     $I.annoteSchema("WorktreeArchivePlan", {
-      description: "Deterministic archive reference and filesystem layout for one worktree retirement attempt.",
+      description: "Deterministic archive reference and filesystem layout for one worktree retirement attempt."
     })
   )
 ) {}
@@ -431,10 +433,10 @@ export class WorktreeArchivePlan extends S.Opaque<WorktreeArchivePlan, { readonl
 export class WorktreeSessionMarker extends S.Opaque<WorktreeSessionMarker, { readonly brand: unique symbol }>()(
   S.Struct({
     name: TrimmedNonEmptyString,
-    pid: ProcessPid,
+    pid: ProcessPid
   }).pipe(
     $I.annoteSchema("WorktreeSessionMarker", {
-      description: "Environment variable a harness exports to its children, and the session pid it claims to carry.",
+      description: "Environment variable a harness exports to its children, and the session pid it claims to carry."
     })
   )
 ) {}
@@ -480,11 +482,11 @@ export class WorktreeInvokerExemption extends S.Opaque<WorktreeInvokerExemption,
     selfRetirement: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultKey(Effect.succeed(false))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("WorktreeInvokerExemption", {
       description:
-        "Exemption the archive fence grants the invoker: its own ancestry, the subtree of the session process a harness marker proves, and, for a lane retiring itself, an idle desktop Terminal panel shell.",
+        "Exemption the archive fence grants the invoker: its own ancestry, the subtree of the session process a harness marker proves, and, for a lane retiring itself, an idle desktop Terminal panel shell."
     })
   )
 ) {}
@@ -554,11 +556,11 @@ export class WorktreeRemovalRequest extends S.Opaque<WorktreeRemovalRequest, { r
     // including when its marker cannot be proven. A recognized session-command root exempts its subtree. A chain-top
     // fallback exempts only the invoking ancestry, retaining sibling holders.
     // Exempt children must finish their writes before archive capture.
-    exemptInvokerSession: S.optionalKey(S.Boolean),
+    exemptInvokerSession: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("WorktreeRemovalRequest", {
       description:
-        "Resolved worktree removal request, optionally pinned to the HEAD object id its authority was decided under.",
+        "Resolved worktree removal request, optionally pinned to the HEAD object id its authority was decided under."
     })
   )
 ) {}
@@ -601,11 +603,11 @@ export class WorktreeUnpushedInspection extends S.Opaque<
   S.Struct({
     unpushed: S.Boolean,
     baseRange: S.String,
-    upstream: WorktreeUpstreamState,
+    upstream: WorktreeUpstreamState
   }).pipe(
     $I.annoteSchema("WorktreeUnpushedInspection", {
       description:
-        "Whether HEAD holds commits absent from the remote default branch or the branch upstream, with the ranges that answered.",
+        "Whether HEAD holds commits absent from the remote default branch or the branch upstream, with the ranges that answered."
     })
   )
 ) {}
@@ -637,10 +639,10 @@ export class WorktreeUnpushedInspection extends S.Opaque<
 export class WorktreeInotifyWatcher extends S.Opaque<WorktreeInotifyWatcher, { readonly brand: unique symbol }>()(
   S.Struct({
     pid: ProcessPid,
-    command: S.OptionFromNullOr(S.String),
+    command: S.OptionFromNullOr(S.String)
   }).pipe(
     $I.annoteSchema("WorktreeInotifyWatcher", {
-      description: "A process holding only an inotify watch on a retired checkout, with its kernel command name.",
+      description: "A process holding only an inotify watch on a retired checkout, with its kernel command name."
     })
   )
 ) {}
@@ -671,11 +673,11 @@ export class WorktreeInotifyWatcher extends S.Opaque<WorktreeInotifyWatcher, { r
 export class WorktreeFenceSettlePolicy extends S.Opaque<WorktreeFenceSettlePolicy, { readonly brand: unique symbol }>()(
   S.Struct({
     interval: S.Duration,
-    attempts: PosInt,
+    attempts: PosInt
   }).pipe(
     $I.annoteSchema("WorktreeFenceSettlePolicy", {
       description:
-        "Spacing and scan budget the archive fence uses to wait out an inotify watcher walking the fenced tree.",
+        "Spacing and scan budget the archive fence uses to wait out an inotify watcher walking the fenced tree."
     })
   )
 ) {}
@@ -727,18 +729,18 @@ export class WorktreeRemovalReceipt extends S.Opaque<WorktreeRemovalReceipt, { r
       S.withDecodingDefaultKey(Effect.succeed(null))
     ),
     idleTerminalShells: ArrayKeyDefaultEmpty(ProcessPid),
-    inotifyWatchers: ArrayKeyDefaultEmpty(WorktreeInotifyWatcher),
+    inotifyWatchers: ArrayKeyDefaultEmpty(WorktreeInotifyWatcher)
   }).pipe(
     $I.annoteSchema("WorktreeRemovalReceipt", {
-      description: "Completed worktree removal receipt with optional preserved residue manifest.",
+      description: "Completed worktree removal receipt with optional preserved residue manifest."
     })
   )
 ) {}
 
 const stripRefsHeads = (ref: string): string =>
-  Str.startsWith(REFS_HEADS_PREFIX)(ref) ? Str.slice(REFS_HEADS_PREFIX.length)(ref) : ref;
+  Str.startsWith(REFS_HEADS_PREFIX)(ref) ? Str.slice(REFS_HEADS_PREFIX.length)(ref) : ref
 
-const isWorktreeListPath = S.is(WorktreeListEntry.fields.path);
+const isWorktreeListPath = S.is(WorktreeListEntry.fields.path)
 
 /**
  * Map one `Git.worktreeList` entry onto the Worktree command's listing shape.
@@ -785,9 +787,9 @@ export const worktreeListEntryFromGit = (entry: WorktreeEntry): O.Option<Worktre
       branch: O.getOrNull(O.map(O.fromUndefinedOr(entry.branch), stripRefsHeads)),
       detached: entry.detached,
       locked: P.isNotUndefined(entry.locked),
-      prunable: entry.prunable,
+      prunable: entry.prunable
     })
-  );
+  )
 
 /**
  * Map a whole `Git.worktreeList` reading onto the Worktree command's listing shape.
@@ -811,4 +813,4 @@ export const worktreeListEntryFromGit = (entry: WorktreeEntry): O.Option<Worktre
  * @since 0.0.0
  */
 export const worktreeListEntriesFromGit = (entries: ReadonlyArray<WorktreeEntry>): ReadonlyArray<WorktreeListEntry> =>
-  A.getSomes(A.map(entries, worktreeListEntryFromGit));
+  A.getSomes(A.map(entries, worktreeListEntryFromGit))

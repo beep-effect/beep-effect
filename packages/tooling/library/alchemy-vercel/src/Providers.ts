@@ -5,14 +5,16 @@
  * @since 0.0.0
  */
 
-import * as Credentials from "@distilled.cloud/vercel/Credentials";
-import * as Provider from "alchemy/Provider";
-import * as Digest from "effect/crypto/Digest";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
-import { Domain, DomainProvider } from "./Domain.ts";
-import { EnvVar, EnvVarProvider } from "./EnvVar.ts";
-import { Project, ProjectProvider } from "./Project.ts";
+import * as Layer from "effect/Layer"
+import * as Digest from "effect/crypto/Digest"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+
+import * as Credentials from "@distilled.cloud/vercel/Credentials"
+import * as Provider from "alchemy/Provider"
+
+import { Domain, DomainProvider } from "./Domain.ts"
+import { EnvVar, EnvVarProvider } from "./EnvVar.ts"
+import { Project, ProjectProvider } from "./Project.ts"
 
 /**
  * Provider collection of the Vercel resources.
@@ -62,7 +64,7 @@ export class Providers extends Provider.ProviderCollection<Providers>()("Vercel"
 export const resources = Layer.effect(Providers, Provider.collection([Project, EnvVar, Domain])).pipe(
   Layer.provide(Layer.mergeAll(ProjectProvider, EnvVarProvider, DomainProvider)),
   Layer.provideMerge(Digest.layerWebCrypto)
-);
+)
 
 /**
  * Vercel providers with credentials from the environment.
@@ -91,4 +93,4 @@ export const resources = Layer.effect(Providers, Provider.collection([Project, E
 export const providers = resources.pipe(
   Layer.provideMerge(Layer.orDie(Credentials.CredentialsFromEnv)),
   Layer.provideMerge(FetchHttpClient.layer)
-);
+)

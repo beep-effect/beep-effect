@@ -1,22 +1,23 @@
-import { $RepoCliId } from "@beep/identity/packages";
-import { Line } from "@beep/jsonl/Line";
-import { LiteralKit } from "@beep/schema";
-import { A, P, Str } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Digest from "effect/crypto/Digest";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import type * as PlatformError from "effect/PlatformError";
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Digest from "effect/crypto/Digest"
+import * as Hex from "effect/encoding/Hex"
 
-const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest");
+import { $RepoCliId } from "@beep/identity/packages"
+import { Line } from "@beep/jsonl/Line"
+import { LiteralKit } from "@beep/schema"
+import { A, P, Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest")
 
 /**
  * **Example** (Check a cache status)
@@ -32,11 +33,11 @@ const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest");
  */
 export const TurboSummaryCacheStatus = LiteralKit(["HIT", "MISS"]).pipe(
   $I.annoteSchema("TurboSummaryCacheStatus", { description: "Turbo run-summary cache status for one task." })
-);
+)
 
 const TurboSummaryExecution = S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.optionalKey) }).pipe(
   $I.annoteSchema("TurboSummaryExecution", { description: "Exit code Turbo recorded for one executed task." })
-);
+)
 
 /**
  * The slice of one `tasks[]` entry a lane digest needs: identity, hash, cache verdict, exit code.
@@ -65,10 +66,10 @@ export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly bran
     task: S.String,
     hash: S.String,
     cache: S.Struct({ status: TurboSummaryCacheStatus }),
-    execution: TurboSummaryExecution.pipe(S.NullOr, S.optionalKey),
+    execution: TurboSummaryExecution.pipe(S.NullOr, S.optionalKey)
   }).pipe(
     $I.annoteSchema("TurboSummaryTask", {
-      description: "One Turbo run-summary task row: id, bare name, hash, cache status, exit.",
+      description: "One Turbo run-summary task row: id, bare name, hash, cache status, exit."
     })
   )
 ) {}
@@ -96,7 +97,7 @@ export class TurboRunSummary extends S.Opaque<TurboRunSummary, { readonly brand:
   S.Struct({
     id: S.String,
     execution: S.Struct({ startTime: S.Finite, endTime: S.Finite, exitCode: S.Finite }),
-    tasks: S.Array(TurboSummaryTask),
+    tasks: S.Array(TurboSummaryTask)
   }).pipe(
     $I.annoteSchema("TurboRunSummary", { description: "Turbo run summary subset: id, execution window and task rows." })
   )
@@ -121,10 +122,10 @@ export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly br
   S.Struct({
     taskId: S.String,
     hash: S.String,
-    cacheStatus: TurboSummaryCacheStatus,
+    cacheStatus: TurboSummaryCacheStatus
   }).pipe(
     $I.annoteSchema("TurboLaneTaskHash", {
-      description: "Task id, Turbo hash and cache status folded into a lane digest.",
+      description: "Task id, Turbo hash and cache status folded into a lane digest."
     })
   )
 ) {}
@@ -156,52 +157,52 @@ export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly br
 export class TurboLaneDigest extends S.Opaque<TurboLaneDigest, { readonly brand: unique symbol }>()(
   S.Struct({ digest: S.String, summaryIds: S.Array(S.String), tasks: S.Array(TurboLaneTaskHash) }).pipe(
     $I.annoteSchema("TurboLaneDigest", {
-      description: "Lane input digest folded from one Turbo run summary's task hashes.",
+      description: "Lane input digest folded from one Turbo run summary's task hashes."
     })
   )
 ) {}
 
-const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(TurboRunSummary));
+const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(TurboRunSummary))
 
 const bareTaskName = (taskId: string): string =>
   pipe(
     Str.split(taskId, "#"),
     A.last,
     O.getOrElse(() => taskId)
-  );
+  )
 
-const rowOrder = Order.mapInput(Order.String, (row: TurboLaneTaskHash) => row.taskId);
+const rowOrder = Order.mapInput(Order.String, (row: TurboLaneTaskHash) => row.taskId)
 
 const selectedRows = (tasks: ReadonlyArray<TurboSummaryTask>): ReadonlyArray<TurboLaneTaskHash> =>
   A.map(tasks, (task) =>
     TurboLaneTaskHash.make({
       taskId: task.taskId,
       hash: task.hash,
-      cacheStatus: task.cache.status,
+      cacheStatus: task.cache.status
     })
-  );
+  )
 
 const digestRows = Effect.fnUntraced(function* (
   summaryIds: ReadonlyArray<string>,
   rows: ReadonlyArray<TurboLaneTaskHash>
 ) {
-  const crypto = yield* Digest.Digest;
-  const sorted = pipe(rows, A.sortBy(rowOrder));
+  const crypto = yield* Digest.Digest
+  const sorted = pipe(rows, A.sortBy(rowOrder))
   const text = A.join(
     A.map(sorted, (row) => `${row.taskId}=${row.hash}`),
     "\n"
-  );
-  const digest1 = yield* crypto.digest(Digest.sha256, new TextEncoder().encode(text));
-  const digest = Hex.encode(digest1);
-  return TurboLaneDigest.make({ digest, summaryIds, tasks: sorted });
-});
+  )
+  const digest1 = yield* crypto.digest(Digest.sha256, new TextEncoder().encode(text))
+  const digest = Hex.encode(digest1)
+  return TurboLaneDigest.make({ digest, summaryIds, tasks: sorted })
+})
 
 const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>): ReadonlyArray<TurboSummaryTask> => {
-  const wanted = HashSet.fromIterable(taskNames);
+  const wanted = HashSet.fromIterable(taskNames)
   return A.isReadonlyArrayEmpty(taskNames)
     ? summary.tasks
-    : A.filter(summary.tasks, (task) => HashSet.has(wanted, bareTaskName(task.taskId)));
-};
+    : A.filter(summary.tasks, (task) => HashSet.has(wanted, bareTaskName(task.taskId)))
+}
 
 /**
  * Fold the task hashes of one summary into a lane digest, selecting tasks by bare name.
@@ -238,30 +239,30 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
 export const turboLaneDigestFromSummary: {
   (
     taskNames: ReadonlyArray<string>
-  ): (summary: TurboRunSummary) => Effect.Effect<O.Option<TurboLaneDigest>, PlatformError.PlatformError, Digest.Digest>;
+  ): (summary: TurboRunSummary) => Effect.Effect<O.Option<TurboLaneDigest>, PlatformError.PlatformError, Digest.Digest>
   (
     summary: TurboRunSummary,
     taskNames: ReadonlyArray<string>
-  ): Effect.Effect<O.Option<TurboLaneDigest>, PlatformError.PlatformError, Digest.Digest>;
+  ): Effect.Effect<O.Option<TurboLaneDigest>, PlatformError.PlatformError, Digest.Digest>
 } = dual(
   2,
   Effect.fnUntraced(function* (summary: TurboRunSummary, taskNames: ReadonlyArray<string>) {
-    const selected = selectTasks(summary, taskNames);
+    const selected = selectTasks(summary, taskNames)
     if (A.isReadonlyArrayEmpty(selected)) {
-      return O.none<TurboLaneDigest>();
+      return O.none<TurboLaneDigest>()
     }
-    const digestRows2 = yield* digestRows([summary.id], selectedRows(selected));
-    return O.some(digestRows2);
+    const digestRows2 = yield* digestRows([summary.id], selectedRows(selected))
+    return O.some(digestRows2)
   })
-);
+)
 
-const summaryStartOrder = Order.mapInput(Order.Number, (summary: TurboRunSummary) => summary.execution.startTime);
+const summaryStartOrder = Order.mapInput(Order.Number, (summary: TurboRunSummary) => summary.execution.startTime)
 
 const newestRowsByTask = (rows: ReadonlyArray<TurboLaneTaskHash>): ReadonlyArray<TurboLaneTaskHash> =>
   A.reduce(rows, HashMap.empty<string, TurboLaneTaskHash>(), (acc, row) => HashMap.set(acc, row.taskId, row)).pipe(
     HashMap.values,
     A.fromIterable
-  );
+  )
 
 /**
  * Fold the task hashes of every run summary the current attempt wrote into one lane digest.
@@ -297,20 +298,20 @@ export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")
   startedAtIso: string,
   taskNames: ReadonlyArray<string>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const runsDirectory = path.join(repoRoot, ".turbo", "runs");
-  const startedAt = O.map(DateTime.make(startedAtIso), DateTime.toEpochMillis);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const runsDirectory = path.join(repoRoot, ".turbo", "runs")
+  const startedAt = O.map(DateTime.make(startedAtIso), DateTime.toEpochMillis)
   if (O.isNone(startedAt)) {
-    return O.none<TurboLaneDigest>();
+    return O.none<TurboLaneDigest>()
   }
-  const entries = yield* fs.readDirectory(runsDirectory).pipe(Effect.orElseSucceed(A.empty<string>));
+  const entries = yield* fs.readDirectory(runsDirectory).pipe(Effect.orElseSucceed(A.empty<string>))
   const summaries = yield* Effect.forEach(
     A.filter(entries, Str.endsWith(".json")),
     Effect.fnUntraced(
       function* (entry) {
-        const summaryPath = path.join(runsDirectory, entry);
-        const info = yield* fs.stat(summaryPath);
+        const summaryPath = path.join(runsDirectory, entry)
+        const info = yield* fs.stat(summaryPath)
         // Avoid decoding the checkout's entire run history for every lane. Keep
         // a one-second margin for filesystems with coarse modification times.
         if (
@@ -319,29 +320,29 @@ export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")
             (mtime) => DateTime.toEpochMillis(DateTime.fromDateUnsafe(mtime)) < startedAt.value - 1_000
           )
         ) {
-          return O.none<TurboRunSummary>();
+          return O.none<TurboRunSummary>()
         }
-        return yield* fs.readFileString(summaryPath).pipe(Effect.flatMap(decodeSummary), Effect.asSome);
+        return yield* fs.readFileString(summaryPath).pipe(Effect.flatMap(decodeSummary), Effect.asSome)
       },
       Effect.orElseSucceed(O.none<TurboRunSummary>)
     ),
     { concurrency: 4 }
-  );
+  )
   const fresh = pipe(
     A.getSomes(summaries),
     A.filter((summary) => summary.execution.startTime >= startedAt.value),
     A.sortBy(summaryStartOrder)
-  );
-  const selected = A.flatMap(fresh, (summary) => selectTasks(summary, taskNames));
+  )
+  const selected = A.flatMap(fresh, (summary) => selectTasks(summary, taskNames))
   if (A.isReadonlyArrayEmpty(selected)) {
-    return O.none<TurboLaneDigest>();
+    return O.none<TurboLaneDigest>()
   }
   const digestRows3 = yield* digestRows(
     A.map(fresh, (summary) => summary.id),
     newestRowsByTask(selectedRows(selected))
-  );
-  return O.some(digestRows3);
-});
+  )
+  return O.some(digestRows3)
+})
 
 /**
  * Environment variable through which a parent quality step names the JSONL ledger a wrapper
@@ -358,7 +359,7 @@ export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")
  * @category constants
  * @since 0.0.0
  */
-export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER";
+export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
 
 /**
  * Fold the digests a wrapper lane child declared, in declaration order, into one lane digest.
@@ -387,13 +388,13 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER";
  * @since 0.0.0
  */
 export const foldTurboLaneDigests = Effect.fnUntraced(function* (digests: ReadonlyArray<TurboLaneDigest>) {
-  if (A.isReadonlyArrayEmpty(digests)) return O.none<TurboLaneDigest>();
+  if (A.isReadonlyArrayEmpty(digests)) return O.none<TurboLaneDigest>()
   const digestRows4 = yield* digestRows(
     A.flatMap(digests, (digest) => digest.summaryIds),
     newestRowsByTask(A.flatMap(digests, (digest) => digest.tasks))
-  );
-  return O.some(digestRows4);
-});
+  )
+  return O.some(digestRows4)
+})
 
 /**
  * One line of a wrapper lane ledger: a digest the child declared, or the close record naming how
@@ -414,35 +415,35 @@ export const foldTurboLaneDigests = Effect.fnUntraced(function* (digests: Readon
  */
 export const TurboLaneLedgerRow = S.Union([
   S.TaggedStruct("declared", { digest: TurboLaneDigest }),
-  S.TaggedStruct("closed", { attempted: S.Finite }),
+  S.TaggedStruct("closed", { attempted: S.Finite })
 ]).pipe(
   $I.annoteSchema("TurboLaneLedgerRow", { description: "A declared digest or the close record of a lane ledger." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TurboLaneLedgerRow = typeof TurboLaneLedgerRow.Type;
+export type TurboLaneLedgerRow = typeof TurboLaneLedgerRow.Type
 
-type DeclaredLedgerRow = Extract<TurboLaneLedgerRow, { readonly _tag: "declared" }>;
-type ClosedLedgerRow = Extract<TurboLaneLedgerRow, { readonly _tag: "closed" }>;
-const isDeclaredRow = (row: TurboLaneLedgerRow): row is DeclaredLedgerRow => P.isTagged("declared")(row);
-const isClosedRow = (row: TurboLaneLedgerRow): row is ClosedLedgerRow => P.isTagged("closed")(row);
+type DeclaredLedgerRow = Extract<TurboLaneLedgerRow, { readonly _tag: "declared" }>
+type ClosedLedgerRow = Extract<TurboLaneLedgerRow, { readonly _tag: "closed" }>
+const isDeclaredRow = (row: TurboLaneLedgerRow): row is DeclaredLedgerRow => P.isTagged("declared")(row)
+const isClosedRow = (row: TurboLaneLedgerRow): row is ClosedLedgerRow => P.isTagged("closed")(row)
 
-const encodeLedgerLine = S.encodeEffect(S.fromJsonString(TurboLaneLedgerRow));
-const decodeLedgerLine = S.decodeUnknownEffect(S.fromJsonString(TurboLaneLedgerRow));
+const encodeLedgerLine = S.encodeEffect(S.fromJsonString(TurboLaneLedgerRow))
+const decodeLedgerLine = S.decodeUnknownEffect(S.fromJsonString(TurboLaneLedgerRow))
 
 const appendLedgerRow = Effect.fn("QualityTasks.appendLedgerRow")(function* (
   ledgerPath: string,
   row: TurboLaneLedgerRow
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.dirname(ledgerPath), { recursive: true });
-  const encoded = yield* encodeLedgerLine(row);
-  yield* fs.writeFileString(ledgerPath, Line.frame([encoded]), { flag: "a" });
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(path.dirname(ledgerPath), { recursive: true })
+  const encoded = yield* encodeLedgerLine(row)
+  yield* fs.writeFileString(ledgerPath, Line.frame([encoded]), { flag: "a" })
+})
 
 /**
  * Append one declared digest to a wrapper lane ledger, creating the ledger directory on demand.
@@ -465,8 +466,8 @@ export const appendTurboLaneLedger = Effect.fn("QualityTasks.appendTurboLaneLedg
   ledgerPath: string,
   digest: TurboLaneDigest
 ) {
-  yield* appendLedgerRow(ledgerPath, { _tag: "declared", digest });
-});
+  yield* appendLedgerRow(ledgerPath, { _tag: "declared", digest })
+})
 
 /**
  * Append the close record of one streaming group: how many direct Turbo steps it attempted to
@@ -489,8 +490,8 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
   ledgerPath: string,
   attempted: number
 ) {
-  yield* appendLedgerRow(ledgerPath, { _tag: "closed", attempted });
-});
+  yield* appendLedgerRow(ledgerPath, { _tag: "closed", attempted })
+})
 
 /**
  * Read a wrapper lane ledger and fold every digest the child declared.
@@ -515,18 +516,18 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
  * @since 0.0.0
  */
 export const readTurboLaneLedger = Effect.fn("QualityTasks.readTurboLaneLedger")(function* (ledgerPath: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(ledgerPath).pipe(Effect.orElseSucceed(() => ""));
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(ledgerPath).pipe(Effect.orElseSucceed(() => ""))
   const rows = yield* Effect.forEach(
     A.filter(Str.split(text, "\n"), Str.isNonEmpty),
     (line) => decodeLedgerLine(line),
     { concurrency: 1 }
-  );
-  const declared = A.map(A.filter(rows, isDeclaredRow), (row) => row.digest);
-  const closes = A.filter(rows, isClosedRow);
-  const attempted = A.reduce(closes, 0, (sum, row) => sum + row.attempted);
+  )
+  const declared = A.map(A.filter(rows, isDeclaredRow), (row) => row.digest)
+  const closes = A.filter(rows, isClosedRow)
+  const attempted = A.reduce(closes, 0, (sum, row) => sum + row.attempted)
   if (A.isReadonlyArrayEmpty(closes) || attempted !== A.length(declared)) {
-    return O.none<TurboLaneDigest>();
+    return O.none<TurboLaneDigest>()
   }
-  return yield* foldTurboLaneDigests(declared);
-});
+  return yield* foldTurboLaneDigests(declared)
+})

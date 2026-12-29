@@ -18,13 +18,14 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import type * as IAM from "@alchemy.run/aws/IAM";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Base64 from "effect/encoding/Base64"
+
+import type * as IAM from "@alchemy.run/aws/IAM"
 
 // The runner agent and every job step both run as this user (ImageSettings.runAs in prod).
-const runnerRunAs = "ec2-user";
+const runnerRunAs = "ec2-user"
 
 const playwrightChromiumLibraries = A.join(
   [
@@ -48,10 +49,10 @@ const playwrightChromiumLibraries = A.join(
     "nspr",
     "nss",
     "pango",
-    "alsa-lib",
+    "alsa-lib"
   ],
   " "
-);
+)
 
 const runnerToolbeltPostInstall = `(
   set -eu
@@ -68,7 +69,7 @@ const runnerToolbeltPostInstall = `(
   fi
   logger -t beep-ci-toolbelt "installed Playwright Chromium's libraries: ${playwrightChromiumLibraries}"
 )
-`;
+`
 
 // CSF-003 rework: a per-job ACTIONS_RUNNER_HOOK_JOB_STARTED hook installs the
 // uid-scoped IMDS DROP after the agent has registered (JIT config happens as
@@ -124,7 +125,7 @@ BEEP_IMDS_DROP
     exit 1
   fi
 )
-`;
+`
 
 // The pinned module fetches and deletes the one-use JIT configuration before
 // invoking /opt/actions-runner/run.sh as ec2-user. Replacing that entrypoint in
@@ -453,7 +454,7 @@ BEEP_RUNNER_SHIM
   chmod 0755 /opt/actions-runner/run.sh /opt/actions-runner/run.module.sh
   beep_log beep-runner-shim "installed fail-closed IMDS boundary runner shim"
 )
-`;
+`
 
 /**
  * The post-install every pool runs, after the runner is extracted and
@@ -478,7 +479,7 @@ BEEP_RUNNER_SHIM
  * @since 0.0.0
  */
 export const runnerPostInstall: string =
-  runnerToolbeltPostInstall + imdsJobHookPostInstall + imdsWorkloadBoundaryPostInstall;
+  runnerToolbeltPostInstall + imdsJobHookPostInstall + imdsWorkloadBoundaryPostInstall
 
 /**
  * The managed policy that lets a runner disable IMDS on its own instance
@@ -506,11 +507,11 @@ export const imdsDisablePolicyDocument: IAM.PolicyDocument = {
       Resource: ["arn:aws:ec2:*:*:instance/*"],
       Condition: {
         ArnEquals: { "ec2:SourceInstanceARN": "arn:aws:ec2:*:*:instance/${ec2:InstanceID}" },
-        StringEquals: { "ec2:MetadataHttpEndpoint": "enabled" },
-      },
-    },
-  ],
-};
+        StringEquals: { "ec2:MetadataHttpEndpoint": "enabled" }
+      }
+    }
+  ]
+}
 
 /**
  * The most raw bytes EC2 accepts as instance user data.
@@ -526,14 +527,14 @@ export const imdsDisablePolicyDocument: IAM.PolicyDocument = {
  * @category constants
  * @since 0.0.0
  */
-export const userDataLimitBytes = 16_384;
+export const userDataLimitBytes = 16_384
 
 const gzip = (text: string) =>
   Effect.promise(() =>
     new Response(new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("gzip")))
       .arrayBuffer()
       .then((buffer) => new Uint8Array(buffer))
-  );
+  )
 
 /**
  * Pack a post-install into a short loader: the script travels gzip-compressed
@@ -568,8 +569,8 @@ const gzip = (text: string) =>
  * @since 0.0.0
  */
 export const packPostInstall = Effect.fn("CiRunners.packPostInstall")(function* (script: string) {
-  const packed = yield* gzip(script);
-  const payload = Base64.encode(packed);
+  const packed = yield* gzip(script)
+  const payload = Base64.encode(packed)
   return A.join(
     [
       'beep_post_install="$(mktemp)"',
@@ -579,8 +580,8 @@ export const packPostInstall = Effect.fn("CiRunners.packPostInstall")(function* 
       'gunzip -c "$beep_post_install.gz" > "$beep_post_install"',
       '. "$beep_post_install"',
       'rm -f "$beep_post_install" "$beep_post_install.gz"',
-      "",
+      ""
     ],
     "\n"
-  );
-});
+  )
+})

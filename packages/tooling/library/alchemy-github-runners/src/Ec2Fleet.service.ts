@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import * as Context from "effect/Context";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import type * as Effect from "effect/Effect";
-import type { FleetLaunchRequest, FleetLaunchResult, TaggedInstance } from "./Ec2Fleet.models.ts";
-import type { AwsApiError } from "./RunnerFleet.errors.ts";
-import type { RunnerFilter, RunnerInstance } from "./RunnerInstance.models.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.service");
+import type { FleetLaunchRequest, FleetLaunchResult, TaggedInstance } from "./Ec2Fleet.models.ts"
+import type { AwsApiError } from "./RunnerFleet.errors.ts"
+import type { RunnerFilter, RunnerInstance } from "./RunnerInstance.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.service")
 
 /**
  * EC2 operations the fleet Lambdas need.
@@ -43,13 +44,13 @@ const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.service");
 export class Ec2Fleet extends Context.Service<
   Ec2Fleet,
   {
-    readonly createFleet: (request: FleetLaunchRequest) => Effect.Effect<FleetLaunchResult, AwsApiError>;
-    readonly listRunners: (filter: RunnerFilter) => Effect.Effect<ReadonlyArray<RunnerInstance>, AwsApiError>;
+    readonly createFleet: (request: FleetLaunchRequest) => Effect.Effect<FleetLaunchResult, AwsApiError>
+    readonly listRunners: (filter: RunnerFilter) => Effect.Effect<ReadonlyArray<RunnerInstance>, AwsApiError>
     readonly describeInstances: (
       instanceIds: ReadonlyArray<string>
-    ) => Effect.Effect<ReadonlyArray<TaggedInstance>, AwsApiError>;
-    readonly terminate: (instanceId: string) => Effect.Effect<void, AwsApiError>;
-    readonly tag: (instanceId: string, tags: Readonly<Record<string, string>>) => Effect.Effect<void, AwsApiError>;
-    readonly untag: (instanceId: string, keys: ReadonlyArray<string>) => Effect.Effect<void, AwsApiError>;
+    ) => Effect.Effect<ReadonlyArray<TaggedInstance>, AwsApiError>
+    readonly terminate: (instanceId: string) => Effect.Effect<void, AwsApiError>
+    readonly tag: (instanceId: string, tags: Readonly<Record<string, string>>) => Effect.Effect<void, AwsApiError>
+    readonly untag: (instanceId: string, keys: ReadonlyArray<string>) => Effect.Effect<void, AwsApiError>
   }
 >()($I`Ec2Fleet`) {}

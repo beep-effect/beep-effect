@@ -4,13 +4,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $OipWebId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $OipWebId.create("next/models/Turbopack.schema");
+import * as S from "effect/Schema"
 
-type JSONValue = string | number | boolean | Array<JSONValue> | { [key: string]: JSONValue };
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $OipWebId.create("next/models/Turbopack.schema")
+
+type JSONValue = string | number | boolean | Array<JSONValue> | { [key: string]: JSONValue }
 /**
  * **Example** (Make JSON value schema)
  *
@@ -27,36 +29,36 @@ export const JSONValue: S.Codec<JSONValue, JSONValue> = S.suspend(() =>
   S.Union([S.String, S.Finite, S.Boolean, JSONValue.pipe(S.Array, S.mutable), S.Record(S.String, JSONValue)])
 ).pipe(
   $I.annoteSchema("JSONValue", {
-    description: "JSON-compatible value accepted by Turbopack loader options.",
+    description: "JSON-compatible value accepted by Turbopack loader options."
   })
-);
+)
 
 const TurbopackLoaderOptions = S.Record(S.String, JSONValue).pipe(
   $I.annoteSchema("TurbopackLoaderOptions", {
-    description: "Record of Turbopack loader options.",
+    description: "Record of Turbopack loader options."
   })
-);
+)
 
-type TurbopackLoaderOptions = typeof TurbopackLoaderOptions.Type;
+type TurbopackLoaderOptions = typeof TurbopackLoaderOptions.Type
 
 class TurbopackLoaderItemConfig extends S.Opaque<TurbopackLoaderItemConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     loader: S.String,
-    options: S.optionalKey(TurbopackLoaderOptions),
+    options: S.optionalKey(TurbopackLoaderOptions)
   }).pipe(
     $I.annoteSchema("TurbopackLoaderItemConfig", {
-      description: "Object-form loader entry accepted by a Turbopack rule.",
+      description: "Object-form loader entry accepted by a Turbopack rule."
     })
   )
 ) {}
 
 const TurbopackLoaderItem = S.Union([S.String, TurbopackLoaderItemConfig]).pipe(
   $I.annoteSchema("TurbopackLoaderItem", {
-    description: "Loader entry accepted by a Turbopack rule.",
+    description: "Loader entry accepted by a Turbopack rule."
   })
-);
+)
 
-type TurbopackLoaderItem = typeof TurbopackLoaderItem.Type;
+type TurbopackLoaderItem = typeof TurbopackLoaderItem.Type
 
 const TurbopackLoaderBuiltinCondition = LiteralKit([
   "browser",
@@ -64,14 +66,14 @@ const TurbopackLoaderBuiltinCondition = LiteralKit([
   "development",
   "production",
   "node",
-  "edge-light",
+  "edge-light"
 ]).pipe(
   $I.annoteSchema("TurbopackLoaderBuiltinCondition", {
-    description: "Built-in Turbopack rule condition.",
+    description: "Built-in Turbopack rule condition."
   })
-);
+)
 
-type TurbopackLoaderBuiltinCondition = typeof TurbopackLoaderBuiltinCondition.Type;
+type TurbopackLoaderBuiltinCondition = typeof TurbopackLoaderBuiltinCondition.Type
 
 type TurbopackRuleCondition =
   | { readonly all: Array<TurbopackRuleCondition> }
@@ -79,38 +81,38 @@ type TurbopackRuleCondition =
   | { readonly not: TurbopackRuleCondition }
   | TurbopackLoaderBuiltinCondition
   | {
-      readonly path?: string | RegExp;
-      readonly content?: RegExp;
-      readonly query?: string | RegExp;
-      readonly contentType?: string | RegExp;
-    };
+      readonly path?: string | RegExp
+      readonly content?: RegExp
+      readonly query?: string | RegExp
+      readonly contentType?: string | RegExp
+    }
 
 class TurbopackRuleAllCondition extends S.Opaque<TurbopackRuleAllCondition, { readonly brand: unique symbol }>()(
   S.Struct({
-    all: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable),
+    all: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable)
   }).pipe(
     $I.annoteSchema("TurbopackRuleAllCondition", {
-      description: "Turbopack rule condition requiring all nested conditions to match.",
+      description: "Turbopack rule condition requiring all nested conditions to match."
     })
   )
 ) {}
 
 class TurbopackRuleAnyCondition extends S.Opaque<TurbopackRuleAnyCondition, { readonly brand: unique symbol }>()(
   S.Struct({
-    any: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable),
+    any: S.suspend(() => TurbopackRuleCondition).pipe(S.Array, S.mutable)
   }).pipe(
     $I.annoteSchema("TurbopackRuleAnyCondition", {
-      description: "Turbopack rule condition requiring any nested condition to match.",
+      description: "Turbopack rule condition requiring any nested condition to match."
     })
   )
 ) {}
 
 class TurbopackRuleNotCondition extends S.Opaque<TurbopackRuleNotCondition, { readonly brand: unique symbol }>()(
   S.Struct({
-    not: S.suspend(() => TurbopackRuleCondition),
+    not: S.suspend(() => TurbopackRuleCondition)
   }).pipe(
     $I.annoteSchema("TurbopackRuleNotCondition", {
-      description: "Turbopack rule condition negating a nested condition.",
+      description: "Turbopack rule condition negating a nested condition."
     })
   )
 ) {}
@@ -123,10 +125,10 @@ class TurbopackRuleMatcherCondition extends S.Opaque<
     path: S.optionalKey(S.Union([S.String, S.RegExp])),
     content: S.optionalKey(S.RegExp),
     query: S.optionalKey(S.Union([S.String, S.RegExp])),
-    contentType: S.optionalKey(S.Union([S.String, S.RegExp])),
+    contentType: S.optionalKey(S.Union([S.String, S.RegExp]))
   }).pipe(
     $I.annoteSchema("TurbopackRuleMatcherCondition", {
-      description: "Turbopack rule condition matching file path, content, query, or content type.",
+      description: "Turbopack rule condition matching file path, content, query, or content type."
     })
   )
 ) {}
@@ -149,13 +151,13 @@ export const TurbopackRuleCondition: S.Codec<TurbopackRuleCondition, TurbopackRu
     TurbopackRuleAnyCondition,
     TurbopackRuleNotCondition,
     TurbopackLoaderBuiltinCondition,
-    TurbopackRuleMatcherCondition,
+    TurbopackRuleMatcherCondition
   ])
 ).pipe(
   $I.annoteSchema("TurbopackRuleCondition", {
-    description: "Recursive condition object used by Turbopack rules.",
+    description: "Recursive condition object used by Turbopack rules."
   })
-);
+)
 
 const TurbopackModuleType = LiteralKit([
   "asset",
@@ -167,15 +169,15 @@ const TurbopackModuleType = LiteralKit([
   "raw",
   "node",
   "bytes",
-  "text",
+  "text"
 ]).pipe(
   $I.annoteSchema("TurbopackModuleType", {
     description: "Module type used by Turbopack for matched files.",
-    documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#module-types",
+    documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#module-types"
   })
-);
+)
 
-type TurbopackModuleType = typeof TurbopackModuleType.Type;
+type TurbopackModuleType = typeof TurbopackModuleType.Type
 
 class TurbopackRuleConfigItem extends S.Opaque<TurbopackRuleConfigItem, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,33 +190,33 @@ class TurbopackRuleConfigItem extends S.Opaque<TurbopackRuleConfigItem, { readon
     ),
     type: S.optionalKey(
       TurbopackModuleType.annotateKey({ description: "Module type to use for matched files without a custom loader." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TurbopackRuleConfigItem", {
-      description: "Object-form Turbopack rule configuration.",
+      description: "Object-form Turbopack rule configuration."
     })
   )
 ) {}
 
 const TurbopackRuleConfigCollection = S.Union([
   TurbopackRuleConfigItem,
-  S.Union([TurbopackLoaderItem, TurbopackRuleConfigItem]).pipe(S.Array, S.mutable),
+  S.Union([TurbopackLoaderItem, TurbopackRuleConfigItem]).pipe(S.Array, S.mutable)
 ]).pipe(
   $I.annoteSchema("TurbopackRuleConfigCollection", {
-    description: "Turbopack rule configuration collection.",
+    description: "Turbopack rule configuration collection."
   })
-);
+)
 
-type TurbopackRuleConfigCollection = typeof TurbopackRuleConfigCollection.Type;
+type TurbopackRuleConfigCollection = typeof TurbopackRuleConfigCollection.Type
 
 class TurbopackIgnoredIssue extends S.Opaque<TurbopackIgnoredIssue, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.Union([S.String, S.RegExp]),
     title: S.optionalKey(S.Union([S.String, S.RegExp])),
-    description: S.optionalKey(S.Union([S.String, S.RegExp])),
+    description: S.optionalKey(S.Union([S.String, S.RegExp]))
   }).pipe(
     $I.annoteSchema("TurbopackIgnoredIssue", {
-      description: "Issue filter rule ignored by Turbopack.",
+      description: "Issue filter rule ignored by Turbopack."
     })
   )
 ) {}
@@ -239,11 +241,11 @@ export class TurbopackOptions extends S.Opaque<TurbopackOptions, { readonly bran
         S.Union([
           S.String,
           S.String.pipe(S.Array, S.mutable),
-          S.Record(S.String, S.Union([S.String, S.String.pipe(S.Array, S.mutable)])),
+          S.Record(S.String, S.Union([S.String, S.String.pipe(S.Array, S.mutable)]))
         ])
       ).annotateKey({
         description: "Mapping of aliased imports to modules loaded in their place.",
-        documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#resolving-aliases",
+        documentation: "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#resolving-aliases"
       })
     ),
     resolveExtensions: S.optionalKey(
@@ -253,7 +255,7 @@ export class TurbopackOptions extends S.Opaque<TurbopackOptions, { readonly bran
         S.annotateKey({
           description: "Extensions to resolve when importing files.",
           documentation:
-            "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#resolving-custom-extensions",
+            "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#resolving-custom-extensions"
         })
       )
     ),
@@ -261,7 +263,7 @@ export class TurbopackOptions extends S.Opaque<TurbopackOptions, { readonly bran
       S.Record(S.String, TurbopackRuleConfigCollection).annotateKey({
         description: "Webpack loaders to apply when running with Turbopack.",
         documentation:
-          "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders",
+          "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#configuring-webpack-loaders"
       })
     ),
     root: S.optionalKey(S.String.annotateKey({ description: "Repo root available for Turbopack resolution." })),
@@ -274,10 +276,10 @@ export class TurbopackOptions extends S.Opaque<TurbopackOptions, { readonly bran
         S.mutable,
         S.annotateKey({ description: "Issue filter rules ignored by Turbopack." })
       )
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TurbopackOptions", {
-      description: "Options for Turbopack in next.config.js.",
+      description: "Options for Turbopack in next.config.js."
     })
   )
 ) {}

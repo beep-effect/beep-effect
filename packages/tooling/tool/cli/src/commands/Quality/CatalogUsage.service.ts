@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type * as Effect from "effect/Effect";
-import type { CatalogUsageSnapshot } from "./CatalogUsage.schemas.ts";
-import type { CatalogUsageError } from "./Quality.errors.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $RepoCliId.create("commands/Quality/CatalogUsage.service");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { CatalogUsageSnapshot } from "./CatalogUsage.schemas.ts"
+import type { CatalogUsageError } from "./Quality.errors.ts"
+
+const $I = $RepoCliId.create("commands/Quality/CatalogUsage.service")
 
 /**
  * Operations a catalog usage source provides.
@@ -20,8 +22,8 @@ const $I = $RepoCliId.create("commands/Quality/CatalogUsage.service");
  * @since 0.0.0
  */
 export type CatalogUsageSourceShape = {
-  readonly snapshot: (repoRoot: string) => Effect.Effect<CatalogUsageSnapshot, CatalogUsageError>;
-};
+  readonly snapshot: (repoRoot: string) => Effect.Effect<CatalogUsageSnapshot, CatalogUsageError>
+}
 
 /**
  * Source of the root manifest, workspace manifests, lockfile package names and

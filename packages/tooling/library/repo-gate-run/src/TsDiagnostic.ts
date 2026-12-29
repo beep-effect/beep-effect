@@ -6,14 +6,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { pipe } from "effect/Function";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
 
-const $I = $RepoGateRunId.create("TsDiagnostic");
+import { pipe } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $RepoGateRunId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoGateRunId.create("TsDiagnostic")
 
 /**
  * The compiler's pretty diagnostic line once its colours are stripped:
@@ -37,12 +39,12 @@ const $I = $RepoGateRunId.create("TsDiagnostic");
  * @since 0.0.0
  */
 export const tsDiagnosticPattern =
-  /^(?<file>[^:\n]+):(?<line>\d+):(?<column>\d+)(?:\s+-)?\s+(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u;
+  /^(?<file>[^:\n]+):(?<line>\d+):(?<column>\d+)(?:\s+-)?\s+(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u
 
 const plainDiagnosticPattern =
-  /^(?<file>[^\n]+)\((?<line>\d+),(?<column>\d+)\):\s+(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u;
+  /^(?<file>[^\n]+)\((?<line>\d+),(?<column>\d+)\):\s+(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u
 
-const globalDiagnosticPattern = /^(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u;
+const globalDiagnosticPattern = /^(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u
 
 /**
  * **Example** (Match a severity)
@@ -58,15 +60,15 @@ const globalDiagnosticPattern = /^(?<severity>error|warning)\s+TS(?<code>\d+):\s
  */
 export const DiagnosticSeverity = LiteralKit(["error", "warning"]).pipe(
   $I.annoteSchema("DiagnosticSeverity", {
-    description: "A compiler diagnostic's severity: error or warning.",
+    description: "A compiler diagnostic's severity: error or warning."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DiagnosticSeverity = typeof DiagnosticSeverity.Type;
+export type DiagnosticSeverity = typeof DiagnosticSeverity.Type
 
 /**
  * One compiler diagnostic as printed: its file and position when it has
@@ -100,15 +102,15 @@ export class TsDiagnostic extends S.Opaque<TsDiagnostic, { readonly brand: uniqu
     column: S.Finite,
     severity: DiagnosticSeverity,
     code: S.NonEmptyString,
-    message: S.String,
+    message: S.String
   }).pipe(
     $I.annoteSchema("TsDiagnostic", {
-      description: "One compiler diagnostic as printed: file, position, severity, code and message.",
+      description: "One compiler diagnostic as printed: file, position, severity, code and message."
     })
   )
 ) {}
 
-const isFinite = S.is(S.Finite);
+const isFinite = S.is(S.Finite)
 
 const decimal = (digits: string | undefined): number =>
   pipe(
@@ -116,7 +118,7 @@ const decimal = (digits: string | undefined): number =>
     O.flatMap(N.parse),
     O.filter(isFinite),
     O.getOrElse(() => 0)
-  );
+  )
 
 const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
   O.map(O.fromNullishOr(match?.groups), (groups) =>
@@ -126,9 +128,9 @@ const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
       column: decimal(groups.column),
       severity: groups.severity === "warning" ? "warning" : "error",
       code: `TS${groups.code}`,
-      message: groups.message ?? "",
+      message: groups.message ?? ""
     })
-  );
+  )
 
 /**
  * Parse one line in the compiler's pretty form,
@@ -149,8 +151,7 @@ const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
  * @category parsing
  * @since 0.0.0
  */
-export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> =>
-  fromMatch(tsDiagnosticPattern.exec(line));
+export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> => fromMatch(tsDiagnosticPattern.exec(line))
 
 /**
  * Parse one line of compiler output in any form it prints a diagnostic in:
@@ -181,4 +182,4 @@ export const parseDiagnosticLine = (line: string): O.Option<TsDiagnostic> =>
     parsePrettyDiagnostic(line),
     O.orElse(() => fromMatch(plainDiagnosticPattern.exec(line))),
     O.orElse(() => fromMatch(globalDiagnosticPattern.exec(line)))
-  );
+  )

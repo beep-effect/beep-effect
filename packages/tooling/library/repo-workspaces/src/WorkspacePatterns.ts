@@ -23,19 +23,21 @@
  *
  * @since 0.0.0
  */
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Yaml from "effect/encoding/Yaml";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
-const $I = $RepoWorkspacesId.create("WorkspacePatterns");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Yaml from "effect/encoding/Yaml"
+
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoWorkspacesId.create("WorkspacePatterns")
 
 /**
  * The caller-visible reasons reading workspace patterns can fail.
@@ -54,16 +56,16 @@ const $I = $RepoWorkspacesId.create("WorkspacePatterns");
  */
 export const WorkspacePatternReadFailureKind = LiteralKit(["read", "invalidYaml", "invalidJson"]).pipe(
   $I.annoteSchema("WorkspacePatternReadFailureKind", {
-    description: "The caller-visible reasons reading workspace patterns can fail.",
+    description: "The caller-visible reasons reading workspace patterns can fail."
   })
-);
+)
 /**
  * The failure-kind literals accepted by the workspace pattern reader.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type WorkspacePatternReadFailureKind = typeof WorkspacePatternReadFailureKind.Type;
+export type WorkspacePatternReadFailureKind = typeof WorkspacePatternReadFailureKind.Type
 
 /**
  * Raised when an existing workspace configuration cannot be read or parsed:
@@ -98,7 +100,7 @@ export class WorkspacePatternReadError extends S.TaggedError<
     /** The workspace configuration file whose read or parse failed. */
     path: S.String.pipe(
       $I.annoteKey("WorkspacePatternReadError.path", {
-        description: "The workspace configuration file whose read or parse failed.",
+        description: "The workspace configuration file whose read or parse failed."
       })
     ),
     /** What went wrong with it. */
@@ -108,11 +110,11 @@ export class WorkspacePatternReadError extends S.TaggedError<
     /** The originating failure, if there was one. */
     cause: S.Defect({ includeStack: true }).pipe(
       $I.annoteKey("WorkspacePatternReadError.cause", { description: "The originating failure, if there was one." })
-    ),
+    )
   },
   $I.annoteError<WorkspacePatternReadError>("WorkspacePatternReadError", {
     description:
-      "Raised when an existing workspace configuration cannot be read or parsed: the file is unreadable, `pnpm-workspace.yaml` is not YAML, or the root `package.json` is not JSON.",
+      "Raised when an existing workspace configuration cannot be read or parsed: the file is unreadable, `pnpm-workspace.yaml` is not YAML, or the root `package.json` is not JSON."
   })
 ) {
   /**
@@ -132,35 +134,35 @@ export class WorkspacePatternReadError extends S.TaggedError<
    * @since 0.0.0
    */
   override get message(): string {
-    return `Workspace patterns could not be read from ${this.path} (${this.kind})`;
+    return `Workspace patterns could not be read from ${this.path} (${this.kind})`
   }
 }
 
-const JsonValue = S.fromJsonString(S.Unknown);
+const JsonValue = S.fromJsonString(S.Unknown)
 
 const stringsOf = (value: unknown): O.Option<ReadonlyArray<string>> =>
-  A.isArray(value) ? O.some(A.filter(value, P.isString)) : O.none();
+  A.isArray(value) ? O.some(A.filter(value, P.isString)) : O.none()
 
-const stringsOrEmpty = (value: unknown): ReadonlyArray<string> => O.getOrElse(stringsOf(value), () => []);
+const stringsOrEmpty = (value: unknown): ReadonlyArray<string> => O.getOrElse(stringsOf(value), () => [])
 
-const normalizedBody = (body: string): string => Str.replace(/\/+$/, "")(Str.replace(/^(?:\.\/+)+/, "")(body));
+const normalizedBody = (body: string): string => Str.replace(/\/+$/, "")(Str.replace(/^(?:\.\/+)+/, "")(body))
 
-const globstarBaseOf = (body: string): string => (Str.endsWith("/**")(body) ? Str.slice(0, -3)(body) : "");
+const globstarBaseOf = (body: string): string => (Str.endsWith("/**")(body) ? Str.slice(0, -3)(body) : "")
 
 const forMatchingOne = (pattern: string): ReadonlyArray<string> => {
-  const negation = Str.startsWith("!")(pattern) ? "!" : "";
-  const body = normalizedBody(Str.slice(negation.length)(pattern));
-  if (Str.isEmpty(body)) return [pattern];
-  const base = globstarBaseOf(body);
-  return Str.isEmpty(base) ? [`${negation}${body}`] : [`${negation}${body}`, `${negation}${base}`];
-};
+  const negation = Str.startsWith("!")(pattern) ? "!" : ""
+  const body = normalizedBody(Str.slice(negation.length)(pattern))
+  if (Str.isEmpty(body)) return [pattern]
+  const base = globstarBaseOf(body)
+  return Str.isEmpty(base) ? [`${negation}${body}`] : [`${negation}${body}`, `${negation}${base}`]
+}
 
 const readConfigText = Effect.fnUntraced(function* (path: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* fs
     .readFileString(path)
-    .pipe(Effect.mapError((cause) => WorkspacePatternReadError.make({ path, kind: "read", cause })));
-});
+    .pipe(Effect.mapError((cause) => WorkspacePatternReadError.make({ path, kind: "read", cause })))
+})
 
 /**
  * The workspace pattern reader: the `packages:` list a package manager would
@@ -202,13 +204,13 @@ export class WorkspacePatterns {
    * @since 0.0.0
    */
   static readonly isBounded = (pattern: string): boolean => {
-    let size = 1;
+    let size = 1
     for (const [group, start, end] of Str.matchAll(/\{(?:(\d+)\.\.(\d+)|[^{}]*)\}/gu)(pattern)) {
-      size *= start === undefined ? Str.split(group, ",").length : Math.abs(Number(start) - Number(end)) + 1;
-      if (size > 10_000) return false;
+      size *= start === undefined ? Str.split(group, ",").length : Math.abs(Number(start) - Number(end)) + 1
+      if (size > 10_000) return false
     }
-    return pattern.length <= 65_536;
-  };
+    return pattern.length <= 65_536
+  }
 
   /**
    * The string entries of `value` when it is an array, else none.
@@ -228,7 +230,7 @@ export class WorkspacePatterns {
    * @category filtering
    * @since 0.0.0
    */
-  static readonly stringsOf = stringsOf;
+  static readonly stringsOf = stringsOf
 
   /**
    * Extracts the `packages:` list of a parsed `pnpm-workspace.yaml` document.
@@ -248,9 +250,9 @@ export class WorkspacePatterns {
    * @since 0.0.0
    */
   static readonly fromPnpmWorkspace = (document: unknown): ReadonlyArray<string> => {
-    if (!P.isObjectOrArray(document)) return [];
-    return stringsOrEmpty("packages" in document ? document.packages : undefined);
-  };
+    if (!P.isObjectOrArray(document)) return []
+    return stringsOrEmpty("packages" in document ? document.packages : undefined)
+  }
 
   /**
    * Extracts the `workspaces` field of a parsed root `package.json`, in either supported shape.
@@ -271,14 +273,14 @@ export class WorkspacePatterns {
    * @since 0.0.0
    */
   static readonly fromManifest = (manifest: unknown): ReadonlyArray<string> => {
-    if (!P.isObjectOrArray(manifest)) return [];
-    const workspaces = "workspaces" in manifest ? manifest.workspaces : undefined;
+    if (!P.isObjectOrArray(manifest)) return []
+    const workspaces = "workspaces" in manifest ? manifest.workspaces : undefined
     return O.getOrElse(stringsOf(workspaces), () =>
       P.isObjectKeyword(workspaces) && !P.isFunction(workspaces) && "packages" in workspaces
         ? stringsOrEmpty(workspaces.packages)
         : []
-    );
-  };
+    )
+  }
 
   /**
    * The patterns as the enumerators match them: each without its leading
@@ -317,7 +319,7 @@ export class WorkspacePatterns {
    * @since 0.0.0
    */
   static readonly forMatching = (patterns: ReadonlyArray<string>): ReadonlyArray<string> =>
-    A.flatMap(patterns, forMatchingOne);
+    A.flatMap(patterns, forMatchingOne)
 
   /**
    * Reads the workspace `packages:` patterns for `root`, preferring `pnpm-workspace.yaml` over the root `package.json` `workspaces` field.
@@ -351,30 +353,30 @@ export class WorkspacePatterns {
   static readonly read = Effect.fn("WorkspacePatterns.read")(function* (
     root: string
   ): Effect.fn.Return<ReadonlyArray<string>, WorkspacePatternReadError, FileSystem.FileSystem | Path.Path> {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
 
-    const pnpmWorkspacePath = path.join(root, "pnpm-workspace.yaml");
-    const hasPnpmWorkspace = yield* fs.exists(pnpmWorkspacePath).pipe(Effect.orElseSucceed(() => false));
+    const pnpmWorkspacePath = path.join(root, "pnpm-workspace.yaml")
+    const hasPnpmWorkspace = yield* fs.exists(pnpmWorkspacePath).pipe(Effect.orElseSucceed(() => false))
     if (hasPnpmWorkspace) {
-      const content = yield* readConfigText(pnpmWorkspacePath);
+      const content = yield* readConfigText(pnpmWorkspacePath)
       const document = yield* Effect.fromResult(Yaml.parse(content)).pipe(
         Effect.mapError((cause) =>
           WorkspacePatternReadError.make({ path: pnpmWorkspacePath, kind: "invalidYaml", cause: cause.message })
         )
-      );
-      const patterns = WorkspacePatterns.fromPnpmWorkspace(document);
-      if (patterns.length > 0) return patterns;
+      )
+      const patterns = WorkspacePatterns.fromPnpmWorkspace(document)
+      if (patterns.length > 0) return patterns
     }
 
-    const manifestPath = path.join(root, "package.json");
-    const hasManifest = yield* fs.exists(manifestPath).pipe(Effect.orElseSucceed(() => false));
-    if (!hasManifest) return [];
+    const manifestPath = path.join(root, "package.json")
+    const hasManifest = yield* fs.exists(manifestPath).pipe(Effect.orElseSucceed(() => false))
+    if (!hasManifest) return []
 
-    const content = yield* readConfigText(manifestPath);
+    const content = yield* readConfigText(manifestPath)
     const manifest = yield* S.decodeEffect(JsonValue)(content).pipe(
       Effect.mapError((cause) => WorkspacePatternReadError.make({ path: manifestPath, kind: "invalidJson", cause }))
-    );
-    return WorkspacePatterns.fromManifest(manifest);
-  });
+    )
+    return WorkspacePatterns.fromManifest(manifest)
+  })
 }

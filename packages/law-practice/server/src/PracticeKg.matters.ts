@@ -6,33 +6,35 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
+import type { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server"
 import {
   PracticeKgMatter,
   PracticeKgMatterDocket,
   PracticeKgMatterLookupError,
   PracticeKgMatterLookupResult,
-  PracticeKgMatterMatchedOn,
-} from "@beep/law-practice-use-cases/server";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { PracticeKgBundle } from "./PracticeKg.host.ts";
-import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "./PracticeKg.register.ts";
-import { PracticeKgEdgeRow, PracticeKgNodeRow } from "./PracticeKg.schemas.ts";
-import { practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts";
-import type { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server";
-import type { PracticeKgReadScope } from "./PracticeKg.wall.ts";
+  PracticeKgMatterMatchedOn
+} from "@beep/law-practice-use-cases/server"
+import * as O from "@beep/utils/Option"
 
-const $I = $LawPracticeServerId.create("PracticeKg.matters");
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { PracticeKgBundle } from "./PracticeKg.host.ts"
+import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "./PracticeKg.register.ts"
+import { PracticeKgEdgeRow, PracticeKgNodeRow } from "./PracticeKg.schemas.ts"
+import type { PracticeKgReadScope } from "./PracticeKg.wall.ts"
+import { practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.matters")
 
 /**
  * **Example** (Make a matter row)
@@ -65,10 +67,10 @@ export class PracticeKgMatterRow extends S.Opaque<PracticeKgMatterRow, { readonl
     documentCount: S.Finite,
     epistemicStatus: PracticeKgEpistemicStatus,
     family: S.NonEmptyString,
-    familyKey: S.NonEmptyString,
+    familyKey: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgMatterRow", {
-      description: "Client-keyed docket family as persisted in the bundle DuckDB matters table.",
+      description: "Client-keyed docket family as persisted in the bundle DuckDB matters table."
     })
   )
 ) {}
@@ -105,10 +107,10 @@ export class PracticeKgMatterDocketRow extends S.Opaque<PracticeKgMatterDocketRo
     documentCount: S.Finite,
     epistemicStatus: PracticeKgEpistemicStatus,
     familyKey: S.NonEmptyString,
-    patentNumbers: S.Array(S.String),
+    patentNumbers: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgMatterDocketRow", {
-      description: "Docket of a matter with its application and patent numbers, as persisted in matter_dockets.",
+      description: "Docket of a matter with its application and patent numbers, as persisted in matter_dockets."
     })
   )
 ) {}
@@ -131,10 +133,10 @@ export class PracticeKgMatterDocketRow extends S.Opaque<PracticeKgMatterDocketRo
 export class PracticeKgMatterTables extends S.Opaque<PracticeKgMatterTables, { readonly brand: unique symbol }>()(
   S.Struct({
     dockets: S.Array(PracticeKgMatterDocketRow),
-    matters: S.Array(PracticeKgMatterRow),
+    matters: S.Array(PracticeKgMatterRow)
   }).pipe(
     $I.annoteSchema("PracticeKgMatterTables", {
-      description: "Rows for the bundle's matters and matter_dockets tables.",
+      description: "Rows for the bundle's matters and matter_dockets tables."
     })
   )
 ) {}
@@ -161,39 +163,39 @@ export class PracticeKgMatterGraph extends S.Opaque<PracticeKgMatterGraph, { rea
     nodes: S.Array(PracticeKgNodeRow),
     registerRows: S.Array(PracticeKgDocketRegisterRow).pipe(
       S.withConstructorDefault(Effect.succeed(A.empty<PracticeKgDocketRegisterRow>()))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PracticeKgMatterGraph", {
-      description: "Projected graph nodes and edges, plus docket-register rows, used to derive the matter tables.",
+      description: "Projected graph nodes and edges, plus docket-register rows, used to derive the matter tables."
     })
   )
 ) {}
 
-const listSeparator = " | ";
+const listSeparator = " | "
 
 const appendTo = <Value>(
   map: MutableHashMap.MutableHashMap<string, ReadonlyArray<Value>>,
   key: string,
   value: Value
 ): void => {
-  MutableHashMap.set(map, key, A.append(pipe(MutableHashMap.get(map, key), O.getOrElse(A.empty<Value>)), value));
-};
+  MutableHashMap.set(map, key, A.append(pipe(MutableHashMap.get(map, key), O.getOrElse(A.empty<Value>)), value))
+}
 
 const valuesAt = <Value>(
   map: MutableHashMap.MutableHashMap<string, ReadonlyArray<Value>>,
   key: string
-): ReadonlyArray<Value> => pipe(MutableHashMap.get(map, key), O.getOrElse(A.empty<Value>));
+): ReadonlyArray<Value> => pipe(MutableHashMap.get(map, key), O.getOrElse(A.empty<Value>))
 
-const sortedUnique = (values: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(A.dedupe(values), Order.String);
+const sortedUnique = (values: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(A.dedupe(values), Order.String)
 
 const bareDocketFromClientDotDocketOrBareKey = (node: PracticeKgNodeRow): string =>
   pipe(
     O.fromNullishOr(node.client),
     O.match({
       onNone: () => node.naturalKey,
-      onSome: (client) => Str.slice(Str.length(client) + 1)(node.naturalKey),
+      onSome: (client) => Str.slice(Str.length(client) + 1)(node.naturalKey)
     })
-  );
+  )
 
 /**
  * Derive the `matters` and `matter_dockets` rows from a projected graph.
@@ -224,9 +226,9 @@ const bareDocketFromClientDotDocketOrBareKey = (node: PracticeKgNodeRow): string
  * @since 0.0.0
  */
 export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatterTables => {
-  const nodeByIri = MutableHashMap.fromIterable(A.map(graph.nodes, (node) => [node.iri, node] as const));
-  const targetsBySubject = MutableHashMap.empty<string, ReadonlyArray<PracticeKgEdgeRow>>();
-  A.forEach(graph.edges, (edge) => appendTo(targetsBySubject, `${edge.predicate}\u0000${edge.subjectIri}`, edge));
+  const nodeByIri = MutableHashMap.fromIterable(A.map(graph.nodes, (node) => [node.iri, node] as const))
+  const targetsBySubject = MutableHashMap.empty<string, ReadonlyArray<PracticeKgEdgeRow>>()
+  A.forEach(graph.edges, (edge) => appendTo(targetsBySubject, `${edge.predicate}\u0000${edge.subjectIri}`, edge))
   const targetNodes = (
     predicate: PracticeKgEdgeRow["predicate"],
     subjectIri: string
@@ -235,17 +237,17 @@ export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatte
       A.map(valuesAt(targetsBySubject, `${predicate}\u0000${subjectIri}`), (edge) =>
         MutableHashMap.get(nodeByIri, edge.objectIri)
       )
-    );
+    )
   const targetCount = (predicate: PracticeKgEdgeRow["predicate"], subjectIri: string): number =>
-    A.length(valuesAt(targetsBySubject, `${predicate}\u0000${subjectIri}`));
+    A.length(valuesAt(targetsBySubject, `${predicate}\u0000${subjectIri}`))
 
   const docketRowFor = (familyKey: string, docket: PracticeKgNodeRow): PracticeKgMatterDocketRow => {
-    const anchors = targetNodes("files_as", docket.iri);
-    const applications = A.filter(anchors, (anchor) => anchor.kind === "application");
+    const anchors = targetNodes("files_as", docket.iri)
+    const applications = A.filter(anchors, (anchor) => anchor.kind === "application")
     const patents = A.appendAll(
       A.filter(anchors, (anchor) => anchor.kind === "patent"),
       A.flatMap(applications, (application) => targetNodes("granted_as", application.iri))
-    );
+    )
     return PracticeKgMatterDocketRow.make({
       applicationNumbers: sortedUnique(A.map(applications, (application) => application.naturalKey)),
       docket: bareDocketFromClientDotDocketOrBareKey(docket),
@@ -253,19 +255,19 @@ export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatte
       documentCount: targetCount("has_document", docket.iri),
       epistemicStatus: docket.epistemicStatus,
       familyKey,
-      patentNumbers: sortedUnique(A.map(patents, (patent) => patent.naturalKey)),
-    });
-  };
+      patentNumbers: sortedUnique(A.map(patents, (patent) => patent.naturalKey))
+    })
+  }
 
-  const clientNameOf = practiceKgRegisterClientNames(graph.registerRows);
-  const families = A.filter(graph.nodes, (node) => node.kind === "docket_family");
+  const clientNameOf = practiceKgRegisterClientNames(graph.registerRows)
+  const families = A.filter(graph.nodes, (node) => node.kind === "docket_family")
   const dockets = A.flatMap(families, (family) =>
     A.map(targetNodes("has_docket", family.iri), (docket) => docketRowFor(family.naturalKey, docket))
-  );
-  const docketsByFamily = MutableHashMap.empty<string, ReadonlyArray<PracticeKgMatterDocketRow>>();
-  A.forEach(dockets, (docket) => appendTo(docketsByFamily, docket.familyKey, docket));
+  )
+  const docketsByFamily = MutableHashMap.empty<string, ReadonlyArray<PracticeKgMatterDocketRow>>()
+  A.forEach(dockets, (docket) => appendTo(docketsByFamily, docket.familyKey, docket))
   const matters = A.map(families, (family) => {
-    const familyDockets = valuesAt(docketsByFamily, family.naturalKey);
+    const familyDockets = valuesAt(docketsByFamily, family.naturalKey)
     return PracticeKgMatterRow.make({
       attributionSource: family.attributionSource,
       client: family.client ?? null,
@@ -276,9 +278,9 @@ export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatte
         A.reduce(familyDockets, 0, (total, docket) => total + docket.documentCount),
       epistemicStatus: family.epistemicStatus,
       family: family.docketFamily ?? family.naturalKey,
-      familyKey: family.naturalKey,
-    });
-  });
+      familyKey: family.naturalKey
+    })
+  })
   return PracticeKgMatterTables.make({
     dockets: A.sort(
       dockets,
@@ -287,9 +289,9 @@ export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatte
     matters: A.sort(
       matters,
       Order.mapInput(Order.String, (row: PracticeKgMatterRow) => row.familyKey)
-    ),
-  });
-};
+    )
+  })
+}
 
 const createMatterTables = [
   `CREATE TABLE matters (
@@ -310,17 +312,17 @@ const createMatterTables = [
   document_count BIGINT NOT NULL,
   application_numbers VARCHAR[] NOT NULL,
   patent_numbers VARCHAR[] NOT NULL
-)`,
-];
+)`
+]
 
-const insertMatter = "INSERT INTO matters VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+const insertMatter = "INSERT INTO matters VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"
 
 const insertMatterDocket = `
 INSERT INTO matter_dockets VALUES (
   $1, $2, $3, $4, $5,
   list_filter(string_split($6, '${listSeparator}'), lambda x: x <> ''),
   list_filter(string_split($7, '${listSeparator}'), lambda x: x <> '')
-)`;
+)`
 
 /**
  * Write the `matters` and `matter_dockets` tables into a bundle DuckDB.
@@ -351,8 +353,8 @@ INSERT INTO matter_dockets VALUES (
  */
 export const writeMatterTables = Effect.fn("PracticeKg.writeMatterTables")(function* (tables: PracticeKgMatterTables) {
   return yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
-    yield* Effect.forEach(createMatterTables, (statement) => db.run(statement), { concurrency: 1, discard: true });
+    const db = yield* DuckDb
+    yield* Effect.forEach(createMatterTables, (statement) => db.run(statement), { concurrency: 1, discard: true })
     yield* Effect.forEach(
       tables.matters,
       (row) =>
@@ -364,10 +366,10 @@ export const writeMatterTables = Effect.fn("PracticeKg.writeMatterTables")(funct
           row.attributionSource,
           row.epistemicStatus,
           row.docketCount,
-          row.documentCount,
+          row.documentCount
         ]),
       { concurrency: 1, discard: true }
-    );
+    )
     yield* Effect.forEach(
       tables.dockets,
       (row) =>
@@ -378,18 +380,18 @@ export const writeMatterTables = Effect.fn("PracticeKg.writeMatterTables")(funct
           row.epistemicStatus,
           row.documentCount,
           A.join(row.applicationNumbers, listSeparator),
-          A.join(row.patentNumbers, listSeparator),
+          A.join(row.patentNumbers, listSeparator)
         ]),
       { concurrency: 1, discard: true }
-    );
-  }).pipe(PracticeKgProjectionError.mapError("Failed writing matter tables."));
-});
+    )
+  }).pipe(PracticeKgProjectionError.mapError("Failed writing matter tables."))
+})
 
 class MatterHitRow extends S.Opaque<MatterHitRow, { readonly brand: unique symbol }>()(
   S.Struct({
     docketKey: S.NullOr(S.String),
     familyKey: S.NonEmptyString,
-    matchedOn: PracticeKgMatterMatchedOn,
+    matchedOn: PracticeKgMatterMatchedOn
   }).pipe($I.annoteSchema("MatterHitRow"))
 ) {}
 
@@ -402,7 +404,7 @@ class MatterQueryRow extends S.Opaque<MatterQueryRow, { readonly brand: unique s
     documentCount: S.Finite,
     epistemicStatus: PracticeKgEpistemicStatus,
     family: S.NonEmptyString,
-    familyKey: S.NonEmptyString,
+    familyKey: S.NonEmptyString
   }).pipe($I.annoteSchema("MatterQueryRow"))
 ) {}
 
@@ -414,13 +416,13 @@ class MatterDocketQueryRow extends S.Opaque<MatterDocketQueryRow, { readonly bra
     documentCount: S.Finite,
     epistemicStatus: PracticeKgEpistemicStatus,
     familyKey: S.NonEmptyString,
-    patentNumbers: S.String,
+    patentNumbers: S.String
   }).pipe($I.annoteSchema("MatterDocketQueryRow"))
 ) {}
 
-const decodeHitRows = S.decodeUnknownEffect(S.Array(MatterHitRow));
-const decodeMatterRows = S.decodeUnknownEffect(S.Array(MatterQueryRow));
-const decodeMatterDocketRows = S.decodeUnknownEffect(S.Array(MatterDocketQueryRow));
+const decodeHitRows = S.decodeUnknownEffect(S.Array(MatterHitRow))
+const decodeMatterRows = S.decodeUnknownEffect(S.Array(MatterQueryRow))
+const decodeMatterDocketRows = S.decodeUnknownEffect(S.Array(MatterDocketQueryRow))
 
 const exactHitsSql = `
 SELECT family_key AS "familyKey", 'family-key' AS "matchedOn", NULL AS "docketKey" FROM matters WHERE family_key = $1
@@ -436,18 +438,18 @@ UNION ALL
 SELECT family_key, 'application', docket_key FROM matter_dockets WHERE $2 <> '' AND list_contains(application_numbers, $2)
 UNION ALL
 SELECT family_key, 'patent', docket_key FROM matter_dockets WHERE $2 <> '' AND list_contains(patent_numbers, $2)
-ORDER BY 1, 2, 3`;
+ORDER BY 1, 2, 3`
 
 const grantedHits = (scope: PracticeKgReadScope, statement: string): string => `
 SELECT "familyKey", "matchedOn", "docketKey" FROM (${statement}) hits
 WHERE ${practiceKgFamilyKeyFilter(scope, '"familyKey"')}
-ORDER BY 1, 2, 3`;
+ORDER BY 1, 2, 3`
 
 const familyFallbackHitsSql = `
 SELECT family_key AS "familyKey", 'family-key' AS "matchedOn", NULL AS "docketKey" FROM matters WHERE $1 <> '' AND family_key = $1
 UNION ALL
 SELECT family_key, 'family', NULL FROM matters WHERE $1 = '' AND $2 <> '' AND family = $2
-ORDER BY 1, 2, 3`;
+ORDER BY 1, 2, 3`
 
 const mattersSql = `
 SELECT family_key AS "familyKey", family, client, client_name AS "clientName",
@@ -456,7 +458,7 @@ SELECT family_key AS "familyKey", family, client, client_name AS "clientName",
   CAST(document_count AS DOUBLE) AS "documentCount"
 FROM matters
 WHERE list_contains(string_split($1, '${listSeparator}'), family_key)
-ORDER BY family_key`;
+ORDER BY family_key`
 
 const matterDocketsSql = `
 SELECT docket_key AS "docketKey", docket, family_key AS "familyKey", epistemic_status AS "epistemicStatus",
@@ -465,43 +467,43 @@ SELECT docket_key AS "docketKey", docket, family_key AS "familyKey", epistemic_s
   array_to_string(patent_numbers, '${listSeparator}') AS "patentNumbers"
 FROM matter_dockets
 WHERE list_contains(string_split($1, '${listSeparator}'), family_key)
-ORDER BY docket_key`;
+ORDER BY docket_key`
 
-const splitList = (value: string): ReadonlyArray<string> => A.filter(Str.split(value, listSeparator), Str.isNonEmpty);
+const splitList = (value: string): ReadonlyArray<string> => A.filter(Str.split(value, listSeparator), Str.isNonEmpty)
 
-const whitespacePattern = /\s+/gu;
-const usPrefixPattern = /^US[ -]?(?=[0-9])/iu;
-const kindCodePattern = /[ABU][0-9]$/iu;
-const nonDigitPattern = /[^0-9]/gu;
-const usptoNumberPattern = /^[0-9]{2}\/[0-9]{3},?[0-9]{3}$|^[0-9]{1,2},[0-9]{3},[0-9]{3}$|^[0-9]{7,8}$/u;
-const docketFamilyPattern = /^(?:([0-9]{4,6})\.)?([0-9]{5,6})[A-Z]/u;
+const whitespacePattern = /\s+/gu
+const usPrefixPattern = /^US[ -]?(?=[0-9])/iu
+const kindCodePattern = /[ABU][0-9]$/iu
+const nonDigitPattern = /[^0-9]/gu
+const usptoNumberPattern = /^[0-9]{2}\/[0-9]{3},?[0-9]{3}$|^[0-9]{1,2},[0-9]{3},[0-9]{3}$|^[0-9]{7,8}$/u
+const docketFamilyPattern = /^(?:([0-9]{4,6})\.)?([0-9]{5,6})[A-Z]/u
 
 const normalizeReference = (
   reference: string
 ): { readonly compact: string; readonly digits: string; readonly family: string; readonly familyKey: string } => {
-  const upperCasedWhitespaceFreeLikeStoredKeys = Str.toUpperCase(Str.replace(whitespacePattern, "")(reference));
+  const upperCasedWhitespaceFreeLikeStoredKeys = Str.toUpperCase(Str.replace(whitespacePattern, "")(reference))
   const numberLike = Str.replace(
     kindCodePattern,
     ""
-  )(Str.replace(usPrefixPattern, "")(upperCasedWhitespaceFreeLikeStoredKeys));
+  )(Str.replace(usPrefixPattern, "")(upperCasedWhitespaceFreeLikeStoredKeys))
   const digitsOnlyWhenUsptoShapedNeverDocketDigits = usptoNumberPattern.test(numberLike)
     ? Str.replace(nonDigitPattern, "")(numberLike)
-    : "";
-  const docketFamily = docketFamilyPattern.exec(upperCasedWhitespaceFreeLikeStoredKeys);
-  const client = docketFamily?.[1];
-  const family = docketFamily?.[2] ?? "";
+    : ""
+  const docketFamily = docketFamilyPattern.exec(upperCasedWhitespaceFreeLikeStoredKeys)
+  const client = docketFamily?.[1]
+  const family = docketFamily?.[2] ?? ""
   return {
     compact: upperCasedWhitespaceFreeLikeStoredKeys,
     digits: digitsOnlyWhenUsptoShapedNeverDocketDigits,
     family,
-    familyKey: client === undefined || family === "" ? "" : `${client}.${family}`,
-  };
-};
+    familyKey: client === undefined || family === "" ? "" : `${client}.${family}`
+  }
+}
 
 const lookupFailure =
   (message: string) =>
   (cause: unknown): PracticeKgMatterLookupError =>
-    PracticeKgMatterLookupError.make({ cause, message });
+    PracticeKgMatterLookupError.make({ cause, message })
 
 /**
  * Resolve one reference to practice matters against the ambient bundle DuckDB.
@@ -540,36 +542,36 @@ export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(fun
   request: PracticeKgMatterLookupRequest,
   scope: PracticeKgReadScope
 ): Effect.fn.Return<PracticeKgMatterLookupResult, PracticeKgMatterLookupError, DuckDb | PracticeKgBundle> {
-  const db = yield* DuckDb;
-  const bundle = yield* PracticeKgBundle;
-  const normalized = normalizeReference(request.reference);
+  const db = yield* DuckDb
+  const bundle = yield* PracticeKgBundle
+  const normalized = normalizeReference(request.reference)
   const queryHits = (statement: string, parameters: ReadonlyArray<string>) =>
     db
       .query(grantedHits(scope, statement), A.fromIterable(parameters))
       .pipe(
         Effect.flatMap(decodeHitRows),
         Effect.mapError(lookupFailure("Practice KG matter lookup could not read the matter tables."))
-      );
-  const exactHits = yield* queryHits(exactHitsSql, [normalized.compact, normalized.digits]);
+      )
+  const exactHits = yield* queryHits(exactHitsSql, [normalized.compact, normalized.digits])
   const hits = A.isReadonlyArrayNonEmpty(exactHits)
     ? exactHits
-    : yield* queryHits(familyFallbackHitsSql, [normalized.familyKey, normalized.family]);
-  const familyKeys = A.join(A.dedupe(A.map(hits, (hit) => hit.familyKey)), listSeparator);
+    : yield* queryHits(familyFallbackHitsSql, [normalized.familyKey, normalized.family])
+  const familyKeys = A.join(A.dedupe(A.map(hits, (hit) => hit.familyKey)), listSeparator)
   const matterRows = yield* db
     .query(mattersSql, [familyKeys])
     .pipe(
       Effect.flatMap(decodeMatterRows),
       Effect.mapError(lookupFailure("Practice KG matter lookup could not read matched matters."))
-    );
+    )
   const docketRows = yield* db
     .query(matterDocketsSql, [familyKeys])
     .pipe(
       Effect.flatMap(decodeMatterDocketRows),
       Effect.mapError(lookupFailure("Practice KG matter lookup could not read matched dockets."))
-    );
+    )
   const matters = A.map(matterRows, (matter) => {
-    const matterHits = A.filter(hits, (hit) => hit.familyKey === matter.familyKey);
-    const matchedDocketKeys = A.getSomes(A.map(matterHits, (hit) => O.fromNullishOr(hit.docketKey)));
+    const matterHits = A.filter(hits, (hit) => hit.familyKey === matter.familyKey)
+    const matchedDocketKeys = A.getSomes(A.map(matterHits, (hit) => O.fromNullishOr(hit.docketKey)))
     return PracticeKgMatter.make({
       ...matter,
       dockets: A.map(
@@ -582,19 +584,19 @@ export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(fun
             documentCount: docket.documentCount,
             epistemicStatus: docket.epistemicStatus,
             matched: A.contains(matchedDocketKeys, docket.docketKey),
-            patentNumbers: splitList(docket.patentNumbers),
+            patentNumbers: splitList(docket.patentNumbers)
           })
       ),
-      matchedOn: A.sort(A.dedupe(A.map(matterHits, (hit) => hit.matchedOn)), Order.String),
-    });
-  });
+      matchedOn: A.sort(A.dedupe(A.map(matterHits, (hit) => hit.matchedOn)), Order.String)
+    })
+  })
   return PracticeKgMatterLookupResult.make({
     bundleVersion: bundle.manifest.bundleVersion,
     matters,
     reference: request.reference,
-    resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous",
-  });
-});
+    resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous"
+  })
+})
 
 const allMattersSql = `
 SELECT family_key AS "familyKey", family, client, client_name AS "clientName",
@@ -602,7 +604,7 @@ SELECT family_key AS "familyKey", family, client, client_name AS "clientName",
   epistemic_status AS "epistemicStatus", CAST(docket_count AS DOUBLE) AS "docketCount",
   CAST(document_count AS DOUBLE) AS "documentCount"
 FROM matters
-ORDER BY family_key`;
+ORDER BY family_key`
 
 const allMatterDocketsSql = `
 SELECT docket_key AS "docketKey", docket, family_key AS "familyKey", epistemic_status AS "epistemicStatus",
@@ -610,7 +612,7 @@ SELECT docket_key AS "docketKey", docket, family_key AS "familyKey", epistemic_s
   array_to_string(application_numbers, '${listSeparator}') AS "applicationNumbers",
   array_to_string(patent_numbers, '${listSeparator}') AS "patentNumbers"
 FROM matter_dockets
-ORDER BY docket_key`;
+ORDER BY docket_key`
 
 const docketRowOf = (docket: MatterDocketQueryRow): PracticeKgMatterDocketRow =>
   PracticeKgMatterDocketRow.make({
@@ -620,8 +622,8 @@ const docketRowOf = (docket: MatterDocketQueryRow): PracticeKgMatterDocketRow =>
     documentCount: docket.documentCount,
     epistemicStatus: docket.epistemicStatus,
     familyKey: docket.familyKey,
-    patentNumbers: splitList(docket.patentNumbers),
-  });
+    patentNumbers: splitList(docket.patentNumbers)
+  })
 
 /**
  * Reads every row of the bundle's `matters` and `matter_dockets` tables.
@@ -645,14 +647,14 @@ const docketRowOf = (docket: MatterDocketQueryRow): PracticeKgMatterDocketRow =>
  */
 export const readPracticeKgMatterTables: Effect.Effect<PracticeKgMatterTables, PracticeKgProjectionError, DuckDb> =
   Effect.gen(function* () {
-    const db = yield* DuckDb;
-    const matters = yield* db.query(allMattersSql).pipe(Effect.flatMap(decodeMatterRows));
-    const dockets = yield* db.query(allMatterDocketsSql).pipe(Effect.flatMap(decodeMatterDocketRows));
+    const db = yield* DuckDb
+    const matters = yield* db.query(allMattersSql).pipe(Effect.flatMap(decodeMatterRows))
+    const dockets = yield* db.query(allMatterDocketsSql).pipe(Effect.flatMap(decodeMatterDocketRows))
     return PracticeKgMatterTables.make({
       dockets: A.map(dockets, docketRowOf),
-      matters: A.map(matters, (matter) => PracticeKgMatterRow.make({ ...matter })),
-    });
-  }).pipe(PracticeKgProjectionError.mapError("Practice KG matter tables could not be read."));
+      matters: A.map(matters, (matter) => PracticeKgMatterRow.make({ ...matter }))
+    })
+  }).pipe(PracticeKgProjectionError.mapError("Practice KG matter tables could not be read."))
 
 /**
  * **Example** (A hit on a docket key)
@@ -673,10 +675,10 @@ export class PracticeKgMatterReferenceHit extends S.Opaque<
 >()(
   S.Struct({
     familyKey: S.NonEmptyString,
-    matchedOn: PracticeKgMatterMatchedOn,
+    matchedOn: PracticeKgMatterMatchedOn
   }).pipe(
     $I.annoteSchema("PracticeKgMatterReferenceHit", {
-      description: "A matter named by one reference found in free text, with the matter field it matched.",
+      description: "A matter named by one reference found in free text, with the matter field it matched."
     })
   )
 ) {}
@@ -689,29 +691,29 @@ const digitsOf = (value: string): string =>
     Str.replace(usPrefixPattern, ""),
     Str.replace(kindCodePattern, ""),
     Str.replace(nonDigitPattern, "")
-  );
+  )
 
 const familyKeysByValue = (
   entries: ReadonlyArray<readonly [string, string]>
 ): MutableHashMap.MutableHashMap<string, ReadonlyArray<string>> => {
-  const familyKeysByValueKeepingUnreadEmptyDigitlessKeys = MutableHashMap.empty<string, ReadonlyArray<string>>();
+  const familyKeysByValueKeepingUnreadEmptyDigitlessKeys = MutableHashMap.empty<string, ReadonlyArray<string>>()
   A.forEach(entries, ([value, familyKey]) =>
     appendTo(familyKeysByValueKeepingUnreadEmptyDigitlessKeys, value, familyKey)
-  );
-  return familyKeysByValueKeepingUnreadEmptyDigitlessKeys;
-};
+  )
+  return familyKeysByValueKeepingUnreadEmptyDigitlessKeys
+}
 
 const hitsAt = (
   map: MutableHashMap.MutableHashMap<string, ReadonlyArray<string>>,
   value: string,
   matchedOn: PracticeKgMatterMatchedOn
 ): ReadonlyArray<PracticeKgMatterReferenceHit> =>
-  A.map(A.dedupe(valuesAt(map, value)), (familyKey) => PracticeKgMatterReferenceHit.make({ familyKey, matchedOn }));
+  A.map(A.dedupe(valuesAt(map, value)), (familyKey) => PracticeKgMatterReferenceHit.make({ familyKey, matchedOn }))
 
 const byHit = Order.mapInput(
   Order.String,
   (hit: PracticeKgMatterReferenceHit) => `${hit.familyKey}\u0000${hit.matchedOn}`
-);
+)
 
 /**
  * Builds a matcher that resolves the docket, application, and patent
@@ -745,36 +747,32 @@ const byHit = Order.mapInput(
 export const matchPracticeKgMatterReferences = (
   tables: PracticeKgMatterTables
 ): ((references: ReadonlyArray<string>) => ReadonlyArray<PracticeKgMatterReferenceHit>) => {
-  const familyKeys = familyKeysByValue(
-    A.map(tables.matters, (matter) => [matter.familyKey, matter.familyKey] as const)
-  );
-  const docketKeys = familyKeysByValue(
-    A.map(tables.dockets, (docket) => [docket.docketKey, docket.familyKey] as const)
-  );
-  const dockets = familyKeysByValue(A.map(tables.dockets, (docket) => [docket.docket, docket.familyKey] as const));
+  const familyKeys = familyKeysByValue(A.map(tables.matters, (matter) => [matter.familyKey, matter.familyKey] as const))
+  const docketKeys = familyKeysByValue(A.map(tables.dockets, (docket) => [docket.docketKey, docket.familyKey] as const))
+  const dockets = familyKeysByValue(A.map(tables.dockets, (docket) => [docket.docket, docket.familyKey] as const))
   const applications = familyKeysByValue(
     A.flatMap(tables.dockets, (docket) =>
       A.map(docket.applicationNumbers, (number) => [digitsOf(number), docket.familyKey] as const)
     )
-  );
+  )
   const patents = familyKeysByValue(
     A.flatMap(tables.dockets, (docket) =>
       A.map(docket.patentNumbers, (number) => [digitsOf(number), docket.familyKey] as const)
     )
-  );
+  )
   const hitsOf = (reference: string): ReadonlyArray<PracticeKgMatterReferenceHit> => {
-    const normalized = normalizeReference(reference);
+    const normalized = normalizeReference(reference)
     if (Str.isNonEmpty(normalized.familyKey)) {
-      const keyed = hitsAt(docketKeys, normalized.compact, "docket-key");
-      return A.isReadonlyArrayNonEmpty(keyed) ? keyed : hitsAt(familyKeys, normalized.familyKey, "family-key");
+      const keyed = hitsAt(docketKeys, normalized.compact, "docket-key")
+      return A.isReadonlyArrayNonEmpty(keyed) ? keyed : hitsAt(familyKeys, normalized.familyKey, "family-key")
     }
     if (Str.isNonEmpty(normalized.digits)) {
       return A.appendAll(
         hitsAt(applications, normalized.digits, "application"),
         hitsAt(patents, normalized.digits, "patent")
-      );
+      )
     }
-    return Str.isNonEmpty(normalized.family) ? hitsAt(dockets, normalized.compact, "docket") : A.empty();
-  };
-  return (references) => A.sort(A.dedupe(A.flatMap(references, hitsOf)), byHit);
-};
+    return Str.isNonEmpty(normalized.family) ? hitsAt(dockets, normalized.compact, "docket") : A.empty()
+  }
+  return (references) => A.sort(A.dedupe(A.flatMap(references, hitsOf)), byHit)
+}

@@ -7,9 +7,10 @@
  * @since 0.0.0
  */
 
-import { CachePolicy, Principal, Team } from "./CachePolicy.ts";
-import { TurboCacheOptions, turboCache } from "./TurboCache.ts";
-import type * as A from "effect/Array";
+import type * as A from "effect/Array"
+
+import { CachePolicy, Principal, Team } from "./CachePolicy.ts"
+import { TurboCacheOptions, turboCache } from "./TurboCache.ts"
 
 /**
  * Logical id prefix of every resource in the `TurboCache` stack.
@@ -25,7 +26,7 @@ import type * as A from "effect/Array";
  * @category constants
  * @since 0.0.0
  */
-export const resourceNamePrefix = "TurboCache";
+export const resourceNamePrefix = "TurboCache"
 
 /**
  * Days an artifact lives before R2 expires it; the AWS cache kept 30.
@@ -41,14 +42,14 @@ export const resourceNamePrefix = "TurboCache";
  * @category constants
  * @since 0.0.0
  */
-export const retentionDays = 30;
+export const retentionDays = 30
 
 const principalsOfEveryTeam: A.NonEmptyReadonlyArray<Principal> = [
   Principal.make({ name: "ci-main", access: "write", rotation: 1 }),
   Principal.make({ name: "ci-pr", access: "read", rotation: 1 }),
   Principal.make({ name: "dankstation", access: "write", rotation: 1 }),
-  Principal.make({ name: "beep-worker", access: "write", rotation: 1 }),
-];
+  Principal.make({ name: "beep-worker", access: "write", rotation: 1 })
+]
 
 /**
  * Who holds a token for the repository's cache.
@@ -85,7 +86,7 @@ export const cachePolicy = CachePolicy.make({
   teams: [
     Team.make({
       slug: "beep",
-      principals: principalsOfEveryTeam,
+      principals: principalsOfEveryTeam
     }),
     Team.make({
       slug: "inventory",
@@ -94,11 +95,11 @@ export const cachePolicy = CachePolicy.make({
         Principal.make({ name: "dankserver", access: "write", rotation: 1 }),
         Principal.make({ name: "tbk-worker", access: "write", rotation: 1 }),
         Principal.make({ name: "tom-pc-1-wsl", access: "write", rotation: 1 }),
-        Principal.make({ name: "grok-bot-vm", access: "write", rotation: 1 }),
-      ],
-    }),
-  ],
-});
+        Principal.make({ name: "grok-bot-vm", access: "write", rotation: 1 })
+      ]
+    })
+  ]
+})
 
 /**
  * The cache Worker resource.
@@ -121,4 +122,4 @@ export const cachePolicy = CachePolicy.make({
  */
 export default turboCache(
   TurboCacheOptions.make({ main: import.meta.url, policy: cachePolicy, resourceNamePrefix, retentionDays })
-);
+)

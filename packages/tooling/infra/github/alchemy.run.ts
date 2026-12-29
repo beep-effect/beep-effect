@@ -1,33 +1,35 @@
-import * as AWS from "@alchemy.run/aws";
-import * as GitHub from "@alchemy.run/github";
-import * as Alchemy from "alchemy";
-import { Stage } from "alchemy/Stage";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import { productionConfig, productionCreateAllowList, productionStage } from "./src/Production.ts";
-import { prodGitHubProviders } from "./src/ProdWriteGuard.ts";
-import { readOnlyGitHubProviders } from "./src/ReadOnlyProviders.ts";
-import { decodeLiveRulesetJson, liveReviewerCheck } from "./src/RulesetGuard.ts";
-import { declareStack } from "./src/Stack.ts";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+
+import * as AWS from "@alchemy.run/aws"
+import * as GitHub from "@alchemy.run/github"
+import * as Alchemy from "alchemy"
+import { Stage } from "alchemy/Stage"
+
+import { prodGitHubProviders } from "./src/ProdWriteGuard.ts"
+import { productionConfig, productionCreateAllowList, productionStage } from "./src/Production.ts"
+import { readOnlyGitHubProviders } from "./src/ReadOnlyProviders.ts"
+import { decodeLiveRulesetJson, liveReviewerCheck } from "./src/RulesetGuard.ts"
+import { declareStack } from "./src/Stack.ts"
 
 const capture = Effect.gen(function* () {
-  const path = yield* Config.String("INFRA_GITHUB_LIVE_RULESET");
-  const fs = yield* FileSystem.FileSystem;
-  return yield* fs.readFileString(path).pipe(Effect.flatMap(decodeLiveRulesetJson));
-}).pipe(Effect.orDie);
+  const path = yield* Config.String("INFRA_GITHUB_LIVE_RULESET")
+  const fs = yield* FileSystem.FileSystem
+  return yield* fs.readFileString(path).pipe(Effect.flatMap(decodeLiveRulesetJson))
+}).pipe(Effect.orDie)
 
-const liveReviewer = Effect.map(capture, liveReviewerCheck);
+const liveReviewer = Effect.map(capture, liveReviewerCheck)
 
 const providers = Layer.unwrap(
   Effect.gen(function* () {
-    const stage = yield* Stage;
-    if (stage !== productionStage) return readOnlyGitHubProviders(stage);
-    const prodCapture = yield* capture;
-    return prodGitHubProviders(productionCreateAllowList, prodCapture);
+    const stage = yield* Stage
+    if (stage !== productionStage) return readOnlyGitHubProviders(stage)
+    const prodCapture = yield* capture
+    return prodGitHubProviders(productionCreateAllowList, prodCapture)
   })
-).pipe(Layer.provideMerge(GitHub.providers()));
+).pipe(Layer.provideMerge(GitHub.providers()))
 
 /**
  * The shared Alchemy state store:
@@ -39,8 +41,8 @@ const providers = Layer.unwrap(
  */
 export const state = AWS.state({
   backend: "s3",
-  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] },
-});
+  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] }
+})
 
 /**
  * The stack's program, exported so tests deploy it into in-memory state.
@@ -62,21 +64,21 @@ export const state = AWS.state({
  * key, rule type or value), stops the plan.
  */
 export const program = Effect.gen(function* () {
-  const stack = yield* Alchemy.Stack;
+  const stack = yield* Alchemy.Stack
   if (stack.stage === productionStage) {
-    yield* Config.Literal("true", "CI");
+    yield* Config.Literal("true", "CI")
   } else {
-    yield* Config.Literal("plan-only", "INFRA_GITHUB_LIVE_PREVIEW");
+    yield* Config.Literal("plan-only", "INFRA_GITHUB_LIVE_PREVIEW")
   }
-  const reviewer = yield* liveReviewer;
-  return yield* declareStack(productionConfig, reviewer);
-});
+  const reviewer = yield* liveReviewer
+  return yield* declareStack(productionConfig, reviewer)
+})
 
 export default Alchemy.Stack(
   "InfraGithub",
   {
     providers,
-    state,
+    state
   },
   program
-);
+)

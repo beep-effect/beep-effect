@@ -16,18 +16,18 @@
  * @since 0.0.0
  * @category errors
  */
-export * from "./DuckDb.errors.ts";
+export * from "./DuckDb.errors.ts"
 /**
  * Public DuckDB driver connection option and row schemas.
  *
  * @since 0.0.0
  * @category models
  */
-export * from "./DuckDb.models.ts";
+export * from "./DuckDb.models.ts"
 /**
  * DuckDB service, adapter contract, and layers.
  *
  * @since 0.0.0
  * @category services
  */
-export * from "./DuckDb.service.ts";
+export * from "./DuckDb.service.ts"

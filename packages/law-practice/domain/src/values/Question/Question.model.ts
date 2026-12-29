@@ -5,15 +5,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { CalendarDate } from "../CalendarDate/index.ts";
-import { SourceRef } from "../SourceRef/index.ts";
 
-const $I = $LawPracticeDomainId.create("values/Question/Question.model");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CalendarDate } from "../CalendarDate/index.ts"
+import { SourceRef } from "../SourceRef/index.ts"
+
+const $I = $LawPracticeDomainId.create("values/Question/Question.model")
 
 /**
  * **Details**
@@ -40,21 +43,21 @@ export const QuestionOptionId = S.NonEmptyString.check(
     $I.annote("QuestionOptionIdKebabCaseCheck", {
       title: "Kebab-case option id",
       description: "Lowercase letters and digits in hyphen-separated words.",
-      message: "Expected a lowercase kebab-case option id, for example keep-date.",
+      message: "Expected a lowercase kebab-case option id, for example keep-date."
     })
   )
 ).pipe(
   $I.annoteSchema("QuestionOptionId", {
-    description: "Lowercase kebab-case identifier of one answer option, stable within its question.",
+    description: "Lowercase kebab-case identifier of one answer option, stable within its question."
   })
-);
+)
 
 /**
  * @see {@link QuestionOptionId} for the id format.
  * @category models
  * @since 0.0.0
  */
-export type QuestionOptionId = typeof QuestionOptionId.Type;
+export type QuestionOptionId = typeof QuestionOptionId.Type
 
 /**
  * **Example** (Read the write kinds)
@@ -70,16 +73,16 @@ export type QuestionOptionId = typeof QuestionOptionId.Type;
  */
 export const OptionWriteKind = LiteralKit(["calendar-date"]).pipe(
   $I.annoteSchema("OptionWriteKind", {
-    description: "Kinds of write an answer option can imply; calendar dates for now, docket writes later.",
+    description: "Kinds of write an answer option can imply; calendar dates for now, docket writes later."
   })
-);
+)
 
 /**
  * @see {@link OptionWriteKind} for the literal domain.
  * @category models
  * @since 0.0.0
  */
-export type OptionWriteKind = typeof OptionWriteKind.Type;
+export type OptionWriteKind = typeof OptionWriteKind.Type
 
 /**
  * **Details**
@@ -115,32 +118,32 @@ export type OptionWriteKind = typeof OptionWriteKind.Type;
 export const OptionWrite = OptionWriteKind.toTaggedUnion("kind")({
   "calendar-date": {
     title: S.NonEmptyString.annotateKey({
-      description: "Title of the calendar event the write sets.",
+      description: "Title of the calendar event the write sets."
     }),
     dueOn: CalendarDate.annotateKey({
-      description: "Due date the write sets, encoded as YYYY-MM-DD.",
+      description: "Due date the write sets, encoded as YYYY-MM-DD."
     }),
     eventId: S.NonEmptyString.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Provisional calendar event to update; absent means create a new event.",
+        description: "Provisional calendar event to update; absent means create a new event."
       })
-    ),
-  },
+    )
+  }
 }).pipe(
   $I.annoteSchema("OptionWrite", {
-    description: "The write an answer option implies, discriminated on its kind.",
+    description: "The write an answer option implies, discriminated on its kind."
   }),
   S.toTaggedUnion("kind")
-);
+)
 
 /**
  * @see {@link OptionWrite} for the tagged-union schema.
  * @category value-objects
  * @since 0.0.0
  */
-export type OptionWrite = typeof OptionWrite.Type;
+export type OptionWrite = typeof OptionWrite.Type
 
 /**
  * **Example** (Build an option without a write)
@@ -160,21 +163,21 @@ export type OptionWrite = typeof OptionWrite.Type;
 export class QuestionOption extends S.Opaque<QuestionOption, { readonly brand: unique symbol }>()(
   S.Struct({
     optionId: QuestionOptionId.annotateKey({
-      description: "Identifier answer rows use to name this option.",
+      description: "Identifier answer rows use to name this option."
     }),
     label: S.NonEmptyString.annotateKey({
-      description: "Plain-language answer shown to the attorney.",
+      description: "Plain-language answer shown to the attorney."
     }),
     write: OptionWrite.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Write this option implies when decided; absent for an option that changes nothing.",
+        description: "Write this option implies when decided; absent for an option that changes nothing."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("QuestionOption", {
-      description: "One answer the attorney can choose, optionally naming the write it implies.",
+      description: "One answer the attorney can choose, optionally naming the write it implies."
     })
   )
 ) {}
@@ -207,7 +210,7 @@ export declare namespace QuestionOption {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof QuestionOption.Encoded;
+  export type Encoded = typeof QuestionOption.Encoded
 }
 
 /**
@@ -234,7 +237,7 @@ export const QuestionOptions = S.Array(QuestionOption)
       $I.annote("QuestionOptionsMinimumCheck", {
         title: "At least two options",
         description: "A question offers the attorney at least two answers.",
-        message: "Expected at least two answer options.",
+        message: "Expected at least two answer options."
       })
     ),
     S.isMaxLength(
@@ -242,7 +245,7 @@ export const QuestionOptions = S.Array(QuestionOption)
       $I.annote("QuestionOptionsMaximumCheck", {
         title: "At most five options",
         description: "A question offers the attorney at most five answers.",
-        message: "Expected at most five answer options.",
+        message: "Expected at most five answer options."
       })
     ),
     S.makeFilter(
@@ -251,22 +254,22 @@ export const QuestionOptions = S.Array(QuestionOption)
       $I.annote("QuestionOptionsUniqueIdCheck", {
         title: "Distinct option ids",
         description: "No two options of one question share an option id.",
-        message: "Expected every answer option to have a distinct option id.",
+        message: "Expected every answer option to have a distinct option id."
       })
     )
   )
   .pipe(
     $I.annoteSchema("QuestionOptions", {
-      description: "The two to five answer options of one question, with distinct option ids.",
+      description: "The two to five answer options of one question, with distinct option ids."
     })
-  );
+  )
 
 /**
  * @see {@link QuestionOptions} for the count and uniqueness checks.
  * @category value-objects
  * @since 0.0.0
  */
-export type QuestionOptions = typeof QuestionOptions.Type;
+export type QuestionOptions = typeof QuestionOptions.Type
 
 /**
  * **Example** (Build a checked fact)
@@ -285,14 +288,14 @@ export type QuestionOptions = typeof QuestionOptions.Type;
 export class QuestionFact extends S.Opaque<QuestionFact, { readonly brand: unique symbol }>()(
   S.Struct({
     text: S.NonEmptyString.annotateKey({
-      description: "The checked fact, in plain language.",
+      description: "The checked fact, in plain language."
     }),
     sourceRefs: S.Array(SourceRef).annotateKey({
-      description: "Source passages the fact was checked against, in display order.",
-    }),
+      description: "Source passages the fact was checked against, in display order."
+    })
   }).pipe(
     $I.annoteSchema("QuestionFact", {
-      description: "A fact the asking agent already checked against records, with its sources.",
+      description: "A fact the asking agent already checked against records, with its sources."
     })
   )
 ) {}
@@ -325,5 +328,5 @@ export declare namespace QuestionFact {
    * @category value-objects
    * @since 0.0.0
    */
-  export type Encoded = typeof QuestionFact.Encoded;
+  export type Encoded = typeof QuestionFact.Encoded
 }

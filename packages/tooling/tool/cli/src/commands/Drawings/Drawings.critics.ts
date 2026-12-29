@@ -15,32 +15,35 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { PdfTools, PngRequest } from "@beep/pdf-tools";
-import { collectText } from "@beep/repo-cli-kit/process/StepExec";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { Sha256Hex } from "@beep/schema";
-import { RenderManifest, sha256Hex } from "@beep/technical-drawing";
-import { A, O, Str } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, flow, identity, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as Num from "effect/Number";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, flow, identity, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as Num from "effect/Number"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { PdfTools, PngRequest } from "@beep/pdf-tools"
+import { collectText } from "@beep/repo-cli-kit/process/StepExec"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { Sha256Hex } from "@beep/schema"
+import { RenderManifest, sha256Hex } from "@beep/technical-drawing"
+import { A, O, Str } from "@beep/utils"
+
+import type { CriticPackRequest, CriticReport, CriticRoute, CriticRunRequest } from "./Drawings.critics.schemas.ts"
 import {
   CriticClaudeEvent,
   CriticClaudeOutputLimitStop,
@@ -61,38 +64,33 @@ import {
   decodeCriticReport,
   encodeCriticLoopRecord,
   encodeCriticPackManifest,
-  encodeCriticReport,
-} from "./Drawings.critics.schemas.ts";
-import { DrawingsCommandError } from "./Drawings.errors.ts";
-import {
-  CriticMeasurements,
-  CriticPdfMeasurements,
-  encodeCriticMeasurements,
-} from "./Drawings.measurements.schemas.ts";
+  encodeCriticReport
+} from "./Drawings.critics.schemas.ts"
+import { DrawingsCommandError } from "./Drawings.errors.ts"
+import type { CriticPdfPage } from "./Drawings.measurements.schemas.ts"
+import { CriticMeasurements, CriticPdfMeasurements, encodeCriticMeasurements } from "./Drawings.measurements.schemas.ts"
 import {
   figureMeasurements,
   measurementsMarkdown,
   parsePdfFonts,
   parsePdfInfoBoxes,
-  strokeTableMarkdown,
-} from "./Drawings.measurements.ts";
-import type { CriticPackRequest, CriticReport, CriticRoute, CriticRunRequest } from "./Drawings.critics.schemas.ts";
-import type { CriticPdfPage } from "./Drawings.measurements.schemas.ts";
+  strokeTableMarkdown
+} from "./Drawings.measurements.ts"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+const UnknownJson = S.fromJsonString(S.Unknown)
 
-const $I = $RepoCliId.create("commands/Drawings/Drawings.critics");
+const $I = $RepoCliId.create("commands/Drawings/Drawings.critics")
 
-const decodeManifest = S.decodeEffect(S.fromJsonString(RenderManifest));
-const sha256 = flow(sha256Hex, Effect.map(Sha256Hex.make));
-const fail = (message: string) => (cause: unknown) => DrawingsCommandError.new(cause, message);
-const encoder = new TextEncoder();
+const decodeManifest = S.decodeEffect(S.fromJsonString(RenderManifest))
+const sha256 = flow(sha256Hex, Effect.map(Sha256Hex.make))
+const fail = (message: string) => (cause: unknown) => DrawingsCommandError.new(cause, message)
+const encoder = new TextEncoder()
 
 const collectInto = <E>(stream: Stream.Stream<Uint8Array, E>, printed: Ref.Ref<string>) =>
   stream.pipe(
     Stream.decodeText(),
     Stream.runForEach((chunk) => Ref.update(printed, Str.concat(chunk)))
-  );
+  )
 
 /**
  * Repository-relative path of the generic critic prompt every matter reviewer
@@ -109,18 +107,17 @@ const collectInto = <E>(stream: Stream.Stream<Uint8Array, E>, printed: Ref.Ref<s
  * @category constants
  * @since 0.0.0
  */
-export const DRAWING_CRITIC_PROMPT_TEMPLATE =
-  "packages/tooling/tool/cli/src/commands/Drawings/drawing-critic-prompt.md";
+export const DRAWING_CRITIC_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/commands/Drawings/drawing-critic-prompt.md"
 
-const SHEET_DPI = 150;
-const ZOOM_DPI = 300;
-const IMAGE_EXTENSIONS = HashSet.fromIterable([".png", ".jpg", ".jpeg", ".webp"]);
+const SHEET_DPI = 150
+const ZOOM_DPI = 300
+const IMAGE_EXTENSIONS = HashSet.fromIterable([".png", ".jpg", ".jpeg", ".webp"])
 const SCRUBBED_ENV = HashSet.fromIterable([
   "CLAUDECODE",
   "CLAUDE_CODE_ENTRYPOINT",
   "ANTHROPIC_BASE_URL",
-  "ANTHROPIC_AUTH_TOKEN",
-]);
+  "ANTHROPIC_AUTH_TOKEN"
+])
 
 /**
  * The hard rules appended to every reviewer prompt.
@@ -137,7 +134,7 @@ const SCRUBBED_ENV = HashSet.fromIterable([
  * @since 0.0.0
  */
 export const CRITIC_HARD_RULES =
-  "Hard rules for this run: read only; do not create, modify or delete any file; do not run git or browse the web. Your final message must be the JSON document itself: no prose, no fences.";
+  "Hard rules for this run: read only; do not create, modify or delete any file; do not run git or browse the web. Your final message must be the JSON document itself: no prose, no fences."
 
 /**
  * The output-token and thinking-token caps every `claude -p` seat runs with,
@@ -166,8 +163,8 @@ export const CRITIC_HARD_RULES =
  */
 export const CRITIC_CLAUDE_LIMITS: Readonly<Record<"CLAUDE_CODE_MAX_OUTPUT_TOKENS" | "MAX_THINKING_TOKENS", string>> = {
   CLAUDE_CODE_MAX_OUTPUT_TOKENS: "96000",
-  MAX_THINKING_TOKENS: "48000",
-};
+  MAX_THINKING_TOKENS: "48000"
+}
 
 /**
  * The exit code recorded for a seat the harness stopped at its time limit:
@@ -185,7 +182,7 @@ export const CRITIC_CLAUDE_LIMITS: Readonly<Record<"CLAUDE_CODE_MAX_OUTPUT_TOKEN
  * @category constants
  * @since 0.0.0
  */
-export const CRITIC_TIME_LIMIT_EXIT_CODE = 124;
+export const CRITIC_TIME_LIMIT_EXIT_CODE = 124
 
 /**
  * Parse one `--zoom` flag value `fig:x,y,width,height:label` into a
@@ -217,14 +214,14 @@ export const parseZoomFlag = (text: string): Effect.Effect<CriticZoom, DrawingsC
         x: Number(m[2]),
         y: Number(m[3]),
         width: Number(m[4]),
-        height: Number(m[5]),
+        height: Number(m[5])
       }).pipe(Effect.mapError(fail(`"${text}" is not a valid zoom.`)))
     )
-  );
+  )
 
-const GROK_DENY_PATH = "could not resolve runtime-socket deny path";
-const GROK_DENY_LIST = "this sandbox could not enforce its deny list on Linux";
-const GROK_REFUSING = "refusing to start";
+const GROK_DENY_PATH = "could not resolve runtime-socket deny path"
+const GROK_DENY_LIST = "this sandbox could not enforce its deny list on Linux"
+const GROK_REFUSING = "refusing to start"
 
 /**
  * Recognise the one Grok startup failure that means the seat cannot run on
@@ -276,27 +273,27 @@ export const grokSandboxRefusal = (stderr: string): O.Option<CriticSeatUnavailab
                 onNone: () =>
                   "grok refused to start: its --sandbox strict profile could not resolve a runtime-socket deny path on this host (the message names no path)",
                 onSome: (denied) =>
-                  `grok refused to start: its --sandbox strict profile could not resolve the runtime-socket deny path ${denied} on this host`,
-              }),
+                  `grok refused to start: its --sandbox strict profile could not resolve the runtime-socket deny path ${denied} on this host`
+              })
             })
         )
       )
-    : O.none();
+    : O.none()
 
 const seatOutcome = (seat: CriticSeatUnavailable) =>
   CriticSeatUnavailableReason.match(seat.reason, {
     "sandbox-deny-path-unresolved": () => ({ verb: "did not run", line: "seat unavailable on this host, skipped" }),
     "time-limit": () => ({ verb: "did not finish", line: "stopped at its time limit, no report" }),
-    "output-limit": () => ({ verb: "did not finish", line: "stopped at its output-token cap, no report" }),
-  });
+    "output-limit": () => ({ verb: "did not finish", line: "stopped at its output-token cap, no report" })
+  })
 
 const timeLimitSeat = (minutes: number): CriticSeatUnavailable =>
   CriticSeatUnavailable.make({
     reason: "time-limit",
     path: O.none(),
     limit: CriticSeatLimit.makeOption({ amount: minutes, unit: "minutes" }),
-    detail: `the seat ran past its ${minutes}-minute limit and was stopped`,
-  });
+    detail: `the seat ran past its ${minutes}-minute limit and was stopped`
+  })
 
 const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<string> =>
   pipe(
@@ -309,7 +306,7 @@ const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<s
       )
     ),
     A.getSomes
-  );
+  )
 
 /**
  * One line of `beep drawings critics run` output for a seat's run: its exit
@@ -351,8 +348,8 @@ export const criticRunLine = (run: CriticRunRecord): string =>
   O.match(run.unavailable, {
     onNone: () =>
       `${run.order}. ${run.reviewer.name}: exit ${run.exitCode}, ${run.findings} finding(s)${O.isNone(run.report) ? " (no report)" : ""}`,
-    onSome: (seat) => `${run.order}. ${run.reviewer.name}: ${seatOutcome(seat).line} (${seat.detail})`,
-  });
+    onSome: (seat) => `${run.order}. ${run.reviewer.name}: ${seatOutcome(seat).line} (${seat.detail})`
+  })
 
 /**
  * The markdown summary of a loop so far: every seat that could not run on
@@ -393,42 +390,42 @@ export const criticRunLine = (run: CriticRunRecord): string =>
  * @since 0.0.0
  */
 export const loopSummaryMarkdown = (input: {
-  readonly reports: ReadonlyArray<CriticReport>;
-  readonly runs: ReadonlyArray<CriticRunRecord>;
+  readonly reports: ReadonlyArray<CriticReport>
+  readonly runs: ReadonlyArray<CriticRunRecord>
 }): string => {
-  const missing = missingSeatLines(input.runs);
+  const missing = missingSeatLines(input.runs)
   const seats = A.isReadonlyArrayEmpty(missing)
     ? []
-    : ["\n## Seats that did not run or did not finish in this loop\n", ...missing];
+    : ["\n## Seats that did not run or did not finish in this loop\n", ...missing]
   const sections = A.map(input.reports, (report) => {
     const findings = A.map(
       report.findings,
       (f) =>
         `- **${f.id}** ${f.severity} ${f.scope} ${f.category} FIG ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(f.figures), identity)} — ${f.location} — ${f.observation} — basis: ${f.basis} — fix: ${f.proposedFix} (confidence ${f.confidence})`
-    );
-    const stances = A.map(report.priorAssessment, (p) => `  - on ${p.id}: ${p.stance} — ${p.note}`);
+    )
+    const stances = A.map(report.priorAssessment, (p) => `  - on ${p.id}: ${p.stance} — ${p.note}`)
     const unassessed =
-      A.length(report.couldNotAssess) === 0 ? [] : [`  - could_not_assess: ${A.join(report.couldNotAssess, " | ")}`];
+      A.length(report.couldNotAssess) === 0 ? [] : [`  - could_not_assess: ${A.join(report.couldNotAssess, " | ")}`]
     return A.join(
       [
         `\n## ${report.reviewer} — verdict ${report.verdict} — blockers: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(report.blockers), identity)}\n`,
         ...findings,
         ...stances,
-        ...unassessed,
+        ...unassessed
       ],
       "\n"
-    );
-  });
+    )
+  })
   return A.join(
     [
       "# Findings already reported in this loop (dedupe against these; confirm or refute each)\n",
       ...seats,
       ...sections,
-      "",
+      ""
     ],
     "\n"
-  );
-};
+  )
+}
 
 /**
  * The markdown summary of earlier reports a later reviewer dedupes against:
@@ -450,7 +447,7 @@ export const loopSummaryMarkdown = (input: {
  * @since 0.0.0
  */
 export const priorSummaryMarkdown = (reports: ReadonlyArray<CriticReport>): string =>
-  loopSummaryMarkdown({ reports, runs: [] });
+  loopSummaryMarkdown({ reports, runs: [] })
 
 /**
  * The id-and-category view of earlier reports a synthetic-scope reviewer gets
@@ -478,35 +475,34 @@ export const priorIdsMarkdown = (reports: ReadonlyArray<CriticReport>): string =
         A.flatMap((report) => report.findings),
         A.map((f) => `- ${f.id} ${f.severity} ${f.category} — basis: ${f.basis}`)
       ),
-      "",
+      ""
     ],
     "\n"
-  );
+  )
 
-const parseJson = S.decodeUnknownOption(UnknownJson);
+const parseJson = S.decodeUnknownOption(UnknownJson)
 
-const decodeClaudeResult = S.decodeUnknownOption(CriticClaudeResult);
-const decodeClaudeResultUnary = (event: unknown) => decodeClaudeResult(event);
+const decodeClaudeResult = S.decodeUnknownOption(CriticClaudeResult)
+const decodeClaudeResultUnary = (event: unknown) => decodeClaudeResult(event)
 
-const isClaudeEvent = S.is(CriticClaudeEvent);
+const isClaudeEvent = S.is(CriticClaudeEvent)
 
-const decodeOutputLimitStop = S.decodeUnknownOption(CriticClaudeOutputLimitStop);
+const decodeOutputLimitStop = S.decodeUnknownOption(CriticClaudeOutputLimitStop)
 
 const claudeEvents = (text: string): O.Option<ReadonlyArray<unknown>> =>
   pipe(
     parseJson(text),
     O.map(A.ensure),
-    O.orElse(
-      (): O.Option<ReadonlyArray<unknown>> =>
-        pipe(
-          Str.split(text, "\n"),
-          A.flatMap((line) => pipe(parseJson(line), O.filter(isClaudeEvent), A.fromOption)),
-          O.liftPredicate(A.isReadonlyArrayNonEmpty)
-        )
+    O.orElse((): O.Option<ReadonlyArray<unknown>> =>
+      pipe(
+        Str.split(text, "\n"),
+        A.flatMap((line) => pipe(parseJson(line), O.filter(isClaudeEvent), A.fromOption)),
+        O.liftPredicate(A.isReadonlyArrayNonEmpty)
+      )
     )
-  );
+  )
 
-const OUTPUT_CAP = /exceeded the (\d+) output token maximum/;
+const OUTPUT_CAP = /exceeded the (\d+) output token maximum/
 
 /**
  * Recognise a `claude -p` run that ended because one response ran past the
@@ -547,7 +543,7 @@ export const claudeOutputLimit = (stdout: string): O.Option<CriticSeatUnavailabl
         O.flatMap((m) => O.fromUndefinedOr(m[1])),
         O.flatMap(Num.parse),
         O.flatMap((amount) => CriticSeatLimit.makeOption({ amount, unit: "output-tokens" }))
-      );
+      )
       return CriticSeatUnavailable.make({
         reason: "output-limit",
         path: O.none(),
@@ -556,11 +552,11 @@ export const claudeOutputLimit = (stdout: string): O.Option<CriticSeatUnavailabl
           onNone: () =>
             "claude ended the run with api_error max_output_tokens: one response ran past its output-token cap (the message names no cap)",
           onSome: (cap) =>
-            `claude ended the run with api_error max_output_tokens: one response ran past the ${cap.amount} output-token cap`,
-        }),
-      });
+            `claude ended the run with api_error max_output_tokens: one response ran past the ${cap.amount} output-token cap`
+        })
+      })
     })
-  );
+  )
 
 const seatStop = (
   route: CriticRoute,
@@ -572,7 +568,7 @@ const seatStop = (
         Match.when("grok", () => grokSandboxRefusal(output.stderr)),
         Match.when("claude", () => claudeOutputLimit(output.stdout)),
         Match.orElse(O.none<CriticSeatUnavailable>)
-      );
+      )
 
 /**
  * Pull the report JSON out of what a route returned.
@@ -622,12 +618,12 @@ const seatStop = (
  */
 export const extractReportText = (input: { readonly route: CriticRoute; readonly text: string }): O.Option<string> => {
   const outermost = (text: string): O.Option<string> => {
-    const start = O.getOrElse(Str.indexOf("{")(text), constant(-1));
-    const end = O.getOrElse(Str.lastIndexOf("}")(text), constant(-1));
-    return start >= 0 && end > start ? O.some(Str.slice(start, end + 1)(text)) : O.none();
-  };
+    const start = O.getOrElse(Str.indexOf("{")(text), constant(-1))
+    const end = O.getOrElse(Str.lastIndexOf("}")(text), constant(-1))
+    return start >= 0 && end > start ? O.some(Str.slice(start, end + 1)(text)) : O.none()
+  }
   const field = (value: unknown, key: string): O.Option<unknown> =>
-    P.hasProperty(value, key) ? O.fromNullishOr(value[key]) : O.none();
+    P.hasProperty(value, key) ? O.fromNullishOr(value[key]) : O.none()
   return Match.value(input.route).pipe(
     Match.when("codex", () => outermost(input.text)),
     Match.when("grok", () =>
@@ -652,14 +648,14 @@ export const extractReportText = (input: { readonly route: CriticRoute; readonly
             O.filter((event) => !event.is_error),
             O.flatMap((event) => event.result),
             O.flatMap(outermost)
-          ),
+          )
         })
       )
     ),
     Match.when("cursor", () => outermost(input.text)),
     Match.exhaustive
-  );
-};
+  )
+}
 
 /**
  * The command line, working directory, and environment that run one reviewer
@@ -701,20 +697,20 @@ export const extractReportText = (input: { readonly route: CriticRoute; readonly
  * @since 0.0.0
  */
 export const criticInvocation = (input: {
-  readonly reviewer: CriticReviewer;
-  readonly packDir: string;
-  readonly prompt: string;
-  readonly images: ReadonlyArray<string>;
-  readonly schemaPath: string;
-  readonly schemaText: string;
-  readonly reportPath: string;
-  readonly workspace: O.Option<string>;
-  readonly syntheticPack: O.Option<string>;
-  readonly env: Readonly<Record<string, string>>;
+  readonly reviewer: CriticReviewer
+  readonly packDir: string
+  readonly prompt: string
+  readonly images: ReadonlyArray<string>
+  readonly schemaPath: string
+  readonly schemaText: string
+  readonly reportPath: string
+  readonly workspace: O.Option<string>
+  readonly syntheticPack: O.Option<string>
+  readonly env: Readonly<Record<string, string>>
 }): CriticInvocation => {
-  const effort = O.getOrElse(input.reviewer.effort, () => "medium");
-  const cwd = input.reviewer.scope === "synthetic" ? O.getOrElse(input.workspace, () => input.packDir) : input.packDir;
-  const stdout = CriticReportSource.cases.stdout.make({ kind: "stdout" });
+  const effort = O.getOrElse(input.reviewer.effort, () => "medium")
+  const cwd = input.reviewer.scope === "synthetic" ? O.getOrElse(input.workspace, () => input.packDir) : input.packDir
+  const stdout = CriticReportSource.cases.stdout.make({ kind: "stdout" })
   return Match.value(input.reviewer.route).pipe(
     Match.when("codex", () =>
       CriticInvocation.make({
@@ -735,11 +731,11 @@ export const criticInvocation = (input: {
           input.schemaPath,
           "-o",
           input.reportPath,
-          input.prompt,
+          input.prompt
         ],
         cwd,
         env: input.env,
-        reportFrom: CriticReportSource.cases.file.make({ kind: "file", path: input.reportPath }),
+        reportFrom: CriticReportSource.cases.file.make({ kind: "file", path: input.reportPath })
       })
     ),
     Match.when("grok", () =>
@@ -780,11 +776,11 @@ export const criticInvocation = (input: {
           "--json-schema",
           input.schemaText,
           "-p",
-          input.prompt,
+          input.prompt
         ],
         cwd,
         env: input.env,
-        reportFrom: stdout,
+        reportFrom: stdout
       })
     ),
     Match.when("claude", () =>
@@ -810,11 +806,11 @@ export const criticInvocation = (input: {
           '{"mcpServers":{}}',
           "--output-format",
           "json",
-          input.prompt,
+          input.prompt
         ],
         cwd,
         env: { ...CRITIC_CLAUDE_LIMITS, ...R.filter(input.env, (_, key) => !HashSet.has(SCRUBBED_ENV, key)) },
-        reportFrom: stdout,
+        reportFrom: stdout
       })
     ),
     Match.when("cursor", () =>
@@ -833,16 +829,16 @@ export const criticInvocation = (input: {
           input.reviewer.model,
           "--output-format",
           "text",
-          input.prompt,
+          input.prompt
         ],
         cwd,
         env: input.env,
-        reportFrom: stdout,
+        reportFrom: stdout
       })
     ),
     Match.exhaustive
-  );
-};
+  )
+}
 
 /**
  * What the critic service does.
@@ -851,48 +847,48 @@ export const criticInvocation = (input: {
  * @since 0.0.0
  */
 export interface DrawingCriticsShape {
-  readonly buildPack: (request: CriticPackRequest) => Effect.Effect<CriticPackManifest, DrawingsCommandError>;
-  readonly runSequence: (request: CriticRunRequest) => Effect.Effect<CriticLoopRecord, DrawingsCommandError>;
-  readonly summary: (loopDir: string) => Effect.Effect<string, DrawingsCommandError>;
+  readonly buildPack: (request: CriticPackRequest) => Effect.Effect<CriticPackManifest, DrawingsCommandError>
+  readonly runSequence: (request: CriticRunRequest) => Effect.Effect<CriticLoopRecord, DrawingsCommandError>
+  readonly summary: (loopDir: string) => Effect.Effect<string, DrawingsCommandError>
 }
 
 const makeService = Effect.fn("DrawingCritics.make")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const tools = yield* PdfTools;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const tools = yield* PdfTools
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
   const imagesIn = Effect.fn("DrawingCritics.imagesIn")(function* (dir: string) {
-    const names = yield* fs.readDirectory(dir).pipe(Effect.mapError(fail(`Could not list "${dir}".`)));
+    const names = yield* fs.readDirectory(dir).pipe(Effect.mapError(fail(`Could not list "${dir}".`)))
     return pipe(
       names,
       A.filter((name) => HashSet.has(IMAGE_EXTENSIONS, Str.toLowerCase(path.extname(name)))),
       A.sort(Order.String),
       A.map((name) => path.join(dir, name))
-    );
-  });
+    )
+  })
 
   const write = (file: string, text: string) =>
-    fs.writeFileString(file, text).pipe(Effect.mapError(fail(`Could not write "${file}".`)));
-  const read = (file: string) => fs.readFileString(file).pipe(Effect.mapError(fail(`Could not read "${file}".`)));
+    fs.writeFileString(file, text).pipe(Effect.mapError(fail(`Could not write "${file}".`)))
+  const read = (file: string) => fs.readFileString(file).pipe(Effect.mapError(fail(`Could not read "${file}".`)))
   const mkdir = (dir: string) =>
-    fs.makeDirectory(dir, { recursive: true }).pipe(Effect.mapError(fail(`Could not create "${dir}".`)));
+    fs.makeDirectory(dir, { recursive: true }).pipe(Effect.mapError(fail(`Could not create "${dir}".`)))
   const copy = (from: string, to: string) =>
-    fs.copyFile(from, to).pipe(Effect.mapError(fail(`Could not copy "${from}".`)));
+    fs.copyFile(from, to).pipe(Effect.mapError(fail(`Could not copy "${from}".`)))
 
   const runPoppler = Effect.fnUntraced(function* (executable: string, args: ReadonlyArray<string>) {
     const handle = yield* spawner
       .spawn(ChildProcess.make(executable, args, { stdin: "ignore", stdout: "pipe", stderr: "pipe" }))
-      .pipe(Effect.mapError(fail(`Could not run ${executable}; is poppler installed?`)));
+      .pipe(Effect.mapError(fail(`Could not run ${executable}; is poppler installed?`)))
     const [stdout, stderr, exitCode] = yield* Effect.all(
       [collectText(handle.stdout), collectText(handle.stderr), handle.exitCode],
       { concurrency: "unbounded" }
-    ).pipe(Effect.mapError(fail(`${executable} did not finish.`)));
+    ).pipe(Effect.mapError(fail(`${executable} did not finish.`)))
     if (exitCode !== 0) {
-      return yield* DrawingsCommandError.make({ message: `${executable} exited ${exitCode}: ${Str.trim(stderr)}` });
+      return yield* DrawingsCommandError.make({ message: `${executable} exited ${exitCode}: ${Str.trim(stderr)}` })
     }
-    return stdout;
-  }, Effect.scoped);
+    return stdout
+  }, Effect.scoped)
 
   const cropZoom = (pdfPath: string, zoom: CriticZoom, outPrefix: string) =>
     runPoppler("pdftoppm", [
@@ -912,21 +908,21 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       "-H",
       `${zoom.height}`,
       pdfPath,
-      outPrefix,
-    ]);
+      outPrefix
+    ])
 
   const measurePdf = Effect.fn("DrawingCritics.measurePdf")(function* (pdfPath: string) {
-    const structure = yield* tools.inspect(pdfPath).pipe(Effect.mapError(fail(`Could not inspect "${pdfPath}".`)));
-    const pageCount = A.length(structure.pages);
+    const structure = yield* tools.inspect(pdfPath).pipe(Effect.mapError(fail(`Could not inspect "${pdfPath}".`)))
+    const pageCount = A.length(structure.pages)
     const pages =
       pageCount === 0
         ? A.empty<CriticPdfPage>()
         : yield* Effect.map(
             runPoppler("pdfinfo", ["-box", "-f", "1", "-l", `${pageCount}`, pdfPath]),
             parsePdfInfoBoxes
-          );
-    const resultPoppler = yield* runPoppler("pdffonts", [pdfPath]);
-    const fonts = parsePdfFonts(resultPoppler);
+          )
+    const resultPoppler = yield* runPoppler("pdffonts", [pdfPath])
+    const fonts = parsePdfFonts(resultPoppler)
     return CriticPdfMeasurements.make({
       file: "render/sheets.pdf",
       version: structure.headerVersion,
@@ -935,32 +931,32 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       fonts,
       undecodableStreams: structure.undecodableStreams,
       streamCheck: structure.streamCheck,
-      containerDiscovery: structure.containerDiscovery,
-    });
-  });
+      containerDiscovery: structure.containerDiscovery
+    })
+  })
 
   const copyContext = (packDir: string) =>
     Effect.fn("DrawingCritics.copyContext")(function* (dir: string) {
-      yield* mkdir(path.join(packDir, "context"));
-      const names = yield* fs.readDirectory(dir).pipe(Effect.mapError(fail(`Could not list "${dir}".`)));
+      yield* mkdir(path.join(packDir, "context"))
+      const names = yield* fs.readDirectory(dir).pipe(Effect.mapError(fail(`Could not list "${dir}".`)))
       yield* Effect.forEach(names, (name) => copy(path.join(dir, name), path.join(packDir, "context", name)), {
-        concurrency: 1,
-      });
-    });
+        concurrency: 1
+      })
+    })
 
   const buildPack = Effect.fn("DrawingCritics.buildPack")(function* (request: CriticPackRequest) {
-    const manifestPath = path.resolve(request.manifestPath);
-    const manifestDir = path.dirname(manifestPath);
+    const manifestPath = path.resolve(request.manifestPath)
+    const manifestDir = path.dirname(manifestPath)
     const manifest = yield* read(manifestPath).pipe(
       Effect.flatMap(decodeManifest),
       Effect.mapError(fail(`Could not decode the render manifest "${manifestPath}".`))
-    );
-    const packDir = path.resolve(request.outDir);
-    const renderDir = path.join(packDir, "render");
-    yield* mkdir(renderDir);
-    const pdfPath = path.join(manifestDir, manifest.pdfFile);
-    yield* copy(pdfPath, path.join(renderDir, "sheets.pdf"));
-    yield* copy(manifestPath, path.join(renderDir, "manifest.json"));
+    )
+    const packDir = path.resolve(request.outDir)
+    const renderDir = path.join(packDir, "render")
+    yield* mkdir(renderDir)
+    const pdfPath = path.join(manifestDir, manifest.pdfFile)
+    yield* copy(pdfPath, path.join(renderDir, "sheets.pdf"))
+    yield* copy(manifestPath, path.join(renderDir, "manifest.json"))
     const svgs = yield* Effect.forEach(
       manifest.figures,
       (figure) =>
@@ -968,7 +964,7 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
           Effect.as(`render/${figure.svgFile}`)
         ),
       { concurrency: 1 }
-    );
+    )
     const sheets = yield* Effect.forEach(
       manifest.figures,
       (figure) =>
@@ -978,7 +974,7 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
               pdfPath,
               page: figure.figure,
               dpi: SHEET_DPI,
-              outputPath: path.join(renderDir, `pg-${figure.figure}.png`),
+              outputPath: path.join(renderDir, `pg-${figure.figure}.png`)
             })
           )
           .pipe(
@@ -986,11 +982,11 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
             Effect.as(`render/pg-${figure.figure}.png`)
           ),
       { concurrency: 1 }
-    );
+    )
     const zooms = yield* Effect.forEach(
       request.zooms,
       (zoom) => {
-        const prefix = path.join(renderDir, `zoom-${zoom.figure}-${zoom.label}`);
+        const prefix = path.join(renderDir, `zoom-${zoom.figure}-${zoom.label}`)
         return cropZoom(pdfPath, zoom, prefix).pipe(
           Effect.andThen(
             fs
@@ -1002,10 +998,10 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
               )
           ),
           Effect.as(`render/zoom-${zoom.figure}-${zoom.label}.png`)
-        );
+        )
       },
       { concurrency: 1 }
-    );
+    )
     const figureSvgs = yield* Effect.forEach(
       manifest.figures,
       (figure) =>
@@ -1018,39 +1014,39 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
             coverage: Result.getOrThrowWith(
               S.encodeUnknownResult(UnknownJson)(O.getOrElse(figure.shadingCoverage, () => null)),
               identity
-            ),
+            )
           }))
         ),
       { concurrency: 1 }
-    );
+    )
     yield* write(
       path.join(renderDir, "RENDER.md"),
       strokeTableMarkdown({
         title: manifest.title,
         sheetSetSha256: manifest.pdfSha256,
         specSha256: manifest.specSha256,
-        figures: figureSvgs,
+        figures: figureSvgs
       })
-    );
+    )
     const measurements = CriticMeasurements.make({
       schemaVersion: "drawing-critic-measurements/v1",
       title: manifest.title,
       sheetSetSha256: Sha256Hex.make(manifest.pdfSha256),
       specSha256: Sha256Hex.make(manifest.specSha256),
       pdf: yield* measurePdf(path.join(renderDir, "sheets.pdf")),
-      figures: A.map(figureSvgs, (figure) => figureMeasurements(figure)),
-    });
+      figures: A.map(figureSvgs, (figure) => figureMeasurements(figure))
+    })
     const measurementsJson = yield* encodeCriticMeasurements(measurements).pipe(
       Effect.mapError(fail("Could not encode measurements.json."))
-    );
-    yield* write(path.join(renderDir, "measurements.json"), `${measurementsJson}\n`);
-    yield* write(path.join(renderDir, "MEASUREMENTS.md"), measurementsMarkdown(measurements));
+    )
+    yield* write(path.join(renderDir, "measurements.json"), `${measurementsJson}\n`)
+    yield* write(path.join(renderDir, "MEASUREMENTS.md"), measurementsMarkdown(measurements))
     const images = yield* Effect.forEach(
       request.imagesDirs,
       Effect.fnUntraced(function* (dir) {
-        const name = path.basename(dir);
-        yield* mkdir(path.join(packDir, "images", name));
-        const files = yield* imagesIn(dir);
+        const name = path.basename(dir)
+        yield* mkdir(path.join(packDir, "images", name))
+        const files = yield* imagesIn(dir)
         return yield* Effect.forEach(
           files,
           (file) =>
@@ -1058,13 +1054,13 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
               Effect.as(`images/${name}/${path.basename(file)}`)
             ),
           { concurrency: 1 }
-        );
+        )
       }),
       { concurrency: 1 }
-    ).pipe(Effect.map(A.flatten));
-    yield* O.match(request.contextDir, { onNone: () => Effect.void, onSome: copyContext(packDir) });
-    yield* copy(path.resolve(request.briefPath), path.join(packDir, "BRIEF.md"));
-    yield* write(path.join(packDir, "findings.schema.json"), `${criticReportJsonSchema()}\n`);
+    ).pipe(Effect.map(A.flatten))
+    yield* O.match(request.contextDir, { onNone: () => Effect.void, onSome: copyContext(packDir) })
+    yield* copy(path.resolve(request.briefPath), path.join(packDir, "BRIEF.md"))
+    yield* write(path.join(packDir, "findings.schema.json"), `${criticReportJsonSchema()}\n`)
     const pack = CriticPackManifest.make({
       schemaVersion: "drawing-critic-pack/v1",
       title: manifest.title,
@@ -1076,28 +1072,28 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       images,
       strokeTable: "render/RENDER.md",
       measurements: O.some("render/MEASUREMENTS.md"),
-      brief: "BRIEF.md",
-    });
-    const json = yield* encodeCriticPackManifest(pack).pipe(Effect.mapError(fail("Could not encode pack.json.")));
-    yield* write(path.join(packDir, "pack.json"), `${json}\n`);
-    return pack;
-  });
+      brief: "BRIEF.md"
+    })
+    const json = yield* encodeCriticPackManifest(pack).pipe(Effect.mapError(fail("Could not encode pack.json.")))
+    yield* write(path.join(packDir, "pack.json"), `${json}\n`)
+    return pack
+  })
 
   const readPack = (packDir: string) =>
     read(path.join(packDir, "pack.json")).pipe(
       Effect.flatMap(decodeCriticPackManifest),
       Effect.mapError(fail(`"${packDir}" holds no readable pack.json; build the pack first.`))
-    );
+    )
 
   const priorReports = Effect.fn("DrawingCritics.priorReports")(function* (loopDir: string) {
-    const priorDir = path.join(loopDir, "prior");
-    yield* mkdir(priorDir);
-    const names = yield* fs.readDirectory(priorDir).pipe(Effect.mapError(fail(`Could not list "${priorDir}".`)));
+    const priorDir = path.join(loopDir, "prior")
+    yield* mkdir(priorDir)
+    const names = yield* fs.readDirectory(priorDir).pipe(Effect.mapError(fail(`Could not list "${priorDir}".`)))
     const files = pipe(
       names,
       A.filter((name) => Str.endsWith(name, ".json")),
       A.sort(Order.String)
-    );
+    )
     return yield* Effect.forEach(
       files,
       (name) =>
@@ -1106,8 +1102,8 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
           Effect.mapError(fail(`"${name}" is not a critic report.`))
         ),
       { concurrency: 1 }
-    );
-  });
+    )
+  })
 
   const runInvocation = Effect.fn("DrawingCritics.runInvocation")(function* (
     invocation: CriticInvocation,
@@ -1122,40 +1118,40 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
           stdin: "ignore",
           stdout: "pipe",
           stderr: "pipe",
-          forceKillAfter: "30 seconds",
+          forceKillAfter: "30 seconds"
         })
       )
-      .pipe(Effect.mapError(fail(`Could not run ${invocation.executable}; is it installed and signed in?`)));
-    const stdout = yield* Ref.make("");
-    const stderr = yield* Ref.make("");
+      .pipe(Effect.mapError(fail(`Could not run ${invocation.executable}; is it installed and signed in?`)))
+    const stdout = yield* Ref.make("")
+    const stderr = yield* Ref.make("")
     const exited = yield* Effect.all(
       [collectInto(handle.stdout, stdout), collectInto(handle.stderr, stderr), handle.exitCode],
       { concurrency: "unbounded" }
     ).pipe(
       Effect.mapError(fail(`${invocation.executable} did not finish.`)),
       Effect.timeoutOption(`${minutes} minutes`)
-    );
+    )
     return {
       stdout: yield* Ref.get(stdout),
       stderr: yield* Ref.get(stderr),
-      exitCode: O.map(exited, ([, , exitCode]) => exitCode),
-    };
-  }, Effect.scoped);
+      exitCode: O.map(exited, ([, , exitCode]) => exitCode)
+    }
+  }, Effect.scoped)
 
   const stoppedRun = Effect.fn("DrawingCritics.stoppedRun")(function* (input: {
-    readonly order: number;
-    readonly reviewer: CriticReviewer;
-    readonly startedAt: string;
-    readonly exitCode: number;
-    readonly stop: CriticSeatUnavailable;
+    readonly order: number
+    readonly reviewer: CriticReviewer
+    readonly startedAt: string
+    readonly exitCode: number
+    readonly stop: CriticSeatUnavailable
   }) {
-    const { name } = input.reviewer;
+    const { name } = input.reviewer
     yield* Effect.logWarning(
       `critics: ${name} ${seatOutcome(input.stop).line}: ${input.stop.detail}; what it printed is in ${name}.log and ${name}.raw; continuing with the remaining reviewers.`
-    );
-    const argument = O.none();
-    const argument1 = O.none();
-    const now3 = yield* DateTime.now;
+    )
+    const argument = O.none()
+    const argument1 = O.none()
+    const now3 = yield* DateTime.now
     return CriticRunRecord.make({
       order: input.order,
       reviewer: input.reviewer,
@@ -1165,23 +1161,23 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       findings: 0,
       startedAt: input.startedAt,
       finishedAt: DateTime.formatIso(now3),
-      unavailable: O.some(input.stop),
-    });
-  });
+      unavailable: O.some(input.stop)
+    })
+  })
 
   const recordRun = Effect.fn("DrawingCritics.recordRun")(function* (input: {
-    readonly order: number;
-    readonly reviewer: CriticReviewer;
-    readonly startedAt: string;
-    readonly invocation: CriticInvocation;
-    readonly loopDir: string;
-    readonly reportPath: string;
-    readonly output: { readonly stdout: string; readonly stderr: string; readonly exitCode: number };
+    readonly order: number
+    readonly reviewer: CriticReviewer
+    readonly startedAt: string
+    readonly invocation: CriticInvocation
+    readonly loopDir: string
+    readonly reportPath: string
+    readonly output: { readonly stdout: string; readonly stderr: string; readonly exitCode: number }
   }) {
-    const { reviewer, loopDir, output } = input;
-    const stop = seatStop(reviewer.route, output);
+    const { reviewer, loopDir, output } = input
+    const stop = seatStop(reviewer.route, output)
     if (O.isSome(stop)) {
-      return yield* stoppedRun({ ...input, exitCode: output.exitCode, stop: stop.value });
+      return yield* stoppedRun({ ...input, exitCode: output.exitCode, stop: stop.value })
     }
     const rawReport = yield* CriticReportSource.match(input.invocation.reportFrom, {
       file: ({ path: file }) =>
@@ -1189,8 +1185,8 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
           Effect.mapError(fail(`Could not stat "${file}".`)),
           Effect.flatMap((exists) => (exists ? read(file).pipe(Effect.asSome) : Effect.succeedNone))
         ),
-      stdout: () => Effect.succeedSome(output.stdout),
-    });
+      stdout: () => Effect.succeedSome(output.stdout)
+    })
     const report = yield* pipe(
       rawReport,
       O.flatMap((text) => extractReportText({ route: reviewer.route, text })),
@@ -1204,22 +1200,22 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
                 Effect.as(O.none<CriticReport>())
               )
             )
-          ),
+          )
       })
-    );
-    const now1 = yield* DateTime.now;
-    const finishedAt = DateTime.formatIso(now1);
+    )
+    const now1 = yield* DateTime.now
+    const finishedAt = DateTime.formatIso(now1)
     const persist = Effect.fn("DrawingCritics.persistReport")(function* (r: CriticReport) {
-      const json = yield* encodeCriticReport(r).pipe(Effect.mapError(fail("Could not encode the report.")));
-      yield* write(input.reportPath, `${json}\n`);
-      yield* write(path.join(loopDir, "prior", `${input.order}-${reviewer.name}.json`), `${json}\n`);
-      const sha = yield* sha256(encoder.encode(`${json}\n`));
-      return { file: O.some(`${reviewer.name}.json`), sha: O.some(sha), findings: A.length(r.findings) };
-    });
+      const json = yield* encodeCriticReport(r).pipe(Effect.mapError(fail("Could not encode the report.")))
+      yield* write(input.reportPath, `${json}\n`)
+      yield* write(path.join(loopDir, "prior", `${input.order}-${reviewer.name}.json`), `${json}\n`)
+      const sha = yield* sha256(encoder.encode(`${json}\n`))
+      return { file: O.some(`${reviewer.name}.json`), sha: O.some(sha), findings: A.length(r.findings) }
+    })
     const written = yield* O.match(report, {
       onNone: () => Effect.succeed({ file: O.none<string>(), sha: O.none<Sha256Hex>(), findings: 0 }),
-      onSome: persist,
-    });
+      onSome: persist
+    })
     return CriticRunRecord.make({
       order: input.order,
       reviewer,
@@ -1228,39 +1224,39 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       reportSha256: written.sha,
       findings: written.findings,
       startedAt: input.startedAt,
-      finishedAt,
-    });
-  });
+      finishedAt
+    })
+  })
 
   const runReviewer = Effect.fn("DrawingCritics.runReviewer")(function* (input: {
-    readonly request: CriticRunRequest;
-    readonly pack: CriticPackManifest;
-    readonly reviewer: CriticReviewer;
-    readonly order: number;
-    readonly template: string;
-    readonly extra: O.Option<string>;
-    readonly earlier: ReadonlyArray<CriticRunRecord>;
+    readonly request: CriticRunRequest
+    readonly pack: CriticPackManifest
+    readonly reviewer: CriticReviewer
+    readonly order: number
+    readonly template: string
+    readonly extra: O.Option<string>
+    readonly earlier: ReadonlyArray<CriticRunRecord>
   }) {
-    const { request, reviewer, pack } = input;
-    const packDir = path.resolve(request.packDir);
-    const loopDir = path.resolve(request.loopDir);
-    const prior = yield* priorReports(loopDir);
-    const now2 = yield* DateTime.now;
-    const startedAt = DateTime.formatIso(now2);
+    const { request, reviewer, pack } = input
+    const packDir = path.resolve(request.packDir)
+    const loopDir = path.resolve(request.loopDir)
+    const prior = yield* priorReports(loopDir)
+    const now2 = yield* DateTime.now
+    const startedAt = DateTime.formatIso(now2)
     const prompt = yield* Match.value(reviewer.scope).pipe(
       Match.when(
         "matter",
         Effect.fnUntraced(function* () {
-          yield* mkdir(path.join(packDir, "prior"));
+          yield* mkdir(path.join(packDir, "prior"))
           yield* write(
             path.join(packDir, "prior", "SUMMARY.md"),
             loopSummaryMarkdown({ reports: prior, runs: input.earlier })
-          );
+          )
           const measured = O.match(pack.measurements, {
             onNone: () => "",
             onSome: (file) =>
-              ` ${file} (the same numbers in measurements.json beside it) holds what the harness measured: the PDF version, page boxes, fonts and undecodable streams, and per figure the ink box against the 1.84(g) margins, the path layers, the shading statistics and the text labels. Read it before you measure anything yourself.`,
-          });
+              ` ${file} (the same numbers in measurements.json beside it) holds what the harness measured: the PDF version, page boxes, fonts and undecodable streams, and per figure the ink box against the 1.84(g) margins, the path layers, the shading statistics and the text labels. Read it before you measure anything yourself.`
+          })
           const hint = Match.value(reviewer.route).pipe(
             Match.when(
               "codex",
@@ -1277,7 +1273,7 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
                 onNone: () =>
                   "Use the Read tool to view the PNG and JPG images and the text files. The SVGs and render/RENDER.md carry the shading geometry as numbers.",
                 onSome: () =>
-                  `Use the Read tool to view the PNG and JPG images and the text files. The SVGs and render/RENDER.md carry the shading geometry as numbers. You cannot run pdfinfo, pdffonts or any other tool here.${measured}`,
+                  `Use the Read tool to view the PNG and JPG images and the text files. The SVGs and render/RENDER.md carry the shading geometry as numbers. You cannot run pdfinfo, pdffonts or any other tool here.${measured}`
               })
             ),
             Match.when(
@@ -1286,17 +1282,17 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
                 `Read the files named above; the SVGs and render/RENDER.md carry the shading geometry as numbers.${measured}`
             ),
             Match.exhaustive
-          );
+          )
           return A.join(
             [
               input.template,
               `You are reviewer "${reviewer.name}": ids ${reviewer.idPrefix}-01, ${reviewer.idPrefix}-02, …`,
               hint,
               CRITIC_HARD_RULES,
-              O.getOrElse(input.extra, () => ""),
+              O.getOrElse(input.extra, () => "")
             ],
             "\n"
-          );
+          )
         })
       ),
       Match.when(
@@ -1305,19 +1301,19 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
           const syntheticPack = yield* Effect.fromOption(request.syntheticPack).pipe(
             Effect.mapError(() =>
               DrawingsCommandError.make({
-                message: `Reviewer "${reviewer.name}" has synthetic scope; pass --synthetic-pack.`,
+                message: `Reviewer "${reviewer.name}" has synthetic scope; pass --synthetic-pack.`
               })
             )
-          );
-          yield* write(path.join(syntheticPack, "prior-ids.md"), priorIdsMarkdown(prior));
-          const brief = yield* read(path.join(syntheticPack, "BRIEF-synthetic.md"));
-          return A.join([brief, CRITIC_HARD_RULES], "\n");
+          )
+          yield* write(path.join(syntheticPack, "prior-ids.md"), priorIdsMarkdown(prior))
+          const brief = yield* read(path.join(syntheticPack, "BRIEF-synthetic.md"))
+          return A.join([brief, CRITIC_HARD_RULES], "\n")
         })
       ),
       Match.exhaustive
-    );
-    const schemaText = criticReportJsonSchema();
-    const reportPath = path.join(loopDir, `${reviewer.name}.json`);
+    )
+    const schemaText = criticReportJsonSchema()
+    const reportPath = path.join(loopDir, `${reviewer.name}.json`)
     const invocation = criticInvocation({
       reviewer,
       packDir,
@@ -1328,89 +1324,89 @@ const makeService = Effect.fn("DrawingCritics.make")(function* () {
       reportPath,
       workspace: request.workspace,
       syntheticPack: request.syntheticPack,
-      env: processEnvironment(),
-    });
-    const { stdout, stderr, exitCode } = yield* runInvocation(invocation, request.timeoutMinutes);
-    yield* write(path.join(loopDir, `${reviewer.name}.log`), stderr);
-    yield* write(path.join(loopDir, `${reviewer.name}.raw`), stdout);
-    const seat = { order: input.order, reviewer, startedAt };
+      env: processEnvironment()
+    })
+    const { stdout, stderr, exitCode } = yield* runInvocation(invocation, request.timeoutMinutes)
+    yield* write(path.join(loopDir, `${reviewer.name}.log`), stderr)
+    yield* write(path.join(loopDir, `${reviewer.name}.raw`), stdout)
+    const seat = { order: input.order, reviewer, startedAt }
     return yield* O.match(exitCode, {
       onNone: () =>
         stoppedRun({ ...seat, exitCode: CRITIC_TIME_LIMIT_EXIT_CODE, stop: timeLimitSeat(request.timeoutMinutes) }),
       onSome: (code) =>
-        recordRun({ ...seat, invocation, loopDir, reportPath, output: { stdout, stderr, exitCode: code } }),
-    });
-  });
+        recordRun({ ...seat, invocation, loopDir, reportPath, output: { stdout, stderr, exitCode: code } })
+    })
+  })
 
   const runSequence = Effect.fn("DrawingCritics.runSequence")(function* (request: CriticRunRequest) {
-    const packDir = path.resolve(request.packDir);
-    const loopDir = path.resolve(request.loopDir);
-    const pack = yield* readPack(packDir);
-    yield* mkdir(path.join(loopDir, "prior"));
+    const packDir = path.resolve(request.packDir)
+    const loopDir = path.resolve(request.loopDir)
+    const pack = yield* readPack(packDir)
+    yield* mkdir(path.join(loopDir, "prior"))
     const repoRoot = yield* findRepoRoot().pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.mapError(fail("Could not find the repository root."))
-    );
-    const template = yield* read(path.join(repoRoot, DRAWING_CRITIC_PROMPT_TEMPLATE));
-    const extraPath = path.join(loopDir, "extra.md");
+    )
+    const template = yield* read(path.join(repoRoot, DRAWING_CRITIC_PROMPT_TEMPLATE))
+    const extraPath = path.join(loopDir, "extra.md")
     const extra = yield* fs.exists(extraPath).pipe(
       Effect.mapError(fail(`Could not stat "${extraPath}".`)),
       Effect.flatMap((exists) => (exists ? read(extraPath).pipe(Effect.asSome) : Effect.succeedNone))
-    );
+    )
     const runs = yield* Effect.reduce(
       request.reviewers,
       (): ReadonlyArray<CriticRunRecord> => A.empty(),
       Effect.fnUntraced(function* (earlier, reviewer, index) {
         yield* Effect.logInfo(
           `critics: ${index + 1}/${A.length(request.reviewers)} ${reviewer.name} (${reviewer.route})`
-        );
-        const run = yield* runReviewer({ request, pack, reviewer, order: index + 1, template, extra, earlier });
-        yield* Effect.logInfo(`critics: ${criticRunLine(run)}`);
-        return A.append(earlier, run);
+        )
+        const run = yield* runReviewer({ request, pack, reviewer, order: index + 1, template, extra, earlier })
+        yield* Effect.logInfo(`critics: ${criticRunLine(run)}`)
+        return A.append(earlier, run)
       })
-    );
+    )
     const record = CriticLoopRecord.make({
       schemaVersion: "drawing-critic-loop/v1",
       loop: request.loop,
       sheetSetSha256: pack.sheetSetSha256,
-      runs,
-    });
-    const json = yield* encodeCriticLoopRecord(record).pipe(Effect.mapError(fail("Could not encode loop.json.")));
-    yield* write(path.join(loopDir, "loop.json"), `${json}\n`);
-    const all = yield* priorReports(loopDir);
-    yield* write(path.join(loopDir, "ALL-FINDINGS.md"), loopSummaryMarkdown({ reports: all, runs }));
-    return record;
-  });
+      runs
+    })
+    const json = yield* encodeCriticLoopRecord(record).pipe(Effect.mapError(fail("Could not encode loop.json.")))
+    yield* write(path.join(loopDir, "loop.json"), `${json}\n`)
+    const all = yield* priorReports(loopDir)
+    yield* write(path.join(loopDir, "ALL-FINDINGS.md"), loopSummaryMarkdown({ reports: all, runs }))
+    return record
+  })
 
   const loopRuns = Effect.fn("DrawingCritics.loopRuns")(function* (loopDir: string) {
-    const loopPath = path.join(loopDir, "loop.json");
-    const exists = yield* fs.exists(loopPath).pipe(Effect.mapError(fail(`Could not stat "${loopPath}".`)));
+    const loopPath = path.join(loopDir, "loop.json")
+    const exists = yield* fs.exists(loopPath).pipe(Effect.mapError(fail(`Could not stat "${loopPath}".`)))
     return exists
       ? yield* read(loopPath).pipe(
           Effect.flatMap(decodeCriticLoopRecord),
           Effect.mapBoth({
             onFailure: fail(`"${loopPath}" is not a critic loop record.`),
-            onSuccess: (record) => record.runs,
+            onSuccess: (record) => record.runs
           })
         )
-      : A.empty<CriticRunRecord>();
-  });
+      : A.empty<CriticRunRecord>()
+  })
 
   const summary = Effect.fn("DrawingCritics.summary")(function* (loopDir: string) {
-    const dir = path.resolve(loopDir);
-    const reports = yield* priorReports(dir);
-    return loopSummaryMarkdown({ reports, runs: yield* loopRuns(dir) });
-  });
+    const dir = path.resolve(loopDir)
+    const reports = yield* priorReports(dir)
+    return loopSummaryMarkdown({ reports, runs: yield* loopRuns(dir) })
+  })
 
-  return { buildPack, runSequence, summary } satisfies DrawingCriticsShape;
-});
+  return { buildPack, runSequence, summary } satisfies DrawingCriticsShape
+})
 
 const processEnvironment = (): Readonly<Record<string, string>> =>
   R.filterMap(
     (globalThis as unknown as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } })
       .process?.env ?? {},
     (value) => (P.isString(value) ? Result.succeed(value) : Result.fail(undefined))
-  );
+  )
 
 /**
  * The critic-loop service.
@@ -1458,7 +1454,7 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
     DrawingCritics,
     never,
     PdfTools | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
-  > = Layer.effect(DrawingCritics, Effect.map(makeService(), DrawingCritics.of));
+  > = Layer.effect(DrawingCritics, Effect.map(makeService(), DrawingCritics.of))
 }
 
 /**
@@ -1486,7 +1482,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     route: "codex",
     model: "gpt-6.3-astra",
     effort: O.some("xhigh"),
-    scope: "matter",
+    scope: "matter"
   }),
   CriticReviewer.make({
     name: "grok-4.7",
@@ -1494,7 +1490,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     route: "grok",
     model: "grok-4.7",
     effort: O.some("xhigh"),
-    scope: "matter",
+    scope: "matter"
   }),
   CriticReviewer.make({
     name: "claude-fable-5.2",
@@ -1502,7 +1498,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     route: "claude",
     model: "claude-fable-5-2",
     effort: O.some("xhigh"),
-    scope: "matter",
+    scope: "matter"
   }),
   CriticReviewer.make({
     name: "kimi-k3",
@@ -1510,7 +1506,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     route: "cursor",
     model: "kimi-k3-max",
     effort: O.none(),
-    scope: "synthetic",
+    scope: "synthetic"
   }),
   CriticReviewer.make({
     name: "claude-opus-5.6",
@@ -1518,9 +1514,9 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
     route: "claude",
     model: "claude-opus-5-6",
     effort: O.some("xhigh"),
-    scope: "matter",
-  }),
-];
+    scope: "matter"
+  })
+]
 
 /**
  * Resolve `--reviewers` names against the default sequence.
@@ -1551,9 +1547,9 @@ export const selectReviewers = (
             message: `"${name}" is not a known reviewer; known: ${A.join(
               A.map(DEFAULT_CRITIC_REVIEWERS, (r) => r.name),
               ", "
-            )}.`,
+            )}.`
           })
         )
       ),
     { concurrency: 1 }
-  );
+  )

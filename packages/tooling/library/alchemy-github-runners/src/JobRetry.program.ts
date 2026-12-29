@@ -12,16 +12,17 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { GitHubRunners } from "./GitHubApp.service.ts";
-import { installationTokenFor, ownerOf } from "./internal/Installation.ts";
-import { MessageQueue } from "./MessageQueue.service.ts";
-import { ActionRequestMessage } from "./RunnerMessages.models.ts";
-import type { PoolRuntimeConfig } from "./RunnerRuntime.models.ts";
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage));
+import { GitHubRunners } from "./GitHubApp.service.ts"
+import { MessageQueue } from "./MessageQueue.service.ts"
+import { ActionRequestMessage } from "./RunnerMessages.models.ts"
+import type { PoolRuntimeConfig } from "./RunnerRuntime.models.ts"
+import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
+
+const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage))
 
 /**
  * Re-checks one retry message.
@@ -48,32 +49,29 @@ const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage
  * @since 0.0.0
  */
 export const handleJobRetry = Effect.fn("JobRetry.handle")(function* (input: {
-  readonly config: PoolRuntimeConfig;
-  readonly message: ActionRequestMessage;
+  readonly config: PoolRuntimeConfig
+  readonly message: ActionRequestMessage
 }) {
-  const { config, message } = input;
-  const github = yield* GitHubRunners;
-  const queue = yield* MessageQueue;
-  const token = yield* installationTokenFor(
-    ownerOf({ runnerType: config.runnerType, message }),
-    message.installationId
-  );
+  const { config, message } = input
+  const github = yield* GitHubRunners
+  const queue = yield* MessageQueue
+  const token = yield* installationTokenFor(ownerOf({ runnerType: config.runnerType, message }), message.installationId)
   const queued = yield* github.isJobQueued(token, {
     owner: message.repositoryOwner,
     repo: message.repositoryName,
-    jobId: message.id,
-  });
+    jobId: message.id
+  })
   if (!queued) {
     yield* Effect.logInfo("job-retry: the job needs no runner; the message is dropped").pipe(
       Effect.annotateLogs({
         jobId: message.id,
         repository: `${message.repositoryOwner}/${message.repositoryName}`,
-        retryCounter: message.retryCounter ?? 0,
+        retryCounter: message.retryCounter ?? 0
       })
-    );
-    return false;
+    )
+    return false
   }
-  const body = yield* encodeActionRequest(message).pipe(Effect.orDie);
-  yield* queue.send({ queueUrl: config.buildQueueUrl, body, delaySeconds: O.none() });
-  return true;
-});
+  const body = yield* encodeActionRequest(message).pipe(Effect.orDie)
+  yield* queue.send({ queueUrl: config.buildQueueUrl, body, delaySeconds: O.none() })
+  return true
+})

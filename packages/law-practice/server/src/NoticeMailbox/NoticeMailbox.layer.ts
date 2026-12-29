@@ -6,8 +6,22 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { NoticeMailbox, NoticeMailboxError } from "@beep/law-practice-use-cases/DailyNotice";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type { PlatformError } from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import type { NoticeMailboxOperation, NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice"
+import { NoticeMailbox, NoticeMailboxError } from "@beep/law-practice-use-cases/DailyNotice"
+import type { M365Shape } from "@beep/m365"
 import {
   GraphPathSegment,
   M365,
@@ -15,28 +29,15 @@ import {
   M365MailAddress,
   M365MailBody,
   M365MailDraft,
-  M365SendDraftMessageRequest,
-} from "@beep/m365";
-import { WindowsDotSegment, WindowsDrivePath } from "@beep/schema/FilePath";
-import { escapeHtml } from "@beep/utils/Html";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { flow } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { NoticeMailboxOperation, NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice";
-import type { M365Shape } from "@beep/m365";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type { PlatformError } from "effect/PlatformError";
+  M365SendDraftMessageRequest
+} from "@beep/m365"
+import { WindowsDotSegment, WindowsDrivePath } from "@beep/schema/FilePath"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { escapeHtml } from "@beep/utils/Html"
 
-const $I = $LawPracticeServerId.create("NoticeMailbox/NoticeMailbox.layer");
+const $I = $LawPracticeServerId.create("NoticeMailbox/NoticeMailbox.layer")
 
-const hasDotSegment = flow(Str.split(/[\\/]+/u), A.some(S.is(WindowsDotSegment)));
+const hasDotSegment = flow(Str.split(/[\\/]+/u), A.some(S.is(WindowsDotSegment)))
 
 /**
  * **Details**
@@ -69,7 +70,7 @@ export const NoticeClaudeFolder = WindowsDrivePath.check(
         $I.annote("NoticeClaudeFolderAbsoluteCheck", {
           title: "Notice Claude Folder Absolute",
           description: "A Windows drive path that starts at the drive's root, such as C:\\ or C:/.",
-          message: "The Claude Code folder must be an absolute Windows path, such as C:/Users/attorney/Review.",
+          message: "The Claude Code folder must be an absolute Windows path, such as C:/Users/attorney/Review."
         })
       ),
       S.makeFilter(
@@ -77,7 +78,7 @@ export const NoticeClaudeFolder = WindowsDrivePath.check(
         $I.annote("NoticeClaudeFolderNoDotSegmentCheck", {
           title: "Notice Claude Folder Without Dot Segments",
           description: "A Windows drive path with no . or .. segment, which the Claude Code link refuses.",
-          message: "The Claude Code folder must not contain a . or .. segment.",
+          message: "The Claude Code folder must not contain a . or .. segment."
         })
       ),
       S.isPattern(
@@ -86,20 +87,20 @@ export const NoticeClaudeFolder = WindowsDrivePath.check(
           title: "Notice Claude Folder Visible Characters",
           description:
             "A Windows drive path without control, format (bidirectional or zero-width), private-use or unassigned characters, or line separators.",
-          message: "The Claude Code folder must not contain invisible, control or bidirectional characters.",
+          message: "The Claude Code folder must not contain invisible, control or bidirectional characters."
         })
-      ),
+      )
     ],
     $I.annote("NoticeClaudeFolderChecks", {
       title: "Notice Claude Folder",
-      description: "Checks for an absolute Windows folder the Claude Code link can open.",
+      description: "Checks for an absolute Windows folder the Claude Code link can open."
     })
   )
 ).pipe(
   $I.annoteSchema("NoticeClaudeFolder", {
-    description: "An absolute Windows folder on the attorney's PC, with \\ or / separators.",
+    description: "An absolute Windows folder on the attorney's PC, with \\ or / separators."
   })
-);
+)
 
 /**
  * **Example** (Type a review folder)
@@ -115,9 +116,9 @@ export const NoticeClaudeFolder = WindowsDrivePath.check(
  * @category models
  * @since 0.0.0
  */
-export type NoticeClaudeFolder = typeof NoticeClaudeFolder.Type;
+export type NoticeClaudeFolder = typeof NoticeClaudeFolder.Type
 
-const CLAUDE_LINK_PROMPT_MAX_LENGTH = 5_000;
+const CLAUDE_LINK_PROMPT_MAX_LENGTH = 5_000
 
 /**
  * The Claude Code link a notice can carry: the folder on the attorney's PC
@@ -148,7 +149,7 @@ const CLAUDE_LINK_PROMPT_MAX_LENGTH = 5_000;
 export class NoticeClaudeLink extends S.Opaque<NoticeClaudeLink, { readonly brand: unique symbol }>()(
   S.Struct({
     folder: NoticeClaudeFolder.annotateKey({
-      description: "Folder on the attorney's PC that Claude Code opens in; \\ or / separators.",
+      description: "Folder on the attorney's PC that Claude Code opens in; \\ or / separators."
     }),
     prompt: S.NonEmptyString.check(
       S.isMaxLength(
@@ -156,15 +157,15 @@ export class NoticeClaudeLink extends S.Opaque<NoticeClaudeLink, { readonly bran
         $I.annote("NoticeClaudeLinkPromptMaxLengthCheck", {
           title: "Notice Claude Link Prompt Max Length",
           description: "A request of at most 5,000 characters, the most the Claude Code link's q parameter carries.",
-          message: "The Claude Code request must be at most 5,000 characters.",
+          message: "The Claude Code request must be at most 5,000 characters."
         })
       )
     ).annotateKey({
-      description: "Request Claude Code types in that folder; the attorney presses Enter to send it.",
-    }),
+      description: "Request Claude Code types in that folder; the attorney presses Enter to send it."
+    })
   }).pipe(
     $I.annoteSchema("NoticeClaudeLink", {
-      description: "Folder and typed request of the notice's Claude Code link.",
+      description: "Folder and typed request of the notice's Claude Code link."
     })
   )
 ) {}
@@ -211,38 +212,38 @@ export class NoticeClaudeLink extends S.Opaque<NoticeClaudeLink, { readonly bran
 export class NoticeMailboxConfig extends S.Opaque<NoticeMailboxConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     mailbox: M365MailAddress.annotateKey({
-      description: "The attorney's mailbox address; the notice goes from it to itself. Never logged.",
+      description: "The attorney's mailbox address; the notice goes from it to itself. Never logged."
     }),
     dataDirectory: S.NonEmptyString.annotateKey({
-      description: "Directory whose notice-sent/ subdirectory holds one claim file per notice day.",
+      description: "Directory whose notice-sent/ subdirectory holds one claim file per notice day."
     }),
     claudeLink: NoticeClaudeLink.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Claude Code link the notice carries as HTML; absent, the notice is plain text.",
+        description: "Claude Code link the notice carries as HTML; absent, the notice is plain text."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("NoticeMailboxConfig", {
       description:
-        "The attorney's mailbox the notice goes from and to, the directory of its day claims, and an optional Claude Code link.",
+        "The attorney's mailbox the notice goes from and to, the directory of its day claims, and an optional Claude Code link."
     })
   )
 ) {}
 
-const windowsFolder = Str.replaceAll("/", "\\");
+const windowsFolder = Str.replaceAll("/", "\\")
 const claudeCodeHref = (link: NoticeClaudeLink): string =>
   A.join(
     ["claude-cli://open?cwd=", encodeURIComponent(windowsFolder(link.folder)), "&q=", encodeURIComponent(link.prompt)],
     ""
-  );
+  )
 
 const htmlParagraphOfEscapedPiecesOnly = (pieces: ReadonlyArray<string>): string =>
-  A.join(["<p>", ...pieces, "</p>"], "");
-const htmlText = escapeHtml;
+  A.join(["<p>", ...pieces, "</p>"], "")
+const htmlText = escapeHtml
 const htmlLink = (href: string, label: string): string =>
-  A.join(['<a href="', escapeHtml(href), '">', escapeHtml(label), "</a>"], "");
+  A.join(['<a href="', escapeHtml(href), '">', escapeHtml(label), "</a>"], "")
 
 const noticeHtmlCountFirstThenLinkForgeryCheckAndFallback = (message: NoticeMessage, link: NoticeClaudeLink): string =>
   A.join(
@@ -252,26 +253,26 @@ const noticeHtmlCountFirstThenLinkForgeryCheckAndFallback = (message: NoticeMess
       htmlParagraphOfEscapedPiecesOnly([
         htmlText("The link opens Claude Code with the request typed in. Check that it reads exactly: "),
         htmlText(link.prompt),
-        htmlText(" Then press Enter. If it reads anything else, close Claude Code without pressing Enter."),
+        htmlText(" Then press Enter. If it reads anything else, close Claude Code without pressing Enter.")
       ]),
       htmlParagraphOfEscapedPiecesOnly([
         htmlText("If the link does not open, open Claude Code in "),
         htmlText(windowsFolder(link.folder)),
         htmlText(" and type: "),
-        htmlText(link.prompt),
-      ]),
+        htmlText(link.prompt)
+      ])
     ],
     "\n"
-  );
+  )
 
-const NOTICE_CLAIMS_DIRECTORY = "notice-sent";
+const NOTICE_CLAIMS_DIRECTORY = "notice-sent"
 
-const isAlreadyExists = (error: PlatformError): boolean => P.isTagged(error.reason, "AlreadyExists");
+const isAlreadyExists = (error: PlatformError): boolean => P.isTagged(error.reason, "AlreadyExists")
 
 const failed =
   (operation: NoticeMailboxOperation) =>
   (cause: unknown): NoticeMailboxError =>
-    NoticeMailboxError.make({ cause: O.some(cause), operation });
+    NoticeMailboxError.make({ cause: O.some(cause), operation })
 
 const makeNoticeMailbox = (
   m365: M365Shape,
@@ -279,7 +280,7 @@ const makeNoticeMailbox = (
   path: Path.Path,
   config: NoticeMailboxConfig
 ) => {
-  const userId = O.some(config.mailbox);
+  const userId = O.some(config.mailbox)
 
   const send = Effect.fn("NoticeMailbox.send")(
     function* (message: NoticeMessage) {
@@ -292,36 +293,36 @@ const makeNoticeMailbox = (
               onSome: (link) =>
                 M365MailBody.make({
                   content: noticeHtmlCountFirstThenLinkForgeryCheckAndFallback(message, link),
-                  contentType: "html",
-                }),
+                  contentType: "html"
+                })
             }),
-            toRecipients: [config.mailbox],
+            toRecipients: [config.mailbox]
           }),
-          userId,
+          userId
         })
-      );
-      const messageId = yield* S.decodeEffect(GraphPathSegment)(draft.id);
-      yield* m365.sendDraftMessage(M365SendDraftMessageRequest.make({ messageId, userId }));
+      )
+      const messageId = yield* S.decodeEffect(GraphPathSegment)(draft.id)
+      yield* m365.sendDraftMessage(M365SendDraftMessageRequest.make({ messageId, userId }))
     },
     Effect.mapError(failed("send"))
-  );
+  )
 
-  const claims = path.join(config.dataDirectory, NOTICE_CLAIMS_DIRECTORY);
+  const claims = path.join(config.dataDirectory, NOTICE_CLAIMS_DIRECTORY)
   const claimDay = Effect.fn("NoticeMailbox.claimDay")(
     function* (day: LocalDate) {
-      yield* fs.makeDirectory(claims, { recursive: true, mode: 0o700 });
+      yield* fs.makeDirectory(claims, { recursive: true, mode: 0o700 })
       return yield* fs
         .writeFileString(path.join(claims, day.toISOString()), `${day.toISOString()}\n`, { flag: "wx", mode: 0o600 })
         .pipe(
           Effect.as(true),
           Effect.catchIf(isAlreadyExists, () => Effect.succeed(false))
-        );
+        )
     },
     Effect.mapError(failed("claim"))
-  );
+  )
 
-  return NoticeMailbox.of({ claimDay, send });
-};
+  return NoticeMailbox.of({ claimDay, send })
+}
 
 /**
  * Build the `NoticeMailbox` port over `@beep/m365` and the local file system.
@@ -363,9 +364,9 @@ export const makeNoticeMailboxLayer = (
   Layer.effect(
     NoticeMailbox,
     Effect.gen(function* () {
-      const M3651 = yield* M365;
-      const FileSystem2 = yield* FileSystem.FileSystem;
-      const Path3 = yield* Path.Path;
-      return makeNoticeMailbox(M3651, FileSystem2, Path3, config);
+      const M3651 = yield* M365
+      const FileSystem2 = yield* FileSystem.FileSystem
+      const Path3 = yield* Path.Path
+      return makeNoticeMailbox(M3651, FileSystem2, Path3, config)
     })
-  );
+  )

@@ -10,38 +10,38 @@
  * @category ports
  * @since 0.0.0
  */
-export * from "./DocketIntake.ports.ts";
+export * from "./DocketIntake.ports.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./DocketIntake.schemas.ts";
+export * from "./DocketIntake.schemas.ts"
 /**
  * @category services
  * @since 0.0.0
  */
-export * from "./DocketIntake.service.ts";
+export * from "./DocketIntake.service.ts"
 /**
  * Docket question inputs: an intake outcome with its context and candidate dates.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./DocketQuestions.schemas.ts";
+export * from "./DocketQuestions.schemas.ts"
 /**
  * Docket intake's producer of attorney questions.
  *
  * @category mapping
  * @since 0.0.0
  */
-export * from "./DocketQuestions.service.ts";
+export * from "./DocketQuestions.service.ts"
 /**
  * @category utilities
  * @since 0.0.0
  */
-export * from "./DocketReview.policy.ts";
+export * from "./DocketReview.policy.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./DocketReview.schemas.ts";
+export * from "./DocketReview.schemas.ts"

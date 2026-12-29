@@ -9,34 +9,36 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { IdiomIndexDrift } from "./IdiomIndex.model.ts";
-import type { ErrorMapper } from "@beep/utils/Errors";
-import type { IdiomIndexFile } from "./IdiomIndex.model.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const byFile: Order.Order<IdiomIndexDrift> = Order.mapInput(Order.String, (drift: IdiomIndexDrift) => drift.file);
+import type { ErrorMapper } from "@beep/utils/Errors"
+
+import type { IdiomIndexFile } from "./IdiomIndex.model.ts"
+import { IdiomIndexDrift } from "./IdiomIndex.model.ts"
+
+const byFile: Order.Order<IdiomIndexDrift> = Order.mapInput(Order.String, (drift: IdiomIndexDrift) => drift.file)
 
 const committedMarkdown = Effect.fnUntraced(function* <E>(
   directory: string,
   label: string,
   mapError: ErrorMapper<E, [message: string]>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const exists = yield* fs.exists(directory).pipe(mapError(`could not stat ${label}`));
+  const fs = yield* FileSystem.FileSystem
+  const exists = yield* fs.exists(directory).pipe(mapError(`could not stat ${label}`))
   if (!exists) {
-    return A.empty<string>();
+    return A.empty<string>()
   }
-  const names = yield* fs.readDirectory(directory).pipe(mapError(`could not list ${label}`));
-  return A.filter(names, Str.endsWith(".md"));
-});
+  const names = yield* fs.readDirectory(directory).pipe(mapError(`could not list ${label}`))
+  return A.filter(names, Str.endsWith(".md"))
+})
 
 /**
  * Compare a committed index directory against generated files.
@@ -73,31 +75,31 @@ export const diffIdiomIndexDirectory = Effect.fn("IdiomIndex.diffIdiomIndexDirec
   mapError: ErrorMapper<E, [message: string]>,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const committed = yield* committedMarkdown(directory, label, mapError);
-  const generatedNames = HashSet.fromIterable(A.map(files, (file) => file.file));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const committed = yield* committedMarkdown(directory, label, mapError)
+  const generatedNames = HashSet.fromIterable(A.map(files, (file) => file.file))
   const generatedDrift = yield* Effect.forEach(
     files,
     Effect.fnUntraced(function* (file) {
       if (!A.contains(committed, file.file)) {
-        return IdiomIndexDrift.makeOption({ file: file.file, change: "missing" });
+        return IdiomIndexDrift.makeOption({ file: file.file, change: "missing" })
       }
       const text = yield* fs
         .readFileString(path.join(directory, file.file))
-        .pipe(mapError(`could not read ${file.file}`));
+        .pipe(mapError(`could not read ${file.file}`))
       return text === file.content
         ? O.none<IdiomIndexDrift>()
-        : IdiomIndexDrift.makeOption({ file: file.file, change: "changed" });
+        : IdiomIndexDrift.makeOption({ file: file.file, change: "changed" })
     }),
     { concurrency: 1 }
-  );
+  )
   const extra = A.map(
     A.filter(committed, (name) => !HashSet.has(generatedNames, name)),
     (name) => IdiomIndexDrift.make({ file: name, change: "extra" })
-  );
-  return A.sort(A.appendAll(A.getSomes(generatedDrift), extra), byFile);
-});
+  )
+  return A.sort(A.appendAll(A.getSomes(generatedDrift), extra), byFile)
+})
 
 /**
  * Write the generated files into the index directory and delete committed
@@ -133,30 +135,30 @@ export const writeIdiomIndexDirectory = Effect.fn("IdiomIndex.writeIdiomIndexDir
   mapError: ErrorMapper<E, [message: string]>,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const drift = yield* diffIdiomIndexDirectory(directory, label, mapError, files);
-  yield* fs.makeDirectory(directory, { recursive: true }).pipe(mapError(`could not create ${label}`));
-  const extra = A.filter(drift, (entry) => entry.change === "extra");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const drift = yield* diffIdiomIndexDirectory(directory, label, mapError, files)
+  yield* fs.makeDirectory(directory, { recursive: true }).pipe(mapError(`could not create ${label}`))
+  const extra = A.filter(drift, (entry) => entry.change === "extra")
   const staleNames = HashSet.fromIterable(
     A.map(
       A.filter(drift, (entry) => entry.change !== "extra"),
       (entry) => entry.file
     )
-  );
+  )
   yield* Effect.forEach(
     A.filter(files, (file) => HashSet.has(staleNames, file.file)),
     (file) =>
       fs.writeFileString(path.join(directory, file.file), file.content).pipe(mapError(`could not write ${file.file}`)),
     { concurrency: 1, discard: true }
-  );
+  )
   yield* Effect.forEach(
     extra,
     (entry) => fs.remove(path.join(directory, entry.file)).pipe(mapError(`could not remove ${entry.file}`)),
     { concurrency: 1, discard: true }
-  );
-  return drift;
-});
+  )
+  return drift
+})
 
 /**
  * Read the `package.json` of an installed package and decode the fields a
@@ -194,9 +196,9 @@ export const readPackageManifest = Effect.fn("IdiomIndex.readPackageManifest")(f
   mapError: ErrorMapper<E, [message: string]>,
   message: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   return yield* fs
     .readFileString(path.join(packageRoot, "package.json"))
-    .pipe(Effect.flatMap(S.decodeUnknownEffect(S.fromJsonString(schema))), mapError(message));
-});
+    .pipe(Effect.flatMap(S.decodeUnknownEffect(S.fromJsonString(schema))), mapError(message))
+})

@@ -1,73 +1,74 @@
-import { IRI } from "@beep/identity/Iri";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { describe, expect } from "@effect/vitest";
-import { assertExitFailure, assertFalse, assertNone, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Struct from "effect/Struct";
+import { describe, expect } from "@effect/vitest"
+import { assertExitFailure, assertFalse, assertNone, assertTrue } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Struct from "effect/Struct"
 
-const IRIDecodeEffect = S.decodeEffect(IRI);
-const IRIIs = S.is(IRI);
-const IRIToEquivalence = S.toEquivalence(IRI);
-const decodeIRI = S.decodeUnknownEffect(IRI);
+import { IRI } from "@beep/identity/Iri"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-const isIRI = S.is(IRI);
-const decodeIri = flow(S.decodeUnknownResult(IRI), Result.getOrThrow);
+const IRIDecodeEffect = S.decodeEffect(IRI)
+const IRIIs = S.is(IRI)
+const IRIToEquivalence = S.toEquivalence(IRI)
+const decodeIRI = S.decodeUnknownEffect(IRI)
+
+const isIRI = S.is(IRI)
+const decodeIri = flow(S.decodeUnknownResult(IRI), Result.getOrThrow)
 
 const canParseWithNativeUrl = (value: string): boolean => {
   try {
-    void new URL(value);
-    return true;
+    void new URL(value)
+    return true
   } catch {
-    return false;
+    return false
   }
-};
+}
 
-const bidiFormattingCharacters = ["\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E"] as const;
+const bidiFormattingCharacters = ["\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E"] as const
 
 describe("IRI", () => {
   it.effect("rejects an invalid IRI with the schema diagnostics", () =>
     Effect.gen(function* () {
-      const invalidIri = yield* Effect.exit(decodeIRI("https://example.com/%ZZ"));
-      assertExitFailure(Exit.mapError(invalidIri, Struct.get("_tag")), Cause.fail("SchemaError"));
+      const invalidIri = yield* Effect.exit(decodeIRI("https://example.com/%ZZ"))
+      assertExitFailure(Exit.mapError(invalidIri, Struct.get("_tag")), Cause.fail("SchemaError"))
       if (Exit.isFailure(invalidIri)) {
-        expect(Cause.pretty(invalidIri.cause)).toContain("Expected a valid RFC 3987 IRI");
+        expect(Cause.pretty(invalidIri.cause)).toContain("Expected a valid RFC 3987 IRI")
       }
     })
-  );
+  )
 
   it.effect.prop(
     "only generates RFC 3987 IRI values that decode to themselves",
     [Arbitrary.schema(IRI)],
     ([value]) => Effect.map(IRIDecodeEffect(value), (decoded) => IRIIs(value) && IRIToEquivalence(decoded, value)),
     { arbitrary: fcRuns(50) }
-  );
-});
+  )
+})
 
 describe("schema.org IRIs through the generic IRI codec", () => {
   it("keeps canonical schema.org and unrelated legacy-http IRIs unchanged on decode", () => {
-    expect(Result.getOrThrow(S.decodeResult(IRI)("https://schema.org/name"))).toBe("https://schema.org/name");
+    expect(Result.getOrThrow(S.decodeResult(IRI)("https://schema.org/name"))).toBe("https://schema.org/name")
     expect(Result.getOrThrow(S.decodeResult(IRI)("http://purl.org/dc/terms/creator"))).toBe(
       "http://purl.org/dc/terms/creator"
-    );
-  });
+    )
+  })
 
   it("accepts valid legacy schema.org forms on the type side", () => {
-    pipe(S.is(IRI)("http://schema.org/name"), assertTrue);
-    pipe(S.is(IRI)("https://schema.org/name"), assertTrue);
-    assertNone(S.decodeOption(IRI)("https://example.com/%ZZ"));
-    pipe(IRI.makeOption("http://schema.org/name"), O.isSome, assertTrue);
-    expect(() => IRI.make("http://schema.org/name")).not.toThrow();
-  });
-});
+    pipe(S.is(IRI)("http://schema.org/name"), assertTrue)
+    pipe(S.is(IRI)("https://schema.org/name"), assertTrue)
+    assertNone(S.decodeOption(IRI)("https://example.com/%ZZ"))
+    pipe(IRI.makeOption("http://schema.org/name"), O.isSome, assertTrue)
+    expect(() => IRI.make("http://schema.org/name")).not.toThrow()
+  })
+})
 
 describe("@beep/identity IRI schemas", () => {
   it("accepts internationalized IRIs across scheme, authority, path, query, and fragment forms", () => {
@@ -81,13 +82,13 @@ describe("@beep/identity IRI schemas", () => {
       "foo://",
       "foo:bar",
       "foo:?q=1",
-      "foo:#frag",
-    ] as const;
+      "foo:#frag"
+    ] as const
 
     for (const value of cases) {
-      expect(decodeIri(value)).toBe(value);
+      expect(decodeIri(value)).toBe(value)
     }
-  });
+  })
 
   it("accepts representative authority permutations", () => {
     const cases = [
@@ -105,52 +106,52 @@ describe("@beep/identity IRI schemas", () => {
       "https://[vF.FF-._~!$&'()*+,;=:]/",
       "https://999.0.0.1/",
       "scheme://",
-      "scheme://@/path",
-    ] as const;
+      "scheme://@/path"
+    ] as const
 
     for (const value of cases) {
-      expect(decodeIri(value)).toBe(value);
+      expect(decodeIri(value)).toBe(value)
     }
-  });
+  })
 
   it("accepts representative ucschar ranges and rejects excluded noncharacters", () => {
     const validCases = [
       "https://example.com/\u00A1",
       "https://example.com/\uF900",
       "https://example.com/𐌀",
-      "https://example.com/\u{E1000}",
-    ] as const;
+      "https://example.com/\u{E1000}"
+    ] as const
     const invalidCases = [
       "https://example.com/\uFDD0",
       "https://example.com/\u{EFFFE}",
-      "https://example.com/\uD800",
-    ] as const;
+      "https://example.com/\uD800"
+    ] as const
 
     for (const value of validCases) {
-      expect(decodeIri(value)).toBe(value);
+      expect(decodeIri(value)).toBe(value)
     }
 
     for (const value of invalidCases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("accepts iprivate characters in query components only", () => {
-    const validCases = ["https://example.com/search?\uE000", "https://example.com/search?\u{F0000}"] as const;
+    const validCases = ["https://example.com/search?\uE000", "https://example.com/search?\u{F0000}"] as const
     const invalidCases = [
       "https://\uE000.example.com/",
       "https://example.com/\uE000",
-      "https://example.com/#\uE000",
-    ] as const;
+      "https://example.com/#\uE000"
+    ] as const
 
     for (const value of validCases) {
-      expect(decodeIri(value)).toBe(value);
+      expect(decodeIri(value)).toBe(value)
     }
 
     for (const value of invalidCases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("rejects malformed percent encoding across components", () => {
     const cases = [
@@ -165,13 +166,13 @@ describe("@beep/identity IRI schemas", () => {
       "foo:%ZZ",
       "foo:ok/%ZZ",
       "https://example.com/path?value=%GG",
-      "https://example.com/path#frag%",
-    ] as const;
+      "https://example.com/path#frag%"
+    ] as const
 
     for (const value of cases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("rejects malformed authorities and illegal delimiters", () => {
     const cases = [
@@ -190,35 +191,35 @@ describe("@beep/identity IRI schemas", () => {
       "https://[v1.]/",
       "https://example.com/has space",
       "https://example.com/<bad>",
-      "https://example.com/`bad`",
-    ] as const;
+      "https://example.com/`bad`"
+    ] as const
 
     for (const value of cases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("rejects forbidden bidi formatting characters", () => {
     const cases = pipe(
       bidiFormattingCharacters,
       A.map((character) => `https://example.com/${character}`)
-    );
+    )
 
     for (const value of cases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("rejects leading or trailing whitespace", () => {
-    const cases = [" https://example.com", "https://example.com ", "\nhttps://example.com"] as const;
+    const cases = [" https://example.com", "https://example.com ", "\nhttps://example.com"] as const
 
     for (const value of cases) {
-      expect(() => decodeIri(value)).toThrow("IRI values must not contain leading or trailing whitespace");
+      expect(() => decodeIri(value)).toThrow("IRI values must not contain leading or trailing whitespace")
     }
-  });
+  })
 
   it("rejects the empty string and relative references", () => {
-    expect(() => decodeIri("")).toThrow("IRI values must not be empty");
+    expect(() => decodeIri("")).toThrow("IRI values must not be empty")
 
     const cases = [
       "#片段",
@@ -227,18 +228,18 @@ describe("@beep/identity IRI schemas", () => {
       "//例え.テスト/path",
       "abc",
       "/absolute/path",
-      "folder/child:leaf",
-    ] as const;
+      "folder/child:leaf"
+    ] as const
 
     for (const value of cases) {
-      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI");
+      expect(() => decodeIri(value)).toThrow("Expected a valid RFC 3987 IRI")
     }
-  });
+  })
 
   it("keeps native URL parsing separate from RFC 3987 validation", () => {
-    const nativeUrlFriendlyButSpecInvalid = "https://example.com/\uE000";
+    const nativeUrlFriendlyButSpecInvalid = "https://example.com/\uE000"
 
-    pipe(isIRI(nativeUrlFriendlyButSpecInvalid), assertFalse);
-    pipe(canParseWithNativeUrl(nativeUrlFriendlyButSpecInvalid), assertTrue);
-  });
-});
+    pipe(isIRI(nativeUrlFriendlyButSpecInvalid), assertFalse)
+    pipe(canParseWithNativeUrl(nativeUrlFriendlyButSpecInvalid), assertTrue)
+  })
+})

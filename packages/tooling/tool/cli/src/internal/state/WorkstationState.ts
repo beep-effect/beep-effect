@@ -7,19 +7,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { XdgBase } from "@beep/xdg/XdgBase";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { identity, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type * as PlatformError from "effect/PlatformError";
 
-const $I = $RepoCliId.create("internal/state/WorkstationState");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { identity, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { XdgBase } from "@beep/xdg/XdgBase"
+
+const $I = $RepoCliId.create("internal/state/WorkstationState")
 
 /**
  * Host of a Git remote: a lower-cased DNS name. `github.com` is one value
@@ -44,10 +46,10 @@ export const GitHost = S.NonEmptyString.check(
     $I.annote("GitHostCheck", {
       title: "Git host",
       description: "A lower-cased DNS name of a Git remote host.",
-      message: "Expected a lower-cased Git host name",
+      message: "Expected a lower-cased Git host name"
     })
   )
-).pipe($I.annoteSchema("GitHost", { description: "Lower-cased DNS name of a Git remote host." }));
+).pipe($I.annoteSchema("GitHost", { description: "Lower-cased DNS name of a Git remote host." }))
 
 /**
  * Decoded host accepted by {@link GitHost}.
@@ -64,7 +66,7 @@ export const GitHost = S.NonEmptyString.check(
  * @category models
  * @since 0.0.0
  */
-export type GitHost = typeof GitHost.Type;
+export type GitHost = typeof GitHost.Type
 
 /**
  * One owner or repository-name segment of a remote path, with GitHub's
@@ -89,10 +91,10 @@ export const RepositorySegment = S.NonEmptyString.check(
     $I.annote("RepositorySegmentCheck", {
       title: "Repository segment",
       description: "Owner or repository name of a Git remote path.",
-      message: "Expected an owner or repository name",
+      message: "Expected an owner or repository name"
     })
   )
-).pipe($I.annoteSchema("RepositorySegment", { description: "Owner or repository name of a Git remote path." }));
+).pipe($I.annoteSchema("RepositorySegment", { description: "Owner or repository name of a Git remote path." }))
 
 /**
  * Decoded segment accepted by {@link RepositorySegment}.
@@ -109,7 +111,7 @@ export const RepositorySegment = S.NonEmptyString.check(
  * @category models
  * @since 0.0.0
  */
-export type RepositorySegment = typeof RepositorySegment.Type;
+export type RepositorySegment = typeof RepositorySegment.Type
 
 /**
  * The canonical home of a checkout, read from its origin fetch URL on any Git
@@ -136,7 +138,7 @@ export type RepositorySegment = typeof RepositorySegment.Type;
 export class CheckoutRepository extends S.Opaque<CheckoutRepository, { readonly brand: unique symbol }>()(
   S.Struct({ host: GitHost, owner: RepositorySegment, name: RepositorySegment }).pipe(
     $I.annoteSchema("CheckoutRepository", {
-      description: "Canonical home of a checkout, from its origin fetch URL; keys workstation state.",
+      description: "Canonical home of a checkout, from its origin fetch URL; keys workstation state."
     })
   )
 ) {}
@@ -157,27 +159,27 @@ export class CheckoutRepository extends S.Opaque<CheckoutRepository, { readonly 
  * @category models
  * @since 0.0.0
  */
-export type CheckoutRepositoryKey = typeof CheckoutRepository.Encoded;
+export type CheckoutRepositoryKey = typeof CheckoutRepository.Encoded
 
 const lowerCasedRepository = (host: string, owner: string, name: string) =>
   CheckoutRepository.makeOption({
     host: Str.toLowerCase(host),
     owner: Str.toLowerCase(owner),
-    name: Str.toLowerCase(name),
-  });
+    name: Str.toLowerCase(name)
+  })
 
-const SCP_REMOTE = /^(?:[^@/\s]+@)?([^:/\s]+):([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/u;
-const URL_REMOTE = /^(?:ssh|https?):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/u;
+const SCP_REMOTE = /^(?:[^@/\s]+@)?([^:/\s]+):([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/u
+const URL_REMOTE = /^(?:ssh|https?):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/u
 
 const fromRemoteMatch = (match: RegExpMatchArray): O.Option<CheckoutRepository> =>
   pipe(
     O.all({
       host: O.fromUndefinedOr(match[1]),
       owner: O.fromUndefinedOr(match[2]),
-      name: O.fromUndefinedOr(match[3]),
+      name: O.fromUndefinedOr(match[3])
     }),
     O.flatMap(({ host, owner, name }) => lowerCasedRepository(host, owner, name))
-  );
+  )
 
 /**
  * Parse a remote URL into the checkout identity, on any host.
@@ -208,13 +210,13 @@ const fromRemoteMatch = (match: RegExpMatchArray): O.Option<CheckoutRepository> 
  * @since 0.0.0
  */
 export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutRepository> => {
-  const trimmed = Str.trim(url);
+  const trimmed = Str.trim(url)
   return pipe(
     Str.match(URL_REMOTE)(trimmed),
     O.orElse(() => Str.match(SCP_REMOTE)(trimmed)),
     O.flatMap(fromRemoteMatch)
-  );
-};
+  )
+}
 
 /**
  * Resolve a store's directory: an explicit override variable first, then
@@ -241,33 +243,33 @@ export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutR
  * @since 0.0.0
  */
 export const resolveWorkstationStateDir = Effect.fn("WorkstationState.resolveDir")(function* (options: {
-  readonly override: string;
-  readonly store: string;
+  readonly override: string
+  readonly store: string
 }) {
-  const configured = yield* Config.option(Config.String(options.override));
-  if (O.isSome(configured) && Str.isNonEmpty(Str.trim(configured.value))) return configured.value;
-  const stateHome = yield* XdgBase.require("state");
-  return `${stateHome}/beep/${options.store}`;
-});
+  const configured = yield* Config.option(Config.String(options.override))
+  if (O.isSome(configured) && Str.isNonEmpty(Str.trim(configured.value))) return configured.value
+  const stateHome = yield* XdgBase.require("state")
+  return `${stateHome}/beep/${options.store}`
+})
 
 const StateFileVariant = LiteralKit(["presence", "rulings"]).pipe(
   $I.annoteSchema("StateFileVariant", {
-    description: "A per-repository state file named <key>.<variant>.jsonl beside the plain <key>.jsonl file.",
+    description: "A per-repository state file named <key>.<variant>.jsonl beside the plain <key>.jsonl file."
   })
-);
+)
 
 const delimiterAmbiguous = (segment: string): boolean =>
-  Str.includes("__")(segment) || Str.startsWith("_")(segment) || Str.endsWith("_")(segment);
+  Str.includes("__")(segment) || Str.startsWith("_")(segment) || Str.endsWith("_")(segment)
 
 const variantAmbiguous = (segment: string): boolean =>
-  A.some(StateFileVariant.literals, (variant) => Str.endsWith(`.${variant}`)(segment));
+  A.some(StateFileVariant.literals, (variant) => Str.endsWith(`.${variant}`)(segment))
 
 const stateKeySegment = (segment: string): string =>
   pipe(
     segment,
     delimiterAmbiguous(segment) ? Str.replaceAll("_", "%5F") : identity,
     variantAmbiguous(segment) ? Str.replaceAll(".", "%2E") : identity
-  );
+  )
 
 /**
  * The key every per-repository state file and directory shares:
@@ -303,7 +305,7 @@ const stateKeySegment = (segment: string): string =>
  * @since 0.0.0
  */
 export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): string =>
-  A.join(A.map([repository.host, repository.owner, repository.name], stateKeySegment), "__");
+  A.join(A.map([repository.host, repository.owner, repository.name], stateKeySegment), "__")
 
 /**
  * The JSON Lines file name for a repository: `host__owner__name.jsonl` (the
@@ -324,7 +326,7 @@ export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): s
  * @since 0.0.0
  */
 export const repositoryJsonLinesFileName = (repository: CheckoutRepositoryKey): string =>
-  `${checkoutRepositoryStateKey(repository)}.jsonl`;
+  `${checkoutRepositoryStateKey(repository)}.jsonl`
 
 /**
  * Treat a missing state file as empty history and map every other platform
@@ -353,7 +355,7 @@ export const emptyWhenNotFound =
       Effect.catchTag("PlatformError", (error) =>
         error.reason._tag === "NotFound" ? Effect.succeed(A.empty<Row>()) : Effect.fail(onError(error))
       )
-    );
+    )
 
 /**
  * **Example** (Inspect supported harnesses)
@@ -369,7 +371,7 @@ export const emptyWhenNotFound =
  */
 export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor", "grok", "junie", "unknown"]).pipe(
   $I.annoteSchema("PrProvenanceHarness", { description: "Harness owning a recorded agent session." })
-);
+)
 /**
  * Harness identifier decoded by {@link PrProvenanceHarness}.
  *
@@ -386,4 +388,4 @@ export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor",
  * @category type-level
  * @since 0.0.0
  */
-export type PrProvenanceHarness = typeof PrProvenanceHarness.Type;
+export type PrProvenanceHarness = typeof PrProvenanceHarness.Type

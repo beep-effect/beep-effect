@@ -5,42 +5,42 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { constant } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { constant } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
 // These bounded patterns generate grammar-valid names; the public validators below
 // retain the full, unbounded acceptance rules.
 const pnBaseRange =
   "A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF" +
   "\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF" +
-  "\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}";
-const pnCharsRange = `${pnBaseRange}_0-9\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040`;
-const pnLocalFirst = `[${pnBaseRange}_:0-9]`;
-const pnLocalMiddle = `[${pnCharsRange}.:]`;
-const pnLocalFinal = `[${pnCharsRange}:]`;
+  "\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}"
+const pnCharsRange = `${pnBaseRange}_0-9\\-\\u00B7\\u0300-\\u036F\\u203F-\\u2040`
+const pnLocalFirst = `[${pnBaseRange}_:0-9]`
+const pnLocalMiddle = `[${pnCharsRange}.:]`
+const pnLocalFinal = `[${pnCharsRange}:]`
 const SafePnLocalArbitrary = S.String.check(
   S.isPattern(new RegExp(`^${pnLocalFirst}(?:${pnLocalMiddle}{0,38}${pnLocalFinal})?$`, "u"))
-);
+)
 const SafePnPrefixArbitrary = S.String.check(
   S.isPattern(new RegExp(`^[${pnBaseRange}](?:[${pnCharsRange}.]{0,38}[${pnCharsRange}])?$`, "u"))
-);
+)
 
-const codePointOf = (character: string): number | undefined => O.getOrUndefined(Str.codePointAt(0)(character));
+const codePointOf = (character: string): number | undefined => O.getOrUndefined(Str.codePointAt(0)(character))
 
-const isBetween = (value: number, min: number, max: number): boolean => value >= min && value <= max;
+const isBetween = (value: number, min: number, max: number): boolean => value >= min && value <= max
 
 const isDigit = (character: string): boolean => {
-  const codePoint = codePointOf(character);
-  return codePoint !== undefined && isBetween(codePoint, 0x30, 0x39);
-};
+  const codePoint = codePointOf(character)
+  return codePoint !== undefined && isBetween(codePoint, 0x30, 0x39)
+}
 
 const isPnCharsBase = (character: string): boolean => {
-  const codePoint = codePointOf(character);
+  const codePoint = codePointOf(character)
 
   return (
     codePoint !== undefined &&
@@ -58,13 +58,13 @@ const isPnCharsBase = (character: string): boolean => {
       isBetween(codePoint, 0xf900, 0xfdcf) ||
       isBetween(codePoint, 0xfdf0, 0xfffd) ||
       isBetween(codePoint, 0x10000, 0xeffff))
-  );
-};
+  )
+}
 
-const isPnCharsU = (character: string): boolean => isPnCharsBase(character) || character === "_";
+const isPnCharsU = (character: string): boolean => isPnCharsBase(character) || character === "_"
 
 const isPnChars = (character: string): boolean => {
-  const codePoint = codePointOf(character);
+  const codePoint = codePointOf(character)
 
   return (
     isPnCharsU(character) ||
@@ -72,14 +72,14 @@ const isPnChars = (character: string): boolean => {
     isDigit(character) ||
     codePoint === 0xb7 ||
     (codePoint !== undefined && (isBetween(codePoint, 0x300, 0x36f) || isBetween(codePoint, 0x203f, 0x2040)))
-  );
-};
+  )
+}
 
-const isSafeFirst = (character: string): boolean => isPnCharsU(character) || character === ":" || isDigit(character);
+const isSafeFirst = (character: string): boolean => isPnCharsU(character) || character === ":" || isDigit(character)
 
-const isSafeMiddle = (character: string): boolean => isPnChars(character) || character === "." || character === ":";
+const isSafeMiddle = (character: string): boolean => isPnChars(character) || character === "." || character === ":"
 
-const isSafeFinal = (character: string): boolean => isPnChars(character) || character === ":";
+const isSafeFinal = (character: string): boolean => isPnChars(character) || character === ":"
 
 const acceptsFirstMiddleFinal = (
   characters: ReadonlyArray<string>,
@@ -93,17 +93,17 @@ const acceptsFirstMiddleFinal = (
       isFirst(first) &&
       A.matchRight(rest, {
         onEmpty: constant(true),
-        onNonEmpty: (middle, final) => isFinal(final) && A.every(middle, isMiddle),
-      }),
-  });
+        onNonEmpty: (middle, final) => isFinal(final) && A.every(middle, isMiddle)
+      })
+  })
 
-const isSafePrefixMiddle = (character: string): boolean => isPnChars(character) || character === ".";
+const isSafePrefixMiddle = (character: string): boolean => isPnChars(character) || character === "."
 
 const isSafeLocalInternal = (local: string): boolean =>
-  acceptsFirstMiddleFinal([...local], isSafeFirst, isSafeMiddle, isSafeFinal);
+  acceptsFirstMiddleFinal([...local], isSafeFirst, isSafeMiddle, isSafeFinal)
 
 const isSafePrefixInternal = (prefix: string): boolean =>
-  acceptsFirstMiddleFinal([...prefix], isPnCharsBase, isSafePrefixMiddle, isPnChars);
+  acceptsFirstMiddleFinal([...prefix], isPnCharsBase, isSafePrefixMiddle, isPnChars)
 
 /**
  * Schema for local names that can be emitted as unescaped Turtle PN_LOCAL values.
@@ -130,9 +130,9 @@ export const SafePnLocal = S.declare<string>(
       S.link<string>()(
         SafePnLocalArbitrary,
         SchemaTransformation.transform({ decode: (value) => value, encode: (value) => value })
-      ),
+      )
   }
-);
+)
 
 /**
  * Runtime type for {@link SafePnLocal}.
@@ -149,9 +149,9 @@ export const SafePnLocal = S.declare<string>(
  * @category predicates
  * @since 0.0.0
  */
-export type SafePnLocal = typeof SafePnLocal.Type;
+export type SafePnLocal = typeof SafePnLocal.Type
 
-const isSafePnLocal = S.is(SafePnLocal);
+const isSafePnLocal = S.is(SafePnLocal)
 
 /**
  * Schema for namespace prefixes that can be emitted as unescaped Turtle PN_PREFIX values.
@@ -178,9 +178,9 @@ export const SafePnPrefix = S.declare<string>(
       S.link<string>()(
         SafePnPrefixArbitrary,
         SchemaTransformation.transform({ decode: (value) => value, encode: (value) => value })
-      ),
+      )
   }
-);
+)
 
 /**
  * Runtime type for {@link SafePnPrefix}.
@@ -197,7 +197,7 @@ export const SafePnPrefix = S.declare<string>(
  * @category predicates
  * @since 0.0.0
  */
-export type SafePnPrefix = typeof SafePnPrefix.Type;
+export type SafePnPrefix = typeof SafePnPrefix.Type
 
 /**
  * Check whether a local name can be emitted as an unescaped Turtle PN_LOCAL.
@@ -214,4 +214,4 @@ export type SafePnPrefix = typeof SafePnPrefix.Type;
  * @category predicates
  * @since 0.0.0
  */
-export const isSafeLocal = (local: string): boolean => isSafePnLocal(local);
+export const isSafeLocal = (local: string): boolean => isSafePnLocal(local)

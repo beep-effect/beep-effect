@@ -8,23 +8,24 @@
  * @since 0.0.0
  */
 
-import { $M365Id } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $M365Id.create("M365.schemas");
+import { $M365Id } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $M365Id.create("M365.schemas")
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   S.OptionFromOptionalNullOr(schema, { onNoneEncoding: "omit" })
     .pipe(S.withConstructorDefault(Effect.succeedNone))
-    .annotateKey({ description });
+    .annotateKey({ description })
 
 const GraphNonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("GraphNonNegativeInt", {
-    description: "Microsoft Graph count or byte-size integer, preserving public number form.",
+    description: "Microsoft Graph count or byte-size integer, preserving public number form."
   })
-);
+)
 
 /**
  * The plain-text attorney-authored portion of a message (Graph `uniqueBody`).
@@ -49,7 +50,7 @@ const GraphNonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
 export class GraphUniqueTextBody extends S.Opaque<GraphUniqueTextBody, { readonly brand: unique symbol }>()(
   S.Struct({
     contentType: S.tag("text").annotateKey({ description: "Must be plain text; HTML is refused." }),
-    content: S.String.annotateKey({ description: "Text the sender wrote, without the quoted thread." }),
+    content: S.String.annotateKey({ description: "Text the sender wrote, without the quoted thread." })
   }).pipe($I.annoteSchema("GraphUniqueTextBody", { description: "A plain-text Graph uniqueBody." }))
 ) {}
 
@@ -69,7 +70,7 @@ export class GraphUniqueTextBody extends S.Opaque<GraphUniqueTextBody, { readonl
  */
 export class GraphRequiredAddress extends S.Opaque<GraphRequiredAddress, { readonly brand: unique symbol }>()(
   S.Struct({
-    emailAddress: S.Struct({ address: S.NonEmptyString }).annotateKey({ description: "The address." }),
+    emailAddress: S.Struct({ address: S.NonEmptyString }).annotateKey({ description: "The address." })
   }).pipe($I.annoteSchema("GraphRequiredAddress", { description: "A Graph recipient whose address is required." }))
 ) {}
 
@@ -103,10 +104,10 @@ export class GraphMessageAuthoredText extends S.Opaque<GraphMessageAuthoredText,
     receivedDateTime: S.NonEmptyString.annotateKey({ description: "Receipt time." }),
     from: GraphRequiredAddress.annotateKey({ description: "Graph `from`." }),
     sender: GraphRequiredAddress.annotateKey({ description: "Graph `sender`." }),
-    uniqueBody: GraphUniqueTextBody.annotateKey({ description: "Plain-text unique body." }),
+    uniqueBody: GraphUniqueTextBody.annotateKey({ description: "Plain-text unique body." })
   }).pipe(
     $I.annoteSchema("GraphMessageAuthoredText", {
-      description: "Sender addresses, identity, and plain-text uniqueBody of one message.",
+      description: "Sender addresses, identity, and plain-text uniqueBody of one message."
     })
   )
 ) {}
@@ -128,7 +129,7 @@ export class GraphMessageAuthoredText extends S.Opaque<GraphMessageAuthoredText,
 export class GraphEmailAddress extends S.Opaque<GraphEmailAddress, { readonly brand: unique symbol }>()(
   S.Struct({
     address: opt(S.String, "Email address."),
-    name: opt(S.String, "Display name."),
+    name: opt(S.String, "Display name.")
   }).pipe($I.annoteSchema("GraphEmailAddress", { description: "A Graph emailAddress." }))
 ) {}
 
@@ -146,7 +147,7 @@ export class GraphEmailAddress extends S.Opaque<GraphEmailAddress, { readonly br
  */
 export class GraphRecipient extends S.Opaque<GraphRecipient, { readonly brand: unique symbol }>()(
   S.Struct({
-    emailAddress: opt(GraphEmailAddress, "The recipient's email address."),
+    emailAddress: opt(GraphEmailAddress, "The recipient's email address.")
   }).pipe($I.annoteSchema("GraphRecipient", { description: "A Graph mail recipient wrapper." }))
 ) {}
 
@@ -167,7 +168,7 @@ export class GraphRecipient extends S.Opaque<GraphRecipient, { readonly brand: u
 export class GraphItemBody extends S.Opaque<GraphItemBody, { readonly brand: unique symbol }>()(
   S.Struct({
     content: opt(S.String, "Body content (never logged in spans)."),
-    contentType: opt(S.String, "Body content type (text/html)."),
+    contentType: opt(S.String, "Body content type (text/html).")
   }).pipe($I.annoteSchema("GraphItemBody", { description: "A Graph itemBody." }))
 ) {}
 
@@ -186,7 +187,7 @@ export class GraphItemBody extends S.Opaque<GraphItemBody, { readonly brand: uni
 export class GraphDateTimeTimeZone extends S.Opaque<GraphDateTimeTimeZone, { readonly brand: unique symbol }>()(
   S.Struct({
     dateTime: opt(S.String, "ISO-8601 local date-time."),
-    timeZone: opt(S.String, "IANA/Windows time-zone identifier."),
+    timeZone: opt(S.String, "IANA/Windows time-zone identifier.")
   }).pipe($I.annoteSchema("GraphDateTimeTimeZone", { description: "A Graph dateTimeTimeZone pair." }))
 ) {}
 
@@ -205,7 +206,7 @@ export class GraphDateTimeTimeZone extends S.Opaque<GraphDateTimeTimeZone, { rea
 export class GraphLocation extends S.Opaque<GraphLocation, { readonly brand: unique symbol }>()(
   S.Struct({
     displayName: opt(S.String, "Location display name."),
-    locationType: opt(S.String, "Location type."),
+    locationType: opt(S.String, "Location type.")
   }).pipe($I.annoteSchema("GraphLocation", { description: "A Graph event location." }))
 ) {}
 
@@ -235,8 +236,8 @@ export const GraphCollection = <Item extends S.Top>(item: Item) =>
     "@odata.count": opt(GraphNonNegativeInt, "Total count when `$count` was requested."),
     "@odata.deltaLink": opt(S.String, "Delta continuation link (end of a delta page)."),
     "@odata.nextLink": opt(S.String, "Pagination continuation link."),
-    value: S.Array(item).annotateKey({ description: "The page of decoded resources." }),
-  });
+    value: S.Array(item).annotateKey({ description: "The page of decoded resources." })
+  })
 
 /**
  * A Graph single-value extended property (`id` names the property, `value` is
@@ -257,7 +258,7 @@ export const GraphCollection = <Item extends S.Top>(item: Item) =>
 export class GraphExtendedProperty extends S.Opaque<GraphExtendedProperty, { readonly brand: unique symbol }>()(
   S.Struct({
     id: S.String.annotateKey({ description: "Property id (`<type> {<guid>} Name <name>`)." }),
-    value: S.String.annotateKey({ description: "Property value in string form." }),
+    value: S.String.annotateKey({ description: "Property value in string form." })
   }).pipe($I.annoteSchema("GraphExtendedProperty", { description: "A Graph single-value extended property." }))
 ) {}
 
@@ -277,7 +278,7 @@ export class GraphExtendedProperty extends S.Opaque<GraphExtendedProperty, { rea
  */
 export const GraphBodyContentType = LiteralKit(["text", "html"]).pipe(
   $I.annoteSchema("GraphBodyContentType", { description: "Graph item body content type." })
-);
+)
 
 /**
  * **Example** (Type a content type)
@@ -292,7 +293,7 @@ export const GraphBodyContentType = LiteralKit(["text", "html"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type GraphBodyContentType = typeof GraphBodyContentType.Type;
+export type GraphBodyContentType = typeof GraphBodyContentType.Type
 
 /**
  * **Example** (Guard a show-as value)
@@ -308,7 +309,7 @@ export type GraphBodyContentType = typeof GraphBodyContentType.Type;
  */
 export const GraphEventShowAs = LiteralKit(["free", "tentative", "busy", "oof", "workingElsewhere", "unknown"]).pipe(
   $I.annoteSchema("GraphEventShowAs", { description: "Outlook event free/busy status." })
-);
+)
 
 /**
  * **Example** (Type a show-as value)
@@ -323,7 +324,7 @@ export const GraphEventShowAs = LiteralKit(["free", "tentative", "busy", "oof", 
  * @category models
  * @since 0.0.0
  */
-export type GraphEventShowAs = typeof GraphEventShowAs.Type;
+export type GraphEventShowAs = typeof GraphEventShowAs.Type
 
 /**
  * **Example** (Guard a category color)
@@ -363,8 +364,8 @@ export const GraphCategoryColor = LiteralKit([
   "preset21",
   "preset22",
   "preset23",
-  "preset24",
-]).pipe($I.annoteSchema("GraphCategoryColor", { description: "Outlook master-category preset color." }));
+  "preset24"
+]).pipe($I.annoteSchema("GraphCategoryColor", { description: "Outlook master-category preset color." }))
 
 /**
  * **Example** (Type a category color)
@@ -379,7 +380,7 @@ export const GraphCategoryColor = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type GraphCategoryColor = typeof GraphCategoryColor.Type;
+export type GraphCategoryColor = typeof GraphCategoryColor.Type
 
 /**
  * An Outlook master category (an entry of the mailbox's category list).
@@ -400,7 +401,7 @@ export class GraphOutlookCategory extends S.Opaque<GraphOutlookCategory, { reado
   S.Struct({
     displayName: S.String.annotateKey({ description: "Category name; unique in the mailbox, case-insensitive." }),
     color: opt(S.String, "Preset color constant (`none`, `preset0`..`preset24`)."),
-    id: opt(S.String, "Category id."),
+    id: opt(S.String, "Category id.")
   }).pipe($I.annoteSchema("GraphOutlookCategory", { description: "An Outlook master category." }))
 ) {}
 
@@ -427,7 +428,7 @@ export class GraphAttachment extends S.Opaque<GraphAttachment, { readonly brand:
     isInline: opt(S.Boolean, "Whether the attachment is rendered inline in the body."),
     lastModifiedDateTime: opt(S.String, "Last-modified timestamp."),
     name: opt(S.String, "Attachment file name (never logged)."),
-    size: opt(GraphNonNegativeInt, "Attachment size in bytes."),
+    size: opt(GraphNonNegativeInt, "Attachment size in bytes.")
   }).pipe($I.annoteSchema("GraphAttachment", { description: "Metadata of a message attachment." }))
 ) {}
 
@@ -451,7 +452,7 @@ export class GraphMailFolder extends S.Opaque<GraphMailFolder, { readonly brand:
     displayName: opt(S.String, "Folder display name."),
     parentFolderId: opt(S.String, "Id of the parent mail folder."),
     totalItemCount: opt(GraphNonNegativeInt, "Number of items in the folder."),
-    unreadItemCount: opt(GraphNonNegativeInt, "Number of unread items in the folder."),
+    unreadItemCount: opt(GraphNonNegativeInt, "Number of unread items in the folder.")
   }).pipe($I.annoteSchema("GraphMailFolder", { description: "An Outlook mail folder (read subset)." }))
 ) {}
 
@@ -493,7 +494,7 @@ export class GraphMessage extends S.Opaque<GraphMessage, { readonly brand: uniqu
     sentDateTime: opt(S.String, "Sent timestamp."),
     subject: opt(S.String, "Message subject."),
     toRecipients: opt(S.Array(GraphRecipient), "Primary recipients."),
-    webLink: opt(S.String, "Browser URL for the message."),
+    webLink: opt(S.String, "Browser URL for the message.")
   }).pipe($I.annoteSchema("GraphMessage", { description: "An Outlook mail message (read subset)." }))
 ) {}
 
@@ -522,7 +523,7 @@ export class GraphMessage extends S.Opaque<GraphMessage, { readonly brand: uniqu
 export class GraphEventAttendee extends S.Opaque<GraphEventAttendee, { readonly brand: unique symbol }>()(
   S.Struct({
     emailAddress: opt(GraphEmailAddress, "The attendee's email address (never logged)."),
-    type: opt(S.String, "Attendee type (required/optional/resource)."),
+    type: opt(S.String, "Attendee type (required/optional/resource).")
   }).pipe(
     $I.annoteSchema("GraphEventAttendee", { description: "One attendee of an Outlook calendar event (read subset)." })
   )
@@ -569,6 +570,6 @@ export class GraphEvent extends S.Opaque<GraphEvent, { readonly brand: unique sy
     subject: opt(S.String, "Event subject."),
     transactionId: opt(S.String, "Client-supplied id Graph uses to drop a retried create."),
     type: opt(S.String, "Event type (singleInstance/occurrence/exception/seriesMaster)."),
-    webLink: opt(S.String, "Browser URL for the event."),
+    webLink: opt(S.String, "Browser URL for the event.")
   }).pipe($I.annoteSchema("GraphEvent", { description: "An Outlook calendar event (read subset)." }))
 ) {}

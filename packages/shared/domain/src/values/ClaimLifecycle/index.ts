@@ -19,4 +19,4 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./ClaimLifecycle.model.ts";
+export * from "./ClaimLifecycle.model.ts"

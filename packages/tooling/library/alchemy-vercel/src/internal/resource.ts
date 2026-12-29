@@ -5,9 +5,10 @@
  * @since 0.0.0
  */
 
-import type { PropsInput } from "alchemy/Input";
-import type { ResourceClass, ResourceLike } from "alchemy/Resource";
-import type * as Effect from "effect/Effect";
+import type * as Effect from "effect/Effect"
+
+import type { PropsInput } from "alchemy/Input"
+import type { ResourceClass, ResourceLike } from "alchemy/Resource"
 
 /**
  * A resource class as this package exports it: Alchemy's `ResourceClass`
@@ -22,10 +23,12 @@ import type * as Effect from "effect/Effect";
  * @since 0.0.0
  * @internal
  */
-export interface DeclaredResource<R extends ResourceLike>
-  extends Pick<ResourceClass<R>, "Type" | "Props" | "Self" | "Provider" | "Aliases" | "ref"> {
+export interface DeclaredResource<R extends ResourceLike> extends Pick<
+  ResourceClass<R>,
+  "Type" | "Props" | "Self" | "Provider" | "Aliases" | "ref"
+> {
   (
     id: string,
     ...args: {} extends R["Props"] ? [props?: PropsInput<R["Props"]>] : [props: PropsInput<R["Props"]>]
-  ): Effect.Effect<R, never, R["Providers"]>;
+  ): Effect.Effect<R, never, R["Providers"]>
 }

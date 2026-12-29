@@ -6,13 +6,14 @@
  * @since 0.0.0
  */
 
-import { $AnthropicId } from "@beep/identity";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AnthropicId.create("Anthropic.config");
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
-const AnthropicTokenPriceUsd = S.Finite.check(S.isGreaterThanOrEqualTo(0));
+import { $AnthropicId } from "@beep/identity"
+
+const $I = $AnthropicId.create("Anthropic.config")
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
+const AnthropicTokenPriceUsd = S.Finite.check(S.isGreaterThanOrEqualTo(0))
 
 /**
  * Environment binding used by {@link AnthropicLive} for the redacted API key.
@@ -39,7 +40,7 @@ const AnthropicTokenPriceUsd = S.Finite.check(S.isGreaterThanOrEqualTo(0));
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_API_KEY_ENV = "AI_ANTHROPIC_API_KEY" as const;
+export const ANTHROPIC_API_KEY_ENV = "AI_ANTHROPIC_API_KEY" as const
 
 /**
  * Environment binding overriding the model used by the default language-model layer.
@@ -66,7 +67,7 @@ export const ANTHROPIC_API_KEY_ENV = "AI_ANTHROPIC_API_KEY" as const;
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_MODEL_ENV = "AI_ANTHROPIC_MODEL" as const;
+export const ANTHROPIC_MODEL_ENV = "AI_ANTHROPIC_MODEL" as const
 
 /**
  * Claude model used by the default language-model layer.
@@ -91,7 +92,7 @@ export const ANTHROPIC_MODEL_ENV = "AI_ANTHROPIC_MODEL" as const;
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-4-6" as const;
+export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-4-6" as const
 
 /**
  * Default maximum output-token budget for rich assistant turns.
@@ -115,7 +116,7 @@ export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-4-6" as const;
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_DEFAULT_MAX_TOKENS = 16_384 as const;
+export const ANTHROPIC_DEFAULT_MAX_TOKENS = 16_384 as const
 
 /**
  * Maximum acquisition attempts in the default turn execution plan.
@@ -137,7 +138,7 @@ export const ANTHROPIC_DEFAULT_MAX_TOKENS = 16_384 as const;
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_DEFAULT_RETRY_ATTEMPTS = 4 as const;
+export const ANTHROPIC_DEFAULT_RETRY_ATTEMPTS = 4 as const
 
 /**
  * Initial delay, in milliseconds, for the default exponential retry schedule.
@@ -156,7 +157,7 @@ export const ANTHROPIC_DEFAULT_RETRY_ATTEMPTS = 4 as const;
  * @category configuration
  * @since 0.0.0
  */
-export const ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS = 250 as const;
+export const ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS = 250 as const
 
 /**
  * **Details**
@@ -185,17 +186,17 @@ export const ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS = 250 as const;
 export class AnthropicApproximatePrice extends S.Opaque<AnthropicApproximatePrice, { readonly brand: unique symbol }>()(
   S.Struct({
     inputPerMillionTokensUsd: AnthropicTokenPriceUsd.annotateKey({
-      description: "Approximate USD price per million input tokens for this model.",
+      description: "Approximate USD price per million input tokens for this model."
     }),
     model: S.String.annotateKey({
-      description: "Anthropic model identifier associated with the static price row.",
+      description: "Anthropic model identifier associated with the static price row."
     }),
     outputPerMillionTokensUsd: AnthropicTokenPriceUsd.annotateKey({
-      description: "Approximate USD price per million output tokens for this model.",
-    }),
+      description: "Approximate USD price per million output tokens for this model."
+    })
   }).pipe(
     $I.annoteSchema("AnthropicApproximatePrice", {
-      description: "Approximate static Anthropic model price used for usage attribution.",
+      description: "Approximate static Anthropic model price used for usage attribution."
     })
   )
 ) {}
@@ -219,10 +220,10 @@ export class AnthropicApproximatePrice extends S.Opaque<AnthropicApproximatePric
 export const ANTHROPIC_DEFAULT_APPROXIMATE_PRICE = AnthropicApproximatePrice.make({
   inputPerMillionTokensUsd: 15,
   model: ANTHROPIC_DEFAULT_MODEL,
-  outputPerMillionTokensUsd: 75,
-});
+  outputPerMillionTokensUsd: 75
+})
 
-const anthropicLanguageModelOptionsMaxTokensDefault = PosInt.make(ANTHROPIC_DEFAULT_MAX_TOKENS);
+const anthropicLanguageModelOptionsMaxTokensDefault = PosInt.make(ANTHROPIC_DEFAULT_MAX_TOKENS)
 /**
  * **Details**
  *
@@ -258,23 +259,23 @@ export class AnthropicLanguageModelOptions extends S.Opaque<
     maxTokens: PosInt.pipe(
       S.withConstructorDefault(Effect.succeed(anthropicLanguageModelOptionsMaxTokensDefault)),
       S.annotateKey({
-        description: "Positive maximum output-token budget forwarded to Anthropic as `max_tokens`.",
+        description: "Positive maximum output-token budget forwarded to Anthropic as `max_tokens`."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(anthropicLanguageModelOptionsMaxTokensDefault))
     ),
     model: S.String.pipe(
       S.withConstructorDefault(Effect.succeed(ANTHROPIC_DEFAULT_MODEL)),
       S.annotateKey({
-        description: "Anthropic model identifier used by the language-model layer.",
+        description: "Anthropic model identifier used by the language-model layer."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(ANTHROPIC_DEFAULT_MODEL))
     ),
     temperature: S.optionalKey(S.Finite.check(S.isBetween({ maximum: 1, minimum: 0 }))).annotateKey({
-      description: "Sampling temperature from 0 to 1 forwarded as `temperature`; the provider default when absent.",
-    }),
+      description: "Sampling temperature from 0 to 1 forwarded as `temperature`; the provider default when absent."
+    })
   }).pipe(
     $I.annoteSchema("AnthropicLanguageModelOptions", {
-      description: "Options accepted by Anthropic language-model layer helpers.",
+      description: "Options accepted by Anthropic language-model layer helpers."
     })
   )
 ) {}

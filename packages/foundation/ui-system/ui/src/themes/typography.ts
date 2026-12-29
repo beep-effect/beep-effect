@@ -4,11 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-"use client";
-import { unstable_createBreakpoints as createBreakpoints } from "@mui/material/styles";
-import type { ThemeOptions } from "./types.ts";
+"use client"
+import { unstable_createBreakpoints as createBreakpoints } from "@mui/material/styles"
 
-const breakpoints = createBreakpoints({});
+import type { ThemeOptions } from "./types.ts"
+
+const breakpoints = createBreakpoints({})
 
 const h1Styles = {
   "--_fs": "2.25rem",
@@ -18,15 +19,15 @@ const h1Styles = {
   lineHeight: "var(--_lh)",
   [breakpoints.up("sm")]: {
     "--_fs": "3rem",
-    "--_lh": "1",
+    "--_lh": "1"
   },
   [breakpoints.up("md")]: {
-    "--_fs": "3.5rem",
+    "--_fs": "3.5rem"
   },
   [breakpoints.up("xl")]: {
-    "--_fs": "4rem",
-  },
-};
+    "--_fs": "4rem"
+  }
+}
 
 const h2Styles = {
   "--_fs": "1.5rem",
@@ -35,17 +36,17 @@ const h2Styles = {
   fontSize: "var(--_fs)",
   lineHeight: "var(--_lh)",
   [breakpoints.up("sm")]: {
-    "--_fs": "1.875rem",
+    "--_fs": "1.875rem"
   },
   [breakpoints.up("md")]: {
     "--_fs": "2.25rem",
-    "--_lh": "1.11111111",
+    "--_lh": "1.11111111"
   },
   [breakpoints.up("xl")]: {
     "--_fs": "3rem",
-    "--_lh": "1.08333",
-  },
-};
+    "--_lh": "1.08333"
+  }
+}
 
 const h3Styles = {
   "--_fs": "1.25rem",
@@ -55,17 +56,17 @@ const h3Styles = {
   lineHeight: "var(--_lh)",
   [breakpoints.up("sm")]: {
     "--_fs": "1.5rem",
-    "--_lh": "1.5",
+    "--_lh": "1.5"
   },
   [breakpoints.up("md")]: {
     "--_fs": "1.875rem",
-    "--_lh": "1.33333",
+    "--_lh": "1.33333"
   },
   [breakpoints.up("xl")]: {
     "--_fs": "2.25rem",
-    "--_lh": "1.22222",
-  },
-};
+    "--_lh": "1.22222"
+  }
+}
 
 const h4Styles = {
   "--_fs": "1.125rem",
@@ -75,15 +76,15 @@ const h4Styles = {
   lineHeight: "var(--_lh)",
   [breakpoints.up("sm")]: {
     "--_fs": "1.25rem",
-    "--_lh": "1.55556",
+    "--_lh": "1.55556"
   },
   [breakpoints.up("md")]: {
-    "--_lh": "1.6",
+    "--_lh": "1.6"
   },
   [breakpoints.up("xl")]: {
-    "--_lh": "1.5",
-  },
-};
+    "--_lh": "1.5"
+  }
+}
 
 /**
  * Typography theme value.
@@ -109,13 +110,13 @@ export const typography: ThemeOptions["typography"] = {
   h5: h4Styles,
   h6: h4Styles,
   body2: {
-    lineHeight: "1.4285714286",
+    lineHeight: "1.4285714286"
   },
   button: {
     lineHeight: "20px",
-    textTransform: "capitalize",
-  },
-};
+    textTransform: "capitalize"
+  }
+}
 
 /**
  * Typography theme theme value.
@@ -135,8 +136,8 @@ export const typographyTheme: ThemeOptions["components"] = {
   MuiTypography: {
     styleOverrides: {
       root: {
-        "--va": "baseline",
-      },
-    },
-  },
-};
+        "--va": "baseline"
+      }
+    }
+  }
+}

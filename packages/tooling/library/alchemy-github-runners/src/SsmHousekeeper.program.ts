@@ -11,14 +11,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Clock from "effect/Clock";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import { SsmStore } from "./SsmStore.service.ts";
-import type { HousekeeperRuntimeConfig } from "./RunnerRuntime.models.ts";
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 
-const dayMillis = 86_400_000;
+import type { HousekeeperRuntimeConfig } from "./RunnerRuntime.models.ts"
+import { SsmStore } from "./SsmStore.service.ts"
+
+const dayMillis = 86_400_000
 
 /**
  * Deletes token parameters last modified more than `minimumDaysOld` days ago
@@ -44,15 +45,15 @@ const dayMillis = 86_400_000;
  * @since 0.0.0
  */
 export const handleSsmHousekeeping = Effect.fn("SsmHousekeeper.handle")(function* (config: HousekeeperRuntimeConfig) {
-  const ssm = yield* SsmStore;
-  const cutoff = (yield* Clock.currentTimeMillis) - config.minimumDaysOld * dayMillis;
-  const listed = yield* Effect.forEach(config.tokenPaths, ssm.listByPath, { concurrency: 1 });
+  const ssm = yield* SsmStore
+  const cutoff = (yield* Clock.currentTimeMillis) - config.minimumDaysOld * dayMillis
+  const listed = yield* Effect.forEach(config.tokenPaths, ssm.listByPath, { concurrency: 1 })
   const stale = A.map(
     A.filter(A.flatten(listed), (entry) => O.exists(entry.lastModified, (modified) => modified < cutoff)),
     (entry) => entry.name
-  );
+  )
   if (!config.dryRun) {
-    yield* Effect.forEach(stale, (name) => ssm.delete(name).pipe(Effect.ignore), { concurrency: 1, discard: true });
+    yield* Effect.forEach(stale, (name) => ssm.delete(name).pipe(Effect.ignore), { concurrency: 1, discard: true })
   }
-  return stale;
-});
+  return stale
+})

@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas")
 
 /**
  * The hosted lanes whose job-level relevance the change profile reports.
@@ -32,7 +33,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -50,9 +51,9 @@ export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const
  */
 export const CiRelevanceLane = LiteralKit(CI_RELEVANCE_LANE_VALUES).pipe(
   $I.annoteSchema("CiRelevanceLane", {
-    description: "A hosted lane whose job-level relevance the change profile reports.",
+    description: "A hosted lane whose job-level relevance the change profile reports."
   })
-);
+)
 
 /**
  * The decoded type of {@link CiRelevanceLane}.
@@ -60,14 +61,14 @@ export const CiRelevanceLane = LiteralKit(CI_RELEVANCE_LANE_VALUES).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiRelevanceLane = typeof CiRelevanceLane.Type;
+export type CiRelevanceLane = typeof CiRelevanceLane.Type
 
 const relevancePattern = (lane: CiRelevanceLane) =>
   S.optionalKey(
     S.NonEmptyString.annotateKey({
-      description: `Changed paths that make the ${lane} lane relevant; an absent key keeps the lane running.`,
+      description: `Changed paths that make the ${lane} lane relevant; an absent key keeps the lane running.`
     })
-  );
+  )
 
 /**
  * Per-lane relevance expressions over repo-relative changed paths.
@@ -93,10 +94,10 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
   S.Struct({
     codegen: relevancePattern("codegen"),
     sast: relevancePattern("sast"),
-    security: relevancePattern("security"),
+    security: relevancePattern("security")
   }).pipe(
     $I.annoteSchema("CiLaneRelevancePatterns", {
-      description: "Changed-path expressions that make each relevance lane run.",
+      description: "Changed-path expressions that make each relevance lane run."
     })
   )
 ) {}
@@ -126,23 +127,23 @@ export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { rea
     codeRoots: S.NonEmptyString.annotateKey({ description: "Roots whose paths are never docs-only." }),
     lanes: S.optionalKey(
       CiLaneRelevancePatterns.annotateKey({
-        description: "Per-lane relevance expressions; absent lanes stay relevant.",
+        description: "Per-lane relevance expressions; absent lanes stay relevant."
       })
     ),
     skills: S.optionalKey(
       S.NonEmptyString.annotateKey({
-        description: "Changed paths that make Repo Sanity check the skills lock; an absent key always checks it.",
+        description: "Changed paths that make Repo Sanity check the skills lock; an absent key always checks it."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CiOperationalPatterns", {
-      description: "Canonical pattern data for hosted and bootstrap CI profiles.",
+      description: "Canonical pattern data for hosted and bootstrap CI profiles."
     })
   )
 ) {}
 
 // JavaScript and TypeScript sources and their module variants.
-const JS_TS_SOURCES = "^.*\\.[cm]?[jt]sx?$";
+const JS_TS_SOURCES = "^.*\\.[cm]?[jt]sx?$"
 // Dependency manifests and lockfiles: every file GitHub's dependency graph recognizes (dependency
 // review compares them all, docs.github.com "Dependency graph supported package ecosystems"),
 // plus the Bun, uv and Go checksum files OSV and the workspace install read. Case variants are
@@ -184,10 +185,10 @@ const DEPENDENCY_MANIFESTS = `^(.*/)?(${A.join(
     "maven_install\\.json",
     "\\.terraform\\.lock\\.hcl",
     "[^/]*\\.(tf|tofu)",
-    "mix\\.(exs|lock)",
+    "mix\\.(exs|lock)"
   ],
   "|"
-)})$`;
+)})$`
 // The workspace closure of @beep/repo-cli, which implements every source-dispatched hosted check
 // (`bun run beep ...`): Security's dependency review and GitHub policy reads, SAST's dispatcher.
 // `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` walks the workspace dependency graph and
@@ -198,10 +199,10 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
     "^packages/(tooling|foundation|drivers)/",
     "^packages/shared/domain/",
     "^tools/tsgo-shim/",
-    "^(tsconfig[^/]*\\.json|bunfig\\.toml|\\.bun-version|package\\.json|bun\\.lock)$",
+    "^(tsconfig[^/]*\\.json|bunfig\\.toml|\\.bun-version|package\\.json|bun\\.lock)$"
   ],
   "|"
-);
+)
 
 /**
  * File shapes that stay on the code route wherever they sit, docs roots included.
@@ -213,7 +214,7 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * `explorations/`) hold scripts and tool configuration as well as prose, and hosted
  * lanes read those files anywhere in the tree: SAST scans changed JavaScript and TypeScript,
  * dependency review and OSV read manifests and lockfiles, and the tsconfig sync,
- * oxlint, tsgo, Biome, Turbo and shadcn tasks glob their configuration repo-wide
+ * oxlint, tsgo, Turbo and shadcn tasks glob their configuration repo-wide
  * (every `tsconfig*.json` and `.gitignore`, for example). The docs-policy completeness test in
  * `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` checks every root Turbo task against
  * the docs-classified tree, so a new reader of a docs-classified shape fails the suite instead of
@@ -236,8 +237,8 @@ export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   JS_TS_SOURCES,
   DEPENDENCY_MANIFESTS,
   // Tool configuration that repo-wide globs read.
-  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|biome[^/]*\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$",
-];
+  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|\\.oxfmtrc\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$"
+]
 
 // Every relevance lane also runs when its own gate can change: the lane bodies, the pattern data
 // and classifier, the workflow that hosts the job, and the shared setup actions every job runs.
@@ -245,11 +246,11 @@ const CI_GATE_SOURCES = A.join(
   [
     "^packages/tooling/tool/cli/src/commands/Ci/(CiLane\\.ts$|CiOperational)",
     "^\\.github/workflows/check\\.yml$",
-    "^\\.github/actions/(setup-monorepo-ci|setup-bun|fetch-beep-ci)/",
+    "^\\.github/actions/(setup-monorepo-ci|setup-bun|fetch-beep-ci)/"
   ],
   "|"
-);
-const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([...rows, CI_GATE_SOURCES], "|");
+)
+const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([...rows, CI_GATE_SOURCES], "|")
 
 /**
  * Canonical CI patterns; `ci patterns --write` owns their pre-runtime JSON projection.
@@ -316,9 +317,9 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
       "^\\.github/",
       "^(standards|ledgers)/branch-protection-contexts\\.json$",
       REPO_CLI_RUNTIME_CLOSURE
-    ),
-  }),
-});
+    )
+  })
+})
 
 /**
  * The docs-only path classification, decided before the heavy call.
@@ -348,7 +349,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
 export const heavyDocsOnlyPattern: RegExp = new RegExp(
   `^(?!${ciOperationalPatterns.codeRoots})(?:${ciOperationalPatterns.goals}|.*(?:${ciOperationalPatterns.docs}))`,
   "u"
-);
+)
 
 /**
  * Whether one repo-relative path is docs-only under {@link heavyDocsOnlyPattern}.
@@ -367,7 +368,7 @@ export const heavyDocsOnlyPattern: RegExp = new RegExp(
  * @category predicates
  * @since 0.0.0
  */
-export const isHeavyDocsOnlyPath = S.is(S.String.check(S.isPattern(heavyDocsOnlyPattern)));
+export const isHeavyDocsOnlyPath = S.is(S.String.check(S.isPattern(heavyDocsOnlyPattern)))
 
 /**
  * Convention-owned goal prose accepted by the pre-runtime profile adapter.
@@ -385,7 +386,7 @@ export const isHeavyDocsOnlyPath = S.is(S.String.check(S.isPattern(heavyDocsOnly
  */
 export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationalPatterns.goals, "u"))).pipe(
   $I.annoteSchema("CiGoalDocument", { description: "Goal prose paths shared with the pre-runtime adapter." })
-);
+)
 /**
  * Convention-owned goal prose accepted by the pre-runtime profile adapter.
  *
@@ -400,7 +401,7 @@ export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationa
  * @category models
  * @since 0.0.0
  */
-export type CiGoalDocument = typeof CiGoalDocument.Type;
+export type CiGoalDocument = typeof CiGoalDocument.Type
 
 /**
  * Safe resource lane names used as metric basenames.
@@ -418,7 +419,7 @@ export type CiGoalDocument = typeof CiGoalDocument.Type;
  */
 export const CiResourceLane = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/u)).pipe(
   $I.annoteSchema("CiResourceLane", { description: "Safe metric basename for a runner resource lane." })
-);
+)
 /**
  * Safe resource lane names used as metric basenames.
  *
@@ -433,7 +434,7 @@ export const CiResourceLane = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$
  * @category models
  * @since 0.0.0
  */
-export type CiResourceLane = typeof CiResourceLane.Type;
+export type CiResourceLane = typeof CiResourceLane.Type
 
 /**
  * Whether each relevance lane must run for a change.
@@ -454,7 +455,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
   S.Struct({
     codegen: S.Boolean,
     sast: S.Boolean,
-    security: S.Boolean,
+    security: S.Boolean
   }).pipe($I.annoteSchema("CiLaneRelevance", { description: "Job-level relevance of each relevance lane." }))
 ) {}
 
@@ -476,7 +477,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
 export class CiChangeProfile extends S.Opaque<CiChangeProfile, { readonly brand: unique symbol }>()(
   S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, lanes: CiLaneRelevance }).pipe(
     $I.annoteSchema("CiChangeProfile", {
-      description: "Hosted goals, docs-only and per-lane execution profile.",
+      description: "Hosted goals, docs-only and per-lane execution profile."
     })
   )
 ) {}
@@ -502,7 +503,7 @@ export class CiResourceSample extends S.Opaque<CiResourceSample, { readonly bran
     cpu: S.Finite,
     idle: S.Finite,
     swapIn: S.Finite,
-    swapOut: S.Finite,
+    swapOut: S.Finite
   }).pipe($I.annoteSchema("CiResourceSample", { description: "Host-wide procfs counters for runner measurement." }))
 ) {}
 
@@ -513,8 +514,8 @@ const CiEnvironmentMode = LiteralKit([
   "read-only (same-repository pull request)",
   "read-only (main schedule or dispatch)",
   "exported (trusted push)",
-  "blank",
-]);
+  "blank"
+])
 
 /**
  * A sanitized mode label alongside redacted GitHub environment entries.
@@ -532,7 +533,7 @@ const CiEnvironmentMode = LiteralKit([
 export class CiEnvironmentSelection extends S.Opaque<CiEnvironmentSelection, { readonly brand: unique symbol }>()(
   S.Struct({ mode: CiEnvironmentMode, entries: S.Array(S.Tuple([S.String, S.Redacted(S.String)])) }).pipe(
     $I.annoteSchema("CiEnvironmentSelection", {
-      description: "Trusted event export selection with values kept redacted.",
+      description: "Trusted event export selection with values kept redacted."
     })
   )
 ) {}

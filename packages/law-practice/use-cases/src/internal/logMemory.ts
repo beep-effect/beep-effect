@@ -7,26 +7,28 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Chunk from "effect/Chunk";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Ref from "effect/Ref";
-import { AnswerLog } from "../QuestionQueue/QuestionQueue.ports.ts";
+import * as A from "effect/Array"
+import * as Chunk from "effect/Chunk"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Ref from "effect/Ref"
+
+import type { AnswerRow, ReviewItem, StoredReviewItem, VerdictRow } from "@beep/law-practice-domain"
+
+import { AnswerLog } from "../QuestionQueue/QuestionQueue.ports.ts"
 import {
-  latestItems,
-  planReviewItemWrite,
   ReviewItemStore,
   ReviewItemWriteRequest,
-} from "../ReviewItemStore/ReviewItemStore.ports.ts";
-import { VerdictLog } from "../ReviewQueue/ReviewQueue.ports.ts";
-import type { AnswerRow, ReviewItem, StoredReviewItem, VerdictRow } from "@beep/law-practice-domain";
+  latestItems,
+  planReviewItemWrite
+} from "../ReviewItemStore/ReviewItemStore.ports.ts"
+import { VerdictLog } from "../ReviewQueue/ReviewQueue.ports.ts"
 
 const appendOnlyRows = <Row>() =>
   Effect.map(Ref.make(Chunk.empty<Row>()), (ref) => ({
     append: (row: Row) => Ref.update(ref, Chunk.append(row)),
-    rows: Effect.map(Ref.get(ref), Chunk.toReadonlyArray),
-  }));
+    rows: Effect.map(Ref.get(ref), Chunk.toReadonlyArray)
+  }))
 
 /**
  * In-memory verdict-log store: an append-only chunk of rows held in a `Ref`.
@@ -70,7 +72,7 @@ export const VerdictLogMemory: Layer.Layer<VerdictLog> = Layer.effect(
   Effect.map(appendOnlyRows<VerdictRow>(), ({ append, rows }) =>
     VerdictLog.of({ append: Effect.fn("VerdictLog.append")(append), rows })
   )
-);
+)
 
 /**
  * In-memory answer-log store: an append-only chunk of rows held in a `Ref`.
@@ -108,7 +110,7 @@ export const AnswerLogMemory: Layer.Layer<AnswerLog> = Layer.effect(
   Effect.map(appendOnlyRows<AnswerRow>(), ({ append, rows }) =>
     AnswerLog.of({ append: Effect.fn("AnswerLog.append")(append), rows })
   )
-);
+)
 
 /**
  * In-memory review-item store over the given stored versions, held in a `Ref`.
@@ -164,18 +166,18 @@ export const reviewItemStoreMemoryFrom = (stored: ReadonlyArray<StoredReviewItem
     Effect.map(Ref.make(latestItems(stored)), (ref) => {
       const write = (items: ReadonlyArray<ReviewItem>, repair: boolean) =>
         Ref.modify(ref, (current) => {
-          const plan = planReviewItemWrite(ReviewItemWriteRequest.make({ items, repair, stored: current }));
-          return [plan.held, latestItems(A.appendAll(current, plan.write))] as const;
-        });
+          const plan = planReviewItemWrite(ReviewItemWriteRequest.make({ items, repair, stored: current }))
+          return [plan.held, latestItems(A.appendAll(current, plan.write))] as const
+        })
       return ReviewItemStore.of({
         list: Ref.get(ref),
         repair: Effect.fn("ReviewItemStore.repair")(function* (items: ReadonlyArray<ReviewItem>) {
-          yield* write(items, true);
+          yield* write(items, true)
         }),
-        upsert: Effect.fn("ReviewItemStore.upsert")((items: ReadonlyArray<ReviewItem>) => write(items, false)),
-      });
+        upsert: Effect.fn("ReviewItemStore.upsert")((items: ReadonlyArray<ReviewItem>) => write(items, false))
+      })
     })
-  );
+  )
 
 /**
  * In-memory review-item store: the latest version of each item, held in a `Ref`.
@@ -204,4 +206,4 @@ export const reviewItemStoreMemoryFrom = (stored: ReadonlyArray<StoredReviewItem
  * @category testing
  * @since 0.0.0
  */
-export const ReviewItemStoreMemory: Layer.Layer<ReviewItemStore> = reviewItemStoreMemoryFrom([]);
+export const ReviewItemStoreMemory: Layer.Layer<ReviewItemStore> = reviewItemStoreMemoryFrom([])

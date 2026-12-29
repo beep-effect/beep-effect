@@ -7,13 +7,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { DocketIntakeStage } from "./DocketIntake.schemas.ts";
-import type * as O from "effect/Option";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
 import type {
   DocketCalendarEntry,
   DocketIntakeState,
@@ -24,18 +25,19 @@ import type {
   ParalegalEntry,
   ParalegalRevision,
   SecretaryReview,
-  TrackedDate,
-} from "./DocketIntake.schemas.ts";
-import type { ExtractorFieldResponse, ReviewDispute, ReviewField, ReviewFinding } from "./DocketReview.schemas.ts";
+  TrackedDate
+} from "./DocketIntake.schemas.ts"
+import { DocketIntakeStage } from "./DocketIntake.schemas.ts"
+import type { ExtractorFieldResponse, ReviewDispute, ReviewField, ReviewFinding } from "./DocketReview.schemas.ts"
 
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.ports");
+const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.ports")
 
 const DocketFaultScope = LiteralKit(["message", "service"]).pipe(
   $I.annoteSchema("DocketFaultScope", {
     description:
-      "What a failed port call is about: this one message, or a provider or store that would fail any message.",
+      "What a failed port call is about: this one message, or a provider or store that would fail any message."
   })
-);
+)
 
 /**
  * **Details**
@@ -75,16 +77,16 @@ export class DocketIntakeError extends S.TaggedError<DocketIntakeError, { readon
       S.annotateKey({ description: "Whether the failure is about this message or about a provider or the store." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(DocketFaultScope.Enum.message))
     ),
-    stage: DocketIntakeStage.annotateKey({ description: "Stage whose port failed." }),
+    stage: DocketIntakeStage.annotateKey({ description: "Stage whose port failed." })
   },
   $I.annote("DocketIntakeError", { description: "Failure of one docket intake port call." })
 ) {}
 
 const DocketModelAccessProblem = LiteralKit(["rejected", "unavailable"]).pipe(
   $I.annoteSchema("DocketModelAccessProblem", {
-    description: "Whether the provider refused the model key, or the model did not answer for any other reason.",
+    description: "Whether the provider refused the model key, or the model did not answer for any other reason."
   })
-);
+)
 
 /**
  * **Details**
@@ -112,7 +114,7 @@ export class DocketModelAccessError extends S.TaggedError<DocketModelAccessError
   "DocketModelAccessError",
   {
     cause: S.String.annotateKey({ description: "Short technical label of the failure; never content." }),
-    problem: DocketModelAccessProblem.annotateKey({ description: "Whether the key was refused or the model is out." }),
+    problem: DocketModelAccessProblem.annotateKey({ description: "Whether the key was refused or the model is out." })
   },
   $I.annote("DocketModelAccessError", { description: "The language model behind the docket agents does not answer." })
 ) {}
@@ -134,7 +136,7 @@ export class DocketModelAccessError extends S.TaggedError<DocketModelAccessError
  */
 export interface DocketModelAccessShape {
   /** Ask the model one very small question, once and within a time limit. The answer itself is ignored. */
-  readonly check: Effect.Effect<void, DocketModelAccessError>;
+  readonly check: Effect.Effect<void, DocketModelAccessError>
 }
 
 /**
@@ -173,13 +175,13 @@ export class DocketModelAccess extends Context.Service<DocketModelAccess, Docket
  */
 export interface DocketMailboxShape {
   /** Mark the message as entered, keeping every category the pipeline did not add. Best effort. */
-  readonly markEntered: (message: DocketMessage) => Effect.Effect<void, DocketIntakeError>;
+  readonly markEntered: (message: DocketMessage) => Effect.Effect<void, DocketIntakeError>
   /** Every received message at or after the timestamp (all of them when `None`), oldest first, all pages. */
-  readonly receivedSince: (since: O.Option<string>) => Effect.Effect<ReadonlyArray<DocketMessage>, DocketIntakeError>;
+  readonly receivedSince: (since: O.Option<string>) => Effect.Effect<ReadonlyArray<DocketMessage>, DocketIntakeError>
   /** Bytes of the message's document attachments the reviewer can read. */
   readonly sourceDocuments: (
     message: DocketMessage
-  ) => Effect.Effect<ReadonlyArray<DocketSourceDocument>, DocketIntakeError>;
+  ) => Effect.Effect<ReadonlyArray<DocketSourceDocument>, DocketIntakeError>
 }
 
 /**
@@ -214,16 +216,16 @@ export class DocketMailbox extends Context.Service<DocketMailbox, DocketMailboxS
  * @since 0.0.0
  */
 export interface DocketParalegalShape {
-  readonly enter: (message: DocketMessage) => Effect.Effect<ParalegalEntry, DocketIntakeError>;
+  readonly enter: (message: DocketMessage) => Effect.Effect<ParalegalEntry, DocketIntakeError>
   /**
    * Revise or defend the disputed fields of an earlier entry. The disputes carry the fields and
    * the critic's reasons, never the values the critic read.
    */
   readonly revise: (input: {
-    readonly disputes: ReadonlyArray<ReviewDispute>;
-    readonly message: DocketMessage;
-    readonly previous: ParalegalEntry;
-  }) => Effect.Effect<ParalegalRevision, DocketIntakeError>;
+    readonly disputes: ReadonlyArray<ReviewDispute>
+    readonly message: DocketMessage
+    readonly previous: ParalegalEntry
+  }) => Effect.Effect<ParalegalRevision, DocketIntakeError>
 }
 
 /**
@@ -261,27 +263,27 @@ export class DocketParalegal extends Context.Service<DocketParalegal, DocketPara
 export interface DocketSecretaryShape {
   /** Findings on what the critic is shown of the entry: classification, title, rationale and matter references. */
   readonly critique: (input: {
-    readonly documents: ReadonlyArray<DocketSourceDocument>;
-    readonly entry: ParalegalEntry;
-    readonly message: DocketMessage;
-  }) => Effect.Effect<ReadonlyArray<ReviewFinding>, DocketIntakeError>;
+    readonly documents: ReadonlyArray<DocketSourceDocument>
+    readonly entry: ParalegalEntry
+    readonly message: DocketMessage
+  }) => Effect.Effect<ReadonlyArray<ReviewFinding>, DocketIntakeError>
   /**
    * Read the disputed fields again. The critic is told its own earlier findings on them and whether
    * the extractor revised or defended each, never the text the extractor quoted. Other fields are ignored.
    */
   readonly reread: (input: {
-    readonly documents: ReadonlyArray<DocketSourceDocument>;
-    readonly extractorResponses: ReadonlyArray<ExtractorFieldResponse>;
-    readonly fields: ReadonlyArray<ReviewField>;
-    readonly findings: ReadonlyArray<ReviewFinding>;
-    readonly message: DocketMessage;
-  }) => Effect.Effect<SecretaryReview, DocketIntakeError>;
+    readonly documents: ReadonlyArray<DocketSourceDocument>
+    readonly extractorResponses: ReadonlyArray<ExtractorFieldResponse>
+    readonly fields: ReadonlyArray<ReviewField>
+    readonly findings: ReadonlyArray<ReviewFinding>
+    readonly message: DocketMessage
+  }) => Effect.Effect<SecretaryReview, DocketIntakeError>
   /** The independent first reading of the message and its source documents. */
   readonly review: (input: {
-    readonly documents: ReadonlyArray<DocketSourceDocument>;
-    readonly entry: ParalegalEntry;
-    readonly message: DocketMessage;
-  }) => Effect.Effect<SecretaryReview, DocketIntakeError>;
+    readonly documents: ReadonlyArray<DocketSourceDocument>
+    readonly entry: ParalegalEntry
+    readonly message: DocketMessage
+  }) => Effect.Effect<SecretaryReview, DocketIntakeError>
 }
 
 /**
@@ -324,7 +326,7 @@ export class DocketSecretary extends Context.Service<DocketSecretary, DocketSecr
  */
 export interface DocketMatterLookupShape {
   /** Resolve the references of one message to a matter. Never guesses between candidates. */
-  readonly lookup: (references: ReadonlyArray<string>) => Effect.Effect<MatterLookupResult, DocketIntakeError>;
+  readonly lookup: (references: ReadonlyArray<string>) => Effect.Effect<MatterLookupResult, DocketIntakeError>
 }
 
 /**
@@ -362,7 +364,7 @@ export class DocketMatterLookup extends Context.Service<DocketMatterLookup, Dock
  */
 export interface DocketTrackedDatesShape {
   /** Every tracked date the sheet lists for these dockets; empty when it lists none. */
-  readonly forDockets: (dockets: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<TrackedDate>, DocketIntakeError>;
+  readonly forDockets: (dockets: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<TrackedDate>, DocketIntakeError>
 }
 
 /**
@@ -407,9 +409,9 @@ export class DocketTrackedDates extends Context.Service<DocketTrackedDates, Dock
  */
 export interface DocketCalendarShape {
   /** Create the entry. Fails with `ambiguousWrite` when the outcome is unknown; never retries a create itself. */
-  readonly create: (entry: DocketCalendarEntry) => Effect.Effect<DocketWrittenEntry, DocketIntakeError>;
+  readonly create: (entry: DocketCalendarEntry) => Effect.Effect<DocketWrittenEntry, DocketIntakeError>
   /** The entry already carrying this idempotency key, if one exists. */
-  readonly findByKey: (key: string) => Effect.Effect<O.Option<DocketWrittenEntry>, DocketIntakeError>;
+  readonly findByKey: (key: string) => Effect.Effect<O.Option<DocketWrittenEntry>, DocketIntakeError>
 }
 
 /**
@@ -445,9 +447,9 @@ export class DocketCalendar extends Context.Service<DocketCalendar, DocketCalend
  */
 export interface DocketIntakeStoreShape {
   /** The saved state, or empty state when nothing has been saved. */
-  readonly load: Effect.Effect<DocketIntakeState, DocketIntakeError>;
+  readonly load: Effect.Effect<DocketIntakeState, DocketIntakeError>
   /** Replace the saved state atomically. */
-  readonly save: (state: DocketIntakeState) => Effect.Effect<void, DocketIntakeError>;
+  readonly save: (state: DocketIntakeState) => Effect.Effect<void, DocketIntakeError>
 }
 
 /**

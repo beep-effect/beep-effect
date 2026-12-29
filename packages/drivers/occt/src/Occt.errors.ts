@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import { $OcctId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, P } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $OcctId.create("Occt.errors");
-const OcctErrorReasonBase = LiteralKit(["kernel-init", "invalid-request", "solid-build", "projection"]);
+import { $OcctId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, P } from "@beep/utils"
+
+const $I = $OcctId.create("Occt.errors")
+const OcctErrorReasonBase = LiteralKit(["kernel-init", "invalid-request", "solid-build", "projection"])
 
 /**
  * Technical OCCT failure reasons.
@@ -30,11 +31,10 @@ const OcctErrorReasonBase = LiteralKit(["kernel-init", "invalid-request", "solid
  */
 export const OcctErrorReason = OcctErrorReasonBase.pipe(
   $I.annoteSchema("OcctErrorReason", {
-    description:
-      "Where an OCCT driver call failed: kernel load, request validation, solid construction, or projection.",
+    description: "Where an OCCT driver call failed: kernel load, request validation, solid construction, or projection."
   }),
   SchemaUtils.withLiteralKitStatics(OcctErrorReasonBase)
-);
+)
 
 /**
  * **Example** (Annotate a reason)
@@ -49,13 +49,13 @@ export const OcctErrorReason = OcctErrorReasonBase.pipe(
  * @category errors
  * @since 0.0.0
  */
-export type OcctErrorReason = typeof OcctErrorReason.Type;
+export type OcctErrorReason = typeof OcctErrorReason.Type
 
 // fallow-ignore-next-line code-duplication -- error-boundary cause-reflection idiom repeated across sibling drivers that must not depend on each other; no foundation capability owns it yet. Owner: @beep/occt. Exit: import it and delete this copy once a foundation capability package exports the idiom.
 const causeText = (cause: unknown): O.Option<string> =>
-  P.isString(cause) ? O.some(cause) : P.isError(cause) ? O.some(cause.message) : O.none();
+  P.isString(cause) ? O.some(cause) : P.isError(cause) ? O.some(cause.message) : O.none()
 
-const isOcctError = (cause: unknown): cause is OcctError => S.is(OcctError)(cause);
+const isOcctError = (cause: unknown): cause is OcctError => S.is(OcctError)(cause)
 
 /**
  * Technical failure raised inside the OCCT driver boundary.
@@ -80,10 +80,10 @@ export class OcctError extends S.TaggedError<OcctError, { readonly brand: unique
     cause: S.OptionFromOptionalKey(S.String).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({ description: "Kernel or validation message when one was available." })
-    ),
+    )
   },
   $I.annote("OcctError", {
-    description: "Typed technical failure from the OCCT driver.",
+    description: "Typed technical failure from the OCCT driver."
   })
 ) {
   /**
@@ -102,5 +102,5 @@ export class OcctError extends S.TaggedError<OcctError, { readonly brand: unique
    * @since 0.0.0
    */
   static readonly fromUnknown = (reason: OcctErrorReason, message: string, cause: unknown): OcctError =>
-    isOcctError(cause) ? cause : OcctError.make({ reason, message, cause: causeText(cause) });
+    isOcctError(cause) ? cause : OcctError.make({ reason, message, cause: causeText(cause) })
 }

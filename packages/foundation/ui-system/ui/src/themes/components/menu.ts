@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Menu theme theme value.
@@ -26,24 +26,24 @@ export const menuTheme: ThemeComponents = {
       slotProps: {
         paper: {
           elevation: 0,
-          variant: "outlined",
-        },
-      },
+          variant: "outlined"
+        }
+      }
     },
     styleOverrides: {
       paper: ({ theme }) => ({
         marginTop: 4,
         borderRadius: 8,
         border: `1px solid ${(theme.vars || theme).palette.divider}`,
-        boxShadow: (theme.vars || theme).shadows[8],
+        boxShadow: (theme.vars || theme).shadows[8]
       }),
       list: {
         padding: "6px",
         display: "flex",
         flexDirection: "column",
-        gap: "4px",
-      },
-    },
+        gap: "4px"
+      }
+    }
   },
   MuiMenuItem: {
     styleOverrides: {
@@ -54,29 +54,29 @@ export const menuTheme: ThemeComponents = {
         minHeight: 40,
         margin: 0,
         transition: theme.transitions.create(["background-color"], {
-          duration: theme.transitions.duration.shortest,
+          duration: theme.transitions.duration.shortest
         }),
         "&:hover": {
-          backgroundColor: (theme.vars || theme).palette.action.hover,
+          backgroundColor: (theme.vars || theme).palette.action.hover
         },
         "&.Mui-selected": {
           backgroundColor: (theme.vars || theme).palette.action.selected,
           "&:hover": {
-            backgroundColor: (theme.vars || theme).palette.action.selected,
-          },
+            backgroundColor: (theme.vars || theme).palette.action.selected
+          }
         },
         "&.Mui-focusVisible": {
-          backgroundColor: (theme.vars || theme).palette.action.focus,
+          backgroundColor: (theme.vars || theme).palette.action.focus
         },
         variants: [
           {
             props: { dense: true },
             style: {
-              padding: "4px 8px",
-            },
-          },
-        ],
-      }),
-    },
-  },
-};
+              padding: "4px 8px"
+            }
+          }
+        ]
+      })
+    }
+  }
+}

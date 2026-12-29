@@ -1,45 +1,45 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import * as Test from "@alchemy.run/test/Vitest";
-import { expect } from "@effect/vitest";
-import { inMemoryState } from "alchemy/State";
-import * as Effect from "effect/Effect";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import { program } from "../../alchemy.run.ts";
-import type * as Core from "@alchemy.run/test/Core";
-import type { Input } from "alchemy/Input";
-import type { StackServices } from "alchemy/Stack";
+import { expect } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
 
-type DeployError = Effect.Error<Core.DeployResult<unknown>>;
+import * as Cloudflare from "@alchemy.run/cloudflare"
+import type * as Core from "@alchemy.run/test/Core"
+import * as Test from "@alchemy.run/test/Vitest"
+import type { Input } from "alchemy/Input"
+import type { StackServices } from "alchemy/Stack"
+import { inMemoryState } from "alchemy/State"
+
+import { program } from "../../alchemy.run.ts"
+
+type DeployError = Effect.Error<Core.DeployResult<unknown>>
 
 type ScratchDeployKeepingErrors = <A, E, R>(
   definition: Effect.Effect<A, E, R>
-) => Effect.Effect<Input.Resolve<A>, DeployError | E, Exclude<R, StackServices>>;
+) => Effect.Effect<Input.Resolve<A>, DeployError | E, Exclude<R, StackServices>>
 
-const deployerOf = (stack: Test.ScratchStack): ScratchDeployKeepingErrors => stack.deploy;
+const deployerOf = (stack: Test.ScratchStack): ScratchDeployKeepingErrors => stack.deploy
 
 const { test } = Test.make({
   dev: true,
   providers: Cloudflare.providers(),
   sidecar: false,
   stage: `turbo_cache_stack_${process.pid}`,
-  state: inMemoryState(),
-});
+  state: inMemoryState()
+})
 
 test.provider(
   "the TurboCache stack deploys to local workerd and R2 for the beep and inventory teams and refuses anonymous requests",
   (stack) =>
     Effect.gen(function* () {
-      const output = yield* deployerOf(stack)(program);
-      expect(output.teams).toEqual(["beep", "inventory"]);
-      const origin = new URL(output.url);
+      const output = yield* deployerOf(stack)(program)
+      expect(output.teams).toEqual(["beep", "inventory"])
+      const origin = new URL(output.url)
 
-      const status = yield* HttpClient.execute(
-        HttpClientRequest.get(new URL("/v8/artifacts/status?slug=beep", origin))
-      );
-      expect(status.status).toBe(401);
-      const unknown = yield* HttpClient.execute(HttpClientRequest.get(new URL("/", origin)));
-      expect(unknown.status).toBe(404);
+      const status = yield* HttpClient.execute(HttpClientRequest.get(new URL("/v8/artifacts/status?slug=beep", origin)))
+      expect(status.status).toBe(401)
+      const unknown = yield* HttpClient.execute(HttpClientRequest.get(new URL("/", origin)))
+      expect(unknown.status).toBe(404)
     }),
   { timeout: 180_000 }
-);
+)

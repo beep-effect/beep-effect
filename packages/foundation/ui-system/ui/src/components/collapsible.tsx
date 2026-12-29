@@ -4,10 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-"use client";
+"use client"
 
-import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
-import { cn } from "../lib/index.ts";
+import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Disclosure root for content that can expand and collapse.
@@ -31,7 +32,7 @@ import { cn } from "../lib/index.ts";
  * @since 0.0.0
  */
 function Collapsible({ className, ...props }: CollapsiblePrimitive.Root.Props) {
-  return <CollapsiblePrimitive.Root data-slot="collapsible" className={cn(className)} {...props} />;
+  return <CollapsiblePrimitive.Root data-slot="collapsible" className={cn(className)} {...props} />
 }
 
 /**
@@ -51,7 +52,7 @@ function Collapsible({ className, ...props }: CollapsiblePrimitive.Root.Props) {
  * @since 0.0.0
  */
 function CollapsibleTrigger({ className, ...props }: CollapsiblePrimitive.Trigger.Props) {
-  return <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" className={cn(className)} {...props} />;
+  return <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" className={cn(className)} {...props} />
 }
 
 /**
@@ -77,11 +78,11 @@ function CollapsibleContent({ className, ...props }: CollapsiblePrimitive.Panel.
       className={cn("overflow-hidden transition-all data-[ending-style]:h-0 data-[starting-style]:h-0", className)}
       {...props}
     />
-  );
+  )
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Collapsible, CollapsibleContent, CollapsibleTrigger };
+export { Collapsible, CollapsibleContent, CollapsibleTrigger }

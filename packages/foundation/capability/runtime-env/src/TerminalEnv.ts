@@ -9,23 +9,26 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Struct from "effect/Struct";
-import * as Terminal from "effect/Terminal";
-import { ColorLevel } from "./ColorLevel.ts";
-import { colorDepth, colorKeys } from "./internal/colorDepth.ts";
-import { readEnv } from "./internal/envRecord.ts";
-import { allKeys } from "./internal/keys.ts";
-import { detectOsc8 } from "./internal/osc8/detect.ts";
-import type { Env } from "./internal/types.ts";
 
-const $I = $RuntimeEnvId.create("TerminalEnv");
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Struct from "effect/Struct"
+import * as Terminal from "effect/Terminal"
+
+import { $RuntimeEnvId } from "@beep/identity/packages"
+
+import { ColorLevel } from "./ColorLevel.ts"
+import { colorDepth, colorKeys } from "./internal/colorDepth.ts"
+import { readEnv } from "./internal/envRecord.ts"
+import { allKeys } from "./internal/keys.ts"
+import { detectOsc8 } from "./internal/osc8/detect.ts"
+import type { Env } from "./internal/types.ts"
+
+const $I = $RuntimeEnvId.create("TerminalEnv")
 
 const StreamEnvFields = {
   /** Whether the stream is attached to a terminal. */
@@ -35,7 +38,7 @@ const StreamEnvFields = {
   /** The colour level: `none` unless the stream is a terminal or `FORCE_COLOR` says otherwise. */
   color: ColorLevel.pipe(
     $I.annoteKey("StreamEnv.color", {
-      description: "The colour level: none unless the stream is a terminal or FORCE_COLOR says otherwise.",
+      description: "The colour level: none unless the stream is a terminal or FORCE_COLOR says otherwise."
     })
   ),
   /**
@@ -52,7 +55,7 @@ const StreamEnvFields = {
    */
   hyperlinks: S.Boolean.pipe(
     $I.annoteKey("StreamEnv.hyperlinks", {
-      description: "Whether the terminal can render OSC 8 hyperlinks on this stream.",
+      description: "Whether the terminal can render OSC 8 hyperlinks on this stream."
     })
   ),
   /**
@@ -64,8 +67,8 @@ const StreamEnvFields = {
    */
   columns: S.Option(S.Finite).pipe(
     $I.annoteKey("StreamEnv.columns", { description: "The terminal width in columns, or None when it is unknown." })
-  ),
-};
+  )
+}
 
 /**
  * **Example** (Validate a quiet output stream)
@@ -86,7 +89,7 @@ const StreamEnvFields = {
 export class StreamEnv extends S.Opaque<StreamEnv, { readonly brand: unique symbol }>()(
   S.Struct(StreamEnvFields).pipe(
     $I.annoteSchema("StreamEnv", {
-      description: "What one output stream can do: terminal attachment, colour, hyperlinks and optional columns.",
+      description: "What one output stream can do: terminal attachment, colour, hyperlinks and optional columns."
     })
   )
 ) {}
@@ -99,14 +102,14 @@ export class StreamEnv extends S.Opaque<StreamEnv, { readonly brand: unique symb
  */
 export interface TerminalEnvOptions {
   /** Overrides the stderr TTY check; `Stdio` reports only stdout, so stderr mirrors stdout when this is omitted. */
-  readonly stderrIsTerminal?: Effect.Effect<boolean>;
+  readonly stderrIsTerminal?: Effect.Effect<boolean>
 }
 
 const PartialStreamEnv = S.Struct(Struct.map(StreamEnvFields, S.optionalKey)).pipe(
   $I.annoteSchema("PartialStreamEnv", {
-    description: "Optional stream capabilities merged over a quiet terminal snapshot.",
+    description: "Optional stream capabilities merged over a quiet terminal snapshot."
   })
-);
+)
 
 /**
  * **Example** (Validate a partial terminal override)
@@ -133,10 +136,10 @@ export class TerminalEnvTestOptions extends S.Opaque<TerminalEnvTestOptions, { r
     /** Fields merged over the quiet stderr. */
     stderr: S.optionalKey(PartialStreamEnv).pipe(
       $I.annoteKey("TerminalEnvTestOptions.stderr", { description: "Fields merged over the quiet stderr." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TerminalEnvTestOptions", {
-      description: "Optional fields to set over the quiet terminal in layerTest.",
+      description: "Optional fields to set over the quiet terminal in layerTest."
     })
   )
 ) {}
@@ -152,7 +155,7 @@ export declare namespace TerminalEnvTestOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TerminalEnvTestOptions.Encoded;
+  export type Encoded = typeof TerminalEnvTestOptions.Encoded
 }
 
 /**
@@ -178,7 +181,7 @@ export class TerminalSnapshot extends S.Opaque<TerminalSnapshot, { readonly bran
     /** Whether standard input is attached to a terminal. */
     stdinIsTerminal: S.Boolean.pipe(
       $I.annoteKey("TerminalSnapshot.stdinIsTerminal", {
-        description: "Whether standard input is attached to a terminal.",
+        description: "Whether standard input is attached to a terminal."
       })
     ),
     /** The capabilities of standard output. */
@@ -188,13 +191,12 @@ export class TerminalSnapshot extends S.Opaque<TerminalSnapshot, { readonly bran
     /** The capabilities of standard error; its `columns` is stdout's width, since core's `Terminal` has one. */
     stderr: StreamEnv.pipe(
       $I.annoteKey("TerminalSnapshot.stderr", {
-        description:
-          "The capabilities of standard error; its columns is stdout's width, since core's Terminal has one.",
+        description: "The capabilities of standard error; its columns is stdout's width, since core's Terminal has one."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("TerminalSnapshot", {
-      description: "The TTY state of standard input and the capabilities of the two output streams.",
+      description: "The TTY state of standard input and the capabilities of the two output streams."
     })
   )
 ) {}
@@ -208,43 +210,43 @@ export class TerminalSnapshot extends S.Opaque<TerminalSnapshot, { readonly bran
  * @since 0.0.0
  */
 export type TerminalEnvShape = TerminalSnapshot & {
-  readonly width: (fallback?: number) => number;
-};
+  readonly width: (fallback?: number) => number
+}
 
 /** The TTY state of the three standard streams. */
-type TtyState = { readonly stdin: boolean; readonly stdout: boolean; readonly stderr: boolean };
+type TtyState = { readonly stdin: boolean; readonly stdout: boolean; readonly stderr: boolean }
 
 // COLUMNS counts only as a positive integer: "-5", "0", "100abc" and "abc" all fall through to the fallback.
-const columnsFromEnv = (env: Env): number => (/^\d+$/.test(env.COLUMNS ?? "") ? Number(env.COLUMNS) : 0);
+const columnsFromEnv = (env: Env): number => (/^\d+$/.test(env.COLUMNS ?? "") ? Number(env.COLUMNS) : 0)
 
 const streamOf = (env: Env, isTerminal: boolean, hyperlinks: boolean, columns: O.Option<number>): StreamEnv =>
-  StreamEnv.make({ isTerminal, color: colorDepth(env, isTerminal), hyperlinks, columns });
+  StreamEnv.make({ isTerminal, color: colorDepth(env, isTerminal), hyperlinks, columns })
 
 const make = (env: Env, isTTY: TtyState, columns: O.Option<number>): TerminalEnvShape => {
-  const links = detectOsc8(env, isTTY.stdout, isTTY.stderr);
-  const fromEnv = columnsFromEnv(env);
+  const links = detectOsc8(env, isTTY.stdout, isTTY.stderr)
+  const fromEnv = columnsFromEnv(env)
   return {
     ...TerminalSnapshot.make({
       stdinIsTerminal: isTTY.stdin,
       stdout: streamOf(env, isTTY.stdout, links.stdout, columns),
-      stderr: streamOf(env, isTTY.stderr, links.stderr, columns),
+      stderr: streamOf(env, isTTY.stderr, links.stderr, columns)
     }),
-    width: (fallback = 80) => O.getOrElse(columns, () => fromEnv || fallback),
-  };
-};
+    width: (fallback = 80) => O.getOrElse(columns, () => fromEnv || fallback)
+  }
+}
 
 /** Read the TTY facts from `Stdio` and the environment from `Config`, with the width the caller already knows. */
 const snapshot = Effect.fnUntraced(function* (options: TerminalEnvOptions | undefined, columns: O.Option<number>) {
-  const stdio = yield* Stdio.Stdio;
-  const stdin = yield* stdio.stdinIsTerminal;
-  const stdout = yield* stdio.stdoutIsTerminal;
-  const stderr = yield* options?.stderrIsTerminal ?? Effect.succeed(stdout);
-  const env = yield* readEnv([...allKeys, "COLUMNS"]);
-  return make(env, { stdin, stdout, stderr }, columns);
-});
+  const stdio = yield* Stdio.Stdio
+  const stdin = yield* stdio.stdinIsTerminal
+  const stdout = yield* stdio.stdoutIsTerminal
+  const stderr = yield* options?.stderrIsTerminal ?? Effect.succeed(stdout)
+  const env = yield* readEnv([...allKeys, "COLUMNS"])
+  return make(env, { stdin, stdout, stderr }, columns)
+})
 
 /** The quiet terminal {@link TerminalEnv.layerTest} starts from: not a terminal, no colour, no links, no width. */
-const quiet = { isTerminal: false, color: "none", hyperlinks: false, columns: O.none<number>() } as const;
+const quiet = { isTerminal: false, color: "none", hyperlinks: false, columns: O.none<number>() } as const
 
 /**
  * What the terminal can do: per-stream colour level, hyperlink support and columns, and the width to lay out at.
@@ -298,14 +300,14 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
     return Layer.effect(
       TerminalEnv,
       Effect.gen(function* () {
-        const terminal = yield* Terminal.Terminal;
-        const width = yield* terminal.columns;
+        const terminal = yield* Terminal.Terminal
+        const width = yield* terminal.columns
         return yield* snapshot(
           options,
           O.liftPredicate(width, (columns) => columns > 0 && Number.isFinite(columns))
-        );
+        )
       })
-    );
+    )
   }
 
   /**
@@ -335,7 +337,7 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * @since 0.0.0
    */
   static layerStdio(options?: TerminalEnvOptions): Layer.Layer<TerminalEnv, never, Stdio.Stdio> {
-    return Layer.effect(TerminalEnv, snapshot(options, O.none()));
+    return Layer.effect(TerminalEnv, snapshot(options, O.none()))
   }
 
   /**
@@ -358,16 +360,16 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * @since 0.0.0
    */
   static readonly layerTest = (partial?: TerminalEnvTestOptions.Encoded): Layer.Layer<TerminalEnv> => {
-    const stdout = StreamEnv.make({ ...quiet, ...partial?.stdout });
+    const stdout = StreamEnv.make({ ...quiet, ...partial?.stdout })
     return Layer.succeed(TerminalEnv, {
       ...TerminalSnapshot.make({
         stdinIsTerminal: partial?.stdinIsTerminal ?? false,
         stdout,
-        stderr: StreamEnv.make({ ...quiet, ...partial?.stderr }),
+        stderr: StreamEnv.make({ ...quiet, ...partial?.stderr })
       }),
-      width: (fallback = 80) => O.getOrElse(stdout.columns, () => fallback),
-    });
-  };
+      width: (fallback = 80) => O.getOrElse(stdout.columns, () => fallback)
+    })
+  }
 
   /**
    * The colour level of a stream.
@@ -395,11 +397,11 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
   static readonly colorLevel = Effect.fn("TerminalEnv.colorLevel")(function* (
     _stream: "stdout"
   ): Effect.fn.Return<ColorLevel, never, Stdio.Stdio> {
-    const ambient = yield* Effect.serviceOption(TerminalEnv);
-    if (O.isSome(ambient)) return ambient.value.stdout.color;
-    const stdio = yield* Stdio.Stdio;
-    const isTTY = yield* stdio.stdoutIsTerminal;
-    const readEnv1 = yield* readEnv(colorKeys);
-    return colorDepth(readEnv1, isTTY);
-  });
+    const ambient = yield* Effect.serviceOption(TerminalEnv)
+    if (O.isSome(ambient)) return ambient.value.stdout.color
+    const stdio = yield* Stdio.Stdio
+    const isTTY = yield* stdio.stdoutIsTerminal
+    const readEnv1 = yield* readEnv(colorKeys)
+    return colorDepth(readEnv1, isTTY)
+  })
 }

@@ -1,6 +1,7 @@
-import { heavyDocsOnlyPattern, isHeavyDocsOnlyPath } from "@beep/repo-cli/commands/Ci";
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+
+import { heavyDocsOnlyPattern, isHeavyDocsOnlyPath } from "@beep/repo-cli/commands/Ci"
 
 describe("documentation paths for the heavy lanes", () => {
   it("classifies the complete PR 2750 packet diff as docs-only but retains mixed-code work", () => {
@@ -50,13 +51,13 @@ describe("documentation paths for the heavy lanes", () => {
       "goals/research-library-routes/history/reflections/.gitkeep",
       "goals/research-library-routes/ops/manifest.json",
       "goals/research-library-routes/research/.gitkeep",
-      "goals/research-library-routes/research/SOURCES.md",
-    ];
-    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true);
+      "goals/research-library-routes/research/SOURCES.md"
+    ]
+    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true)
     for (const executable of ["packages/a/src/index.ts"]) {
-      expect(A.every([...changedPaths, executable], isHeavyDocsOnlyPath)).toBe(false);
+      expect(A.every([...changedPaths, executable], isHeavyDocsOnlyPath)).toBe(false)
     }
-  });
+  })
 
   it("recognizes the PR 2993 documentation packet and rejects mixed inputs", () => {
     const changedPaths = [
@@ -90,17 +91,17 @@ describe("documentation paths for the heavy lanes", () => {
       "goals/text-knowledge-stack-rebuild/research/figures/boundary-worlds.svg",
       "goals/text-knowledge-stack-rebuild/research/figures/stack-layers.dot",
       "goals/text-knowledge-stack-rebuild/research/figures/stack-layers.svg",
-      "goals/text-knowledge-stack-rebuild/research/law-test-plan.md",
-    ];
-    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true);
+      "goals/text-knowledge-stack-rebuild/research/law-test-plan.md"
+    ]
+    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true)
     for (const input of [
       "packages/a/src/index.ts",
       ".github/workflows/check.yml",
-      "ledgers/fallow.boundaries.generated.jsonc",
+      "ledgers/fallow.boundaries.generated.jsonc"
     ]) {
-      expect(A.every([...changedPaths, input], isHeavyDocsOnlyPath)).toBe(false);
+      expect(A.every([...changedPaths, input], isHeavyDocsOnlyPath)).toBe(false)
     }
-  });
+  })
 
   it("classifies docs-only paths by the widened goals_document_pattern", () => {
     const rows: ReadonlyArray<readonly [string, boolean]> = [
@@ -132,7 +133,7 @@ describe("documentation paths for the heavy lanes", () => {
       ["docs/examples/bun.lock", false],
       ["explorations/x/requirements.txt", false],
       ["goals/x/research/.gitignore", false],
-      ["goals/x/biome.jsonc", false],
+      ["goals/x/.oxfmtrc.json", false],
       ["goals/x/research/verify.sh", true],
       ["goals/x/research/tool.py", true],
       ["goals/x/research/tool", true],
@@ -162,12 +163,12 @@ describe("documentation paths for the heavy lanes", () => {
       ["standards/fallow.boundaries.generated.json", false],
       [".github/workflows/check.yml", false],
       ["scripts/cloud/bootstrap.sh", false],
-      ["mydocs/file.ts", false],
-    ];
+      ["mydocs/file.ts", false]
+    ]
     for (const [path, expected] of rows) {
-      expect(isHeavyDocsOnlyPath(path), path).toBe(expected);
-      expect(heavyDocsOnlyPattern.test(path), path).toBe(expected);
+      expect(isHeavyDocsOnlyPath(path), path).toBe(expected)
+      expect(heavyDocsOnlyPattern.test(path), path).toBe(expected)
     }
-    expect(heavyDocsOnlyPattern.global).toBe(false);
-  });
-});
+    expect(heavyDocsOnlyPattern.global).toBe(false)
+  })
+})

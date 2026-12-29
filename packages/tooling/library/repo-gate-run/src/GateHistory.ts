@@ -7,24 +7,26 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { RunDelta } from "@beep/gate-report/ConsoleDocument";
-import { GateReport } from "@beep/gate-report/GateReport";
-import { Item } from "@beep/gate-report/Item";
-import { fingerprint } from "@beep/gate-report/ItemKey";
-import { Count } from "@beep/gate-report/Scalars";
-import { HistoryLabel } from "@beep/gate-report/Vocabulary";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import type * as Duration from "effect/Duration";
 
-const $I = $RepoGateRunId.create("GateHistory");
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import type * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import { RunDelta } from "@beep/gate-report/ConsoleDocument"
+import { GateReport } from "@beep/gate-report/GateReport"
+import { Item } from "@beep/gate-report/Item"
+import { fingerprint } from "@beep/gate-report/ItemKey"
+import { Count } from "@beep/gate-report/Scalars"
+import { HistoryLabel } from "@beep/gate-report/Vocabulary"
+import { $RepoGateRunId } from "@beep/identity/packages"
+
+const $I = $RepoGateRunId.create("GateHistory")
 
 /**
  * **Example** (Build an empty answer)
@@ -43,11 +45,11 @@ export class HistoryAnswer extends S.Opaque<HistoryAnswer, { readonly brand: uni
     labels: S.Record(S.String, HistoryLabel).pipe(S.withConstructorDefault(Effect.succeed({}))),
     delta: S.OptionFromOptionalKey(RunDelta).pipe(S.withConstructorDefault(Effect.succeedNone)),
     baseline: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    baselineDistance: S.OptionFromOptionalKey(Count).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    baselineDistance: S.OptionFromOptionalKey(Count).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("HistoryAnswer", {
       description:
-        "History labels by item fingerprint, the delta since the previous run, and the main baseline absence or ancestor distance.",
+        "History labels by item fingerprint, the delta since the previous run, and the main baseline absence or ancestor distance."
     })
   )
 ) {}
@@ -70,7 +72,7 @@ export class HistoryReadError extends S.TaggedError<HistoryReadError, { readonly
   "HistoryReadError",
   { message: S.String },
   $I.annoteError<HistoryReadError>("HistoryReadError", {
-    description: "Reading gate run history failed.",
+    description: "Reading gate run history failed."
   })
 ) {}
 
@@ -89,7 +91,7 @@ export class HistoryReadError extends S.TaggedError<HistoryReadError, { readonly
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_HISTORY_DEADLINE_MS = 250;
+export const DEFAULT_HISTORY_DEADLINE_MS = 250
 
 /**
  * The history slot's operations.
@@ -115,7 +117,7 @@ export const DEFAULT_HISTORY_DEADLINE_MS = 250;
  * @since 0.0.0
  */
 export interface GateHistoryShape {
-  readonly read: (report: GateReport) => Effect.Effect<HistoryAnswer, HistoryReadError>;
+  readonly read: (report: GateReport) => Effect.Effect<HistoryAnswer, HistoryReadError>
 }
 
 /**
@@ -153,10 +155,10 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
     GateHistory,
     GateHistory.of({
       read: Effect.fn("GateHistory.read")(function* () {
-        return HistoryAnswer.make({});
-      }),
+        return HistoryAnswer.make({})
+      })
     })
-  );
+  )
 
   /**
    * A fixed answer for every report, for tests.
@@ -182,10 +184,10 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
       GateHistory,
       GateHistory.of({
         read: Effect.fn("GateHistory.read")(function* () {
-          return answer;
-        }),
+          return answer
+        })
       })
-    );
+    )
 
   /**
    * Every read fails, for tests.
@@ -208,10 +210,10 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
       GateHistory,
       GateHistory.of({
         read: Effect.fn("GateHistory.read")(function* () {
-          return yield* HistoryReadError.make({ message });
-        }),
+          return yield* HistoryReadError.make({ message })
+        })
       })
-    );
+    )
 
   /**
    * Every read answers only after `delay`, for tests of a missed deadline.
@@ -236,11 +238,11 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
       GateHistory,
       GateHistory.of({
         read: Effect.fn("GateHistory.read")(function* () {
-          yield* Effect.sleep(delay);
-          return HistoryAnswer.make({});
-        }),
+          yield* Effect.sleep(delay)
+          return HistoryAnswer.make({})
+        })
       })
-    );
+    )
 }
 
 /**
@@ -270,19 +272,17 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
  * @since 0.0.0
  */
 export const applyLabels: {
-  (report: GateReport, labels: HistoryAnswer["labels"]): GateReport;
-  (labels: HistoryAnswer["labels"]): (report: GateReport) => GateReport;
-} = dual(
-  2,
-  (report: GateReport, labels: HistoryAnswer["labels"]): GateReport =>
-    GateReport.make({
-      ...report,
-      items: A.map(report.items, (item) =>
-        pipe(
-          R.get(labels, fingerprint(item.key)),
-          O.map((label) => Item.make({ ...item, label: O.some(label) })),
-          O.getOrElse(() => item)
-        )
-      ),
-    })
-);
+  (report: GateReport, labels: HistoryAnswer["labels"]): GateReport
+  (labels: HistoryAnswer["labels"]): (report: GateReport) => GateReport
+} = dual(2, (report: GateReport, labels: HistoryAnswer["labels"]): GateReport =>
+  GateReport.make({
+    ...report,
+    items: A.map(report.items, (item) =>
+      pipe(
+        R.get(labels, fingerprint(item.key)),
+        O.map((label) => Item.make({ ...item, label: O.some(label) })),
+        O.getOrElse(() => item)
+      )
+    )
+  })
+)

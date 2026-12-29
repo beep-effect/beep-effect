@@ -35,10 +35,6 @@ Definely = "Definely"
 # Intentional misspelling in identity Vocab negative test (asserts typo'd predicate is rejected)
 Clas = "Clas"
 
-# Biome rule names
-Inferrable = "Inferrable"
-noInferrableTypes = "noInferrableTypes"
-
 # Domain terms
 exat = "exat"
 pxat = "pxat"
@@ -101,6 +97,7 @@ extend-exclude = [
   # format design, which reads as a typo to the checker.
   "patches/*.patch",
   "bun.lock",
+  "ledgers/fallow.dupes.reformat-baseline.json",
   "*.snap",
   ".repos/**",
   # The host-installed graft CLI writes these caches and a root .ignore that

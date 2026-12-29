@@ -6,28 +6,29 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { DocketIntakeError, DocketIntakeState, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake";
-import { thunkEmptyStr } from "@beep/utils";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Random from "effect/Random";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type * as PlatformError from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as Random from "effect/Random"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.store");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { DocketIntakeError, DocketIntakeState, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { thunkEmptyStr } from "@beep/utils"
 
-const STATE_FILE = "state.json";
-const LOCK_FILE = "state.lock";
-const DIGEST_DIRECTORY = "digests";
+const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.store")
+
+const STATE_FILE = "state.json"
+const LOCK_FILE = "state.lock"
+const DIGEST_DIRECTORY = "digests"
 
 /**
  * **Example** (Make store options)
@@ -43,77 +44,77 @@ const DIGEST_DIRECTORY = "digests";
  */
 export class DocketFileStoreOptions extends S.Opaque<DocketFileStoreOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    directory: S.NonEmptyString.annotateKey({ description: "Directory that holds the state file and the digests." }),
+    directory: S.NonEmptyString.annotateKey({ description: "Directory that holds the state file and the digests." })
   }).pipe(
     $I.annoteSchema("DocketFileStoreOptions", { description: "Settings of the file-backed docket intake store." })
   )
 ) {}
 
-const StateJson = S.fromJsonString(DocketIntakeState);
-const decodeState = S.decodeUnknownEffect(StateJson);
-const encodeState = S.encodeUnknownEffect(StateJson);
+const StateJson = S.fromJsonString(DocketIntakeState)
+const decodeState = S.decodeUnknownEffect(StateJson)
+const encodeState = S.encodeUnknownEffect(StateJson)
 
 const LockJson = S.fromJsonString(
   S.Struct({ bootId: S.String, pid: S.NonEmptyString, startedAt: S.String, startTime: S.String })
-);
-const decodeLock = S.decodeUnknownOption(LockJson);
-const encodeLock = S.encodeUnknownEffect(LockJson);
+)
+const decodeLock = S.decodeUnknownOption(LockJson)
+const encodeLock = S.encodeUnknownEffect(LockJson)
 
-const PROCESS_SELF = "/proc/self";
-const BOOT_ID = "/proc/sys/kernel/random/boot_id";
-const SUFFIX_RANGE = 0xffffffff;
-const HEX = 16;
-const STAT_START_TIME_FIELD = 22;
-const STAT_FIELDS_THROUGH_COMM = 2;
-const START_TIME_INDEX_AFTER_LAST_PAREN = STAT_START_TIME_FIELD - STAT_FIELDS_THROUGH_COMM - 1;
+const PROCESS_SELF = "/proc/self"
+const BOOT_ID = "/proc/sys/kernel/random/boot_id"
+const SUFFIX_RANGE = 0xffffffff
+const HEX = 16
+const STAT_START_TIME_FIELD = 22
+const STAT_FIELDS_THROUGH_COMM = 2
+const START_TIME_INDEX_AFTER_LAST_PAREN = STAT_START_TIME_FIELD - STAT_FIELDS_THROUGH_COMM - 1
 
-const storeError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" });
-const stateLocked = () => DocketIntakeError.make({ cause: "state-locked", scope: "service", stage: "store" });
+const storeError = (cause: string) => () => DocketIntakeError.make({ cause, scope: "service", stage: "store" })
+const stateLocked = () => DocketIntakeError.make({ cause: "state-locked", scope: "service", stage: "store" })
 
-const textEncoder = new TextEncoder();
+const textEncoder = new TextEncoder()
 
 const siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides = Effect.fnUntraced(function* (
   path: string,
   pid: string,
   kind: string
 ) {
-  const suffix = (yield* Random.nextIntBetween(0, SUFFIX_RANGE)).toString(HEX);
-  return `${path}.${pid}.${suffix}.${kind}`;
-});
+  const suffix = (yield* Random.nextIntBetween(0, SUFFIX_RANGE)).toString(HEX)
+  return `${path}.${pid}.${suffix}.${kind}`
+})
 
 const writeAtomically = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
   path: string,
   contents: string
 ): Effect.fn.Return<void, DocketIntakeError> {
-  const pid = yield* fs.readLink(PROCESS_SELF).pipe(Effect.mapError(storeError("process-id")));
-  const temporary = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(path, pid, "tmp");
+  const pid = yield* fs.readLink(PROCESS_SELF).pipe(Effect.mapError(storeError("process-id")))
+  const temporary = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(path, pid, "tmp")
   yield* Effect.scoped(
     Effect.gen(function* () {
-      const file = yield* fs.open(temporary, { flag: "wx", mode: 0o600 });
-      yield* file.writeAll(textEncoder.encode(contents));
-      yield* file.sync;
+      const file = yield* fs.open(temporary, { flag: "wx", mode: 0o600 })
+      yield* file.writeAll(textEncoder.encode(contents))
+      yield* file.sync
     })
-  ).pipe(Effect.mapError(storeError("write")));
-  yield* fs.rename(temporary, path).pipe(Effect.mapError(storeError("rename")));
-});
+  ).pipe(Effect.mapError(storeError("write")))
+  yield* fs.rename(temporary, path).pipe(Effect.mapError(storeError("rename")))
+})
 
 const loadState = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
   statePath: string
 ): Effect.fn.Return<DocketIntakeState, DocketIntakeError> {
-  const exists = yield* fs.exists(statePath).pipe(Effect.mapError(storeError("stat")));
+  const exists = yield* fs.exists(statePath).pipe(Effect.mapError(storeError("stat")))
   if (!exists) {
-    return DocketIntakeState.make({});
+    return DocketIntakeState.make({})
   }
-  const contents = yield* fs.readFileString(statePath).pipe(Effect.mapError(storeError("read")));
-  return yield* decodeState(contents).pipe(Effect.mapError(storeError("decode")));
-});
+  const contents = yield* fs.readFileString(statePath).pipe(Effect.mapError(storeError("read")))
+  return yield* decodeState(contents).pipe(Effect.mapError(storeError("decode")))
+})
 
-type LockHolder = { readonly bootId: string; readonly pid: string; readonly startTime: string };
+type LockHolder = { readonly bootId: string; readonly pid: string; readonly startTime: string }
 
 const readBootId = (fs: FileSystem.FileSystem): Effect.Effect<string> =>
-  fs.readFileString(BOOT_ID).pipe(Effect.map(Str.trim), Effect.orElseSucceed(thunkEmptyStr));
+  fs.readFileString(BOOT_ID).pipe(Effect.map(Str.trim), Effect.orElseSucceed(thunkEmptyStr))
 
 const startTimeFromStat = (stat: string): O.Option<string> =>
   pipe(
@@ -122,29 +123,29 @@ const startTimeFromStat = (stat: string): O.Option<string> =>
     O.flatMap((fieldsAfterCommandName) =>
       A.get(Str.split(" ")(fieldsAfterCommandName), START_TIME_INDEX_AFTER_LAST_PAREN)
     )
-  );
+  )
 
 const currentProcessStartTime = (fs: FileSystem.FileSystem, pid: string): Effect.Effect<O.Option<string>> =>
-  Effect.option(fs.readFileString(`/proc/${pid}/stat`)).pipe(Effect.map(O.flatMap(startTimeFromStat)));
+  Effect.option(fs.readFileString(`/proc/${pid}/stat`)).pipe(Effect.map(O.flatMap(startTimeFromStat)))
 
 const isAlive = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, self: LockHolder, holder: LockHolder) {
-  const leftoverOfThisNotYetLockedProcess = holder.pid === self.pid;
-  const fromAnotherBoot = holder.bootId !== self.bootId;
+  const leftoverOfThisNotYetLockedProcess = holder.pid === self.pid
+  const fromAnotherBoot = holder.bootId !== self.bootId
   if (leftoverOfThisNotYetLockedProcess || fromAnotherBoot) {
-    return false;
+    return false
   }
-  const processStartTime1 = yield* currentProcessStartTime(fs, holder.pid);
-  return O.contains(processStartTime1, holder.startTime);
-});
+  const processStartTime1 = yield* currentProcessStartTime(fs, holder.pid)
+  return O.contains(processStartTime1, holder.startTime)
+})
 
-const sameContents = O.makeEquivalence(Str.Equivalence);
+const sameContents = O.makeEquivalence(Str.Equivalence)
 
 const discard = (fs: FileSystem.FileSystem, path: string): Effect.Effect<void> =>
-  fs.remove(path, { force: true }).pipe(Effect.ignore);
+  fs.remove(path, { force: true }).pipe(Effect.ignore)
 
-const lockWriteFailed = storeError("lock");
+const lockWriteFailed = storeError("lock")
 
-const lockHeldElsewhere = (error: PlatformError.PlatformError): boolean => error.reason._tag === "AlreadyExists";
+const lockHeldElsewhere = (error: PlatformError.PlatformError): boolean => error.reason._tag === "AlreadyExists"
 
 const linkCompleteLockIntoPlace = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -152,15 +153,15 @@ const linkCompleteLockIntoPlace = Effect.fnUntraced(function* (
   pid: string,
   contents: string
 ): Effect.fn.Return<boolean, DocketIntakeError> {
-  const temporary = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(lockPath, pid, "tmp");
-  yield* fs.writeFileString(temporary, contents, { flag: "wx", mode: 0o600 }).pipe(Effect.mapError(lockWriteFailed));
+  const temporary = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(lockPath, pid, "tmp")
+  yield* fs.writeFileString(temporary, contents, { flag: "wx", mode: 0o600 }).pipe(Effect.mapError(lockWriteFailed))
   return yield* fs.link(temporary, lockPath).pipe(
     Effect.as(true),
     Effect.catchIf(lockHeldElsewhere, () => Effect.succeed(false)),
     Effect.mapError(lockWriteFailed),
     Effect.ensuring(discard(fs, temporary))
-  );
-});
+  )
+})
 
 const setJudgedStaleLockAsideOrRestoreReplacement = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -168,61 +169,61 @@ const setJudgedStaleLockAsideOrRestoreReplacement = Effect.fnUntraced(function* 
   aside: string,
   judged: O.Option<string>
 ): Effect.fn.Return<void, DocketIntakeError> {
-  yield* fs.rename(lockPath, aside).pipe(Effect.mapError(stateLocked));
-  const moved = yield* Effect.option(fs.readFileString(aside));
+  yield* fs.rename(lockPath, aside).pipe(Effect.mapError(stateLocked))
+  const moved = yield* Effect.option(fs.readFileString(aside))
   if (!sameContents(moved, judged)) {
-    yield* fs.link(aside, lockPath).pipe(Effect.ignore);
-    yield* discard(fs, aside);
-    return yield* stateLocked();
+    yield* fs.link(aside, lockPath).pipe(Effect.ignore)
+    yield* discard(fs, aside)
+    return yield* stateLocked()
   }
-});
+})
 
 const acquireLock = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
   lockPath: string
 ): Effect.fn.Return<void, DocketIntakeError> {
-  const pid = yield* fs.readLink(PROCESS_SELF).pipe(Effect.mapError(storeError("process-id")));
-  const argument = yield* readBootId(fs);
-  const processStartTime2 = yield* currentProcessStartTime(fs, pid);
+  const pid = yield* fs.readLink(PROCESS_SELF).pipe(Effect.mapError(storeError("process-id")))
+  const argument = yield* readBootId(fs)
+  const processStartTime2 = yield* currentProcessStartTime(fs, pid)
   const self: LockHolder = {
     bootId: argument,
     pid,
-    startTime: O.getOrElse(processStartTime2, thunkEmptyStr),
-  };
-  const now2 = yield* DateTime.now;
-  const startedAt = DateTime.formatIso(now2);
-  const contents = yield* encodeLock({ ...self, startedAt }).pipe(Effect.mapError(storeError("encode")));
-  const place = linkCompleteLockIntoPlace(fs, lockPath, pid, contents);
+    startTime: O.getOrElse(processStartTime2, thunkEmptyStr)
+  }
+  const now2 = yield* DateTime.now
+  const startedAt = DateTime.formatIso(now2)
+  const contents = yield* encodeLock({ ...self, startedAt }).pipe(Effect.mapError(storeError("encode")))
+  const place = linkCompleteLockIntoPlace(fs, lockPath, pid, contents)
 
   const takeOver = Effect.fnUntraced(function* () {
-    const judged = yield* Effect.option(fs.readFileString(lockPath));
-    const holder = O.flatMap(judged, decodeLock);
+    const judged = yield* Effect.option(fs.readFileString(lockPath))
+    const holder = O.flatMap(judged, decodeLock)
     const held = yield* O.match(holder, {
       onNone: () => Effect.succeed(false),
-      onSome: (value) => isAlive(fs, self, value),
-    });
+      onSome: (value) => isAlive(fs, self, value)
+    })
     if (held) {
-      return yield* stateLocked();
+      return yield* stateLocked()
     }
-    const aside = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(lockPath, pid, "stale");
-    yield* setJudgedStaleLockAsideOrRestoreReplacement(fs, lockPath, aside, judged);
+    const aside = yield* siblingNamedByPidAndRandomSoNoOtherProcessOrCallCollides(lockPath, pid, "stale")
+    yield* setJudgedStaleLockAsideOrRestoreReplacement(fs, lockPath, aside, judged)
     yield* Effect.logWarning("docket intake state lock taken over from a holder that is gone", {
       holderPid: O.getOrElse(
         O.map(holder, (value) => value.pid),
         () => "unreadable"
-      ),
-    });
-    const placed = yield* place.pipe(Effect.ensuring(discard(fs, aside)));
+      )
+    })
+    const placed = yield* place.pipe(Effect.ensuring(discard(fs, aside)))
     if (!placed) {
-      return yield* stateLocked();
+      return yield* stateLocked()
     }
-  });
+  })
 
-  const placed = yield* place;
+  const placed = yield* place
   if (!placed) {
-    yield* takeOver();
+    yield* takeOver()
   }
-});
+})
 
 /**
  * Build the file-backed docket intake store.
@@ -266,24 +267,24 @@ export const makeDocketFileStoreLayer = (
   Layer.effect(
     DocketIntakeStore,
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const statePath = path.join(options.directory, STATE_FILE);
-      const lockPath = path.join(options.directory, LOCK_FILE);
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const statePath = path.join(options.directory, STATE_FILE)
+      const lockPath = path.join(options.directory, LOCK_FILE)
       yield* fs
         .makeDirectory(options.directory, { recursive: true, mode: 0o700 })
-        .pipe(Effect.andThen(fs.chmod(options.directory, 0o700)), Effect.mapError(storeError("directory")));
-      yield* Effect.acquireRelease(acquireLock(fs, lockPath), () => discard(fs, lockPath));
+        .pipe(Effect.andThen(fs.chmod(options.directory, 0o700)), Effect.mapError(storeError("directory")))
+      yield* Effect.acquireRelease(acquireLock(fs, lockPath), () => discard(fs, lockPath))
 
       return DocketIntakeStore.of({
         load: loadState(fs, statePath).pipe(Effect.withSpan("DocketFileStore.load")),
         save: Effect.fn("DocketFileStore.save")(function* (state) {
-          const contents = yield* encodeState(state).pipe(Effect.mapError(storeError("encode")));
-          yield* writeAtomically(fs, statePath, contents);
-        }),
-      });
+          const contents = yield* encodeState(state).pipe(Effect.mapError(storeError("encode")))
+          yield* writeAtomically(fs, statePath, contents)
+        })
+      })
     }).pipe(Effect.withSpan("DocketFileStore.make"))
-  );
+  )
 
 /**
  * Save the text of one day's digest as `digests/<YYYY-MM-DD>.md` under the
@@ -307,22 +308,22 @@ export const makeDocketFileStoreLayer = (
  * @since 0.0.0
  */
 export const writeDigestFile: (input: {
-  readonly day: LocalDate;
-  readonly directory: string;
-  readonly text: string;
+  readonly day: LocalDate
+  readonly directory: string
+  readonly text: string
 }) => Effect.Effect<string, DocketIntakeError, FileSystem.FileSystem | Path.Path> = Effect.fn(
   "DocketFileStore.writeDigestFile"
 )(function* (input) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const digests = path.join(input.directory, DIGEST_DIRECTORY);
-  const file = path.join(digests, `${input.day.toISOString()}.md`);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const digests = path.join(input.directory, DIGEST_DIRECTORY)
+  const file = path.join(digests, `${input.day.toISOString()}.md`)
   yield* fs
     .makeDirectory(digests, { recursive: true, mode: 0o700 })
-    .pipe(Effect.andThen(fs.chmod(digests, 0o700)), Effect.mapError(storeError("directory")));
-  yield* writeAtomically(fs, file, input.text);
-  return file;
-});
+    .pipe(Effect.andThen(fs.chmod(digests, 0o700)), Effect.mapError(storeError("directory")))
+  yield* writeAtomically(fs, file, input.text)
+  return file
+})
 
 /**
  * Read the saved state of a state directory without taking its lock, for a
@@ -350,7 +351,7 @@ export const readDocketStateFile: (
 ) => Effect.Effect<DocketIntakeState, DocketIntakeError, FileSystem.FileSystem | Path.Path> = Effect.fn(
   "DocketFileStore.readStateFile"
 )(function* (directory) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* loadState(fs, path.join(directory, STATE_FILE));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  return yield* loadState(fs, path.join(directory, STATE_FILE))
+})

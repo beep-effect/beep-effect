@@ -6,9 +6,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as O from "@beep/utils/Option";
-import * as HashSet from "effect/HashSet";
-import * as Str from "effect/String";
+
+import * as HashSet from "effect/HashSet"
+import * as Str from "effect/String"
+
+import * as O from "@beep/utils/Option"
 
 /**
  * The environment EVERY `Git` invocation is spawned with. A network-touching
@@ -49,12 +51,12 @@ export const BASE_ENV = {
   LC_ALL: "C",
   GIT_TERMINAL_PROMPT: "0",
   GIT_ASKPASS: "",
-  SSH_ASKPASS_REQUIRE: "never",
-} as const;
+  SSH_ASKPASS_REQUIRE: "never"
+} as const
 
-const BATCH_MODE = "-o BatchMode=yes";
+const BATCH_MODE = "-o BatchMode=yes"
 
-const OPENSSH_PROGRAM = /(?:^|[\\/])ssh(?:\.exe)?$/i;
+const OPENSSH_PROGRAM = /(?:^|[\\/])ssh(?:\.exe)?$/i
 
 /**
  * `ssh.variant` / `GIT_SSH_VARIANT` values under which this package is willing
@@ -92,29 +94,29 @@ const OPENSSH_PROGRAM = /(?:^|[\\/])ssh(?:\.exe)?$/i;
  * @category configuration
  * @since 0.0.0
  */
-export const OPENSSH_VARIANTS = HashSet.make("", "auto", "ssh");
+export const OPENSSH_VARIANTS = HashSet.make("", "auto", "ssh")
 
-const DECIDES_BATCH_MODE = /(?:^|\s)-o\s*["']?\s*BatchMode\s*[=\s]/i;
+const DECIDES_BATCH_MODE = /(?:^|\s)-o\s*["']?\s*BatchMode\s*[=\s]/i
 
-const QUOTED_PROGRAM = /^(["'])([\s\S]*?)\1/;
+const QUOTED_PROGRAM = /^(["'])([\s\S]*?)\1/
 
 const sshProgram = (command: string): string | undefined => {
-  const quote = command[0];
+  const quote = command[0]
   if (quote === '"' || quote === "'") {
-    const quoted = QUOTED_PROGRAM.exec(command);
-    return quoted === null ? undefined : quoted[2];
+    const quoted = QUOTED_PROGRAM.exec(command)
+    return quoted === null ? undefined : quoted[2]
   }
-  return Str.split(/\s+/)(command)[0];
-};
+  return Str.split(/\s+/)(command)[0]
+}
 
 const withBatchMode = (command: string): O.Option<string> => {
-  const trimmed = Str.trim(command);
-  const program = sshProgram(trimmed);
+  const trimmed = Str.trim(command)
+  const program = sshProgram(trimmed)
   if (program === undefined || !OPENSSH_PROGRAM.test(program) || DECIDES_BATCH_MODE.test(trimmed)) {
-    return O.none();
+    return O.none()
   }
-  return O.some(`${trimmed} ${BATCH_MODE}`);
-};
+  return O.some(`${trimmed} ${BATCH_MODE}`)
+}
 
 /**
  * The spawn environment for a network-touching member: {@link BASE_ENV} plus
@@ -154,5 +156,5 @@ const withBatchMode = (command: string): O.Option<string> => {
 export const sshEnv = (resolved: string): Record<string, string> =>
   O.match(withBatchMode(resolved), {
     onNone: () => ({ ...BASE_ENV }),
-    onSome: (pinned) => ({ ...BASE_ENV, GIT_SSH_COMMAND: pinned }),
-  });
+    onSome: (pinned) => ({ ...BASE_ENV, GIT_SSH_COMMAND: pinned })
+  })

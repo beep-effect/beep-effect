@@ -25,20 +25,22 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { stageSlug } from "./Names.ts";
-import type * as IAM from "@alchemy.run/aws/IAM";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const account = "832907639880";
-const region = "us-east-1";
-const stateKeyArn = `arn:aws:kms:${region}:${account}:key/96f46b57-75a7-4da1-bf21-60b8b387d82c`;
+import type * as IAM from "@alchemy.run/aws/IAM"
 
-const owned = { "aws:ResourceTag/alchemy::stack": "CiRunners", "aws:ResourceTag/alchemy::stage": "prod" };
-const requested = { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTag/alchemy::stage": "prod" };
+import { stageSlug } from "./Names.ts"
+
+const account = "832907639880"
+const region = "us-east-1"
+const stateKeyArn = `arn:aws:kms:${region}:${account}:key/96f46b57-75a7-4da1-bf21-60b8b387d82c`
+
+const owned = { "aws:ResourceTag/alchemy::stack": "CiRunners", "aws:ResourceTag/alchemy::stage": "prod" }
+const requested = { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTag/alchemy::stage": "prod" }
 
 /**
  * The EC2 create actions the stack calls; each tags its resource on create.
@@ -61,8 +63,8 @@ export const ec2CreateActions: ReadonlyArray<string> = [
   "ec2:CreateRouteTable",
   "ec2:CreateSecurityGroup",
   "ec2:CreateFlowLogs",
-  "ec2:CreateLaunchTemplate",
-];
+  "ec2:CreateLaunchTemplate"
+]
 
 /**
  * The EC2 creates that EC2 also authorizes against the parent VPC. On that
@@ -87,8 +89,8 @@ export const ec2CreatesInVpc: ReadonlyArray<string> = [
   "ec2:CreateSubnet",
   "ec2:CreateRouteTable",
   "ec2:CreateSecurityGroup",
-  "ec2:CreateFlowLogs",
-];
+  "ec2:CreateFlowLogs"
+]
 
 /**
  * Why each statement that grants a mutating EC2 action on `Resource: "*"`
@@ -114,8 +116,8 @@ export const wildcardResourceReasons: Readonly<Record<string, string>> = {
   Ec2TagOwned:
     "EC2 network objects and launch templates have AWS-assigned ids; aws:ResourceTag on the target scopes it.",
   Ec2MutateOwned:
-    "EC2 network objects and launch templates have AWS-assigned ids; aws:ResourceTag on the target scopes it.",
-};
+    "EC2 network objects and launch templates have AWS-assigned ids; aws:ResourceTag on the target scopes it."
+}
 
 const ec2Statements: ReadonlyArray<IAM.PolicyStatement> = [
   { Sid: "Ec2Reads", Effect: "Allow", Action: ["ec2:Describe*"], Resource: ["*"] },
@@ -124,7 +126,7 @@ const ec2Statements: ReadonlyArray<IAM.PolicyStatement> = [
     Effect: "Allow",
     Action: [...ec2CreateActions],
     Resource: ["*"],
-    Condition: { StringEquals: requested },
+    Condition: { StringEquals: requested }
   },
   // The parent-VPC side of a create inside the fleet VPC. It names only the VPC resource type, so it adds nothing
   // to the check on the subnet, route table, group or flow log being created: that one still needs the request tags.
@@ -133,7 +135,7 @@ const ec2Statements: ReadonlyArray<IAM.PolicyStatement> = [
     Effect: "Allow",
     Action: [...ec2CreatesInVpc],
     Resource: [`arn:aws:ec2:${region}:${account}:vpc/*`],
-    Condition: { StringEquals: owned },
+    Condition: { StringEquals: owned }
   },
   {
     Sid: "Ec2TagOnCreate",
@@ -141,15 +143,15 @@ const ec2Statements: ReadonlyArray<IAM.PolicyStatement> = [
     Action: ["ec2:CreateTags"],
     Resource: ["*"],
     Condition: {
-      StringEquals: { "ec2:CreateAction": A.map(ec2CreateActions, Str.replace("ec2:", "")), ...requested },
-    },
+      StringEquals: { "ec2:CreateAction": A.map(ec2CreateActions, Str.replace("ec2:", "")), ...requested }
+    }
   },
   {
     Sid: "Ec2TagOwned",
     Effect: "Allow",
     Action: ["ec2:CreateTags", "ec2:DeleteTags"],
     Resource: ["*"],
-    Condition: { StringEquals: owned },
+    Condition: { StringEquals: owned }
   },
   {
     Sid: "Ec2MutateOwned",
@@ -176,27 +178,27 @@ const ec2Statements: ReadonlyArray<IAM.PolicyStatement> = [
       "ec2:DeleteSubnet",
       "ec2:DeleteRouteTable",
       "ec2:DeleteInternetGateway",
-      "ec2:DeleteVpc",
+      "ec2:DeleteVpc"
     ],
     Resource: ["*"],
-    Condition: { StringEquals: owned },
+    Condition: { StringEquals: owned }
   },
   {
     Sid: "SweepTerminate",
     Effect: "Allow",
     Action: ["ec2:TerminateInstances"],
     Resource: [`arn:aws:ec2:${region}:${account}:instance/*`],
-    Condition: { StringLike: { "ec2:ResourceTag/ghr:environment": "beep-fleet-prod-*" } },
-  },
-];
+    Condition: { StringLike: { "ec2:ResourceTag/ghr:environment": "beep-fleet-prod-*" } }
+  }
+]
 
 // The roles of one stage: pinned `beep-fleet-<slug>-*` names and Alchemy's generated `CiRunners-<id>-<slug>-<suffix>`.
 const fleetRolesOf = (slug: string) => [
   `arn:aws:iam::${account}:role/beep-fleet-${slug}-*`,
-  `arn:aws:iam::${account}:role/CiRunners-*-${slug}-*`,
-];
+  `arn:aws:iam::${account}:role/CiRunners-*-${slug}-*`
+]
 
-const fleetRoles = fleetRolesOf("prod");
+const fleetRoles = fleetRolesOf("prod")
 
 /**
  * The ARN of a stage's permissions boundary: a bootstrap object the gate
@@ -218,7 +220,7 @@ const fleetRoles = fleetRolesOf("prod");
  * @since 0.0.0
  */
 export const fleetBoundaryPolicyArnFor = (stage: string): string =>
-  `arn:aws:iam::${account}:policy/beep-fleet-boundary/fleet-boundary-${stageSlug(stage)}`;
+  `arn:aws:iam::${account}:policy/beep-fleet-boundary/fleet-boundary-${stageSlug(stage)}`
 
 /**
  * The production boundary ARN, the only one the deploy role's role grants
@@ -235,11 +237,11 @@ export const fleetBoundaryPolicyArnFor = (stage: string): string =>
  * @category configuration
  * @since 0.0.0
  */
-export const fleetBoundaryPolicyArn = fleetBoundaryPolicyArnFor("prod");
+export const fleetBoundaryPolicyArn = fleetBoundaryPolicyArnFor("prod")
 
-const withBoundary = { "iam:PermissionsBoundary": fleetBoundaryPolicyArn };
+const withBoundary = { "iam:PermissionsBoundary": fleetBoundaryPolicyArn }
 
-const instances = `arn:aws:ec2:${region}:${account}:instance/*`;
+const instances = `arn:aws:ec2:${region}:${account}:instance/*`
 
 /**
  * Why each boundary allow that names `Resource: "*"` needs the wildcard, by
@@ -259,31 +261,31 @@ const instances = `arn:aws:ec2:${region}:${account}:instance/*`;
  */
 export const boundaryWildcardReasons: Readonly<Record<string, string>> = {
   CeilingEc2Reads: "EC2 Describe calls take no resource-level scope.",
-  CeilingListReads: "DescribeParameters, DescribeLogGroups and GetCallerIdentity take no resource-level scope.",
-};
+  CeilingListReads: "DescribeParameters, DescribeLogGroups and GetCallerIdentity take no resource-level scope."
+}
 
 // Each allow is one stage's own reach: pinned names start `beep-fleet-<slug>-` and Alchemy's generated ones
 // `CiRunners-<id>-<slug>-` (S3: lower case), so no pattern reaches another stage.
 const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatement> => {
-  const slug = stageSlug(stage);
-  const environment = `beep-fleet-${slug}-*`;
-  const parameters = `arn:aws:ssm:${region}:${account}:parameter/beep-fleet/${slug}/*`;
+  const slug = stageSlug(stage)
+  const environment = `beep-fleet-${slug}-*`
+  const parameters = `arn:aws:ssm:${region}:${account}:parameter/beep-fleet/${slug}/*`
   const named = (service: string) => [
     `arn:aws:${service}:${region}:${account}:${service === "lambda" ? "function:" : ""}beep-fleet-${slug}-*`,
-    `arn:aws:${service}:${region}:${account}:${service === "lambda" ? "function:" : ""}CiRunners-*-${slug}-*`,
-  ];
+    `arn:aws:${service}:${region}:${account}:${service === "lambda" ? "function:" : ""}CiRunners-*-${slug}-*`
+  ]
   return [
     {
       Sid: "CeilingEc2Reads",
       Effect: "Allow",
       Action: ["ec2:DescribeInstances", "ec2:DescribeLaunchTemplateVersions", "ec2:DescribeTags"],
-      Resource: ["*"],
+      Resource: ["*"]
     },
     {
       Sid: "CeilingListReads",
       Effect: "Allow",
       Action: ["ssm:DescribeParameters", "logs:DescribeLogGroups", "sts:GetCallerIdentity"],
-      Resource: ["*"],
+      Resource: ["*"]
     },
     // A launch creates the instance, its volumes and the EC2 Fleet request, each tagged with the pool's environment.
     {
@@ -291,7 +293,7 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
       Effect: "Allow",
       Action: ["ec2:CreateFleet", "ec2:RunInstances"],
       Resource: [instances, `arn:aws:ec2:${region}:${account}:volume/*`, `arn:aws:ec2:${region}:${account}:fleet/*`],
-      Condition: { StringLike: { "aws:RequestTag/ghr:environment": environment } },
+      Condition: { StringLike: { "aws:RequestTag/ghr:environment": environment } }
     },
     // ...and only into the stack's own subnet and security group (and its launch template, when one is named).
     {
@@ -301,11 +303,11 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
       Resource: [
         `arn:aws:ec2:${region}:${account}:launch-template/*`,
         `arn:aws:ec2:${region}:${account}:subnet/*`,
-        `arn:aws:ec2:${region}:${account}:security-group/*`,
+        `arn:aws:ec2:${region}:${account}:security-group/*`
       ],
       Condition: {
-        StringEquals: { "aws:ResourceTag/alchemy::stack": "CiRunners", "aws:ResourceTag/alchemy::stage": stage },
-      },
+        StringEquals: { "aws:ResourceTag/alchemy::stack": "CiRunners", "aws:ResourceTag/alchemy::stage": stage }
+      }
     },
     // The launch reads the AMI and its snapshots and creates the interface and the Spot request it has no tags for;
     // the subnet and security group the interface joins are held by CeilingLaunchFromStack.
@@ -317,8 +319,8 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
         `arn:aws:ec2:${region}::image/*`,
         `arn:aws:ec2:${region}::snapshot/*`,
         `arn:aws:ec2:${region}:${account}:network-interface/*`,
-        `arn:aws:ec2:${region}:${account}:spot-instances-request/*`,
-      ],
+        `arn:aws:ec2:${region}:${account}:spot-instances-request/*`
+      ]
     },
     {
       Sid: "CeilingTagOnLaunch",
@@ -327,15 +329,15 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
       Resource: [instances, `arn:aws:ec2:${region}:${account}:volume/*`, `arn:aws:ec2:${region}:${account}:fleet/*`],
       Condition: {
         StringEquals: { "ec2:CreateAction": ["CreateFleet", "RunInstances"] },
-        StringLike: { "aws:RequestTag/ghr:environment": environment },
-      },
+        StringLike: { "aws:RequestTag/ghr:environment": environment }
+      }
     },
     {
       Sid: "CeilingFleetInstances",
       Effect: "Allow",
       Action: ["ec2:CreateTags", "ec2:DeleteTags", "ec2:TerminateInstances", "ec2:ModifyInstanceMetadataOptions"],
       Resource: [instances],
-      Condition: { StringLike: { "aws:ResourceTag/ghr:environment": environment } },
+      Condition: { StringLike: { "aws:ResourceTag/ghr:environment": environment } }
     },
     {
       Sid: "CeilingFleetParameters",
@@ -346,9 +348,9 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
         "ssm:GetParameter",
         "ssm:GetParameters",
         "ssm:GetParametersByPath",
-        "ssm:PutParameter",
+        "ssm:PutParameter"
       ],
-      Resource: [parameters],
+      Resource: [parameters]
     },
     // Fleet secrets are SecureStrings under the fleet key or aws/ssm: a key serves the fleet only through SSM and only
     // for a fleet parameter, whose ARN SSM puts in the encryption context.
@@ -359,15 +361,15 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
       Resource: [`arn:aws:kms:${region}:${account}:key/*`],
       Condition: {
         StringEquals: { "kms:ViaService": `ssm.${region}.amazonaws.com` },
-        StringLike: { "kms:EncryptionContext:PARAMETER_ARN": parameters },
-      },
+        StringLike: { "kms:EncryptionContext:PARAMETER_ARN": parameters }
+      }
     },
     {
       Sid: "CeilingFleetBinaries",
       Effect: "Allow",
       // The syncer mirrors the runner tarball by multipart upload and aborts a failed one.
       Action: ["s3:AbortMultipartUpload", "s3:GetObject", "s3:GetObjectTagging", "s3:PutObject", "s3:PutObjectTagging"],
-      Resource: [`arn:aws:s3:::beep-fleet-${slug}-binaries-*/*`, `arn:aws:s3:::cirunners-*-${slug}-*/*`],
+      Resource: [`arn:aws:s3:::beep-fleet-${slug}-binaries-*/*`, `arn:aws:s3:::cirunners-*-${slug}-*/*`]
     },
     {
       Sid: "CeilingFleetLogs",
@@ -376,8 +378,8 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
       Resource: [
         `arn:aws:logs:${region}:${account}:log-group:/beep-fleet/${slug}/*`,
         `arn:aws:logs:${region}:${account}:log-group:/aws/lambda/beep-fleet-${slug}-*`,
-        `arn:aws:logs:${region}:${account}:log-group:/aws/lambda/CiRunners-*-${slug}-*`,
-      ],
+        `arn:aws:logs:${region}:${account}:log-group:/aws/lambda/CiRunners-*-${slug}-*`
+      ]
     },
     {
       Sid: "CeilingFleetQueues",
@@ -387,19 +389,19 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
         "sqs:DeleteMessage",
         "sqs:GetQueueAttributes",
         "sqs:ReceiveMessage",
-        "sqs:SendMessage",
+        "sqs:SendMessage"
       ],
-      Resource: named("sqs"),
+      Resource: named("sqs")
     },
     {
       Sid: "CeilingFleetFunctions",
       Effect: "Allow",
       Action: ["lambda:InvokeFunction"],
-      Resource: named("lambda"),
+      Resource: named("lambda")
     },
-    { Sid: "CeilingPassFleetRoles", Effect: "Allow", Action: ["iam:PassRole"], Resource: fleetRolesOf(slug) },
-  ];
-};
+    { Sid: "CeilingPassFleetRoles", Effect: "Allow", Action: ["iam:PassRole"], Resource: fleetRolesOf(slug) }
+  ]
+}
 
 /**
  * The permissions boundary of every role one stage creates (runner, Lambda
@@ -459,27 +461,27 @@ export const fleetBoundary = (stage: string): IAM.PolicyDocument => ({
         "iam:Tag*",
         "iam:Untag*",
         "iam:Update*",
-        "iam:Upload*",
+        "iam:Upload*"
       ],
-      Resource: ["*"],
+      Resource: ["*"]
     },
     {
       Sid: "DenyPassOutsideFleet",
       Effect: "Deny",
       Action: ["iam:PassRole"],
-      NotResource: fleetRolesOf(stageSlug(stage)),
+      NotResource: fleetRolesOf(stageSlug(stage))
     },
     {
       Sid: "DenyAssumeOutsideFleet",
       Effect: "Deny",
       Action: ["sts:AssumeRole*"],
-      NotResource: fleetRolesOf(stageSlug(stage)),
+      NotResource: fleetRolesOf(stageSlug(stage))
     },
     {
       Sid: "DenyOrganizationAccountBilling",
       Effect: "Deny",
       Action: ["organizations:*", "account:*", "aws-portal:*", "billing:*"],
-      Resource: ["*"],
+      Resource: ["*"]
     },
     // ec2:MetadataHttpEndpoint is the instance's current endpoint state, not the requested value: the live fleet's
     // CloudTrail (ModifyInstanceMetadataOptions, 2026-11-18) shows the first disable allowed and later changes denied.
@@ -488,14 +490,14 @@ export const fleetBoundary = (stage: string): IAM.PolicyDocument => ({
       Effect: "Deny",
       Action: ["ec2:ModifyInstanceMetadataOptions"],
       Resource: ["*"],
-      Condition: { StringEquals: { "ec2:MetadataHttpEndpoint": "disabled" } },
-    },
-  ],
-});
+      Condition: { StringEquals: { "ec2:MetadataHttpEndpoint": "disabled" } }
+    }
+  ]
+})
 
 // The only AWS-managed policy the stack attaches: Alchemy's Lambda execution roles get it.
-const lambdaBasicExecution = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole";
-const fleetPolicies = `arn:aws:iam::${account}:policy/beep-fleet/prod/*`;
+const lambdaBasicExecution = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+const fleetPolicies = `arn:aws:iam::${account}:policy/beep-fleet/prod/*`
 
 const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
   {
@@ -506,9 +508,9 @@ const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "iam:GetRolePolicy",
       "iam:ListRolePolicies",
       "iam:ListAttachedRolePolicies",
-      "iam:ListRoleTags",
+      "iam:ListRoleTags"
     ],
-    Resource: fleetRoles,
+    Resource: fleetRoles
   },
   // Every write to a fleet role's permissions needs the fleet boundary on the role, so whatever it holds stays capped.
   {
@@ -519,24 +521,24 @@ const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "iam:PutRolePolicy",
       "iam:DeleteRolePolicy",
       "iam:DetachRolePolicy",
-      "iam:PutRolePermissionsBoundary",
+      "iam:PutRolePermissionsBoundary"
     ],
     Resource: fleetRoles,
-    Condition: { StringEquals: withBoundary },
+    Condition: { StringEquals: withBoundary }
   },
   {
     Sid: "IamFleetRoleAttach",
     Effect: "Allow",
     Action: ["iam:AttachRolePolicy"],
     Resource: fleetRoles,
-    Condition: { StringEquals: withBoundary, ArnLike: { "iam:PolicyARN": [fleetPolicies, lambdaBasicExecution] } },
+    Condition: { StringEquals: withBoundary, ArnLike: { "iam:PolicyARN": [fleetPolicies, lambdaBasicExecution] } }
   },
   // Metadata only: tags, description and the delete of a fleet role grant no permission.
   {
     Sid: "IamFleetRoleMetadata",
     Effect: "Allow",
     Action: ["iam:TagRole", "iam:UntagRole", "iam:UpdateRole", "iam:DeleteRole"],
-    Resource: fleetRoles,
+    Resource: fleetRoles
   },
   {
     Sid: "IamFleetPolicies",
@@ -553,9 +555,9 @@ const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "iam:SetDefaultPolicyVersion",
       "iam:ListPolicyTags",
       "iam:TagPolicy",
-      "iam:UntagPolicy",
+      "iam:UntagPolicy"
     ],
-    Resource: [fleetPolicies],
+    Resource: [fleetPolicies]
   },
   {
     Sid: "IamFleetProfiles",
@@ -567,9 +569,9 @@ const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "iam:TagInstanceProfile",
       "iam:UntagInstanceProfile",
       "iam:AddRoleToInstanceProfile",
-      "iam:RemoveRoleFromInstanceProfile",
+      "iam:RemoveRoleFromInstanceProfile"
     ],
-    Resource: [`arn:aws:iam::${account}:instance-profile/beep-fleet-prod-*`],
+    Resource: [`arn:aws:iam::${account}:instance-profile/beep-fleet-prod-*`]
   },
   {
     Sid: "IamPassFleetRoles",
@@ -578,13 +580,13 @@ const iamStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Resource: fleetRoles,
     Condition: {
       StringEquals: {
-        "iam:PassedToService": ["lambda.amazonaws.com", "ec2.amazonaws.com", "vpc-flow-logs.amazonaws.com"],
-      },
-    },
-  },
-];
+        "iam:PassedToService": ["lambda.amazonaws.com", "ec2.amazonaws.com", "vpc-flow-logs.amazonaws.com"]
+      }
+    }
+  }
+]
 
-const fleetFunctions = `arn:aws:lambda:${region}:${account}:function:beep-fleet-prod-*`;
+const fleetFunctions = `arn:aws:lambda:${region}:${account}:function:beep-fleet-prod-*`
 
 const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
   {
@@ -596,27 +598,27 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "s3:GetBucketVersioning",
       "s3:GetBucketOwnershipControls",
       "s3:GetBucketPublicAccessBlock",
-      "s3:GetEncryptionConfiguration",
+      "s3:GetEncryptionConfiguration"
     ],
-    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an`],
+    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an`]
   },
   {
     Sid: "StateObjects",
     Effect: "Allow",
     Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/CiRunners/*`],
+    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/CiRunners/*`]
   },
   {
     Sid: "StateFormat",
     Effect: "Allow",
     Action: ["s3:GetObject"],
-    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/__alchemy_store__.json`],
+    Resource: [`arn:aws:s3:::alchemy-state-${account}-${region}-an/__alchemy_store__.json`]
   },
   {
     Sid: "StateKey",
     Effect: "Allow",
     Action: ["kms:DescribeKey", "kms:GenerateDataKey", "kms:Decrypt", "kms:Encrypt"],
-    Resource: [stateKeyArn],
+    Resource: [stateKeyArn]
   },
   {
     Sid: "LambdaFleetFunctions",
@@ -642,9 +644,9 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "lambda:ListTags",
       "lambda:AddPermission",
       "lambda:RemovePermission",
-      "lambda:GetPolicy",
+      "lambda:GetPolicy"
     ],
-    Resource: [fleetFunctions],
+    Resource: [fleetFunctions]
   },
   // Every mapping write names a fleet function by lambda:FunctionArn (the Service Authorization Reference lists the
   // key on Create, Update and Delete); a later write also needs the ownership tags on the mapping.
@@ -653,7 +655,7 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Effect: "Allow",
     Action: ["lambda:CreateEventSourceMapping"],
     Resource: ["*"],
-    Condition: { ArnLike: { "lambda:FunctionArn": fleetFunctions }, StringEquals: requested },
+    Condition: { ArnLike: { "lambda:FunctionArn": fleetFunctions }, StringEquals: requested }
   },
   // CreateEventSourceMapping with Tags depends on lambda:TagResource, and tag on create carries no create-action
   // key, so this is the narrowest tag grant Alchemy's create needs: only the three ownership keys, with the stack's
@@ -668,21 +670,21 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Resource: [`arn:aws:lambda:${region}:${account}:event-source-mapping:*`],
     Condition: {
       StringEquals: requested,
-      "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] },
-    },
+      "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] }
+    }
   },
   {
     Sid: "LambdaMappingsRead",
     Effect: "Allow",
     Action: ["lambda:ListEventSourceMappings", "lambda:GetEventSourceMapping", "lambda:ListTags"],
-    Resource: ["*"],
+    Resource: ["*"]
   },
   {
     Sid: "LambdaMappingsOwned",
     Effect: "Allow",
     Action: ["lambda:UpdateEventSourceMapping", "lambda:DeleteEventSourceMapping"],
     Resource: [`arn:aws:lambda:${region}:${account}:event-source-mapping:*`],
-    Condition: { ArnLike: { "lambda:FunctionArn": fleetFunctions }, StringEquals: owned },
+    Condition: { ArnLike: { "lambda:FunctionArn": fleetFunctions }, StringEquals: owned }
   },
   {
     Sid: "SqsFleetQueues",
@@ -695,9 +697,9 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "sqs:GetQueueUrl",
       "sqs:TagQueue",
       "sqs:UntagQueue",
-      "sqs:ListQueueTags",
+      "sqs:ListQueueTags"
     ],
-    Resource: [`arn:aws:sqs:${region}:${account}:beep-fleet-prod-*`],
+    Resource: [`arn:aws:sqs:${region}:${account}:beep-fleet-prod-*`]
   },
   // A queue delete confirms the queue is gone by listing; SQS gives the list no resource type.
   { Sid: "SqsList", Effect: "Allow", Action: ["sqs:ListQueues"], Resource: ["*"] },
@@ -713,15 +715,15 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "ssm:DeleteParameter",
       "ssm:AddTagsToResource",
       "ssm:RemoveTagsFromResource",
-      "ssm:ListTagsForResource",
+      "ssm:ListTagsForResource"
     ],
-    Resource: [`arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`],
+    Resource: [`arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`]
   },
   {
     Sid: "SsmFleetFunctionSecretEnv",
     Effect: "Allow",
     Action: ["ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter", "ssm:AddTagsToResource"],
-    Resource: [`arn:aws:ssm:${region}:${account}:parameter/alchemy/lambda/beep-fleet-prod-*`],
+    Resource: [`arn:aws:ssm:${region}:${account}:parameter/alchemy/lambda/beep-fleet-prod-*`]
   },
   { Sid: "SsmDescribe", Effect: "Allow", Action: ["ssm:DescribeParameters"], Resource: ["*"] },
   // Tag on create needs kms:TagResource on keys generally (the KMS developer guide: "an IAM policy that isn't
@@ -735,8 +737,8 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Resource: ["*"],
     Condition: {
       StringEquals: requested,
-      "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] },
-    },
+      "ForAllValues:StringEquals": { "aws:TagKeys": ["alchemy::stack", "alchemy::stage", "alchemy::id"] }
+    }
   },
   {
     Sid: "KmsOwnedKeys",
@@ -749,10 +751,10 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "kms:EnableKeyRotation",
       "kms:CreateAlias",
       "kms:UpdateAlias",
-      "kms:DeleteAlias",
+      "kms:DeleteAlias"
     ],
     Resource: [`arn:aws:kms:${region}:${account}:key/*`],
-    Condition: { StringEquals: owned },
+    Condition: { StringEquals: owned }
   },
   // SSM SecureString writes and reads use the caller's KMS permissions, through SSM, with the parameter ARN as the
   // encryption context: so the fleet key serves only fleet parameters, whatever tags a key carries.
@@ -764,9 +766,9 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Condition: {
       StringEquals: { "kms:ViaService": `ssm.${region}.amazonaws.com` },
       StringLike: {
-        "kms:EncryptionContext:PARAMETER_ARN": `arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`,
-      },
-    },
+        "kms:EncryptionContext:PARAMETER_ARN": `arn:aws:ssm:${region}:${account}:parameter/beep-fleet/prod/*`
+      }
+    }
   },
   // Alchemy's KMS.Alias reads every alias (ListAliases takes no resource-level scope) before it creates one;
   // an alias write is checked on the alias and on its target key (KmsOwnedKeys).
@@ -775,7 +777,7 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
     Sid: "KmsFleetAliases",
     Effect: "Allow",
     Action: ["kms:CreateAlias", "kms:UpdateAlias", "kms:DeleteAlias"],
-    Resource: [`arn:aws:kms:${region}:${account}:alias/beep-fleet-prod-*`],
+    Resource: [`arn:aws:kms:${region}:${account}:alias/beep-fleet-prod-*`]
   },
   {
     Sid: "S3Binaries",
@@ -802,12 +804,9 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "s3:ListBucketVersions",
       "s3:ListBucketMultipartUploads",
       "s3:AbortMultipartUpload",
-      "s3:DeleteObjectVersion",
+      "s3:DeleteObjectVersion"
     ],
-    Resource: [
-      `arn:aws:s3:::beep-fleet-prod-binaries-${account}`,
-      `arn:aws:s3:::beep-fleet-prod-binaries-${account}/*`,
-    ],
+    Resource: [`arn:aws:s3:::beep-fleet-prod-binaries-${account}`, `arn:aws:s3:::beep-fleet-prod-binaries-${account}/*`]
   },
   {
     Sid: "EventsFleetRules",
@@ -821,9 +820,9 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "events:ListTargetsByRule",
       "events:TagResource",
       "events:UntagResource",
-      "events:ListTagsForResource",
+      "events:ListTagsForResource"
     ],
-    Resource: [`arn:aws:events:${region}:${account}:rule/beep-fleet-prod-*`],
+    Resource: [`arn:aws:events:${region}:${account}:rule/beep-fleet-prod-*`]
   },
   {
     Sid: "LogsFleetGroups",
@@ -836,16 +835,16 @@ const serviceStatements: ReadonlyArray<IAM.PolicyStatement> = [
       "logs:PutLogGroupDeletionProtection",
       "logs:TagResource",
       "logs:UntagResource",
-      "logs:ListTagsForResource",
+      "logs:ListTagsForResource"
     ],
     Resource: [
       `arn:aws:logs:${region}:${account}:log-group:/beep-fleet/prod/*`,
-      `arn:aws:logs:${region}:${account}:log-group:/aws/lambda/beep-fleet-prod-*`,
-    ],
+      `arn:aws:logs:${region}:${account}:log-group:/aws/lambda/beep-fleet-prod-*`
+    ]
   },
   { Sid: "LogsDescribe", Effect: "Allow", Action: ["logs:DescribeLogGroups"], Resource: ["*"] },
-  { Sid: "Sts", Effect: "Allow", Action: ["sts:GetCallerIdentity"], Resource: ["*"] },
-];
+  { Sid: "Sts", Effect: "Allow", Action: ["sts:GetCallerIdentity"], Resource: ["*"] }
+]
 
 // The live Pulumi fleet's six event-source mappings (beep-ci and beep-ovf: scale-up, job-retry, deregister-retry),
 // read with `aws lambda list-event-source-mappings` on 2026-11-18. Removed at P5 drain+destroy.
@@ -855,8 +854,8 @@ const liveFleetMappingUuids = [
   "eb15d409-4ee9-4d5c-b599-d7116dcf804c", // beep-ci-deregister-retry
   "5bd25a59-5455-4923-aadb-e4db4c600439", // beep-ovf-job-retry
   "c54ad5fd-8b22-4e61-b52b-1fb9857c70a7", // beep-ovf-deregister-retry
-  "fe8ccc78-bafa-4ea2-aff9-b022acd2f642", // beep-ovf-scale-up
-];
+  "fe8ccc78-bafa-4ea2-aff9-b022acd2f642" // beep-ovf-scale-up
+]
 
 // Mapping tags grant ownership, and an update can retarget a mapping, so no grant may reach the live fleet's mappings:
 // a stalled live scale-up stalls production CI. Keyed on the ARNs alone, with no condition. Removed at P5 drain+destroy.
@@ -867,10 +866,10 @@ const denyLiveFleetMappings: IAM.PolicyStatement = {
     "lambda:TagResource",
     "lambda:UntagResource",
     "lambda:UpdateEventSourceMapping",
-    "lambda:DeleteEventSourceMapping",
+    "lambda:DeleteEventSourceMapping"
   ],
-  Resource: A.map(liveFleetMappingUuids, (uuid) => `arn:aws:lambda:${region}:${account}:event-source-mapping:${uuid}`),
-};
+  Resource: A.map(liveFleetMappingUuids, (uuid) => `arn:aws:lambda:${region}:${account}:event-source-mapping:${uuid}`)
+}
 
 /**
  * The default group's two revokes, held to the fleet VPC itself.
@@ -894,8 +893,8 @@ export const defaultGroupStatement = (vpcArn: string): IAM.PolicyStatement => ({
   Effect: "Allow",
   Action: ["ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress"],
   Resource: [`arn:aws:ec2:${region}:${account}:security-group/*`],
-  Condition: { ArnEquals: { "ec2:Vpc": vpcArn } },
-});
+  Condition: { ArnEquals: { "ec2:Vpc": vpcArn } }
+})
 
 /**
  * The deploy role's inline policy: v1 without a VPC, v2 with the fleet VPC.
@@ -923,9 +922,9 @@ export const deployRolePolicy = (vpcArn: O.Option<string>): IAM.PolicyDocument =
     ...ec2Statements,
     ...iamStatements,
     ...O.toArray(O.map(vpcArn, defaultGroupStatement)),
-    denyLiveFleetMappings,
-  ],
-});
+    denyLiveFleetMappings
+  ]
+})
 
 /**
  * Split items into groups whose encoded document stays within `limit`
@@ -947,9 +946,9 @@ export const deployRolePolicy = (vpcArn: O.Option<string>): IAM.PolicyDocument =
  * @since 0.0.0
  */
 export const chunkByLength = (input: {
-  readonly lengths: ReadonlyArray<number>;
-  readonly limit: number;
-  readonly overhead: number;
+  readonly lengths: ReadonlyArray<number>
+  readonly limit: number
+  readonly overhead: number
 }): ReadonlyArray<ReadonlyArray<number>> => {
   // Each open group carries its encoded size so far: the overhead plus its items and their separators.
   const groups = A.reduce(
@@ -961,13 +960,13 @@ export const chunkByLength = (input: {
         onSome: (last) =>
           last.used + 1 + length <= input.limit
             ? A.append(A.dropRight(open, 1), { members: A.append(last.members, index), used: last.used + 1 + length })
-            : A.append(open, { members: [index], used: input.overhead + length }),
+            : A.append(open, { members: [index], used: input.overhead + length })
       })
-  );
-  return A.map(groups, (group) => group.members);
-};
+  )
+  return A.map(groups, (group) => group.members)
+}
 
-const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown));
+const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown))
 
 /**
  * The most characters IAM takes in one customer managed policy document.
@@ -983,7 +982,7 @@ const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown));
  * @category configuration
  * @since 0.0.0
  */
-export const managedPolicyLimit = 6144;
+export const managedPolicyLimit = 6144
 
 /**
  * The deploy role's policy as the managed policy documents the role holds:
@@ -1018,18 +1017,15 @@ export const managedPolicyLimit = 6144;
 export const managedPolicyDocuments = Effect.fn("CiRunners.managedPolicyDocuments")(function* (
   policy: IAM.PolicyDocument
 ) {
-  const encoded = yield* Effect.forEach(policy.Statement, (statement) => encodeJson(statement), { concurrency: 1 });
-  const empty = yield* encodeJson({ Version: policy.Version, Statement: [] });
+  const encoded = yield* Effect.forEach(policy.Statement, (statement) => encodeJson(statement), { concurrency: 1 })
+  const empty = yield* encodeJson({ Version: policy.Version, Statement: [] })
   const groups = chunkByLength({
     lengths: A.map(encoded, (statement) => statement.length),
     limit: managedPolicyLimit,
-    overhead: empty.length,
-  });
-  return A.map(
-    groups,
-    (group): IAM.PolicyDocument => ({
-      Version: policy.Version,
-      Statement: A.flatMap(group, (member) => O.toArray(A.get(policy.Statement, member))),
-    })
-  );
-});
+    overhead: empty.length
+  })
+  return A.map(groups, (group): IAM.PolicyDocument => ({
+    Version: policy.Version,
+    Statement: A.flatMap(group, (member) => O.toArray(A.get(policy.Statement, member)))
+  }))
+})

@@ -6,30 +6,32 @@
  * @since 0.0.0
  */
 
-import { $RepoGateRecordId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Sink from "effect/Sink";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { RecordTarget, RunId, recordLocation, rootGateDir } from "./GatePaths.ts";
-import { GateRecordFile, GateRecordReadError, GateRecordWriteError } from "./GateRecordFile.ts";
-import { memoryFiles, platformFiles } from "./internal/files.ts";
-import { expiredRuns, newestFirst } from "./RunId.ts";
-import type { GateRecord } from "@beep/gate-report/GateRecord";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type { GateName } from "./GatePaths.ts";
-import type { RecordFiles } from "./internal/files.ts";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Sink from "effect/Sink"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
 
-const $I = $RepoGateRecordId.create("GateRecordStore");
+import type { GateRecord } from "@beep/gate-report/GateRecord"
+import { $RepoGateRecordId } from "@beep/identity/packages"
+
+import type { GateName } from "./GatePaths.ts"
+import { RecordTarget, RunId, recordLocation, rootGateDir } from "./GatePaths.ts"
+import { GateRecordFile, GateRecordReadError, GateRecordWriteError } from "./GateRecordFile.ts"
+import { expiredRuns, newestFirst } from "./RunId.ts"
+import type { RecordFiles } from "./internal/files.ts"
+import { memoryFiles, platformFiles } from "./internal/files.ts"
+
+const $I = $RepoGateRecordId.create("GateRecordStore")
 
 /**
  * **Example** (Build a written file)
@@ -46,10 +48,10 @@ const $I = $RepoGateRecordId.create("GateRecordStore");
 export class WrittenFile extends S.Opaque<WrittenFile, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.NonEmptyString,
-    bytes: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    bytes: S.Int.check(S.isGreaterThanOrEqualTo(0))
   }).pipe(
     $I.annoteSchema("WrittenFile", {
-      description: "A file the record store wrote: its repository-relative path and size in bytes.",
+      description: "A file the record store wrote: its repository-relative path and size in bytes."
     })
   )
 ) {}
@@ -84,48 +86,48 @@ export class WrittenFile extends S.Opaque<WrittenFile, { readonly brand: unique 
  * @since 0.0.0
  */
 export interface GateRecordStoreShape {
-  readonly listRuns: (gate: GateName) => Effect.Effect<ReadonlyArray<RunId>, GateRecordReadError>;
-  readonly readRecord: (target: RecordTarget) => Effect.Effect<GateRecord, GateRecordReadError>;
+  readonly listRuns: (gate: GateName) => Effect.Effect<ReadonlyArray<RunId>, GateRecordReadError>
+  readonly readRecord: (target: RecordTarget) => Effect.Effect<GateRecord, GateRecordReadError>
   readonly writeLog: <E, R>(
     target: RecordTarget,
     log: Stream.Stream<Uint8Array, E, R>
-  ) => Effect.Effect<WrittenFile, GateRecordWriteError | E, R>;
-  readonly writeRecord: (target: RecordTarget, record: GateRecord) => Effect.Effect<WrittenFile, GateRecordWriteError>;
+  ) => Effect.Effect<WrittenFile, GateRecordWriteError | E, R>
+  readonly writeRecord: (target: RecordTarget, record: GateRecord) => Effect.Effect<WrittenFile, GateRecordWriteError>
 }
 
 const writeFailure = (path: string, message: string) => (cause: { readonly message: string }) =>
-  GateRecordWriteError.make({ path, message: `${message}: ${cause.message}`, cause });
+  GateRecordWriteError.make({ path, message: `${message}: ${cause.message}`, cause })
 
 const readFailure =
   (path: string, reason: GateRecordReadError["reason"], message: string) => (cause: { readonly message: string }) =>
-    GateRecordReadError.make({ path, reason, message: `${message}: ${cause.message}`, cause });
+    GateRecordReadError.make({ path, reason, message: `${message}: ${cause.message}`, cause })
 
-const encodeRecord = S.encodeEffect(GateRecordFile);
-const decodeRecord = S.decodeUnknownEffect(GateRecordFile);
-const isRunId = S.is(RunId);
-const utf8Length = (text: string): number => new TextEncoder().encode(text).length;
+const encodeRecord = S.encodeEffect(GateRecordFile)
+const decodeRecord = S.decodeUnknownEffect(GateRecordFile)
+const isRunId = S.is(RunId)
+const utf8Length = (text: string): number => new TextEncoder().encode(text).length
 
 const runIdOf: (name: string) => O.Option<RunId> = flow(
   O.liftPredicate(Str.endsWith(".json")),
   O.map(Str.slice(0, -".json".length)),
   O.filter(isRunId)
-);
+)
 
-const runIdsOf: (names: ReadonlyArray<string>) => ReadonlyArray<RunId> = flow(A.map(runIdOf), A.getSomes, newestFirst);
+const runIdsOf: (names: ReadonlyArray<string>) => ReadonlyArray<RunId> = flow(A.map(runIdOf), A.getSomes, newestFirst)
 
 const makeStore = (files: RecordFiles): GateRecordStoreShape => {
   const listRuns = (gate: GateName) =>
     files.listNames(rootGateDir(gate)).pipe(
       Effect.mapBoth({
         onSuccess: runIdsOf,
-        onFailure: readFailure(rootGateDir(gate), "unreadable", `could not list the ${gate} gate's runs`),
+        onFailure: readFailure(rootGateDir(gate), "unreadable", `could not list the ${gate} gate's runs`)
       })
-    );
+    )
 
   const removeRun = (gate: GateName) => (runId: RunId) => {
-    const location = recordLocation(RecordTarget.cases.RootTarget.make({ gate, runId }));
-    return Effect.andThen(files.remove(location.log), files.remove(location.record));
-  };
+    const location = recordLocation(RecordTarget.cases.RootTarget.make({ gate, runId }))
+    return Effect.andThen(files.remove(location.log), files.remove(location.record))
+  }
 
   const prune = (gate: GateName) =>
     files.listNames(rootGateDir(gate)).pipe(
@@ -133,49 +135,49 @@ const makeStore = (files: RecordFiles): GateRecordStoreShape => {
         Effect.forEach(expiredRuns(runIdsOf(names)), removeRun(gate), { concurrency: 1, discard: true })
       ),
       Effect.ignore
-    );
+    )
 
   const retain: (target: RecordTarget) => Effect.Effect<void> = RecordTarget.match({
     PackageTarget: () => Effect.void,
-    RootTarget: (root) => prune(root.gate),
-  });
+    RootTarget: (root) => prune(root.gate)
+  })
 
   return {
     writeLog: Effect.fnUntraced(function* <E, R>(target: RecordTarget, log: Stream.Stream<Uint8Array, E, R>) {
-      const path = recordLocation(target).log;
-      const bytes = yield* Ref.make(0);
+      const path = recordLocation(target).log
+      const bytes = yield* Ref.make(0)
       yield* log.pipe(
         Stream.tap((chunk) => Ref.update(bytes, (total) => total + chunk.length)),
         Stream.run(Sink.mapError(files.sink(path), writeFailure(path, "could not write the raw log")))
-      );
-      return WrittenFile.make({ path, bytes: yield* Ref.get(bytes) });
+      )
+      return WrittenFile.make({ path, bytes: yield* Ref.get(bytes) })
     }),
     writeRecord: Effect.fnUntraced(function* (target: RecordTarget, record: GateRecord) {
-      const path = recordLocation(target).record;
-      const text = yield* Effect.mapError(encodeRecord(record), writeFailure(path, "could not encode the record"));
-      yield* Effect.mapError(files.writeText(path, `${text}\n`), writeFailure(path, "could not write the record"));
-      yield* retain(target);
-      return WrittenFile.make({ path, bytes: utf8Length(text) + 1 });
+      const path = recordLocation(target).record
+      const text = yield* Effect.mapError(encodeRecord(record), writeFailure(path, "could not encode the record"))
+      yield* Effect.mapError(files.writeText(path, `${text}\n`), writeFailure(path, "could not write the record"))
+      yield* retain(target)
+      return WrittenFile.make({ path, bytes: utf8Length(text) + 1 })
     }),
     readRecord: Effect.fnUntraced(function* (target: RecordTarget) {
-      const path = recordLocation(target).record;
+      const path = recordLocation(target).record
       const text = yield* Effect.mapError(
         files.readText(path),
         readFailure(path, "unreadable", "could not read the record")
-      );
+      )
       return yield* pipe(
         text,
         O.match({
           onNone: () => Effect.fail(GateRecordReadError.make({ path, reason: "missing", message: "no record" })),
-          onSome: flow(decodeRecord, Effect.mapError(readFailure(path, "invalid", "not a gate-report/v1 record"))),
+          onSome: flow(decodeRecord, Effect.mapError(readFailure(path, "invalid", "not a gate-report/v1 record")))
         })
-      );
+      )
     }),
-    listRuns,
-  };
-};
+    listRuns
+  }
+}
 
-const emptyFiles = () => Ref.make(HashMap.empty<string, ReadonlyArray<Uint8Array>>());
+const emptyFiles = () => Ref.make(HashMap.empty<string, ReadonlyArray<Uint8Array>>())
 
 /**
  * The record store service.
@@ -215,7 +217,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
   static readonly make = (
     repoRoot: string
   ): Effect.Effect<GateRecordStoreShape, never, FileSystem.FileSystem | Path.Path> =>
-    Effect.map(platformFiles(repoRoot), makeStore);
+    Effect.map(platformFiles(repoRoot), makeStore)
 
   /**
    * The store over the platform file system, with paths resolved against the
@@ -240,7 +242,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
    * @since 0.0.0
    */
   static readonly layer = (repoRoot: string): Layer.Layer<GateRecordStore, never, FileSystem.FileSystem | Path.Path> =>
-    Layer.effect(GateRecordStore, Effect.map(GateRecordStore.make(repoRoot), GateRecordStore.of));
+    Layer.effect(GateRecordStore, Effect.map(GateRecordStore.make(repoRoot), GateRecordStore.of))
 
   /**
    * A store over memory, for tests: the same rules, no file system.
@@ -260,7 +262,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
   static readonly layerMemory: Layer.Layer<GateRecordStore> = Layer.effect(
     GateRecordStore,
     Effect.map(emptyFiles(), (files) => GateRecordStore.of(makeStore(memoryFiles({ files, failWrites: O.none() }))))
-  );
+  )
 
   /**
    * A memory store whose writes all fail, for tests of what a caller does
@@ -285,5 +287,5 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
       Effect.map(emptyFiles(), (files) =>
         GateRecordStore.of(makeStore(memoryFiles({ files, failWrites: O.some(reason) })))
       )
-    );
+    )
 }

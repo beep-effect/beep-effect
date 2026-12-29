@@ -6,22 +6,25 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import * as coh from "@distilled.cloud/aws/cost-optimization-hub";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { EnrollmentStatus } from "./EnrollmentStatus.ts";
-import { EnrollmentNotSettled } from "./Errors.ts";
-import { decodeProps } from "./internal/decodeProps.ts";
-import type { ExtrasResource } from "./internal/ExtrasResource.ts";
-import type { Providers } from "./Providers.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyAwsExtrasId.create("CostOptimizationHubEnrollment");
+import * as coh from "@distilled.cloud/aws/cost-optimization-hub"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+
+import { EnrollmentStatus } from "./EnrollmentStatus.ts"
+import { EnrollmentNotSettled } from "./Errors.ts"
+import type { Providers } from "./Providers.ts"
+import type { ExtrasResource } from "./internal/ExtrasResource.ts"
+import { decodeProps } from "./internal/decodeProps.ts"
+
+const $I = $AlchemyAwsExtrasId.create("CostOptimizationHubEnrollment")
 
 /**
  * Resource type string registered by {@link CostOptimizationHubEnrollment}.
@@ -37,7 +40,7 @@ const $I = $AlchemyAwsExtrasId.create("CostOptimizationHubEnrollment");
  * @category constants
  * @since 0.0.0
  */
-export const CostOptimizationHubEnrollmentType = "BeepAWS.CostOptimizationHub.Enrollment" as const;
+export const CostOptimizationHubEnrollmentType = "BeepAWS.CostOptimizationHub.Enrollment" as const
 
 /**
  * **Details**
@@ -64,10 +67,10 @@ export class CostOptimizationHubEnrollmentProps extends S.Opaque<
 >()(
   S.Struct({
     status: S.optionalKey(EnrollmentStatus),
-    includeMemberAccounts: S.optionalKey(S.Boolean),
+    includeMemberAccounts: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("CostOptimizationHubEnrollmentProps", {
-      description: "Desired Cost Optimization Hub enrollment of the deploying account.",
+      description: "Desired Cost Optimization Hub enrollment of the deploying account."
     })
   )
 ) {}
@@ -83,7 +86,7 @@ export declare namespace CostOptimizationHubEnrollmentProps {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof CostOptimizationHubEnrollmentProps.Encoded;
+  export type Encoded = typeof CostOptimizationHubEnrollmentProps.Encoded
 }
 
 /**
@@ -109,10 +112,10 @@ export class CostOptimizationHubEnrollmentAttributes extends S.Opaque<
 >()(
   S.Struct({
     status: S.String,
-    includeMemberAccounts: S.Boolean,
+    includeMemberAccounts: S.Boolean
   }).pipe(
     $I.annoteSchema("CostOptimizationHubEnrollmentAttributes", {
-      description: "Observed Cost Optimization Hub enrollment of the deploying account.",
+      description: "Observed Cost Optimization Hub enrollment of the deploying account."
     })
   )
 ) {}
@@ -128,7 +131,7 @@ export declare namespace CostOptimizationHubEnrollmentAttributes {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof CostOptimizationHubEnrollmentAttributes.Encoded;
+  export type Encoded = typeof CostOptimizationHubEnrollmentAttributes.Encoded
 }
 
 /**
@@ -143,12 +146,12 @@ export type CostOptimizationHubEnrollment = Resource<
   CostOptimizationHubEnrollmentAttributes.Encoded,
   never,
   Providers
->;
+>
 
 const CostOptimizationHubEnrollmentResource = Resource<CostOptimizationHubEnrollment>(
   CostOptimizationHubEnrollmentType,
   { defaultRemovalPolicy: "retain" }
-);
+)
 
 /**
  * Enrolls the deploying account in AWS Cost Optimization Hub.
@@ -179,36 +182,36 @@ const CostOptimizationHubEnrollmentResource = Resource<CostOptimizationHubEnroll
  * @since 0.0.0
  */
 export const CostOptimizationHubEnrollment: ExtrasResource<CostOptimizationHubEnrollment> =
-  CostOptimizationHubEnrollmentResource;
+  CostOptimizationHubEnrollmentResource
 
 const observe = Effect.fn("CostOptimizationHubEnrollment.observe")(function* () {
-  const response = yield* coh.listEnrollmentStatuses({});
+  const response = yield* coh.listEnrollmentStatuses({})
   const status = pipe(
     response.items ?? [],
     A.head,
     O.flatMap((item) => O.fromUndefinedOr(item.status)),
     O.getOrElse(() => "Inactive")
-  );
+  )
   return {
     status,
-    includeMemberAccounts: response.includeMemberAccounts ?? false,
-  } satisfies CostOptimizationHubEnrollmentAttributes.Encoded;
-});
+    includeMemberAccounts: response.includeMemberAccounts ?? false
+  } satisfies CostOptimizationHubEnrollmentAttributes.Encoded
+})
 
 const apply = Effect.fn("CostOptimizationHubEnrollment.apply")(function* (
   desired: EnrollmentStatus,
   includeMemberAccounts: boolean
 ) {
-  const observed = yield* observe();
+  const observed = yield* observe()
   if (observed.status !== desired || observed.includeMemberAccounts !== includeMemberAccounts) {
-    yield* coh.updateEnrollmentStatus({ status: desired, includeMemberAccounts });
+    yield* coh.updateEnrollmentStatus({ status: desired, includeMemberAccounts })
   }
-  const settled = yield* observe();
+  const settled = yield* observe()
   if (settled.status !== desired) {
-    return yield* EnrollmentNotSettled.make({ service: "cost-optimization-hub", desired, observed: settled.status });
+    return yield* EnrollmentNotSettled.make({ service: "cost-optimization-hub", desired, observed: settled.status })
   }
-  return settled;
-});
+  return settled
+})
 
 /**
  * Provider layer for {@link CostOptimizationHubEnrollment}.
@@ -231,13 +234,13 @@ export const CostOptimizationHubEnrollmentProvider = Provider.succeed(CostOptimi
   reconcile: Effect.fn("CostOptimizationHubEnrollment.reconcile")(function* ({ news, session }) {
     const props = yield* decodeProps({
       resourceType: CostOptimizationHubEnrollmentType,
-      schema: CostOptimizationHubEnrollmentProps,
-    })(news ?? {});
-    const attrs = yield* apply(props.status ?? "Active", props.includeMemberAccounts ?? false);
-    yield* session.note(`cost-optimization-hub=${attrs.status}`);
-    return attrs;
+      schema: CostOptimizationHubEnrollmentProps
+    })(news ?? {})
+    const attrs = yield* apply(props.status ?? "Active", props.includeMemberAccounts ?? false)
+    yield* session.note(`cost-optimization-hub=${attrs.status}`)
+    return attrs
   }),
   delete: Effect.fn("CostOptimizationHubEnrollment.delete")(function* () {
-    yield* apply("Inactive", false);
-  }),
-});
+    yield* apply("Inactive", false)
+  })
+})

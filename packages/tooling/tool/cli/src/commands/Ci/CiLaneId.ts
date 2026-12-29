@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliId.create("commands/Ci/CiLane");
+const $I = $RepoCliId.create("commands/Ci/CiLane")
 
 /**
  * Runnable CI lane identifiers (every check.yml lane with a CLI body).
@@ -40,8 +40,8 @@ export const CI_LANE_ID_VALUES = [
   "secrets",
   "security",
   "test-integration",
-  "test-unit",
-] as const;
+  "test-unit"
+] as const
 
 /**
  * **Example** (Configure a CI lane)
@@ -57,9 +57,9 @@ export const CI_LANE_ID_VALUES = [
  */
 export const CiLaneId = LiteralKit(CI_LANE_ID_VALUES).pipe(
   $I.annoteSchema("CiLaneId", {
-    description: "Runnable CI lane identifier handled by beep ci lane.",
+    description: "Runnable CI lane identifier handled by beep ci lane."
   })
-);
+)
 
 /**
  * **Example** (Configure a CI lane)
@@ -74,4 +74,4 @@ export const CiLaneId = LiteralKit(CI_LANE_ID_VALUES).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiLaneId = typeof CiLaneId.Type;
+export type CiLaneId = typeof CiLaneId.Type

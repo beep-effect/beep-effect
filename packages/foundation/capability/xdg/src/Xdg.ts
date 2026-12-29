@@ -5,21 +5,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $XdgId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { HostProcessPlatform } from "@beep/utils/HostProcess";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { constant, dual, flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { AbsolutePath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts";
 
-const $I = $XdgId.create("Xdg");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { constant, dual, flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $XdgId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import { HostProcessPlatform } from "@beep/utils/HostProcess"
+
+import { AbsolutePath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts"
+
+const $I = $XdgId.create("Xdg")
 
 /**
  * **Details**
@@ -52,8 +55,8 @@ export const XdgPlatform = LiteralKit([
   "sunos",
   "win32",
   "cygwin",
-  "netbsd",
-]).pipe($I.annoteSchema("XdgPlatform", { description: "The operating system the path decisions are taken against." }));
+  "netbsd"
+]).pipe($I.annoteSchema("XdgPlatform", { description: "The operating system the path decisions are taken against." }))
 
 /**
  * The decoded form of {@link (XdgPlatform:variable)}.
@@ -62,7 +65,7 @@ export const XdgPlatform = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type XdgPlatform = typeof XdgPlatform.Type;
+export type XdgPlatform = typeof XdgPlatform.Type
 
 /**
  * The platform every native-directory decision is taken against.
@@ -94,7 +97,7 @@ export type XdgPlatform = typeof XdgPlatform.Type;
 export const currentPlatform: Effect.Effect<XdgPlatform> = Effect.map(
   HostProcessPlatform,
   flow(S.decodeUnknownOption(XdgPlatform), O.getOrElse(constant<XdgPlatform>("linux")))
-);
+)
 
 /**
  * **Details**
@@ -123,16 +126,16 @@ export class XdgEnvError extends S.TaggedError<XdgEnvError, { readonly brand: un
     /** The environment variable that was required and not found as an absolute path. */
     variable: S.String.pipe(
       $I.annoteKey("XdgEnvError.variable", {
-        description: "The environment variable that was required and not found as an absolute path.",
+        description: "The environment variable that was required and not found as an absolute path."
       })
     ),
     /** The underlying failure, preserved structurally. */
     cause: S.Defect({ includeStack: true }).pipe(
       $I.annoteKey("XdgEnvError.cause", { description: "The underlying failure, preserved structurally." })
-    ),
+    )
   },
   $I.annoteError<XdgEnvError>("XdgEnvError", {
-    description: "Indicates that the environment cannot satisfy XDG directory resolution.",
+    description: "Indicates that the environment cannot satisfy XDG directory resolution."
   })
 ) {
   /**
@@ -150,7 +153,7 @@ export class XdgEnvError extends S.TaggedError<XdgEnvError, { readonly brand: un
    * @since 0.0.0
    */
   override get message(): string {
-    return `The ${this.variable} environment variable is not set to an absolute path`;
+    return `The ${this.variable} environment variable is not set to an absolute path`
   }
 }
 
@@ -210,31 +213,29 @@ export class XdgPaths extends S.Opaque<XdgPaths, { readonly brand: unique symbol
     /** `$XDG_CONFIG_DIRS`, split on `:`. Defaults to `["/etc/xdg"]`. */
     configDirs: S.Array(S.String).pipe(
       $I.annoteKey("XdgPaths.configDirs", {
-        description: '`$XDG_CONFIG_DIRS`, split on `:`. Defaults to `["/etc/xdg"]`.',
+        description: '`$XDG_CONFIG_DIRS`, split on `:`. Defaults to `["/etc/xdg"]`.'
       })
     ),
     /** `$XDG_DATA_DIRS`, split on `:`. Defaults to `["/usr/local/share", "/usr/share"]`. */
     dataDirs: S.Array(S.String).pipe(
       $I.annoteKey("XdgPaths.dataDirs", {
-        description: '`$XDG_DATA_DIRS`, split on `:`. Defaults to `["/usr/local/share", "/usr/share"]`.',
+        description: '`$XDG_DATA_DIRS`, split on `:`. Defaults to `["/usr/local/share", "/usr/share"]`.'
       })
-    ),
+    )
   }).pipe($I.annoteSchema("XdgPaths", { description: "The XDG Base Directory environment, resolved." }))
 ) {}
 
 const splitDirs: {
-  (raw: string | undefined, fallback: ReadonlyArray<string>): ReadonlyArray<string>;
-  (fallback: ReadonlyArray<string>): (raw: string | undefined) => ReadonlyArray<string>;
-} = dual(
-  2,
-  (raw: string | undefined, fallback: ReadonlyArray<string>): ReadonlyArray<string> =>
-    pipe(
-      O.fromUndefinedOr(raw),
-      O.map(flow(Str.split(":"), A.filter(isAbsolutePosix))),
-      O.filter(A.isReadonlyArrayNonEmpty<string>),
-      O.getOrElse(constant(fallback))
-    )
-);
+  (raw: string | undefined, fallback: ReadonlyArray<string>): ReadonlyArray<string>
+  (fallback: ReadonlyArray<string>): (raw: string | undefined) => ReadonlyArray<string>
+} = dual(2, (raw: string | undefined, fallback: ReadonlyArray<string>): ReadonlyArray<string> =>
+  pipe(
+    O.fromUndefinedOr(raw),
+    O.map(flow(Str.split(":"), A.filter(isAbsolutePosix))),
+    O.filter(A.isReadonlyArrayNonEmpty<string>),
+    O.getOrElse(constant(fallback))
+  )
+)
 
 /**
  * XDG Base Directory environment resolution.
@@ -307,28 +308,26 @@ export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
     Xdg,
     Effect.gen(function* () {
       const asEnvError: {
-        <A>(name: string, config: Config.Config<A>): Effect.Effect<A, XdgEnvError>;
-        <A>(config: Config.Config<A>): (name: string) => Effect.Effect<A, XdgEnvError>;
-      } = dual(
-        2,
-        <A>(name: string, config: Config.Config<A>): Effect.Effect<A, XdgEnvError> =>
-          Effect.catchTag(config, "ConfigError", (cause) => Effect.fail(XdgEnvError.make({ variable: name, cause })))
-      );
+        <A>(name: string, config: Config.Config<A>): Effect.Effect<A, XdgEnvError>
+        <A>(config: Config.Config<A>): (name: string) => Effect.Effect<A, XdgEnvError>
+      } = dual(2, <A>(name: string, config: Config.Config<A>): Effect.Effect<A, XdgEnvError> =>
+        Effect.catchTag(config, "ConfigError", (cause) => Effect.fail(XdgEnvError.make({ variable: name, cause })))
+      )
 
-      const home = yield* asEnvError("HOME", Config.schema(AbsolutePath, "HOME"));
+      const home = yield* asEnvError("HOME", Config.schema(AbsolutePath, "HOME"))
 
       const read = (name: string, valid: (value: string) => boolean): Effect.Effect<string | undefined, XdgEnvError> =>
-        Effect.map(asEnvError(name, Config.option(Config.String(name))), flow(O.filter(valid), O.getOrUndefined));
+        Effect.map(asEnvError(name, Config.option(Config.String(name))), flow(O.filter(valid), O.getOrUndefined))
 
-      const configHome = yield* read("XDG_CONFIG_HOME", isAbsolutePosix);
-      const dataHome = yield* read("XDG_DATA_HOME", isAbsolutePosix);
-      const cacheHome = yield* read("XDG_CACHE_HOME", isAbsolutePosix);
-      const stateHome = yield* read("XDG_STATE_HOME", isAbsolutePosix);
-      const runtimeDir = yield* read("XDG_RUNTIME_DIR", isAbsolutePosix);
-      const appData = yield* read("APPDATA", isAbsoluteWin32);
-      const localAppData = yield* read("LOCALAPPDATA", isAbsoluteWin32);
-      const configDirs = yield* read("XDG_CONFIG_DIRS", Str.isNonEmpty);
-      const dataDirs = yield* read("XDG_DATA_DIRS", Str.isNonEmpty);
+      const configHome = yield* read("XDG_CONFIG_HOME", isAbsolutePosix)
+      const dataHome = yield* read("XDG_DATA_HOME", isAbsolutePosix)
+      const cacheHome = yield* read("XDG_CACHE_HOME", isAbsolutePosix)
+      const stateHome = yield* read("XDG_STATE_HOME", isAbsolutePosix)
+      const runtimeDir = yield* read("XDG_RUNTIME_DIR", isAbsolutePosix)
+      const appData = yield* read("APPDATA", isAbsoluteWin32)
+      const localAppData = yield* read("LOCALAPPDATA", isAbsoluteWin32)
+      const configDirs = yield* read("XDG_CONFIG_DIRS", Str.isNonEmpty)
+      const dataDirs = yield* read("XDG_DATA_DIRS", Str.isNonEmpty)
 
       return XdgPaths.make({
         home,
@@ -340,10 +339,10 @@ export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
         ...(appData !== undefined && { appData }),
         ...(localAppData !== undefined && { localAppData }),
         configDirs: splitDirs(configDirs, ["/etc/xdg"]),
-        dataDirs: splitDirs(dataDirs, ["/usr/local/share", "/usr/share"]),
-      });
+        dataDirs: splitDirs(dataDirs, ["/usr/local/share", "/usr/share"])
+      })
     })
-  );
+  )
 
   /**
    * Serve fixed paths instead of reading the environment.
@@ -371,6 +370,6 @@ export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
    * @since 0.0.0
    */
   static layerFrom(paths: XdgPaths): Layer.Layer<Xdg> {
-    return Layer.succeed(Xdg, paths);
+    return Layer.succeed(Xdg, paths)
   }
 }

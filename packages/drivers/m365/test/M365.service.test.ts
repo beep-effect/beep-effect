@@ -1,3 +1,27 @@
+import { describe, expect } from "@effect/vitest"
+import { assertSome } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Context from "effect/Context"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as Fiber from "effect/Fiber"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
+import * as Ref from "effect/Ref"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as HttpClient from "effect/http/HttpClient"
+import type * as HttpClientError from "effect/http/HttpClientError"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as HttpClientResponse from "effect/http/HttpClientResponse"
+import * as TestClock from "effect/testing/TestClock"
+
 import {
   GraphEvent,
   GraphMessage,
@@ -8,151 +32,128 @@ import {
   M365Error,
   M365GetEventRequest,
   M365GetMessageRequest,
-  M365ListMessagesRequest,
-} from "@beep/m365";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { describe, expect } from "@effect/vitest";
-import { assertSome } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import { pipe } from "effect/Function";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Redacted from "effect/Redacted";
-import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import * as TestClock from "effect/testing/TestClock";
-import type * as HttpClientError from "effect/http/HttpClientError";
+  M365ListMessagesRequest
+} from "@beep/m365"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
-const decodeM365ConfigInputResult = S.decodeResult(M365ConfigInput);
-const decodeM365ListMessagesRequestResult = S.decodeResult(M365ListMessagesRequest);
-const encodeM365ConfigInputResult = S.encodeResult(M365ConfigInput);
-const encodeM365ErrorResult = S.encodeResult(M365Error);
-const encodeM365ListMessagesRequestResult = S.encodeResult(M365ListMessagesRequest);
+const decodeM365ConfigInputResult = S.decodeResult(M365ConfigInput)
+const decodeM365ListMessagesRequestResult = S.decodeResult(M365ListMessagesRequest)
+const encodeM365ConfigInputResult = S.encodeResult(M365ConfigInput)
+const encodeM365ErrorResult = S.encodeResult(M365Error)
+const encodeM365ListMessagesRequestResult = S.encodeResult(M365ListMessagesRequest)
 
 type CapturedRequest = {
-  readonly headers: Readonly<Record<string, string>>;
-  readonly method: string;
-  readonly url: string;
-};
+  readonly headers: Readonly<Record<string, string>>
+  readonly method: string
+  readonly url: string
+}
 
 type TestRespond = (
   request: HttpClientRequest.HttpClientRequest
-) => Effect.Effect<Response, HttpClientError.HttpClientError>;
+) => Effect.Effect<Response, HttpClientError.HttpClientError>
 
 type M365TestHttpShape = {
-  readonly captures: Effect.Effect<ReadonlyArray<CapturedRequest>>;
-  readonly handle: TestRespond;
-  readonly respondWith: (respond: TestRespond) => Effect.Effect<void>;
-};
+  readonly captures: Effect.Effect<ReadonlyArray<CapturedRequest>>
+  readonly handle: TestRespond
+  readonly respondWith: (respond: TestRespond) => Effect.Effect<void>
+}
 
 class M365TestHttp extends Context.Service<M365TestHttp, M365TestHttpShape>()(
   "@beep/m365/test/M365.service.test/M365TestHttp"
 ) {}
 
-const GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0";
-const TOKEN = "m365-access-token";
-const M365ConfigInputArbitrary = Arbitrary.schema(M365ConfigInput);
-const M365ErrorArbitrary = Arbitrary.schema(M365Error);
-const M365ListMessagesRequestArbitrary = Arbitrary.schema(M365ListMessagesRequest);
-const sameM365Error = S.toEquivalence(M365Error);
-const sameM365ListMessagesRequest = S.toEquivalence(M365ListMessagesRequest);
+const GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0"
+const TOKEN = "m365-access-token"
+const M365ConfigInputArbitrary = Arbitrary.schema(M365ConfigInput)
+const M365ErrorArbitrary = Arbitrary.schema(M365Error)
+const M365ListMessagesRequestArbitrary = Arbitrary.schema(M365ListMessagesRequest)
+const sameM365Error = S.toEquivalence(M365Error)
+const sameM365ListMessagesRequest = S.toEquivalence(M365ListMessagesRequest)
 
 const expectEncodedRoundTripStable = <Sch extends S.ConstraintCodec<unknown, unknown, never, never>>(
   schema: Sch,
   value: Sch["Type"]
 ): Sch["Type"] => {
-  const encoded = Result.getOrThrow(S.encodeResult(schema)(value));
-  const decoded = Result.getOrThrow(S.decodeUnknownResult(schema)(encoded));
+  const encoded = Result.getOrThrow(S.encodeResult(schema)(value))
+  const decoded = Result.getOrThrow(S.decodeUnknownResult(schema)(encoded))
 
-  expect(Result.getOrThrow(S.encodeResult(schema)(decoded))).toStrictEqual(encoded);
-  return decoded;
-};
+  expect(Result.getOrThrow(S.encodeResult(schema)(decoded))).toStrictEqual(encoded)
+  return decoded
+}
 
 const requestUrl = (request: HttpClientRequest.HttpClientRequest): string =>
   HttpClientRequest.toUrl(request).pipe(
     O.map((value) => value.toString()),
     O.getOrElse(() => request.url)
-  );
+  )
 
 const makeJsonResponse = (body: unknown, status = 200, headers: Readonly<Record<string, string>> = {}): Response =>
   Response.json(body, {
     headers: {
       "content-type": "application/json",
-      ...headers,
+      ...headers
     },
-    status,
-  });
+    status
+  })
 
-const defaultRespond: TestRespond = () => Effect.succeed(makeJsonResponse({ value: [] }));
+const defaultRespond: TestRespond = () => Effect.succeed(makeJsonResponse({ value: [] }))
 
 const M365TestHttpLayer = Layer.effect(
   M365TestHttp,
   Effect.gen(function* () {
-    const capturesRef = yield* Ref.make<ReadonlyArray<CapturedRequest>>([]);
-    const respondRef = yield* Ref.make<TestRespond>(defaultRespond);
+    const capturesRef = yield* Ref.make<ReadonlyArray<CapturedRequest>>([])
+    const respondRef = yield* Ref.make<TestRespond>(defaultRespond)
     const recordCapture = (request: HttpClientRequest.HttpClientRequest): CapturedRequest => ({
       headers: request.headers,
       method: request.method,
-      url: requestUrl(request),
-    });
+      url: requestUrl(request)
+    })
 
     return M365TestHttp.of({
       captures: Ref.get(capturesRef),
       handle: Effect.fn("M365TestHttp.handle")(function* (request) {
-        yield* Ref.update(capturesRef, A.append(recordCapture(request)));
+        yield* Ref.update(capturesRef, A.append(recordCapture(request)))
 
-        const respond = yield* Ref.get(respondRef);
-        return yield* respond(request);
+        const respond = yield* Ref.get(respondRef)
+        return yield* respond(request)
       }),
       respondWith: Effect.fn("M365TestHttp.respondWith")(function* (respond) {
-        yield* Ref.set(respondRef, respond);
-      }),
-    });
+        yield* Ref.set(respondRef, respond)
+      })
+    })
   })
-);
+)
 
 const TestHttpClientLayer = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
-    const testHttp = yield* M365TestHttp;
+    const testHttp = yield* M365TestHttp
 
     return HttpClient.make((request) =>
       pipe(
         testHttp.handle(request),
         Effect.map((response) => HttpClientResponse.fromWeb(request, response))
       )
-    );
+    )
   })
-);
+)
 
 const testConfig = (maxRetries = 0): M365ConfigInput =>
   M365ConfigInput.make({
     clientId: "client-id",
     maxRetries: S.Natural.make(maxRetries),
-    tenantId: "common",
-  });
+    tenantId: "common"
+  })
 
 const makeTestLayer = (config = testConfig()): Layer.Layer<M365 | M365TestHttp, M365Error> =>
   M365.makeLayer(config).pipe(
     Layer.provide(M365Auth.layerStatic(Redacted.make(TOKEN))),
     Layer.provide(TestHttpClientLayer),
     Layer.provideMerge(M365TestHttpLayer)
-  );
+  )
 
 const makeAuthFailureLayer = (): Layer.Layer<M365 | M365TestHttp, M365Error> =>
   M365.makeLayer(testConfig()).pipe(
@@ -160,58 +161,58 @@ const makeAuthFailureLayer = (): Layer.Layer<M365 | M365TestHttp, M365Error> =>
       Layer.succeed(
         M365Auth,
         M365Auth.of({
-          acquireToken: M365Error.failEffectFromReason("auth"),
+          acquireToken: M365Error.failEffectFromReason("auth")
         })
       )
     ),
     Layer.provide(TestHttpClientLayer),
     Layer.provideMerge(M365TestHttpLayer)
-  );
+  )
 
 type FixtureRoute = {
-  readonly respond: () => Effect.Effect<Response>;
-  readonly url: string;
-};
+  readonly respond: () => Effect.Effect<Response>
+  readonly url: string
+}
 
 const fixtureRoutes: ReadonlyArray<FixtureRoute> = [
   {
     url: `${GRAPH_BASE_URL}/me/messages?$filter=receivedDateTime%20ge%202026-01-01&$top=2`,
-    respond: () => Effect.succeed(makeJsonResponse({ value: [{ id: "message-id", subject: "Status" }] })),
+    respond: () => Effect.succeed(makeJsonResponse({ value: [{ id: "message-id", subject: "Status" }] }))
   },
   {
     url: `${GRAPH_BASE_URL}/me/messages/message-id`,
-    respond: () => Effect.succeed(makeJsonResponse({ id: "message-id", subject: "Status" })),
+    respond: () => Effect.succeed(makeJsonResponse({ id: "message-id", subject: "Status" }))
   },
   {
     url: `${GRAPH_BASE_URL}/users/user-id/events/event-id`,
-    respond: () => Effect.succeed(makeJsonResponse({ id: "event-id", subject: "Hearing" })),
-  },
-];
+    respond: () => Effect.succeed(makeJsonResponse({ id: "event-id", subject: "Hearing" }))
+  }
+]
 
 const routeFixture = (request: HttpClientRequest.HttpClientRequest): Effect.Effect<Response> => {
-  const url = requestUrl(request);
+  const url = requestUrl(request)
 
   return pipe(
     fixtureRoutes,
     A.findFirst((route) => route.url === url),
     O.map((route) => route.respond()),
     O.getOrElse(() => Effect.succeed(makeJsonResponse({ error: "missing fixture", url }, 404)))
-  );
-};
+  )
+}
 
 describe("@beep/m365 service", () => {
   it.effect(
     "accepts only approved delegated read scopes",
     Effect.fnUntraced(function* () {
-      const config = { tenantId: "common", clientId: "fixture-client" };
-      const accepted = yield* S.decodeEffect(M365ConfigInput)({ ...config, scopes: ["User.Read", "Mail.Read"] });
-      expect(accepted.scopes).toEqual(["User.Read", "Mail.Read"]);
+      const config = { tenantId: "common", clientId: "fixture-client" }
+      const accepted = yield* S.decodeEffect(M365ConfigInput)({ ...config, scopes: ["User.Read", "Mail.Read"] })
+      expect(accepted.scopes).toEqual(["User.Read", "Mail.Read"])
       for (const scope of ["Contacts.ReadWrite", "Mail.Send", "Files.Read.All", "Sites.Read.All", "unlisted-scope"]) {
-        const result = yield* Effect.exit(S.decodeUnknownEffect(M365ConfigInput)({ ...config, scopes: [scope] }));
-        expect(result._tag).toBe("Failure");
+        const result = yield* Effect.exit(S.decodeUnknownEffect(M365ConfigInput)({ ...config, scopes: [scope] }))
+        expect(result._tag).toBe("Failure")
       }
     })
-  );
+  )
 
   it("keeps encoded schema wire shapes byte-identical", () => {
     const config = Result.getOrThrow(
@@ -222,22 +223,22 @@ describe("@beep/m365 service", () => {
         maxRetries: 3,
         scopes: ["User.Read", "Mail.Read"],
         tenantId: "common",
-        tokenCachePath: ".cache/m365.json",
+        tokenCachePath: ".cache/m365.json"
       })
-    );
+    )
     const messagesRequest = Result.getOrThrow(
       decodeM365ListMessagesRequestResult({
         filter: "receivedDateTime ge 2026-01-01",
         top: 2,
-        userId: "user-id",
+        userId: "user-id"
       })
-    );
+    )
     const error = M365Error.fromReason("throttled", {
       resource: "messages",
       retryAfterSeconds: 12,
       status: 429,
-      url: `${GRAPH_BASE_URL}/me/messages`,
-    });
+      url: `${GRAPH_BASE_URL}/me/messages`
+    })
 
     expect(Result.getOrThrow(encodeM365ConfigInputResult(config))).toStrictEqual({
       authority: "https://login.microsoftonline.com/common",
@@ -246,73 +247,71 @@ describe("@beep/m365 service", () => {
       maxRetries: 3,
       scopes: ["User.Read", "Mail.Read"],
       tenantId: "common",
-      tokenCachePath: ".cache/m365.json",
-    });
+      tokenCachePath: ".cache/m365.json"
+    })
     expect(Result.getOrThrow(encodeM365ListMessagesRequestResult(messagesRequest))).toStrictEqual({
       filter: "receivedDateTime ge 2026-01-01",
       top: 2,
-      userId: "user-id",
-    });
+      userId: "user-id"
+    })
     expect(Result.getOrThrow(encodeM365ErrorResult(error))).toStrictEqual({
       _tag: "M365Error",
       reason: "throttled",
       resource: "messages",
       retryAfterSeconds: 12,
       status: 429,
-      url: `${GRAPH_BASE_URL}/me/messages`,
-    });
-  });
+      url: `${GRAPH_BASE_URL}/me/messages`
+    })
+  })
 
   it.prop(
     "round-trips schema-derived m365 models through their encoded shape",
     [M365ConfigInputArbitrary, M365ErrorArbitrary, M365ListMessagesRequestArbitrary],
     ([config, error, request]) => {
-      expectEncodedRoundTripStable(M365ConfigInput, config);
-      expect(sameM365Error(expectEncodedRoundTripStable(M365Error, error), error)).toBe(true);
+      expectEncodedRoundTripStable(M365ConfigInput, config)
+      expect(sameM365Error(expectEncodedRoundTripStable(M365Error, error), error)).toBe(true)
       expect(sameM365ListMessagesRequest(expectEncodedRoundTripStable(M365ListMessagesRequest, request), request)).toBe(
         true
-      );
+      )
     },
     { arbitrary: fcRuns(50) }
-  );
+  )
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "decodes Graph fixtures for each read verb and sends bearer auth to Graph",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
-        yield* testHttp.respondWith(routeFixture);
-        const m365 = yield* M365;
+        const testHttp = yield* M365TestHttp
+        yield* testHttp.respondWith(routeFixture)
+        const m365 = yield* M365
 
         const messages = yield* m365.listMessages(
           M365ListMessagesRequest.make({
             filter: O.some("receivedDateTime ge 2026-01-01"),
-            top: PosInt.makeOption(2),
+            top: PosInt.makeOption(2)
           })
-        );
-        const message = yield* m365.getMessage(M365GetMessageRequest.make({ messageId: "message-id" }));
-        const event = yield* m365.getEvent(
-          M365GetEventRequest.make({ eventId: "event-id", userId: O.some("user-id") })
-        );
+        )
+        const message = yield* m365.getMessage(M365GetMessageRequest.make({ messageId: "message-id" }))
+        const event = yield* m365.getEvent(M365GetEventRequest.make({ eventId: "event-id", userId: O.some("user-id") }))
 
-        expect(S.is(GraphMessage)(messages.value[0])).toBe(true);
-        expect(S.is(GraphMessage)(message)).toBe(true);
-        expect(S.is(GraphEvent)(event)).toBe(true);
+        expect(S.is(GraphMessage)(messages.value[0])).toBe(true)
+        expect(S.is(GraphMessage)(message)).toBe(true)
+        expect(S.is(GraphEvent)(event)).toBe(true)
 
-        const captures = yield* testHttp.captures;
-        const graphCaptures = A.filter(captures, (capture) => Str.startsWith(GRAPH_BASE_URL)(capture.url));
-        expect(A.every(graphCaptures, (capture) => capture.headers.authorization === `Bearer ${TOKEN}`)).toBe(true);
-        expect(A.every(graphCaptures, (capture) => capture.headers.accept === "application/json")).toBe(true);
-        expect(A.map(captures, (capture) => capture.url)).toContain(`${GRAPH_BASE_URL}/users/user-id/events/event-id`);
+        const captures = yield* testHttp.captures
+        const graphCaptures = A.filter(captures, (capture) => Str.startsWith(GRAPH_BASE_URL)(capture.url))
+        expect(A.every(graphCaptures, (capture) => capture.headers.authorization === `Bearer ${TOKEN}`)).toBe(true)
+        expect(A.every(graphCaptures, (capture) => capture.headers.accept === "application/json")).toBe(true)
+        expect(A.map(captures, (capture) => capture.url)).toContain(`${GRAPH_BASE_URL}/users/user-id/events/event-id`)
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "reads a reply's plain-text uniqueBody through $select and a text Prefer header",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.succeed(
             makeJsonResponse({
@@ -325,29 +324,29 @@ describe("@beep/m365 service", () => {
               sender: { emailAddress: { name: "Attorney", address: "attorney@example.com" } },
               uniqueBody: {
                 contentType: "text",
-                content: "Approved, see line below.\r\nI approve design-figure sheet set abc for filing.\r\n",
-              },
+                content: "Approved, see line below.\r\nI approve design-figure sheet set abc for filing.\r\n"
+              }
             })
           )
-        );
-        const m365 = yield* M365;
-        const message = yield* m365.getMessageAuthoredText(M365GetMessageRequest.make({ messageId: "message-id" }));
-        expect(S.is(GraphMessageAuthoredText)(message)).toBe(true);
-        expect(message.uniqueBody.content).toContain("I approve design-figure sheet set abc for filing.");
-        expect(message.from.emailAddress.address).toBe("attorney@example.com");
-        const [capture] = yield* testHttp.captures;
-        expect(capture?.url).toContain("/me/messages/message-id?");
+        )
+        const m365 = yield* M365
+        const message = yield* m365.getMessageAuthoredText(M365GetMessageRequest.make({ messageId: "message-id" }))
+        expect(S.is(GraphMessageAuthoredText)(message)).toBe(true)
+        expect(message.uniqueBody.content).toContain("I approve design-figure sheet set abc for filing.")
+        expect(message.from.emailAddress.address).toBe("attorney@example.com")
+        const [capture] = yield* testHttp.captures
+        expect(capture?.url).toContain("/me/messages/message-id?")
         expect(decodeURIComponent(capture?.url ?? "")).toContain(
           "$select=id,internetMessageId,receivedDateTime,from,sender,uniqueBody"
-        );
-        expect(capture?.headers.prefer).toBe('outlook.body-content-type="text"');
+        )
+        expect(capture?.headers.prefer).toBe('outlook.body-content-type="text"')
       })
-    );
+    )
 
     it.effect(
       "refuses an HTML uniqueBody instead of falling back",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.succeed(
             makeJsonResponse({
@@ -356,24 +355,24 @@ describe("@beep/m365 service", () => {
               receivedDateTime: "2026-10-06T12:00:00Z",
               from: { emailAddress: { address: "attorney@example.com" } },
               sender: { emailAddress: { address: "attorney@example.com" } },
-              uniqueBody: { contentType: "html", content: "<p>I approve</p>" },
+              uniqueBody: { contentType: "html", content: "<p>I approve</p>" }
             })
           )
-        );
-        const m365 = yield* M365;
+        )
+        const m365 = yield* M365
         const error = yield* Effect.flip(
           m365.getMessageAuthoredText(M365GetMessageRequest.make({ messageId: "message-id" }))
-        );
-        expect(error.reason).toBe("response decoding");
+        )
+        expect(error.reason).toBe("response decoding")
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "reads only the selected fields of one message through $select, and nothing more without one",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.succeed(
             makeJsonResponse({
@@ -381,99 +380,97 @@ describe("@beep/m365 service", () => {
               subject: "Office action response",
               receivedDateTime: "2026-10-06T12:00:00Z",
               from: { emailAddress: { address: "examiner@example.com" } },
-              webLink: "https://outlook.example.com/mail/AAMkAGI2",
+              webLink: "https://outlook.example.com/mail/AAMkAGI2"
             })
           )
-        );
-        const m365 = yield* M365;
+        )
+        const m365 = yield* M365
         const message = yield* m365.getMessage(
           M365GetMessageRequest.make({
             messageId: "message-id",
             select: O.some("subject,from,receivedDateTime,webLink"),
-            userId: O.some("user-id"),
+            userId: O.some("user-id")
           })
-        );
-        yield* m365.getMessage(M365GetMessageRequest.make({ messageId: "message-id" }));
+        )
+        yield* m365.getMessage(M365GetMessageRequest.make({ messageId: "message-id" }))
 
-        assertSome(message.subject, "Office action response");
-        const captures1 = yield* testHttp.captures;
-        const urls = A.map(captures1, (capture) => decodeURIComponent(capture.url));
+        assertSome(message.subject, "Office action response")
+        const captures1 = yield* testHttp.captures
+        const urls = A.map(captures1, (capture) => decodeURIComponent(capture.url))
         expect(urls).toStrictEqual([
           `${GRAPH_BASE_URL}/users/user-id/messages/message-id?$select=subject,from,receivedDateTime,webLink`,
-          `${GRAPH_BASE_URL}/me/messages/message-id`,
-        ]);
+          `${GRAPH_BASE_URL}/me/messages/message-id`
+        ])
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeAuthFailureLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "preserves auth failures before HTTP execution",
       Effect.fnUntraced(function* () {
-        const m365 = yield* M365;
-        const testHttp = yield* M365TestHttp;
-        const exit = yield* Effect.exit(m365.listMessages(M365ListMessagesRequest.make({})));
-        const captures = yield* testHttp.captures;
+        const m365 = yield* M365
+        const testHttp = yield* M365TestHttp
+        const exit = yield* Effect.exit(m365.listMessages(M365ListMessagesRequest.make({})))
+        const captures = yield* testHttp.captures
 
-        expect(captures).toHaveLength(0);
+        expect(captures).toHaveLength(0)
         const error = Exit.match(exit, {
           onFailure: Cause.findErrorOption,
-          onSuccess: O.none,
-        });
+          onSuccess: O.none
+        })
         assertSome(
           O.map(error, (error) => error.reason),
           "auth"
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "rejects untrusted nextLink values before sending signed continuation requests",
       Effect.fnUntraced(function* () {
-        const untrustedNextLink = `${GRAPH_BASE_URL}.evil.tld/me/messages?$skiptoken=abc`;
-        const testHttp = yield* M365TestHttp;
+        const untrustedNextLink = `${GRAPH_BASE_URL}.evil.tld/me/messages?$skiptoken=abc`
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith((request) => {
-          const url = requestUrl(request);
+          const url = requestUrl(request)
           return url === `${GRAPH_BASE_URL}/me/messages`
             ? Effect.succeed(makeJsonResponse({ "@odata.nextLink": untrustedNextLink, value: [] }))
-            : Effect.succeed(makeJsonResponse({ error: "unexpected continuation fetch", url }, 500));
-        });
+            : Effect.succeed(makeJsonResponse({ error: "unexpected continuation fetch", url }, 500))
+        })
 
-        const m365 = yield* M365;
-        const firstPage = yield* m365.listMessages(M365ListMessagesRequest.make({}));
+        const m365 = yield* M365
+        const firstPage = yield* m365.listMessages(M365ListMessagesRequest.make({}))
         const nextLink = yield* pipe(
           firstPage["@odata.nextLink"],
           O.match({
             onNone: () => M365Error.failEffectFromReason("response decoding"),
-            onSome: Effect.succeed,
+            onSome: Effect.succeed
           })
-        );
-        const exit = yield* Effect.exit(
-          m365.listMessages(M365ListMessagesRequest.make({ nextLink: O.some(nextLink) }))
-        );
-        const captures = yield* testHttp.captures;
+        )
+        const exit = yield* Effect.exit(m365.listMessages(M365ListMessagesRequest.make({ nextLink: O.some(nextLink) })))
+        const captures = yield* testHttp.captures
 
-        expect(captures).toHaveLength(1);
+        expect(captures).toHaveLength(1)
         const error = Exit.match(exit, {
           onFailure: Cause.findErrorOption,
-          onSuccess: O.none,
-        });
+          onSuccess: O.none
+        })
         assertSome(
           O.map(error, (error) => error.reason),
           "request encoding"
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "rejects path-segment injection in Graph identifier request fields before HTTP",
       Effect.fnUntraced(function* () {
-        const m365 = yield* M365;
-        const testHttp = yield* M365TestHttp;
+        const m365 = yield* M365
+        const testHttp = yield* M365TestHttp
         const requests: ReadonlyArray<Effect.Effect<unknown, M365Error>> = pipe(
           ["../../me", "%2E%2E"],
           A.flatMap((injectedSegment) => [
@@ -481,115 +478,115 @@ describe("@beep/m365 service", () => {
             m365.getMessage({ messageId: injectedSegment } as M365GetMessageRequest),
             m365.getMessage({
               messageId: "message-id",
-              userId: injectedSegment,
+              userId: injectedSegment
             } as unknown as M365GetMessageRequest),
             m365.getEvent({ eventId: injectedSegment } as M365GetEventRequest),
-            m365.getEvent({ eventId: "event-id", userId: injectedSegment } as unknown as M365GetEventRequest),
+            m365.getEvent({ eventId: "event-id", userId: injectedSegment } as unknown as M365GetEventRequest)
           ])
-        );
+        )
 
         yield* Effect.forEach(
           requests,
           Effect.fnUntraced(function* (request) {
-            const exit = yield* Effect.exit(request);
+            const exit = yield* Effect.exit(request)
 
             const error = Exit.match(exit, {
               onFailure: Cause.findErrorOption,
-              onSuccess: O.none,
-            });
+              onSuccess: O.none
+            })
             assertSome(
               O.map(error, (error) => error.reason),
               "request encoding"
-            );
+            )
           }),
           { concurrency: 1, discard: true }
-        );
+        )
 
-        const captures = yield* testHttp.captures;
-        expect(captures).toHaveLength(0);
+        const captures = yield* testHttp.captures
+        expect(captures).toHaveLength(0)
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(), { timeout: "5 seconds" })((it) => {
     it.effect(
       "maps Retry-After throttles to typed driver errors",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.succeed(makeJsonResponse({ error: { code: "TooManyRequests" } }, 429, { "retry-after": "12" }))
-        );
+        )
 
-        const m365 = yield* M365;
-        const exit = yield* Effect.exit(m365.listMessages(M365ListMessagesRequest.make({})));
+        const m365 = yield* M365
+        const exit = yield* Effect.exit(m365.listMessages(M365ListMessagesRequest.make({})))
 
         const error = Exit.match(exit, {
           onFailure: Cause.findErrorOption,
-          onSuccess: O.none,
-        });
+          onSuccess: O.none
+        })
         assertSome(
           O.map(error, (error) => error.reason),
           "throttled"
-        );
+        )
         assertSome(
           O.flatMap(error, (error) => error.retryAfterSeconds),
           S.Natural.make(12)
-        );
+        )
         assertSome(
           O.flatMap(error, (error) => error.status),
           429
-        );
+        )
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(testConfig(1)), { timeout: "5 seconds" })((it) => {
     it.effect(
       "retries throttled requests after Retry-After within the configured budget",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.gen(function* () {
-            const captures = yield* testHttp.captures;
+            const captures = yield* testHttp.captures
             return A.length(captures) === 1
               ? makeJsonResponse({ error: { code: "TooManyRequests" } }, 429, { "retry-after": "0" })
-              : makeJsonResponse({ value: [{ id: "message-id" }] });
+              : makeJsonResponse({ value: [{ id: "message-id" }] })
           })
-        );
+        )
 
-        const m365 = yield* M365;
-        const messages = yield* m365.listMessages(M365ListMessagesRequest.make({}));
-        const captures = yield* testHttp.captures;
+        const m365 = yield* M365
+        const messages = yield* m365.listMessages(M365ListMessagesRequest.make({}))
+        const captures = yield* testHttp.captures
 
-        expect(messages.value[0]?.id).toBe("message-id");
-        expect(captures).toHaveLength(2);
+        expect(messages.value[0]?.id).toBe("message-id")
+        expect(captures).toHaveLength(2)
       })
-    );
-  });
+    )
+  })
 
   it.layer(makeTestLayer(testConfig(1)), { timeout: "5 seconds" })((it) => {
     it.effect(
       "retries throttled requests with a default delay when Retry-After is absent",
       Effect.fnUntraced(function* () {
-        const testHttp = yield* M365TestHttp;
+        const testHttp = yield* M365TestHttp
         yield* testHttp.respondWith(() =>
           Effect.gen(function* () {
-            const captures = yield* testHttp.captures;
+            const captures = yield* testHttp.captures
             return A.length(captures) === 1
               ? makeJsonResponse({ error: { code: "TooManyRequests" } }, 429)
-              : makeJsonResponse({ value: [{ id: "message-id" }] });
+              : makeJsonResponse({ value: [{ id: "message-id" }] })
           })
-        );
+        )
 
-        const m365 = yield* M365;
-        const fiber = yield* m365.listMessages(M365ListMessagesRequest.make({})).pipe(Effect.forkChild);
-        yield* TestClock.adjust(Duration.seconds(1));
-        const messages = yield* Fiber.join(fiber);
-        const captures = yield* testHttp.captures;
+        const m365 = yield* M365
+        const fiber = yield* m365.listMessages(M365ListMessagesRequest.make({})).pipe(Effect.forkChild)
+        yield* TestClock.adjust(Duration.seconds(1))
+        const messages = yield* Fiber.join(fiber)
+        const captures = yield* testHttp.captures
 
-        expect(messages.value[0]?.id).toBe("message-id");
-        expect(captures).toHaveLength(2);
+        expect(messages.value[0]?.id).toBe("message-id")
+        expect(captures).toHaveLength(2)
       })
-    );
-  });
-});
+    )
+  })
+})

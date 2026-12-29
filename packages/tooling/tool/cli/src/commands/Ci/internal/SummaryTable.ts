@@ -4,11 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { dual, flow } from "effect/Function";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual, flow } from "effect/Function"
+import * as Str from "effect/String"
 
-const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<!\\)((?:\\\\)*)\|/g, "$1\\|"));
+const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<!\\)((?:\\\\)*)\|/g, "$1\\|"))
 
 /**
  * Render a fixed-width GitHub table from Markdown cells.
@@ -28,14 +28,14 @@ const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<
  * @since 0.0.0
  */
 export const summaryTable: {
-  (headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): string;
-  (rows: ReadonlyArray<ReadonlyArray<string>>): (headers: ReadonlyArray<string>) => string;
+  (headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): string
+  (rows: ReadonlyArray<ReadonlyArray<string>>): (headers: ReadonlyArray<string>) => string
 } = dual(2, (headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): string => {
   const row = (cells: ReadonlyArray<string>) =>
     `| ${A.join(
       A.map(headers, (_, index) => escapeCell(cells[index] ?? "")),
       " | "
-    )} |`;
+    )} |`
   return A.join(
     [
       row(headers),
@@ -43,8 +43,8 @@ export const summaryTable: {
         A.makeBy(Math.max(1, headers.length), () => "---"),
         " | "
       )} |`,
-      ...A.map(rows, row),
+      ...A.map(rows, row)
     ],
     "\n"
-  );
-});
+  )
+})

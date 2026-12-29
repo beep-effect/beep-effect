@@ -6,25 +6,27 @@
  * @since 0.0.0
  */
 
-import { defineRule } from "@oxlint/plugins";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
+import * as HashSet from "effect/HashSet"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import type { AstNode, MaybeNode, MemberAccess } from "./utils.ts"
 import {
+  ImportBinding,
   classifyImportSpecifier,
   getPropertyName,
-  ImportBinding,
   unwrapExpression,
-  unwrapMemberExpression,
-} from "./utils.ts";
-import type { ESTree } from "@oxlint/plugins";
-import type { AstNode, MaybeNode, MemberAccess } from "./utils.ts";
+  unwrapMemberExpression
+} from "./utils.ts"
 
-const SCHEMA_SOURCES = HashSet.fromIterable(["effect", "effect/Schema"]);
-const SCHEMA_MODULE_SOURCES = HashSet.fromIterable(["effect/Schema"]);
-const EFFECT_ROOT_SOURCE = "effect";
-const INSTANCE_MEMBER_TYPES = HashSet.fromIterable(["PropertyDefinition", "MethodDefinition"]);
-const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have instance members";
+const SCHEMA_SOURCES = HashSet.fromIterable(["effect", "effect/Schema"])
+const SCHEMA_MODULE_SOURCES = HashSet.fromIterable(["effect/Schema"])
+const EFFECT_ROOT_SOURCE = "effect"
+const INSTANCE_MEMBER_TYPES = HashSet.fromIterable(["PropertyDefinition", "MethodDefinition"])
+const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have instance members"
 
 /**
  * Oxlint rule that reports instance fields and methods on classes extending
@@ -57,17 +59,17 @@ const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have i
 export default defineRule({
   meta: {
     type: "problem",
-    docs: { description: "Disallow instance members in Schema.Opaque classes" },
+    docs: { description: "Disallow instance members in Schema.Opaque classes" }
   },
   create(context) {
-    const schemaIdentifiers = MutableHashSet.empty<string>();
-    const opaqueIdentifiers = MutableHashSet.empty<string>();
-    const effectRootNamespaces = MutableHashSet.empty<string>();
+    const schemaIdentifiers = MutableHashSet.empty<string>()
+    const opaqueIdentifiers = MutableHashSet.empty<string>()
+    const effectRootNamespaces = MutableHashSet.empty<string>()
 
     const isTrackedIdentifier = (node: O.Option<AstNode>, tracked: MutableHashSet.MutableHashSet<string>): boolean =>
-      O.exists(node, (expression) => expression.type === "Identifier" && MutableHashSet.has(tracked, expression.name));
+      O.exists(node, (expression) => expression.type === "Identifier" && MutableHashSet.has(tracked, expression.name))
 
-    const memberOf = (object: O.Option<AstNode>): O.Option<MemberAccess> => O.flatMap(object, unwrapMemberExpression);
+    const memberOf = (object: O.Option<AstNode>): O.Option<MemberAccess> => O.flatMap(object, unwrapMemberExpression)
 
     const isTrackedAccess = (
       access: MemberAccess,
@@ -75,72 +77,71 @@ export default defineRule({
       tracked: MutableHashSet.MutableHashSet<string>
     ): boolean =>
       O.exists(getPropertyName(access.property), (member) => member === name) &&
-      isTrackedIdentifier(access.object, tracked);
+      isTrackedIdentifier(access.object, tracked)
 
     const isEffectRootSchema = (object: O.Option<AstNode>): boolean =>
-      O.exists(memberOf(object), (access) => isTrackedAccess(access, "Schema", effectRootNamespaces));
+      O.exists(memberOf(object), (access) => isTrackedAccess(access, "Schema", effectRootNamespaces))
 
     const isSchemaReceiver = (object: O.Option<AstNode>): boolean =>
-      isTrackedIdentifier(object, schemaIdentifiers) || isEffectRootSchema(object);
+      isTrackedIdentifier(object, schemaIdentifiers) || isEffectRootSchema(object)
 
     const isOpaqueCallee = (node: MaybeNode): boolean => {
-      if (isTrackedIdentifier(unwrapExpression(node), opaqueIdentifiers)) return true;
+      if (isTrackedIdentifier(unwrapExpression(node), opaqueIdentifiers)) return true
       return O.exists(
         unwrapMemberExpression(node),
         (access) =>
           O.exists(getPropertyName(access.property), (member) => member === "Opaque") && isSchemaReceiver(access.object)
-      );
-    };
+      )
+    }
 
-    const isOpaqueCall = (callee: AstNode): boolean =>
-      callee.type === "CallExpression" && isOpaqueCallee(callee.callee);
+    const isOpaqueCall = (callee: AstNode): boolean => callee.type === "CallExpression" && isOpaqueCallee(callee.callee)
 
     const isSchemaOpaqueExtension = (node: ESTree.Class): boolean =>
       O.exists(
         unwrapExpression(node.superClass),
         (sc) => sc.type === "CallExpression" && O.exists(unwrapExpression(sc.callee), isOpaqueCall)
-      );
+      )
 
     const isInstanceMember = (element: ESTree.ClassBody["body"][number]): boolean =>
-      HashSet.has(INSTANCE_MEMBER_TYPES, element.type) && "static" in element && !element.static;
+      HashSet.has(INSTANCE_MEMBER_TYPES, element.type) && "static" in element && !element.static
 
     const checkClass = (node: ESTree.Class) => {
-      if (!isSchemaOpaqueExtension(node)) return;
+      if (!isSchemaOpaqueExtension(node)) return
       for (const element of node.body.body) {
         if (isInstanceMember(element)) {
-          context.report({ node: element, message: INSTANCE_MEMBER_MESSAGE });
+          context.report({ node: element, message: INSTANCE_MEMBER_MESSAGE })
         }
       }
-    };
+    }
 
     const recordNamedBinding = (imported: string, local: string) => {
-      if (imported === "Schema") MutableHashSet.add(schemaIdentifiers, local);
-      else if (imported === "Opaque") MutableHashSet.add(opaqueIdentifiers, local);
-    };
+      if (imported === "Schema") MutableHashSet.add(schemaIdentifiers, local)
+      else if (imported === "Opaque") MutableHashSet.add(opaqueIdentifiers, local)
+    }
 
     const recordModuleBinding = (source: string, local: string) => {
-      if (HashSet.has(SCHEMA_MODULE_SOURCES, source)) MutableHashSet.add(schemaIdentifiers, local);
-      else if (source === EFFECT_ROOT_SOURCE) MutableHashSet.add(effectRootNamespaces, local);
-    };
+      if (HashSet.has(SCHEMA_MODULE_SOURCES, source)) MutableHashSet.add(schemaIdentifiers, local)
+      else if (source === EFFECT_ROOT_SOURCE) MutableHashSet.add(effectRootNamespaces, local)
+    }
 
     const recordBinding = (source: string, binding: ImportBinding) =>
       ImportBinding.match(binding, {
         named: ({ imported, local }) => recordNamedBinding(imported, local),
         namespace: ({ local }) => recordModuleBinding(source, local),
-        default: ({ local }) => recordModuleBinding(source, local),
-      });
+        default: ({ local }) => recordModuleBinding(source, local)
+      })
 
     return {
       ImportDeclaration(node) {
-        if (node.importKind === "type") return;
-        const source = node.source.value;
-        if (!HashSet.has(SCHEMA_SOURCES, source)) return;
+        if (node.importKind === "type") return
+        const source = node.source.value
+        if (!HashSet.has(SCHEMA_SOURCES, source)) return
         for (const specifier of node.specifiers) {
-          O.match(classifyImportSpecifier(specifier), { onNone: () => {}, onSome: (b) => recordBinding(source, b) });
+          O.match(classifyImportSpecifier(specifier), { onNone: () => {}, onSome: (b) => recordBinding(source, b) })
         }
       },
       ClassDeclaration: checkClass,
-      ClassExpression: checkClass,
-    };
-  },
-});
+      ClassExpression: checkClass
+    }
+  }
+})

@@ -6,13 +6,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateRecord } from "@beep/gate-report/GateRecord";
-import { $RepoGateRecordId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
 
-const $I = $RepoGateRecordId.create("GateRecordFile");
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
+import { GateRecord } from "@beep/gate-report/GateRecord"
+import { $RepoGateRecordId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoGateRecordId.create("GateRecordFile")
 
 /**
  * The record file as JSON text, indented two spaces so a reader can open it.
@@ -41,9 +43,9 @@ const $I = $RepoGateRecordId.create("GateRecordFile");
  */
 export const GateRecordFile = S.fromJsonString(GateRecord, { space: 2 }).pipe(
   $I.annoteSchema("GateRecordFile", {
-    description: "The gate-report/v1 record file as indented JSON text.",
+    description: "The gate-report/v1 record file as indented JSON text."
   })
-);
+)
 
 /**
  * **Example** (Build the error)
@@ -65,10 +67,10 @@ export class GateRecordWriteError extends S.TaggedError<GateRecordWriteError, { 
   {
     path: S.String,
     message: S.String,
-    cause: S.optionalKey(S.Defect({ includeStack: true })),
+    cause: S.optionalKey(S.Defect({ includeStack: true }))
   },
   $I.annoteError<GateRecordWriteError>("GateRecordWriteError", {
-    description: "Writing a gate record or raw log, or removing an expired run, failed.",
+    description: "Writing a gate record or raw log, or removing an expired run, failed."
   })
 ) {}
 
@@ -89,15 +91,15 @@ export class GateRecordWriteError extends S.TaggedError<GateRecordWriteError, { 
  */
 export const RecordReadFailure = LiteralKit(["missing", "unreadable", "invalid"]).pipe(
   $I.annoteSchema("RecordReadFailure", {
-    description: "Why a record could not be read: missing, unreadable or invalid.",
+    description: "Why a record could not be read: missing, unreadable or invalid."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RecordReadFailure = typeof RecordReadFailure.Type;
+export type RecordReadFailure = typeof RecordReadFailure.Type
 
 /**
  * Reading a record or listing a gate's runs failed.
@@ -122,10 +124,10 @@ export class GateRecordReadError extends S.TaggedError<GateRecordReadError, { re
     path: S.String,
     reason: RecordReadFailure,
     message: S.String,
-    cause: S.optionalKey(S.Defect({ includeStack: true })),
+    cause: S.optionalKey(S.Defect({ includeStack: true }))
   },
   $I.annoteError<GateRecordReadError>("GateRecordReadError", {
-    description: "A gate record could not be read: it is missing, unreadable or not a gate-report/v1 record.",
+    description: "A gate record could not be read: it is missing, unreadable or not a gate-report/v1 record."
   })
 ) {}
 
@@ -146,15 +148,15 @@ export class GateRecordReadError extends S.TaggedError<GateRecordReadError, { re
  */
 export const RecordProvenance = LiteralKit(["fresh", "replay"]).pipe(
   $I.annoteSchema("RecordProvenance", {
-    description: "Whether a record came from the current run or was restored from an earlier one.",
+    description: "Whether a record came from the current run or was restored from an earlier one."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RecordProvenance = typeof RecordProvenance.Type;
+export type RecordProvenance = typeof RecordProvenance.Type
 
 /**
  * Tell a fresh record from a replay: a restored record keeps the run id of
@@ -181,10 +183,8 @@ export type RecordProvenance = typeof RecordProvenance.Type;
  * @since 0.0.0
  */
 export const recordProvenance: {
-  (record: GateRecord, currentRunId: string): RecordProvenance;
-  (currentRunId: string): (record: GateRecord) => RecordProvenance;
-} = dual(
-  2,
-  (record: GateRecord, currentRunId: string): RecordProvenance =>
-    record.report.runId === currentRunId ? "fresh" : "replay"
-);
+  (record: GateRecord, currentRunId: string): RecordProvenance
+  (currentRunId: string): (record: GateRecord) => RecordProvenance
+} = dual(2, (record: GateRecord, currentRunId: string): RecordProvenance =>
+  record.report.runId === currentRunId ? "fresh" : "replay"
+)

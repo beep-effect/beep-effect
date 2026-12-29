@@ -4,58 +4,61 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { P } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { applyEdits, format } from "jsonc-parser";
-import { OpaqueDefect } from "../schema/OpaqueDefect.ts";
-import { noteProcessStreamWriteFailure, writeChunkOnce } from "./Stdout.ts";
-import type { FormattingOptions } from "jsonc-parser";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import type { FormattingOptions } from "jsonc-parser"
+import { applyEdits, format } from "jsonc-parser"
 
-const $I = $RepoCliKitId.create("cli/Json");
-const encodeJson = S.encodeUnknownEffect(UnknownJson);
-const encodeJsonResult = S.encodeUnknownResult(UnknownJson);
-const COMMAND_JSON_STDOUT_CHUNK_SIZE_BYTES = 8 * 1024;
-const utf8Encoder = new TextEncoder();
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { P } from "@beep/utils"
+
+import { OpaqueDefect } from "../schema/OpaqueDefect.ts"
+import { noteProcessStreamWriteFailure, writeChunkOnce } from "./Stdout.ts"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+const $I = $RepoCliKitId.create("cli/Json")
+const encodeJson = S.encodeUnknownEffect(UnknownJson)
+const encodeJsonResult = S.encodeUnknownResult(UnknownJson)
+const COMMAND_JSON_STDOUT_CHUNK_SIZE_BYTES = 8 * 1024
+const utf8Encoder = new TextEncoder()
 
 const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
   Effect.callback<void>((resume) => {
-    const bytes = utf8Encoder.encode(text);
-    let offset = 0;
+    const bytes = utf8Encoder.encode(text)
+    let offset = 0
     // writeChunkOnce reports each chunk exactly once and a failed chunk starts
     // no successor, so the callback settles at most once without its own latch.
     const complete = (): void => {
-      resume(Effect.void);
-    };
+      resume(Effect.void)
+    }
     const fail = (message: string): void => {
-      noteProcessStreamWriteFailure("stdout", message);
-      complete();
-    };
+      noteProcessStreamWriteFailure("stdout", message)
+      complete()
+    }
     const writeNext = (failure: O.Option<string>): void => {
       if (O.isSome(failure)) {
-        fail(failure.value);
-        return;
+        fail(failure.value)
+        return
       }
       if (offset >= bytes.byteLength) {
-        complete();
-        return;
+        complete()
+        return
       }
 
-      const nextOffset = offset + COMMAND_JSON_STDOUT_CHUNK_SIZE_BYTES;
-      const chunk = bytes.subarray(offset, nextOffset);
-      offset = nextOffset;
-      writeChunkOnce(process.stdout, chunk, writeNext);
-    };
+      const nextOffset = offset + COMMAND_JSON_STDOUT_CHUNK_SIZE_BYTES
+      const chunk = bytes.subarray(offset, nextOffset)
+      offset = nextOffset
+      writeChunkOnce(process.stdout, chunk, writeNext)
+    }
 
-    writeNext(O.none());
-  });
+    writeNext(O.none())
+  })
 
 /**
  * Default `jsonc-parser` options shared by repo-cli pretty JSON renderers.
@@ -73,8 +76,8 @@ const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
  */
 export const DEFAULT_JSON_FORMATTING_OPTIONS: FormattingOptions = {
   tabSize: 2,
-  insertSpaces: true,
-};
+  insertSpaces: true
+}
 
 /**
  * Default byte cap above which pretty JSON rendering is skipped.
@@ -98,7 +101,7 @@ export const DEFAULT_JSON_FORMATTING_OPTIONS: FormattingOptions = {
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_JSON_PRETTY_MAX_LENGTH = 500_000;
+export const DEFAULT_JSON_PRETTY_MAX_LENGTH = 500_000
 
 /**
  * Injectable sink for complete machine-readable command output.
@@ -134,9 +137,9 @@ export const DEFAULT_JSON_PRETTY_MAX_LENGTH = 500_000;
 export const CommandJsonOutput: Context.Reference<(text: string) => Effect.Effect<void>> = Context.Reference(
   $I`CommandJsonOutput`,
   {
-    defaultValue: () => writeCommandJsonStdout,
+    defaultValue: () => writeCommandJsonStdout
   }
-);
+)
 
 /**
  * Failure raised when a command cannot encode a machine-readable JSON payload.
@@ -158,17 +161,17 @@ export class CliJsonError extends S.TaggedError<CliJsonError, { readonly brand: 
   "CliJsonError",
   {
     message: S.String,
-    cause: OpaqueDefect,
+    cause: OpaqueDefect
   },
   $I.annoteError<CliJsonError>("CliJsonError", {
-    description: "Failure raised when a repo-cli command cannot encode a JSON payload.",
+    description: "Failure raised when a repo-cli command cannot encode a JSON payload."
   })
 ) {}
 
 type RenderPrettyCommandJsonOptions = {
-  readonly maxLength?: number;
-  readonly formattingOptions?: FormattingOptions;
-};
+  readonly maxLength?: number
+  readonly formattingOptions?: FormattingOptions
+}
 
 /**
  * Pretty-render an already-encoded JSON string with a size guard.
@@ -206,22 +209,22 @@ type RenderPrettyCommandJsonOptions = {
  * @since 0.0.0
  */
 export const renderPrettyCommandJson: {
-  (options?: RenderPrettyCommandJsonOptions): (encoded: string) => string;
-  (encoded: string, options?: RenderPrettyCommandJsonOptions): string;
+  (options?: RenderPrettyCommandJsonOptions): (encoded: string) => string
+  (encoded: string, options?: RenderPrettyCommandJsonOptions): string
 } = dual(
   (args: IArguments) => P.isString(args[0]),
   (encoded: string, options?: RenderPrettyCommandJsonOptions): string => {
-    const maxLength = options?.maxLength;
+    const maxLength = options?.maxLength
     if (maxLength !== undefined && encoded.length > maxLength) {
-      return `${encoded}\n`;
+      return `${encoded}\n`
     }
     const formatted = applyEdits(
       encoded,
       format(encoded, undefined, options?.formattingOptions ?? DEFAULT_JSON_FORMATTING_OPTIONS)
-    );
-    return `${formatted}\n`;
+    )
+    return `${formatted}\n`
   }
-);
+)
 
 /**
  * Encode a JSON-compatible value and pretty-render it with a trailing newline.
@@ -259,7 +262,7 @@ export const renderPrettyCommandJson: {
  * @since 0.0.0
  */
 export const formatJsonValue = (value: unknown): string =>
-  encodeJsonResult(value).pipe(Result.getOrThrow, renderPrettyCommandJson);
+  encodeJsonResult(value).pipe(Result.getOrThrow, renderPrettyCommandJson)
 
 /**
  * Encode and print an arbitrary JSON-compatible command payload.
@@ -289,7 +292,7 @@ export const printCommandJson = Effect.fn("RepoCli.Json.printCommandJson")(funct
 ): Effect.fn.Return<void, CliJsonError> {
   const encoded = yield* encodeJson(value).pipe(
     Effect.mapError((cause) => CliJsonError.make({ cause, message: "Failed to encode command JSON output." }))
-  );
-  const write = yield* CommandJsonOutput;
-  yield* write(`${encoded}\n`);
-});
+  )
+  const write = yield* CommandJsonOutput
+  yield* write(`${encoded}\n`)
+})

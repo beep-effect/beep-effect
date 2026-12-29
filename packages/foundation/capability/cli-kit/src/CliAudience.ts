@@ -4,11 +4,14 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { AudienceFlagValues } from "./internal/scanAudience.ts";
 
-const $I = $CliKitId.create("CliAudience");
+import * as S from "effect/Schema"
+
+import { $CliKitId } from "@beep/identity/packages"
+
+import { AudienceFlagValues } from "./internal/scanAudience.ts"
+
+const $I = $CliKitId.create("CliAudience")
 
 /**
  * One array per flag, with one entry for every occurrence on the command line.
@@ -28,10 +31,10 @@ const $I = $CliKitId.create("CliAudience");
  */
 export const AudienceFlagInput = S.Struct(AudienceFlagValues.fields).pipe(
   $I.annoteSchema("AudienceFlagInput", { description: "The four audience flag arrays shared onto a root command." })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type AudienceFlagInput = typeof AudienceFlagInput.Type;
+export type AudienceFlagInput = typeof AudienceFlagInput.Type

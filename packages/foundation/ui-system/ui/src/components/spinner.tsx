@@ -4,9 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { SpinnerGapIcon } from "@phosphor-icons/react";
-import { cn } from "../lib/index.ts";
-import type { IconProps } from "@phosphor-icons/react";
+
+import type { IconProps } from "@phosphor-icons/react"
+import { SpinnerGapIcon } from "@phosphor-icons/react"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Spinner component.
@@ -25,11 +27,11 @@ import type { IconProps } from "@phosphor-icons/react";
 function Spinner({ className, ...props }: IconProps) {
   return (
     <SpinnerGapIcon role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
-  );
+  )
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Spinner };
+export { Spinner }

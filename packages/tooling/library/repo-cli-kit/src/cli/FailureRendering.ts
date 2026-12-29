@@ -15,20 +15,21 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Runtime from "effect/Runtime";
-import * as Str from "effect/String";
-import type { FailureDetails } from "@beep/cli-kit/CliRuntime";
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Runtime from "effect/Runtime"
+import * as Str from "effect/String"
 
-const VERBOSE_LOG_LEVELS: ReadonlyArray<string> = ["debug", "trace"];
-const VERBOSE_FLAG = "--verbose";
-const LOG_LEVEL_FLAG = "--log-level";
-const LOG_LEVEL_INLINE_PREFIX = `${LOG_LEVEL_FLAG}=`;
+import type { FailureDetails } from "@beep/cli-kit/CliRuntime"
 
-const isVerboseLevel: (value: O.Option<string>) => boolean = O.exists((level) => A.contains(VERBOSE_LOG_LEVELS, level));
+const VERBOSE_LOG_LEVELS: ReadonlyArray<string> = ["debug", "trace"]
+const VERBOSE_FLAG = "--verbose"
+const LOG_LEVEL_FLAG = "--log-level"
+const LOG_LEVEL_INLINE_PREFIX = `${LOG_LEVEL_FLAG}=`
+
+const isVerboseLevel: (value: O.Option<string>) => boolean = O.exists((level) => A.contains(VERBOSE_LOG_LEVELS, level))
 
 /**
  * `--log-level=debug` carries its value in the same argv entry.
@@ -37,7 +38,7 @@ const isVerboseLevel: (value: O.Option<string>) => boolean = O.exists((level) =>
  * @returns The inline log level, when `entry` is the `--log-level=` form.
  */
 const inlineLogLevel = (entry: string): O.Option<string> =>
-  Str.startsWith(LOG_LEVEL_INLINE_PREFIX)(entry) ? O.some(Str.slice(LOG_LEVEL_INLINE_PREFIX.length)(entry)) : O.none();
+  Str.startsWith(LOG_LEVEL_INLINE_PREFIX)(entry) ? O.some(Str.slice(LOG_LEVEL_INLINE_PREFIX.length)(entry)) : O.none()
 
 /**
  * `--log-level debug` carries its value in the next entry, which may not exist.
@@ -48,7 +49,7 @@ const inlineLogLevel = (entry: string): O.Option<string> =>
  * @returns The following entry, when `entry` is a bare `--log-level` flag.
  */
 const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: number): O.Option<string> =>
-  entry === LOG_LEVEL_FLAG ? A.get(argv, index + 1) : O.none();
+  entry === LOG_LEVEL_FLAG ? A.get(argv, index + 1) : O.none()
 
 /**
  * Whether a rendered CLI failure should append the full `Cause`.
@@ -81,7 +82,7 @@ export const shouldRenderFailureCause = (argv: ReadonlyArray<string>): boolean =
       entry === VERBOSE_FLAG ||
       isVerboseLevel(inlineLogLevel(entry)) ||
       isVerboseLevel(separatedLogLevel(argv, entry, index))
-  );
+  )
 
 /**
  * Render a repo CLI failure: the `render` hook for `CliRuntime.main`.
@@ -119,10 +120,10 @@ export const renderCliFailure =
   (argv: ReadonlyArray<string>) =>
   (error: unknown, details: Pick<FailureDetails.Encoded, "cause">): ReadonlyArray<string> => {
     if (!Runtime.getErrorReported(error)) {
-      return [];
+      return []
     }
     if (P.hasProperty(error, "message") && P.isString(error.message)) {
-      return shouldRenderFailureCause(argv) ? [error.message, Cause.pretty(details.cause)] : [error.message];
+      return shouldRenderFailureCause(argv) ? [error.message, Cause.pretty(details.cause)] : [error.message]
     }
-    return [Cause.pretty(details.cause)];
-  };
+    return [Cause.pretty(details.cause)]
+  }

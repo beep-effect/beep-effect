@@ -10,21 +10,23 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $ObservabilityId.create("catalog/Catalog.names");
+import * as S from "effect/Schema"
 
-const spanNamePattern = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*\.[a-z][A-Za-z0-9]*$/;
+import { $ObservabilityId } from "@beep/identity/packages"
+
+const $I = $ObservabilityId.create("catalog/Catalog.names")
+
+const spanNamePattern = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*\.[a-z][A-Za-z0-9]*$/
 const metricNamePattern =
-  /^beep\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$(?<!_total|_seconds|_milliseconds|_ms|_bytes|_ratio|_percent)/;
-const eventNamePattern = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
-const attributeKeyNamePattern = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/;
-const protocolSpanNamePattern = /^\S(?:.*\S)?$/;
-const unitPattern = /^[\x21-\x7e]+$/;
-const hostNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/;
-const cloudProviderPattern = /^[a-z][a-z0-9_]*$/;
-const vcsRevisionPattern = /^[0-9a-f]{7,64}$/;
+  /^beep\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$(?<!_total|_seconds|_milliseconds|_ms|_bytes|_ratio|_percent)/
+const eventNamePattern = /^[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/
+const attributeKeyNamePattern = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/
+const protocolSpanNamePattern = /^\S(?:.*\S)?$/
+const unitPattern = /^[\x21-\x7e]+$/
+const hostNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
+const cloudProviderPattern = /^[a-z][a-z0-9_]*$/
+const vcsRevisionPattern = /^[0-9a-f]{7,64}$/
 
 /**
  * Span name in `Concept(.Sub)*.action` form, for example `Parcels.read`.
@@ -53,21 +55,21 @@ export const SpanName = S.String.check(
     $I.annote("SpanNamePatternCheck", {
       title: "Span Name Pattern",
       description: "A span name in Concept(.Sub)*.action form.",
-      message: "Expected a span name like Parcels.read",
+      message: "Expected a span name like Parcels.read"
     })
   )
 ).pipe(
   S.brand("SpanName"),
   $I.annoteSchema("SpanName", {
-    description: "Static span name in Concept(.Sub)*.action form.",
+    description: "Static span name in Concept(.Sub)*.action form."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type SpanName = typeof SpanName.Type;
+export type SpanName = typeof SpanName.Type
 
 /**
  * Span name owned by a semantic convention, such as an HTTP server route span.
@@ -97,21 +99,21 @@ export const ProtocolSpanName = S.String.check(
     $I.annote("ProtocolSpanNamePatternCheck", {
       title: "Protocol Span Name Pattern",
       description: "A non-empty span name with no surrounding whitespace.",
-      message: "Expected a non-empty protocol span name without surrounding whitespace",
+      message: "Expected a non-empty protocol span name without surrounding whitespace"
     })
   )
 ).pipe(
   S.brand("ProtocolSpanName"),
   $I.annoteSchema("ProtocolSpanName", {
-    description: "Semantic-convention span name, allowed only on protocol spans.",
+    description: "Semantic-convention span name, allowed only on protocol spans."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type ProtocolSpanName = typeof ProtocolSpanName.Type;
+export type ProtocolSpanName = typeof ProtocolSpanName.Type
 
 /**
  * Metric name in lowercase dotted `beep.<area>.<noun>` form.
@@ -139,21 +141,21 @@ export const MetricName = S.String.check(
     $I.annote("MetricNamePatternCheck", {
       title: "Metric Name Pattern",
       description: "A lowercase dotted beep.<area>.<noun> metric name without unit or _total suffix.",
-      message: "Expected a metric name like beep.area.noun without unit or _total suffix",
+      message: "Expected a metric name like beep.area.noun without unit or _total suffix"
     })
   )
 ).pipe(
   S.brand("MetricName"),
   $I.annoteSchema("MetricName", {
-    description: "Static metric name in beep.<area>.<noun> form.",
+    description: "Static metric name in beep.<area>.<noun> form."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type MetricName = typeof MetricName.Type;
+export type MetricName = typeof MetricName.Type
 
 /**
  * **Example** (Check event names)
@@ -175,21 +177,21 @@ export const EventName = S.String.check(
     $I.annote("EventNamePatternCheck", {
       title: "Event Name Pattern",
       description: "An event name in Concept.event_happened form.",
-      message: "Expected an event name like Docket.intake_completed",
+      message: "Expected an event name like Docket.intake_completed"
     })
   )
 ).pipe(
   S.brand("EventName"),
   $I.annoteSchema("EventName", {
-    description: "Static event name in Concept.event_happened form.",
+    description: "Static event name in Concept.event_happened form."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type EventName = typeof EventName.Type;
+export type EventName = typeof EventName.Type
 
 /**
  * Any instrument name: a span, protocol span, metric or event name.
@@ -208,15 +210,15 @@ export type EventName = typeof EventName.Type;
  */
 export const InstrumentName = S.Union([SpanName, MetricName, EventName, ProtocolSpanName]).pipe(
   $I.annoteSchema("InstrumentName", {
-    description: "Name of any catalog instrument.",
+    description: "Name of any catalog instrument."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type InstrumentName = typeof InstrumentName.Type;
+export type InstrumentName = typeof InstrumentName.Type
 
 /**
  * Attribute key in lowercase dotted form, for example `beep.package`.
@@ -240,21 +242,21 @@ export const AttributeKeyName = S.String.check(
     $I.annote("AttributeKeyNamePatternCheck", {
       title: "Attribute Key Name Pattern",
       description: "A lowercase dotted attribute key.",
-      message: "Expected a lowercase dotted attribute key like beep.package",
+      message: "Expected a lowercase dotted attribute key like beep.package"
     })
   )
 ).pipe(
   S.brand("AttributeKeyName"),
   $I.annoteSchema("AttributeKeyName", {
-    description: "Static lowercase dotted attribute key.",
+    description: "Static lowercase dotted attribute key."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type AttributeKeyName = typeof AttributeKeyName.Type;
+export type AttributeKeyName = typeof AttributeKeyName.Type
 
 /**
  * Scoped npm package name that owns a catalog entry, for example
@@ -281,15 +283,15 @@ export const PackageName = S.String.pipe(
   S.check(S.isPattern(/^@[a-z0-9-][a-z0-9._-]*\/[a-z0-9-][a-z0-9._-]*$/u), S.isMaxLength(214)),
   S.brand("ScopedPackageName"),
   $I.annoteSchema("PackageName", {
-    description: "Scoped package name that owns a catalog entry.",
+    description: "Scoped package name that owns a catalog entry."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type PackageName = typeof PackageName.Type;
+export type PackageName = typeof PackageName.Type
 
 /**
  * UCUM unit code for a metric, for example `ms`, `By` or `{request}`.
@@ -317,21 +319,21 @@ export const UcumUnit = S.String.check(
     $I.annote("UcumUnitPatternCheck", {
       title: "UCUM Unit Pattern",
       description: "A UCUM unit code in printable ASCII without whitespace.",
-      message: "Expected a UCUM unit code like ms or {request}",
+      message: "Expected a UCUM unit code like ms or {request}"
     })
   )
 ).pipe(
   S.brand("UcumUnit"),
   $I.annoteSchema("UcumUnit", {
-    description: "UCUM unit code of a metric instrument.",
+    description: "UCUM unit code of a metric instrument."
   })
-);
+)
 
 /**
  * @category value-objects
  * @since 0.0.0
  */
-export type UcumUnit = typeof UcumUnit.Type;
+export type UcumUnit = typeof UcumUnit.Type
 
 /**
  * Host name an emitter reports, for example `dankstation`.
@@ -355,21 +357,21 @@ export const HostName = S.String.check(
     $I.annote("HostNamePatternCheck", {
       title: "Host Name Pattern",
       description: "A DNS-style host name.",
-      message: "Expected a DNS-style host name",
+      message: "Expected a DNS-style host name"
     })
   )
 ).pipe(
   S.brand("HostName"),
   $I.annoteSchema("HostName", {
-    description: "DNS-style host name reported by an emitter.",
+    description: "DNS-style host name reported by an emitter."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type HostName = typeof HostName.Type;
+export type HostName = typeof HostName.Type
 
 /**
  * Cloud provider token in semantic-convention `cloud.provider` form, for
@@ -394,21 +396,21 @@ export const CloudProviderName = S.String.check(
     $I.annote("CloudProviderNamePatternCheck", {
       title: "Cloud Provider Name Pattern",
       description: "A lowercase snake_case cloud provider token.",
-      message: "Expected a lowercase cloud provider token like aws",
+      message: "Expected a lowercase cloud provider token like aws"
     })
   )
 ).pipe(
   S.brand("CloudProviderName"),
   $I.annoteSchema("CloudProviderName", {
-    description: "Semantic-convention cloud.provider token.",
+    description: "Semantic-convention cloud.provider token."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type CloudProviderName = typeof CloudProviderName.Type;
+export type CloudProviderName = typeof CloudProviderName.Type
 
 /**
  * Lowercase hexadecimal VCS revision, 7 to 64 characters.
@@ -432,18 +434,18 @@ export const VcsRevision = S.String.check(
     $I.annote("VcsRevisionPatternCheck", {
       title: "VCS Revision Pattern",
       description: "A lowercase hexadecimal commit revision of 7 to 64 characters.",
-      message: "Expected a lowercase hexadecimal revision",
+      message: "Expected a lowercase hexadecimal revision"
     })
   )
 ).pipe(
   S.brand("VcsRevision"),
   $I.annoteSchema("VcsRevision", {
-    description: "Commit revision a CI run built.",
+    description: "Commit revision a CI run built."
   })
-);
+)
 
 /**
  * @category identifiers
  * @since 0.0.0
  */
-export type VcsRevision = typeof VcsRevision.Type;
+export type VcsRevision = typeof VcsRevision.Type

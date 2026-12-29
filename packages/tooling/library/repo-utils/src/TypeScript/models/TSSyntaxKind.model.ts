@@ -5,8 +5,8 @@
  * @since 0.0.0
  */
 
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { A, Struct } from "@beep/utils";
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { A, Struct } from "@beep/utils"
 
 const TSSyntaxKindEntries = [
   ["Unknown", 0],
@@ -397,18 +397,18 @@ const TSSyntaxKindEntries = [
   ["FirstJSDocNode", 310],
   ["LastJSDocNode", 352],
   ["FirstJSDocTagNode", 328],
-  ["LastJSDocTagNode", 352],
-] as const;
+  ["LastJSDocTagNode", 352]
+] as const
 
-type TSSyntaxKindEntries = typeof TSSyntaxKindEntries;
+type TSSyntaxKindEntries = typeof TSSyntaxKindEntries
 
 const toNameOptions = <
-  const Entries extends readonly [readonly [string, number], ...ReadonlyArray<readonly [string, number]>],
+  const Entries extends readonly [readonly [string, number], ...ReadonlyArray<readonly [string, number]>]
 >(
   entries: Entries
-) => A.map(entries, ([name]) => name) as unknown as readonly [Entries[0][0], ...Array<Entries[number][0]>];
+) => A.map(entries, ([name]) => name) as unknown as readonly [Entries[0][0], ...Array<Entries[number][0]>]
 
-const TSSyntaxKindNames = toNameOptions(TSSyntaxKindEntries);
+const TSSyntaxKindNames = toNameOptions(TSSyntaxKindEntries)
 
 /**
  * Lookup table from canonical SyntaxKind names to their numeric codes.
@@ -425,10 +425,10 @@ const TSSyntaxKindNames = toNameOptions(TSSyntaxKindEntries);
  * @since 0.0.0
  */
 export const TSSyntaxKindCode = Struct.fromEntries(TSSyntaxKindEntries) as {
-  readonly [K in TSSyntaxKindEntries[number][0]]: Extract<TSSyntaxKindEntries[number], readonly [K, number]>[1];
-};
+  readonly [K in TSSyntaxKindEntries[number][0]]: Extract<TSSyntaxKindEntries[number], readonly [K, number]>[1]
+}
 
-const TSSyntaxKindBase = LiteralKit(TSSyntaxKindNames);
+const TSSyntaxKindBase = LiteralKit(TSSyntaxKindNames)
 
 /**
  * Literal schema kit for canonical TypeScript SyntaxKind names.
@@ -456,9 +456,9 @@ const TSSyntaxKindBase = LiteralKit(TSSyntaxKindNames);
 export const TSSyntaxKind = TSSyntaxKindBase.pipe(
   SchemaUtils.withStatics(() => ({
     From: TSSyntaxKindBase,
-    Code: TSSyntaxKindCode,
+    Code: TSSyntaxKindCode
   }))
-);
+)
 
 /**
  * Companion namespace for {@link TSSyntaxKind}.
@@ -481,12 +481,12 @@ export declare namespace TSSyntaxKind {
    * @category models
    * @since 0.0.0
    */
-  export type Type = typeof TSSyntaxKind.Type;
+  export type Type = typeof TSSyntaxKind.Type
   /**
    * Encoded representation of a TSSyntaxKind value.
    *
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof TSSyntaxKind.Encoded;
+  export type Encoded = typeof TSSyntaxKind.Encoded
 }

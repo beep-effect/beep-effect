@@ -36,13 +36,13 @@ export type VocabShape = Readonly<
   Record<
     string,
     {
-      readonly iri: string;
-      readonly terms: readonly string[];
+      readonly iri: string
+      readonly terms: readonly string[]
     }
   >
->;
+>
 
-type TermOf<V extends VocabShape, Prefix extends keyof V & string> = V[Prefix]["terms"][number] & string;
+type TermOf<V extends VocabShape, Prefix extends keyof V & string> = V[Prefix]["terms"][number] & string
 
 /**
  * Literal CURIE union derived from a vocabulary registry.
@@ -61,8 +61,8 @@ type TermOf<V extends VocabShape, Prefix extends keyof V & string> = V[Prefix]["
  * @since 0.0.0
  */
 export type Curie<V extends VocabShape> = {
-  readonly [Prefix in keyof V & string]: `${Prefix}:${TermOf<V, Prefix>}`;
-}[keyof V & string];
+  readonly [Prefix in keyof V & string]: `${Prefix}:${TermOf<V, Prefix>}`
+}[keyof V & string]
 
 /**
  * Type-level expansion from a known CURIE to its exact IRI literal.
@@ -86,4 +86,4 @@ export type Expand<C extends string, V extends VocabShape> = C extends `${infer 
       ? `${V[Prefix]["iri"]}${Term}`
       : never
     : never
-  : never;
+  : never

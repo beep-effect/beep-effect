@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $AlchemyAwsExtrasId.create("Errors");
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+
+const $I = $AlchemyAwsExtrasId.create("Errors")
 
 /**
  * **Example** (Report an invalid tag key)
@@ -33,11 +34,11 @@ export class InvalidResourceProps extends S.TaggedError<InvalidResourceProps, { 
   "InvalidResourceProps",
   {
     resourceType: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<InvalidResourceProps>("InvalidResourceProps", {
     title: "Invalid resource props",
-    description: "Resource props failed schema validation before any AWS call was made.",
+    description: "Resource props failed schema validation before any AWS call was made."
   })
 ) {}
 
@@ -68,12 +69,12 @@ export class CostAllocationTagUpdateFailed extends S.TaggedError<
   {
     tagKey: S.String,
     code: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<CostAllocationTagUpdateFailed>("CostAllocationTagUpdateFailed", {
     title: "Cost allocation tag update failed",
     description:
-      "UpdateCostAllocationTagsStatus returned a per-key error; billing must have seen a tag key before it can be activated.",
+      "UpdateCostAllocationTagsStatus returned a per-key error; billing must have seen a tag key before it can be activated."
   })
 ) {}
 
@@ -103,11 +104,11 @@ export class EnrollmentNotSettled extends S.TaggedError<EnrollmentNotSettled, { 
   {
     service: S.String,
     desired: S.String,
-    observed: S.String,
+    observed: S.String
   },
   $I.annoteError<EnrollmentNotSettled>("EnrollmentNotSettled", {
     title: "Enrollment not settled",
-    description: "An account enrollment update did not converge to the requested status within the wait budget.",
+    description: "An account enrollment update did not converge to the requested status within the wait budget."
   })
 ) {}
 
@@ -134,10 +135,10 @@ export class LaunchTemplateUnexpectedResponse extends S.TaggedError<
 >($I`LaunchTemplateUnexpectedResponse`)(
   "LaunchTemplateUnexpectedResponse",
   {
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<LaunchTemplateUnexpectedResponse>("LaunchTemplateUnexpectedResponse", {
     title: "Unexpected launch template response",
-    description: "An EC2 launch-template call succeeded but omitted an identifier or version the provider requires.",
+    description: "An EC2 launch-template call succeeded but omitted an identifier or version the provider requires."
   })
 ) {}

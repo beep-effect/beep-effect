@@ -12,43 +12,44 @@
  * @since 0.0.0
  */
 
-import { A, O, R, Str } from "@beep/utils";
-import * as Base64 from "effect/encoding/Base64";
-import { pipe } from "effect/Function";
+import { pipe } from "effect/Function"
+import * as Base64 from "effect/encoding/Base64"
 
-const CRLF = "\r\n";
-const base64LineLength = 76;
-const headerValueUnsafePattern = /[\r\n]+/g;
-const quotePattern = /"/g;
-const lineBreakPattern = /\r?\n/;
-const continuationPattern = /^[ \t]/;
+import { A, O, R, Str } from "@beep/utils"
+
+const CRLF = "\r\n"
+const base64LineLength = 76
+const headerValueUnsafePattern = /[\r\n]+/g
+const quotePattern = /"/g
+const lineBreakPattern = /\r?\n/
+const continuationPattern = /^[ \t]/
 
 const structuralHeaderNames: ReadonlyArray<string> = [
   "content-disposition",
   "content-id",
   "content-transfer-encoding",
   "content-type",
-  "mime-version",
-];
+  "mime-version"
+]
 
-const outlookSubjectKey = "Subject";
-const outlookSenderNameKey = "Sender name";
-const outlookSenderEmailKey = "Sender email address";
-const outlookClientSubmitTimeKey = "Client submit time";
+const outlookSubjectKey = "Subject"
+const outlookSenderNameKey = "Sender name"
+const outlookSenderEmailKey = "Sender email address"
+const outlookClientSubmitTimeKey = "Client submit time"
 
-const rfc5322LineOctetLimit = 998;
-const outlookTimestampPattern = /^([A-Za-z]{3}) (\d{1,2}), (\d{4}) (\d{2}):(\d{2}):(\d{2})(?:\.\d+)? UTC$/;
-const monthAbbreviations = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const textEncoder = new TextEncoder();
+const rfc5322LineOctetLimit = 998
+const outlookTimestampPattern = /^([A-Za-z]{3}) (\d{1,2}), (\d{4}) (\d{2}):(\d{2}):(\d{2})(?:\.\d+)? UTC$/
+const monthAbbreviations = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+const textEncoder = new TextEncoder()
 
-const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const isLeapYear = (year: number): boolean => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 
 const daysInMonth = (month: string, year: number): number =>
   A.findFirstIndex(monthAbbreviations, Str.equivalence(month)).pipe(
     O.map((index) => (index === 1 && isLeapYear(year) ? 29 : O.getOrElse(A.get(monthLengths, index), () => 0))),
     O.getOrElse(() => 0)
-  );
+  )
 
 /**
  * File name of the EML artifact assembled inside each exported item directory.
@@ -64,20 +65,20 @@ const daysInMonth = (month: string, year: number): number =>
  * @category constants
  * @since 0.0.0
  */
-export const PFFEXPORT_EML_FILE_NAME = "Message.eml";
+export const PFFEXPORT_EML_FILE_NAME = "Message.eml"
 
-const sanitizeHeaderValue = (value: string): string => Str.trim(Str.replace(headerValueUnsafePattern, " ")(value));
+const sanitizeHeaderValue = (value: string): string => Str.trim(Str.replace(headerValueUnsafePattern, " ")(value))
 
 const sanitizeQuotedValue = (value: string): string =>
-  Str.replaceAll("\\", "\\\\")(Str.replace(quotePattern, "'")(sanitizeHeaderValue(value)));
+  Str.replaceAll("\\", "\\\\")(Str.replace(quotePattern, "'")(sanitizeHeaderValue(value)))
 
 const foldBase64Lines = (encoded: string): string => {
-  const lines: Array<string> = [];
+  const lines: Array<string> = []
   for (let index = 0; index < encoded.length; index += base64LineLength) {
-    lines.push(pipe(encoded, Str.slice(index, index + base64LineLength)));
+    lines.push(pipe(encoded, Str.slice(index, index + base64LineLength)))
   }
-  return A.join(lines, CRLF);
-};
+  return A.join(lines, CRLF)
+}
 
 const headerName = (line: string): O.Option<string> =>
   pipe(
@@ -85,9 +86,9 @@ const headerName = (line: string): O.Option<string> =>
     Str.indexOf(":"),
     O.filter((separator) => separator > 0),
     O.map((separator) => Str.toLowerCase(Str.trim(pipe(line, Str.slice(0, separator)))))
-  );
+  )
 
-const octetLength = (value: string): number => textEncoder.encode(value).length;
+const octetLength = (value: string): number => textEncoder.encode(value).length
 
 /**
  * Fold one physical header line to RFC 5322's 998-octet line limit.
@@ -138,9 +139,9 @@ export const foldHeaderLine = (line: string): ReadonlyArray<string> =>
           onNonEmpty: (init, last) =>
             octetLength(`${last} ${word}`) > rfc5322LineOctetLimit
               ? A.append(folded, ` ${word}`)
-              : A.append(init, `${last} ${word}`),
+              : A.append(init, `${last} ${word}`)
         })
-      );
+      )
 
 /**
  * Convert a pffexport timestamp into an RFC 5322 date.
@@ -182,7 +183,7 @@ export const rfc5322DateFromOutlookTimestamp = (value: string): O.Option<string>
         minute: A.get(groups, 5),
         month: A.get(groups, 1).pipe(O.filter((month) => A.contains(monthAbbreviations, month))),
         second: A.get(groups, 6),
-        year: A.get(groups, 3),
+        year: A.get(groups, 3)
       })
     ),
     O.filter(
@@ -194,10 +195,10 @@ export const rfc5322DateFromOutlookTimestamp = (value: string): O.Option<string>
         Number(day) <= daysInMonth(month, Number(year))
     ),
     O.map(({ day, hour, minute, month, second, year }) => `${day} ${month} ${year} ${hour}:${minute}:${second} +0000`)
-  );
+  )
 
 const isStructuralHeader = (line: string) =>
-  headerName(line).pipe(O.exists((name) => A.contains(structuralHeaderNames, name)));
+  headerName(line).pipe(O.exists((name) => A.contains(structuralHeaderNames, name)))
 
 /**
  * Normalize a verbatim transport-header block for reuse in an assembled EML.
@@ -229,16 +230,16 @@ const isStructuralHeader = (line: string) =>
  * @since 0.0.0
  */
 export const stripMimeStructuralHeaders = (headerBlock: string): string => {
-  const kept: Array<string> = [];
-  let dropping = false;
+  const kept: Array<string> = []
+  let dropping = false
 
   for (const line of A.takeWhile(Str.split(headerBlock, lineBreakPattern), (line) => Str.isNonEmpty(Str.trim(line)))) {
-    dropping = continuationPattern.test(line) ? dropping : isStructuralHeader(line);
-    if (!dropping) kept.push(...foldHeaderLine(line));
+    dropping = continuationPattern.test(line) ? dropping : isStructuralHeader(line)
+    if (!dropping) kept.push(...foldHeaderLine(line))
   }
 
-  return A.join(kept, CRLF);
-};
+  return A.join(kept, CRLF)
+}
 
 /**
  * Parse a pffexport `OutlookHeaders.txt` document into a key/value record.
@@ -262,22 +263,22 @@ export const stripMimeStructuralHeaders = (headerBlock: string): string => {
  * @since 0.0.0
  */
 export const parseOutlookHeaders = (text: string): Record<string, string> => {
-  const parsed: Record<string, string> = {};
+  const parsed: Record<string, string> = {}
 
   for (const line of pipe(text, Str.split(lineBreakPattern))) {
-    const separator = Str.indexOf(":")(line);
+    const separator = Str.indexOf(":")(line)
     if (O.isNone(separator) || separator.value <= 0) {
-      continue;
+      continue
     }
-    const key = Str.trim(pipe(line, Str.slice(0, separator.value)));
+    const key = Str.trim(pipe(line, Str.slice(0, separator.value)))
     if (Str.isEmpty(key) || R.has(parsed, key)) {
-      continue;
+      continue
     }
-    parsed[key] = sanitizeHeaderValue(pipe(line, Str.slice(separator.value + 1)));
+    parsed[key] = sanitizeHeaderValue(pipe(line, Str.slice(separator.value + 1)))
   }
 
-  return parsed;
-};
+  return parsed
+}
 
 /**
  * Synthesize a minimal EML header block from parsed Outlook headers.
@@ -311,60 +312,60 @@ export const parseOutlookHeaders = (text: string): Record<string, string> => {
  * @since 0.0.0
  */
 export const synthesizeEmlHeaderBlock = (headers: Readonly<Record<string, string>>): string => {
-  const lines: Array<string> = [];
+  const lines: Array<string> = []
   const senderEmail = O.fromUndefinedOr(headers[outlookSenderEmailKey]).pipe(
     O.map(sanitizeHeaderValue),
     O.filter(Str.isNonEmpty)
-  );
+  )
   const senderName = O.fromUndefinedOr(headers[outlookSenderNameKey]).pipe(
     O.map(sanitizeQuotedValue),
     O.filter(Str.isNonEmpty)
-  );
+  )
 
   if (O.isSome(senderEmail)) {
     lines.push(
       O.match(senderName, {
         onNone: () => `From: ${senderEmail.value}`,
-        onSome: (name) => `From: "${name}" <${senderEmail.value}>`,
+        onSome: (name) => `From: "${name}" <${senderEmail.value}>`
       })
-    );
+    )
   }
 
-  const subject = O.fromUndefinedOr(headers[outlookSubjectKey]).pipe(O.map(sanitizeHeaderValue));
+  const subject = O.fromUndefinedOr(headers[outlookSubjectKey]).pipe(O.map(sanitizeHeaderValue))
   if (O.isSome(subject)) {
-    lines.push(`Subject: ${subject.value}`);
+    lines.push(`Subject: ${subject.value}`)
   }
 
   const date = O.fromUndefinedOr(headers[outlookClientSubmitTimeKey]).pipe(
     O.map(sanitizeHeaderValue),
     O.filter(Str.isNonEmpty),
     O.flatMap(rfc5322DateFromOutlookTimestamp)
-  );
+  )
   if (O.isSome(date)) {
-    lines.push(`Date: ${date.value}`);
+    lines.push(`Date: ${date.value}`)
   }
 
-  return A.join(A.flatMap(lines, foldHeaderLine), CRLF);
-};
+  return A.join(A.flatMap(lines, foldHeaderLine), CRLF)
+}
 
 interface EmlBodyPart {
-  readonly content: string;
-  readonly contentType: string;
+  readonly content: string
+  readonly contentType: string
 }
 
 interface EmlAttachmentPart {
-  readonly bytes: Uint8Array;
-  readonly fileName: string;
+  readonly bytes: Uint8Array
+  readonly fileName: string
 }
 
 interface EmlAssemblyInput {
-  readonly attachments: ReadonlyArray<EmlAttachmentPart>;
-  readonly body: O.Option<EmlBodyPart>;
-  readonly boundary: string;
-  readonly headerBlock: string;
+  readonly attachments: ReadonlyArray<EmlAttachmentPart>
+  readonly body: O.Option<EmlBodyPart>
+  readonly boundary: string
+  readonly headerBlock: string
 }
 
-const emptyBody: EmlBodyPart = { content: "", contentType: "text/plain; charset=utf-8" };
+const emptyBody: EmlBodyPart = { content: "", contentType: "text/plain; charset=utf-8" }
 
 const bodySectionLines = (body: EmlBodyPart): ReadonlyArray<string> =>
   A.some(pipe(body.content, Str.split(lineBreakPattern)), (line) => octetLength(line) > rfc5322LineOctetLimit)
@@ -372,9 +373,9 @@ const bodySectionLines = (body: EmlBodyPart): ReadonlyArray<string> =>
         `Content-Type: ${body.contentType}`,
         "Content-Transfer-Encoding: base64",
         "",
-        foldBase64Lines(Base64.encode(body.content)),
+        foldBase64Lines(Base64.encode(body.content))
       ]
-    : [`Content-Type: ${body.contentType}`, "Content-Transfer-Encoding: 8bit", "", body.content];
+    : [`Content-Type: ${body.contentType}`, "Content-Transfer-Encoding: 8bit", "", body.content]
 
 /**
  * Assemble a deterministic EML document from pre-read message parts.
@@ -420,11 +421,11 @@ const bodySectionLines = (body: EmlBodyPart): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const assembleEml = (input: EmlAssemblyInput): string => {
-  const body = O.getOrElse(input.body, () => emptyBody);
-  const headerLines = Str.isNonEmpty(input.headerBlock) ? [input.headerBlock] : [];
+  const body = O.getOrElse(input.body, () => emptyBody)
+  const headerLines = Str.isNonEmpty(input.headerBlock) ? [input.headerBlock] : []
 
   if (A.isReadonlyArrayEmpty(input.attachments)) {
-    return A.join([...headerLines, "MIME-Version: 1.0", ...bodySectionLines(body)], CRLF);
+    return A.join([...headerLines, "MIME-Version: 1.0", ...bodySectionLines(body)], CRLF)
   }
 
   const sections: Array<string> = [
@@ -433,11 +434,11 @@ export const assembleEml = (input: EmlAssemblyInput): string => {
     `Content-Type: multipart/mixed; boundary="${input.boundary}"`,
     "",
     `--${input.boundary}`,
-    ...bodySectionLines(body),
-  ];
+    ...bodySectionLines(body)
+  ]
 
   for (const attachment of input.attachments) {
-    const fileName = sanitizeQuotedValue(attachment.fileName);
+    const fileName = sanitizeQuotedValue(attachment.fileName)
     sections.push(
       `--${input.boundary}`,
       `Content-Type: application/octet-stream; name="${fileName}"`,
@@ -445,9 +446,9 @@ export const assembleEml = (input: EmlAssemblyInput): string => {
       "Content-Transfer-Encoding: base64",
       "",
       foldBase64Lines(Base64.encode(attachment.bytes))
-    );
+    )
   }
 
-  sections.push(`--${input.boundary}--`);
-  return A.join(sections, CRLF);
-};
+  sections.push(`--${input.boundary}--`)
+  return A.join(sections, CRLF)
+}

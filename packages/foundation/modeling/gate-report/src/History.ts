@@ -15,24 +15,27 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { RunDelta } from "./ConsoleDocument.ts";
-import { fingerprint } from "./ItemKey.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts";
-import type { GateReport } from "./GateReport.ts";
-import type { Item } from "./Item.ts";
-import type { HistoryLabel, ItemOutcome } from "./Vocabulary.ts";
 
-const $I = $GateReportId.create("History");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $GateReportId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { RunDelta } from "./ConsoleDocument.ts"
+import type { GateReport } from "./GateReport.ts"
+import type { Item } from "./Item.ts"
+import { fingerprint } from "./ItemKey.ts"
+import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
+import type { HistoryLabel, ItemOutcome } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("History")
 
 /**
  * **Example** (Check an origin)
@@ -48,15 +51,15 @@ const $I = $GateReportId.create("History");
  */
 export const ObservationOrigin = LiteralKit(["local", "hosted"]).pipe(
   $I.annoteSchema("ObservationOrigin", {
-    description: "Where an observation was made: a local run or a hosted CI run.",
+    description: "Where an observation was made: a local run or a hosted CI run."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ObservationOrigin = typeof ObservationOrigin.Type;
+export type ObservationOrigin = typeof ObservationOrigin.Type
 
 /**
  * **Details**
@@ -76,15 +79,15 @@ export type ObservationOrigin = typeof ObservationOrigin.Type;
  */
 export const ObservedOutcome = LiteralKit(["passed", "failed"]).pipe(
   $I.annoteSchema("ObservedOutcome", {
-    description: "The outcome history records for an item: passed or failed.",
+    description: "The outcome history records for an item: passed or failed."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ObservedOutcome = typeof ObservedOutcome.Type;
+export type ObservedOutcome = typeof ObservedOutcome.Type
 
 /**
  * **Details**
@@ -122,11 +125,10 @@ export class Observation extends S.Opaque<Observation, { readonly brand: unique 
     origin: ObservationOrigin,
     outcome: ObservedOutcome,
     attempt: Count,
-    at: IsoInstant,
+    at: IsoInstant
   }).pipe(
     $I.annoteSchema("Observation", {
-      description:
-        "One passed or failed outcome of one item in one run, with the run's input, head, branch and origin.",
+      description: "One passed or failed outcome of one item in one run, with the run's input, head, branch and origin."
     })
   )
 ) {}
@@ -156,15 +158,15 @@ export class SeriesEvidence extends S.Opaque<SeriesEvidence, { readonly brand: u
   S.Struct({
     current: Observation.pipe(S.Array),
     lane: Observation.pipe(S.Array),
-    main: optionalSlot(Observation.pipe(S.Array)),
+    main: optionalSlot(Observation.pipe(S.Array))
   }).pipe(
     $I.annoteSchema("SeriesEvidence", {
-      description: "The current attempts, the lane series and the main baseline one item's label is decided from.",
+      description: "The current attempts, the lane series and the main baseline one item's label is decided from."
     })
   )
 ) {}
 
-const PositiveInt = S.Int.check(S.isGreaterThanOrEqualTo(1));
+const PositiveInt = S.Int.check(S.isGreaterThanOrEqualTo(1))
 
 /**
  * **Details**
@@ -195,10 +197,10 @@ export class HistoryConfig extends S.Opaque<HistoryConfig, { readonly brand: uni
     retainRuns: PositiveInt.pipe(S.withConstructorDefault(Effect.succeed(200))),
     deadlineMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(250))),
     retryAttempts: PositiveInt.pipe(S.withConstructorDefault(Effect.succeed(5))),
-    retryBaseMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(50))),
+    retryBaseMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(50)))
   }).pipe(
     $I.annoteSchema("HistoryConfig", {
-      description: "The history window, run retention, read deadline and open retry schedule.",
+      description: "The history window, run retention, read deadline and open retry schedule."
     })
   )
 ) {}
@@ -220,19 +222,19 @@ export const GateHistoryErrorReason = LiteralKit([
   "open-failed",
   "migrate-failed",
   "write-failed",
-  "read-deadline",
+  "read-deadline"
 ]).pipe(
   $I.annoteSchema("GateHistoryErrorReason", {
     description:
-      "Why a history store operation failed: a busy or failed open, a failed migration or write, or a missed read deadline.",
+      "Why a history store operation failed: a busy or failed open, a failed migration or write, or a missed read deadline."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GateHistoryErrorReason = typeof GateHistoryErrorReason.Type;
+export type GateHistoryErrorReason = typeof GateHistoryErrorReason.Type
 
 /**
  * **Details**
@@ -258,11 +260,11 @@ export class GateHistoryError extends S.TaggedError<GateHistoryError, { readonly
   "GateHistoryError",
   { reason: GateHistoryErrorReason, message: S.String },
   $I.annoteError<GateHistoryError>("GateHistoryError", {
-    description: "A history store operation failed, with its reason and the underlying message.",
+    description: "A history store operation failed, with its reason and the underlying message."
   })
 ) {}
 
-const isObserved = (outcome: ItemOutcome): outcome is ObservedOutcome => outcome === "passed" || outcome === "failed";
+const isObserved = (outcome: ItemOutcome): outcome is ObservedOutcome => outcome === "passed" || outcome === "failed"
 
 /**
  * The outcomes history records for an item in its run: each attempt when
@@ -293,7 +295,7 @@ export const observedOutcomes = (item: Item): ReadonlyArray<ObservedOutcome> =>
   A.filter(
     O.getOrElse(item.attempts, () => A.of(item.outcome)),
     isObserved
-  );
+  )
 
 const outcomesByInput = (observations: ReadonlyArray<Observation>): HashMap.HashMap<string, HashSet.HashSet<string>> =>
   A.reduce(observations, HashMap.empty<string, HashSet.HashSet<string>>(), (byInput, observation) =>
@@ -305,7 +307,7 @@ const outcomesByInput = (observations: ReadonlyArray<Observation>): HashMap.Hash
         observation.outcome
       )
     )
-  );
+  )
 
 /**
  * The one flaky rule: two observations on the same input fingerprint
@@ -338,33 +340,33 @@ export const isFlaky = (observations: ReadonlyArray<Observation>): boolean =>
     HashMap.values(outcomesByInput(observations)),
     A.fromIterable,
     A.some((outcomes) => HashSet.size(outcomes) > 1)
-  );
+  )
 
 const headFailed = (series: ReadonlyArray<Observation>): boolean =>
-  O.exists(A.head(series), (observation) => observation.outcome === "failed");
+  O.exists(A.head(series), (observation) => observation.outcome === "failed")
 
 const holds =
   (outcome: ObservedOutcome) =>
   (series: ReadonlyArray<Observation>): boolean =>
-    A.some(series, (observation) => observation.outcome === outcome);
+    A.some(series, (observation) => observation.outcome === outcome)
 
 const allEvidence = (evidence: SeriesEvidence): ReadonlyArray<Observation> => [
   ...evidence.current,
   ...evidence.lane,
-  ...O.getOrElse(evidence.main, A.empty),
-];
+  ...O.getOrElse(evidence.main, A.empty)
+]
 
 const introduced = (evidence: SeriesEvidence): boolean =>
-  O.exists(evidence.main, holds("passed")) || holds("passed")(evidence.lane);
+  O.exists(evidence.main, holds("passed")) || holds("passed")(evidence.lane)
 
 const failedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> => {
-  if (O.exists(evidence.main, holds("failed"))) return O.some("red-on-main");
-  if (headFailed(evidence.lane)) return O.some("persistent");
-  return introduced(evidence) ? O.some("introduced-on-lane") : O.none();
-};
+  if (O.exists(evidence.main, holds("failed"))) return O.some("red-on-main")
+  if (headFailed(evidence.lane)) return O.some("persistent")
+  return introduced(evidence) ? O.some("introduced-on-lane") : O.none()
+}
 
 const passedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> =>
-  headFailed(evidence.lane) ? O.some("recovered") : O.none();
+  headFailed(evidence.lane) ? O.some("recovered") : O.none()
 
 /**
  * The history label of an item, first match wins.
@@ -400,13 +402,13 @@ const passedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> =>
  * @since 0.0.0
  */
 export const classifyItem: {
-  (outcome: ItemOutcome, evidence: SeriesEvidence): O.Option<HistoryLabel>;
-  (evidence: SeriesEvidence): (outcome: ItemOutcome) => O.Option<HistoryLabel>;
+  (outcome: ItemOutcome, evidence: SeriesEvidence): O.Option<HistoryLabel>
+  (evidence: SeriesEvidence): (outcome: ItemOutcome) => O.Option<HistoryLabel>
 } = dual(2, (outcome: ItemOutcome, evidence: SeriesEvidence): O.Option<HistoryLabel> => {
-  if (!isObserved(outcome)) return O.none();
-  if (isFlaky(allEvidence(evidence))) return O.some("flaky");
-  return outcome === "failed" ? failedLabel(evidence) : passedLabel(evidence);
-});
+  if (!isObserved(outcome)) return O.none()
+  if (isFlaky(allEvidence(evidence))) return O.some("flaky")
+  return outcome === "failed" ? failedLabel(evidence) : passedLabel(evidence)
+})
 
 /**
  * One failed item of a run, as the delta counts it: its key fingerprint and
@@ -426,10 +428,10 @@ export const classifyItem: {
 export class DeltaFailure extends S.Opaque<DeltaFailure, { readonly brand: unique symbol }>()(
   S.Struct({
     fingerprint: Text,
-    unit: Text,
+    unit: Text
   }).pipe(
     $I.annoteSchema("DeltaFailure", {
-      description: "A failed item's key fingerprint and its unit, as the fix-loop delta counts it.",
+      description: "A failed item's key fingerprint and its unit, as the fix-loop delta counts it."
     })
   )
 ) {}
@@ -456,10 +458,10 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
   S.Struct({
     units: S.Array(Text),
     failed: S.Array(DeltaFailure),
-    unobserved: S.Array(Text).pipe(S.withConstructorDefault(Effect.succeed([]))),
+    unobserved: S.Array(Text).pipe(S.withConstructorDefault(Effect.succeed([])))
   }).pipe(
     $I.annoteSchema("DeltaRun", {
-      description: "The units one run checked, its failed items and the items it reported without deciding them.",
+      description: "The units one run checked, its failed items and the items it reported without deciding them."
     })
   )
 ) {}
@@ -499,17 +501,17 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
  * @since 0.0.0
  */
 export const checkedUnitOf: {
-  (report: GateReport, item: Item): string;
-  (item: Item): (report: GateReport) => string;
+  (report: GateReport, item: Item): string
+  (item: Item): (report: GateReport) => string
 } = dual(2, (report: GateReport, item: Item): string => {
-  if (A.some(report.units, (unit) => unit.id === item.unit)) return item.unit;
+  if (A.some(report.units, (unit) => unit.id === item.unit)) return item.unit
   return pipe(
     A.filter(report.units, (unit) => unit.kind === "package"),
     O.liftPredicate((packages) => packages.length === 1),
     O.flatMap(A.head),
     O.match({ onNone: () => item.unit, onSome: (unit) => unit.id })
-  );
-});
+  )
+})
 
 /**
  * The delta's view of a report: the units it checked (those it declares and
@@ -540,7 +542,7 @@ export const deltaRunOf = (report: GateReport): DeltaRun =>
   DeltaRun.make({
     units: A.dedupe([
       ...A.map(report.units, (unit) => unit.id),
-      ...A.map(report.items, (item) => checkedUnitOf(report, item)),
+      ...A.map(report.items, (item) => checkedUnitOf(report, item))
     ]),
     failed: pipe(
       report.items,
@@ -551,8 +553,8 @@ export const deltaRunOf = (report: GateReport): DeltaRun =>
       report.items,
       A.filter((item) => !isObserved(item.outcome)),
       A.map((item) => fingerprint(item.key))
-    ),
-  });
+    )
+  })
 
 const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.HashSet<string> =>
   pipe(
@@ -560,7 +562,7 @@ const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.Hash
     A.filter((failure) => HashSet.has(checked, failure.unit)),
     A.map((failure) => failure.fingerprint),
     HashSet.fromIterable
-  );
+  )
 
 /**
  * The fix-loop delta between the previous run and this one, over the units
@@ -591,19 +593,19 @@ const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.Hash
  * @since 0.0.0
  */
 export const deltaOf: {
-  (previous: DeltaRun, current: DeltaRun): RunDelta;
-  (current: DeltaRun): (previous: DeltaRun) => RunDelta;
+  (previous: DeltaRun, current: DeltaRun): RunDelta
+  (current: DeltaRun): (previous: DeltaRun) => RunDelta
 } = dual(2, (previous: DeltaRun, current: DeltaRun): RunDelta => {
-  const before = HashSet.fromIterable(previous.units);
-  const after = HashSet.fromIterable(current.units);
-  const checked = HashSet.intersection(before, after);
-  const failedBefore = failedIn(previous, checked);
-  const failedAfter = failedIn(current, checked);
-  const undecided = HashSet.fromIterable(current.unobserved);
+  const before = HashSet.fromIterable(previous.units)
+  const after = HashSet.fromIterable(current.units)
+  const checked = HashSet.intersection(before, after)
+  const failedBefore = failedIn(previous, checked)
+  const failedAfter = failedIn(current, checked)
+  const undecided = HashSet.fromIterable(current.unobserved)
   return RunDelta.make({
     fixed: HashSet.size(HashSet.difference(failedBefore, HashSet.union(failedAfter, undecided))),
     stillFailing: HashSet.size(HashSet.intersection(failedBefore, failedAfter)),
     new: HashSet.size(HashSet.difference(failedAfter, failedBefore)),
-    scopeDiffers: HashSet.size(checked) !== HashSet.size(before) || HashSet.size(checked) !== HashSet.size(after),
-  });
-});
+    scopeDiffers: HashSet.size(checked) !== HashSet.size(before) || HashSet.size(checked) !== HashSet.size(after)
+  })
+})

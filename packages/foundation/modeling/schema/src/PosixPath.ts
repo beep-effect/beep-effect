@@ -5,15 +5,17 @@
  * @packageDocumentation
  */
 
-import { Str } from "@beep/utils";
-import { identity } from "effect/Function";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import { identity } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $SchemaId.create("PosixPath");
-const POSIX_PATH_PATTERN = /^[^\\]*$/;
+import { Str } from "@beep/utils"
+
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("PosixPath")
+const POSIX_PATH_PATTERN = /^[^\\]*$/
 
 /**
  * Branded schema for path strings using only POSIX `/` separators.
@@ -34,9 +36,9 @@ const POSIX_PATH_PATTERN = /^[^\\]*$/;
 export const PosixPath = S.String.check(S.isPattern(POSIX_PATH_PATTERN)).pipe(
   S.brand("PosixPath"),
   $I.annoteSchema("PosixPath", {
-    description: "Path string normalized to use '/' separators only.",
+    description: "Path string normalized to use '/' separators only."
   })
-);
+)
 
 /**
  * Type for {@link PosixPath}.
@@ -54,7 +56,7 @@ export const PosixPath = S.String.check(S.isPattern(POSIX_PATH_PATTERN)).pipe(
  * @category models
  * @since 0.0.0
  */
-export type PosixPath = typeof PosixPath.Type;
+export type PosixPath = typeof PosixPath.Type
 
 /**
  * Schema transformation that converts native file-system paths (with backslashes) to POSIX separators.
@@ -77,23 +79,23 @@ export const NativePathToPosixPath = S.String.pipe(
     PosixPath,
     SchemaTransformation.transform({
       decode: Str.replaceAll("\\", "/"),
-      encode: identity,
+      encode: identity
     })
   ),
   $I.annoteSchema("NativePathToPosixPath", {
-    description: "Schema transformation that normalizes native path separators to posix format.",
+    description: "Schema transformation that normalizes native path separators to posix format."
   })
-);
+)
 
 /**
  * {@inheritDoc NativePathToPosixPath}
  * @category models
  * @since 0.0.0
  */
-export type NativePathToPosixPath = typeof NativePathToPosixPath.Type;
+export type NativePathToPosixPath = typeof NativePathToPosixPath.Type
 
 const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.SchemaError =>
-  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause);
+  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause)
 
 /**
  * Normalize a file-system path string to POSIX separators.
@@ -113,4 +115,4 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * @since 0.0.0
  */
 export const normalizePath = (value: string): PosixPath =>
-  Result.getOrThrowWith(S.decodeResult(NativePathToPosixPath)(value), schemaIssueToError);
+  Result.getOrThrowWith(S.decodeResult(NativePathToPosixPath)(value), schemaIssueToError)

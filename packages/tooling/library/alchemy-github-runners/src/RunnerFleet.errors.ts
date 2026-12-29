@@ -5,12 +5,14 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerFleet.errors");
+import { LiteralKit } from "@beep/schema"
+
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerFleet.errors")
 
 /**
  * A GitHub REST call failed.
@@ -45,7 +47,7 @@ export class GitHubApiError extends S.TaggedError<GitHubApiError, { readonly bra
     status: S.Option(S.Int).pipe(S.withConstructorDefault(Effect.succeedNone)),
     code: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
     rateLimited: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<GitHubApiError>("GitHubApiError", { description: "A GitHub REST call failed." })
 ) {}
@@ -70,7 +72,7 @@ export class GitHubAppAuthError extends S.TaggedError<GitHubAppAuthError, { read
   "GitHubAppAuthError",
   { message: S.String },
   $I.annoteError<GitHubAppAuthError>("GitHubAppAuthError", {
-    description: "Minting the App JWT or an installation token failed.",
+    description: "Minting the App JWT or an installation token failed."
   })
 ) {}
 
@@ -109,8 +111,8 @@ export const AwsThrottlingCode = LiteralKit([
   "SlowDown",
   "EC2ThrottledException",
   "PriorRequestNotComplete",
-  "TooManyUpdates",
-]).pipe($I.annoteSchema("AwsThrottlingCode", { description: "AWS error codes that mean the request was throttled." }));
+  "TooManyUpdates"
+]).pipe($I.annoteSchema("AwsThrottlingCode", { description: "AWS error codes that mean the request was throttled." }))
 
 /**
  * Runtime type for {@link AwsThrottlingCode}.
@@ -118,7 +120,7 @@ export const AwsThrottlingCode = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type AwsThrottlingCode = typeof AwsThrottlingCode.Type;
+export type AwsThrottlingCode = typeof AwsThrottlingCode.Type
 
 /**
  * Whose fault an AWS failure is, as the live layer reads the SDK's error.
@@ -144,7 +146,7 @@ export type AwsThrottlingCode = typeof AwsThrottlingCode.Type;
  */
 export const AwsFault = LiteralKit(["client", "transient", "unknown"]).pipe(
   $I.annoteSchema("AwsFault", { description: "Whose fault an AWS failure is." })
-);
+)
 
 /**
  * Runtime type for {@link AwsFault}.
@@ -152,7 +154,7 @@ export const AwsFault = LiteralKit(["client", "transient", "unknown"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type AwsFault = typeof AwsFault.Type;
+export type AwsFault = typeof AwsFault.Type
 
 /**
  * An AWS call failed.
@@ -189,7 +191,7 @@ export class AwsApiError extends S.TaggedError<AwsApiError, { readonly brand: un
     retryable: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     status: S.Option(S.Int).pipe(S.withConstructorDefault(Effect.succeedNone)),
     fault: AwsFault.pipe(S.withConstructorDefault(Effect.succeed<AwsFault>("unknown"))),
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<AwsApiError>("AwsApiError", { description: "An AWS call failed." })
 ) {}
@@ -214,7 +216,7 @@ export class RuntimeConfigError extends S.TaggedError<RuntimeConfigError, { read
   "RuntimeConfigError",
   { message: S.String },
   $I.annoteError<RuntimeConfigError>("RuntimeConfigError", {
-    description: "A Lambda's runtime config is missing or does not decode.",
+    description: "A Lambda's runtime config is missing or does not decode."
   })
 ) {}
 
@@ -238,7 +240,7 @@ export class WebhookRejected extends S.TaggedError<WebhookRejected, { readonly b
   "WebhookRejected",
   { statusCode: S.Int, message: S.String },
   $I.annoteError<WebhookRejected>("WebhookRejected", {
-    description: "The webhook refused a delivery with an HTTP status.",
+    description: "The webhook refused a delivery with an HTTP status."
   })
 ) {}
 
@@ -268,6 +270,6 @@ export class RunnerSweepIncomplete extends S.TaggedError<RunnerSweepIncomplete, 
   "RunnerSweepIncomplete",
   { instanceIds: S.Array(S.String), message: S.String },
   $I.annoteError<RunnerSweepIncomplete>("RunnerSweepIncomplete", {
-    description: "A destroy-time sweep could not deregister every runner.",
+    description: "A destroy-time sweep could not deregister every runner."
   })
 ) {}

@@ -5,41 +5,43 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { formatDurationSeconds, makeTaggedLogger, printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { findRepoRoot } from "@beep/repo-utils";
-import { A, Str, thunkFalse } from "@beep/utils";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts";
-import { ciBinaryPinCommand } from "./CiBinaryPin.ts";
-import { ciBinaryPinSyncCommand } from "./CiBinaryPinSync.ts";
-import { ciBootstrapCommands } from "./CiBootstrap.command.ts";
-import { ciCompileBinaryCommand } from "./CiCompileBinary.ts";
-import { ciFailuresCommand } from "./CiFailures.ts";
-import { ciGovernanceCommands } from "./CiGovernance.ts";
-import { ciLaneCommand } from "./CiLane.ts";
-import { ciPartitionsCommand } from "./CiPartitions.command.ts";
-import { ciRerunRunnerLossCommand } from "./CiRerunRunnerLoss.ts";
-import { appendStepSummary, CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
-import { ciShardOverflowPreflightCommand } from "./CiShardOverflowPreflight.ts";
-import { ciUnitTimingsCommand } from "./CiUnitTimings.ts";
-import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts";
-import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts";
-import { ciJobBudgetCommand } from "./JobBudget.command.ts";
-import type { ActionOutputs } from "@beep/github-actions/ActionOutputs";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
 
-const $I = $RepoCliId.create("commands/Ci/Ci.command");
+import type { ActionOutputs } from "@beep/github-actions/ActionOutputs"
+import { $RepoCliId } from "@beep/identity/packages"
+import { formatDurationSeconds, makeTaggedLogger, printLines } from "@beep/repo-cli-kit/cli/Printer"
+import { findRepoRoot } from "@beep/repo-utils"
+import { A, Str, thunkFalse } from "@beep/utils"
+
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts"
+import { ciBinaryPinCommand } from "./CiBinaryPin.ts"
+import { ciBinaryPinSyncCommand } from "./CiBinaryPinSync.ts"
+import { ciBootstrapCommands } from "./CiBootstrap.command.ts"
+import { ciCompileBinaryCommand } from "./CiCompileBinary.ts"
+import { ciFailuresCommand } from "./CiFailures.ts"
+import { ciGovernanceCommands } from "./CiGovernance.ts"
+import { ciLaneCommand } from "./CiLane.ts"
+import { ciPartitionsCommand } from "./CiPartitions.command.ts"
+import { ciRerunRunnerLossCommand } from "./CiRerunRunnerLoss.ts"
+import { CiRunnerOutputsLive, appendStepSummary } from "./CiRunnerOutputs.ts"
+import { ciShardOverflowPreflightCommand } from "./CiShardOverflowPreflight.ts"
+import { ciUnitTimingsCommand } from "./CiUnitTimings.ts"
+import { ciDependencyReviewCommand } from "./DependencyReviewCommand.ts"
+import { ciFleetMissedEventCheckCommand } from "./FleetMissedEvent.command.ts"
+import { ciJobBudgetCommand } from "./JobBudget.command.ts"
+
+const $I = $RepoCliId.create("commands/Ci/Ci.command")
 
 class TurboSummaryExecution extends S.Opaque<TurboSummaryExecution, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -47,10 +49,10 @@ class TurboSummaryExecution extends S.Opaque<TurboSummaryExecution, { readonly b
     attempted: S.optionalKey(S.Finite),
     success: S.optionalKey(S.Finite),
     startTime: S.optionalKey(S.Finite),
-    endTime: S.optionalKey(S.Finite),
+    endTime: S.optionalKey(S.Finite)
   }).pipe(
     $I.annoteSchema("TurboSummaryExecution", {
-      description: "Execution metadata emitted by a Turbo run summary.",
+      description: "Execution metadata emitted by a Turbo run summary."
     })
   )
 ) {}
@@ -58,10 +60,10 @@ class TurboSummaryExecution extends S.Opaque<TurboSummaryExecution, { readonly b
 class TurboSummaryTaskExecution extends S.Opaque<TurboSummaryTaskExecution, { readonly brand: unique symbol }>()(
   S.Struct({
     startTime: S.optionalKey(S.Finite),
-    endTime: S.optionalKey(S.Finite),
+    endTime: S.optionalKey(S.Finite)
   }).pipe(
     $I.annoteSchema("TurboSummaryTaskExecution", {
-      description: "Task execution timing metadata emitted by Turbo.",
+      description: "Task execution timing metadata emitted by Turbo."
     })
   )
 ) {}
@@ -70,20 +72,20 @@ class TurboSummaryTaskCache extends S.Opaque<TurboSummaryTaskCache, { readonly b
   S.Struct({
     status: S.optionalKey(S.String),
     local: S.optionalKey(S.Boolean),
-    remote: S.optionalKey(S.Boolean),
+    remote: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("TurboSummaryTaskCache", {
-      description: "Task cache metadata emitted by Turbo.",
+      description: "Task cache metadata emitted by Turbo."
     })
   )
 ) {}
 
 class TurboSummaryTaskDefinition extends S.Opaque<TurboSummaryTaskDefinition, { readonly brand: unique symbol }>()(
   S.Struct({
-    cache: S.optionalKey(S.Boolean),
+    cache: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("TurboSummaryTaskDefinition", {
-      description: "Resolved task definition metadata emitted by Turbo.",
+      description: "Resolved task definition metadata emitted by Turbo."
     })
   )
 ) {}
@@ -93,36 +95,36 @@ class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly brand: uniq
     taskId: S.optionalKey(S.String),
     execution: S.optionalKey(TurboSummaryTaskExecution),
     cache: S.optionalKey(TurboSummaryTaskCache),
-    resolvedTaskDefinition: S.optionalKey(TurboSummaryTaskDefinition),
+    resolvedTaskDefinition: S.optionalKey(TurboSummaryTaskDefinition)
   }).pipe(
     $I.annoteSchema("TurboSummaryTask", {
-      description: "Task entry emitted by a Turbo run summary.",
+      description: "Task entry emitted by a Turbo run summary."
     })
   )
 ) {}
 
-const TurboSummaryTasks = S.Union([S.Array(TurboSummaryTask), S.Record(S.String, TurboSummaryTask)]);
+const TurboSummaryTasks = S.Union([S.Array(TurboSummaryTask), S.Record(S.String, TurboSummaryTask)])
 
 class TurboSummary extends S.Opaque<TurboSummary, { readonly brand: unique symbol }>()(
   S.Struct({
     execution: S.optionalKey(TurboSummaryExecution),
-    tasks: S.optionalKey(TurboSummaryTasks),
+    tasks: S.optionalKey(TurboSummaryTasks)
   }).pipe(
     $I.annoteSchema("TurboSummary", {
-      description: "Turbo run summary document consumed by CI summary rendering.",
+      description: "Turbo run summary document consumed by CI summary rendering."
     })
   )
 ) {}
 
-const decodeTurboSummary = S.decodeUnknownEffect(S.fromJsonString(TurboSummary));
+const decodeTurboSummary = S.decodeUnknownEffect(S.fromJsonString(TurboSummary))
 
 class SummaryCandidate extends S.Opaque<SummaryCandidate, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.String,
-    mtimeMillis: S.Finite,
+    mtimeMillis: S.Finite
   }).pipe(
     $I.annoteSchema("SummaryCandidate", {
-      description: "Candidate file for Turbo summary parsing.",
+      description: "Candidate file for Turbo summary parsing."
     })
   )
 ) {}
@@ -131,100 +133,97 @@ class LongestTask extends S.Opaque<LongestTask, { readonly brand: unique symbol 
   S.Struct({
     taskId: S.String,
     durationMs: S.Finite,
-    cacheStatus: S.String,
+    cacheStatus: S.String
   }).pipe(
     $I.annoteSchema("LongestTask", {
-      description: "Task with the longest duration in a Turbo summary.",
+      description: "Task with the longest duration in a Turbo summary."
     })
   )
 ) {}
 
-const formatDuration = (durationMs: number): string => formatDurationSeconds(durationMs, 2);
+const formatDuration = (durationMs: number): string => formatDurationSeconds(durationMs, 2)
 
-const logTurboSummary = makeTaggedLogger("turbo-summary");
+const logTurboSummary = makeTaggedLogger("turbo-summary")
 
-const optionNumber = (value: number | undefined): number => value ?? 0;
+const optionNumber = (value: number | undefined): number => value ?? 0
 
 const taskDuration = (task: TurboSummaryTask): number =>
-  optionNumber(task.execution?.endTime) - optionNumber(task.execution?.startTime);
+  optionNumber(task.execution?.endTime) - optionNumber(task.execution?.startTime)
 
-const taskCacheStatus = (task: TurboSummaryTask): string => task.cache?.status ?? "UNKNOWN";
+const taskCacheStatus = (task: TurboSummaryTask): string => task.cache?.status ?? "UNKNOWN"
 
 const turboSummaryTasks = (tasks: TurboSummary["tasks"]): ReadonlyArray<TurboSummaryTask> => {
   if (A.isArray(tasks)) {
-    return tasks as ReadonlyArray<TurboSummaryTask>;
+    return tasks as ReadonlyArray<TurboSummaryTask>
   }
-  return R.values((tasks ?? {}) as Readonly<Record<string, TurboSummaryTask>>);
-};
+  return R.values((tasks ?? {}) as Readonly<Record<string, TurboSummaryTask>>)
+}
 
 const resolveSummaryPaths = Effect.fn("Ci.resolveSummaryPaths")(function* (
   repoRoot: string,
   explicitPath: O.Option<string>,
   includeAll: boolean
 ): Effect.fn.Return<ReadonlyArray<string>, CiCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
   if (O.isSome(explicitPath)) {
-    return [path.resolve(repoRoot, explicitPath.value)];
+    return [path.resolve(repoRoot, explicitPath.value)]
   }
 
-  const runDirectory = path.join(repoRoot, ".turbo", "runs");
-  const exists = yield* fs.exists(runDirectory).pipe(Effect.orElseSucceed(thunkFalse));
+  const runDirectory = path.join(repoRoot, ".turbo", "runs")
+  const exists = yield* fs.exists(runDirectory).pipe(Effect.orElseSucceed(thunkFalse))
   if (!exists) {
-    return A.empty<string>();
+    return A.empty<string>()
   }
 
-  const entries = yield* fs
-    .readDirectory(runDirectory)
-    .pipe(CiCommandError.mapError(`Failed to read ${runDirectory}.`));
+  const entries = yield* fs.readDirectory(runDirectory).pipe(CiCommandError.mapError(`Failed to read ${runDirectory}.`))
   const candidates = yield* Effect.forEach(
     pipe(entries, A.filter(Str.endsWith(".json"))),
     Effect.fn(function* (entry) {
-      const candidatePath = path.join(runDirectory, entry);
-      const stat = yield* fs.stat(candidatePath).pipe(CiCommandError.mapError(`Failed to stat ${candidatePath}.`));
+      const candidatePath = path.join(runDirectory, entry)
+      const stat = yield* fs.stat(candidatePath).pipe(CiCommandError.mapError(`Failed to stat ${candidatePath}.`))
       return SummaryCandidate.makeOption({
         path: candidatePath,
         mtimeMillis: pipe(
           stat.mtime,
           O.map((mtime) => mtime.getTime()),
           O.getOrElse(() => 0)
-        ),
-      });
+        )
+      })
     }),
     { concurrency: 4 }
-  ).pipe(Effect.map(A.getSomes));
+  ).pipe(Effect.map(A.getSomes))
 
   const sortedPaths = pipe(
     candidates,
     A.sort(Order.mapInput(Order.Number, (candidate: SummaryCandidate) => -candidate.mtimeMillis)),
     A.map((candidate) => candidate.path)
-  );
-  return includeAll ? A.reverse(sortedPaths) : A.take(sortedPaths, 1);
-});
+  )
+  return includeAll ? A.reverse(sortedPaths) : A.take(sortedPaths, 1)
+})
 
 const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSummary, path: Path.Path): string => {
-  const tasks = turboSummaryTasks(run.tasks);
+  const tasks = turboSummaryTasks(run.tasks)
   const longestTasks = pipe(
     tasks,
-    A.map(
-      (task): LongestTask =>
-        LongestTask.make({
-          taskId: task.taskId ?? "unknown",
-          durationMs: taskDuration(task),
-          cacheStatus: taskCacheStatus(task),
-        })
+    A.map((task): LongestTask =>
+      LongestTask.make({
+        taskId: task.taskId ?? "unknown",
+        durationMs: taskDuration(task),
+        cacheStatus: taskCacheStatus(task)
+      })
     ),
     A.filter((task) => task.durationMs > 0),
     A.sort(Order.mapInput(Order.Number, (task: LongestTask) => -task.durationMs)),
     A.take(5)
-  );
-  const cacheHits = A.filter(tasks, (task) => task.cache?.status === "HIT");
-  const localHits = A.filter(cacheHits, (task) => task.cache?.local === true);
-  const remoteHits = A.filter(cacheHits, (task) => task.cache?.remote === true);
-  const cacheMisses = A.filter(tasks, (task) => task.cache?.status === "MISS");
-  const cacheBypassed = A.filter(tasks, (task) => task.resolvedTaskDefinition?.cache === false);
-  const runDurationMs = optionNumber(run.execution?.endTime) - optionNumber(run.execution?.startTime);
+  )
+  const cacheHits = A.filter(tasks, (task) => task.cache?.status === "HIT")
+  const localHits = A.filter(cacheHits, (task) => task.cache?.local === true)
+  const remoteHits = A.filter(cacheHits, (task) => task.cache?.remote === true)
+  const cacheMisses = A.filter(tasks, (task) => task.cache?.status === "MISS")
+  const cacheBypassed = A.filter(tasks, (task) => task.resolvedTaskDefinition?.cache === false)
+  const runDurationMs = optionNumber(run.execution?.endTime) - optionNumber(run.execution?.startTime)
   const lines = [
     "## Turbo Summary",
     "",
@@ -235,19 +234,19 @@ const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSum
     `- Cache misses: ${A.length(cacheMisses)}`,
     `- Cache-disabled tasks: ${A.length(cacheBypassed)}`,
     `- Run duration: ${formatDuration(runDurationMs)}`,
-    `- Summary file: \`${path.relative(repoRoot, summaryPath)}\``,
-  ];
+    `- Summary file: \`${path.relative(repoRoot, summaryPath)}\``
+  ]
 
   if (A.isReadonlyArrayNonEmpty(longestTasks)) {
-    A.appendAllInPlace(lines, ["", "| Task | Duration | Cache |", "| --- | ---: | --- |"]);
+    A.appendAllInPlace(lines, ["", "| Task | Duration | Cache |", "| --- | ---: | --- |"])
 
     for (const task of longestTasks) {
-      A.appendInPlace(lines, `| \`${task.taskId}\` | ${formatDuration(task.durationMs)} | ${task.cacheStatus} |`);
+      A.appendInPlace(lines, `| \`${task.taskId}\` | ${formatDuration(task.durationMs)} | ${task.cacheStatus} |`)
     }
   }
 
-  return `${A.join(lines, "\n")}\n`;
-};
+  return `${A.join(lines, "\n")}\n`
+}
 
 /**
  * Append the latest Turbo run summary to GitHub step summary or stdout.
@@ -278,43 +277,40 @@ export const appendTurboSummary = Effect.fn("Ci.appendTurboSummary")(function* (
   explicitPath: O.Option<string>,
   includeAll = false
 ): Effect.fn.Return<void, CiCommandError, FileSystem.FileSystem | Path.Path | ActionOutputs> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
-  const summaryPaths = yield* resolveSummaryPaths(repoRoot, explicitPath, includeAll);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."))
+  const summaryPaths = yield* resolveSummaryPaths(repoRoot, explicitPath, includeAll)
 
   if (A.isReadonlyArrayEmpty(summaryPaths)) {
-    yield* logTurboSummary("No run summary file found.");
-    return;
+    yield* logTurboSummary("No run summary file found.")
+    return
   }
 
   const rendered = yield* Effect.forEach(
     summaryPaths,
     Effect.fnUntraced(function* (summaryPath) {
-      const exists = yield* fs.exists(summaryPath).pipe(Effect.orElseSucceed(thunkFalse));
+      const exists = yield* fs.exists(summaryPath).pipe(Effect.orElseSucceed(thunkFalse))
       if (!exists) {
-        return O.none<string>();
+        return O.none<string>()
       }
 
       const content = yield* fs
         .readFileString(summaryPath)
-        .pipe(CiCommandError.mapError(`Failed to read ${summaryPath}.`));
-      const run = yield* decodeTurboSummary(content).pipe(CiCommandError.mapError(`Failed to parse ${summaryPath}.`));
-      return O.some(renderTurboSummary(repoRoot, summaryPath, run, path));
+        .pipe(CiCommandError.mapError(`Failed to read ${summaryPath}.`))
+      const run = yield* decodeTurboSummary(content).pipe(CiCommandError.mapError(`Failed to parse ${summaryPath}.`))
+      return O.some(renderTurboSummary(repoRoot, summaryPath, run, path))
     }),
     { concurrency: 1 }
-  ).pipe(Effect.map(A.getSomes));
+  ).pipe(Effect.map(A.getSomes))
 
   if (A.isReadonlyArrayEmpty(rendered)) {
-    yield* logTurboSummary("No run summary file found.");
-    return;
+    yield* logTurboSummary("No run summary file found.")
+    return
   }
 
-  yield* appendStepSummary(
-    A.join(rendered, "\n"),
-    (summaryPath) => `Failed to append Turbo summary to ${summaryPath}.`
-  );
-});
+  yield* appendStepSummary(A.join(rendered, "\n"), (summaryPath) => `Failed to append Turbo summary to ${summaryPath}.`)
+})
 
 const appendTurboSummaryCommand = Command.make(
   "append-turbo-summary",
@@ -323,14 +319,14 @@ const appendTurboSummaryCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Append every Turbo run summary from the current job")
     ),
-    summaryPath: Argument.String("summary-path").pipe(Argument.optional),
+    summaryPath: Argument.String("summary-path").pipe(Argument.optional)
   },
   ({ all, summaryPath }) =>
     pipe(appendTurboSummary(summaryPath, all), Effect.catchTag("CiCommandError", reportCiCommandError))
 ).pipe(
   Command.withDescription("Append a Turbo run summary to GitHub step summary or stdout"),
   Command.provide(CiRunnerOutputsLive)
-);
+)
 
 /**
  * CI helper command group.
@@ -374,7 +370,7 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci lane <id> [flags] (or --list)",
     "- bun run beep ci rerun-runner-loss --run-id <id> [--attempt n] [--max-attempt n] [--dry-run]",
     "- bun run beep ci task-outcomes --job-name <name> --out <file>",
-    "- bun run beep ci unit-timings --partition <id> --coverage-output <dir> --out <file>",
+    "- bun run beep ci unit-timings --partition <id> --coverage-output <dir> --out <file>"
   ])
 ).pipe(
   Command.withDescription("Continuous integration helper commands"),
@@ -394,6 +390,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciPartitionsCommand,
     ciRerunRunnerLossCommand,
     ciShardOverflowPreflightCommand,
-    ciUnitTimingsCommand,
+    ciUnitTimingsCommand
   ])
-);
+)

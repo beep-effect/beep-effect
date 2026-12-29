@@ -11,13 +11,14 @@
  * @since 0.0.0
  */
 
-import * as Pglite from "@effect/sql-pglite/PgliteClient";
-import * as Effect from "effect/Effect";
-import { PgliteError } from "./Pglite.errors.ts";
-import type * as Layer from "effect/Layer";
-import type * as Reactivity from "effect/reactivity/Reactivity";
-import type * as Scope from "effect/Scope";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as Pglite from "@effect/sql-pglite/PgliteClient"
+import * as Effect from "effect/Effect"
+import type * as Layer from "effect/Layer"
+import type * as Scope from "effect/Scope"
+import type * as Reactivity from "effect/reactivity/Reactivity"
+import type * as SqlClient from "effect/sql/SqlClient"
+
+import { PgliteError } from "./Pglite.errors.ts"
 
 /**
  * PGlite client service tag re-exported from `@effect/sql-pglite`. Yield it to
@@ -36,7 +37,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
  * @category services
  * @since 0.0.0
  */
-export const PgliteClient = Pglite.PgliteClient;
+export const PgliteClient = Pglite.PgliteClient
 
 /**
  * PGlite client value type re-exported from `@effect/sql-pglite`.
@@ -53,7 +54,7 @@ export const PgliteClient = Pglite.PgliteClient;
  * @category models
  * @since 0.0.0
  */
-export type PgliteClientValue = Pglite.PgliteClient;
+export type PgliteClientValue = Pglite.PgliteClient
 
 /**
  * Options accepted when creating a managed in-process PGlite client. A
@@ -72,7 +73,7 @@ export type PgliteClientValue = Pglite.PgliteClient;
  * @category models
  * @since 0.0.0
  */
-export type PgliteClientOptions = Pglite.PgliteClientConfig.Create;
+export type PgliteClientOptions = Pglite.PgliteClientConfig.Create
 
 /**
  * Acquire a managed in-process PGlite client, normalizing connection failures
@@ -93,7 +94,7 @@ export type PgliteClientOptions = Pglite.PgliteClientConfig.Create;
 export const make = (
   options: PgliteClientOptions = {}
 ): Effect.Effect<PgliteClientValue & SqlClient.SqlClient, PgliteError, Scope.Scope | Reactivity.Reactivity> =>
-  Pglite.make(options).pipe(Effect.mapError((cause) => PgliteError.fromUnknown("connect", cause)));
+  Pglite.make(options).pipe(Effect.mapError((cause) => PgliteError.fromUnknown("connect", cause)))
 
 /**
  * Build a Layer that provisions an in-process PGlite database and exposes it
@@ -114,4 +115,4 @@ export const make = (
  */
 export const makeLayer = (
   options: PgliteClientOptions = {}
-): Layer.Layer<PgliteClientValue | SqlClient.SqlClient, PgliteError> => Pglite.layerFrom(make(options));
+): Layer.Layer<PgliteClientValue | SqlClient.SqlClient, PgliteError> => Pglite.layerFrom(make(options))

@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import * as Context from "effect/Context";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import type * as Effect from "effect/Effect";
-import type * as O from "effect/Option";
-import type { AwsApiError, GitHubApiError } from "./RunnerFleet.errors.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerBinaries.service");
+import type { AwsApiError, GitHubApiError } from "./RunnerFleet.errors.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerBinaries.service")
 
 /**
  * A downloadable `actions/runner` release asset.
@@ -35,10 +36,10 @@ const $I = $AlchemyGithubRunnersId.create("RunnerBinaries.service");
 export class ReleaseAsset extends S.Opaque<ReleaseAsset, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.String,
-    downloadUrl: S.String,
+    downloadUrl: S.String
   }).pipe(
     $I.annoteSchema("ReleaseAsset", {
-      description: "A downloadable actions/runner release asset.",
+      description: "A downloadable actions/runner release asset."
     })
   )
 ) {}
@@ -73,17 +74,17 @@ export class RunnerBinaries extends Context.Service<
   RunnerBinaries,
   {
     readonly latestAsset: (target: {
-      readonly os: string;
-      readonly architecture: string;
-    }) => Effect.Effect<O.Option<ReleaseAsset>, GitHubApiError>;
+      readonly os: string
+      readonly architecture: string
+    }) => Effect.Effect<O.Option<ReleaseAsset>, GitHubApiError>
     readonly cachedName: (object: {
-      readonly bucket: string;
-      readonly key: string;
-    }) => Effect.Effect<O.Option<string>, AwsApiError>;
+      readonly bucket: string
+      readonly key: string
+    }) => Effect.Effect<O.Option<string>, AwsApiError>
     readonly mirror: (input: {
-      readonly bucket: string;
-      readonly key: string;
-      readonly asset: ReleaseAsset;
-    }) => Effect.Effect<void, AwsApiError | GitHubApiError>;
+      readonly bucket: string
+      readonly key: string
+      readonly asset: ReleaseAsset
+    }) => Effect.Effect<void, AwsApiError | GitHubApiError>
   }
 >()($I`RunnerBinaries`) {}

@@ -10,9 +10,7 @@
     "restriction": "off",
     "nursery": "off"
   },
-  "jsPlugins": [
-    "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
-  ],
+  "jsPlugins": ["./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"],
   "ignorePatterns": [
     "**/.next/**",
     ".repos/**",

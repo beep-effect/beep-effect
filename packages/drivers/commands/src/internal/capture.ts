@@ -1,13 +1,14 @@
-import { $CommandsId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as Stream from "effect/Stream";
-import type * as PlatformError from "effect/PlatformError";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import type * as PlatformError from "effect/PlatformError"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Stream from "effect/Stream"
 
-const $I = $CommandsId.create("internal/capture");
+import { $CommandsId } from "@beep/identity/packages"
+
+const $I = $CommandsId.create("internal/capture")
 
 const NegativeInfinity = S.declare((input): input is number => input === Number.NEGATIVE_INFINITY).pipe(
   $I.annoteSchema("NegativeInfinity", {
@@ -16,10 +17,10 @@ const NegativeInfinity = S.declare((input): input is number => input === Number.
     toCodecArbitrary: () =>
       S.link<number>()(S.Literal("-Infinity"), {
         decode: SchemaGetter.transform(() => Number.NEGATIVE_INFINITY),
-        encode: SchemaGetter.forbiddenEncoding,
-      }),
+        encode: SchemaGetter.forbiddenEncoding
+      })
   })
-);
+)
 
 /**
  * Raised when a captured stream exceeds its byte budget; mapped by Run.
@@ -43,9 +44,9 @@ export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly bra
   {
     limit: S.Union([S.Finite, NegativeInfinity]).pipe(
       $I.annoteKey("OutputTooLarge.limit", {
-        description: "The configured byte budget, including the negative-infinity sentinel.",
+        description: "The configured byte budget, including the negative-infinity sentinel."
       })
-    ),
+    )
   },
   $I.annoteError<OutputTooLarge>("OutputTooLarge", { description: "A captured stream exceeded its byte budget." })
 ) {}
@@ -81,21 +82,21 @@ export const collectBounded: {
     limit: number
   ): (
     stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>
-  ) => Effect.Effect<string, PlatformError.PlatformError | OutputTooLarge>;
+  ) => Effect.Effect<string, PlatformError.PlatformError | OutputTooLarge>
   (
     stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>,
     limit: number
-  ): Effect.Effect<string, PlatformError.PlatformError | OutputTooLarge>;
+  ): Effect.Effect<string, PlatformError.PlatformError | OutputTooLarge>
 } = dual(
   2,
   Effect.fnUntraced(function* (stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>, limit: number) {
-    const seen = yield* Ref.make(0);
+    const seen = yield* Ref.make(0)
     const bounded = Stream.mapEffect(stream, (chunk) =>
       Effect.flatMap(
         Ref.updateAndGet(seen, (total) => total + chunk.length),
         (total) => (total > limit ? Effect.fail(OutputTooLarge.make({ limit })) : Effect.succeed(chunk))
       )
-    );
-    return yield* bounded.pipe(Stream.decodeText, Stream.mkString);
+    )
+    return yield* bounded.pipe(Stream.decodeText, Stream.mkString)
   })
-);
+)

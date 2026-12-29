@@ -3,11 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "doctest": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "vitest.sequencer.ts",
-        "vitest.timings.json"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "vitest.sequencer.ts", "vitest.timings.json"]
     },
     "test": {
       "inputs": [

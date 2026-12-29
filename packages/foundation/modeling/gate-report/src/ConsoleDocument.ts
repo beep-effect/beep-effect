@@ -6,15 +6,18 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { Location } from "./Item.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { Count, DurationMs, Text } from "./Scalars.ts";
-import { FailureKind, HistoryLabel, RunReason } from "./Vocabulary.ts";
 
-const $I = $GateReportId.create("ConsoleDocument");
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $GateReportId } from "@beep/identity/packages"
+
+import { Location } from "./Item.ts"
+import { Count, DurationMs, Text } from "./Scalars.ts"
+import { FailureKind, HistoryLabel, RunReason } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("ConsoleDocument")
 
 /**
  * **Details**
@@ -41,19 +44,19 @@ export class ConsoleBudget extends S.Opaque<ConsoleBudget, { readonly brand: uni
   S.Struct({
     maxChars: S.Int.check(S.isBetween({ minimum: 328, maximum: 1_000_000 })),
     maxLineChars: S.Int.check(S.isBetween({ minimum: 40, maximum: 10_000 })),
-    maxDiffLines: S.Int.check(S.isBetween({ minimum: 0, maximum: 1000 })),
+    maxDiffLines: S.Int.check(S.isBetween({ minimum: 0, maximum: 1000 }))
   })
     .check(
       S.makeFilter((budget) => budget.maxChars >= 8 * (budget.maxLineChars + 1), {
         identifier: "ConsoleBudgetHoldsTheFrame",
         title: "Console Budget Holds The Frame",
         description: "The total budget holds eight full lines.",
-        message: "maxChars must be at least eight times (maxLineChars + 1)",
+        message: "maxChars must be at least eight times (maxLineChars + 1)"
       })
     )
     .pipe(
       $I.annoteSchema("ConsoleBudget", {
-        description: "The size limits of one console: total characters, characters per line, diff lines per entry.",
+        description: "The size limits of one console: total characters, characters per line, diff lines per entry."
       })
     )
 ) {}
@@ -84,10 +87,10 @@ export class GatePointers extends S.Opaque<GatePointers, { readonly brand: uniqu
     flaky: optionalSlot(Text),
     policy: optionalSlot(Text),
     warnings: optionalSlot(Text),
-    interrupted: optionalSlot(Text),
+    interrupted: optionalSlot(Text)
   }).pipe(
     $I.annoteSchema("GatePointers", {
-      description: "The commands one gate's pointer line names: failure, flaky, policy, warnings, interrupted.",
+      description: "The commands one gate's pointer line names: failure, flaky, policy, warnings, interrupted."
     })
   )
 ) {}
@@ -113,15 +116,15 @@ export class GatePointers extends S.Opaque<GatePointers, { readonly brand: uniqu
  */
 export const PointerTable = S.Record(S.String, GatePointers).pipe(
   $I.annoteSchema("PointerTable", {
-    description: "Gate name to the commands its pointer line names.",
+    description: "Gate name to the commands its pointer line names."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PointerTable = typeof PointerTable.Type;
+export type PointerTable = typeof PointerTable.Type
 
 /**
  * The change since the previous run of the same gate and subject.
@@ -148,11 +151,11 @@ export class RunDelta extends S.Opaque<RunDelta, { readonly brand: unique symbol
     fixed: Count,
     stillFailing: Count,
     new: Count,
-    scopeDiffers: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    scopeDiffers: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   }).pipe(
     $I.annoteSchema("RunDelta", {
       description:
-        "Items fixed, still failing and newly failing since the previous run, and whether the runs checked different units.",
+        "Items fixed, still failing and newly failing since the previous run, and whether the runs checked different units."
     })
   )
 ) {}
@@ -177,10 +180,10 @@ export class RecordPaths extends S.Opaque<RecordPaths, { readonly brand: unique 
   S.Struct({
     record: Text,
     log: Text,
-    logBytes: Count,
+    logBytes: Count
   }).pipe(
     $I.annoteSchema("RecordPaths", {
-      description: "The repository-relative record and log paths of a run, with the log's size in bytes.",
+      description: "The repository-relative record and log paths of a run, with the log's size in bytes."
     })
   )
 ) {}
@@ -205,10 +208,10 @@ export class VerdictLine extends S.Opaque<VerdictLine, { readonly brand: unique 
     reason: RunReason,
     counts: S.String,
     durationMs: DurationMs,
-    delta: optionalSlot(RunDelta),
+    delta: optionalSlot(RunDelta)
   }).pipe(
     $I.annoteSchema("VerdictLine", {
-      description: "The verdict line: gate, scope, verdict word, counts, duration and an optional delta suffix.",
+      description: "The verdict line: gate, scope, verdict word, counts, duration and an optional delta suffix."
     })
   )
 ) {}
@@ -242,10 +245,10 @@ export class FailureEntry extends S.Opaque<FailureEntry, { readonly brand: uniqu
     label: optionalSlot(HistoryLabel),
     failureKind: optionalSlot(FailureKind),
     message: optionalSlot(S.String),
-    diff: S.Array(S.String),
+    diff: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("FailureEntry", {
-      description: "One failing or warning item as the console shows it.",
+      description: "One failing or warning item as the console shows it."
     })
   )
 ) {}
@@ -267,10 +270,10 @@ export class FailureEntry extends S.Opaque<FailureEntry, { readonly brand: uniqu
  */
 export class NoteEntry extends S.Opaque<NoteEntry, { readonly brand: unique symbol }>()(
   S.TaggedStruct("NoteEntry", {
-    lines: S.String.pipe(S.NonEmptyArray),
+    lines: S.String.pipe(S.NonEmptyArray)
   }).pipe(
     $I.annoteSchema("NoteEntry", {
-      description: "A note in the entries section of a console document.",
+      description: "A note in the entries section of a console document."
     })
   )
 ) {}
@@ -290,15 +293,15 @@ export class NoteEntry extends S.Opaque<NoteEntry, { readonly brand: unique symb
 export const ConsoleEntry = S.Union([FailureEntry, NoteEntry]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("ConsoleEntry", {
-    description: "An entry of the console document: a failure entry or a note.",
+    description: "An entry of the console document: a failure entry or a note."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ConsoleEntry = typeof ConsoleEntry.Type;
+export type ConsoleEntry = typeof ConsoleEntry.Type
 
 /**
  * One folded cause: a diagnostic code, how many items it stands for, the
@@ -321,10 +324,10 @@ export class FoldLine extends S.Opaque<FoldLine, { readonly brand: unique symbol
     code: Text,
     count: Count,
     cause: S.String,
-    fix: optionalSlot(Text),
+    fix: optionalSlot(Text)
   }).pipe(
     $I.annoteSchema("FoldLine", {
-      description: "A cascade of diagnostics with one cause, folded to one line.",
+      description: "A cascade of diagnostics with one cause, folded to one line."
     })
   )
 ) {}
@@ -343,10 +346,10 @@ export class FoldLine extends S.Opaque<FoldLine, { readonly brand: unique symbol
  */
 export class CapLine extends S.Opaque<CapLine, { readonly brand: unique symbol }>()(
   S.Struct({
-    dropped: Count,
+    dropped: Count
   }).pipe(
     $I.annoteSchema("CapLine", {
-      description: "How many entries and folds the console budget left in the record only.",
+      description: "How many entries and folds the console budget left in the record only."
     })
   )
 ) {}
@@ -365,10 +368,10 @@ export class CapLine extends S.Opaque<CapLine, { readonly brand: unique symbol }
  */
 export class PointerLine extends S.Opaque<PointerLine, { readonly brand: unique symbol }>()(
   S.Struct({
-    commands: Text.pipe(S.NonEmptyArray),
+    commands: Text.pipe(S.NonEmptyArray)
   }).pipe(
     $I.annoteSchema("PointerLine", {
-      description: "The commands the console points to next.",
+      description: "The commands the console points to next."
     })
   )
 ) {}
@@ -408,10 +411,10 @@ export class ConsoleDocument extends S.Opaque<ConsoleDocument, { readonly brand:
     cap: optionalSlot(CapLine),
     delta: optionalSlot(RunDelta),
     path: optionalSlot(RecordPaths),
-    pointer: optionalSlot(PointerLine),
+    pointer: optionalSlot(PointerLine)
   }).pipe(
     $I.annoteSchema("ConsoleDocument", {
-      description: "The neutral console document of one gate run.",
+      description: "The neutral console document of one gate run."
     })
   )
 ) {}

@@ -5,8 +5,8 @@
  * @since 0.0.0
  */
 
-import * as Config from "effect/Config";
-import * as Flag from "effect/cli/Flag";
+import * as Config from "effect/Config"
+import * as Flag from "effect/cli/Flag"
 
 /**
  * The corpus root every restore command works under.
@@ -29,7 +29,7 @@ export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true })
   Flag.withDescription(
     "Salvaged corpus root containing raw/provenance.jsonl; outputs land under <corpus-root>/catalog and <corpus-root>/staging"
   )
-);
+)
 
 /**
  * The Tika jar shared by the mail and legacy Word commands.
@@ -49,7 +49,7 @@ export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true })
  */
 export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
   Flag.withDescription("Apache tika-app jar used for text and metadata extraction")
-);
+)
 
 /**
  * The PST exporter of the mail command.
@@ -70,7 +70,7 @@ export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
 export const pffexportFlag = Flag.String("pffexport").pipe(
   Flag.withDescription("pffexport binary used for PST archive export"),
   Flag.optional
-);
+)
 
 /**
  * The Java binary that starts the Tika jar.
@@ -91,4 +91,4 @@ export const pffexportFlag = Flag.String("pffexport").pipe(
 export const javaFlag = Flag.String("java").pipe(
   Flag.withDescription("java binary used to run the tika-app jar"),
   Flag.optional
-);
+)

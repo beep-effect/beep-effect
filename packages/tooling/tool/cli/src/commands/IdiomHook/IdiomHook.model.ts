@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook.model");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook.model")
 
 /**
  * **Example** (Decode an Edit payload)
@@ -33,11 +34,10 @@ export class IdiomEditHookInput extends S.Opaque<IdiomEditHookInput, { readonly 
   S.Struct({
     session_id: S.NonEmptyString,
     tool_name: S.tag("Edit"),
-    tool_input: S.Struct({ file_path: S.String, new_string: S.String }),
+    tool_input: S.Struct({ file_path: S.String, new_string: S.String })
   }).pipe(
     $I.annoteSchema("IdiomEditHookInput", {
-      description:
-        "A PostToolUse payload for a Claude Code Edit call: the session, the edited file and the new string.",
+      description: "A PostToolUse payload for a Claude Code Edit call: the session, the edited file and the new string."
     })
   )
 ) {}
@@ -64,10 +64,10 @@ export class IdiomWriteHookInput extends S.Opaque<IdiomWriteHookInput, { readonl
   S.Struct({
     session_id: S.NonEmptyString,
     tool_name: S.tag("Write"),
-    tool_input: S.Struct({ file_path: S.String, content: S.String }),
+    tool_input: S.Struct({ file_path: S.String, content: S.String })
   }).pipe(
     $I.annoteSchema("IdiomWriteHookInput", {
-      description: "A PostToolUse payload for a Claude Code Write call: the session, the written file and its content.",
+      description: "A PostToolUse payload for a Claude Code Write call: the session, the written file and its content."
     })
   )
 ) {}
@@ -90,15 +90,15 @@ export class IdiomWriteHookInput extends S.Opaque<IdiomWriteHookInput, { readonl
 export const IdiomHookInput = S.Union([IdiomEditHookInput, IdiomWriteHookInput]).pipe(
   S.toTaggedUnion("tool_name"),
   $I.annoteSchema("IdiomHookInput", {
-    description: "The Claude Code PostToolUse payloads the idiom hook reads, keyed by tool_name: Edit or Write.",
+    description: "The Claude Code PostToolUse payloads the idiom hook reads, keyed by tool_name: Edit or Write."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type IdiomHookInput = typeof IdiomHookInput.Type;
+export type IdiomHookInput = typeof IdiomHookInput.Type
 
 /**
  * **Example** (Build the hook output)
@@ -119,11 +119,11 @@ export class IdiomHookOutput extends S.Opaque<IdiomHookOutput, { readonly brand:
   S.Struct({
     hookSpecificOutput: S.Struct({
       hookEventName: S.tag("PostToolUse"),
-      additionalContext: S.String,
-    }),
+      additionalContext: S.String
+    })
   }).pipe(
     $I.annoteSchema("IdiomHookOutput", {
-      description: "The PostToolUse hook output that injects the advisory message into the model's context.",
+      description: "The PostToolUse hook output that injects the advisory message into the model's context."
     })
   )
 ) {}
@@ -150,11 +150,11 @@ export class IdiomScanSource extends S.Opaque<IdiomScanSource, { readonly brand:
   S.Struct({
     file: S.String,
     text: S.String,
-    written: S.String.pipe(S.NonEmptyArray, S.Option),
+    written: S.String.pipe(S.NonEmptyArray, S.Option)
   }).pipe(
     $I.annoteSchema("IdiomScanSource", {
       description:
-        "What every idiom scanner reads: the edited file's path and full text, and for an Edit the new string it wrote; a Write leaves `written` empty, so the whole file is scanned.",
+        "What every idiom scanner reads: the edited file's path and full text, and for an Edit the new string it wrote; a Write leaves `written` empty, so the whole file is scanned."
     })
   )
 ) {}

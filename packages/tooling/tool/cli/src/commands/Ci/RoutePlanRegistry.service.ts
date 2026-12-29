@@ -5,26 +5,28 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts";
-import { RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts";
-import type { CiOperationalPatterns, CiRelevanceLane } from "./CiOperational.schemas.ts";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.service");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { CiOperationalPatterns, CiRelevanceLane } from "./CiOperational.schemas.ts"
+import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts"
+import { RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.service")
 
 interface RoutePlanRegistryShape {
-  readonly changeProfile: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => CiChangeProfile;
-  readonly isCoverageNoopInput: (path: string) => boolean;
-  readonly isGlobalCoverageInput: (path: string) => boolean;
-  readonly isGoalsOnly: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => boolean;
-  readonly rules: RoutePlanRules;
+  readonly changeProfile: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => CiChangeProfile
+  readonly isCoverageNoopInput: (path: string) => boolean
+  readonly isGlobalCoverageInput: (path: string) => boolean
+  readonly isGoalsOnly: (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>) => boolean
+  readonly rules: RoutePlanRules
 }
 
 /**
@@ -78,67 +80,67 @@ export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RouteP
  * @since 0.0.0
  */
 export const oncePerKey = <Answer>(read: (key: string) => Answer): ((key: string) => Answer) => {
-  const known = MutableHashMap.empty<string, Answer>();
+  const known = MutableHashMap.empty<string, Answer>()
   return (key) =>
     O.getOrElse(MutableHashMap.get(known, key), () => {
-      const answer = read(key);
-      MutableHashMap.set(known, key, answer);
-      return answer;
-    });
-};
+      const answer = read(key)
+      MutableHashMap.set(known, key, answer)
+      return answer
+    })
+}
 
 const searchFor = oncePerKey((pattern) => {
-  const expression = new RegExp(pattern, "u");
-  return (path: string): boolean => expression.test(path);
-});
+  const expression = new RegExp(pattern, "u")
+  return (path: string): boolean => expression.test(path)
+})
 
 const isGoalsOnly = (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): boolean =>
-  A.isReadonlyArrayNonEmpty(paths) && A.every(paths, searchFor(patterns.goals));
+  A.isReadonlyArrayNonEmpty(paths) && A.every(paths, searchFor(patterns.goals))
 
 const changeProfile = (patterns: CiOperationalPatterns, paths: ReadonlyArray<string>): CiChangeProfile => {
-  const goals = searchFor(patterns.goals);
-  const docs = searchFor(patterns.docs);
-  const codeRoot = searchFor(patterns.codeRoots);
-  const changed = A.isReadonlyArrayNonEmpty(paths);
+  const goals = searchFor(patterns.goals)
+  const docs = searchFor(patterns.docs)
+  const codeRoot = searchFor(patterns.codeRoots)
+  const changed = A.isReadonlyArrayNonEmpty(paths)
   const relevant = (lane: CiRelevanceLane): boolean =>
     O.match(O.fromUndefinedOr(patterns.lanes?.[lane]), {
       onNone: () => true,
-      onSome: (pattern) => A.some(paths, searchFor(pattern)),
-    });
+      onSome: (pattern) => A.some(paths, searchFor(pattern))
+    })
   return CiChangeProfile.make({
     goalsOnly: isGoalsOnly(patterns, paths),
     docsOnly: changed && !A.some(paths, codeRoot) && A.every(paths, (path: string) => goals(path) || docs(path)),
     lanes: CiLaneRelevance.make({
       codegen: relevant("codegen"),
       sast: relevant("sast"),
-      security: relevant("security"),
-    }),
-  });
-};
+      security: relevant("security")
+    })
+  })
+}
 
 const compilePathRule = (rule: RoutePathRule): ((path: string) => boolean) =>
   RoutePathRule.match(rule, {
     Exact: ({ paths }) => {
-      const exact = HashSet.fromIterable(paths);
-      return (path: string) => HashSet.has(exact, path);
+      const exact = HashSet.fromIterable(paths)
+      return (path: string) => HashSet.has(exact, path)
     },
     Prefix: ({ prefixes }) => {
-      const matches = A.map(prefixes, (prefix) => Str.startsWith(prefix));
-      return (path: string) => A.some(matches, (matchesPath) => matchesPath(path));
+      const matches = A.map(prefixes, (prefix) => Str.startsWith(prefix))
+      return (path: string) => A.some(matches, (matchesPath) => matchesPath(path))
     },
     PrefixAndSuffix:
       ({ prefix, suffix }) =>
       (path: string) =>
-        Str.startsWith(prefix)(path) && Str.endsWith(suffix)(path),
-  });
+        Str.startsWith(prefix)(path) && Str.endsWith(suffix)(path)
+  })
 
 const compilePathRules = (rules: ReadonlyArray<RoutePathRule>): ((path: string) => boolean) => {
-  const matches = A.map(rules, compilePathRule);
-  return (path) => A.some(matches, (matchesPath) => matchesPath(path));
-};
+  const matches = A.map(rules, compilePathRule)
+  return (path) => A.some(matches, (matchesPath) => matchesPath(path))
+}
 
-const coverageBaselinePath = "ledgers/coverage.regression-baseline.jsonc";
-const rootWorkspaceInputs = [".bun-version", "bun.lock"] as const;
+const coverageBaselinePath = "ledgers/coverage.regression-baseline.jsonc"
+const rootWorkspaceInputs = [".bun-version", "bun.lock"] as const
 
 const rules = RoutePlanRules.make({
   version: "route-plan-rules/v1",
@@ -163,8 +165,8 @@ const rules = RoutePlanRules.make({
           "tsconfig.base.json",
           "tsconfig.json",
           "tsconfig.packages.json",
-          "vitest.config.ts",
-        ],
+          "vitest.config.ts"
+        ]
       },
       {
         _tag: "Prefix",
@@ -175,17 +177,17 @@ const rules = RoutePlanRules.make({
           "packages/tooling/test-kit/",
           "packages/tooling/tool/cli/src/commands/Ci/",
           "packages/tooling/tool/cli/src/commands/Quality/internal/Coverage",
-          "packages/tooling/tool/cli/src/internal/ratchet/",
-        ],
-      },
+          "packages/tooling/tool/cli/src/internal/ratchet/"
+        ]
+      }
     ],
     noop: [
       { _tag: "Exact", paths: ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md"] },
       { _tag: "Prefix", prefixes: ["docs/", "explorations/", "goals/"] },
-      { _tag: "PrefixAndSuffix", prefix: "standards/", suffix: ".md" },
-    ],
-  },
-});
+      { _tag: "PrefixAndSuffix", prefix: "standards/", suffix: ".md" }
+    ]
+  }
+})
 
 /**
  * Shared registry for the synchronous planner adapters.
@@ -207,8 +209,8 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
   isGlobalCoverageInput: compilePathRules(rules.coverage.global),
   isCoverageNoopInput: compilePathRules(rules.coverage.noop),
   isGoalsOnly,
-  changeProfile,
-};
+  changeProfile
+}
 
 /**
  * Provide the same registry to Effect command handlers.
@@ -227,4 +229,4 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
  * @category layers
  * @since 0.0.0
  */
-export const RoutePlanRegistryLive = Layer.succeed(RoutePlanRegistry, routePlanRegistry);
+export const RoutePlanRegistryLive = Layer.succeed(RoutePlanRegistry, routePlanRegistry)

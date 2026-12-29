@@ -6,10 +6,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("internal/github/GithubIdentity.fields");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("internal/github/GithubIdentity.fields")
 
 // 1Password secret reference syntax (developer.1password.com/docs/cli/secret-reference-syntax):
 // `op://<vault>/<item>/[<section>/]<field>`. A part names its vault, item, section or field with
@@ -26,10 +27,10 @@ const OpReference = S.String.check(
       title: "1Password reference",
       description:
         "An op://vault/item/[section/]field secret reference whose parts are names (letters, digits, -, _, . and spaces) or IDs, never a raw secret.",
-      message: "must be an op://vault/item/[section/]field reference, not a raw secret",
+      message: "must be an op://vault/item/[section/]field reference, not a raw secret"
     }
   )
-);
+)
 
 /**
  * **Details**
@@ -54,13 +55,13 @@ const OpReference = S.String.check(
  */
 export const GithubTokenRef = OpReference.pipe(
   $I.annoteSchema("GithubTokenRef", { description: "An op:// reference to a GitHub token." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubTokenRef = typeof GithubTokenRef.Type;
+export type GithubTokenRef = typeof GithubTokenRef.Type
 
 /**
  * **Example** (Accept a key reference)
@@ -77,13 +78,13 @@ export type GithubTokenRef = typeof GithubTokenRef.Type;
  */
 export const GithubPrivateKeyRef = OpReference.pipe(
   $I.annoteSchema("GithubPrivateKeyRef", { description: "An op:// reference to a GitHub App private key." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubPrivateKeyRef = typeof GithubPrivateKeyRef.Type;
+export type GithubPrivateKeyRef = typeof GithubPrivateKeyRef.Type
 
 /**
  * A GitHub App id, as the App settings page shows it.
@@ -100,13 +101,13 @@ export type GithubPrivateKeyRef = typeof GithubPrivateKeyRef.Type;
  * @category models
  * @since 0.0.0
  */
-export const GithubAppId = S.NonEmptyString.pipe($I.annoteSchema("GithubAppId", { description: "A GitHub App id." }));
+export const GithubAppId = S.NonEmptyString.pipe($I.annoteSchema("GithubAppId", { description: "A GitHub App id." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubAppId = typeof GithubAppId.Type;
+export type GithubAppId = typeof GithubAppId.Type
 
 /**
  * **Example** (Accept an installation id)
@@ -123,13 +124,13 @@ export type GithubAppId = typeof GithubAppId.Type;
  */
 export const GithubInstallationId = S.Int.pipe(
   $I.annoteSchema("GithubInstallationId", { description: "A GitHub App installation id." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubInstallationId = typeof GithubInstallationId.Type;
+export type GithubInstallationId = typeof GithubInstallationId.Type
 
 /**
  * A GitHub user login: 1 to 39 letters, digits or hyphens, not starting with a hyphen.
@@ -152,12 +153,12 @@ export const GithubLogin = S.String.check(
     identifier: "GithubLoginPattern",
     title: "GitHub login",
     description: "A GitHub user login.",
-    message: "must be a GitHub login",
+    message: "must be a GitHub login"
   })
-).pipe($I.annoteSchema("GithubLogin", { description: "A GitHub user login." }));
+).pipe($I.annoteSchema("GithubLogin", { description: "A GitHub user login." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubLogin = typeof GithubLogin.Type;
+export type GithubLogin = typeof GithubLogin.Type

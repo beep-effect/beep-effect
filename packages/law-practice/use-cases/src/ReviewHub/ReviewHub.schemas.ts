@@ -6,13 +6,15 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { ReviewBatchId, ReviewItemId, StoredReviewItem } from "@beep/law-practice-domain";
-import { LocalDateFromString } from "@beep/schema/LocalDate";
-import * as S from "effect/Schema";
-import { RecordAnswerInput } from "../QuestionQueue/QuestionQueue.schemas.ts";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.schemas");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { ReviewBatchId, ReviewItemId, StoredReviewItem } from "@beep/law-practice-domain"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+import { RecordAnswerInput } from "../QuestionQueue/QuestionQueue.schemas.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.schemas")
 
 /**
  * **Example** (Decode an open-items request)
@@ -31,11 +33,11 @@ const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.schemas");
 export class OpenItemsRequest extends S.Opaque<OpenItemsRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     today: LocalDateFromString.annotateKey({
-      description: "Day the question digest is drawn for, as YYYY-MM-DD.",
-    }),
+      description: "Day the question digest is drawn for, as YYYY-MM-DD."
+    })
   }).pipe(
     $I.annoteSchema("OpenItemsRequest", {
-      description: "Request for the items waiting for the attorney on one day.",
+      description: "Request for the items waiting for the attorney on one day."
     })
   )
 ) {}
@@ -62,11 +64,11 @@ export class OpenItemsRequest extends S.Opaque<OpenItemsRequest, { readonly bran
 export class OpenItems extends S.Opaque<OpenItems, { readonly brand: unique symbol }>()(
   S.Struct({
     items: S.Array(StoredReviewItem).annotateKey({
-      description: "Open verdict items, the question digest and imported items awaiting repair, in store order.",
-    }),
+      description: "Open verdict items, the question digest and imported items awaiting repair, in store order."
+    })
   }).pipe(
     $I.annoteSchema("OpenItems", {
-      description: "The items waiting for the attorney, in the order the store holds them.",
+      description: "The items waiting for the attorney, in the order the store holds them."
     })
   )
 ) {}
@@ -87,11 +89,11 @@ export class OpenItems extends S.Opaque<OpenItems, { readonly brand: unique symb
 export class LockBatchRequest extends S.Opaque<LockBatchRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     batchId: ReviewBatchId.annotateKey({
-      description: "Review batch to lock.",
-    }),
+      description: "Review batch to lock."
+    })
   }).pipe(
     $I.annoteSchema("LockBatchRequest", {
-      description: "Request to lock one review batch.",
+      description: "Request to lock one review batch."
     })
   )
 ) {}
@@ -121,14 +123,14 @@ export class LockBatchRequest extends S.Opaque<LockBatchRequest, { readonly bran
 export class RecordAnswerRequest extends S.Opaque<RecordAnswerRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     itemId: ReviewItemId.annotateKey({
-      description: "Stored question the answer is for.",
+      description: "Stored question the answer is for."
     }),
     answer: RecordAnswerInput.annotateKey({
-      description: "The attorney's answer, before the queue assigns its revision and timestamp.",
-    }),
+      description: "The attorney's answer, before the queue assigns its revision and timestamp."
+    })
   }).pipe(
     $I.annoteSchema("RecordAnswerRequest", {
-      description: "Request to record the attorney's answer to one stored question.",
+      description: "Request to record the attorney's answer to one stored question."
     })
   )
 ) {}

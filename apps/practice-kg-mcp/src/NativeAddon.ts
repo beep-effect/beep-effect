@@ -29,15 +29,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as NodeModule from "node:module";
-import { currentHostPlatform } from "@beep/utils/HostProcess";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as NodeModule from "node:module"
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { currentHostPlatform } from "@beep/utils/HostProcess"
 
 class NativeAddonOperationError extends S.TaggedError<NativeAddonOperationError, { readonly brand: unique symbol }>()(
   "NativeAddonOperationError",
@@ -45,7 +47,7 @@ class NativeAddonOperationError extends S.TaggedError<NativeAddonOperationError,
   { description: "A failed external operation in NativeAddon.ts." }
 ) {}
 
-const NativeAddonPrefix = "@duckdb/node-bindings-";
+const NativeAddonPrefix = "@duckdb/node-bindings-"
 
 /**
  * Whether a module request names a DuckDB native addon.
@@ -64,7 +66,7 @@ const NativeAddonPrefix = "@duckdb/node-bindings-";
  * @category predicates
  * @since 0.0.0
  */
-export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith(NativeAddonPrefix);
+export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith(NativeAddonPrefix)
 
 /**
  * The directory that holds an executable path, for POSIX and Windows paths.
@@ -85,9 +87,9 @@ export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith
  * @since 0.0.0
  */
 export const executableDirectory = (executablePath: string): string => {
-  const cut = O.reduceCompact([Str.lastIndexOf("/")(executablePath), Str.lastIndexOf("\\")(executablePath)], -1, N.max);
-  return cut < 0 ? "." : Str.slice(0, cut + 1)(executablePath);
-};
+  const cut = O.reduceCompact([Str.lastIndexOf("/")(executablePath), Str.lastIndexOf("\\")(executablePath)], -1, N.max)
+  return cut < 0 ? "." : Str.slice(0, cut + 1)(executablePath)
+}
 
 /**
  * Resolve a DuckDB native addon from the executable's own folder.
@@ -121,16 +123,16 @@ export const executableDirectory = (executablePath: string): string => {
  * @since 0.0.0
  */
 export const resolveNativeAddon: {
-  (executablePath: string, exists: (path: string) => boolean): (request: string) => O.Option<string>;
-  (request: string, executablePath: string, exists: (path: string) => boolean): O.Option<string>;
+  (executablePath: string, exists: (path: string) => boolean): (request: string) => O.Option<string>
+  (request: string, executablePath: string, exists: (path: string) => boolean): O.Option<string>
 } = dual(3, (request: string, executablePath: string, exists: (path: string) => boolean): O.Option<string> => {
   if (!isNativeAddonRequest(request)) {
-    return O.none();
+    return O.none()
   }
-  const directory = executableDirectory(executablePath);
-  const candidate = `${directory === "." ? "./" : directory}node_modules/${request}`;
-  return exists(candidate) ? O.some(candidate) : O.none();
-});
+  const directory = executableDirectory(executablePath)
+  const candidate = `${directory === "." ? "./" : directory}node_modules/${request}`
+  return exists(candidate) ? O.some(candidate) : O.none()
+})
 
 /**
  * Encode a string as null-terminated UTF-16 code units for a Windows `W` API.
@@ -154,7 +156,7 @@ export const resolveNativeAddon: {
  * @since 0.0.0
  */
 export const toWideString = (value: string): Uint16Array =>
-  Uint16Array.from({ length: Str.length(value) + 1 }, (_, index) => O.getOrElse(Str.charCodeAt(value, index), () => 0));
+  Uint16Array.from({ length: Str.length(value) + 1 }, (_, index) => O.getOrElse(Str.charCodeAt(value, index), () => 0))
 
 /**
  * Add a folder to the Windows DLL search path with `SetDllDirectoryW`.
@@ -187,30 +189,30 @@ export const toWideString = (value: string): Uint16Array =>
 export const setDllDirectory = Effect.fnUntraced(function* (directory: string) {
   const registered = yield* Effect.try({
     try: () => {
-      const ffi = NodeModule.createRequire(import.meta.url)("bun:ffi") as typeof import("bun:ffi");
-      const kernel32 = ffi.dlopen("kernel32.dll", { SetDllDirectoryW: { args: ["ptr"], returns: "i32" } });
+      const ffi = NodeModule.createRequire(import.meta.url)("bun:ffi") as typeof import("bun:ffi")
+      const kernel32 = ffi.dlopen("kernel32.dll", { SetDllDirectoryW: { args: ["ptr"], returns: "i32" } })
       try {
-        return kernel32.symbols.SetDllDirectoryW(ffi.ptr(toWideString(Str.replaceAll("/", "\\")(directory)))) !== 0;
+        return kernel32.symbols.SetDllDirectoryW(ffi.ptr(toWideString(Str.replaceAll("/", "\\")(directory)))) !== 0
       } finally {
-        kernel32.close();
+        kernel32.close()
       }
     },
-    catch: (cause) => NativeAddonOperationError.make({ cause }),
-  }).pipe(Effect.orElseSucceed(() => false));
+    catch: (cause) => NativeAddonOperationError.make({ cause })
+  }).pipe(Effect.orElseSucceed(() => false))
   yield* Console.error(
     "practice-kg-mcp: could not add the DuckDB addon folder to the DLL search path; duckdb.dll may fail to load."
-  ).pipe(Effect.when(Effect.succeed(!registered)));
-  return registered;
-});
+  ).pipe(Effect.when(Effect.succeed(!registered)))
+  return registered
+})
 
-type ResolveFilename = (this: unknown, request: string, ...rest: ReadonlyArray<unknown>) => string;
+type ResolveFilename = (this: unknown, request: string, ...rest: ReadonlyArray<unknown>) => string
 
 type ModuleResolver = {
-  _resolveFilename: ResolveFilename;
-};
+  _resolveFilename: ResolveFilename
+}
 
-let installed = false;
-let dllDirectorySet = false;
+let installed = false
+let dllDirectorySet = false
 
 /**
  * Route DuckDB native addon requests through {@link resolveNativeAddon}.
@@ -239,20 +241,20 @@ export const installNativeAddonResolver = (
   registerDllDirectory: (directory: string) => Effect.Effect<unknown> = setDllDirectory
 ): void => {
   if (installed) {
-    return;
+    return
   }
-  installed = true;
-  const resolver = NodeModule.Module as unknown as ModuleResolver;
-  const fallback = resolver._resolveFilename;
-  const require = NodeModule.createRequire(import.meta.url);
+  installed = true
+  const resolver = NodeModule.Module as unknown as ModuleResolver
+  const fallback = resolver._resolveFilename
+  const require = NodeModule.createRequire(import.meta.url)
   resolver._resolveFilename = function (this: unknown, request: string, ...rest: ReadonlyArray<unknown>) {
     const resolved = resolveNativeAddon(request, process.execPath, (path) =>
       O.isSome(O.liftThrowable(require.resolve)(path))
-    );
+    )
     if (O.isSome(resolved) && currentHostPlatform === "win32" && !dllDirectorySet) {
-      dllDirectorySet = true;
-      Effect.runSync(registerDllDirectory(executableDirectory(resolved.value)));
+      dllDirectorySet = true
+      Effect.runSync(registerDllDirectory(executableDirectory(resolved.value)))
     }
-    return O.getOrElse(resolved, () => fallback.call(this, request, ...rest));
-  };
-};
+    return O.getOrElse(resolved, () => fallback.call(this, request, ...rest))
+  }
+}

@@ -5,18 +5,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { Unit } from "./GateReport.ts";
-import { Item, ItemDetail, Location } from "./Item.ts";
-import { ItemKey } from "./ItemKey.ts";
-import { optionalSlot } from "./internal/slots.ts";
-import { PolicyBreach } from "./Policy.ts";
-import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts";
-import { StrayOutput } from "./StrayOutput.ts";
-import { FailureKind, HistoryLabel, ItemKind, RunReason } from "./Vocabulary.ts";
 
-const $I = $GateReportId.create("GateEvent");
+import * as S from "effect/Schema"
+
+import { $GateReportId } from "@beep/identity/packages"
+
+import { Unit } from "./GateReport.ts"
+import { Item, ItemDetail, Location } from "./Item.ts"
+import { ItemKey } from "./ItemKey.ts"
+import { PolicyBreach } from "./Policy.ts"
+import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
+import { StrayOutput } from "./StrayOutput.ts"
+import { FailureKind, HistoryLabel, ItemKind, RunReason } from "./Vocabulary.ts"
+import { optionalSlot } from "./internal/slots.ts"
+
+const $I = $GateReportId.create("GateEvent")
 
 /**
  * The failure kinds a unit-level fault carries: a module that failed to load
@@ -35,15 +38,15 @@ const $I = $GateReportId.create("GateEvent");
  */
 export const UnitFaultKind = FailureKind.pick(["load", "hook"]).pipe(
   $I.annoteSchema("UnitFaultKind", {
-    description: "The failure kinds a unit-level fault carries: load or hook.",
+    description: "The failure kinds a unit-level fault carries: load or hook."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type UnitFaultKind = typeof UnitFaultKind.Type;
+export type UnitFaultKind = typeof UnitFaultKind.Type
 
 /**
  * **Details**
@@ -85,7 +88,7 @@ export const GateEvent = S.TaggedUnion({
     startedAt: IsoInstant,
     inputFingerprint: Text,
     head: optionalSlot(Text),
-    branch: optionalSlot(Text),
+    branch: optionalSlot(Text)
   },
   UnitQueued: { unit: Unit },
   UnitStarted: { unit: Text },
@@ -96,7 +99,7 @@ export const GateEvent = S.TaggedUnion({
     kind: UnitFaultKind,
     name: S.String,
     detail: ItemDetail,
-    location: optionalSlot(Location),
+    location: optionalSlot(Location)
   },
   ItemStarted: { key: ItemKey, unit: Text },
   ItemFinished: { item: Item },
@@ -110,16 +113,16 @@ export const GateEvent = S.TaggedUnion({
     reason: RunReason,
     exitCode: optionalSlot(S.Int),
     collected: optionalSlot(Count),
-    logExcerpt: optionalSlot(S.String),
-  },
+    logExcerpt: optionalSlot(S.String)
+  }
 }).pipe(
   $I.annoteSchema("GateEvent", {
-    description: "One event of a gate run, emitted by an adapter and reduced into a gate report.",
+    description: "One event of a gate run, emitted by an adapter and reduced into a gate report."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GateEvent = typeof GateEvent.Type;
+export type GateEvent = typeof GateEvent.Type

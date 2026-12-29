@@ -4,24 +4,25 @@
  * @since 0.0.0
  */
 
-import { pipe } from "effect/Function";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as SchemaParser from "effect/SchemaParser";
-import { collectAnnotationsAt } from "../SchemaUtils/collectAnnotationsAt.ts";
-import { Annotation } from "./Conformance.annotations.ts";
+import { pipe } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as SchemaParser from "effect/SchemaParser"
 
-const CollectedConformanceAnnotations = Annotation.pipe(S.toType, S.Array);
-const decodeCollectedConformanceAnnotations = SchemaParser.decodeUnknownResult(CollectedConformanceAnnotations);
+import { collectAnnotationsAt } from "../SchemaUtils/collectAnnotationsAt.ts"
+import { Annotation } from "./Conformance.annotations.ts"
+
+const CollectedConformanceAnnotations = Annotation.pipe(S.toType, S.Array)
+const decodeCollectedConformanceAnnotations = SchemaParser.decodeUnknownResult(CollectedConformanceAnnotations)
 
 const annotationTraversalError = (): S.SchemaError =>
   new S.SchemaError(
     new SchemaIssue.InvalidValue({ message: "Schema annotation traversal failed while evaluating a Suspend thunk" })
-  );
+  )
 
 const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.SchemaError =>
-  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause);
+  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause)
 
 /**
  * Collect and validate every conformance annotation without throwing.
@@ -49,11 +50,11 @@ export const collectConformanceAnnotationsResult = (
   pipe(
     Result.try({
       try: () => collectAnnotationsAt(schema, "conformance"),
-      catch: annotationTraversalError,
+      catch: annotationTraversalError
     }),
     Result.flatMap(decodeCollectedConformanceAnnotations),
     Result.mapError(schemaIssueToError)
-  );
+  )
 
 /**
  * Collect every conformance annotation reachable from an Effect schema.
@@ -80,4 +81,4 @@ export const collectConformanceAnnotationsResult = (
  * @since 0.0.0
  */
 export const collectConformanceAnnotations = (schema: S.Top): ReadonlyArray<Annotation> =>
-  pipe(collectConformanceAnnotationsResult(schema), Result.getOrThrowWith(schemaIssueToError));
+  pipe(collectConformanceAnnotationsResult(schema), Result.getOrThrowWith(schemaIssueToError))

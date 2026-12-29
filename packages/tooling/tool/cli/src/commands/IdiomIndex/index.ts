@@ -13,16 +13,16 @@
  * @category cli-commands
  * @since 0.0.0
  */
-export * from "./IdiomIndex.command.ts";
+export * from "./IdiomIndex.command.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./IdiomIndex.model.ts";
+export * from "./IdiomIndex.model.ts"
 /**
  * Directory diff and rewrite programs and the installed effect manifest reader.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./IdiomIndex.ts";
+export * from "./IdiomIndex.ts"

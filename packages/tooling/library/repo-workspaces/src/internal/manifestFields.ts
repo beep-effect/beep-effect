@@ -5,22 +5,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
 
-const $I = $RepoWorkspacesId.create("internal/manifestFields");
+import * as Effect from "effect/Effect"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+
+const $I = $RepoWorkspacesId.create("internal/manifestFields")
 
 const DependencyBlock = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("DependencyBlock", { description: "A manifest dependency block mapping names to ranges." })
-);
+)
 
-const isDependencyBlock = S.is(DependencyBlock);
+const isDependencyBlock = S.is(DependencyBlock)
 
-const ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY: Readonly<Record<string, string>> = R.fromEntries([]);
+const ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY: Readonly<Record<string, string>> = R.fromEntries([])
 
 /**
  * A model's dependency-record field: names to specifiers, defaulting to `{}`
@@ -42,7 +44,7 @@ const ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY: Readonly<Record<string, str
 export const DependencyMap = DependencyBlock.pipe(
   S.withDecodingDefaultKey(Effect.succeed(ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY)),
   S.withConstructorDefault(Effect.succeed(ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY))
-);
+)
 
 /**
  * **Example** (Check a model's dependency records)
@@ -71,7 +73,7 @@ export class DependencyBlocks extends S.Opaque<DependencyBlocks, { readonly bran
     ),
     optionalDependencies: DependencyBlock.pipe(
       $I.annoteKey("DependencyBlocks.optionalDependencies", { description: "Optional dependencies." })
-    ),
+    )
   }).pipe($I.annoteSchema("DependencyBlocks", { description: "A model's four dependency records." }))
 ) {}
 /**
@@ -85,7 +87,7 @@ export declare namespace DependencyBlocks {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof DependencyBlocks.Encoded;
+  export type Encoded = typeof DependencyBlocks.Encoded
 }
 
 /**
@@ -114,12 +116,12 @@ export class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, {
     ),
     optionalDependencies: S.optionalKey(DependencyBlock).pipe(
       $I.annoteKey("PresentDependencyBlocks.optionalDependencies", {
-        description: "Optional dependencies, when usable.",
+        description: "Optional dependencies, when usable."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PresentDependencyBlocks", {
-      description: "The usable dependency records a manifest carries, each omitted when absent or malformed.",
+      description: "The usable dependency records a manifest carries, each omitted when absent or malformed."
     })
   )
 ) {}
@@ -134,7 +136,7 @@ export declare namespace PresentDependencyBlocks {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof PresentDependencyBlocks.Encoded;
+  export type Encoded = typeof PresentDependencyBlocks.Encoded
 }
 
 /**
@@ -167,8 +169,8 @@ export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<str
     ...R.toEntries(blocks.optionalDependencies),
     ...R.toEntries(blocks.peerDependencies),
     ...R.toEntries(blocks.devDependencies),
-    ...R.toEntries(blocks.dependencies),
-  ]);
+    ...R.toEntries(blocks.dependencies)
+  ])
 
 /**
  * Reads a manifest's `version` field, or the sentence saying why it is
@@ -198,10 +200,10 @@ export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<str
  * @since 0.0.0
  */
 export const manifestVersionOf = (version: unknown): Result.Result<string | undefined, string> => {
-  if (version === undefined) return Result.succeed(undefined);
-  if (!P.isString(version)) return Result.fail(`version must be a string, got ${typeof version}`);
-  return version === "" ? Result.fail("version must be a non-empty string") : Result.succeed(version);
-};
+  if (version === undefined) return Result.succeed(undefined)
+  if (!P.isString(version)) return Result.fail(`version must be a string, got ${typeof version}`)
+  return version === "" ? Result.fail("version must be a non-empty string") : Result.succeed(version)
+}
 
 /**
  * Reads the dependency blocks of a manifest that map names to ranges,
@@ -229,5 +231,5 @@ export const dependencyBlocksOf = (manifest: Readonly<Record<string, unknown>>):
   ...(isDependencyBlock(manifest.dependencies) ? { dependencies: manifest.dependencies } : {}),
   ...(isDependencyBlock(manifest.devDependencies) ? { devDependencies: manifest.devDependencies } : {}),
   ...(isDependencyBlock(manifest.peerDependencies) ? { peerDependencies: manifest.peerDependencies } : {}),
-  ...(isDependencyBlock(manifest.optionalDependencies) ? { optionalDependencies: manifest.optionalDependencies } : {}),
-});
+  ...(isDependencyBlock(manifest.optionalDependencies) ? { optionalDependencies: manifest.optionalDependencies } : {})
+})

@@ -11,26 +11,26 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as Str from "effect/String"
 
 /** V2: after leading .NET whitespace (including U+0085, excluding U+FEFF), the line starts with `::`. */
-const V2 = /^[\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]*::/;
+const V2 = /^[\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]*::/
 
 /** Legacy: `##[` anywhere. */
-const LEGACY = /##\[/g;
+const LEGACY = /##\[/g
 
 /** The runner's line breaks: it splits at a lone CR as well as at LF and CRLF. */
-const LINE_BREAK = /\r\n|\r|\n/;
+const LINE_BREAK = /\r\n|\r|\n/
 
 /** U+200B, written by code point so the source carries no invisible character. */
-const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b);
+const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b)
 
 const neutralize = (line: string): string => {
-  const legacy = pipe(line, Str.replace(LEGACY, `##${ZERO_WIDTH_SPACE}[`));
-  return V2.test(legacy) ? `${ZERO_WIDTH_SPACE}${legacy}` : legacy;
-};
+  const legacy = pipe(line, Str.replace(LEGACY, `##${ZERO_WIDTH_SPACE}[`))
+  return V2.test(legacy) ? `${ZERO_WIDTH_SPACE}${legacy}` : legacy
+}
 
 /**
  * Make text safe to write to a GitHub Actions log: no line of it can be read by the runner as a workflow command.
@@ -95,7 +95,7 @@ export class CommandNeutralizer {
    * @since 0.0.0
    */
   static lines(text: string): ReadonlyArray<string> {
-    return pipe(text, Str.split(LINE_BREAK), A.map(neutralize));
+    return pipe(text, Str.split(LINE_BREAK), A.map(neutralize))
   }
 
   /**
@@ -120,6 +120,6 @@ export class CommandNeutralizer {
    * @since 0.0.0
    */
   static text(text: string): string {
-    return pipe(CommandNeutralizer.lines(text), A.join("\n"));
+    return pipe(CommandNeutralizer.lines(text), A.join("\n"))
   }
 }

@@ -6,17 +6,19 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import { PracticeKgMatterTables } from "./PracticeKg.matters.ts";
-import type { PracticeKgMatterDocketRow } from "./PracticeKg.matters.ts";
+import * as A from "effect/Array"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.compare");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+
+import type { PracticeKgMatterDocketRow } from "./PracticeKg.matters.ts"
+import { PracticeKgMatterTables } from "./PracticeKg.matters.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.compare")
 
 /**
  * Application and patent numbers one docket gained or lost between two bundles.
@@ -50,10 +52,10 @@ export class PracticeKgDocketNumbersChange extends S.Opaque<
     docketKey: S.NonEmptyString,
     familyKey: S.NonEmptyString,
     patentNumbersAdded: S.Array(S.String),
-    patentNumbersRemoved: S.Array(S.String),
+    patentNumbersRemoved: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgDocketNumbersChange", {
-      description: "Application and patent numbers a docket present in both bundles gained or lost.",
+      description: "Application and patent numbers a docket present in both bundles gained or lost."
     })
   )
 ) {}
@@ -95,11 +97,11 @@ export class PracticeKgBundleDiff extends S.Opaque<PracticeKgBundleDiff, { reado
     lost: S.Boolean,
     mattersAdded: S.Array(S.NonEmptyString),
     mattersRemoved: S.Array(S.NonEmptyString),
-    numbersChanged: S.Array(PracticeKgDocketNumbersChange),
+    numbersChanged: S.Array(PracticeKgDocketNumbersChange)
   }).pipe(
     $I.annoteSchema("PracticeKgBundleDiff", {
       description:
-        "Matters, dockets, and per-docket numbers a rebuilt bundle added or removed against the bundle it replaces.",
+        "Matters, dockets, and per-docket numbers a rebuilt bundle added or removed against the bundle it replaces."
     })
   )
 ) {}
@@ -127,28 +129,28 @@ export class PracticeKgMatterTablesComparison extends S.Opaque<
 >()(
   S.Struct({
     base: PracticeKgMatterTables,
-    next: PracticeKgMatterTables,
+    next: PracticeKgMatterTables
   }).pipe(
     $I.annoteSchema("PracticeKgMatterTablesComparison", {
-      description: "Matter tables of the bundle being replaced (base) and of the rebuilt bundle (next).",
+      description: "Matter tables of the bundle being replaced (base) and of the rebuilt bundle (next)."
     })
   )
 ) {}
 
-const sortedKeys = A.sort(Order.String);
-const byDocketKey = Order.mapInput(Order.String, (change: PracticeKgDocketNumbersChange) => change.docketKey);
+const sortedKeys = A.sort(Order.String)
+const byDocketKey = Order.mapInput(Order.String, (change: PracticeKgDocketNumbersChange) => change.docketKey)
 
 const keysNotIn = (keys: ReadonlyArray<string>, known: HashSet.HashSet<string>): ReadonlyArray<string> =>
-  sortedKeys(A.filter(keys, (key) => !HashSet.has(known, key)));
+  sortedKeys(A.filter(keys, (key) => !HashSet.has(known, key)))
 
 const hasChange = (change: PracticeKgDocketNumbersChange): boolean =>
   A.isReadonlyArrayNonEmpty(change.applicationNumbersAdded) ||
   A.isReadonlyArrayNonEmpty(change.applicationNumbersRemoved) ||
   A.isReadonlyArrayNonEmpty(change.patentNumbersAdded) ||
-  A.isReadonlyArrayNonEmpty(change.patentNumbersRemoved);
+  A.isReadonlyArrayNonEmpty(change.patentNumbersRemoved)
 
 const hasLoss = (change: PracticeKgDocketNumbersChange): boolean =>
-  A.isReadonlyArrayNonEmpty(change.applicationNumbersRemoved) || A.isReadonlyArrayNonEmpty(change.patentNumbersRemoved);
+  A.isReadonlyArrayNonEmpty(change.applicationNumbersRemoved) || A.isReadonlyArrayNonEmpty(change.patentNumbersRemoved)
 
 const numbersChangeOf = (
   base: PracticeKgMatterDocketRow,
@@ -161,13 +163,13 @@ const numbersChangeOf = (
       docketKey: next.docketKey,
       familyKey: next.familyKey,
       patentNumbersAdded: keysNotIn(next.patentNumbers, HashSet.fromIterable(base.patentNumbers)),
-      patentNumbersRemoved: keysNotIn(base.patentNumbers, HashSet.fromIterable(next.patentNumbers)),
+      patentNumbersRemoved: keysNotIn(base.patentNumbers, HashSet.fromIterable(next.patentNumbers))
     }),
     hasChange
-  );
+  )
 
-const familyKeyOf = (row: { readonly familyKey: string }): string => row.familyKey;
-const docketKeyOf = (row: { readonly docketKey: string }): string => row.docketKey;
+const familyKeyOf = (row: { readonly familyKey: string }): string => row.familyKey
+const docketKeyOf = (row: { readonly docketKey: string }): string => row.docketKey
 
 /**
  * Compares the matter tables of a rebuilt bundle with those of the bundle it
@@ -201,12 +203,12 @@ const docketKeyOf = (row: { readonly docketKey: string }): string => row.docketK
  * @since 0.0.0
  */
 export const diffPracticeKgMatterTables = ({ base, next }: PracticeKgMatterTablesComparison): PracticeKgBundleDiff => {
-  const baseMatterKeys = HashSet.fromIterable(A.map(base.matters, familyKeyOf));
-  const nextMatterKeys = HashSet.fromIterable(A.map(next.matters, familyKeyOf));
-  const baseDockets = HashMap.fromIterable(A.map(base.dockets, (docket) => [docket.docketKey, docket] as const));
-  const nextDocketKeys = HashSet.fromIterable(A.map(next.dockets, docketKeyOf));
-  const mattersRemoved = keysNotIn(A.map(base.matters, familyKeyOf), nextMatterKeys);
-  const docketsRemoved = keysNotIn(A.map(base.dockets, docketKeyOf), nextDocketKeys);
+  const baseMatterKeys = HashSet.fromIterable(A.map(base.matters, familyKeyOf))
+  const nextMatterKeys = HashSet.fromIterable(A.map(next.matters, familyKeyOf))
+  const baseDockets = HashMap.fromIterable(A.map(base.dockets, (docket) => [docket.docketKey, docket] as const))
+  const nextDocketKeys = HashSet.fromIterable(A.map(next.dockets, docketKeyOf))
+  const mattersRemoved = keysNotIn(A.map(base.matters, familyKeyOf), nextMatterKeys)
+  const docketsRemoved = keysNotIn(A.map(base.dockets, docketKeyOf), nextDocketKeys)
   const numbersChanged = A.sort(
     A.getSomes(
       A.map(next.dockets, (docket) =>
@@ -214,7 +216,7 @@ export const diffPracticeKgMatterTables = ({ base, next }: PracticeKgMatterTable
       )
     ),
     byDocketKey
-  );
+  )
   return PracticeKgBundleDiff.make({
     docketsAdded: keysNotIn(A.map(next.dockets, docketKeyOf), HashSet.fromIterable(A.map(base.dockets, docketKeyOf))),
     docketsRemoved,
@@ -224,6 +226,6 @@ export const diffPracticeKgMatterTables = ({ base, next }: PracticeKgMatterTable
       A.some(numbersChanged, hasLoss),
     mattersAdded: keysNotIn(A.map(next.matters, familyKeyOf), baseMatterKeys),
     mattersRemoved,
-    numbersChanged,
-  });
-};
+    numbersChanged
+  })
+}

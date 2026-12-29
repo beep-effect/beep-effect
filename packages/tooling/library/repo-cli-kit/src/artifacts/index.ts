@@ -5,4 +5,4 @@
  * @since 0.0.0
  */
 
-export * from "./ArtifactIo.ts";
+export * from "./ArtifactIo.ts"

@@ -17,90 +17,90 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Jsonc from "effect/encoding/Jsonc";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import type * as PlatformError from "effect/PlatformError";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+import * as Jsonc from "effect/encoding/Jsonc"
 
-const CONDITIONS = HashSet.make("require", "types", "node", "default");
+const CONDITIONS = HashSet.make("require", "types", "node", "default")
 
-const DUNDER_KEYS = HashSet.make("__proto__", "constructor", "prototype");
+const DUNDER_KEYS = HashSet.make("__proto__", "constructor", "prototype")
 
-const MAX_EXPORTS_DEPTH = 32;
+const MAX_EXPORTS_DEPTH = 32
 
-const INVALID_SEGMENTS = HashSet.make(".", "..", "node_modules");
+const INVALID_SEGMENTS = HashSet.make(".", "..", "node_modules")
 
-const ABSENT_EXPORTS = HashSet.make<ReadonlyArray<unknown>>(null, false, "");
+const ABSENT_EXPORTS = HashSet.make<ReadonlyArray<unknown>>(null, false, "")
 
-type UntrustedRecord = { readonly [key: PropertyKey]: unknown };
+type UntrustedRecord = { readonly [key: PropertyKey]: unknown }
 
 interface WildcardPattern {
-  readonly prefix: string;
-  readonly suffix: string;
+  readonly prefix: string
+  readonly suffix: string
 }
 
 interface PatternMatch {
-  readonly captured: string;
-  readonly pattern: string;
-  readonly prefixLength: number;
+  readonly captured: string
+  readonly pattern: string
+  readonly prefixLength: number
 }
 
 interface MatchedExport {
-  readonly captured: O.Option<string>;
-  readonly value: unknown;
+  readonly captured: O.Option<string>
+  readonly value: unknown
 }
 
 interface ExportsWalk {
-  readonly blocked: boolean;
-  readonly targets: ReadonlyArray<string>;
+  readonly blocked: boolean
+  readonly targets: ReadonlyArray<string>
 }
 
 interface BareSpecifier {
-  readonly pkg: string;
-  readonly subpath: string;
+  readonly pkg: string
+  readonly subpath: string
 }
 
 const safeKeys = (record: UntrustedRecord): ReadonlyArray<string> =>
-  A.filter(R.keys(record), (key) => !HashSet.has(DUNDER_KEYS, key) && R.has(record, key));
+  A.filter(R.keys(record), (key) => !HashSet.has(DUNDER_KEYS, key) && R.has(record, key))
 
 const ownProp = (record: UntrustedRecord, key: string): O.Option<unknown> =>
-  !HashSet.has(DUNDER_KEYS, key) && R.has(record, key) ? O.some(record[key]) : O.none();
+  !HashSet.has(DUNDER_KEYS, key) && R.has(record, key) ? O.some(record[key]) : O.none()
 
 const parseSpecifier = (spec: string): BareSpecifier => {
-  const parts = Str.split(spec, "/");
-  const nameSegments = Str.startsWith("@")(spec) ? 2 : 1;
-  return { pkg: A.join(A.take(parts, nameSegments), "/"), subpath: A.join(A.drop(parts, nameSegments), "/") };
-};
+  const parts = Str.split(spec, "/")
+  const nameSegments = Str.startsWith("@")(spec) ? 2 : 1
+  return { pkg: A.join(A.take(parts, nameSegments), "/"), subpath: A.join(A.drop(parts, nameSegments), "/") }
+}
 
 const splitPattern = (pattern: string): O.Option<WildcardPattern> =>
   pipe(
     Str.indexOf("*")(pattern),
     O.map((star) => ({ prefix: Str.slice(0, star)(pattern), suffix: Str.slice(star + 1)(pattern) })),
     O.filter(({ suffix }) => !Str.includes("*")(suffix))
-  );
+  )
 
 const matchWildcard = ({ prefix, suffix }: WildcardPattern, subpath: string): O.Option<string> =>
   subpath.length >= prefix.length + suffix.length && Str.startsWith(prefix)(subpath) && Str.endsWith(suffix)(subpath)
     ? O.some(Str.slice(prefix.length, subpath.length - suffix.length)(subpath))
-    : O.none();
+    : O.none()
 
 const matchPattern =
   (subpath: string) =>
   (pattern: string): O.Option<PatternMatch> =>
     O.flatMap(splitPattern(pattern), (split) =>
       O.map(matchWildcard(split, subpath), (captured) => ({ pattern, captured, prefixLength: split.prefix.length }))
-    );
+    )
 
 const moreSpecific = (best: O.Option<PatternMatch>, next: PatternMatch): O.Option<PatternMatch> =>
-  O.isSome(best) && best.value.prefixLength >= next.prefixLength ? best : O.some(next);
+  O.isSome(best) && best.value.prefixLength >= next.prefixLength ? best : O.some(next)
 
 const matchSubpath = (map: UntrustedRecord, subpath: string): O.Option<MatchedExport> =>
   O.orElse(
@@ -111,20 +111,20 @@ const matchSubpath = (map: UntrustedRecord, subpath: string): O.Option<MatchedEx
         A.reduce(O.none<PatternMatch>(), moreSpecific),
         O.map((best) => ({ value: map[best.pattern], captured: O.some(best.captured) }))
       )
-  );
+  )
 
 const isSubpathMap = (exports: UntrustedRecord): boolean => {
-  const keys = R.keys(exports);
-  return A.isReadonlyArrayNonEmpty(keys) && A.every(keys, Str.startsWith("."));
-};
+  const keys = R.keys(exports)
+  return A.isReadonlyArrayNonEmpty(keys) && A.every(keys, Str.startsWith("."))
+}
 
 const matchExportKey = (exports: unknown, subpath: string): O.Option<MatchedExport> => {
-  if (P.isObject(exports) && isSubpathMap(exports)) return matchSubpath(exports, subpath);
-  const isRootTarget = P.isString(exports) || A.isArray(exports) || P.isObject(exports);
-  return subpath === "." && isRootTarget ? O.some({ value: exports, captured: O.none() }) : O.none();
-};
+  if (P.isObject(exports) && isSubpathMap(exports)) return matchSubpath(exports, subpath)
+  const isRootTarget = P.isString(exports) || A.isArray(exports) || P.isObject(exports)
+  return subpath === "." && isRootTarget ? O.some({ value: exports, captured: O.none() }) : O.none()
+}
 
-const JSON_SIBLING_EXTENSIONS = [".d.ts", ".ts", ".js"];
+const JSON_SIBLING_EXTENSIONS = [".d.ts", ".ts", ".js"]
 
 const jsonTarget = (target: string): O.Option<string> =>
   Str.endsWith(".json")(target)
@@ -132,10 +132,10 @@ const jsonTarget = (target: string): O.Option<string> =>
     : O.map(
         A.findFirst(JSON_SIBLING_EXTENSIONS, (extension) => Str.endsWith(extension)(target)),
         (extension) => `${Str.slice(0, target.length - extension.length)(target)}.json`
-      );
+      )
 
 const hasInvalidSegment = (path: string): boolean =>
-  A.some(Str.split(path, /[\\/]/), (segment) => HashSet.has(INVALID_SEGMENTS, segment));
+  A.some(Str.split(path, /[\\/]/), (segment) => HashSet.has(INVALID_SEGMENTS, segment))
 
 const stringTarget = (target: string, captured: O.Option<string>): ReadonlyArray<string> =>
   Str.startsWith("./")(target) && !hasInvalidSegment(Str.slice(2)(target)) && !O.exists(captured, hasInvalidSegment)
@@ -145,32 +145,32 @@ const stringTarget = (target: string, captured: O.Option<string>): ReadonlyArray
         jsonTarget,
         O.toArray
       )
-    : [];
+    : []
 
-const OPEN: ExportsWalk = { targets: [], blocked: false };
+const OPEN: ExportsWalk = { targets: [], blocked: false }
 
-const BLOCKED: ExportsWalk = { targets: [], blocked: true };
+const BLOCKED: ExportsWalk = { targets: [], blocked: true }
 
 const walkSequence = <X>(entries: ReadonlyArray<X>, walk: (entry: X) => ExportsWalk): ExportsWalk =>
   A.reduce(entries, OPEN, (acc, entry) => {
-    if (acc.blocked) return acc;
-    const next = walk(entry);
-    return { targets: A.appendAll(acc.targets, next.targets), blocked: next.blocked };
-  });
+    if (acc.blocked) return acc
+    const next = walk(entry)
+    return { targets: A.appendAll(acc.targets, next.targets), blocked: next.blocked }
+  })
 
 const walkValue = (value: unknown, captured: O.Option<string>, depth: number): ExportsWalk => {
-  if (depth > MAX_EXPORTS_DEPTH) return OPEN;
-  if (P.isNull(value)) return BLOCKED;
-  if (P.isString(value)) return { targets: stringTarget(value, captured), blocked: false };
-  if (A.isArray(value)) return walkSequence(value, (entry) => walkValue(entry, captured, depth + 1));
-  return P.isObject(value) ? walkConditions(value, captured, depth + 1) : OPEN;
-};
+  if (depth > MAX_EXPORTS_DEPTH) return OPEN
+  if (P.isNull(value)) return BLOCKED
+  if (P.isString(value)) return { targets: stringTarget(value, captured), blocked: false }
+  if (A.isArray(value)) return walkSequence(value, (entry) => walkValue(entry, captured, depth + 1))
+  return P.isObject(value) ? walkConditions(value, captured, depth + 1) : OPEN
+}
 
 const walkConditions = (conditions: UntrustedRecord, captured: O.Option<string>, depth: number): ExportsWalk =>
   walkSequence(
     A.filter(safeKeys(conditions), (key) => HashSet.has(CONDITIONS, key)),
     (key) => walkValue(conditions[key], captured, depth)
-  );
+  )
 
 /**
  * Resolve a `package.json` `exports` map for a subpath key (`"."` for the
@@ -213,26 +213,24 @@ const walkConditions = (conditions: UntrustedRecord, captured: O.Option<string>,
  * @since 0.0.0
  */
 export const resolveExports: {
-  (exports: unknown, subpath: string): { readonly targets: ReadonlyArray<string>; readonly blocked: boolean };
-  (subpath: string): (exports: unknown) => { readonly targets: ReadonlyArray<string>; readonly blocked: boolean };
-} = dual(
-  2,
-  (exports: unknown, subpath: string): ExportsWalk =>
-    O.match(matchExportKey(exports, subpath), {
-      onNone: () => OPEN,
-      onSome: ({ value, captured }) => walkValue(value, captured, 0),
-    })
-);
+  (exports: unknown, subpath: string): { readonly targets: ReadonlyArray<string>; readonly blocked: boolean }
+  (subpath: string): (exports: unknown) => { readonly targets: ReadonlyArray<string>; readonly blocked: boolean }
+} = dual(2, (exports: unknown, subpath: string): ExportsWalk =>
+  O.match(matchExportKey(exports, subpath), {
+    onNone: () => OPEN,
+    onSome: ({ value, captured }) => walkValue(value, captured, 0)
+  })
+)
 
 const readManifest = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
   manifestPath: string
 ): Effect.fn.Return<UntrustedRecord, PlatformError.PlatformError> {
-  if (!(yield* fs.exists(manifestPath))) return {};
-  const text = yield* fs.readFileString(manifestPath);
-  const parsed = yield* Effect.option(Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })));
-  return O.getOrElse(O.filter(parsed, P.isObject), (): UntrustedRecord => ({}));
-});
+  if (!(yield* fs.exists(manifestPath))) return {}
+  const text = yield* fs.readFileString(manifestPath)
+  const parsed = yield* Effect.option(Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })))
+  return O.getOrElse(O.filter(parsed, P.isObject), (): UntrustedRecord => ({}))
+})
 
 const firstExisting = (
   fs: FileSystem.FileSystem,
@@ -247,10 +245,10 @@ const firstExisting = (
           : Effect.fail(error)
       )
     )
-  );
+  )
 
 const withJsonRetry = (abs: string, written: string): ReadonlyArray<string> =>
-  Str.endsWith(".json")(written) ? [abs] : [abs, `${abs}.json`];
+  Str.endsWith(".json")(written) ? [abs] : [abs, `${abs}.json`]
 
 const probeExports = (
   fs: FileSystem.FileSystem,
@@ -259,15 +257,15 @@ const probeExports = (
   exports: unknown,
   subpath: string
 ): Effect.Effect<O.Option<O.Option<string>>, PlatformError.PlatformError> => {
-  const walk = resolveExports(exports, subpath === "" ? "." : `./${subpath}`);
+  const walk = resolveExports(exports, subpath === "" ? "." : `./${subpath}`)
   return Effect.map(
     firstExisting(
       fs,
       A.map(walk.targets, (target) => path.resolve(pkgDir, target))
     ),
     (found) => (walk.blocked ? O.some(found) : O.map(found, O.some))
-  );
-};
+  )
+}
 
 const fallbackCandidates = (
   path: Path.Path,
@@ -276,17 +274,17 @@ const fallbackCandidates = (
   subpath: string
 ): ReadonlyArray<string> => {
   if (Str.isNonEmpty(subpath)) {
-    const exact = path.resolve(pkgDir, subpath);
-    return withJsonRetry(exact, subpath);
+    const exact = path.resolve(pkgDir, subpath)
+    return withJsonRetry(exact, subpath)
   }
   const tsField = pipe(
     ownProp(record, "tsconfig"),
     O.filter(P.isString),
     O.filter(Str.isNonEmpty),
     O.map((field) => path.resolve(pkgDir, field))
-  );
-  return A.append(O.toArray(tsField), path.join(pkgDir, "tsconfig.json"));
-};
+  )
+  return A.append(O.toArray(tsField), path.join(pkgDir, "tsconfig.json"))
+}
 
 const tryCandidate = Effect.fnUntraced(function* (
   fs: FileSystem.FileSystem,
@@ -294,18 +292,18 @@ const tryCandidate = Effect.fnUntraced(function* (
   dir: string,
   { pkg, subpath }: BareSpecifier
 ): Effect.fn.Return<O.Option<O.Option<string>>, PlatformError.PlatformError> {
-  if (path.basename(dir) === "node_modules") return O.none();
-  const pkgDir = path.join(dir, "node_modules", pkg);
-  const record = yield* readManifest(fs, path.join(pkgDir, "package.json"));
-  const exports = O.filter(ownProp(record, "exports"), (value) => !HashSet.has(ABSENT_EXPORTS, value));
+  if (path.basename(dir) === "node_modules") return O.none()
+  const pkgDir = path.join(dir, "node_modules", pkg)
+  const record = yield* readManifest(fs, path.join(pkgDir, "package.json"))
+  const exports = O.filter(ownProp(record, "exports"), (value) => !HashSet.has(ABSENT_EXPORTS, value))
   return yield* O.match(exports, {
     onNone: () => Effect.map(firstExisting(fs, fallbackCandidates(path, pkgDir, record, subpath)), O.map(O.some)),
-    onSome: (value) => probeExports(fs, path, pkgDir, value, subpath),
-  });
-});
+    onSome: (value) => probeExports(fs, path, pkgDir, value, subpath)
+  })
+})
 
 const isPathSpecifier = (path: Path.Path, spec: string): boolean =>
-  Str.startsWith("./")(spec) || Str.startsWith("../")(spec) || path.isAbsolute(spec);
+  Str.startsWith("./")(spec) || Str.startsWith("../")(spec) || path.isAbsolute(spec)
 
 /**
  * Resolve an `extends` target to an absolute config path. Relative and rooted
@@ -356,35 +354,35 @@ export const resolveExtendsTarget: {
   (
     spec: string,
     fromConfigPath: string
-  ): Effect.Effect<O.Option<string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path>;
+  ): Effect.Effect<O.Option<string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path>
   (
     fromConfigPath: string
-  ): (spec: string) => Effect.Effect<O.Option<string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path>;
+  ): (spec: string) => Effect.Effect<O.Option<string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path>
 } = dual(
   2,
   Effect.fnUntraced(function* (
     spec: string,
     fromConfigPath: string
   ): Effect.fn.Return<O.Option<string>, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const fromDir = path.dirname(fromConfigPath);
-    const normalized = Str.replace(/\\/g, "/")(spec);
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const fromDir = path.dirname(fromConfigPath)
+    const normalized = Str.replace(/\\/g, "/")(spec)
 
     if (isPathSpecifier(path, normalized)) {
-      const abs = path.resolve(fromDir, normalized);
-      return yield* firstExisting(fs, withJsonRetry(abs, abs));
+      const abs = path.resolve(fromDir, normalized)
+      return yield* firstExisting(fs, withJsonRetry(abs, abs))
     }
 
-    const specifier = parseSpecifier(normalized);
-    let dir = fromDir;
+    const specifier = parseSpecifier(normalized)
+    let dir = fromDir
     for (;;) {
-      const decided = yield* tryCandidate(fs, path, dir, specifier);
-      if (O.isSome(decided)) return yield* Effect.transposeOption(O.map(decided.value, (found) => fs.realPath(found)));
-      const parent = path.dirname(dir);
-      if (parent === dir) break;
-      dir = parent;
+      const decided = yield* tryCandidate(fs, path, dir, specifier)
+      if (O.isSome(decided)) return yield* Effect.transposeOption(O.map(decided.value, (found) => fs.realPath(found)))
+      const parent = path.dirname(dir)
+      if (parent === dir) break
+      dir = parent
     }
-    return O.none();
+    return O.none()
   })
-);
+)

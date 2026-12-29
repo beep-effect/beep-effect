@@ -5,24 +5,26 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { A } from "@beep/utils";
-import * as Clock from "effect/Clock";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import { RunnersCommandError } from "./Runners.errors.ts";
-import { BakeCheckReportJson, BakeConfig, BakePlanJson, BakeReportJson } from "./Runners.schemas.ts";
-import { RunnersService, RunnersServiceLive } from "./Runners.service.ts";
-import type * as S from "effect/Schema";
-import type { BakeCheckReport, BakeMode, BakePlan, BakeReport } from "./Runners.schemas.ts";
-import type { RunnersServiceShape } from "./Runners.service.ts";
+import * as Clock from "effect/Clock"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import type * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
 
-const DEFAULT_REGION = "us-east-1";
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { A } from "@beep/utils"
+
+import { RunnersCommandError } from "./Runners.errors.ts"
+import type { BakeCheckReport, BakeMode, BakePlan, BakeReport } from "./Runners.schemas.ts"
+import { BakeCheckReportJson, BakeConfig, BakePlanJson, BakeReportJson } from "./Runners.schemas.ts"
+import type { RunnersServiceShape } from "./Runners.service.ts"
+import { RunnersService, RunnersServiceLive } from "./Runners.service.ts"
+
+const DEFAULT_REGION = "us-east-1"
 
 /**
  * Resolve mutually exclusive bake mode flags.
@@ -39,13 +41,13 @@ const DEFAULT_REGION = "us-east-1";
  * @since 0.0.0
  */
 export const resolveBakeMode: {
-  (plan: boolean, check: boolean): Effect.Effect<BakeMode, RunnersCommandError>;
-  (check: boolean): (plan: boolean) => Effect.Effect<BakeMode, RunnersCommandError>;
+  (plan: boolean, check: boolean): Effect.Effect<BakeMode, RunnersCommandError>
+  (check: boolean): (plan: boolean) => Effect.Effect<BakeMode, RunnersCommandError>
 } = dual(2, (plan: boolean, check: boolean) =>
   plan && check
     ? Effect.fail(RunnersCommandError.make({ message: "runners bake: --plan and --check are mutually exclusive." }))
     : Effect.succeed(plan ? "plan" : check ? "check" : "bake")
-);
+)
 
 const renderPlan = (plan: BakePlan): string =>
   A.join(
@@ -54,10 +56,10 @@ const renderPlan = (plan: BakePlan): string =>
       `bun version: ${plan.bunVersion}`,
       `git revision: ${plan.gitRevision}`,
       `required flags: ${A.join(plan.requiredFlags, ", ")}`,
-      ...A.map(plan.steps, (step) => `${step.name}: ${A.join(step.argv, " ")}`),
+      ...A.map(plan.steps, (step) => `${step.name}: ${A.join(step.argv, " ")}`)
     ],
     "\n"
-  );
+  )
 
 const renderCheck = (report: BakeCheckReport): string =>
   A.join(
@@ -65,10 +67,10 @@ const renderCheck = (report: BakeCheckReport): string =>
       `AMI: ${report.amiId}`,
       `lockfile: ${report.lockfileMatches ? "fresh" : "stale"}`,
       `bun version: ${report.bunVersionMatches ? "fresh" : "stale"}`,
-      `fresh: ${report.fresh ? "yes" : "no"}`,
+      `fresh: ${report.fresh ? "yes" : "no"}`
     ],
     "\n"
-  );
+  )
 
 const renderReport = (report: BakeReport): string =>
   A.join(
@@ -77,42 +79,42 @@ const renderReport = (report: BakeReport): string =>
       `base AMI: ${report.baseAmiId}`,
       `lockfile sha256: ${report.lockfileSha256}`,
       `bun version: ${report.bunVersion}`,
-      `pinned in: ${report.pinFile}`,
+      `pinned in: ${report.pinFile}`
     ],
     "\n"
-  );
+  )
 
 const printEncoded = Effect.fn("Runners.printEncoded")(function* <A>(
   value: A,
   encode: (value: A) => Effect.Effect<string, S.SchemaError>
 ) {
-  const json = yield* encode(value).pipe(RunnersCommandError.mapError("Failed to encode runners command output."));
-  yield* Console.log(json);
-});
+  const json = yield* encode(value).pipe(RunnersCommandError.mapError("Failed to encode runners command output."))
+  yield* Console.log(json)
+})
 
 const requiredFlag = <A>(name: string, value: O.Option<A>): Effect.Effect<A, RunnersCommandError> =>
-  Effect.fromOption(value, () => RunnersCommandError.make({ message: `runners bake: --${name} is required.` }));
+  Effect.fromOption(value, () => RunnersCommandError.make({ message: `runners bake: --${name} is required.` }))
 
 type BakeCliOptions = {
-  readonly plan: boolean;
-  readonly check: boolean;
-  readonly json: boolean;
-  readonly region: string;
-  readonly subnet: O.Option<string>;
-  readonly securityGroup: O.Option<string>;
-  readonly instanceProfile: O.Option<string>;
-  readonly baseAmiParameter: string;
-  readonly instanceType: string;
-  readonly tags: O.Option<Record<string, string>>;
-  readonly report: O.Option<string>;
-  readonly manifest: O.Option<string>;
-};
+  readonly plan: boolean
+  readonly check: boolean
+  readonly json: boolean
+  readonly region: string
+  readonly subnet: O.Option<string>
+  readonly securityGroup: O.Option<string>
+  readonly instanceProfile: O.Option<string>
+  readonly baseAmiParameter: string
+  readonly instanceType: string
+  readonly tags: O.Option<Record<string, string>>
+  readonly report: O.Option<string>
+  readonly manifest: O.Option<string>
+}
 
 const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: BakeCliOptions) {
-  const service = yield* RunnersService;
-  const mode = yield* resolveBakeMode(options.plan, options.check);
+  const service = yield* RunnersService
+  const mode = yield* resolveBakeMode(options.plan, options.check)
   if (O.isSome(options.manifest) && mode !== "check") {
-    return yield* RunnersCommandError.make({ message: "runners bake: --manifest requires --check." });
+    return yield* RunnersCommandError.make({ message: "runners bake: --manifest requires --check." })
   }
   return yield* Match.value(mode).pipe(
     Match.when("plan", () =>
@@ -125,7 +127,7 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
     Match.when("check", () =>
       O.match(options.manifest, {
         onNone: () => service.check(options.region),
-        onSome: service.checkManifest,
+        onSome: service.checkManifest
       }).pipe(
         Effect.flatMap((result) =>
           pipe(
@@ -137,7 +139,7 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
                     RunnersCommandError.make({
                       message: O.isSome(options.manifest)
                         ? "runners bake --check: intended AMI manifest is stale."
-                        : "runners bake --check: live AMI is stale.",
+                        : "runners bake --check: live AMI is stale."
                     })
                   )
             )
@@ -148,9 +150,9 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
     Match.when(
       "bake",
       Effect.fnUntraced(function* () {
-        const subnetId = yield* requiredFlag("subnet", options.subnet);
-        const securityGroupId = yield* requiredFlag("security-group", options.securityGroup);
-        const bakeTimestamp = yield* Clock.currentTimeMillis;
+        const subnetId = yield* requiredFlag("subnet", options.subnet)
+        const securityGroupId = yield* requiredFlag("security-group", options.securityGroup)
+        const bakeTimestamp = yield* Clock.currentTimeMillis
         const config = BakeConfig.make({
           region: options.region,
           subnetId,
@@ -159,15 +161,15 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
           bakeTimestamp,
           baseAmiSsmParameter: options.baseAmiParameter,
           instanceType: options.instanceType,
-          tags: O.getOrElse(options.tags, () => ({})),
-        });
-        const report = yield* service.bake(config, options.report);
-        yield* options.json ? printEncoded(report, BakeReportJson.encode) : Console.log(renderReport(report));
+          tags: O.getOrElse(options.tags, () => ({}))
+        })
+        const report = yield* service.bake(config, options.report)
+        yield* options.json ? printEncoded(report, BakeReportJson.encode) : Console.log(renderReport(report))
       })
     ),
     Match.exhaustive
-  );
-});
+  )
+})
 
 /**
  * Test seam for exercising bake-mode rendering and flag validation with an injected runner service.
@@ -186,7 +188,7 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
 export const runBakeCommandForTesting = Effect.fn("Runners.runBakeCommandForTesting")(
   (options: BakeCliOptions, service: RunnersServiceShape) =>
     runBakeCommand(options).pipe(Effect.provideService(RunnersService, service))
-);
+)
 
 const bakeCommand = Command.make(
   "bake",
@@ -223,7 +225,7 @@ const bakeCommand = Command.make(
     manifest: Flag.Path("manifest", { pathType: "file" }).pipe(
       Flag.optional,
       Flag.withDescription("With --check, compare a bake report and the production pin without calling AWS")
-    ),
+    )
   },
   (options) =>
     runBakeCommand(options).pipe(
@@ -234,7 +236,7 @@ const bakeCommand = Command.make(
 ).pipe(
   Command.withDescription("Bake or validate the lockfile-keyed CI runner AMI"),
   Command.provide(RunnersServiceLive)
-);
+)
 
 /**
  * Runner infrastructure command group.
@@ -253,4 +255,4 @@ const bakeCommand = Command.make(
 export const runnersCommand = Command.make("runners", {}, () => Console.log("runners commands: bake")).pipe(
   Command.withDescription("CI runner image operations"),
   Command.withSubcommands([bakeCommand])
-);
+)

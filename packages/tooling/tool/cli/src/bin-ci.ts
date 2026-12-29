@@ -11,9 +11,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as BunRuntime from "@effect/platform-bun/BunRuntime";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import * as A from "effect/Array";
-import { ciBinaryMain, ciBinaryRunMainOptions } from "./commands/Ci/CiBinary.ts";
+import * as BunRuntime from "@effect/platform-bun/BunRuntime"
+import * as BunServices from "@effect/platform-bun/BunServices"
+import * as A from "effect/Array"
 
-BunRuntime.runMain(ciBinaryMain(A.drop(process.argv, 2), BunServices.layer), ciBinaryRunMainOptions);
+import { ciBinaryMain, ciBinaryRunMainOptions } from "./commands/Ci/CiBinary.ts"
+
+BunRuntime.runMain(ciBinaryMain(A.drop(process.argv, 2), BunServices.layer), ciBinaryRunMainOptions)

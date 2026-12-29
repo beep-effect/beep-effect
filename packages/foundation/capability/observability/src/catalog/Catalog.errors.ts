@@ -5,13 +5,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $ObservabilityId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
-import { SignalKind, TelemetryTier } from "./Catalog.literals.ts";
-import { AttributeKeyName, InstrumentName, MetricName, PackageName } from "./Catalog.names.ts";
 
-const $I = $ObservabilityId.create("catalog/Catalog.errors");
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
+import { $ObservabilityId } from "@beep/identity/packages"
+
+import { SignalKind, TelemetryTier } from "./Catalog.literals.ts"
+import { AttributeKeyName, InstrumentName, MetricName, PackageName } from "./Catalog.names.ts"
+
+const $I = $ObservabilityId.create("catalog/Catalog.errors")
 
 /**
  * **Example** (Construct a duplicate-name conflict)
@@ -37,10 +40,10 @@ export class DuplicateInstrumentName extends S.TaggedError<DuplicateInstrumentNa
   {
     signal: SignalKind,
     instrumentName: InstrumentName,
-    owners: S.NonEmptyArray(PackageName),
+    owners: S.NonEmptyArray(PackageName)
   },
   $I.annoteError<DuplicateInstrumentName>("DuplicateInstrumentName", {
-    description: "Two or more instruments of one signal share a name.",
+    description: "Two or more instruments of one signal share a name."
   })
 ) {}
 
@@ -66,10 +69,10 @@ export class DuplicateAttributeKey extends S.TaggedError<DuplicateAttributeKey, 
   "DuplicateAttributeKey",
   {
     key: AttributeKeyName,
-    owners: S.NonEmptyArray(PackageName),
+    owners: S.NonEmptyArray(PackageName)
   },
   $I.annoteError<DuplicateAttributeKey>("DuplicateAttributeKey", {
-    description: "Two or more declarations define the same attribute key.",
+    description: "Two or more declarations define the same attribute key."
   })
 ) {}
 
@@ -97,10 +100,10 @@ export class MissingAttributeKey extends S.TaggedError<MissingAttributeKey, { re
   {
     signal: SignalKind,
     instrumentName: InstrumentName,
-    key: AttributeKeyName,
+    key: AttributeKeyName
   },
   $I.annoteError<MissingAttributeKey>("MissingAttributeKey", {
-    description: "An instrument references an attribute key that no declaration defines.",
+    description: "An instrument references an attribute key that no declaration defines."
   })
 ) {}
 
@@ -128,10 +131,10 @@ export class SignalNotAllowed extends S.TaggedError<SignalNotAllowed, { readonly
   {
     signal: SignalKind,
     instrumentName: InstrumentName,
-    key: AttributeKeyName,
+    key: AttributeKeyName
   },
   $I.annoteError<SignalNotAllowed>("SignalNotAllowed", {
-    description: "An instrument uses an attribute key whose signal set excludes the instrument's signal.",
+    description: "An instrument uses an attribute key whose signal set excludes the instrument's signal."
   })
 ) {}
 
@@ -157,10 +160,10 @@ export class UnboundedMetricLabel extends S.TaggedError<UnboundedMetricLabel, { 
   "UnboundedMetricLabel",
   {
     instrumentName: MetricName,
-    key: AttributeKeyName,
+    key: AttributeKeyName
   },
   $I.annoteError<UnboundedMetricLabel>("UnboundedMetricLabel", {
-    description: "A metric uses an unbounded attribute key as a label.",
+    description: "A metric uses an unbounded attribute key as a label."
   })
 ) {}
 
@@ -198,10 +201,10 @@ export class TierLooserThanAttribute extends S.TaggedError<TierLooserThanAttribu
     instrumentName: InstrumentName,
     key: AttributeKeyName,
     instrumentTier: TelemetryTier,
-    attributeTier: TelemetryTier,
+    attributeTier: TelemetryTier
   },
   $I.annoteError<TierLooserThanAttribute>("TierLooserThanAttribute", {
-    description: "An instrument's minTier admits a stricter tier than one of its attributes allows.",
+    description: "An instrument's minTier admits a stricter tier than one of its attributes allows."
   })
 ) {}
 
@@ -227,19 +230,19 @@ export const CatalogConflict = S.Union([
   MissingAttributeKey,
   SignalNotAllowed,
   UnboundedMetricLabel,
-  TierLooserThanAttribute,
+  TierLooserThanAttribute
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("CatalogConflict", {
-    description: "Conflict found while merging instrument declarations into a catalog.",
+    description: "Conflict found while merging instrument declarations into a catalog."
   })
-);
+)
 
 /**
  * @category errors
  * @since 0.0.0
  */
-export type CatalogConflict = typeof CatalogConflict.Type;
+export type CatalogConflict = typeof CatalogConflict.Type
 
 /**
  * Renders a conflict as one human-readable line.
@@ -272,5 +275,5 @@ export const describeConflict: (conflict: CatalogConflict) => string = CatalogCo
   UnboundedMetricLabel: ({ instrumentName, key }) =>
     `metric ${instrumentName} uses unbounded attribute ${key} as a label`,
   TierLooserThanAttribute: ({ signal, instrumentName, key, instrumentTier, attributeTier }) =>
-    `${signal} ${instrumentName} admits tier ${instrumentTier} but attribute ${key} requires ${attributeTier}`,
-});
+    `${signal} ${instrumentName} admits tier ${instrumentTier} but attribute ${key} requires ${attributeTier}`
+})

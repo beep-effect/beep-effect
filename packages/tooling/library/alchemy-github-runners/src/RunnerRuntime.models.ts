@@ -12,14 +12,16 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { LabelMatchMode, RunnerArchitecture, RunnerPool, RunnerType } from "./RunnerPool.models.ts";
-import { AppParameterNames, SsmParameterName } from "./SsmParameters.models.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerRuntime.models");
+import { LiteralKit } from "@beep/schema"
+
+import { LabelMatchMode, RunnerArchitecture, RunnerPool, RunnerType } from "./RunnerPool.models.ts"
+import { AppParameterNames, SsmParameterName } from "./SsmParameters.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerRuntime.models")
 
 /**
  * The environment variable that carries a Lambda's runtime config.
@@ -35,7 +37,7 @@ const $I = $AlchemyGithubRunnersId.create("RunnerRuntime.models");
  * @category constants
  * @since 0.0.0
  */
-export const runtimeConfigEnvName = "BEEP_RUNNER_CONFIG";
+export const runtimeConfigEnvName = "BEEP_RUNNER_CONFIG"
 
 /**
  * EC2 error codes scale-up treats as retryable when `CreateFleet` returns them
@@ -63,8 +65,8 @@ export const defaultScaleErrors: ReadonlyArray<string> = [
   "InsufficientInstanceCapacity",
   "InsufficientCapacityOnHost",
   // The account's vCPU quota for the instance family, beyond upstream's list.
-  "VcpuLimitExceeded",
-];
+  "VcpuLimitExceeded"
+]
 
 /**
  * A launch template version the scale-up Lambda launches from.
@@ -84,10 +86,10 @@ export const defaultScaleErrors: ReadonlyArray<string> = [
 export class LaunchTemplateRef extends S.Opaque<LaunchTemplateRef, { readonly brand: unique symbol }>()(
   S.Struct({
     launchTemplateId: S.String,
-    version: S.String.annotateKey({ description: "A version number, $Default or $Latest." }),
+    version: S.String.annotateKey({ description: "A version number, $Default or $Latest." })
   }).pipe(
     $I.annoteSchema("LaunchTemplateRef", {
-      description: "A launch template version the scale-up Lambda launches from.",
+      description: "A launch template version the scale-up Lambda launches from."
     })
   )
 ) {}
@@ -117,10 +119,10 @@ export class PoolMatcher extends S.Opaque<PoolMatcher, { readonly brand: unique 
     pool: S.String,
     queueUrl: S.String,
     labels: S.NonEmptyArray(S.String),
-    labelMatch: LabelMatchMode,
+    labelMatch: LabelMatchMode
   }).pipe(
     $I.annoteSchema("PoolMatcher", {
-      description: "One pool as the webhook dispatcher sees it.",
+      description: "One pool as the webhook dispatcher sees it."
     })
   )
 ) {}
@@ -153,10 +155,10 @@ export class WebhookRuntimeConfig extends S.Opaque<WebhookRuntimeConfig, { reado
   S.Struct({
     webhookSecretParameterName: SsmParameterName,
     repositoryAllowList: S.Array(S.String),
-    pools: S.NonEmptyArray(PoolMatcher),
+    pools: S.NonEmptyArray(PoolMatcher)
   }).pipe(
     $I.annoteSchema("WebhookRuntimeConfig", {
-      description: "Webhook Lambda runtime config.",
+      description: "Webhook Lambda runtime config."
     })
   )
 ) {}
@@ -215,10 +217,10 @@ export class PoolRuntimeConfig extends S.Opaque<PoolRuntimeConfig, { readonly br
     scaleErrors: S.Array(S.String).pipe(
       S.withConstructorDefault(Effect.succeed(defaultScaleErrors)),
       S.withDecodingDefaultKey(Effect.succeed(defaultScaleErrors))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PoolRuntimeConfig", {
-      description: "Runtime config shared by a pool's scale-up, job-retry and scale-down Lambdas.",
+      description: "Runtime config shared by a pool's scale-up, job-retry and scale-down Lambdas."
     })
   )
 ) {}
@@ -242,10 +244,10 @@ export class HousekeeperRuntimeConfig extends S.Opaque<HousekeeperRuntimeConfig,
   S.Struct({
     tokenPaths: S.NonEmptyArray(SsmParameterName),
     minimumDaysOld: S.Int.check(S.isGreaterThanOrEqualTo(1)),
-    dryRun: S.Boolean,
+    dryRun: S.Boolean
   }).pipe(
     $I.annoteSchema("HousekeeperRuntimeConfig", {
-      description: "SSM housekeeper runtime config.",
+      description: "SSM housekeeper runtime config."
     })
   )
 ) {}
@@ -296,10 +298,10 @@ export class TerminationWatcherRuntimeConfig extends S.Opaque<
       S.withConstructorDefault(Effect.succeed(5)),
       S.withDecodingDefaultKey(Effect.succeed(5))
     ),
-    ghesApiUrl: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    ghesApiUrl: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("TerminationWatcherRuntimeConfig", {
-      description: "Termination watcher runtime config.",
+      description: "Termination watcher runtime config."
     })
   )
 ) {}
@@ -320,7 +322,7 @@ export class TerminationWatcherRuntimeConfig extends S.Opaque<
  */
 export const RunnerOs = LiteralKit(["linux"]).pipe(
   $I.annoteSchema("RunnerOs", { description: "Runner OS; the fleet runs Linux runners only." })
-);
+)
 
 /**
  * Runtime type for {@link RunnerOs}.
@@ -328,7 +330,7 @@ export const RunnerOs = LiteralKit(["linux"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type RunnerOs = typeof RunnerOs.Type;
+export type RunnerOs = typeof RunnerOs.Type
 
 /**
  * Runner-binaries syncer runtime config.
@@ -355,10 +357,10 @@ export class SyncerRuntimeConfig extends S.Opaque<SyncerRuntimeConfig, { readonl
     bucketName: S.String,
     objectKey: S.String,
     os: RunnerOs,
-    architecture: RunnerArchitecture,
+    architecture: RunnerArchitecture
   }).pipe(
     $I.annoteSchema("SyncerRuntimeConfig", {
-      description: "Runner-binaries syncer runtime config.",
+      description: "Runner-binaries syncer runtime config."
     })
   )
 ) {}

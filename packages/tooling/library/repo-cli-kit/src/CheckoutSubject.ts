@@ -21,25 +21,27 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { workspaceMembers } from "./RepoWorkspaces.ts";
-import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage";
-import type * as PlatformError from "effect/PlatformError";
-import type { RepoWorkspacesError } from "./RepoWorkspaces.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliKitId.create("CheckoutSubject");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import type { RepoWorkspacesError } from "./RepoWorkspaces.ts"
+import { workspaceMembers } from "./RepoWorkspaces.ts"
+
+const $I = $RepoCliKitId.create("CheckoutSubject")
 
 /**
  * **Example** (List the packet parents)
@@ -55,15 +57,15 @@ const $I = $RepoCliKitId.create("CheckoutSubject");
  */
 export const PacketParent = LiteralKit(["goals", "explorations"]).pipe(
   $I.annoteSchema("PacketParent", {
-    description: "A repository directory whose child directories are goal or exploration packets.",
+    description: "A repository directory whose child directories are goal or exploration packets."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PacketParent = typeof PacketParent.Type;
+export type PacketParent = typeof PacketParent.Type
 
 /**
  * **Example** (Recognize a packet root)
@@ -83,15 +85,15 @@ export type PacketParent = typeof PacketParent.Type;
 export const PacketRoot = S.String.check(S.isPattern(/^(?:goals|explorations)\/[A-Za-z0-9_][A-Za-z0-9._-]*$/u)).pipe(
   S.brand("PacketRoot"),
   $I.annoteSchema("PacketRoot", {
-    description: "A goal or exploration packet directory, repository-relative: goals/<slug> or explorations/<slug>.",
+    description: "A goal or exploration packet directory, repository-relative: goals/<slug> or explorations/<slug>."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PacketRoot = typeof PacketRoot.Type;
+export type PacketRoot = typeof PacketRoot.Type
 
 /**
  * What a check that reads repository files depends on.
@@ -119,12 +121,12 @@ export type PacketRoot = typeof PacketRoot.Type;
  */
 export const CheckoutSubject = S.TaggedUnion({
   PacketSubject: { root: PacketRoot },
-  WorkspaceSubject: { packageName: S.NonEmptyString },
+  WorkspaceSubject: { packageName: S.NonEmptyString }
 }).pipe(
   $I.annoteSchema("CheckoutSubject", {
-    description: "A packet or workspace package that a repository check reads.",
+    description: "A packet or workspace package that a repository check reads."
   })
-);
+)
 
 /**
  * What a check that reads repository files depends on.
@@ -132,7 +134,7 @@ export const CheckoutSubject = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type CheckoutSubject = typeof CheckoutSubject.Type;
+export type CheckoutSubject = typeof CheckoutSubject.Type
 
 /**
  * **Details**
@@ -155,10 +157,10 @@ export type CheckoutSubject = typeof CheckoutSubject.Type;
 export class PrunableWorkspace extends S.Opaque<PrunableWorkspace, { readonly brand: unique symbol }>()(
   S.Struct({
     packageName: S.NonEmptyString,
-    directory: S.NonEmptyString,
+    directory: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PrunableWorkspace", {
-      description: "A workspace package a checkout may remove, by package name and repository-relative directory.",
+      description: "A workspace package a checkout may remove, by package name and repository-relative directory."
     })
   )
 ) {}
@@ -184,10 +186,10 @@ export class PrunableWorkspace extends S.Opaque<PrunableWorkspace, { readonly br
 export class PrunableLeaves extends S.Opaque<PrunableLeaves, { readonly brand: unique symbol }>()(
   S.Struct({
     workspaces: S.Array(PrunableWorkspace),
-    packets: S.Array(PacketRoot),
+    packets: S.Array(PacketRoot)
   }).pipe(
     $I.annoteSchema("PrunableLeaves", {
-      description: "The workspace packages and packets a checkout may remove without editing kept packages.",
+      description: "The workspace packages and packets a checkout may remove without editing kept packages."
     })
   )
 ) {}
@@ -223,10 +225,10 @@ export class CheckoutInventory extends S.Opaque<CheckoutInventory, { readonly br
     packets: S.HashSet(PacketRoot),
     workspaces: S.HashMap(S.NonEmptyString, S.String),
     prunedPackets: S.HashSet(PacketRoot),
-    prunedWorkspaces: S.HashMap(S.NonEmptyString, S.String),
+    prunedWorkspaces: S.HashMap(S.NonEmptyString, S.String)
   }).pipe(
     $I.annoteSchema("CheckoutInventory", {
-      description: "The packet roots and workspace packages present or pruned in this checkout.",
+      description: "The packet roots and workspace packages present or pruned in this checkout."
     })
   )
 ) {}
@@ -261,15 +263,15 @@ export class CheckoutFacts extends S.Opaque<CheckoutFacts, { readonly brand: uni
   S.Struct({
     packets: S.HashSet(PacketRoot),
     workspaces: S.HashMap(S.NonEmptyString, S.String),
-    directories: S.HashSet(S.String),
+    directories: S.HashSet(S.String)
   }).pipe(
     $I.annoteSchema("CheckoutFacts", {
-      description: "The packets, workspaces and product leaf directories present in a checkout.",
+      description: "The packets, workspaces and product leaf directories present in a checkout."
     })
   )
 ) {}
 
-const decodePacketRoot = S.decodeUnknownOption(PacketRoot);
+const decodePacketRoot = S.decodeUnknownOption(PacketRoot)
 
 /**
  * The packet a repository path lives in, if it lives in one.
@@ -289,7 +291,7 @@ const decodePacketRoot = S.decodeUnknownOption(PacketRoot);
  * @since 0.0.0
  */
 export const packetRootOf = (repoPath: string): O.Option<PacketRoot> =>
-  decodePacketRoot(A.join(A.take(Str.split(repoPath, "/"), 2), "/"));
+  decodePacketRoot(A.join(A.take(Str.split(repoPath, "/"), 2), "/"))
 
 /**
  * The packet roots a set of repository paths reaches.
@@ -310,7 +312,7 @@ export const packetRootOf = (repoPath: string): O.Option<PacketRoot> =>
  * @since 0.0.0
  */
 export const packetRootsOf = (repoPaths: Iterable<string>): HashSet.HashSet<PacketRoot> =>
-  HashSet.fromIterable(A.getSomes(A.map(A.fromIterable(repoPaths), packetRootOf)));
+  HashSet.fromIterable(A.getSomes(A.map(A.fromIterable(repoPaths), packetRootOf)))
 
 /**
  * The packet subject of a repository path, if the path lives in a packet.
@@ -330,7 +332,7 @@ export const packetRootsOf = (repoPaths: Iterable<string>): HashSet.HashSet<Pack
  * @since 0.0.0
  */
 export const packetSubjectOf = (repoPath: string): O.Option<CheckoutSubject> =>
-  O.map(packetRootOf(repoPath), (root) => CheckoutSubject.cases.PacketSubject.make({ root }));
+  O.map(packetRootOf(repoPath), (root) => CheckoutSubject.cases.PacketSubject.make({ root }))
 
 /**
  * The subject naming one workspace package.
@@ -349,7 +351,7 @@ export const packetSubjectOf = (repoPath: string): O.Option<CheckoutSubject> =>
  * @since 0.0.0
  */
 export const workspaceSubject = (packageName: string): CheckoutSubject =>
-  CheckoutSubject.cases.WorkspaceSubject.make({ packageName });
+  CheckoutSubject.cases.WorkspaceSubject.make({ packageName })
 
 /**
  * Whether a checkout holds a subject.
@@ -383,14 +385,14 @@ export const workspaceSubject = (packageName: string): CheckoutSubject =>
  * @since 0.0.0
  */
 export const isCheckoutSubjectPresent: {
-  (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean;
-  (inventory: CheckoutInventory, subject: CheckoutSubject): boolean;
+  (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean
+  (inventory: CheckoutInventory, subject: CheckoutSubject): boolean
 } = dual(2, (inventory: CheckoutInventory, subject: CheckoutSubject): boolean =>
   CheckoutSubject.match(subject, {
     PacketSubject: ({ root }) => HashSet.has(inventory.packets, root),
-    WorkspaceSubject: ({ packageName }) => HashMap.has(inventory.workspaces, packageName),
+    WorkspaceSubject: ({ packageName }) => HashMap.has(inventory.workspaces, packageName)
   })
-);
+)
 
 /**
  * Whether a product leaf is missing from this checkout.
@@ -419,14 +421,14 @@ export const isCheckoutSubjectPresent: {
  * @since 0.0.0
  */
 export const isCheckoutSubjectPruned: {
-  (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean;
-  (inventory: CheckoutInventory, subject: CheckoutSubject): boolean;
+  (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean
+  (inventory: CheckoutInventory, subject: CheckoutSubject): boolean
 } = dual(2, (inventory: CheckoutInventory, subject: CheckoutSubject): boolean =>
   CheckoutSubject.match(subject, {
     PacketSubject: ({ root }) => HashSet.has(inventory.prunedPackets, root),
-    WorkspaceSubject: ({ packageName }) => HashMap.has(inventory.prunedWorkspaces, packageName),
+    WorkspaceSubject: ({ packageName }) => HashMap.has(inventory.prunedWorkspaces, packageName)
   })
-);
+)
 
 /**
  * The subjects a checkout pruned, in their given order.
@@ -455,18 +457,16 @@ export const isCheckoutSubjectPruned: {
  * @since 0.0.0
  */
 export const prunedCheckoutSubjects: {
-  (subjects: ReadonlyArray<CheckoutSubject>): (inventory: CheckoutInventory) => ReadonlyArray<CheckoutSubject>;
-  (inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): ReadonlyArray<CheckoutSubject>;
-} = dual(
-  2,
-  (inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): ReadonlyArray<CheckoutSubject> =>
-    A.filter(subjects, (subject) => isCheckoutSubjectPruned(inventory, subject))
-);
+  (subjects: ReadonlyArray<CheckoutSubject>): (inventory: CheckoutInventory) => ReadonlyArray<CheckoutSubject>
+  (inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): ReadonlyArray<CheckoutSubject>
+} = dual(2, (inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): ReadonlyArray<CheckoutSubject> =>
+  A.filter(subjects, (subject) => isCheckoutSubjectPruned(inventory, subject))
+)
 
 const byDirectoryLengthDescending: Order.Order<readonly [string, string]> = Order.mapInput(
   Order.Number,
   ([, directory]: readonly [string, string]) => -directory.length
-);
+)
 
 /**
  * The package name of the present workspace whose directory contains a path.
@@ -500,24 +500,22 @@ const byDirectoryLengthDescending: Order.Order<readonly [string, string]> = Orde
  * @since 0.0.0
  */
 export const checkoutWorkspaceOf: {
-  (repoPath: string): (inventory: CheckoutInventory) => O.Option<string>;
-  (inventory: CheckoutInventory, repoPath: string): O.Option<string>;
-} = dual(
-  2,
-  (inventory: CheckoutInventory, repoPath: string): O.Option<string> =>
-    pipe(
-      A.sort(HashMap.toEntries(inventory.workspaces), byDirectoryLengthDescending),
-      A.findFirst(([, directory]) => Str.startsWith(`${directory}/`)(repoPath)),
-      O.map(([name]) => name)
-    )
-);
+  (repoPath: string): (inventory: CheckoutInventory) => O.Option<string>
+  (inventory: CheckoutInventory, repoPath: string): O.Option<string>
+} = dual(2, (inventory: CheckoutInventory, repoPath: string): O.Option<string> =>
+  pipe(
+    A.sort(HashMap.toEntries(inventory.workspaces), byDirectoryLengthDescending),
+    A.findFirst(([, directory]) => Str.startsWith(`${directory}/`)(repoPath)),
+    O.map(([name]) => name)
+  )
+)
 
 const declaredWorkspaceOf = (inventory: CheckoutInventory, repoPath: string): O.Option<string> =>
   pipe(
     A.sort(HashMap.toEntries(inventory.prunedWorkspaces), byDirectoryLengthDescending),
     A.findFirst(([, directory]) => repoPath === directory || Str.startsWith(`${directory}/`)(repoPath)),
     O.map(([name]) => name)
-  );
+  )
 
 /**
  * The subject a repository path belongs to, if any.
@@ -551,21 +549,19 @@ const declaredWorkspaceOf = (inventory: CheckoutInventory, repoPath: string): O.
  * @since 0.0.0
  */
 export const checkoutSubjectOfPath: {
-  (repoPath: string): (inventory: CheckoutInventory) => O.Option<CheckoutSubject>;
-  (inventory: CheckoutInventory, repoPath: string): O.Option<CheckoutSubject>;
-} = dual(
-  2,
-  (inventory: CheckoutInventory, repoPath: string): O.Option<CheckoutSubject> =>
-    pipe(
-      packetSubjectOf(repoPath),
-      O.orElse(() =>
-        O.map(
-          O.orElse(checkoutWorkspaceOf(inventory, repoPath), () => declaredWorkspaceOf(inventory, repoPath)),
-          workspaceSubject
-        )
+  (repoPath: string): (inventory: CheckoutInventory) => O.Option<CheckoutSubject>
+  (inventory: CheckoutInventory, repoPath: string): O.Option<CheckoutSubject>
+} = dual(2, (inventory: CheckoutInventory, repoPath: string): O.Option<CheckoutSubject> =>
+  pipe(
+    packetSubjectOf(repoPath),
+    O.orElse(() =>
+      O.map(
+        O.orElse(checkoutWorkspaceOf(inventory, repoPath), () => declaredWorkspaceOf(inventory, repoPath)),
+        workspaceSubject
       )
     )
-);
+  )
+)
 
 /**
  * Whether the path belongs to a pruned packet or workspace.
@@ -595,11 +591,11 @@ export const checkoutSubjectOfPath: {
  * @since 0.0.0
  */
 export const isCheckoutPathPruned: {
-  (repoPath: string): (inventory: CheckoutInventory) => boolean;
-  (inventory: CheckoutInventory, repoPath: string): boolean;
+  (repoPath: string): (inventory: CheckoutInventory) => boolean
+  (inventory: CheckoutInventory, repoPath: string): boolean
 } = dual(2, (inventory: CheckoutInventory, repoPath: string): boolean =>
   O.exists(checkoutSubjectOfPath(inventory, repoPath), (subject) => isCheckoutSubjectPruned(inventory, subject))
-);
+)
 
 /**
  * Render a subject for a skip note or a report line.
@@ -620,8 +616,8 @@ export const isCheckoutPathPruned: {
 export const describeCheckoutSubject = (subject: CheckoutSubject): string =>
   CheckoutSubject.match(subject, {
     PacketSubject: ({ root }) => `packet ${root}`,
-    WorkspaceSubject: ({ packageName }) => `workspace ${packageName}`,
-  });
+    WorkspaceSubject: ({ packageName }) => `workspace ${packageName}`
+  })
 
 /**
  * The note a skipped check reports for the subjects the checkout pruned.
@@ -641,7 +637,7 @@ export const describeCheckoutSubject = (subject: CheckoutSubject): string =>
  * @since 0.0.0
  */
 export const prunedCheckoutSubjectsNote = (subjects: ReadonlyArray<CheckoutSubject>): string =>
-  `pruned from this checkout: ${A.join(A.map(subjects, describeCheckoutSubject), ", ")}`;
+  `pruned from this checkout: ${A.join(A.map(subjects, describeCheckoutSubject), ", ")}`
 
 /**
  * Resolve a checkout's inventory from its facts and the subjects it may
@@ -683,23 +679,23 @@ export const prunedCheckoutSubjectsNote = (subjects: ReadonlyArray<CheckoutSubje
  * @since 0.0.0
  */
 export const checkoutInventoryOf: {
-  (leaves: PrunableLeaves): (facts: CheckoutFacts) => CheckoutInventory;
-  (facts: CheckoutFacts, leaves: PrunableLeaves): CheckoutInventory;
+  (leaves: PrunableLeaves): (facts: CheckoutFacts) => CheckoutInventory
+  (facts: CheckoutFacts, leaves: PrunableLeaves): CheckoutInventory
 } = dual(2, (facts: CheckoutFacts, leaves: PrunableLeaves): CheckoutInventory => {
   const prunedWorkspaces = A.filter(
     leaves.workspaces,
     (leaf) => !HashMap.has(facts.workspaces, leaf.packageName) && !HashSet.has(facts.directories, leaf.directory)
-  );
-  const prunedPackets = A.filter(leaves.packets, (root) => !HashSet.has(facts.packets, root));
+  )
+  const prunedPackets = A.filter(leaves.packets, (root) => !HashSet.has(facts.packets, root))
   return CheckoutInventory.make({
     packets: facts.packets,
     workspaces: facts.workspaces,
     prunedPackets: HashSet.fromIterable(prunedPackets),
     prunedWorkspaces: HashMap.fromIterable(
       A.map(prunedWorkspaces, (leaf) => [leaf.packageName, leaf.directory] as const)
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * Read the packets and workspace packages a checkout holds
@@ -739,17 +735,17 @@ export const loadCheckoutInventory = Effect.fn("CheckoutSubject.loadCheckoutInve
   RepoWorkspacesError | PlatformError.PlatformError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const members = (yield* fs.exists(path.join(repoRoot, "package.json")))
     ? yield* workspaceMembers(repoRoot)
-    : A.empty<WorkspacePackage>();
+    : A.empty<WorkspacePackage>()
   return yield* loadCheckoutInventoryWith(
     repoRoot,
     leaves,
     HashMap.fromIterable(A.map(members, (member) => [member.name, member.relativePath] as const))
-  );
-});
+  )
+})
 
 /**
  * Read a checkout's inventory for a caller that already discovered its
@@ -789,24 +785,24 @@ export const loadCheckoutInventoryWith = Effect.fn("CheckoutSubject.loadCheckout
   leaves: PrunableLeaves,
   workspaces: HashMap.HashMap<string, string>
 ): Effect.fn.Return<CheckoutInventory, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const packetDirectories = yield* Effect.forEach(
     PacketParent.literals,
     Effect.fnUntraced(function* (parent) {
-      const parentDirectory = path.join(repoRoot, parent);
+      const parentDirectory = path.join(repoRoot, parent)
       if (!(yield* fs.exists(parentDirectory))) {
-        return A.empty<string>();
+        return A.empty<string>()
       }
-      const names = yield* fs.readDirectory(parentDirectory);
+      const names = yield* fs.readDirectory(parentDirectory)
       const directories = yield* Effect.filter(names, (name) =>
         Effect.map(fs.stat(path.join(parentDirectory, name)), (info) => info.type === "Directory")
-      );
-      return A.map(directories, (name) => `${parent}/${name}`);
+      )
+      return A.map(directories, (name) => `${parent}/${name}`)
     }),
     { concurrency: 1 }
-  );
-  const packets = packetRootsOf(A.flatten(packetDirectories));
+  )
+  const packets = packetRootsOf(A.flatten(packetDirectories))
   const directories = yield* Effect.filter(
     A.dedupe(
       A.map(
@@ -816,13 +812,13 @@ export const loadCheckoutInventoryWith = Effect.fn("CheckoutSubject.loadCheckout
     ),
     (directory) => fs.exists(path.join(repoRoot, directory)),
     { concurrency: 1 }
-  );
+  )
   return checkoutInventoryOf(
     CheckoutFacts.make({
       packets,
       workspaces,
-      directories: HashSet.fromIterable(directories),
+      directories: HashSet.fromIterable(directories)
     }),
     leaves
-  );
-});
+  )
+})

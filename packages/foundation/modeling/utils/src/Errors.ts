@@ -4,9 +4,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
 
 /**
  * Dual data-first/data-last mapper for converting an effect's error channel.
@@ -43,17 +43,17 @@ import * as P from "effect/Predicate";
  * @since 0.0.0
  */
 export type ErrorMapper<Error, Args extends Array<unknown>, Input = unknown> = {
-  <A, E extends Input, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R>;
-  (...args: Args): <A, E extends Input, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, Error, R>;
-};
+  <A, E extends Input, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R>
+  (...args: Args): <A, E extends Input, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, Error, R>
+}
 
-const isMapErrorDataFirst = (args: IArguments): boolean => Effect.isEffect(args[0]);
+const isMapErrorDataFirst = (args: IArguments): boolean => Effect.isEffect(args[0])
 
-type ErrorBuilderFromInput<Input, Error> = (input: Input) => Error;
+type ErrorBuilderFromInput<Input, Error> = (input: Input) => Error
 
 const isErrorBuilderFromInput = <Input, Error>(
   value: Error | ErrorBuilderFromInput<Input, Error>
-): value is ErrorBuilderFromInput<Input, Error> => P.isFunction(value);
+): value is ErrorBuilderFromInput<Input, Error> => P.isFunction(value)
 
 /**
  * Builds a dual mapper that preserves the original failure as constructor input.
@@ -102,11 +102,9 @@ export const mapCauseError = <Error, Args extends Array<unknown>>(
   dual<
     (...args: Args) => <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, Error, R>,
     <A, E, R>(self: Effect.Effect<A, E, R>, ...args: Args) => Effect.Effect<A, Error, R>
-  >(
-    isMapErrorDataFirst,
-    <A, E, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R> =>
-      Effect.mapError(self, (cause) => build(cause, ...args))
-  );
+  >(isMapErrorDataFirst, <A, E, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R> =>
+    Effect.mapError(self, (cause) => build(cause, ...args))
+  )
 
 /**
  * Builds a dual mapper that replaces the original failure with a target error.
@@ -165,10 +163,10 @@ export const mapCauseError = <Error, Args extends Array<unknown>>(
  */
 export function mapToError<Args extends Array<unknown>, Input, Error>(
   build: (...args: Args) => ErrorBuilderFromInput<Input, Error>
-): ErrorMapper<Error, Args, Input>;
+): ErrorMapper<Error, Args, Input>
 export function mapToError<Error, Args extends Array<unknown>>(
   build: (...args: Args) => Error
-): ErrorMapper<Error, Args>;
+): ErrorMapper<Error, Args>
 export function mapToError<Error, Args extends Array<unknown>, Input = unknown>(
   build: (...args: Args) => Error | ErrorBuilderFromInput<Input, Error>
 ): ErrorMapper<Error, Args, Input> {
@@ -179,8 +177,8 @@ export function mapToError<Error, Args extends Array<unknown>, Input = unknown>(
     isMapErrorDataFirst,
     <A, E extends Input, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R> =>
       Effect.mapError(self, (input) => {
-        const errorOrBuild = build(...args);
-        return isErrorBuilderFromInput<E, Error>(errorOrBuild) ? errorOrBuild(input) : errorOrBuild;
+        const errorOrBuild = build(...args)
+        return isErrorBuilderFromInput<E, Error>(errorOrBuild) ? errorOrBuild(input) : errorOrBuild
       })
-  );
+  )
 }

@@ -61,43 +61,45 @@
  * @since 0.0.0
  */
 
-import { isCheckoutPathPruned, loadCheckoutInventory, PrunableLeaves } from "@beep/repo-cli-kit/CheckoutSubject";
-import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
-import { findRepoRoot } from "@beep/repo-utils";
-import { A } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as F from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import {
-  lineStartOffsets,
-  locateIndex,
-  messageGitErrorAdapter,
-  scanTrackedTextFiles,
-} from "./internal/TrackedTextFiles.ts";
-import { PrivateHomePathsExecutionError } from "./Laws.errors.ts";
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import * as F from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcess from "effect/process/ChildProcessSpawner"
+
+import type { Git } from "@beep/git/Git"
+import { PrunableLeaves, isCheckoutPathPruned, loadCheckoutInventory } from "@beep/repo-cli-kit/CheckoutSubject"
+import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
+import { findRepoRoot } from "@beep/repo-utils"
+import { A } from "@beep/utils"
+
+import { PrivateHomePathsExecutionError } from "./Laws.errors.ts"
+import type { PrivateHomePathExemption, PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import {
   HomeRouteSegment,
   PlaceholderHomeUser,
   PrivateHomePathFinding,
-  PrivateHomePathsSummary,
-} from "./PrivateHomePaths.model.ts";
-import type { Git } from "@beep/git/Git";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type * as ChildProcess from "effect/process/ChildProcessSpawner";
-import type { PrivateHomePathExemption, PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts";
+  PrivateHomePathsSummary
+} from "./PrivateHomePaths.model.ts"
+import {
+  lineStartOffsets,
+  locateIndex,
+  messageGitErrorAdapter,
+  scanTrackedTextFiles
+} from "./internal/TrackedTextFiles.ts"
 
-const SEPARATOR = String.raw`(?:\\{0,4}\/|\\{1,4}|%2[Ff]|%5[Cc])`;
+const SEPARATOR = String.raw`(?:\\{0,4}\/|\\{1,4}|%2[Ff]|%5[Cc])`
 
-const USER_CHAR = String.raw`[\p{L}\p{N}_.\-]`;
+const USER_CHAR = String.raw`[\p{L}\p{N}_.\-]`
 
-const NOT_AFTER_HTTP_METHOD = String.raw`(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) )`;
+const NOT_AFTER_HTTP_METHOD = String.raw`(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) )`
 
 const BOUNDARY = `${NOT_AFTER_HTTP_METHOD}(?:${A.join(
   [
@@ -106,10 +108,10 @@ const BOUNDARY = `${NOT_AFTER_HTTP_METHOD}(?:${A.join(
     String.raw`(?<=[:=]-|(?:^|[\r\n])-|\.\.\.)`,
     "(?<=%2[Ff]|%3[Aa]|%5[Cc])",
     String.raw`(?<=file:\/\/[\w.\-]+|:\/\/file|:\/\/[\w.\-]+(?:\+|%2[Bb])[\w.\-]+)`,
-    String.raw`(?<=\b(?:ssh|sftp|scp|rsync|git\+ssh):\/\/[\w.@\-]+(?::\d+)?)`,
+    String.raw`(?<=\b(?:ssh|sftp|scp|rsync|git\+ssh):\/\/[\w.@\-]+(?::\d+)?)`
   ],
   "|"
-)})`;
+)})`
 
 const HOME_ROOT = A.join(
   [
@@ -119,50 +121,50 @@ const HOME_ROOT = A.join(
     `${SEPARATOR}[A-Za-z]${SEPARATOR}Users`,
     String.raw`\\{2,8}${USER_CHAR}+${SEPARATOR}(?:[Uu]sers|USERS)`,
     String.raw`(?<!:)\/{2}${USER_CHAR}+\/Users`,
-    `(?:${SEPARATOR}(?:var|export|net))?${SEPARATOR}(?:home|Users)`,
+    `(?:${SEPARATOR}(?:var|export|net))?${SEPARATOR}(?:home|Users)`
   ],
   "|"
-);
+)
 
 const HOME_PATH_PATTERN = new RegExp(
   String.raw`${BOUNDARY}(?:${HOME_ROOT})${SEPARATOR}(?![.<$\{])(${USER_CHAR}+)(?!${USER_CHAR})`,
   "gu"
-);
+)
 
-const ENCODED_HOME_PATTERN = /(?<![\w-])((?:[A-Za-z]-)?-(?:home|Users)-)([\p{L}\p{N}_][\p{L}\p{N}_-]*)/gu;
+const ENCODED_HOME_PATTERN = /(?<![\w-])((?:[A-Za-z]-)?-(?:home|Users)-)([\p{L}\p{N}_][\p{L}\p{N}_-]*)/gu
 
-const HOME_PREFILTER = /home|[Uu]sers|USERS|[Ss]ettings/u;
+const HOME_PREFILTER = /home|[Uu]sers|USERS|[Ss]ettings/u
 
 const PRIVATE_HOME_PATH_SUGGESTION =
-  "record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), or a privateHomePathExemptions row with the exact count (a sealed archive)";
+  "record the path relative to ~ (for example ~/YeeBois/...); a path that is not a personal home passes through PrivateHomePaths.model.ts: a PlaceholderHomeUser name (fixtures, docs, service and container accounts), a HomeRouteSegment name (app routes), or a privateHomePathExemptions row with the exact count (a sealed archive)"
 
-const isPlaceholderHomeUser = S.is(PlaceholderHomeUser);
+const isPlaceholderHomeUser = S.is(PlaceholderHomeUser)
 
-const isHomeRouteSegment = S.is(HomeRouteSegment);
+const isHomeRouteSegment = S.is(HomeRouteSegment)
 
-const isAllowedHomeUser = (user: string): boolean => isPlaceholderHomeUser(user) || isHomeRouteSegment(user);
+const isAllowedHomeUser = (user: string): boolean => isPlaceholderHomeUser(user) || isHomeRouteSegment(user)
 
-const trimTrailingDots = (user: string): string => F.pipe(user, Str.replace(/\.+$/u, ""));
+const trimTrailingDots = (user: string): string => F.pipe(user, Str.replace(/\.+$/u, ""))
 
-const firstEncodedSegment = (tail: string): string => A.headNonEmpty(F.pipe(tail, Str.split("-")));
+const firstEncodedSegment = (tail: string): string => A.headNonEmpty(F.pipe(tail, Str.split("-")))
 
 const isAllowedEncodedTail = (tail: string): boolean =>
   isAllowedHomeUser(firstEncodedSegment(tail)) ||
-  A.some(PlaceholderHomeUser.literals, (user) => tail === user || F.pipe(tail, Str.startsWith(`${user}-`)));
+  A.some(PlaceholderHomeUser.literals, (user) => tail === user || F.pipe(tail, Str.startsWith(`${user}-`)))
 
-const PROJECT_STORE_ENTRY = /(?:^|[^\w.-])projects[\\/]$/u;
+const PROJECT_STORE_ENTRY = /(?:^|[^\w.-])projects[\\/]$/u
 
-const CONTINUING_SEPARATOR = /^(?:\/|\\(?![nrt"']))/u;
+const CONTINUING_SEPARATOR = /^(?:\/|\\(?![nrt"']))/u
 
 const isEncodedDirectory = (content: string, start: number, end: number): boolean =>
   CONTINUING_SEPARATOR.test(Str.slice(end, end + 2)(content)) ||
-  PROJECT_STORE_ENTRY.test(Str.slice(Math.max(0, start - 10), start)(content));
+  PROJECT_STORE_ENTRY.test(Str.slice(Math.max(0, start - 10), start)(content))
 
 type HomePathMatch = {
-  readonly index: number;
-  readonly text: string;
-  readonly leaked: boolean;
-};
+  readonly index: number
+  readonly text: string
+  readonly leaked: boolean
+}
 
 const homePathMatches = (content: string): ReadonlyArray<HomePathMatch> =>
   A.getSomes(
@@ -170,10 +172,10 @@ const homePathMatches = (content: string): ReadonlyArray<HomePathMatch> =>
       O.map(O.all([O.fromNullishOr(match.index), O.fromNullishOr(match[1])]), ([index, user]) => ({
         index,
         text: trimTrailingDots(match[0]),
-        leaked: !isAllowedHomeUser(trimTrailingDots(user)),
+        leaked: !isAllowedHomeUser(trimTrailingDots(user))
       }))
     )
-  );
+  )
 
 const encodedHomeMatches = (content: string): ReadonlyArray<HomePathMatch> =>
   A.getSomes(
@@ -182,18 +184,18 @@ const encodedHomeMatches = (content: string): ReadonlyArray<HomePathMatch> =>
         O.all([O.fromNullishOr(match.index), O.fromNullishOr(match[1]), O.fromNullishOr(match[2])]),
         ([index, prefix, tail]) => {
           const isPathComponent =
-            F.pipe(tail, Str.includes("-")) || isEncodedDirectory(content, index, index + match[0].length);
+            F.pipe(tail, Str.includes("-")) || isEncodedDirectory(content, index, index + match[0].length)
           return {
             index,
             text: `${prefix}${firstEncodedSegment(tail)}`,
-            leaked: isPathComponent && !isAllowedEncodedTail(tail),
-          };
+            leaked: isPathComponent && !isAllowedEncodedTail(tail)
+          }
         }
       )
     )
-  );
+  )
 
-const byIndex = Order.mapInput(Order.Number, (match: HomePathMatch) => match.index);
+const byIndex = Order.mapInput(Order.Number, (match: HomePathMatch) => match.index)
 
 /**
  * Scan one file's text for home paths whose user is not a placeholder.
@@ -230,30 +232,30 @@ const byIndex = Order.mapInput(Order.Number, (match: HomePathMatch) => match.ind
  * @since 0.0.0
  */
 export const scanPrivateHomePathText: {
-  (content: string): (file: string) => ReadonlyArray<PrivateHomePathFinding>;
-  (file: string, content: string): ReadonlyArray<PrivateHomePathFinding>;
+  (content: string): (file: string) => ReadonlyArray<PrivateHomePathFinding>
+  (file: string, content: string): ReadonlyArray<PrivateHomePathFinding>
 } = F.dual(2, (file: string, content: string): ReadonlyArray<PrivateHomePathFinding> => {
   if (!HOME_PREFILTER.test(content)) {
-    return A.empty();
+    return A.empty()
   }
   const leaked = A.sort(
     A.filter(A.appendAll(homePathMatches(content), encodedHomeMatches(content)), (match) => match.leaked),
     byIndex
-  );
+  )
   if (A.isReadonlyArrayEmpty(leaked)) {
-    return A.empty();
+    return A.empty()
   }
-  const lineStarts = lineStartOffsets(content);
+  const lineStarts = lineStartOffsets(content)
   return A.map(leaked, (match) =>
     PrivateHomePathFinding.make({
       file,
       ...locateIndex(lineStarts, match.index),
       match: match.text,
       rule: "private-home-path",
-      suggestion: PRIVATE_HOME_PATH_SUGGESTION,
+      suggestion: PRIVATE_HOME_PATH_SUGGESTION
     })
-  );
-});
+  )
+})
 
 const exemptionMismatchFinding =
   (exemption: PrivateHomePathExemption, found: number) =>
@@ -261,8 +263,8 @@ const exemptionMismatchFinding =
     PrivateHomePathFinding.make({
       ...finding,
       rule: "exemption-count-mismatch",
-      suggestion: `sealed archive expects exactly ${exemption.count} home paths, found ${found}; restore the sealed bytes or update the exemption row (${exemption.reason})`,
-    });
+      suggestion: `sealed archive expects exactly ${exemption.count} home paths, found ${found}; restore the sealed bytes or update the exemption row (${exemption.reason})`
+    })
 
 const staleExemptionFinding = (exemption: PrivateHomePathExemption, found: number): PrivateHomePathFinding =>
   PrivateHomePathFinding.make({
@@ -271,8 +273,8 @@ const staleExemptionFinding = (exemption: PrivateHomePathExemption, found: numbe
     column: 1,
     match: "",
     rule: "exemption-count-mismatch",
-    suggestion: `sealed archive expects exactly ${exemption.count} home paths, found ${found}; remove the stale exemption row`,
-  });
+    suggestion: `sealed archive expects exactly ${exemption.count} home paths, found ${found}; remove the stale exemption row`
+  })
 
 /**
  * Apply an exemption row to the findings of one file.
@@ -316,11 +318,11 @@ const staleExemptionFinding = (exemption: PrivateHomePathExemption, found: numbe
 export const applyPrivateHomePathExemption: {
   (
     exemption: O.Option<PrivateHomePathExemption>
-  ): (findings: ReadonlyArray<PrivateHomePathFinding>) => ReadonlyArray<PrivateHomePathFinding>;
+  ): (findings: ReadonlyArray<PrivateHomePathFinding>) => ReadonlyArray<PrivateHomePathFinding>
   (
     findings: ReadonlyArray<PrivateHomePathFinding>,
     exemption: O.Option<PrivateHomePathExemption>
-  ): ReadonlyArray<PrivateHomePathFinding>;
+  ): ReadonlyArray<PrivateHomePathFinding>
 } = F.dual(
   2,
   (
@@ -330,17 +332,17 @@ export const applyPrivateHomePathExemption: {
     O.match(exemption, {
       onNone: () => findings,
       onSome: (row) => {
-        const found = A.length(findings);
+        const found = A.length(findings)
         if (found === row.count) {
-          return A.empty();
+          return A.empty()
         }
         return A.match(findings, {
           onEmpty: () => A.of(staleExemptionFinding(row, found)),
-          onNonEmpty: A.map(exemptionMismatchFinding(row, found)),
-        });
-      },
+          onNonEmpty: A.map(exemptionMismatchFinding(row, found))
+        })
+      }
     })
-);
+)
 
 /**
  * Render one finding as a `file:line:col  match  →  suggestion` report line.
@@ -362,7 +364,7 @@ export const applyPrivateHomePathExemption: {
  * @since 0.0.0
  */
 export const formatPrivateHomePathFinding = (finding: PrivateHomePathFinding): string =>
-  `${finding.file}:${finding.line}:${finding.column}  ${finding.match}  →  ${finding.suggestion}`;
+  `${finding.file}:${finding.line}:${finding.column}  ${finding.match}  →  ${finding.suggestion}`
 
 const prunedExemptionFiles = Effect.fn("PrivateHomePaths.prunedExemptionFiles")(function* (
   options: PrivateHomePathsOptions,
@@ -370,18 +372,18 @@ const prunedExemptionFiles = Effect.fn("PrivateHomePaths.prunedExemptionFiles")(
 ) {
   const repoRoot = yield* findRepoRoot(options.cwd).pipe(
     PrivateHomePathsExecutionError.mapError("Failed to locate the repository root")
-  );
+  )
   const inventory = yield* loadCheckoutInventory(
     repoRoot,
     PrunableLeaves.make({ workspaces: productLeaves.workspaces, packets: options.prunablePackets })
-  ).pipe(PrivateHomePathsExecutionError.mapError("Failed to read the checkout inventory"));
+  ).pipe(PrivateHomePathsExecutionError.mapError("Failed to read the checkout inventory"))
   return HashSet.fromIterable(
     A.map(
       A.filter(untracked, (row) => isCheckoutPathPruned(inventory, row.file)),
       (row) => row.file
     )
-  );
-});
+  )
+})
 
 /**
  * Run the private home path law over every git-tracked text file.
@@ -426,37 +428,37 @@ export const runPrivateHomePaths = Effect.fn("PrivateHomePaths.runPrivateHomePat
   PrivateHomePathsExecutionError,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcess.ChildProcessSpawner | Git
 > {
-  const exemptions = HashMap.fromIterable(A.map(options.exemptions, (row) => [row.file, row] as const));
+  const exemptions = HashMap.fromIterable(A.map(options.exemptions, (row) => [row.file, row] as const))
   const { findings: outcomes, scannedFiles } = yield* scanTrackedTextFiles({
     cwd: options.cwd,
     gitErrors: messageGitErrorAdapter(PrivateHomePathsExecutionError.new),
     mapError: PrivateHomePathsExecutionError.mapError,
     scan: (file, content) => {
-      const row = HashMap.get(exemptions, file);
+      const row = HashMap.get(exemptions, file)
       return A.of({
         file,
         exempt: O.isSome(row),
-        findings: applyPrivateHomePathExemption(scanPrivateHomePathText(file, content), row),
-      });
-    },
-  });
-  const seen = HashSet.fromIterable(A.map(outcomes, (outcome) => outcome.file));
-  const untracked = A.filter(options.exemptions, (row) => !HashSet.has(seen, row.file));
+        findings: applyPrivateHomePathExemption(scanPrivateHomePathText(file, content), row)
+      })
+    }
+  })
+  const seen = HashSet.fromIterable(A.map(outcomes, (outcome) => outcome.file))
+  const untracked = A.filter(options.exemptions, (row) => !HashSet.has(seen, row.file))
   const prunedRows = A.isReadonlyArrayEmpty(untracked)
     ? HashSet.empty<string>()
-    : yield* prunedExemptionFiles(options, untracked);
-  const inAbsentPacket = (row: PrivateHomePathExemption): boolean => HashSet.has(prunedRows, row.file);
-  const absentPacket = A.filter(untracked, inAbsentPacket);
-  const stale = A.filter(untracked, (row) => !inAbsentPacket(row));
+    : yield* prunedExemptionFiles(options, untracked)
+  const inAbsentPacket = (row: PrivateHomePathExemption): boolean => HashSet.has(prunedRows, row.file)
+  const absentPacket = A.filter(untracked, inAbsentPacket)
+  const stale = A.filter(untracked, (row) => !inAbsentPacket(row))
   const reported = A.appendAll(
     A.flatMap(outcomes, (outcome) => outcome.findings),
     A.map(stale, (row) => staleExemptionFinding(row, 0))
-  );
+  )
   return PrivateHomePathsSummary.make({
     scannedFiles,
     exemptFiles: A.length(A.filter(outcomes, (outcome) => outcome.exempt && A.isReadonlyArrayEmpty(outcome.findings))),
     findings: reported,
     skippedExemptions: A.map(absentPacket, (row) => row.file),
-    strictFailure: options.strictCheck && A.isReadonlyArrayNonEmpty(reported),
-  });
-});
+    strictFailure: options.strictCheck && A.isReadonlyArrayNonEmpty(reported)
+  })
+})

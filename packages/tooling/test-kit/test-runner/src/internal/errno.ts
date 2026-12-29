@@ -1,14 +1,15 @@
 // decision: errno-modelled-on-linux-node-adapter
 
-import { dual } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import { systemError } from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import type { PlatformError, SystemErrorTag } from "effect/PlatformError";
-import type { MemoryFileSystemErrnoError } from "../MemoryFileSystem.ts";
+import { dual } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import type { PlatformError, SystemErrorTag } from "effect/PlatformError"
+import { systemError } from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import type { MemoryFileSystemErrnoError } from "../MemoryFileSystem.ts"
 
 /**
  * Defines the errno codes produced by the memory filesystem engine.
@@ -40,15 +41,15 @@ export const ErrnoCode = S.Literals([
   "ERR_FS_CP_DIR_TO_NON_DIR",
   "ERR_FS_CP_EINVAL",
   "ERR_FS_CP_NON_DIR_TO_DIR",
-  "ERR_FS_EISDIR",
-]).pipe(S.annotate({ description: "The upstream memory filesystem errno codes." }));
+  "ERR_FS_EISDIR"
+]).pipe(S.annotate({ description: "The upstream memory filesystem errno codes." }))
 /**
  * An errno code accepted by the memory filesystem engine.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type ErrnoCode = typeof ErrnoCode.Type;
+export type ErrnoCode = typeof ErrnoCode.Type
 
 /**
  * Supplies the Node-compatible description for each supported errno code.
@@ -79,8 +80,8 @@ export const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
   ERR_FS_CP_DIR_TO_NON_DIR: "cannot overwrite non-directory with directory",
   ERR_FS_CP_EINVAL: "invalid src or dest",
   ERR_FS_CP_NON_DIR_TO_DIR: "cannot overwrite directory with non-directory",
-  ERR_FS_EISDIR: "path is a directory",
-};
+  ERR_FS_EISDIR: "path is a directory"
+}
 
 /**
  * Classifies an errno code with the same system-error tag as the Node adapter.
@@ -112,7 +113,7 @@ export const errnoTag = Match.type<string | undefined>().pipe(
   Match.when("EBUSY", (): SystemErrorTag => "Busy"),
   Match.when("ENOTEMPTY", (): SystemErrorTag => "DirectoryNotEmpty"),
   Match.orElse((): SystemErrorTag => "Unknown")
-);
+)
 
 /**
  * Chooses a reportable errno for a failure that carries no errno of its own.
@@ -141,7 +142,7 @@ export const fallbackErrnoForTag = Match.type<string>().pipe(
   Match.when("AlreadyExists", () => "EEXIST"),
   Match.when("PermissionDenied", () => "EACCES"),
   Match.orElse(() => "EIO")
-);
+)
 
 /**
  * Provides the `cause` of an errno-backed failure: an `Error` carrying Node's
@@ -166,10 +167,10 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
   {
     code: ErrnoCode.pipe(S.annotateKey({ description: "The filesystem errno code." })),
     path: S.UndefinedOr(S.String).pipe(S.annotateKey({ description: "The path, or undefined for a descriptor." })),
-    message: S.String.pipe(S.annotateKey({ description: "The upstream errno message." })),
+    message: S.String.pipe(S.annotateKey({ description: "The upstream errno message." }))
   },
   {
-    description: "The typed cause of an errno-backed platform failure.",
+    description: "The typed cause of an errno-backed platform failure."
   }
 ) {
   /**
@@ -187,7 +188,7 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * @category errors
    * @since 0.0.0
    */
-  override readonly name = "Error";
+  override readonly name = "Error"
 
   /**
    * Builds an errno cause with a path suffix only for string path arguments.
@@ -205,17 +206,15 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * @since 0.0.0
    */
   static readonly from: {
-    (code: ErrnoCode, pathOrDescriptor: string | number | undefined): ErrnoException;
-    (pathOrDescriptor: string | number | undefined): (code: ErrnoCode) => ErrnoException;
-  } = dual(
-    2,
-    (code: ErrnoCode, pathOrDescriptor: string | number | undefined): ErrnoException =>
-      ErrnoException.make({
-        message: `${code}: ${errnoMessages[code]}${P.isString(pathOrDescriptor) ? `, '${pathOrDescriptor}'` : ""}`,
-        code,
-        path: P.isString(pathOrDescriptor) ? pathOrDescriptor : undefined,
-      })
-  );
+    (code: ErrnoCode, pathOrDescriptor: string | number | undefined): ErrnoException
+    (pathOrDescriptor: string | number | undefined): (code: ErrnoCode) => ErrnoException
+  } = dual(2, (code: ErrnoCode, pathOrDescriptor: string | number | undefined): ErrnoException =>
+    ErrnoException.make({
+      message: `${code}: ${errnoMessages[code]}${P.isString(pathOrDescriptor) ? `, '${pathOrDescriptor}'` : ""}`,
+      code,
+      path: P.isString(pathOrDescriptor) ? pathOrDescriptor : undefined
+    })
+  )
 }
 
 /**
@@ -247,8 +246,8 @@ export const errnoError: {
     pathOrDescriptor: string | number,
     code: ErrnoCode,
     description: string | undefined
-  ): (method: string) => PlatformError;
-  (method: string, pathOrDescriptor: string | number, code: ErrnoCode, description: string | undefined): PlatformError;
+  ): (method: string) => PlatformError
+  (method: string, pathOrDescriptor: string | number, code: ErrnoCode, description: string | undefined): PlatformError
 } = dual(
   4,
   (
@@ -263,9 +262,9 @@ export const errnoError: {
       method,
       pathOrDescriptor,
       description,
-      cause: ErrnoException.from(code, pathOrDescriptor),
+      cause: ErrnoException.from(code, pathOrDescriptor)
     })
-);
+)
 
 const nodeErrnos: Readonly<Record<ErrnoCode | "EIO", number | undefined>> = {
   EACCES: -13,
@@ -283,8 +282,8 @@ const nodeErrnos: Readonly<Record<ErrnoCode | "EIO", number | undefined>> = {
   ERR_FS_CP_DIR_TO_NON_DIR: undefined,
   ERR_FS_CP_EINVAL: undefined,
   ERR_FS_CP_NON_DIR_TO_DIR: undefined,
-  ERR_FS_EISDIR: undefined,
-};
+  ERR_FS_EISDIR: undefined
+}
 
 /**
  * Represents a Node-compatible synchronous filesystem failure with syscall
@@ -316,11 +315,11 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
     code: S.String.pipe(S.annotateKey({ description: "The Node errno or application code." })),
     errno: S.UndefinedOr(S.Finite).pipe(
       S.annotateKey({
-        description: "Node's negative POSIX errno; undefined for its ERR_FS_* codes, which carry none.",
+        description: "Node's negative POSIX errno; undefined for its ERR_FS_* codes, which carry none."
       })
     ),
     syscall: S.String.pipe(S.annotateKey({ description: "The failing Node syscall." })),
-    path: S.optionalKey(S.String).pipe(S.annotateKey({ description: "The path, omitted for descriptor syscalls." })),
+    path: S.optionalKey(S.String).pipe(S.annotateKey({ description: "The path, omitted for descriptor syscalls." }))
   },
   { description: "A tagged Node-compatible synchronous filesystem failure." }
 ) {
@@ -339,7 +338,7 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
    * @category errors
    * @since 0.0.0
    */
-  override readonly name = "Error";
+  override readonly name = "Error"
 }
 
 /**
@@ -365,18 +364,18 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
  * @since 0.0.0
  */
 export const nodeErrno: {
-  (syscall: string, path: string | undefined): (code: string) => MemoryFileSystemErrnoError;
-  (code: string, syscall: string, path: string | undefined): MemoryFileSystemErrnoError;
+  (syscall: string, path: string | undefined): (code: string) => MemoryFileSystemErrnoError
+  (code: string, syscall: string, path: string | undefined): MemoryFileSystemErrnoError
 } = dual(3, (code: string, syscall: string, path: string | undefined): MemoryFileSystemErrnoError => {
-  const messages: Readonly<Record<string, string | undefined>> = errnoMessages;
-  const codes: Readonly<Record<string, number | undefined>> = nodeErrnos;
-  const description = O.getOrUndefined(R.get(messages, code)) ?? "error";
-  const message = `${code}: ${description}, ${syscall}${path === undefined ? "" : ` '${path}'`}`;
+  const messages: Readonly<Record<string, string | undefined>> = errnoMessages
+  const codes: Readonly<Record<string, number | undefined>> = nodeErrnos
+  const description = O.getOrUndefined(R.get(messages, code)) ?? "error"
+  const message = `${code}: ${description}, ${syscall}${path === undefined ? "" : ` '${path}'`}`
   return NodeErrno.make({
     message,
     code,
     errno: O.getOrUndefined(R.get(codes, code)),
     syscall,
-    ...(path === undefined ? {} : { path }),
-  });
-});
+    ...(path === undefined ? {} : { path })
+  })
+})

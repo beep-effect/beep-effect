@@ -13,12 +13,12 @@
  * @since 0.0.0
  */
 
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import type { SqlError } from "effect/sql/SqlError";
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import type { SqlError } from "effect/sql/SqlError"
 
-const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/;
+const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/
 
 /**
  * Probe statement that tells whether DuckDB has aborted the open transaction.
@@ -41,14 +41,14 @@ const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/;
  * @category utilities
  * @since 0.0.0
  */
-export const ABORT_PROBE_SQL = "SELECT 1 AS effect_sql_abort_probe";
+export const ABORT_PROBE_SQL = "SELECT 1 AS effect_sql_abort_probe"
 
 const causeMessage = (cause: unknown): O.Option<string> =>
   P.isString(cause)
     ? O.some(cause)
     : P.hasProperty(cause, "message") && P.isString(cause.message)
       ? O.some(cause.message)
-      : O.none();
+      : O.none()
 
 /**
  * Returns `true` when a `SqlError` reports that DuckDB aborted the open
@@ -81,4 +81,4 @@ export const isAbortedTransactionError = (error: SqlError): boolean =>
   pipe(
     causeMessage(error.reason.cause),
     O.exists((message) => ABORTED_TRANSACTION_PATTERN.test(message))
-  );
+  )

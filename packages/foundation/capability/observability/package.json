@@ -1,17 +1,48 @@
 {
   "name": "@beep/observability",
   "version": "0.0.3",
-  "description": "A library containing utilities & modules for observability.",
-  "license": "Apache-2.0",
   "private": true,
-  "type": "module",
+  "description": "A library containing utilities & modules for observability.",
   "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/capability/observability",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git@github.com:beep-effect/beep-effect.git",
     "directory": "packages/foundation/capability/observability"
   },
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    "./catalog": "./src/catalog/index.ts",
+    "./server": "./src/server/index.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      "./catalog": "./dist/catalog/index.js",
+      "./server": "./dist/server/index.js",
+      "./internal/*": null,
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage",
@@ -21,38 +52,7 @@
     "lint:fix": "bun run beep:lint:fix",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
-  },
-  "exports": {
-    "./catalog": "./src/catalog/index.ts",
-    "./server": "./src/server/index.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      "./catalog": "./dist/catalog/index.js",
-      "./server": "./dist/server/index.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
-    }
+    "test:property": "bun run beep:test"
   },
   "dependencies": {
     "@beep/identity": "workspace:^",

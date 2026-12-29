@@ -4,25 +4,26 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import { LiteralKit } from "../LiteralKit/index.ts";
-import { RequirementStrength } from "./Conformance.invariant.schema.ts";
-import { SpecificationReference } from "./Conformance.source.schema.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $SchemaId.create("Conformance/report");
+import { LiteralKit } from "../LiteralKit/index.ts"
+import { $SchemaId } from "../internal/SchemaId.ts"
+import { RequirementStrength } from "./Conformance.invariant.schema.ts"
+import { SpecificationReference } from "./Conformance.source.schema.ts"
 
-const ConformanceIssueKind = LiteralKit(["violation", "indeterminate"]);
+const $I = $SchemaId.create("Conformance/report")
+
+const ConformanceIssueKind = LiteralKit(["violation", "indeterminate"])
 const ConformancePathSegment = S.Union([S.String, S.Natural]).pipe(
   $I.annoteSchema("ConformancePathSegment", {
-    description: "Property name or array index locating a conformance issue.",
+    description: "Property name or array index locating a conformance issue."
   })
-);
+)
 
-const violationIssuePathDefault = A.empty<string | number>();
+const violationIssuePathDefault = A.empty<string | number>()
 /**
  * Definite violation of a mechanically decidable conformance invariant.
  *
@@ -56,15 +57,15 @@ export class ViolationIssue extends S.Opaque<ViolationIssue, { readonly brand: u
       S.withDecodingDefaultType(Effect.succeed(violationIssuePathDefault))
     ),
     message: S.NonEmptyString,
-    reference: S.OptionFromOptionalKey(SpecificationReference).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    reference: S.OptionFromOptionalKey(SpecificationReference).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ViolationIssue", {
-      description: "Definite violation of a mechanically decidable conformance invariant.",
+      description: "Definite violation of a mechanically decidable conformance invariant."
     })
   )
 ) {}
 
-const indeterminateIssuePathDefault = A.empty<string | number>();
+const indeterminateIssuePathDefault = A.empty<string | number>()
 /**
  * Invariant outcome that requires context or authority unavailable to the validator.
  *
@@ -95,10 +96,10 @@ export class IndeterminateIssue extends S.Opaque<IndeterminateIssue, { readonly 
     ),
     message: S.NonEmptyString,
     reason: S.NonEmptyString,
-    reference: S.OptionFromOptionalKey(SpecificationReference).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    reference: S.OptionFromOptionalKey(SpecificationReference).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("IndeterminateIssue", {
-      description: "Invariant outcome that requires context or authority unavailable to the validator.",
+      description: "Invariant outcome that requires context or authority unavailable to the validator."
     })
   )
 ) {}
@@ -132,9 +133,9 @@ export const ConformanceIssue = ConformanceIssueKind.mapMembers(
 ).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("ConformanceIssue", {
-    description: "Discriminated conformance finding separating violations from indeterminate outcomes.",
+    description: "Discriminated conformance finding separating violations from indeterminate outcomes."
   })
-);
+)
 
 /**
  * Runtime finding represented by {@link ConformanceIssue}.
@@ -143,42 +144,42 @@ export const ConformanceIssue = ConformanceIssueKind.mapMembers(
  * @category diagnostics
  * @since 0.0.0
  */
-export type ConformanceIssue = typeof ConformanceIssue.Type;
+export type ConformanceIssue = typeof ConformanceIssue.Type
 
-const ConformanceReportStatus = LiteralKit(["conforming", "nonConforming", "indeterminate"]);
+const ConformanceReportStatus = LiteralKit(["conforming", "nonConforming", "indeterminate"])
 
 const commonReportFields = {
   profileIds: S.NonEmptyArray(S.NonEmptyString),
-  checkedInvariantIds: S.NonEmptyArray(S.NonEmptyString),
-};
+  checkedInvariantIds: S.NonEmptyArray(S.NonEmptyString)
+}
 
 const hasUniqueReportIdentifiers = (report: {
-  readonly profileIds: ReadonlyArray<string>;
-  readonly checkedInvariantIds: ReadonlyArray<string>;
+  readonly profileIds: ReadonlyArray<string>
+  readonly checkedInvariantIds: ReadonlyArray<string>
 }): boolean =>
   A.dedupe(report.profileIds).length === report.profileIds.length &&
-  A.dedupe(report.checkedInvariantIds).length === report.checkedInvariantIds.length;
+  A.dedupe(report.checkedInvariantIds).length === report.checkedInvariantIds.length
 
 const allIssueIdentifiersWereChecked = (
   checkedInvariantIds: ReadonlyArray<string>,
   issues: ReadonlyArray<{ readonly invariantId: string }>
-): boolean => A.every(issues, ({ invariantId }) => A.contains(checkedInvariantIds, invariantId));
+): boolean => A.every(issues, ({ invariantId }) => A.contains(checkedInvariantIds, invariantId))
 
 const ConformingReportFields = S.Struct({
   status: S.tag("conforming"),
-  ...commonReportFields,
-});
+  ...commonReportFields
+})
 
 const ConformingReportConsistency = S.makeFilter(
   hasUniqueReportIdentifiers,
   $I.annote("ConformingReportConsistency", {
     title: "Conforming report identifier consistency",
     description: "Profile and checked-invariant identifiers occur at most once.",
-    message: "Expected unique profileIds and checkedInvariantIds",
+    message: "Expected unique profileIds and checkedInvariantIds"
   })
-);
+)
 
-const ConformingReportValue = ConformingReportFields.check(ConformingReportConsistency);
+const ConformingReportValue = ConformingReportFields.check(ConformingReportConsistency)
 
 /**
  * Report asserting conformance for the declared checked-invariant set.
@@ -202,12 +203,12 @@ const ConformingReportValue = ConformingReportFields.check(ConformingReportConsi
 export class ConformingReport extends S.Opaque<ConformingReport, { readonly brand: unique symbol }>()(
   ConformingReportValue.pipe(
     $I.annoteSchema("ConformingReport", {
-      description: "Report asserting conformance for the declared checked-invariant set.",
+      description: "Report asserting conformance for the declared checked-invariant set."
     })
   )
 ) {}
 
-const nonConformingReportFieldsIndeterminateIssuesDefault = A.empty<IndeterminateIssue>();
+const nonConformingReportFieldsIndeterminateIssuesDefault = A.empty<IndeterminateIssue>()
 const NonConformingReportFields = S.Struct({
   status: S.tag("nonConforming"),
   ...commonReportFields,
@@ -215,8 +216,8 @@ const NonConformingReportFields = S.Struct({
   indeterminateIssues: S.Array(IndeterminateIssue).pipe(
     S.withConstructorDefault(Effect.succeed(nonConformingReportFieldsIndeterminateIssuesDefault)),
     S.withDecodingDefaultType(Effect.succeed(nonConformingReportFieldsIndeterminateIssuesDefault))
-  ),
-});
+  )
+})
 
 const NonConformingReportConsistency = S.makeFilter(
   (report: typeof NonConformingReportFields.Type) =>
@@ -226,11 +227,11 @@ const NonConformingReportConsistency = S.makeFilter(
   $I.annote("NonConformingReportConsistency", {
     title: "Non-conforming report identifier consistency",
     description: "Profile and invariant identifiers are unique and every issue names a checked invariant.",
-    message: "Expected unique report identifiers and issues drawn only from checkedInvariantIds",
+    message: "Expected unique report identifiers and issues drawn only from checkedInvariantIds"
   })
-);
+)
 
-const NonConformingReportValue = NonConformingReportFields.check(NonConformingReportConsistency);
+const NonConformingReportValue = NonConformingReportFields.check(NonConformingReportConsistency)
 
 /**
  * Report containing one or more definite invariant violations plus any independently indeterminate outcomes.
@@ -265,7 +266,7 @@ export class NonConformingReport extends S.Opaque<NonConformingReport, { readonl
   NonConformingReportValue.pipe(
     $I.annoteSchema("NonConformingReport", {
       description:
-        "Report containing one or more definite invariant violations plus any independently indeterminate outcomes.",
+        "Report containing one or more definite invariant violations plus any independently indeterminate outcomes."
     })
   )
 ) {}
@@ -273,8 +274,8 @@ export class NonConformingReport extends S.Opaque<NonConformingReport, { readonl
 const IndeterminateReportFields = S.Struct({
   status: S.tag("indeterminate"),
   ...commonReportFields,
-  issues: S.NonEmptyArray(IndeterminateIssue),
-});
+  issues: S.NonEmptyArray(IndeterminateIssue)
+})
 
 const IndeterminateReportConsistency = S.makeFilter(
   (report: typeof IndeterminateReportFields.Type) =>
@@ -282,11 +283,11 @@ const IndeterminateReportConsistency = S.makeFilter(
   $I.annote("IndeterminateReportConsistency", {
     title: "Indeterminate report identifier consistency",
     description: "Profile and invariant identifiers are unique and every issue names a checked invariant.",
-    message: "Expected unique report identifiers and issues drawn only from checkedInvariantIds",
+    message: "Expected unique report identifiers and issues drawn only from checkedInvariantIds"
   })
-);
+)
 
-const IndeterminateReportValue = IndeterminateReportFields.check(IndeterminateReportConsistency);
+const IndeterminateReportValue = IndeterminateReportFields.check(IndeterminateReportConsistency)
 
 /**
  * Report containing outcomes that the available validator could not decide.
@@ -311,7 +312,7 @@ const IndeterminateReportValue = IndeterminateReportFields.check(IndeterminateRe
 export class IndeterminateReport extends S.Opaque<IndeterminateReport, { readonly brand: unique symbol }>()(
   IndeterminateReportValue.pipe(
     $I.annoteSchema("IndeterminateReport", {
-      description: "Report containing outcomes that the available validator could not decide.",
+      description: "Report containing outcomes that the available validator could not decide."
     })
   )
 ) {}
@@ -353,9 +354,9 @@ export const ConformanceReport = ConformanceReportStatus.mapMembers(
 ).pipe(
   S.toTaggedUnion("status"),
   $I.annoteSchema("ConformanceReport", {
-    description: "Exhaustive conformance result whose status determines whether issues may occur.",
+    description: "Exhaustive conformance result whose status determines whether issues may occur."
   })
-);
+)
 
 /**
  * Runtime result represented by {@link ConformanceReport}.
@@ -364,4 +365,4 @@ export const ConformanceReport = ConformanceReportStatus.mapMembers(
  * @category diagnostics
  * @since 0.0.0
  */
-export type ConformanceReport = typeof ConformanceReport.Type;
+export type ConformanceReport = typeof ConformanceReport.Type

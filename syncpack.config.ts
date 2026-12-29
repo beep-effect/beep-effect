@@ -1,13 +1,6 @@
-import type { RcFile } from "syncpack";
+import type { RcFile } from "syncpack"
 
-const heldDependencies = [
-  "@biomejs/biome",
-  "@distilled.cloud/**",
-  "@electric-sql/pglite",
-  "@oxlint/plugins",
-  "fallow",
-  "oxlint",
-];
+const heldDependencies = ["@distilled.cloud/**", "@electric-sql/pglite", "@oxlint/plugins", "fallow", "oxlint"]
 
 /**
  * Repo syncpack configuration.
@@ -58,13 +51,13 @@ const config = {
     "packages/drivers/github-actions/package.json",
     "apps/beep-effect-web/package.json",
     "packages/drivers/sqlite/package.json",
-    "apps/practice-service/package.json",
+    "apps/practice-service/package.json"
   ],
   customTypes: {
     catalog: {
       path: "catalog",
-      strategy: "versionsByName",
-    },
+      strategy: "versionsByName"
+    }
   },
   updateGroups:
     heldDependencies.length > 0
@@ -72,8 +65,8 @@ const config = {
           {
             label: "Held back — do not auto-update (see decisions/)",
             dependencies: heldDependencies,
-            isIgnored: true,
-          },
+            isIgnored: true
+          }
         ]
       : [],
   versionGroups: [
@@ -82,34 +75,34 @@ const config = {
       dependencies: ["@beep/root"],
       packages: ["@beep/root"],
       dependencyTypes: ["local"],
-      isIgnored: true,
+      isIgnored: true
     },
     {
       label: "Catalog (Pinned)",
       dependencies: ["**"],
       dependencyTypes: ["catalog"],
-      preferVersion: "highestSemver",
+      preferVersion: "highestSemver"
     },
     {
       label: "Workspace packages use workspace: protocol",
       dependencies: ["@beep/**"],
       packages: ["**"],
       dependencyTypes: ["dev", "prod"],
-      pinVersion: "workspace:^",
+      pinVersion: "workspace:^"
     },
     {
       label: "Peer dependencies allow broader ranges",
       dependencies: ["**"],
       dependencyTypes: ["peer"],
-      isIgnored: true,
+      isIgnored: true
     },
     {
       label: "Root devDependencies (third-party) should use catalog references",
       dependencies: ["!@beep/**"],
       packages: ["@beep/root"],
       dependencyTypes: ["dev"],
-      pinVersion: "catalog:",
-    },
-  ],
-} satisfies RcFile;
-export default config;
+      pinVersion: "catalog:"
+    }
+  ]
+} satisfies RcFile
+export default config

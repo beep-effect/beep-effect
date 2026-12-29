@@ -12,11 +12,12 @@
  * @since 0.0.0
  */
 
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("SsmParameters.models");
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("SsmParameters.models")
 
 /**
  * An absolute SSM parameter name or path.
@@ -35,7 +36,7 @@ const $I = $AlchemyGithubRunnersId.create("SsmParameters.models");
  */
 export const SsmParameterName = S.String.check(S.isPattern(/^\/[A-Za-z0-9_./-]+$/u)).pipe(
   $I.annoteSchema("SsmParameterName", { description: "An absolute SSM parameter name or path." })
-);
+)
 
 /**
  * The three App parameters every Lambda that talks to GitHub reads.
@@ -61,10 +62,10 @@ export class AppParameterNames extends S.Opaque<AppParameterNames, { readonly br
   S.Struct({
     id: SsmParameterName,
     keyBase64: SsmParameterName,
-    webhookSecret: SsmParameterName,
+    webhookSecret: SsmParameterName
   }).pipe(
     $I.annoteSchema("AppParameterNames", {
-      description: "The three App parameters every GitHub-facing Lambda reads.",
+      description: "The three App parameters every GitHub-facing Lambda reads."
     })
   )
 ) {}
@@ -89,8 +90,8 @@ export const appParameterNames = (root: string): AppParameterNames =>
   AppParameterNames.make({
     id: `${root}/app/github_app_id`,
     keyBase64: `${root}/app/github_app_key_base64`,
-    webhookSecret: `${root}/app/github_app_webhook_secret`,
-  });
+    webhookSecret: `${root}/app/github_app_webhook_secret`
+  })
 
 /**
  * Where a pool's one-use runner tokens live.
@@ -110,9 +111,9 @@ export const appParameterNames = (root: string): AppParameterNames =>
  * @since 0.0.0
  */
 export const poolTokenPath: {
-  (pool: string): (root: string) => string;
-  (root: string, pool: string): string;
-} = dual(2, (root: string, pool: string): string => `${root}/${pool}/tokens`);
+  (pool: string): (root: string) => string
+  (root: string, pool: string): string
+} = dual(2, (root: string, pool: string): string => `${root}/${pool}/tokens`)
 
 /**
  * Where a pool caches configuration it resolves at runtime (the runner-group id).
@@ -132,9 +133,9 @@ export const poolTokenPath: {
  * @since 0.0.0
  */
 export const poolConfigPath: {
-  (pool: string): (root: string) => string;
-  (root: string, pool: string): string;
-} = dual(2, (root: string, pool: string): string => `${root}/${pool}/config`);
+  (pool: string): (root: string) => string
+  (root: string, pool: string): string
+} = dual(2, (root: string, pool: string): string => `${root}/${pool}/config`)
 
 /**
  * The cached runner-group id parameter for a group name.
@@ -154,6 +155,6 @@ export const poolConfigPath: {
  * @since 0.0.0
  */
 export const runnerGroupCacheName: {
-  (group: string): (configPath: string) => string;
-  (configPath: string, group: string): string;
-} = dual(2, (configPath: string, group: string): string => `${configPath}/runner-group/${group}`);
+  (group: string): (configPath: string) => string
+  (configPath: string, group: string): string
+} = dual(2, (configPath: string, group: string): string => `${configPath}/runner-group/${group}`)

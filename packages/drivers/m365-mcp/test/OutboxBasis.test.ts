@@ -1,43 +1,44 @@
-import { GraphDateTimeTimeZone, GraphEmailAddress, GraphEvent, GraphMessage, GraphRecipient } from "@beep/m365";
+import { assert, describe } from "@effect/vitest"
+import { assertNone, assertSome } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { GraphDateTimeTimeZone, GraphEmailAddress, GraphEvent, GraphMessage, GraphRecipient } from "@beep/m365"
+import type { OutboxBasisChangedField } from "@beep/m365-mcp"
 import {
-  basisVerdict,
-  compareBasisPin,
-  eventViewOf,
-  makeBasisReport,
-  messageViewOf,
   OutboxBasisObservation,
   OutboxBasisPin,
   OutboxBasisStatus,
   OutboxEventInstant,
   OutboxEventView,
   OutboxMessageView,
-} from "@beep/m365-mcp";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { assert, describe } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { OutboxBasisChangedField } from "@beep/m365-mcp";
+  basisVerdict,
+  compareBasisPin,
+  eventViewOf,
+  makeBasisReport,
+  messageViewOf
+} from "@beep/m365-mcp"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-const MAILBOX = "mailbox@example.test";
-const OBSERVED_AT = DateTime.makeUnsafe("2030-01-10T12:00:00Z");
+const MAILBOX = "mailbox@example.test"
+const OBSERVED_AT = DateTime.makeUnsafe("2030-01-10T12:00:00Z")
 
 const graphInstant = (instant: { readonly dateTime: string; readonly timeZone: string }) =>
-  GraphDateTimeTimeZone.makeOption({ dateTime: O.some(instant.dateTime), timeZone: O.some(instant.timeZone) });
+  GraphDateTimeTimeZone.makeOption({ dateTime: O.some(instant.dateTime), timeZone: O.some(instant.timeZone) })
 
 const StoredOutsideView = S.Struct({
   categories: S.Array(S.Literals(["Docket", "Client", "Billing"])).check(S.isMaxLength(3)),
   changeKey: S.NonEmptyString,
   isReminderOn: S.Boolean,
-  reminderMinutesBeforeStart: S.Int.check(S.isBetween({ minimum: 0, maximum: 10080 })),
-});
-type StoredOutsideView = typeof StoredOutsideView.Type;
+  reminderMinutesBeforeStart: S.Int.check(S.isBetween({ minimum: 0, maximum: 10080 }))
+})
+type StoredOutsideView = typeof StoredOutsideView.Type
 
 const graphEventOf = (view: OutboxEventView, outside: StoredOutsideView): GraphEvent =>
   GraphEvent.make({
@@ -51,14 +52,14 @@ const graphEventOf = (view: OutboxEventView, outside: StoredOutsideView): GraphE
     reminderMinutesBeforeStart: O.some(outside.reminderMinutesBeforeStart),
     start: graphInstant(view.start),
     subject: O.some(view.subject),
-    type: O.some("singleInstance"),
-  });
+    type: O.some("singleInstance")
+  })
 
 const viewOf = (event: GraphEvent): OutboxEventView =>
-  O.getOrThrowWith(eventViewOf(event), () => new Error("the event has no start or end"));
+  O.getOrThrowWith(eventViewOf(event), () => new Error("the event has no start or end"))
 
 const eventPin = (view: OutboxEventView) =>
-  OutboxBasisPin.cases.event.make({ changeKey: O.none(), id: "event-1", observedAt: OBSERVED_AT, view });
+  OutboxBasisPin.cases.event.make({ changeKey: O.none(), id: "event-1", observedAt: OBSERVED_AT, view })
 
 const messagePin = (view: OutboxMessageView) =>
   OutboxBasisPin.cases.message.make({
@@ -66,19 +67,19 @@ const messagePin = (view: OutboxMessageView) =>
     conversationId: "conversation-1",
     id: "message-1",
     observedAt: OBSERVED_AT,
-    view,
-  });
+    view
+  })
 
-const eventNow = (view: OutboxEventView) => OutboxBasisObservation.cases.event.make({ view });
-const messageNow = (view: OutboxMessageView) => OutboxBasisObservation.cases.message.make({ view });
+const eventNow = (view: OutboxEventView) => OutboxBasisObservation.cases.event.make({ view })
+const messageNow = (view: OutboxMessageView) => OutboxBasisObservation.cases.message.make({ view })
 
 const changedFields = (status: OutboxBasisStatus): ReadonlyArray<OutboxBasisChangedField> =>
-  OutboxBasisStatus.guards.Changed(status) ? status.fields : [];
+  OutboxBasisStatus.guards.Changed(status) ? status.fields : []
 
 const later = (instant: { readonly dateTime: string; readonly timeZone: string }) =>
-  OutboxEventInstant.make({ ...instant, dateTime: `${instant.dateTime}1` });
+  OutboxEventInstant.make({ ...instant, dateTime: `${instant.dateTime}1` })
 
-const EventField = S.Literals(["subject", "start", "end", "isAllDay", "isCancelled"]);
+const EventField = S.Literals(["subject", "start", "end", "isAllDay", "isCancelled"])
 
 const editEvent = (view: OutboxEventView, field: typeof EventField.Type): OutboxEventView =>
   OutboxEventView.make({
@@ -88,43 +89,43 @@ const editEvent = (view: OutboxEventView, field: typeof EventField.Type): Outbox
       isAllDay: { isAllDay: !view.isAllDay },
       isCancelled: { isCancelled: !view.isCancelled },
       start: { start: later(view.start) },
-      subject: { subject: `${view.subject} (moved)` },
-    }[field],
-  });
+      subject: { subject: `${view.subject} (moved)` }
+    }[field]
+  })
 
 const from = (address: string) =>
-  GraphRecipient.makeOption({ emailAddress: GraphEmailAddress.makeOption({ address: O.some(address) }) });
+  GraphRecipient.makeOption({ emailAddress: GraphEmailAddress.makeOption({ address: O.some(address) }) })
 
 const message = (fields: {
-  readonly from?: string;
-  readonly id: string;
-  readonly isDraft?: boolean;
-  readonly received?: string;
+  readonly from?: string
+  readonly id: string
+  readonly isDraft?: boolean
+  readonly received?: string
 }): GraphMessage =>
   GraphMessage.make({
     from: pipe(O.fromUndefinedOr(fields.from), O.flatMap(from)),
     id: fields.id,
     internetMessageId: O.some(`<${fields.id}@example.test>`),
     isDraft: O.some(fields.isDraft ?? false),
-    receivedDateTime: O.fromUndefinedOr(fields.received),
-  });
+    receivedDateTime: O.fromUndefinedOr(fields.received)
+  })
 
-const PINNED = message({ from: "counsel@example.test", id: "request", received: "2030-01-10T09:00:00Z" });
-const pinnedTarget = { internetMessageId: "<request@example.test>", mailbox: MAILBOX };
+const PINNED = message({ from: "counsel@example.test", id: "request", received: "2030-01-10T09:00:00Z" })
+const pinnedTarget = { internetMessageId: "<request@example.test>", mailbox: MAILBOX }
 
 const replyIn = (page: ReadonlyArray<GraphMessage>) =>
   pipe(
     messageViewOf(page, pinnedTarget),
     O.flatMap((view) => view.newestOtherReply)
-  );
+  )
 
 const LaterNonReplies = S.Array(
   S.Struct({
     draft: S.Boolean,
     minutesLater: S.Int.check(S.isBetween({ minimum: 1, maximum: 100000 })),
-    shouting: S.Boolean,
+    shouting: S.Boolean
   })
-).check(S.isMaxLength(6));
+).check(S.isMaxLength(6))
 
 const noiseOf = (noise: typeof LaterNonReplies.Type): ReadonlyArray<GraphMessage> =>
   A.map(noise, (entry, index) =>
@@ -134,49 +135,49 @@ const noiseOf = (noise: typeof LaterNonReplies.Type): ReadonlyArray<GraphMessage
       isDraft: entry.draft,
       received: DateTime.formatIso(
         DateTime.add(DateTime.makeUnsafe("2030-01-10T09:00:00Z"), { minutes: entry.minutesLater })
-      ),
+      )
     })
-  );
+  )
 
 describe("@beep/m365-mcp outbox basis", () => {
   it.prop(
     "an event edit outside the named view (categories, reminder, change key) is Current",
     [Arbitrary.schema(OutboxEventView), Arbitrary.schema(StoredOutsideView), Arbitrary.schema(StoredOutsideView)],
     ([view, before, after]) => {
-      const pinned = viewOf(graphEventOf(view, before));
-      const status = compareBasisPin(eventPin(pinned), eventNow(viewOf(graphEventOf(view, after))));
+      const pinned = viewOf(graphEventOf(view, before))
+      const status = compareBasisPin(eventPin(pinned), eventNow(viewOf(graphEventOf(view, after))))
 
-      assert.isTrue(OutboxBasisStatus.guards.Current(status));
+      assert.isTrue(OutboxBasisStatus.guards.Current(status))
     },
     { arbitrary: fcRuns(50) }
-  );
+  )
 
   it.prop(
     "an edit to any named event field is Changed naming exactly that field",
     [Arbitrary.schema(OutboxEventView), Arbitrary.schema(StoredOutsideView), Arbitrary.schema(EventField)],
     ([view, outside, field]) => {
-      const now = viewOf(graphEventOf(editEvent(view, field), outside));
-      const status = compareBasisPin(eventPin(viewOf(graphEventOf(view, outside))), eventNow(now));
+      const now = viewOf(graphEventOf(editEvent(view, field), outside))
+      const status = compareBasisPin(eventPin(viewOf(graphEventOf(view, outside))), eventNow(now))
 
-      assert.deepStrictEqual(changedFields(status), [field]);
+      assert.deepStrictEqual(changedFields(status), [field])
       if (OutboxBasisStatus.guards.Changed(status)) {
-        assert.isTrue(S.toEquivalence(OutboxBasisObservation)(status.now, eventNow(now)));
+        assert.isTrue(S.toEquivalence(OutboxBasisObservation)(status.now, eventNow(now)))
       }
     },
     { arbitrary: fcRuns(50) }
-  );
+  )
 
   it.prop(
     "a later draft or a later message from the mailbox leaves a message pin Current",
     [Arbitrary.schema(LaterNonReplies)],
     ([noise]) => {
-      const pinned = O.getOrThrow(messageViewOf([PINNED], pinnedTarget));
-      const now = O.getOrThrow(messageViewOf(A.appendAll([PINNED], noiseOf(noise)), pinnedTarget));
+      const pinned = O.getOrThrow(messageViewOf([PINNED], pinnedTarget))
+      const now = O.getOrThrow(messageViewOf(A.appendAll([PINNED], noiseOf(noise)), pinnedTarget))
 
-      assert.isTrue(OutboxBasisStatus.guards.Current(compareBasisPin(messagePin(pinned), messageNow(now))));
+      assert.isTrue(OutboxBasisStatus.guards.Current(compareBasisPin(messagePin(pinned), messageNow(now))))
     },
     { arbitrary: fcRuns(50) }
-  );
+  )
 
   it.prop(
     "an edit to any named message field is Changed naming exactly that field",
@@ -189,108 +190,108 @@ describe("@beep/m365-mcp outbox basis", () => {
           newestOtherReply: {
             newestOtherReply: O.match(view.newestOtherReply, {
               onNone: () => O.some("<reply@example.test>"),
-              onSome: () => O.none(),
-            }),
-          },
-        }[field],
-      });
+              onSome: () => O.none()
+            })
+          }
+        }[field]
+      })
 
-      assert.deepStrictEqual(changedFields(compareBasisPin(messagePin(view), messageNow(now))), [field]);
+      assert.deepStrictEqual(changedFields(compareBasisPin(messagePin(view), messageNow(now))), [field])
     },
     { arbitrary: fcRuns(50) }
-  );
+  )
 
   it("keeps start and end exactly as Graph returned them, all-day events included", () => {
     const allDay = GraphEvent.make({
       end: GraphDateTimeTimeZone.makeOption({
         dateTime: O.some("2030-01-16T00:00:00.0000000"),
-        timeZone: O.some("UTC"),
+        timeZone: O.some("UTC")
       }),
       id: "event-1",
       isAllDay: O.some(true),
       start: GraphDateTimeTimeZone.makeOption({
         dateTime: O.some("2030-01-15T00:00:00.0000000"),
-        timeZone: O.some("UTC"),
-      }),
-    });
-    const view = viewOf(allDay);
+        timeZone: O.some("UTC")
+      })
+    })
+    const view = viewOf(allDay)
 
     assert.deepStrictEqual(
       [view.start.dateTime, view.start.timeZone, view.end.dateTime, view.end.timeZone, view.isAllDay],
       ["2030-01-15T00:00:00.0000000", "UTC", "2030-01-16T00:00:00.0000000", "UTC", true]
-    );
-    assert.isTrue(OutboxBasisStatus.guards.Current(compareBasisPin(eventPin(view), eventNow(viewOf(allDay)))));
+    )
+    assert.isTrue(OutboxBasisStatus.guards.Current(compareBasisPin(eventPin(view), eventNow(viewOf(allDay)))))
 
     const otherZone = OutboxEventView.make({
       ...view,
-      start: OutboxEventInstant.make({ dateTime: view.start.dateTime, timeZone: "Pacific Standard Time" }),
-    });
+      start: OutboxEventInstant.make({ dateTime: view.start.dateTime, timeZone: "Pacific Standard Time" })
+    })
     assert.deepStrictEqual(
       changedFields(compareBasisPin(eventPin(view), eventNow(otherZone))),
       ["start"],
       "the same wall-clock time in another zone is another instant"
-    );
-  });
+    )
+  })
 
   it("reads an event without a start or end as no view, and defaults the missing fields", () => {
     const start = GraphDateTimeTimeZone.makeOption({
       dateTime: O.some("2030-01-15T09:00:00"),
-      timeZone: O.some("UTC"),
-    });
+      timeZone: O.some("UTC")
+    })
 
-    assertNone(eventViewOf(GraphEvent.make({ id: "event-1", start })));
+    assertNone(eventViewOf(GraphEvent.make({ id: "event-1", start })))
     assertNone(
       eventViewOf(
         GraphEvent.make({
           end: GraphDateTimeTimeZone.makeOption({ dateTime: O.some("2030-01-15T10:00:00") }),
           id: "e",
-          start,
+          start
         })
       )
-    );
+    )
     assertSome(
       O.map(eventViewOf(GraphEvent.make({ end: start, id: "event-1", start })), (view) => [
         view.subject,
         view.isAllDay,
-        view.isCancelled,
+        view.isCancelled
       ]),
       ["", false, false]
-    );
-  });
+    )
+  })
 
   it("finds the newest later reply from another sender in a conversation page", () => {
-    const counsel = (id: string, received: string) => message({ from: "counsel@example.test", id, received });
+    const counsel = (id: string, received: string) => message({ from: "counsel@example.test", id, received })
 
-    assertNone(messageViewOf([counsel("other", "2030-01-11T09:00:00Z")], pinnedTarget));
-    assertNone(messageViewOf([PINNED], { internetMessageId: "", mailbox: MAILBOX }));
-    assertNone(replyIn([PINNED, counsel("earlier", "2030-01-09T09:00:00Z")]));
+    assertNone(messageViewOf([counsel("other", "2030-01-11T09:00:00Z")], pinnedTarget))
+    assertNone(messageViewOf([PINNED], { internetMessageId: "", mailbox: MAILBOX }))
+    assertNone(replyIn([PINNED, counsel("earlier", "2030-01-09T09:00:00Z")]))
     assertSome(
       replyIn([PINNED, counsel("first", "2030-01-11T09:00:00Z"), counsel("newest", "2030-01-12T09:00:00Z")]),
       "<newest@example.test>"
-    );
+    )
     const laterOffsetSortsLowerAsText = replyIn([
       PINNED,
       counsel("utc", "2030-01-11T09:00:00Z"),
-      counsel("offset", "2030-01-11T05:30:00-05:00"),
-    ]);
-    assertSome(laterOffsetSortsLowerAsText, "<offset@example.test>");
-    const senderlessIsAnotherSender = replyIn([PINNED, message({ id: "anonymous", received: "2030-01-11T09:00:00Z" })]);
-    assertSome(senderlessIsAnotherSender, "<anonymous@example.test>");
+      counsel("offset", "2030-01-11T05:30:00-05:00")
+    ])
+    assertSome(laterOffsetSortsLowerAsText, "<offset@example.test>")
+    const senderlessIsAnotherSender = replyIn([PINNED, message({ id: "anonymous", received: "2030-01-11T09:00:00Z" })])
+    assertSome(senderlessIsAnotherSender, "<anonymous@example.test>")
     const undatedIsNoReply = replyIn([
       PINNED,
       counsel("undated", "not a date"),
-      message({ from: "x@example.test", id: "none" }),
-    ]);
-    assertNone(undatedIsNoReply);
+      message({ from: "x@example.test", id: "none" })
+    ])
+    assertNone(undatedIsNoReply)
     const undatedPinSortsFirst = pipe(
       messageViewOf(
         [message({ from: "counsel@example.test", id: "request" }), counsel("any", "2020-01-01T00:00:00Z")],
         pinnedTarget
       ),
       O.flatMap((view) => view.newestOtherReply)
-    );
-    assertSome(undatedPinSortsFirst, "<any@example.test>");
-  });
+    )
+    assertSome(undatedPinSortsFirst, "<any@example.test>")
+  })
 
   it("names every field of the pinned kind when the observation is of the other kind", () => {
     const event = OutboxEventView.make({
@@ -298,33 +299,33 @@ describe("@beep/m365-mcp outbox basis", () => {
       isAllDay: false,
       isCancelled: false,
       start: OutboxEventInstant.make({ dateTime: "2030-01-15T09:00:00", timeZone: "UTC" }),
-      subject: "Hearing",
-    });
-    const mail = OutboxMessageView.make({ internetMessageId: "<request@example.test>", newestOtherReply: O.none() });
+      subject: "Hearing"
+    })
+    const mail = OutboxMessageView.make({ internetMessageId: "<request@example.test>", newestOtherReply: O.none() })
 
     assert.deepStrictEqual(changedFields(compareBasisPin(eventPin(event), messageNow(mail))), [
       "subject",
       "start",
       "end",
       "isAllDay",
-      "isCancelled",
-    ]);
+      "isCancelled"
+    ])
     assert.deepStrictEqual(changedFields(compareBasisPin(messagePin(mail), eventNow(event))), [
       "internetMessageId",
-      "newestOtherReply",
-    ]);
-  });
+      "newestOtherReply"
+    ])
+  })
 
   it("folds pin statuses into one verdict", () => {
-    const current = OutboxBasisStatus.cases.Current.make({});
-    const gone = OutboxBasisStatus.cases.Gone.make({});
-    const unreadable = OutboxBasisStatus.cases.Unreadable.make({ reason: "throttled" });
+    const current = OutboxBasisStatus.cases.Current.make({})
+    const gone = OutboxBasisStatus.cases.Gone.make({})
+    const unreadable = OutboxBasisStatus.cases.Unreadable.make({ reason: "throttled" })
     const changed = OutboxBasisStatus.cases.Changed.make({
       fields: ["start"],
       now: messageNow(
         OutboxMessageView.make({ internetMessageId: "<request@example.test>", newestOtherReply: O.none() })
-      ),
-    });
+      )
+    })
 
     assert.deepStrictEqual(
       A.map(
@@ -338,22 +339,22 @@ describe("@beep/m365-mcp outbox basis", () => {
         "pinned-unverified",
         "pinned-stale",
         "pinned-stale",
-        "pinned-stale",
+        "pinned-stale"
       ]
-    );
-  });
+    )
+  })
 
   it("pairs each pin with its status in order", () => {
     const pin = messagePin(
       OutboxMessageView.make({ internetMessageId: "<request@example.test>", newestOtherReply: O.none() })
-    );
-    const report = makeBasisReport([pin], [OutboxBasisStatus.cases.Gone.make({})]);
+    )
+    const report = makeBasisReport([pin], [OutboxBasisStatus.cases.Gone.make({})])
 
-    assert.strictEqual(report.verdict, "pinned-stale");
+    assert.strictEqual(report.verdict, "pinned-stale")
     assert.deepStrictEqual(
       A.map(report.pins, (entry) => [entry.pin.id, entry.status._tag]),
       [["message-1", "Gone"]]
-    );
-    assert.strictEqual(makeBasisReport([])([]).verdict, "unpinned");
-  });
-});
+    )
+    assert.strictEqual(makeBasisReport([])([]).verdict, "unpinned")
+  })
+})

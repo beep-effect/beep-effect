@@ -5,23 +5,24 @@
  * @since 0.0.0
  */
 
-import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
-import * as AiError from "effect/ai/AiError";
-import * as Config from "effect/Config";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as ExecutionPlan from "effect/ExecutionPlan";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
-import * as Schedule from "effect/Schedule";
+import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic"
+import * as Config from "effect/Config"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as ExecutionPlan from "effect/ExecutionPlan"
+import * as Layer from "effect/Layer"
+import * as Schedule from "effect/Schedule"
+import * as AiError from "effect/ai/AiError"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+
 import {
   ANTHROPIC_API_KEY_ENV,
   ANTHROPIC_DEFAULT_MODEL,
   ANTHROPIC_DEFAULT_RETRY_ATTEMPTS,
   ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS,
   ANTHROPIC_MODEL_ENV,
-  AnthropicLanguageModelOptions,
-} from "./Anthropic.config.ts";
+  AnthropicLanguageModelOptions
+} from "./Anthropic.config.ts"
 
 /**
  * Live Anthropic HTTP client layer backed by Effect Config and Fetch.
@@ -48,8 +49,8 @@ import {
  */
 export const AnthropicLive: Layer.Layer<AnthropicClient.AnthropicClient, Config.ConfigError, never> =
   AnthropicClient.layerConfig({
-    apiKey: Config.Redacted(ANTHROPIC_API_KEY_ENV),
-  }).pipe(Layer.provide(FetchHttpClient.layer));
+    apiKey: Config.Redacted(ANTHROPIC_API_KEY_ENV)
+  }).pipe(Layer.provide(FetchHttpClient.layer))
 
 /**
  * Build an Anthropic language-model layer from caller options plus package defaults.
@@ -90,7 +91,7 @@ export const makeAnthropicLanguageModelLayer = (
     options.temperature === undefined
       ? { max_tokens: options.maxTokens }
       : { max_tokens: options.maxTokens, temperature: options.temperature }
-  ).pipe(Layer.provide(AnthropicLive));
+  ).pipe(Layer.provide(AnthropicLive))
 
 /**
  * Live language-model layer for the configured Anthropic model, with request settings.
@@ -126,7 +127,7 @@ export const makeAnthropicLanguageModelLiveLayer = (
       Config.withDefault(ANTHROPIC_DEFAULT_MODEL),
       Effect.map((model) => makeAnthropicLanguageModelLayer(AnthropicLanguageModelOptions.make({ ...options, model })))
     )
-  );
+  )
 
 /**
  * Live language-model layer for the default Anthropic model.
@@ -156,7 +157,7 @@ export const makeAnthropicLanguageModelLiveLayer = (
  * @category layers
  * @since 0.0.0
  */
-export const AnthropicLanguageModelLive = makeAnthropicLanguageModelLiveLayer();
+export const AnthropicLanguageModelLive = makeAnthropicLanguageModelLiveLayer()
 
 /**
  * Build an acquisition-only execution plan for Anthropic turns.
@@ -187,8 +188,8 @@ export const makeAnthropicTurnPlan = () =>
     attempts: ANTHROPIC_DEFAULT_RETRY_ATTEMPTS,
     provide: AnthropicLanguageModelLive,
     schedule: Schedule.exponential(Duration.millis(ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS), 2),
-    while: (error: AiError.AiError | Config.ConfigError) => AiError.isAiError(error) && error.isRetryable,
-  });
+    while: (error: AiError.AiError | Config.ConfigError) => AiError.isAiError(error) && error.isRetryable
+  })
 
 /**
  * Default Anthropic turn acquisition plan.
@@ -205,4 +206,4 @@ export const makeAnthropicTurnPlan = () =>
  * @category configuration
  * @since 0.0.0
  */
-export const AnthropicTurnPlan = makeAnthropicTurnPlan();
+export const AnthropicTurnPlan = makeAnthropicTurnPlan()

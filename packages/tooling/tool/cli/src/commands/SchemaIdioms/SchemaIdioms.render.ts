@@ -6,18 +6,19 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as SemVer from "effect/SemVer";
-import * as Str from "effect/String";
-import { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
-import { SchemaIdiomsLookupTopic, SchemaIndexEntry, SchemaIndexSlice } from "./SchemaIdioms.model.ts";
-import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
-import type { SchemaGetterEntry, SchemaIndex } from "./SchemaIdioms.model.ts";
+import * as A from "effect/Array"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as SemVer from "effect/SemVer"
+import * as Str from "effect/String"
+
+import { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts"
+import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts"
+import type { SchemaGetterEntry, SchemaIndex } from "./SchemaIdioms.model.ts"
+import { SchemaIdiomsLookupTopic, SchemaIndexEntry, SchemaIndexSlice } from "./SchemaIdioms.model.ts"
 
 /**
  * Directory, relative to the repository root, that holds the generated slices.
@@ -33,7 +34,7 @@ import type { SchemaGetterEntry, SchemaIndex } from "./SchemaIdioms.model.ts";
  * @category configuration
  * @since 0.0.0
  */
-export const SCHEMA_INDEX_DIRECTORY = ".claude/skills/schema-first-development/references/schema-index";
+export const SCHEMA_INDEX_DIRECTORY = ".claude/skills/schema-first-development/references/schema-index"
 
 /**
  * Most hints one message lists before it summarises the rest.
@@ -49,9 +50,9 @@ export const SCHEMA_INDEX_DIRECTORY = ".claude/skills/schema-first-development/r
  * @category configuration
  * @since 0.0.0
  */
-export const SCHEMA_IDIOM_HINT_LIMIT = 8;
+export const SCHEMA_IDIOM_HINT_LIMIT = 8
 
-const TYPE_TEXT_LIMIT = 60;
+const TYPE_TEXT_LIMIT = 60
 
 const TAKES_A_SCHEMA_CATEGORIES = HashSet.make(
   "constructors",
@@ -60,18 +61,18 @@ const TAKES_A_SCHEMA_CATEGORIES = HashSet.make(
   "transforming",
   "branding",
   "filtering"
-);
+)
 
-const SKIPPED_GETTER_CATEGORIES = HashSet.make("models", "guards");
+const SKIPPED_GETTER_CATEGORIES = HashSet.make("models", "guards")
 
-const SINGLE_MEMBER = /^\{ readonly ([A-Za-z_$][\w$]*): [^;]+;? \}$/;
+const SINGLE_MEMBER = /^\{ readonly ([A-Za-z_$][\w$]*): [^;]+;? \}$/
 
 const WIRE_SLICES: Readonly<Record<string, SchemaIndexSlice>> = {
   string: "wire-string",
   number: "wire-number",
   bigint: "wire-bigint",
-  Date: "wire-date",
-};
+  Date: "wire-date"
+}
 
 const SLICE_TITLES: Readonly<Record<SchemaIndexSlice, string>> = {
   "wire-string": "string on the wire",
@@ -81,8 +82,8 @@ const SLICE_TITLES: Readonly<Record<SchemaIndexSlice, string>> = {
   "wire-other": "other wire shapes",
   "checks-collections": "checks on collections and other inputs",
   "takes-a-schema": "constructors and combinators that take a schema",
-  getters: "named getters and transformations",
-};
+  getters: "named getters and transformations"
+}
 
 const SLICE_HOLDS: Readonly<Record<SchemaIndexSlice, string>> = {
   "wire-string": "Schemas that read a string, and checks on strings.",
@@ -92,15 +93,15 @@ const SLICE_HOLDS: Readonly<Record<SchemaIndexSlice, string>> = {
   "wire-other": "Schemas whose encoded side is any other shape, with that shape shown.",
   "checks-collections": "Checks whose input is a collection, a sized or lengthed value, or another non-primitive.",
   "takes-a-schema": "Constructors and combinators whose result depends on the schema passed in.",
-  getters: "Named `effect/SchemaGetter` and `effect/SchemaTransformation` values for `S.decodeTo` and friends.",
-};
+  getters: "Named `effect/SchemaGetter` and `effect/SchemaTransformation` values for `S.decodeTo` and friends."
+}
 
-const kindRank: Readonly<Record<SchemaIndexEntry["kind"], number>> = { codec: 0, check: 1, combinator: 2 };
+const kindRank: Readonly<Record<SchemaIndexEntry["kind"], number>> = { codec: 0, check: 1, combinator: 2 }
 
 const byKindThenName: Order.Order<SchemaIndexEntry> = Order.combine(
   Order.mapInput(Order.Number, (entry: SchemaIndexEntry) => kindRank[entry.kind]),
   Order.mapInput(Order.String, (entry: SchemaIndexEntry) => entry.name)
-);
+)
 
 /**
  * Shorten type text for one index line: a single-member object type reads as
@@ -124,12 +125,12 @@ export const shortTypeText = (text: string): string => {
   const member = pipe(
     O.fromNullishOr(SINGLE_MEMBER.exec(text)),
     O.flatMap((match) => A.get(match, 1))
-  );
-  const shown = O.match(member, { onNone: () => text, onSome: (name) => `has .${name}` });
-  return Str.length(shown) > TYPE_TEXT_LIMIT ? `${Str.slice(0, TYPE_TEXT_LIMIT - 3)(shown)}…` : shown;
-};
+  )
+  const shown = O.match(member, { onNone: () => text, onSome: (name) => `has .${name}` })
+  return Str.length(shown) > TYPE_TEXT_LIMIT ? `${Str.slice(0, TYPE_TEXT_LIMIT - 3)(shown)}…` : shown
+}
 
-const wireSlice = (encoded: string): O.Option<SchemaIndexSlice> => R.get(WIRE_SLICES, encoded);
+const wireSlice = (encoded: string): O.Option<SchemaIndexSlice> => R.get(WIRE_SLICES, encoded)
 
 /**
  * The slice an index entry renders into, or none for a combinator outside the
@@ -164,34 +165,34 @@ export const sliceOfEntry = (entry: SchemaIndexEntry): O.Option<SchemaIndexSlice
     combinator: (combinator) =>
       O.exists(combinator.category, (category) => !HashSet.has(TAKES_A_SCHEMA_CATEGORIES, category))
         ? O.none()
-        : O.some(SchemaIndexSlice.Enum["takes-a-schema"]),
-  });
+        : O.some(SchemaIndexSlice.Enum["takes-a-schema"])
+  })
 
 const summarySuffix = (summary: O.Option<string>): string =>
-  O.match(summary, { onNone: () => "", onSome: (text) => `: ${text}` });
+  O.match(summary, { onNone: () => "", onSome: (text) => `: ${text}` })
 
 const entryLine = (slice: SchemaIndexSlice, entry: SchemaIndexEntry): string =>
   SchemaIndexEntry.match(entry, {
     codec: (codec) => {
-      const wire = slice === "wire-other" ? ` (wire ${shortTypeText(codec.encoded)})` : "";
-      const arrow = codec.decoded === codec.encoded ? "" : ` → ${shortTypeText(codec.decoded)}`;
-      return `- S.${codec.name}${wire}${arrow}${summarySuffix(codec.summary)}`;
+      const wire = slice === "wire-other" ? ` (wire ${shortTypeText(codec.encoded)})` : ""
+      const arrow = codec.decoded === codec.encoded ? "" : ` → ${shortTypeText(codec.decoded)}`
+      return `- S.${codec.name}${wire}${arrow}${summarySuffix(codec.summary)}`
     },
     check: (check) => {
-      const input = slice === "checks-collections" ? ` on ${shortTypeText(check.input)}` : "";
-      return `- S.${check.name} (check${input})${summarySuffix(check.summary)}`;
+      const input = slice === "checks-collections" ? ` on ${shortTypeText(check.input)}` : ""
+      return `- S.${check.name} (check${input})${summarySuffix(check.summary)}`
     },
-    combinator: (combinator) => `- S.${combinator.name}${summarySuffix(combinator.summary)}`,
-  });
+    combinator: (combinator) => `- S.${combinator.name}${summarySuffix(combinator.summary)}`
+  })
 
 const getterLine = (getter: SchemaGetterEntry): string =>
-  `- ${getter.module}.${getter.name}${summarySuffix(getter.summary)}`;
+  `- ${getter.module}.${getter.name}${summarySuffix(getter.summary)}`
 
 const isRenderedGetter = (getter: SchemaGetterEntry): boolean =>
-  !O.exists(getter.category, (category) => HashSet.has(SKIPPED_GETTER_CATEGORIES, category));
+  !O.exists(getter.category, (category) => HashSet.has(SKIPPED_GETTER_CATEGORIES, category))
 
 const generatedNotice = (index: SchemaIndex): string =>
-  `Generated from effect ${SemVer.format(index.effectVersion)} by \`bun run beep schema-idioms index --write\`. Do not edit by hand.`;
+  `Generated from effect ${SemVer.format(index.effectVersion)} by \`bun run beep schema-idioms index --write\`. Do not edit by hand.`
 
 const sliceFile = (index: SchemaIndex, slice: SchemaIndexSlice, lines: ReadonlyArray<string>): IdiomIndexFile =>
   IdiomIndexFile.make({
@@ -200,8 +201,8 @@ const sliceFile = (index: SchemaIndex, slice: SchemaIndexSlice, lines: ReadonlyA
     content: A.join(
       [`# effect/Schema index: ${SLICE_TITLES[slice]}`, "", generatedNotice(index), "", ...lines, ""],
       "\n"
-    ),
-  });
+    )
+  })
 
 const readmeFile = (index: SchemaIndex, slices: ReadonlyArray<IdiomIndexFile>): IdiomIndexFile =>
   IdiomIndexFile.make({
@@ -223,11 +224,11 @@ const readmeFile = (index: SchemaIndex, slices: ReadonlyArray<IdiomIndexFile>): 
           A.zip(SchemaIndexSlice.literals, slices),
           ([slice, file]) => `| [${file.file}](${file.file}) | ${file.entries} | ${SLICE_HOLDS[slice]} |`
         ),
-        "",
+        ""
       ],
       "\n"
-    ),
-  });
+    )
+  })
 
 /**
  * Render the index into its slice files and a README, in a fixed order with
@@ -251,7 +252,7 @@ const readmeFile = (index: SchemaIndex, slices: ReadonlyArray<IdiomIndexFile>): 
  * @since 0.0.0
  */
 export const renderSchemaIndexFiles = (index: SchemaIndex): ReadonlyArray<IdiomIndexFile> => {
-  const sorted = A.sort(index.entries, byKindThenName);
+  const sorted = A.sort(index.entries, byKindThenName)
   const slices = A.map(SchemaIndexSlice.literals, (slice) =>
     slice === "getters"
       ? sliceFile(index, slice, A.map(A.filter(index.getters, isRenderedGetter), getterLine))
@@ -263,9 +264,9 @@ export const renderSchemaIndexFiles = (index: SchemaIndex): ReadonlyArray<IdiomI
             (entry) => entryLine(slice, entry)
           )
         )
-  );
-  return A.append(slices, readmeFile(index, slices));
-};
+  )
+  return A.append(slices, readmeFile(index, slices))
+}
 
 /**
  * The slice file a `beep schema-idioms lookup` topic prints.
@@ -293,17 +294,17 @@ export const lookupSliceFile = (topic: SchemaIdiomsLookupTopic): string =>
     other: () => "wire-other",
     collections: () => "checks-collections",
     constructors: () => "takes-a-schema",
-    getters: () => "getters",
-  })}.md`;
+    getters: () => "getters"
+  })}.md`
 
 const hintLine = (hint: SchemaIdiomHint): string => {
-  const identifier = O.match(hint.schemaIdentifier, { onNone: () => "", onSome: (name) => ` (${name})` });
+  const identifier = O.match(hint.schemaIdentifier, { onNone: () => "", onSome: (name) => ` (${name})` })
   const shipped = A.join(
     A.map(hint.shipped, (name) => `S.${name}`),
     " · "
-  );
-  return `L${hint.line} ${hint.field}${identifier}: the name reads as ${hint.readsAs} but the schema decodes to a primitive. Shipped: ${shipped}`;
-};
+  )
+  return `L${hint.line} ${hint.field}${identifier}: the name reads as ${hint.readsAs} but the schema decodes to a primitive. Shipped: ${shipped}`
+}
 
 /**
  * Render hints as the advisory message: a header, at most
@@ -336,9 +337,9 @@ const hintLine = (hint: SchemaIdiomHint): string => {
  * @since 0.0.0
  */
 export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<SchemaIdiomHint>): string => {
-  const shown = A.take(hints, SCHEMA_IDIOM_HINT_LIMIT);
-  const hidden = A.length(hints) - A.length(shown);
-  const wires = A.dedupe(A.map(hints, (hint) => hint.wire));
+  const shown = A.take(hints, SCHEMA_IDIOM_HINT_LIMIT)
+  const hidden = A.length(hints) - A.length(shown)
+  const wires = A.dedupe(A.map(hints, (hint) => hint.wire))
   return A.join(
     [
       "[schema-idiom] Advisory: effect/Schema may already ship these. Skip any line that does not fit the domain.",
@@ -347,11 +348,11 @@ export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<Sche
       `More by wire type: ${A.join(
         A.map(wires, (wire) => `bun run beep schema-idioms lookup ${wire}`),
         " · "
-      )}`,
+      )}`
     ],
     "\n"
-  );
-};
+  )
+}
 
 /**
  * Render hints as the advisory message, or none when there are no hints.
@@ -371,4 +372,4 @@ export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<Sche
  * @since 0.0.0
  */
 export const renderSchemaIdiomHints = (hints: ReadonlyArray<SchemaIdiomHint>): O.Option<string> =>
-  A.match(hints, { onEmpty: O.none, onNonEmpty: flow(renderSchemaIdiomHintMessage, O.some) });
+  A.match(hints, { onEmpty: O.none, onNonEmpty: flow(renderSchemaIdiomHintMessage, O.some) })

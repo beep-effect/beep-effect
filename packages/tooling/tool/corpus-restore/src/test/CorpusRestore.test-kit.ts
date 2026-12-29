@@ -11,5 +11,5 @@
  * @category testing
  * @since 0.0.0
  */
-export { restorationArchiveTesting, withRestorationWriterClaim } from "../internal/Restoration.ts";
-export { restorationTransformationTesting } from "../internal/RestorationTransformations.ts";
+export { restorationArchiveTesting, withRestorationWriterClaim } from "../internal/Restoration.ts"
+export { restorationTransformationTesting } from "../internal/RestorationTransformations.ts"

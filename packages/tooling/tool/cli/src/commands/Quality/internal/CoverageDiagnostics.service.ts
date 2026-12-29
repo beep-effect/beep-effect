@@ -1,10 +1,12 @@
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import type { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageDiagnostics.service");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageDiagnostics.service")
 
 /**
  * Receives structured coverage rows when a caller opts into diagnostics.
@@ -45,8 +47,8 @@ export class CoverageDiagnostics extends Context.Service<
 export const reportCoverageDiagnostics = Effect.fn("CoverageDiagnostics.report")(function* (
   rows: () => ReadonlyArray<CoverageDiagnostic>
 ) {
-  const diagnostics = yield* Effect.serviceOption(CoverageDiagnostics);
+  const diagnostics = yield* Effect.serviceOption(CoverageDiagnostics)
   if (O.isSome(diagnostics)) {
-    yield* Effect.suspend(() => diagnostics.value.record(rows())).pipe(Effect.ignoreCause);
+    yield* Effect.suspend(() => diagnostics.value.record(rows())).pipe(Effect.ignoreCause)
   }
-});
+})

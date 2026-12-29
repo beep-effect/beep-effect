@@ -5,13 +5,14 @@
  * @since 0.0.0
  */
 
-import * as Context from "effect/Context";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import type * as Effect from "effect/Effect";
-import type * as O from "effect/Option";
-import type { AwsApiError } from "./RunnerFleet.errors.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
 
-const $I = $AlchemyGithubRunnersId.create("MessageQueue.service");
+import type { AwsApiError } from "./RunnerFleet.errors.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("MessageQueue.service")
 
 /**
  * Sends one message to a queue, optionally delayed (0-900 seconds).
@@ -37,9 +38,9 @@ export class MessageQueue extends Context.Service<
   MessageQueue,
   {
     readonly send: (input: {
-      readonly queueUrl: string;
-      readonly body: string;
-      readonly delaySeconds: O.Option<number>;
-    }) => Effect.Effect<void, AwsApiError>;
+      readonly queueUrl: string
+      readonly body: string
+      readonly delaySeconds: O.Option<number>
+    }) => Effect.Effect<void, AwsApiError>
   }
 >()($I`MessageQueue`) {}

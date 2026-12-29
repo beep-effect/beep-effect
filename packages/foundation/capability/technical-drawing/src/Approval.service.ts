@@ -6,28 +6,30 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { verifyConfirmation } from "./Approval.rules.ts";
-import { ApprovalRecord, approvalStatement, EmailAddress, PdfConfirmation } from "./Approval.schemas.ts";
-import { sha256Hex } from "./Manifest.digest.ts";
-import { RenderManifest, Sha256Hex } from "./Manifest.schemas.ts";
-import { DrawingError } from "./TechnicalDrawing.errors.ts";
-import { MailReader, PdfBackend } from "./TechnicalDrawing.ports.ts";
-import type { Confirmation } from "./Approval.schemas.ts";
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $TechnicalDrawingId.create("Approval.service");
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(RenderManifest));
-const encodeRecord = S.encodeUnknownEffect(S.fromJsonString(ApprovalRecord));
-const encoder = new TextEncoder();
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+
+import { verifyConfirmation } from "./Approval.rules.ts"
+import type { Confirmation } from "./Approval.schemas.ts"
+import { ApprovalRecord, EmailAddress, PdfConfirmation, approvalStatement } from "./Approval.schemas.ts"
+import { sha256Hex } from "./Manifest.digest.ts"
+import { RenderManifest, Sha256Hex } from "./Manifest.schemas.ts"
+import { DrawingError } from "./TechnicalDrawing.errors.ts"
+import { MailReader, PdfBackend } from "./TechnicalDrawing.ports.ts"
+
+const $I = $TechnicalDrawingId.create("Approval.service")
+const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(RenderManifest))
+const encodeRecord = S.encodeUnknownEffect(S.fromJsonString(ApprovalRecord))
+const encoder = new TextEncoder()
 
 /**
  * Where an approval came from.
@@ -45,23 +47,23 @@ const encoder = new TextEncoder();
  */
 export const ConfirmationSource = S.Union([
   S.TaggedStruct("email", {
-    messageId: S.NonEmptyString.annotateKey({ description: "Graph message id of the approver's reply." }),
+    messageId: S.NonEmptyString.annotateKey({ description: "Graph message id of the approver's reply." })
   }),
   S.TaggedStruct("pdf", {
     path: S.NonEmptyString.annotateKey({ description: "PDF the approver initialed; must be under `allowedRoot`." }),
     initialedPage: S.Int.annotateKey({ description: "One-based page the approver initialed, named by the operator." }),
     attestedBy: S.NonEmptyString.annotateKey({ description: "Operator attesting who delivered the PDF." }),
     deliveredBy: EmailAddress.annotateKey({
-      description: "Address the operator attests the PDF came from; must equal the recorded approver.",
+      description: "Address the operator attests the PDF came from; must equal the recorded approver."
     }),
-    allowedRoot: S.NonEmptyString.annotateKey({ description: "Directory the PDF must live under." }),
-  }),
+    allowedRoot: S.NonEmptyString.annotateKey({ description: "Directory the PDF must live under." })
+  })
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("ConfirmationSource", {
-    description: "An email message id, or an initialed PDF page with the operator's delivery attestation.",
+    description: "An email message id, or an initialed PDF page with the operator's delivery attestation."
   })
-);
+)
 
 /**
  * **Example** (Annotate a source)
@@ -77,7 +79,7 @@ export const ConfirmationSource = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type ConfirmationSource = typeof ConfirmationSource.Type;
+export type ConfirmationSource = typeof ConfirmationSource.Type
 
 /**
  * Request to record an approval for a rendered sheet set.
@@ -102,11 +104,11 @@ export class SignRequest extends S.Opaque<SignRequest, { readonly brand: unique 
   S.Struct({
     manifestPath: S.NonEmptyString.annotateKey({ description: "Render manifest of the sheet set." }),
     by: S.String.annotateKey({ description: "Who is running the command; descriptive only." }),
-    source: ConfirmationSource.annotateKey({ description: "Where the approver's confirmation lives." }),
+    source: ConfirmationSource.annotateKey({ description: "Where the approver's confirmation lives." })
   }).pipe(
     $I.annoteSchema("SignRequest", {
       description:
-        "Manifest, operator, and confirmation source of a sign request; the approver comes from the manifest.",
+        "Manifest, operator, and confirmation source of a sign request; the approver comes from the manifest."
     })
   )
 ) {}
@@ -130,94 +132,94 @@ export class SignRequest extends S.Opaque<SignRequest, { readonly brand: unique 
  * @since 0.0.0
  */
 export interface SheetSetApprovalShape {
-  readonly sign: (request: SignRequest) => Effect.Effect<ApprovalRecord, DrawingError>;
-  readonly statement: (manifestPath: string) => Effect.Effect<string, DrawingError>;
+  readonly sign: (request: SignRequest) => Effect.Effect<ApprovalRecord, DrawingError>
+  readonly statement: (manifestPath: string) => Effect.Effect<string, DrawingError>
 }
 
-const refused = (message: string): DrawingError => DrawingError.make({ reason: "approval", message });
+const refused = (message: string): DrawingError => DrawingError.make({ reason: "approval", message })
 
 const REFUSAL_MESSAGES = {
   "statement-missing": "the confirmation has no line that is exactly the approval statement for this sheet set",
   "statement-only-quoted":
     "the approval statement appears only in quoted or forwarded text, not in what the approver wrote",
   "sender-mismatch": "the message's from/sender is not the recorded approver",
-  "delivery-mismatch": "the PDF was not attested as delivered by the recorded approver",
-} as const;
+  "delivery-mismatch": "the PDF was not attested as delivered by the recorded approver"
+} as const
 
 const isWithin = (path: Path.Path, root: string, file: string): boolean => {
-  const relative = path.relative(path.resolve(root), path.resolve(file));
-  return relative.length > 0 && !Str.startsWith("..")(relative) && !path.isAbsolute(relative);
-};
+  const relative = path.relative(path.resolve(root), path.resolve(file))
+  return relative.length > 0 && !Str.startsWith("..")(relative) && !path.isAbsolute(relative)
+}
 
 const makeService = Effect.fn("SheetSetApproval.makeService")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const pdf = yield* PdfBackend;
-  const mail = yield* MailReader;
-  const io = (what: string) => (cause: unknown) => DrawingError.fromUnknown("io", what, cause);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const pdf = yield* PdfBackend
+  const mail = yield* MailReader
+  const io = (what: string) => (cause: unknown) => DrawingError.fromUnknown("io", what, cause)
 
   const loadSheetSet = Effect.fn("SheetSetApproval.loadSheetSet")(function* (manifestPath: string) {
-    const resolved = path.resolve(manifestPath);
-    const text = yield* fs.readFileString(resolved).pipe(Effect.mapError(io(`Could not read "${resolved}".`)));
+    const resolved = path.resolve(manifestPath)
+    const text = yield* fs.readFileString(resolved).pipe(Effect.mapError(io(`Could not read "${resolved}".`)))
     const manifest = yield* decodeManifest(text).pipe(
       Effect.mapError((cause) => DrawingError.fromUnknown("spec", `Invalid render manifest "${resolved}".`, cause))
-    );
-    const pdfPath = path.join(path.dirname(resolved), manifest.pdfFile);
-    const bytes = yield* fs.readFile(pdfPath).pipe(Effect.mapError(io(`Could not read "${pdfPath}".`)));
-    const onDisk = yield* sha256Hex(bytes);
+    )
+    const pdfPath = path.join(path.dirname(resolved), manifest.pdfFile)
+    const bytes = yield* fs.readFile(pdfPath).pipe(Effect.mapError(io(`Could not read "${pdfPath}".`)))
+    const onDisk = yield* sha256Hex(bytes)
     if (onDisk !== manifest.pdfSha256) {
-      return yield* refused(`"${pdfPath}" no longer matches its manifest (sha256 ${onDisk} ≠ ${manifest.pdfSha256}).`);
+      return yield* refused(`"${pdfPath}" no longer matches its manifest (sha256 ${onDisk} ≠ ${manifest.pdfSha256}).`)
     }
     return {
       manifestDir: path.dirname(resolved),
       sheetSetSha256: Sha256Hex.make(manifest.pdfSha256),
-      approver: manifest.approver,
-    };
-  });
+      approver: manifest.approver
+    }
+  })
 
   const confirmationFor = (source: ConfirmationSource) =>
     ConfirmationSource.match(source, {
       email: ({ messageId }) => mail.authoredText(messageId),
       pdf: Effect.fnUntraced(function* ({ path: pdfPath, initialedPage, attestedBy, deliveredBy, allowedRoot }) {
         if (!isWithin(path, allowedRoot, pdfPath)) {
-          return yield* refused(`"${pdfPath}" is not under the corpus root "${allowedRoot}".`);
+          return yield* refused(`"${pdfPath}" is not under the corpus root "${allowedRoot}".`)
         }
-        const pageText = yield* pdf.pageText(path.resolve(pdfPath), initialedPage);
+        const pageText = yield* pdf.pageText(path.resolve(pdfPath), initialedPage)
         return PdfConfirmation.make({
           path: path.resolve(pdfPath),
           initialedPage,
           pageText,
           deliveredBy,
-          attestedBy,
-        });
-      }),
-    });
+          attestedBy
+        })
+      })
+    })
 
   const locatorOf = (confirmation: Confirmation): string =>
     confirmation.kind === "email"
       ? confirmation.internetMessageId
-      : `${confirmation.path}#page=${confirmation.initialedPage}`;
+      : `${confirmation.path}#page=${confirmation.initialedPage}`
 
   const statement = Effect.fn("SheetSetApproval.statement")(function* (manifestPath: string) {
-    const { sheetSetSha256 } = yield* loadSheetSet(manifestPath);
-    return approvalStatement(sheetSetSha256);
-  });
+    const { sheetSetSha256 } = yield* loadSheetSet(manifestPath)
+    return approvalStatement(sheetSetSha256)
+  })
 
   const sign = Effect.fn("SheetSetApproval.sign")(function* (request: SignRequest) {
-    const { manifestDir, sheetSetSha256, approver: recordedAtRender } = yield* loadSheetSet(request.manifestPath);
+    const { manifestDir, sheetSetSha256, approver: recordedAtRender } = yield* loadSheetSet(request.manifestPath)
     const approver = yield* Effect.fromOption(recordedAtRender).pipe(
       Effect.mapError(() =>
         refused("Approval refused: the sheet set records no approver. Add `approver` to the spec and render again.")
       )
-    );
-    const confirmation: Confirmation = yield* confirmationFor(request.source);
-    const checked = verifyConfirmation({ sheetSetSha256, approver, confirmation });
+    )
+    const confirmation: Confirmation = yield* confirmationFor(request.source)
+    const checked = verifyConfirmation({ sheetSetSha256, approver, confirmation })
     const evidence = yield* Result.match(checked, {
       onFailure: (reason) => Effect.fail(refused(`Approval refused: ${REFUSAL_MESSAGES[reason]}.`)),
-      onSuccess: Effect.succeed,
-    });
-    const argument = approvalStatement(sheetSetSha256);
-    const now1 = yield* DateTime.now;
+      onSuccess: Effect.succeed
+    })
+    const argument = approvalStatement(sheetSetSha256)
+    const now1 = yield* DateTime.now
     const record = ApprovalRecord.make({
       sheetSetSha256,
       approver,
@@ -228,17 +230,17 @@ const makeService = Effect.fn("SheetSetApproval.makeService")(function* () {
       confirmationLocator: locatorOf(confirmation),
       confirmationSha256: yield* sha256Hex(encoder.encode(evidence.matchedText)),
       matchedAddress: evidence.matchedAddress,
-      attestedBy: confirmation.kind === "pdf" ? confirmation.attestedBy : "",
-    });
-    const json = yield* encodeRecord(record).pipe(Effect.mapError(io("Could not encode the approval record.")));
+      attestedBy: confirmation.kind === "pdf" ? confirmation.attestedBy : ""
+    })
+    const json = yield* encodeRecord(record).pipe(Effect.mapError(io("Could not encode the approval record.")))
     yield* fs
       .writeFileString(path.join(manifestDir, "approval.json"), `${json}\n`)
-      .pipe(Effect.mapError(io("Could not write approval.json.")));
-    return record;
-  });
+      .pipe(Effect.mapError(io("Could not write approval.json.")))
+    return record
+  })
 
-  return { statement, sign } satisfies SheetSetApprovalShape;
-});
+  return { statement, sign } satisfies SheetSetApprovalShape
+})
 
 /**
  * Sheet-set approval service.
@@ -273,5 +275,5 @@ export class SheetSetApproval extends Context.Service<SheetSetApproval, SheetSet
     SheetSetApproval,
     never,
     PdfBackend | MailReader | FileSystem.FileSystem | Path.Path
-  > = Layer.effect(SheetSetApproval, Effect.map(makeService(), SheetSetApproval.of));
+  > = Layer.effect(SheetSetApproval, Effect.map(makeService(), SheetSetApproval.of))
 }

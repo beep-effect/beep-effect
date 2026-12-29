@@ -6,35 +6,37 @@
  * @since 0.0.0
  */
 
-import { isCurrentReviewItem, isLegacyReviewItemImported, ReviewItem } from "@beep/law-practice-domain";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import { QuestionNotFoundError } from "../QuestionQueue/QuestionQueue.errors.ts";
-import { QuestionQueue } from "../QuestionQueue/QuestionQueue.ports.ts";
-import { DigestSelection } from "../QuestionQueue/QuestionQueue.schemas.ts";
-import { ReviewItemRepairRequiredError } from "../ReviewItemStore/ReviewItemStore.errors.ts";
-import { ReviewItemStore } from "../ReviewItemStore/ReviewItemStore.ports.ts";
-import { ReviewQueue } from "../ReviewQueue/ReviewQueue.ports.ts";
-import { ReviewHubToolError } from "./ReviewHub.errors.ts";
-import { ReviewHub } from "./ReviewHub.ports.ts";
-import { OpenItems } from "./ReviewHub.schemas.ts";
-import type { ReviewItemId } from "@beep/law-practice-domain";
-import type { AnswerLogError, UnknownQuestionOptionError } from "../QuestionQueue/QuestionQueue.errors.ts";
-import type { QuestionQueueShape } from "../QuestionQueue/QuestionQueue.ports.ts";
-import type { ReviewItemStoreError } from "../ReviewItemStore/ReviewItemStore.errors.ts";
-import type { ReviewItemStoreShape } from "../ReviewItemStore/ReviewItemStore.ports.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+
+import type { ReviewItemId } from "@beep/law-practice-domain"
+import { ReviewItem, isCurrentReviewItem, isLegacyReviewItemImported } from "@beep/law-practice-domain"
+
+import type { AnswerLogError, UnknownQuestionOptionError } from "../QuestionQueue/QuestionQueue.errors.ts"
+import { QuestionNotFoundError } from "../QuestionQueue/QuestionQueue.errors.ts"
+import type { QuestionQueueShape } from "../QuestionQueue/QuestionQueue.ports.ts"
+import { QuestionQueue } from "../QuestionQueue/QuestionQueue.ports.ts"
+import { DigestSelection } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import type { ReviewItemStoreError } from "../ReviewItemStore/ReviewItemStore.errors.ts"
+import { ReviewItemRepairRequiredError } from "../ReviewItemStore/ReviewItemStore.errors.ts"
+import type { ReviewItemStoreShape } from "../ReviewItemStore/ReviewItemStore.ports.ts"
+import { ReviewItemStore } from "../ReviewItemStore/ReviewItemStore.ports.ts"
 import type {
   VerdictBatchEmptyError,
   VerdictBatchLockedError,
-  VerdictLogError,
-} from "../ReviewQueue/ReviewQueue.errors.ts";
-import type { RecordVerdictInput, ReviewQueueShape } from "../ReviewQueue/ReviewQueue.ports.ts";
-import type { LockBatchRequest, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts";
+  VerdictLogError
+} from "../ReviewQueue/ReviewQueue.errors.ts"
+import type { RecordVerdictInput, ReviewQueueShape } from "../ReviewQueue/ReviewQueue.ports.ts"
+import { ReviewQueue } from "../ReviewQueue/ReviewQueue.ports.ts"
+import { ReviewHubToolError } from "./ReviewHub.errors.ts"
+import { ReviewHub } from "./ReviewHub.ports.ts"
+import type { LockBatchRequest, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts"
+import { OpenItems } from "./ReviewHub.schemas.ts"
 
 type HubFailure =
   | AnswerLogError
@@ -44,10 +46,10 @@ type HubFailure =
   | UnknownQuestionOptionError
   | VerdictBatchEmptyError
   | VerdictBatchLockedError
-  | VerdictLogError;
+  | VerdictLogError
 
 const storeUnavailable = ({ _tag, operation }: AnswerLogError | ReviewItemStoreError | VerdictLogError) =>
-  ReviewHubToolError.make({ code: "store-unavailable", message: `The review store failed to ${operation} (${_tag}).` });
+  ReviewHubToolError.make({ code: "store-unavailable", message: `The review store failed to ${operation} (${_tag}).` })
 
 const toolError = (failure: HubFailure): ReviewHubToolError =>
   Match.valueTags(failure, {
@@ -57,7 +59,7 @@ const toolError = (failure: HubFailure): ReviewHubToolError =>
     ReviewItemRepairRequiredError: ({ itemId }) =>
       ReviewHubToolError.make({
         code: "repair-required",
-        message: `Item ${itemId} is a legacy import whose quote must be repaired before it is reviewed.`,
+        message: `Item ${itemId} is a legacy import whose quote must be repaired before it is reviewed.`
       }),
     ReviewItemStoreError: storeUnavailable,
     UnknownQuestionOptionError: ({ itemId, optionId }) =>
@@ -66,48 +68,48 @@ const toolError = (failure: HubFailure): ReviewHubToolError =>
       ReviewHubToolError.make({ code: "not-found", message: `Review batch ${batchId} has no verdicts to lock.` }),
     VerdictBatchLockedError: ({ batchId }) =>
       ReviewHubToolError.make({ code: "locked", message: `Review batch ${batchId} is locked.` }),
-    VerdictLogError: storeUnavailable,
-  });
+    VerdictLogError: storeUnavailable
+  })
 
 const makeReviewHub = (store: ReviewItemStoreShape, reviews: ReviewQueueShape, questions: QuestionQueueShape) => {
   const storedUnlessImported = Effect.fnUntraced(function* (itemId: ReviewItemId) {
-    const items = yield* store.list;
-    const stored = A.findFirst(items, (candidate) => candidate.itemId === itemId);
+    const items = yield* store.list
+    const stored = A.findFirst(items, (candidate) => candidate.itemId === itemId)
     if (O.exists(stored, isLegacyReviewItemImported)) {
-      return yield* ReviewItemRepairRequiredError.make({ itemId });
+      return yield* ReviewItemRepairRequiredError.make({ itemId })
     }
-    return O.filter(stored, isCurrentReviewItem);
-  });
+    return O.filter(stored, isCurrentReviewItem)
+  })
   return ReviewHub.of({
     lockBatch: Effect.fn("ReviewHub.lockBatch")(
       (request: LockBatchRequest) => reviews.lockBatch(request.batchId),
       Effect.mapError(toolError)
     ),
     openItems: Effect.fn("ReviewHub.openItems")(function* ({ today }: OpenItemsRequest) {
-      const items = yield* store.list;
-      const current = A.filter(items, isCurrentReviewItem);
-      const open = yield* reviews.openItems(A.filter(current, P.not(ReviewItem.guards.question)));
+      const items = yield* store.list
+      const current = A.filter(items, isCurrentReviewItem)
+      const open = yield* reviews.openItems(A.filter(current, P.not(ReviewItem.guards.question)))
       const due = yield* questions.digest(
         DigestSelection.make({ today, items: A.filter(current, ReviewItem.guards.question) })
-      );
-      const waiting = HashSet.fromIterable(A.map(A.appendAll(open, due), ({ itemId }) => itemId));
+      )
+      const waiting = HashSet.fromIterable(A.map(A.appendAll(open, due), ({ itemId }) => itemId))
       return OpenItems.make({
-        items: A.filter(items, (item) => isLegacyReviewItemImported(item) || HashSet.has(waiting, item.itemId)),
-      });
+        items: A.filter(items, (item) => isLegacyReviewItemImported(item) || HashSet.has(waiting, item.itemId))
+      })
     }, Effect.mapError(toolError)),
     recordAnswer: Effect.fn("ReviewHub.recordAnswer")(function* ({ itemId, answer }: RecordAnswerRequest) {
-      const stored = yield* storedUnlessImported(itemId);
+      const stored = yield* storedUnlessImported(itemId)
       const item = yield* Effect.fromOption(O.filter(stored, ReviewItem.guards.question), () =>
         QuestionNotFoundError.make({ itemId })
-      );
-      return yield* questions.recordAnswer({ item, answer });
+      )
+      return yield* questions.recordAnswer({ item, answer })
     }, Effect.mapError(toolError)),
     recordVerdict: Effect.fn("ReviewHub.recordVerdict")(function* (input: RecordVerdictInput) {
-      yield* storedUnlessImported(input.itemId);
-      return yield* reviews.recordVerdict(input);
-    }, Effect.mapError(toolError)),
-  });
-};
+      yield* storedUnlessImported(input.itemId)
+      return yield* reviews.recordVerdict(input)
+    }, Effect.mapError(toolError))
+  })
+}
 
 /**
  * Layer providing the review hub over the review queue, the question queue
@@ -147,9 +149,9 @@ const makeReviewHub = (store: ReviewItemStoreShape, reviews: ReviewQueueShape, q
 export const ReviewHubLive: Layer.Layer<ReviewHub, never, QuestionQueue | ReviewItemStore | ReviewQueue> = Layer.effect(
   ReviewHub,
   Effect.gen(function* () {
-    const ReviewItemStore2 = yield* ReviewItemStore;
-    const ReviewQueue3 = yield* ReviewQueue;
-    const QuestionQueue4 = yield* QuestionQueue;
-    return makeReviewHub(ReviewItemStore2, ReviewQueue3, QuestionQueue4);
+    const ReviewItemStore2 = yield* ReviewItemStore
+    const ReviewQueue3 = yield* ReviewQueue
+    const QuestionQueue4 = yield* QuestionQueue
+    return makeReviewHub(ReviewItemStore2, ReviewQueue3, QuestionQueue4)
   })
-);
+)

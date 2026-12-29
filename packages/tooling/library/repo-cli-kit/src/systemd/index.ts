@@ -5,5 +5,5 @@
  * @since 0.0.0
  */
 
-export * from "./SystemdUnit.schemas.ts";
-export * from "./SystemdUnit.ts";
+export * from "./SystemdUnit.schemas.ts"
+export * from "./SystemdUnit.ts"

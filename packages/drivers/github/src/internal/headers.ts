@@ -10,8 +10,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Function from "effect/Function";
-import * as P from "effect/Predicate";
+import * as Function from "effect/Function"
+import * as P from "effect/Predicate"
 
 /**
  * Reads a present, non-empty header value as a string.
@@ -34,14 +34,14 @@ import * as P from "effect/Predicate";
  * @since 0.0.0
  */
 export const headerString: {
-  (headers: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined;
-  (name: string): (headers: Readonly<Record<string, unknown>> | undefined) => string | undefined;
+  (headers: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined
+  (name: string): (headers: Readonly<Record<string, unknown>> | undefined) => string | undefined
 } = Function.dual(2, (headers: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined => {
-  const value = headers?.[name];
-  if (P.isString(value)) return value.length > 0 ? value : undefined;
-  if (P.isNumber(value)) return String(value);
-  return undefined;
-});
+  const value = headers?.[name]
+  if (P.isString(value)) return value.length > 0 ? value : undefined
+  if (P.isNumber(value)) return String(value)
+  return undefined
+})
 
 /**
  * Parses a header value as a finite integer.
@@ -64,14 +64,14 @@ export const headerString: {
  * @since 0.0.0
  */
 export const headerNumber: {
-  (headers: Readonly<Record<string, unknown>> | undefined, name: string): number | undefined;
-  (name: string): (headers: Readonly<Record<string, unknown>> | undefined) => number | undefined;
+  (headers: Readonly<Record<string, unknown>> | undefined, name: string): number | undefined
+  (name: string): (headers: Readonly<Record<string, unknown>> | undefined) => number | undefined
 } = Function.dual(2, (headers: Readonly<Record<string, unknown>> | undefined, name: string): number | undefined => {
-  const raw = headerString(headers, name);
-  if (raw === undefined) return undefined;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : undefined;
-});
+  const raw = headerString(headers, name)
+  if (raw === undefined) return undefined
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : undefined
+})
 
 /**
  * How long GitHub asked us to wait, in milliseconds, or `undefined` when it
@@ -110,20 +110,20 @@ export const headerNumber: {
  * @since 0.0.0
  */
 export const retryAfterMillisFrom: {
-  (headers: Readonly<Record<string, unknown>> | undefined, nowMillis: number): number | undefined;
-  (nowMillis: number): (headers: Readonly<Record<string, unknown>> | undefined) => number | undefined;
+  (headers: Readonly<Record<string, unknown>> | undefined, nowMillis: number): number | undefined
+  (nowMillis: number): (headers: Readonly<Record<string, unknown>> | undefined) => number | undefined
 } = Function.dual(
   2,
   (headers: Readonly<Record<string, unknown>> | undefined, nowMillis: number): number | undefined => {
-    const retryAfterSeconds = headerNumber(headers, "retry-after");
+    const retryAfterSeconds = headerNumber(headers, "retry-after")
     if (retryAfterSeconds !== undefined && retryAfterSeconds >= 0) {
-      return Math.min(Number.MAX_SAFE_INTEGER, retryAfterSeconds * 1000);
+      return Math.min(Number.MAX_SAFE_INTEGER, retryAfterSeconds * 1000)
     }
-    const remaining = headerNumber(headers, "x-ratelimit-remaining");
-    const reset = headerNumber(headers, "x-ratelimit-reset");
+    const remaining = headerNumber(headers, "x-ratelimit-remaining")
+    const reset = headerNumber(headers, "x-ratelimit-reset")
     if (remaining !== undefined && remaining <= 0 && reset !== undefined) {
-      return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, reset * 1000 - nowMillis));
+      return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, reset * 1000 - nowMillis))
     }
-    return undefined;
+    return undefined
   }
-);
+)

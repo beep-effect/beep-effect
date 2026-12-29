@@ -5,40 +5,48 @@
  * @since 0.0.0
  */
 
-import { Git, GitOptions } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { runCapturedStreams } from "@beep/repo-cli-kit/process/index";
-import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
-import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
-import { Fn } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Yaml from "effect/encoding/Yaml";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import * as Yaml from "effect/encoding/Yaml"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { Git, GitOptions } from "@beep/git/Git"
+import type { GitInvocation } from "@beep/git/GitCommand"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
+import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
+import { runCapturedStreams } from "@beep/repo-cli-kit/process/index"
+import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
+import { Fn } from "@beep/schema"
+
 import {
   ensureFallowAuditCacheRoot,
   fallowAuditCacheEnv,
   fallowAuditCacheRemoveArgs,
-  resolveFallowAuditCacheSettings,
-} from "../../internal/repo-run/FallowAuditCache.ts";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
-import { PATIENT_GIT_OPTIONS } from "../../internal/repo-run/PatientGit.ts";
-import { fallowCiContractDiagnostics } from "./internal/FallowCiContract.ts";
+  resolveFallowAuditCacheSettings
+} from "../../internal/repo-run/FallowAuditCache.ts"
+import type { GitKitError } from "../../internal/repo-run/GitExec.ts"
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
+import { PATIENT_GIT_OPTIONS } from "../../internal/repo-run/PatientGit.ts"
+import { QualityScriptCommandError } from "./Quality.errors.ts"
+import { fallowCiContractDiagnostics } from "./internal/FallowCiContract.ts"
+import type { FallowFeature, FindingAttributionKind } from "./internal/FallowEnvelope.schema.ts"
 import {
   FallowAttributionKinds,
   FallowEnvelopeStatus,
@@ -53,24 +61,18 @@ import {
   FallowReportPayload,
   FallowReportToolFailed,
   FindingAttributionSummary,
-  fallowEnvelopeFileName,
   PositiveExitStatus,
+  fallowEnvelopeFileName,
   sameAttributionKind,
   sameEnvelopeStatus,
-  sameFeatureFamily,
-} from "./internal/FallowEnvelope.schema.ts";
-import { fallowFindingLocations, filesTouchSource } from "./internal/FallowLocations.ts";
-import { QualityScriptCommandError } from "./Quality.errors.ts";
-import type { GitInvocation } from "@beep/git/GitCommand";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GitKitError } from "../../internal/repo-run/GitExec.ts";
-import type { FallowFeature, FindingAttributionKind } from "./internal/FallowEnvelope.schema.ts";
+  sameFeatureFamily
+} from "./internal/FallowEnvelope.schema.ts"
+import { fallowFindingLocations, filesTouchSource } from "./internal/FallowLocations.ts"
 
-const $I = $RepoCliId.create("commands/Quality/FallowQuality");
+const $I = $RepoCliId.create("commands/Quality/FallowQuality")
 
-const fallowFeatureValues: ReadonlyArray<FallowFeature> = FallowFeatureFamily.literals;
-const isFallowFeature = S.is(FallowFeatureFamily);
+const fallowFeatureValues: ReadonlyArray<FallowFeature> = FallowFeatureFamily.literals
+const isFallowFeature = S.is(FallowFeatureFamily)
 
 const commonEnvelopeKeys = [
   "schemaVersion",
@@ -86,57 +88,57 @@ const commonEnvelopeKeys = [
   "attributionKinds",
   "findingAttributionSummary",
   "status",
-  "exitStatus",
-];
+  "exitStatus"
+]
 
-const okEnvelopeKeys = [...commonEnvelopeKeys, "report"];
-const failureEnvelopeKeys = [...commonEnvelopeKeys, "stderrExcerpt"];
-const defaultOutDir = ".beep/fallow";
-const defaultBaseRef = "origin/main";
-const fallbackSourceRef = ".fallowrc.jsonc";
-const maxFindingsPerCount = 10_000;
+const okEnvelopeKeys = [...commonEnvelopeKeys, "report"]
+const failureEnvelopeKeys = [...commonEnvelopeKeys, "stderrExcerpt"]
+const defaultOutDir = ".beep/fallow"
+const defaultBaseRef = "origin/main"
+const fallbackSourceRef = ".fallowrc.jsonc"
+const maxFindingsPerCount = 10_000
 
-const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown));
-const encodeFallowEnvelopeJson = S.encodeUnknownEffect(S.fromJsonString(FallowReportEnvelope));
-const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown));
-const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown));
-const decodeNumberOption = S.decodeUnknownOption(S.Finite);
-const decodeStringOption = S.decodeUnknownOption(S.String);
-const decodeFallowReportEnvelope = S.decodeUnknownEffect(FallowReportEnvelope);
-const decodeFallowReportOkOption = S.decodeUnknownOption(FallowReportOk);
-const decodeFallowAttributionKindsOption = S.decodeUnknownOption(FallowAttributionKinds);
-const decodeFallowEnvelopeStatusOption = S.decodeUnknownOption(FallowEnvelopeStatus);
+const decodeJsonText = S.decodeUnknownEffect(S.fromJsonString(S.Unknown))
+const encodeFallowEnvelopeJson = S.encodeUnknownEffect(S.fromJsonString(FallowReportEnvelope))
+const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
+const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown))
+const decodeNumberOption = S.decodeUnknownOption(S.Finite)
+const decodeStringOption = S.decodeUnknownOption(S.String)
+const decodeFallowReportEnvelope = S.decodeUnknownEffect(FallowReportEnvelope)
+const decodeFallowReportOkOption = S.decodeUnknownOption(FallowReportOk)
+const decodeFallowAttributionKindsOption = S.decodeUnknownOption(FallowAttributionKinds)
+const decodeFallowEnvelopeStatusOption = S.decodeUnknownOption(FallowEnvelopeStatus)
 
 const FallowVersionedRawFields = {
   schema_version: S.Finite,
   version: S.String,
-  elapsed_ms: S.Finite,
-};
+  elapsed_ms: S.Finite
+}
 class FallowRawAction extends S.Opaque<FallowRawAction, { readonly brand: unique symbol }>()(
   S.Struct({
     type: S.String,
     auto_fixable: S.Boolean,
-    description: S.String,
+    description: S.String
   }).pipe(
     $I.annoteSchema("FallowRawAction", {
-      description: "Common raw Fallow action shape emitted with actionable findings.",
+      description: "Common raw Fallow action shape emitted with actionable findings."
     })
   )
 ) {}
 class FallowActionIssue extends S.Opaque<FallowActionIssue, { readonly brand: unique symbol }>()(
   S.Struct({
-    actions: S.Array(FallowRawAction),
+    actions: S.Array(FallowRawAction)
   }).pipe(
     $I.annoteSchema("FallowActionIssue", {
-      description: "Raw Fallow issue item that must carry action metadata.",
+      description: "Raw Fallow issue item that must carry action metadata."
     })
   )
 ) {}
 const FallowIssueArray = S.Array(FallowActionIssue).pipe(
   $I.annoteSchema("FallowIssueArray", {
-    description: "Raw Fallow issue array retained for success-shape validation.",
+    description: "Raw Fallow issue array retained for success-shape validation."
   })
-);
+)
 class FallowHealthFinding extends S.Opaque<FallowHealthFinding, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.String,
@@ -148,20 +150,20 @@ class FallowHealthFinding extends S.Opaque<FallowHealthFinding, { readonly brand
     line_count: S.Finite,
     param_count: S.Finite,
     severity: S.String,
-    actions: S.Array(FallowRawAction),
+    actions: S.Array(FallowRawAction)
   }).pipe(
     $I.annoteSchema("FallowHealthFinding", {
-      description: "Raw Fallow health finding shape.",
+      description: "Raw Fallow health finding shape."
     })
   )
 ) {}
 class FallowFeatureFlagFinding extends S.Opaque<FallowFeatureFlagFinding, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.String,
-    line: S.Finite,
+    line: S.Finite
   }).pipe(
     $I.annoteSchema("FallowFeatureFlagFinding", {
-      description: "Raw Fallow feature flag finding shape.",
+      description: "Raw Fallow feature flag finding shape."
     })
   )
 ) {}
@@ -170,10 +172,10 @@ class FallowSecurityTracePoint extends S.Opaque<FallowSecurityTracePoint, { read
     path: S.String,
     line: S.Finite,
     col: S.Finite,
-    role: S.String,
+    role: S.String
   }).pipe(
     $I.annoteSchema("FallowSecurityTracePoint", {
-      description: "Raw Fallow security trace point shape.",
+      description: "Raw Fallow security trace point shape."
     })
   )
 ) {}
@@ -187,10 +189,10 @@ class FallowSecurityFinding extends S.Opaque<FallowSecurityFinding, { readonly b
     col: S.Finite,
     evidence: S.String,
     trace: S.Array(FallowSecurityTracePoint),
-    actions: S.Array(FallowRawAction),
+    actions: S.Array(FallowRawAction)
   }).pipe(
     $I.annoteSchema("FallowSecurityFinding", {
-      description: "Raw Fallow security finding shape.",
+      description: "Raw Fallow security finding shape."
     })
   )
 ) {}
@@ -199,10 +201,10 @@ class FallowFixPreviewFinding extends S.Opaque<FallowFixPreviewFinding, { readon
     type: S.String,
     path: S.optionalKey(S.String),
     file: S.optionalKey(S.String),
-    line: S.optionalKey(S.Finite),
+    line: S.optionalKey(S.Finite)
   }).pipe(
     $I.annoteSchema("FallowFixPreviewFinding", {
-      description: "Raw Fallow fix dry-run item shape.",
+      description: "Raw Fallow fix dry-run item shape."
     })
   )
 ) {}
@@ -218,20 +220,20 @@ class FallowDeadCodeSummaryRawReport extends S.Opaque<
     unused_dependencies: S.Finite,
     unresolved_imports: S.Finite,
     unlisted_dependencies: S.Finite,
-    boundary_violations: S.Finite,
+    boundary_violations: S.Finite
   }).pipe(
     $I.annoteSchema("FallowDeadCodeSummaryRawReport", {
-      description: "Raw Fallow dead-code summary counts emitted by dead-code JSON output.",
+      description: "Raw Fallow dead-code summary counts emitted by dead-code JSON output."
     })
   )
 ) {}
 class FallowEntryPointsRawReport extends S.Opaque<FallowEntryPointsRawReport, { readonly brand: unique symbol }>()(
   S.Struct({
     total: S.Finite,
-    sources: S.Record(S.String, S.Finite),
+    sources: S.Record(S.String, S.Finite)
   }).pipe(
     $I.annoteSchema("FallowEntryPointsRawReport", {
-      description: "Raw Fallow entry point summary emitted by dead-code JSON output.",
+      description: "Raw Fallow entry point summary emitted by dead-code JSON output."
     })
   )
 ) {}
@@ -247,7 +249,7 @@ const FallowAuditRawReport = S.Struct({
     dead_code_has_errors: S.Boolean,
     complexity_findings: S.Finite,
     max_cyclomatic: S.NullOr(S.Finite),
-    duplication_clone_groups: S.Finite,
+    duplication_clone_groups: S.Finite
   }),
   attribution: S.Struct({
     gate: S.String,
@@ -256,13 +258,13 @@ const FallowAuditRawReport = S.Struct({
     complexity_introduced: S.Finite,
     complexity_inherited: S.Finite,
     duplication_introduced: S.Finite,
-    duplication_inherited: S.Finite,
-  }),
+    duplication_inherited: S.Finite
+  })
 }).pipe(
   $I.annoteSchema("FallowAuditRawReport", {
-    description: "Raw Fallow audit JSON shape accepted by the P1 wrapper.",
+    description: "Raw Fallow audit JSON shape accepted by the P1 wrapper."
   })
-);
+)
 const FallowDeadCodeRawReport = S.Struct({
   kind: S.tag("dead-code"),
   ...FallowVersionedRawFields,
@@ -291,12 +293,12 @@ const FallowDeadCodeRawReport = S.Struct({
   empty_catalog_groups: FallowIssueArray,
   unresolved_catalog_references: FallowIssueArray,
   unused_dependency_overrides: FallowIssueArray,
-  misconfigured_dependency_overrides: FallowIssueArray,
+  misconfigured_dependency_overrides: FallowIssueArray
 }).pipe(
   $I.annoteSchema("FallowDeadCodeRawReport", {
-    description: "Raw Fallow dead-code JSON shape accepted by dead-code and boundary lanes.",
+    description: "Raw Fallow dead-code JSON shape accepted by dead-code and boundary lanes."
   })
-);
+)
 const FallowHealthRawReport = S.Struct({
   kind: S.tag("health"),
   ...FallowVersionedRawFields,
@@ -308,22 +310,22 @@ const FallowHealthRawReport = S.Struct({
     average_maintainability: S.optionalKey(S.Finite),
     severity_critical_count: S.Finite,
     severity_high_count: S.Finite,
-    severity_moderate_count: S.Finite,
-  }),
+    severity_moderate_count: S.Finite
+  })
 }).pipe(
   $I.annoteSchema("FallowHealthRawReport", {
-    description: "Raw Fallow health JSON shape accepted by the P1 wrapper.",
+    description: "Raw Fallow health JSON shape accepted by the P1 wrapper."
   })
-);
+)
 const FallowFlagsRawReport = S.Struct({
   ...FallowVersionedRawFields,
   feature_flags: S.Array(FallowFeatureFlagFinding),
-  total_flags: S.Finite,
+  total_flags: S.Finite
 }).pipe(
   $I.annoteSchema("FallowFlagsRawReport", {
-    description: "Raw Fallow flags JSON shape accepted by the P1 wrapper.",
+    description: "Raw Fallow flags JSON shape accepted by the P1 wrapper."
   })
-);
+)
 class FallowSecurityDetailedRawReport extends S.Opaque<
   FallowSecurityDetailedRawReport,
   { readonly brand: unique symbol }
@@ -333,10 +335,10 @@ class FallowSecurityDetailedRawReport extends S.Opaque<
     schema_version: S.Union([S.Finite, S.String]),
     security_findings: S.Array(FallowSecurityFinding),
     unresolved_edge_files: S.Finite,
-    unresolved_callee_sites: S.Finite,
+    unresolved_callee_sites: S.Finite
   }).pipe(
     $I.annoteSchema("FallowSecurityDetailedRawReport", {
-      description: "Detailed raw Fallow security JSON shape accepted by the P1 wrapper.",
+      description: "Detailed raw Fallow security JSON shape accepted by the P1 wrapper."
     })
   )
 ) {}
@@ -352,11 +354,11 @@ class FallowSecuritySummaryRawReport extends S.Opaque<
     summary: S.Struct({
       security_findings: S.Finite,
       unresolved_edge_files: S.Finite,
-      unresolved_callee_sites: S.Finite,
-    }),
+      unresolved_callee_sites: S.Finite
+    })
   }).pipe(
     $I.annoteSchema("FallowSecuritySummaryRawReport", {
-      description: "Summary raw Fallow security JSON shape accepted by the P1 wrapper.",
+      description: "Summary raw Fallow security JSON shape accepted by the P1 wrapper."
     })
   )
 ) {}
@@ -367,13 +369,13 @@ class FallowSecuritySummaryRawReport extends S.Opaque<
  * @category testing
  * @since 0.0.0
  */
-export { fallowCiUploadDiagnosticsForTesting } from "./internal/FallowCiContract.ts";
+export { fallowCiUploadDiagnosticsForTesting } from "./internal/FallowCiContract.ts"
 
 const FallowSecurityRawReport = S.Union([FallowSecurityDetailedRawReport, FallowSecuritySummaryRawReport]).pipe(
   $I.annoteSchema("FallowSecurityRawReport", {
-    description: "Raw Fallow security JSON shapes accepted by the P1 wrapper.",
+    description: "Raw Fallow security JSON shapes accepted by the P1 wrapper."
   })
-);
+)
 class FallowFixPreviewRawReport extends S.Opaque<FallowFixPreviewRawReport, { readonly brand: unique symbol }>()(
   S.Struct({
     dry_run: S.tag(true),
@@ -382,50 +384,50 @@ class FallowFixPreviewRawReport extends S.Opaque<FallowFixPreviewRawReport, { re
     skipped: S.Finite,
     skipped_content_changed: S.Finite,
     skipped_low_confidence_exports: S.Finite,
-    skipped_mixed_line_endings: S.Finite,
+    skipped_mixed_line_endings: S.Finite
   }).pipe(
     $I.annoteSchema("FallowFixPreviewRawReport", {
-      description: "Raw Fallow fix dry-run JSON shape accepted by the P1 wrapper.",
+      description: "Raw Fallow fix dry-run JSON shape accepted by the P1 wrapper."
     })
   )
 ) {}
-const decodeFallowAuditRawReportOption = S.decodeUnknownOption(FallowAuditRawReport);
-const decodeFallowDeadCodeRawReportOption = S.decodeUnknownOption(FallowDeadCodeRawReport);
-const decodeFallowHealthRawReportOption = S.decodeUnknownOption(FallowHealthRawReport);
-const decodeFallowFlagsRawReportOption = S.decodeUnknownOption(FallowFlagsRawReport);
-const decodeFallowSecurityRawReportOption = S.decodeUnknownOption(FallowSecurityRawReport);
-const decodeFallowFixPreviewRawReportOption = S.decodeUnknownOption(FallowFixPreviewRawReport);
+const decodeFallowAuditRawReportOption = S.decodeUnknownOption(FallowAuditRawReport)
+const decodeFallowDeadCodeRawReportOption = S.decodeUnknownOption(FallowDeadCodeRawReport)
+const decodeFallowHealthRawReportOption = S.decodeUnknownOption(FallowHealthRawReport)
+const decodeFallowFlagsRawReportOption = S.decodeUnknownOption(FallowFlagsRawReport)
+const decodeFallowSecurityRawReportOption = S.decodeUnknownOption(FallowSecurityRawReport)
+const decodeFallowFixPreviewRawReportOption = S.decodeUnknownOption(FallowFixPreviewRawReport)
 
-type FallowFinding = FallowReportFinding;
+type FallowFinding = FallowReportFinding
 type FallowQualityEnvironment =
   | FileSystem.FileSystem
   | Path.Path
   | SecureRandom.SecureRandom
   | ChildProcessSpawner.ChildProcessSpawner
-  | Git;
+  | Git
 type FallowCommandOptions = {
-  readonly advisory: boolean;
-  readonly base: string;
-  readonly check: boolean;
-  readonly discardBaseCache: boolean;
-  readonly out: string;
-  readonly quiet: boolean;
-};
-type ProcessEnv = Record<string, string>;
+  readonly advisory: boolean
+  readonly base: string
+  readonly check: boolean
+  readonly discardBaseCache: boolean
+  readonly out: string
+  readonly quiet: boolean
+}
+type ProcessEnv = Record<string, string>
 type FallowAuditDiffFallbackArgsOptions = {
-  readonly diffPath: string;
-  readonly quiet: boolean;
-};
+  readonly diffPath: string
+  readonly quiet: boolean
+}
 type FallowFeatureArgsOptions = {
-  readonly base: string;
-  readonly quiet: boolean;
-};
+  readonly base: string
+  readonly quiet: boolean
+}
 type ProcessResult = {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly output: string;
-  readonly exitCode: number;
-};
+  readonly stdout: string
+  readonly stderr: string
+  readonly output: string
+  readonly exitCode: number
+}
 class FallowAuditDiffFallbackResult extends S.Opaque<
   FallowAuditDiffFallbackResult,
   { readonly brand: unique symbol }
@@ -433,61 +435,61 @@ class FallowAuditDiffFallbackResult extends S.Opaque<
   S.Struct({
     stdout: S.String,
     stderr: S.optionalKey(S.String),
-    exitCode: S.Finite,
+    exitCode: S.Finite
   }).pipe(
     $I.annoteSchema("FallowAuditDiffFallbackResult", {
-      description: "Fallow audit process result fields used to detect sandbox worktree failures.",
+      description: "Fallow audit process result fields used to detect sandbox worktree failures."
     })
   )
 ) {}
 const FallowAuditDiffFallbackPredicate = Fn({
   input: FallowAuditDiffFallbackResult,
-  output: S.Boolean,
+  output: S.Boolean
 }).pipe(
   $I.annoteSchema("FallowAuditDiffFallbackPredicate", {
-    description: "Function contract for deciding whether Fallow audit needs the diff-scoped fallback.",
+    description: "Function contract for deciding whether Fallow audit needs the diff-scoped fallback."
   })
-);
+)
 type ReportPathResolution = {
-  readonly absolute: string;
-  readonly relative: string;
-  readonly rawAbsolute: string;
-  readonly rawRelative: string;
-};
+  readonly absolute: string
+  readonly relative: string
+  readonly rawAbsolute: string
+  readonly rawRelative: string
+}
 type FallowReportPathOptions = {
-  readonly repoRoot: string;
-  readonly out: string;
-  readonly feature: FallowFeature;
-};
+  readonly repoRoot: string
+  readonly out: string
+  readonly feature: FallowFeature
+}
 
-const commandText = (command: string, args: ReadonlyArray<string>) => A.join([command, ...args], " ");
+const commandText = (command: string, args: ReadonlyArray<string>) => A.join([command, ...args], " ")
 const csvValues = (value: string): ReadonlyArray<string> =>
   pipe(
     Str.split(value, ","),
     A.map(Str.trim),
     A.filter((item) => item.length > 0)
-  );
+  )
 
-const normalizePath = Str.replaceAll("\\", "/");
-const parserName = (feature: FallowFeature): string => `fallow/${feature}/v1`;
-const subCategoryName = (feature: FallowFeature, rule: string): string => `fallow:${feature}:${rule}`;
+const normalizePath = Str.replaceAll("\\", "/")
+const parserName = (feature: FallowFeature): string => `fallow/${feature}/v1`
+const subCategoryName = (feature: FallowFeature, rule: string): string => `fallow:${feature}:${rule}`
 const slugify: (value: string) => string = flow(
   Str.toLowerCase,
   Str.replace(/[^a-z0-9]+/gu, "-"),
   Str.replace(/^-|-$/gu, "")
-);
+)
 
 const unknownRecordProperty = (value: unknown, key: string): O.Option<unknown> =>
   pipe(
     decodeUnknownRecordOption(value),
     O.flatMap((record) => O.fromUndefinedOr(record[key]))
-  );
+  )
 
 const unknownNumberProperty = (value: unknown, key: string): O.Option<number> =>
-  pipe(unknownRecordProperty(value, key), O.flatMap(decodeNumberOption));
+  pipe(unknownRecordProperty(value, key), O.flatMap(decodeNumberOption))
 
 const unknownStringProperty = (value: unknown, key: string): O.Option<string> =>
-  pipe(unknownRecordProperty(value, key), O.flatMap(decodeStringOption));
+  pipe(unknownRecordProperty(value, key), O.flatMap(decodeStringOption))
 
 const yamlDocumentValue = Effect.fn("FallowQuality.yamlDocumentValue")(function* (
   filePath: string,
@@ -498,11 +500,11 @@ const yamlDocumentValue = Effect.fn("FallowQuality.yamlDocumentValue")(function*
       QualityScriptCommandError.make({
         message: messageWithCause(`Invalid workflow YAML ${filePath}`, cause.message),
         exitCode: 1,
-        cause: cause.message,
+        cause: cause.message
       })
     )
-  );
-});
+  )
+})
 
 /**
  * Reads a workflow file's YAML text into a plain value, the step the Fallow CI
@@ -528,31 +530,31 @@ const yamlDocumentValue = Effect.fn("FallowQuality.yamlDocumentValue")(function*
  * @category testing
  * @since 0.0.0
  */
-export const workflowYamlValueForTesting = yamlDocumentValue;
+export const workflowYamlValueForTesting = yamlDocumentValue
 
 const countFor = (findings: ReadonlyArray<FallowFinding>, attribution: typeof FindingAttributionKind.Type): number =>
   pipe(
     findings,
     A.filter((finding) => sameAttributionKind(finding.attribution, attribution)),
     A.length
-  );
+  )
 
 const attributionSummary = (findings: ReadonlyArray<FallowFinding>): FindingAttributionSummary =>
   FindingAttributionSummary.make({
     introduced: S.Natural.make(countFor(findings, "introduced")),
     inheritedAdjacent: S.Natural.make(countFor(findings, "inherited-adjacent")),
-    notApplicable: S.Natural.make(countFor(findings, "not-applicable")),
-  });
+    notApplicable: S.Natural.make(countFor(findings, "not-applicable"))
+  })
 
 const attributionKinds = (findings: ReadonlyArray<FallowFinding>): FallowAttributionKinds => {
   const discovered = pipe(
     findings,
     A.map((finding) => finding.attribution),
     A.dedupe
-  );
+  )
 
-  return A.isReadonlyArrayNonEmpty(discovered) ? discovered : ["not-applicable"];
-};
+  return A.isReadonlyArrayNonEmpty(discovered) ? discovered : ["not-applicable"]
+}
 
 const attributionKindSetDiagnostics = (
   label: string,
@@ -562,15 +564,15 @@ const attributionKindSetDiagnostics = (
   const missing = pipe(
     expected,
     A.filter((kind) => !A.some(actual, (actualKind) => sameAttributionKind(kind, actualKind)))
-  );
+  )
   const extra = pipe(
     actual,
     A.filter((kind) => !A.some(expected, (expectedKind) => sameAttributionKind(kind, expectedKind)))
-  );
+  )
   return A.isReadonlyArrayEmpty(missing) && A.isReadonlyArrayEmpty(extra)
     ? A.empty()
-    : [`${label} mismatch. Missing: ${A.join(missing, ", ") || "none"}. Extra: ${A.join(extra, ", ") || "none"}.`];
-};
+    : [`${label} mismatch. Missing: ${A.join(missing, ", ") || "none"}. Extra: ${A.join(extra, ", ") || "none"}.`]
+}
 
 const promotedBlockingFinding = (feature: FallowFeature, attribution: typeof FindingAttributionKind.Type): boolean =>
   FallowFeatureFamily.match(feature, {
@@ -580,8 +582,8 @@ const promotedBlockingFinding = (feature: FallowFeature, attribution: typeof Fin
     "fix-preview": () => false,
     flags: () => false,
     health: () => true,
-    security: () => false,
-  });
+    security: () => false
+  })
 
 const auditFinding = (
   rule: string,
@@ -596,8 +598,8 @@ const auditFinding = (
     parser: parserName(feature),
     subCategory: subCategoryName(feature, rule),
     blocking: promotedBlockingFinding(feature, attribution),
-    sourceRef: fallbackSourceRef,
-  });
+    sourceRef: fallbackSourceRef
+  })
 
 const auditFindingsForCount = (
   rule: string,
@@ -608,20 +610,20 @@ const auditFindingsForCount = (
     index < rawCountValue(count)
       ? O.some([auditFinding(rule, attribution, "audit", index), index + 1] as const)
       : O.none()
-  );
+  )
 
 const AuditDuplicationCloneGroups = S.Struct({
   clone_groups: S.Array(
     S.Struct({
       introduced: S.optionalKey(S.Boolean),
-      instances: S.Array(S.Struct({ file: S.String })),
+      instances: S.Array(S.Struct({ file: S.String }))
     })
-  ),
-});
-const decodeAuditDuplicationOption = S.decodeUnknownOption(AuditDuplicationCloneGroups);
+  )
+})
+const decodeAuditDuplicationOption = S.decodeUnknownOption(AuditDuplicationCloneGroups)
 
 const cloneTouchesSource = ({ instances }: (typeof AuditDuplicationCloneGroups.Type.clone_groups)[number]): boolean =>
-  filesTouchSource(A.map(instances, ({ file }) => file));
+  filesTouchSource(A.map(instances, ({ file }) => file))
 
 const introducedTestOnlyDuplicationCount = (document: unknown): number =>
   pipe(
@@ -631,23 +633,23 @@ const introducedTestOnlyDuplicationCount = (document: unknown): number =>
       A.length(A.filter(duplication.clone_groups, (group) => (group.introduced ?? false) && !cloneTouchesSource(group)))
     ),
     O.getOrElse(() => 0)
-  );
+  )
 
 const normalizeAuditFindings = (document: unknown): ReadonlyArray<FallowFinding> => {
-  const attribution = pipe(unknownRecordProperty(document, "attribution"), O.getOrUndefined);
+  const attribution = pipe(unknownRecordProperty(document, "attribution"), O.getOrUndefined)
   if (attribution === undefined) {
-    return A.empty();
+    return A.empty()
   }
 
   const countOf = (key: string): number =>
     pipe(
       unknownNumberProperty(attribution, key),
       O.getOrElse(() => 0)
-    );
+    )
 
-  const duplicationIntroduced = countOf("duplication_introduced");
-  const duplicationTestOnly = Math.min(duplicationIntroduced, introducedTestOnlyDuplicationCount(document));
-  const duplicationSourceIntroduced = duplicationIntroduced - duplicationTestOnly;
+  const duplicationIntroduced = countOf("duplication_introduced")
+  const duplicationTestOnly = Math.min(duplicationIntroduced, introducedTestOnlyDuplicationCount(document))
+  const duplicationSourceIntroduced = duplicationIntroduced - duplicationTestOnly
 
   const candidates = [
     ["dead-code", "introduced", countOf("dead_code_introduced")],
@@ -655,20 +657,20 @@ const normalizeAuditFindings = (document: unknown): ReadonlyArray<FallowFinding>
     ["complexity", "introduced", countOf("complexity_introduced")],
     ["complexity", "inherited-adjacent", countOf("complexity_inherited")],
     ["duplication", "introduced", duplicationSourceIntroduced],
-    ["duplication", "inherited-adjacent", countOf("duplication_inherited") + duplicationTestOnly],
-  ] as const;
+    ["duplication", "inherited-adjacent", countOf("duplication_inherited") + duplicationTestOnly]
+  ] as const
 
   return pipe(
     candidates,
     A.flatMap(([rule, attributionKind, count]) => auditFindingsForCount(rule, attributionKind, count))
-  );
-};
+  )
+}
 
 const normalizeSummaryFindings = (feature: FallowFeature, document: unknown): ReadonlyArray<FallowFinding> => {
-  const summary = pipe(unknownRecordProperty(document, "summary"), O.getOrUndefined);
-  const summaryRecord = decodeUnknownRecordOption(summary);
+  const summary = pipe(unknownRecordProperty(document, "summary"), O.getOrUndefined)
+  const summaryRecord = decodeUnknownRecordOption(summary)
   if (O.isNone(summaryRecord)) {
-    return A.empty();
+    return A.empty()
   }
 
   return pipe(
@@ -685,11 +687,11 @@ const normalizeSummaryFindings = (feature: FallowFeature, document: unknown): Re
             )
           )
     )
-  );
-};
+  )
+}
 
 const rawCountValue = (count: number): number =>
-  Number.isFinite(count) ? Math.min(maxFindingsPerCount, Math.max(0, Math.trunc(count))) : 0;
+  Number.isFinite(count) ? Math.min(maxFindingsPerCount, Math.max(0, Math.trunc(count))) : 0
 
 const notApplicableFinding = (feature: FallowFeature, rule: string, index?: number): FallowFinding =>
   FallowReportFinding.make({
@@ -699,13 +701,13 @@ const notApplicableFinding = (feature: FallowFeature, rule: string, index?: numb
     parser: parserName(feature),
     subCategory: subCategoryName(feature, slugify(rule)),
     blocking: promotedBlockingFinding(feature, "not-applicable"),
-    sourceRef: fallbackSourceRef,
-  });
+    sourceRef: fallbackSourceRef
+  })
 
 const findingsForCount = (feature: FallowFeature, rule: string, count: number): ReadonlyArray<FallowFinding> =>
   A.unfold(0, (index) =>
     index < rawCountValue(count) ? O.some([notApplicableFinding(feature, rule, index), index + 1] as const) : O.none()
-  );
+  )
 
 const rawArrayCount = (document: unknown, key: string): number =>
   pipe(
@@ -713,27 +715,27 @@ const rawArrayCount = (document: unknown, key: string): number =>
     O.flatMap(decodeUnknownArrayOption),
     O.match({
       onNone: () => 0,
-      onSome: A.length,
+      onSome: A.length
     })
-  );
+  )
 
 const rawSecurityFindingCount = (document: unknown): number =>
   pipe(
     unknownRecordProperty(document, "summary"),
     O.flatMap((summary) => unknownNumberProperty(summary, "security_findings")),
     O.getOrElse(() => rawArrayCount(document, "security_findings"))
-  );
+  )
 
 const rawSummaryIssueCount = (document: unknown): number => {
-  const totalIssues = unknownNumberProperty(document, "total_issues");
+  const totalIssues = unknownNumberProperty(document, "total_issues")
   if (O.isSome(totalIssues)) {
-    return rawCountValue(totalIssues.value);
+    return rawCountValue(totalIssues.value)
   }
 
-  const summary = pipe(unknownRecordProperty(document, "summary"), O.getOrUndefined);
-  const summaryRecord = decodeUnknownRecordOption(summary);
+  const summary = pipe(unknownRecordProperty(document, "summary"), O.getOrUndefined)
+  const summaryRecord = decodeUnknownRecordOption(summary)
   if (O.isNone(summaryRecord)) {
-    return 0;
+    return 0
   }
 
   return pipe(
@@ -749,15 +751,15 @@ const rawSummaryIssueCount = (document: unknown): number => {
             )
           )
     )
-  );
-};
+  )
+}
 
 const normalizeArrayFindings = (
   feature: FallowFeature,
   document: unknown,
   key: string,
   rule: string
-): ReadonlyArray<FallowFinding> => findingsForCount(feature, rule, rawArrayCount(document, key));
+): ReadonlyArray<FallowFinding> => findingsForCount(feature, rule, rawArrayCount(document, key))
 
 const normalizeFlagsFindings = (document: unknown): ReadonlyArray<FallowFinding> =>
   findingsForCount(
@@ -767,7 +769,7 @@ const normalizeFlagsFindings = (document: unknown): ReadonlyArray<FallowFinding>
       unknownNumberProperty(document, "total_flags"),
       O.getOrElse(() => rawArrayCount(document, "feature_flags"))
     )
-  );
+  )
 
 const normalizeFindings = (feature: FallowFeature, document: unknown): ReadonlyArray<FallowFinding> =>
   FallowFeatureFamily.match(feature, {
@@ -777,8 +779,8 @@ const normalizeFindings = (feature: FallowFeature, document: unknown): ReadonlyA
     "fix-preview": () => normalizeArrayFindings(feature, document, "fixes", "fixes"),
     flags: () => normalizeFlagsFindings(document),
     health: () => normalizeArrayFindings(feature, document, "findings", "complexity-findings"),
-    security: () => findingsForCount(feature, "security-findings", rawSecurityFindingCount(document)),
-  });
+    security: () => findingsForCount(feature, "security-findings", rawSecurityFindingCount(document))
+  })
 
 // fallow-ignore-next-line code-duplication -- raw-count dispatch mirrors the normalizer match for each fallow output shape. Owner: @beep/repo-cli. Exit: derive the count from the normalizer table when fallow output shapes share one summary field.
 const rawFindingCount = (feature: FallowFeature, document: unknown): number =>
@@ -795,35 +797,35 @@ const rawFindingCount = (feature: FallowFeature, document: unknown): number =>
         )
       ),
     health: () => rawCountValue(rawArrayCount(document, "findings")),
-    security: () => rawCountValue(rawSecurityFindingCount(document)),
-  });
+    security: () => rawCountValue(rawSecurityFindingCount(document))
+  })
 
 const extractJsonDocumentText = (output: string): O.Option<string> =>
   pipe(
     Str.match(/\{[\s\S]*\}/u)(output),
     O.flatMap((match) => O.fromUndefinedOr(match[0]))
-  );
+  )
 
 const normalizeToolVersion = (output: string): string =>
   pipe(
     Str.match(/fallow\s+\d+\.\d+\.\d+/u)(output),
     O.flatMap((match) => O.fromUndefinedOr(match[0])),
     O.getOrElse(() => {
-      const trimmed = Str.trim(output);
-      return Str.isNonEmpty(trimmed) ? trimmed : "fallow unknown";
+      const trimmed = Str.trim(output)
+      return Str.isNonEmpty(trimmed) ? trimmed : "fallow unknown"
     })
-  );
+  )
 
 const stderrExcerpt = (output: string): string => {
-  const trimmed = Str.trim(output);
-  return Str.isNonEmpty(trimmed) ? Str.slice(0, 4000)(trimmed) : "fallow emitted no stderr";
-};
+  const trimmed = Str.trim(output)
+  return Str.isNonEmpty(trimmed) ? Str.slice(0, 4000)(trimmed) : "fallow emitted no stderr"
+}
 
 const combineProcessOutput = (stdout: string, stderr: string): string =>
-  pipe([Str.trim(stdout), Str.trim(stderr)], A.filter(Str.isNonEmpty), A.join("\n"));
+  pipe([Str.trim(stdout), Str.trim(stderr)], A.filter(Str.isNonEmpty), A.join("\n"))
 
 const formatEpochMillis = (millis: number): string =>
-  Number.isFinite(millis) && millis >= 0 ? DateTime.formatIso(DateTime.makeUnsafe(millis)) : "unknown";
+  Number.isFinite(millis) && millis >= 0 ? DateTime.formatIso(DateTime.makeUnsafe(millis)) : "unknown"
 
 const collectProcessOutput = Effect.fn("FallowQuality.collectProcessOutput")(function* (
   repoRoot: string,
@@ -840,19 +842,19 @@ const collectProcessOutput = Effect.fn("FallowQuality.collectProcessOutput")(fun
     args,
     cwd: repoRoot,
     env,
-    extendEnv: true,
+    extendEnv: true
   }).pipe(
     QualityScriptCommandError.mapError(`Failed to run ${commandText(command, args)}.`, {
-      command: commandText(command, args),
+      command: commandText(command, args)
     })
-  );
+  )
   return {
     stdout: result.stdout,
     stderr: result.stderr,
     output: combineProcessOutput(result.stdout, result.stderr),
-    exitCode: result.exitCode,
-  };
-});
+    exitCode: result.exitCode
+  }
+})
 
 const collectOptionalOutput = Effect.fn("FallowQuality.collectOptionalOutput")(function* (
   repoRoot: string,
@@ -860,43 +862,43 @@ const collectOptionalOutput = Effect.fn("FallowQuality.collectOptionalOutput")(f
   args: ReadonlyArray<string>,
   fallback: string
 ): Effect.fn.Return<string, never, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const result = yield* collectProcessOutput(repoRoot, command, args).pipe(Effect.option);
+  const result = yield* collectProcessOutput(repoRoot, command, args).pipe(Effect.option)
   if (O.isNone(result) || result.value.exitCode !== 0) {
-    return fallback;
+    return fallback
   }
 
   const outputText = pipe(
     extractJsonDocumentText(result.value.output),
     O.getOrElse(() => result.value.output)
-  );
-  const trimmed = Str.trim(outputText);
-  return Str.isNonEmpty(trimmed) ? trimmed : fallback;
-});
+  )
+  const trimmed = Str.trim(outputText)
+  return Str.isNonEmpty(trimmed) ? trimmed : fallback
+})
 
 const resolveReportPath = Effect.fn("FallowQuality.resolveReportPath")(function* (
   repoRoot: string,
   out: string,
   feature: FallowFeature
 ): Effect.fn.Return<ReportPathResolution, never, Path.Path> {
-  const path = yield* Path.Path;
-  const absolute = path.isAbsolute(out) ? out : path.join(repoRoot, out);
-  const relative = normalizePath(path.relative(repoRoot, absolute));
+  const path = yield* Path.Path
+  const absolute = path.isAbsolute(out) ? out : path.join(repoRoot, out)
+  const relative = normalizePath(path.relative(repoRoot, absolute))
   const rawBasename = pipe(
     path.basename(relative),
     Str.replace(/\.[^.]+$/u, ""),
     O.liftPredicate(Str.isNonEmpty),
     O.getOrElse(() => feature)
-  );
-  const rawRelative = normalizePath(path.join(path.dirname(relative), "raw", `${rawBasename}.combined.txt`));
-  const rawAbsolute = path.join(repoRoot, rawRelative);
+  )
+  const rawRelative = normalizePath(path.join(path.dirname(relative), "raw", `${rawBasename}.combined.txt`))
+  const rawAbsolute = path.join(repoRoot, rawRelative)
 
   return {
     absolute,
     relative,
     rawAbsolute,
-    rawRelative,
-  };
-});
+    rawRelative
+  }
+})
 
 /**
  * Resolve the envelope and raw-output paths a Fallow lane writes for its `--out` path.
@@ -925,12 +927,12 @@ const resolveReportPath = Effect.fn("FallowQuality.resolveReportPath")(function*
 export const fallowReportPathsForTesting = (
   options: FallowReportPathOptions
 ): Effect.Effect<ReportPathResolution, never, Path.Path> =>
-  resolveReportPath(options.repoRoot, options.out, options.feature);
+  resolveReportPath(options.repoRoot, options.out, options.feature)
 
-const FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH = "ledgers/fallow.dead-code.regression-baseline.jsonc";
+const FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH = "ledgers/fallow.dead-code.regression-baseline.jsonc"
 
 const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): ReadonlyArray<string> => {
-  const quietArgs = quiet ? ["--quiet"] : [];
+  const quietArgs = quiet ? ["--quiet"] : []
 
   return FallowFeatureFamily.match(feature, {
     audit: () => [
@@ -946,7 +948,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "--base",
       base,
       "--gate",
-      "new-only",
+      "new-only"
     ],
     "dead-code": () => [
       "run",
@@ -960,7 +962,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       ...quietArgs,
       "--summary",
       "--regression-baseline",
-      FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH,
+      FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH
     ],
     health: () => [
       "run",
@@ -979,7 +981,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "--baseline",
       "ledgers/fallow.health.regression-baseline.jsonc",
       "--top",
-      "50",
+      "50"
     ],
     boundaries: () => [
       "run",
@@ -992,7 +994,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "--format",
       "json",
       ...quietArgs,
-      "--summary",
+      "--summary"
     ],
     flags: () => [
       "run",
@@ -1006,7 +1008,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       ...quietArgs,
       "--summary",
       "--top",
-      "50",
+      "50"
     ],
     security: () => [
       "run",
@@ -1018,11 +1020,11 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "--format",
       "json",
       ...quietArgs,
-      "--summary",
+      "--summary"
     ],
-    "fix-preview": () => ["run", "fallow", "--", "fix", "--dry-run", "--format", "json", "--no-create-config"],
-  });
-};
+    "fix-preview": () => ["run", "fallow", "--", "fix", "--dry-run", "--format", "json", "--no-create-config"]
+  })
+}
 
 /**
  * Build the Bun argv a Fallow feature lane runs.
@@ -1052,13 +1054,11 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
  * @since 0.0.0
  */
 export const fallowFeatureArgsForTesting: {
-  (options: FallowFeatureArgsOptions): (feature: FallowFeature) => ReadonlyArray<string>;
-  (feature: FallowFeature, options: FallowFeatureArgsOptions): ReadonlyArray<string>;
-} = dual(
-  2,
-  (feature: FallowFeature, options: FallowFeatureArgsOptions): ReadonlyArray<string> =>
-    fallowArgs(feature, options.base, options.quiet)
-);
+  (options: FallowFeatureArgsOptions): (feature: FallowFeature) => ReadonlyArray<string>
+  (feature: FallowFeature, options: FallowFeatureArgsOptions): ReadonlyArray<string>
+} = dual(2, (feature: FallowFeature, options: FallowFeatureArgsOptions): ReadonlyArray<string> =>
+  fallowArgs(feature, options.base, options.quiet)
+)
 
 /**
  * Build the fallback Fallow audit argv used when base-snapshot worktrees are unavailable.
@@ -1089,28 +1089,25 @@ export const fallowFeatureArgsForTesting: {
  * @since 0.0.0
  */
 export const fallowAuditDiffFallbackArgsForTesting: {
-  (options: FallowAuditDiffFallbackArgsOptions): (base: string) => ReadonlyArray<string>;
-  (base: string, options: FallowAuditDiffFallbackArgsOptions): ReadonlyArray<string>;
-} = dual(
-  2,
-  (base: string, options: FallowAuditDiffFallbackArgsOptions): ReadonlyArray<string> => [
-    "run",
-    "fallow",
-    "--",
-    "audit",
-    "--config",
-    ".fallowrc.jsonc",
-    "--format",
-    "json",
-    ...(options.quiet ? ["--quiet"] : []),
-    "--base",
-    base,
-    "--diff-file",
-    options.diffPath,
-    "--gate",
-    "all",
-  ]
-);
+  (options: FallowAuditDiffFallbackArgsOptions): (base: string) => ReadonlyArray<string>
+  (base: string, options: FallowAuditDiffFallbackArgsOptions): ReadonlyArray<string>
+} = dual(2, (base: string, options: FallowAuditDiffFallbackArgsOptions): ReadonlyArray<string> => [
+  "run",
+  "fallow",
+  "--",
+  "audit",
+  "--config",
+  ".fallowrc.jsonc",
+  "--format",
+  "json",
+  ...(options.quiet ? ["--quiet"] : []),
+  "--base",
+  base,
+  "--diff-file",
+  options.diffPath,
+  "--gate",
+  "all"
+])
 
 const wrapperArgs = (feature: FallowFeature, options: FallowCommandOptions, out: string): ReadonlyArray<string> => [
   "quality",
@@ -1123,11 +1120,11 @@ const wrapperArgs = (feature: FallowFeature, options: FallowCommandOptions, out:
   ...(options.discardBaseCache ? ["--discard-base-cache"] : []),
   "--out",
   out,
-  ...(options.quiet ? ["--quiet"] : []),
-];
+  ...(options.quiet ? ["--quiet"] : [])
+]
 
 const renderWrapperCommand = (feature: FallowFeature, options: FallowCommandOptions, out: string): string =>
-  commandText("beep", wrapperArgs(feature, options, out));
+  commandText("beep", wrapperArgs(feature, options, out))
 
 /**
  * Detect the structured Fallow audit error that should use the diff-scoped fallback.
@@ -1164,7 +1161,7 @@ const renderWrapperCommand = (feature: FallowFeature, options: FallowCommandOpti
  */
 export const fallowAuditNeedsDiffFallbackForTesting = FallowAuditDiffFallbackPredicate.implementSync((result) => {
   if (result.exitCode !== 2) {
-    return false;
+    return false
   }
 
   return A.some(
@@ -1174,7 +1171,7 @@ export const fallowAuditNeedsDiffFallbackForTesting = FallowAuditDiffFallbackPre
         result.stderr,
         O.fromUndefinedOr,
         O.getOrElse(() => "")
-      ),
+      )
     ],
     flow(
       extractJsonDocumentText,
@@ -1182,8 +1179,8 @@ export const fallowAuditNeedsDiffFallbackForTesting = FallowAuditDiffFallbackPre
       O.flatMap((document) => unknownStringProperty(document, "message")),
       O.exists(Str.includes("could not create a temporary worktree for base ref"))
     )
-  );
-});
+  )
+})
 
 const hasFallowReportShape = (feature: FallowFeature, document: unknown): boolean =>
   FallowFeatureFamily.match(feature, {
@@ -1193,8 +1190,8 @@ const hasFallowReportShape = (feature: FallowFeature, document: unknown): boolea
     "fix-preview": () => O.isSome(decodeFallowFixPreviewRawReportOption(document)),
     flags: () => O.isSome(decodeFallowFlagsRawReportOption(document)),
     health: () => O.isSome(decodeFallowHealthRawReportOption(document)),
-    security: () => O.isSome(decodeFallowSecurityRawReportOption(document)),
-  });
+    security: () => O.isSome(decodeFallowSecurityRawReportOption(document))
+  })
 
 const baseEnvelope = (
   feature: FallowFeature,
@@ -1216,8 +1213,8 @@ const baseEnvelope = (
   reportPath: paths.relative,
   rawOutputRef: paths.rawRelative,
   attributionKinds: attributionKinds(findings),
-  findingAttributionSummary: attributionSummary(findings),
-});
+  findingAttributionSummary: attributionSummary(findings)
+})
 
 const makeOkEnvelope = (
   feature: FallowFeature,
@@ -1229,7 +1226,7 @@ const makeOkEnvelope = (
   exitStatus: number,
   decoded: unknown
 ): FallowReportOk => {
-  const findings = normalizeFindings(feature, decoded);
+  const findings = normalizeFindings(feature, decoded)
 
   return FallowReportOk.make({
     ...baseEnvelope(feature, options, paths, generatedAt, toolVersion, dirtyWorktree, findings),
@@ -1237,13 +1234,13 @@ const makeOkEnvelope = (
     exitStatus: S.Natural.make(exitStatus),
     report: FallowReportPayload.make({
       findingCount: S.Natural.make(A.length(findings)),
-      findings,
-    }),
-  });
-};
+      findings
+    })
+  })
+}
 
 const positiveExitStatus = (exitStatus: number): typeof PositiveExitStatus.Type =>
-  PositiveExitStatus.make(exitStatus > 0 ? exitStatus : 1);
+  PositiveExitStatus.make(exitStatus > 0 ? exitStatus : 1)
 
 const makeFailureEnvelope = (
   feature: FallowFeature,
@@ -1256,83 +1253,83 @@ const makeFailureEnvelope = (
   exitStatus: number,
   message: string
 ): FallowReportToolFailed | FallowReportInvalidJson | FallowReportInvalidReport | FallowReportBaseResolutionFailed => {
-  const base = baseEnvelope(feature, options, paths, generatedAt, toolVersion, dirtyWorktree, A.empty());
+  const base = baseEnvelope(feature, options, paths, generatedAt, toolVersion, dirtyWorktree, A.empty())
   return FallowFailureEnvelopeStatus.match(status, {
     "base-resolution-failed": () =>
       FallowReportBaseResolutionFailed.make({
         ...base,
         status: "base-resolution-failed",
         exitStatus: positiveExitStatus(exitStatus),
-        stderrExcerpt: message,
+        stderrExcerpt: message
       }),
     "invalid-json": () =>
       FallowReportInvalidJson.make({
         ...base,
         status: "invalid-json",
         exitStatus: S.Natural.make(exitStatus),
-        stderrExcerpt: message,
+        stderrExcerpt: message
       }),
     "invalid-report": () =>
       FallowReportInvalidReport.make({
         ...base,
         status: "invalid-report",
         exitStatus: S.Natural.make(exitStatus),
-        stderrExcerpt: message,
+        stderrExcerpt: message
       }),
     "tool-failed": () =>
       FallowReportToolFailed.make({
         ...base,
         status: "tool-failed",
         exitStatus: positiveExitStatus(exitStatus),
-        stderrExcerpt: message,
-      }),
-  });
-};
+        stderrExcerpt: message
+      })
+  })
+}
 
 const encodeEnvelope = (envelope: FallowReportEnvelope): Effect.Effect<string, QualityScriptCommandError> =>
   encodeFallowEnvelopeJson(envelope).pipe(
     QualityScriptCommandError.mapError("Failed to encode Fallow report envelope.")
-  );
+  )
 
 const writeEnvelope = Effect.fn("FallowQuality.writeEnvelope")(function* (
   paths: ReportPathResolution,
   rawOutput: string,
   envelope: FallowReportEnvelope
 ): Effect.fn.Return<void, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const envelopeText = yield* encodeEnvelope(envelope);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const envelopeText = yield* encodeEnvelope(envelope)
 
   yield* fs
     .makeDirectory(path.dirname(paths.absolute), { recursive: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(paths.absolute)}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(paths.absolute)}.`))
   yield* fs
     .makeDirectory(path.dirname(paths.rawAbsolute), { recursive: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(paths.rawAbsolute)}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(paths.rawAbsolute)}.`))
   yield* fs
     .writeFileString(paths.rawAbsolute, rawOutput)
-    .pipe(QualityScriptCommandError.mapError(`Failed to write ${paths.rawAbsolute}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to write ${paths.rawAbsolute}.`))
   yield* fs
     .writeFileString(paths.absolute, `${envelopeText}\n`)
-    .pipe(QualityScriptCommandError.mapError(`Failed to write ${paths.absolute}.`));
-  yield* Console.log(envelopeText);
-});
+    .pipe(QualityScriptCommandError.mapError(`Failed to write ${paths.absolute}.`))
+  yield* Console.log(envelopeText)
+})
 
 const dirtyWorktree = Effect.fn("FallowQuality.dirtyWorktree")(function* (
   repoRoot: string
 ): Effect.fn.Return<boolean, never, Git> {
-  const git = yield* Git;
-  return yield* git.status(repoRoot).pipe(Effect.map(A.isReadonlyArrayNonEmpty), Effect.orElseSucceed(constFalse));
-});
+  const git = yield* Git
+  return yield* git.status(repoRoot).pipe(Effect.map(A.isReadonlyArrayNonEmpty), Effect.orElseSucceed(constFalse))
+})
 
 const kitOutcome =
   (invocation: GitInvocation) =>
   <A, R>(
     read: Effect.Effect<A, GitKitError, R>
   ): Effect.Effect<Result.Result<A, ProcessResult>, QualityScriptCommandError, R> => {
-    const command = formatCommandLine("git", invocation.redactedArgs);
+    const command = formatCommandLine("git", invocation.redactedArgs)
     const failed = (exitCode: number, output: string) =>
-      Effect.succeed(Result.fail({ stdout: "", stderr: output, output: Str.trim(output), exitCode }));
+      Effect.succeed(Result.fail({ stdout: "", stderr: output, output: Str.trim(output), exitCode }))
     return read.pipe(
       Effect.map(Result.succeed),
       Effect.catch((error) =>
@@ -1342,11 +1339,11 @@ const kitOutcome =
           onNonZeroExit: ({ exitCode, output }) => failed(exitCode, output),
           onTruncated: O.some(() =>
             failed(1, `${command} printed more than ${FALLOW_DIFF_GIT_OPTIONS.maxOutputBytes} bytes`)
-          ),
+          )
         })
       )
-    );
-  };
+    )
+  }
 
 const kitProcessResult =
   (invocation: GitInvocation) =>
@@ -1355,28 +1352,28 @@ const kitProcessResult =
       Effect.map((stdout): ProcessResult => ({ stdout, stderr: "", output: Str.trim(stdout), exitCode: 0 })),
       kitOutcome(invocation),
       Effect.map(Result.merge)
-    );
+    )
 
 const resolveBaseRef = Effect.fn("FallowQuality.resolveBaseRef")(function* (
   repoRoot: string,
   base: string
 ): Effect.fn.Return<ProcessResult, never, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   return yield* git.revParse(repoRoot, base).pipe(
     kitProcessResult(GitCommand.revParse(base)),
     Effect.orElseSucceed(() => ({
       stdout: "",
       stderr: `unable to resolve base ref ${base}`,
       output: `unable to resolve base ref ${base}`,
-      exitCode: 128,
+      exitCode: 128
     }))
-  );
-});
+  )
+})
 
 const blankToNone = (value: string | undefined): O.Option<string> =>
-  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty));
+  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty))
 
-type FallowBaseEnv = Readonly<Record<string, string | undefined>>;
+type FallowBaseEnv = Readonly<Record<string, string | undefined>>
 
 /**
  * Pick the base ref a Fallow lane diffs against, never an empty one.
@@ -1406,25 +1403,25 @@ type FallowBaseEnv = Readonly<Record<string, string | undefined>>;
  * @since 0.0.0
  */
 export const resolveFallowBaseRefForTesting: {
-  (env: FallowBaseEnv): (base: string) => string;
-  (base: string, env: FallowBaseEnv): string;
+  (env: FallowBaseEnv): (base: string) => string
+  (base: string, env: FallowBaseEnv): string
 } = dual(2, (base: string, env: FallowBaseEnv): string =>
   pipe(
     blankToNone(base),
     O.orElse(() => O.map(blankToNone(env.GITHUB_BASE_REF), (branch) => `origin/${branch}`)),
     O.getOrElse(() => defaultBaseRef)
   )
-);
+)
 
 const baseFallbackNote = (requested: string, resolved: string): string =>
   Str.isNonEmpty(Str.trim(requested))
     ? ""
-    : ` (--base was empty, so BEEP_PROOF_BASE did not reach the lane; fell back to ${resolved})`;
+    : ` (--base was empty, so BEEP_PROOF_BASE did not reach the lane; fell back to ${resolved})`
 
 const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
   maxOutputBytes: 256 * 1024 * 1024,
-  timeout: PATIENT_GIT_OPTIONS.timeout,
-});
+  timeout: PATIENT_GIT_OPTIONS.timeout
+})
 
 /**
  * Collect the tracked and untracked working-tree diff consumed by the audit fallback.
@@ -1463,35 +1460,35 @@ export const collectAuditDiffInputForTesting = Effect.fn("FallowQuality.collectA
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const git = yield* Git;
-  const diffGit = yield* Git.makeWith(FALLOW_DIFF_GIT_OPTIONS);
-  const tracked = { base, binary: true, unified: 3, pathspec: ["."] } as const;
-  const trackedDiff = yield* diffGit.diffPatch(repoRoot, tracked).pipe(kitProcessResult(GitCommand.diffPatch(tracked)));
+  const git = yield* Git
+  const diffGit = yield* Git.makeWith(FALLOW_DIFF_GIT_OPTIONS)
+  const tracked = { base, binary: true, unified: 3, pathspec: ["."] } as const
+  const trackedDiff = yield* diffGit.diffPatch(repoRoot, tracked).pipe(kitProcessResult(GitCommand.diffPatch(tracked)))
   if (trackedDiff.exitCode !== 0) {
-    return trackedDiff;
+    return trackedDiff
   }
 
-  const untrackedFiles = yield* git.untrackedFiles(repoRoot).pipe(kitOutcome(GitCommand.untrackedFiles()));
+  const untrackedFiles = yield* git.untrackedFiles(repoRoot).pipe(kitOutcome(GitCommand.untrackedFiles()))
   if (Result.isFailure(untrackedFiles)) {
-    return untrackedFiles.failure;
+    return untrackedFiles.failure
   }
 
   const untrackedDiffs = yield* Effect.forEach(
     untrackedFiles.success,
     (filePath) => {
-      const untracked = { noIndex: ["/dev/null", filePath], binary: true, unified: 3 } as const;
-      return diffGit.diffPatch(repoRoot, untracked).pipe(kitProcessResult(GitCommand.diffPatch(untracked)));
+      const untracked = { noIndex: ["/dev/null", filePath], binary: true, unified: 3 } as const
+      return diffGit.diffPatch(repoRoot, untracked).pipe(kitProcessResult(GitCommand.diffPatch(untracked)))
     },
     { concurrency: 1 }
-  );
-  const failedDiff = A.findFirst(untrackedDiffs, (result) => result.exitCode !== 0 && result.exitCode !== 1);
+  )
+  const failedDiff = A.findFirst(untrackedDiffs, (result) => result.exitCode !== 0 && result.exitCode !== 1)
   if (O.isSome(failedDiff)) {
-    return failedDiff.value;
+    return failedDiff.value
   }
 
-  const stdout = pipe([trackedDiff.stdout, ...A.map(untrackedDiffs, (result) => result.stdout)], A.join(""));
-  return { stdout, stderr: "", output: stdout, exitCode: 0 };
-});
+  const stdout = pipe([trackedDiff.stdout, ...A.map(untrackedDiffs, (result) => result.stdout)], A.join(""))
+  return { stdout, stderr: "", output: stdout, exitCode: 0 }
+})
 
 const collectAuditDiffFallbackOutput = Effect.fn("FallowQuality.collectAuditDiffFallbackOutput")(function* (
   repoRoot: string,
@@ -1500,53 +1497,53 @@ const collectAuditDiffFallbackOutput = Effect.fn("FallowQuality.collectAuditDiff
   fallowEnv: ProcessEnv
 ): Effect.fn.Return<ProcessResult, QualityScriptCommandError, FallowQualityEnvironment> {
   if (!fallowAuditNeedsDiffFallbackForTesting(original)) {
-    return original;
+    return original
   }
 
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
   return yield* Effect.acquireUseRelease(
     fs
       .makeTempDirectory({ prefix: "beep-fallow-audit-diff-" })
       .pipe(QualityScriptCommandError.mapError("Failed to create temporary Fallow audit diff directory.")),
     Effect.fnUntraced(function* (tempDir) {
-      const diffPath = path.join(tempDir, "working-tree.diff");
-      const diffResult = yield* collectAuditDiffInputForTesting(repoRoot, options.base);
+      const diffPath = path.join(tempDir, "working-tree.diff")
+      const diffResult = yield* collectAuditDiffInputForTesting(repoRoot, options.base)
       if (diffResult.exitCode !== 0) {
-        return original;
+        return original
       }
 
       yield* fs
         .writeFileString(diffPath, diffResult.stdout)
-        .pipe(QualityScriptCommandError.mapError(`Failed to write temporary Fallow audit diff ${diffPath}.`));
+        .pipe(QualityScriptCommandError.mapError(`Failed to write temporary Fallow audit diff ${diffPath}.`))
 
       return yield* collectProcessOutput(
         repoRoot,
         "bun",
         fallowAuditDiffFallbackArgsForTesting(options.base, { diffPath, quiet: options.quiet }),
         fallowEnv
-      );
+      )
     }),
     (tempDir) => fs.remove(tempDir, { recursive: true, force: true }).pipe(Effect.ignore)
-  );
-});
+  )
+})
 
 const hasPromotedBlockingFindings = (envelope: FallowReportEnvelope): boolean =>
   pipe(
     decodeFallowReportOkOption(envelope),
     O.exists((okEnvelope) => A.some(okEnvelope.report.findings, (finding) => finding.blocking))
-  );
+  )
 
 const shouldFailInvocation = (envelope: FallowReportEnvelope, options: FallowCommandOptions): boolean => {
   if (!sameEnvelopeStatus(envelope.status, "ok")) {
-    return true;
+    return true
   }
   if (options.check) {
-    return hasPromotedBlockingFindings(envelope);
+    return hasPromotedBlockingFindings(envelope)
   }
-  return options.advisory ? false : envelope.exitStatus !== 0;
-};
+  return options.advisory ? false : envelope.exitStatus !== 0
+}
 
 const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessResult")(function* (
   feature: FallowFeature,
@@ -1557,13 +1554,13 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
   dirty: boolean,
   result: ProcessResult
 ) {
-  const jsonText = pipe(extractJsonDocumentText(result.stdout), O.getOrUndefined);
-  const decoded = P.isUndefined(jsonText) ? O.none() : yield* decodeJsonText(jsonText).pipe(Effect.option);
+  const jsonText = pipe(extractJsonDocumentText(result.stdout), O.getOrUndefined)
+  const decoded = P.isUndefined(jsonText) ? O.none() : yield* decodeJsonText(jsonText).pipe(Effect.option)
 
   const locations = O.match(decoded, {
     onNone: A.empty<string>,
-    onSome: fallowFindingLocations(feature),
-  });
+    onSome: fallowFindingLocations(feature)
+  })
   const envelope = pipe(
     decoded,
     O.match({
@@ -1596,11 +1593,11 @@ const envelopeFromProcessResult = Effect.fn("FallowQuality.envelopeFromProcessRe
               `fallow emitted JSON that did not match the expected ${feature} report shape: ${stderrExcerpt(
                 result.stderr
               )}`
-            ),
+            )
     })
-  );
-  return { envelope, locations };
-});
+  )
+  return { envelope, locations }
+})
 
 const discardOwnBaseCache = Effect.fn("FallowQuality.discardOwnBaseCache")(function* (
   repoRoot: string,
@@ -1608,29 +1605,29 @@ const discardOwnBaseCache = Effect.fn("FallowQuality.discardOwnBaseCache")(funct
 ): Effect.fn.Return<void, never, FallowQualityEnvironment> {
   const removal = yield* collectProcessOutput(repoRoot, "bun", fallowAuditCacheRemoveArgs(repoRoot), fallowEnv).pipe(
     Effect.option
-  );
+  )
   if (!O.exists(removal, (result) => result.exitCode === 0)) {
-    yield* Console.error(`Fallow audit base cache for ${repoRoot} was not discarded.`);
+    yield* Console.error(`Fallow audit base cache for ${repoRoot} was not discarded.`)
   }
-});
+})
 
 const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
   feature: FallowFeature,
   requested: FallowCommandOptions
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const options = { ...requested, base: resolveFallowBaseRefForTesting(requested.base, Bun.env) };
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const paths = yield* resolveReportPath(repoRoot, options.out, feature);
-  const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-  const isDirty = yield* dirtyWorktree(repoRoot);
+  const options = { ...requested, base: resolveFallowBaseRefForTesting(requested.base, Bun.env) }
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const paths = yield* resolveReportPath(repoRoot, options.out, feature)
+  const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso))
+  const isDirty = yield* dirtyWorktree(repoRoot)
   const toolVersionOutput = yield* collectOptionalOutput(
     repoRoot,
     "bun",
     ["run", "fallow", "--", "--version"],
     "fallow unknown"
-  );
-  const toolVersion = normalizeToolVersion(toolVersionOutput);
-  const baseResult = yield* resolveBaseRef(repoRoot, options.base);
+  )
+  const toolVersion = normalizeToolVersion(toolVersionOutput)
+  const baseResult = yield* resolveBaseRef(repoRoot, options.base)
 
   if (baseResult.exitCode !== 0) {
     const envelope = makeFailureEnvelope(
@@ -1643,29 +1640,29 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
       "base-resolution-failed",
       baseResult.exitCode,
       `unable to resolve base ref ${options.base}${baseFallbackNote(requested.base, options.base)}: ${stderrExcerpt(baseResult.stderr)}`
-    );
-    yield* writeEnvelope(paths, baseResult.output, envelope);
+    )
+    yield* writeEnvelope(paths, baseResult.output, envelope)
     if (shouldFailInvocation(envelope, options)) {
       return yield* QualityScriptCommandError.make({
         message: `Unable to resolve Fallow base ref ${options.base}${baseFallbackNote(requested.base, options.base)}.`,
         command: `git rev-parse --verify ${options.base}`,
-        exitCode: baseResult.exitCode,
-      });
+        exitCode: baseResult.exitCode
+      })
     }
-    return;
+    return
   }
 
   const cacheSettings = yield* resolveFallowAuditCacheSettings().pipe(
     Effect.flatMap(ensureFallowAuditCacheRoot),
     QualityScriptCommandError.mapError("Failed to prepare the Fallow audit cache root.")
-  );
-  const fallowEnv = fallowAuditCacheEnv(cacheSettings);
-  const args = fallowArgs(feature, options.base, options.quiet);
-  const initialResult = yield* collectProcessOutput(repoRoot, "bun", args, fallowEnv);
+  )
+  const fallowEnv = fallowAuditCacheEnv(cacheSettings)
+  const args = fallowArgs(feature, options.base, options.quiet)
+  const initialResult = yield* collectProcessOutput(repoRoot, "bun", args, fallowEnv)
   const result =
     feature === "audit"
       ? yield* collectAuditDiffFallbackOutput(repoRoot, options, initialResult, fallowEnv)
-      : initialResult;
+      : initialResult
   const { envelope, locations } = yield* envelopeFromProcessResult(
     feature,
     options,
@@ -1674,33 +1671,33 @@ const runFallowFeature = Effect.fn("FallowQuality.runFallowFeature")(function* (
     toolVersion,
     isDirty,
     result
-  );
+  )
 
-  yield* writeEnvelope(paths, result.output, envelope);
+  yield* writeEnvelope(paths, result.output, envelope)
   if (feature === "audit" && options.discardBaseCache && !shouldFailInvocation(envelope, options)) {
-    yield* discardOwnBaseCache(repoRoot, fallowEnv);
+    yield* discardOwnBaseCache(repoRoot, fallowEnv)
   }
 
   if (shouldFailInvocation(envelope, options)) {
     return yield* QualityScriptCommandError.make({
       message: failedFallowInvocationMessage(envelope, locations),
       command: commandText("bun", args),
-      exitCode: positiveExitStatus(envelope.exitStatus),
-    });
+      exitCode: positiveExitStatus(envelope.exitStatus)
+    })
   }
-});
+})
 
-const FAILED_INVOCATION_NAMED_FINDINGS = 3;
+const FAILED_INVOCATION_NAMED_FINDINGS = 3
 
 const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk): string => {
-  const blocking = A.filter(report.findings, (finding) => finding.blocking);
+  const blocking = A.filter(report.findings, (finding) => finding.blocking)
   const named = A.join(
     A.map(A.take(blocking, FAILED_INVOCATION_NAMED_FINDINGS), (finding) => finding.id),
     ", "
-  );
-  const more = A.length(blocking) - FAILED_INVOCATION_NAMED_FINDINGS;
-  return `Fallow ${subcommand} exited ${exitStatus} with ${A.length(blocking)} blocking finding(s) in an ok envelope: ${named}${more > 0 ? ` and ${more} more` : ""}.`;
-};
+  )
+  const more = A.length(blocking) - FAILED_INVOCATION_NAMED_FINDINGS
+  return `Fallow ${subcommand} exited ${exitStatus} with ${A.length(blocking)} blocking finding(s) in an ok envelope: ${named}${more > 0 ? ` and ${more} more` : ""}.`
+}
 
 /**
  * What a red Fallow lane prints: its blocking findings and where they are, or
@@ -1741,88 +1738,88 @@ const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk
  * @since 0.0.0
  */
 export const failedFallowInvocationMessage: {
-  (locations: ReadonlyArray<string>): (envelope: FallowReportEnvelope) => string;
-  (envelope: FallowReportEnvelope, locations: ReadonlyArray<string>): string;
+  (locations: ReadonlyArray<string>): (envelope: FallowReportEnvelope) => string
+  (envelope: FallowReportEnvelope, locations: ReadonlyArray<string>): string
 } = dual(2, (envelope: FallowReportEnvelope, locations: ReadonlyArray<string>): string =>
   envelope.status === "ok"
     ? A.join([blockingFindingsLine(envelope), ...locations], "\n")
     : `Fallow ${envelope.subcommand} failed with status ${envelope.status} (exit ${envelope.exitStatus}): ${envelope.stderrExcerpt}`
-);
+)
 
 const readJsonDocument = Effect.fn("FallowQuality.readJsonDocument")(function* (
   filePath: string
 ): Effect.fn.Return<unknown, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const path = yield* Path.Path;
-  const absolutePath = path.isAbsolute(filePath) ? filePath : path.join(repoRoot, filePath);
+  const fs = yield* FileSystem.FileSystem
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const path = yield* Path.Path
+  const absolutePath = path.isAbsolute(filePath) ? filePath : path.join(repoRoot, filePath)
   const text = yield* fs
     .readFileString(absolutePath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`))
 
-  return yield* decodeJsonText(text).pipe(QualityScriptCommandError.mapError(`Failed to decode ${absolutePath}.`));
-});
+  return yield* decodeJsonText(text).pipe(QualityScriptCommandError.mapError(`Failed to decode ${absolutePath}.`))
+})
 
 const requireEnvelopeKeys = (
   document: unknown,
   requiredKeys: ReadonlyArray<string>
 ): Effect.Effect<void, QualityScriptCommandError> => {
-  const record = decodeUnknownRecordOption(document);
+  const record = decodeUnknownRecordOption(document)
   if (O.isNone(record)) {
     return QualityScriptCommandError.make({
       message: "Fallow envelope is not a JSON object.",
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
   const missing = pipe(
     requiredKeys,
     A.filter((key) => !R.has(record.value, key))
-  );
+  )
 
   if (A.isReadonlyArrayNonEmpty(missing)) {
     return QualityScriptCommandError.make({
       message: `Fallow envelope is missing required key(s): ${A.join(missing, ", ")}`,
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
-  return Effect.void;
-};
+  return Effect.void
+}
 
 const exactEnvelopeKeyDiagnostics = (document: unknown): ReadonlyArray<string> => {
-  const record = decodeUnknownRecordOption(document);
+  const record = decodeUnknownRecordOption(document)
   if (O.isNone(record)) {
-    return ["Fallow envelope is not a JSON object."];
+    return ["Fallow envelope is not a JSON object."]
   }
 
-  const status = pipe(unknownRecordProperty(record.value, "status"), O.flatMap(decodeFallowEnvelopeStatusOption));
+  const status = pipe(unknownRecordProperty(record.value, "status"), O.flatMap(decodeFallowEnvelopeStatusOption))
   if (O.isNone(status)) {
-    return ["Fallow envelope is missing a valid status discriminator."];
+    return ["Fallow envelope is missing a valid status discriminator."]
   }
 
-  const allowed = sameEnvelopeStatus(status.value, "ok") ? okEnvelopeKeys : failureEnvelopeKeys;
-  const keys = R.keys(record.value);
+  const allowed = sameEnvelopeStatus(status.value, "ok") ? okEnvelopeKeys : failureEnvelopeKeys
+  const keys = R.keys(record.value)
   const missing = pipe(
     allowed,
     A.filter((key) => !A.contains(keys, key))
-  );
+  )
   const surplus = pipe(
     keys,
     A.filter((key) => !A.contains(allowed, key))
-  );
+  )
 
   return A.isReadonlyArrayNonEmpty(missing) || A.isReadonlyArrayNonEmpty(surplus)
     ? [
         `Fallow envelope key mismatch. Missing: ${A.join(missing, ", ") || "none"}. Surplus: ${
           A.join(surplus, ", ") || "none"
-        }.`,
+        }.`
       ]
-    : A.empty();
-};
+    : A.empty()
+}
 
 const countMismatchDiagnostics = (actual: number, expected: number, message: string): ReadonlyArray<string> =>
-  actual === expected ? A.empty() : A.of(message);
+  actual === expected ? A.empty() : A.of(message)
 
 const okReportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> =>
   pipe(
@@ -1830,8 +1827,8 @@ const okReportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> 
     O.match({
       onNone: A.empty<string>,
       onSome: (envelope) => {
-        const actualCount = A.length(envelope.report.findings);
-        const expectedSummary = attributionSummary(envelope.report.findings);
+        const actualCount = A.length(envelope.report.findings)
+        const expectedSummary = attributionSummary(envelope.report.findings)
         return [
           ...countMismatchDiagnostics(
             envelope.report.findingCount,
@@ -1857,11 +1854,11 @@ const okReportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> 
             "Fallow envelope attributionKinds",
             attributionKinds(envelope.report.findings),
             envelope.attributionKinds
-          ),
-        ];
-      },
+          )
+        ]
+      }
     })
-  );
+  )
 
 const failureAttributionDiagnostics = (
   status: O.Option<typeof FallowEnvelopeStatus.Type>,
@@ -1893,10 +1890,10 @@ const failureAttributionDiagnostics = (
                 0,
                 `Fallow ${value} envelope notApplicable attribution count must be 0.`
               ),
-              ...failureAttributionKindDiagnostics(value, attributionKindsOption),
-            ],
+              ...failureAttributionKindDiagnostics(value, attributionKindsOption)
+            ]
     })
-  );
+  )
 
 const failureAttributionKindDiagnostics = (
   status: typeof FallowEnvelopeStatus.Type,
@@ -1907,9 +1904,9 @@ const failureAttributionKindDiagnostics = (
     O.match({
       onNone: () => ["Fallow failure envelope attributionKinds must decode."],
       onSome: (kinds) =>
-        attributionKindSetDiagnostics(`Fallow ${status} envelope attributionKinds`, ["not-applicable"], kinds),
+        attributionKindSetDiagnostics(`Fallow ${status} envelope attributionKinds`, ["not-applicable"], kinds)
     })
-  );
+  )
 
 const failureExitStatusDiagnostics = (
   status: O.Option<typeof FallowEnvelopeStatus.Type>,
@@ -1921,53 +1918,53 @@ const failureExitStatusDiagnostics = (
       onNone: A.empty<string>,
       onSome: (value) => {
         const requiresPositiveExit =
-          sameEnvelopeStatus(value, "tool-failed") || sameEnvelopeStatus(value, "base-resolution-failed");
+          sameEnvelopeStatus(value, "tool-failed") || sameEnvelopeStatus(value, "base-resolution-failed")
         return requiresPositiveExit && exitStatus <= 0
           ? [`Fallow ${value} envelope exitStatus must be positive.`]
-          : A.empty();
-      },
+          : A.empty()
+      }
     })
-  );
+  )
 
 const failureReportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> => {
-  const status = pipe(unknownRecordProperty(document, "status"), O.flatMap(decodeFallowEnvelopeStatusOption));
+  const status = pipe(unknownRecordProperty(document, "status"), O.flatMap(decodeFallowEnvelopeStatusOption))
   const exitStatus = pipe(
     unknownNumberProperty(document, "exitStatus"),
     O.getOrElse(() => -1)
-  );
-  const summary = pipe(unknownRecordProperty(document, "findingAttributionSummary"), O.getOrUndefined);
+  )
+  const summary = pipe(unknownRecordProperty(document, "findingAttributionSummary"), O.getOrUndefined)
   const introduced = pipe(
     unknownNumberProperty(summary, "introduced"),
     O.getOrElse(() => -1)
-  );
+  )
   const inheritedAdjacent = pipe(
     unknownNumberProperty(summary, "inheritedAdjacent"),
     O.getOrElse(() => -1)
-  );
+  )
   const notApplicable = pipe(
     unknownNumberProperty(summary, "notApplicable"),
     O.getOrElse(() => -1)
-  );
+  )
   const attributionKindsOption = pipe(
     unknownRecordProperty(document, "attributionKinds"),
     O.flatMap(decodeFallowAttributionKindsOption)
-  );
+  )
   const attributionDiagnostics = failureAttributionDiagnostics(
     status,
     introduced,
     inheritedAdjacent,
     notApplicable,
     attributionKindsOption
-  );
+  )
   return A.isReadonlyArrayNonEmpty(attributionDiagnostics)
     ? attributionDiagnostics
-    : failureExitStatusDiagnostics(status, exitStatus);
-};
+    : failureExitStatusDiagnostics(status, exitStatus)
+}
 
 const reportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> => {
-  const okDiagnostics = okReportInvariantDiagnostics(document);
-  return A.isReadonlyArrayNonEmpty(okDiagnostics) ? okDiagnostics : failureReportInvariantDiagnostics(document);
-};
+  const okDiagnostics = okReportInvariantDiagnostics(document)
+  return A.isReadonlyArrayNonEmpty(okDiagnostics) ? okDiagnostics : failureReportInvariantDiagnostics(document)
+}
 
 /**
  * Evaluates Fallow envelope count and failure-status invariants without file I/O.
@@ -1995,45 +1992,45 @@ const reportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> =>
  * @category testing
  * @since 0.0.0
  */
-export const reportInvariantDiagnosticsForTesting = reportInvariantDiagnostics;
+export const reportInvariantDiagnosticsForTesting = reportInvariantDiagnostics
 
 const exactEnvelopeDiagnostics = (document: unknown): ReadonlyArray<string> => [
   ...exactEnvelopeKeyDiagnostics(document),
-  ...reportInvariantDiagnostics(document),
-];
+  ...reportInvariantDiagnostics(document)
+]
 
 const FallowReportWireEnvelope = S.Unknown.pipe(
   S.check(
     S.makeFilter((document) => {
-      const diagnostics = exactEnvelopeDiagnostics(document);
-      return A.isReadonlyArrayEmpty(diagnostics) ? undefined : { path: [], issue: A.join(diagnostics, "\n") };
+      const diagnostics = exactEnvelopeDiagnostics(document)
+      return A.isReadonlyArrayEmpty(diagnostics) ? undefined : { path: [], issue: A.join(diagnostics, "\n") }
     })
   ),
   $I.annoteSchema("FallowReportWireEnvelope", {
-    description: "Exact wire guard for Fallow report envelopes before downstream quality parsing.",
+    description: "Exact wire guard for Fallow report envelopes before downstream quality parsing."
   })
-);
-const decodeFallowReportWireEnvelope = S.decodeUnknownEffect(FallowReportWireEnvelope);
+)
+const decodeFallowReportWireEnvelope = S.decodeUnknownEffect(FallowReportWireEnvelope)
 
 const checkExactEnvelopeKeys = (document: unknown): Effect.Effect<void, QualityScriptCommandError> => {
-  const diagnostics = exactEnvelopeKeyDiagnostics(document);
+  const diagnostics = exactEnvelopeKeyDiagnostics(document)
   return A.isReadonlyArrayEmpty(diagnostics)
     ? Effect.void
     : QualityScriptCommandError.make({
         message: A.join(diagnostics, "\n"),
-        exitCode: 1,
-      });
-};
+        exitCode: 1
+      })
+}
 
 const checkReportInvariants = (document: unknown): Effect.Effect<void, QualityScriptCommandError> => {
-  const diagnostics = reportInvariantDiagnostics(document);
+  const diagnostics = reportInvariantDiagnostics(document)
   return A.isReadonlyArrayEmpty(diagnostics)
     ? Effect.void
     : QualityScriptCommandError.make({
         message: A.join(diagnostics, "\n"),
-        exitCode: 1,
-      });
-};
+        exitCode: 1
+      })
+}
 
 const checkEnvelopePath = Effect.fn("FallowQuality.checkEnvelopePath")(function* (
   filePath: string,
@@ -2042,40 +2039,38 @@ const checkEnvelopePath = Effect.fn("FallowQuality.checkEnvelopePath")(function*
   expectedReportPath: string,
   requireRawOutput: boolean
 ): Effect.fn.Return<void, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const document = yield* readJsonDocument(filePath);
-  yield* checkExactEnvelopeKeys(document);
-  yield* requireEnvelopeKeys(document, requiredKeys);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const document = yield* readJsonDocument(filePath)
+  yield* checkExactEnvelopeKeys(document)
+  yield* requireEnvelopeKeys(document, requiredKeys)
   yield* decodeFallowReportWireEnvelope(document).pipe(
     QualityScriptCommandError.mapError(`Fallow envelope ${filePath} does not match the report schema.`)
-  );
+  )
   const envelope = yield* decodeFallowReportEnvelope(document).pipe(
     QualityScriptCommandError.mapError(`Fallow envelope ${filePath} does not match the decoded report schema.`)
-  );
-  yield* checkReportInvariants(document);
-  const normalizedExpectedReportPath = normalizePath(expectedReportPath);
+  )
+  yield* checkReportInvariants(document)
+  const normalizedExpectedReportPath = normalizePath(expectedReportPath)
   yield* failWithDiagnostics("fallow envelope-check", [
     ...(Str.isNonEmpty(expectedSubcommand) && envelope.subcommand !== expectedSubcommand
       ? [`${filePath}: expected subcommand ${expectedSubcommand}, got ${envelope.subcommand}`]
       : []),
     ...(Str.isNonEmpty(normalizedExpectedReportPath) && envelope.reportPath !== normalizedExpectedReportPath
       ? [`${filePath}: expected reportPath ${normalizedExpectedReportPath}, got ${envelope.reportPath}`]
-      : []),
-  ]);
+      : [])
+  ])
   if (requireRawOutput) {
-    const repoRoot = yield* findRepoRoot().pipe(
-      QualityScriptCommandError.mapError("Failed to locate repository root.")
-    );
+    const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
     const rawOutputPath = path.isAbsolute(envelope.rawOutputRef)
       ? envelope.rawOutputRef
-      : path.join(repoRoot, envelope.rawOutputRef);
+      : path.join(repoRoot, envelope.rawOutputRef)
     yield* fs
       .stat(rawOutputPath)
-      .pipe(QualityScriptCommandError.mapError(`Failed to stat Fallow raw output ${rawOutputPath}.`));
+      .pipe(QualityScriptCommandError.mapError(`Failed to stat Fallow raw output ${rawOutputPath}.`))
   }
-  yield* Console.log(`[fallow] envelope ok: ${filePath}`);
-});
+  yield* Console.log(`[fallow] envelope ok: ${filePath}`)
+})
 
 const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatchEnvelope")(function* (
   feature: FallowFeature,
@@ -2084,42 +2079,42 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
   expectedStatus: typeof FallowEnvelopeStatus.Type,
   probeStartedAtMillis: number
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const paths = yield* resolveReportPath(repoRoot, out, feature);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const paths = yield* resolveReportPath(repoRoot, out, feature)
   yield* checkEnvelopePath(
     out,
     ["schemaVersion", "status", "command", "exitStatus", "baseRef", "rawOutputRef"],
     feature,
     out,
     true
-  );
-  const document = yield* readJsonDocument(out);
+  )
+  const document = yield* readJsonDocument(out)
   const envelope = yield* decodeFallowReportEnvelope(document).pipe(
     QualityScriptCommandError.mapError(`Fallow envelope ${out} does not match the decoded report schema.`)
-  );
-  const rawOutputPath = path.join(repoRoot, envelope.rawOutputRef);
+  )
+  const rawOutputPath = path.join(repoRoot, envelope.rawOutputRef)
   const rawStat = yield* fs
     .stat(rawOutputPath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to stat Fallow raw output ${rawOutputPath}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to stat Fallow raw output ${rawOutputPath}.`))
   const rawModifiedAtMillis = pipe(
     rawStat.mtime,
     O.map((mtime) => mtime.getTime()),
     O.getOrElse(() => -1)
-  );
+  )
   // oxlint-disable-next-line no-restricted-properties -- an ISO timestamp of an earlier report, compared with a file time in milliseconds
-  const envelopeGeneratedAtMillis = Date.parse(envelope.generatedAt);
-  const expectedCommand = renderWrapperCommand(feature, options, paths.relative);
-  const rawOutputText = yield* fs.readFileString(rawOutputPath).pipe(Effect.option);
-  const rawJsonText = pipe(rawOutputText, O.flatMap(extractJsonDocumentText), O.getOrUndefined);
-  const rawDocument = P.isUndefined(rawJsonText) ? O.none() : yield* decodeJsonText(rawJsonText).pipe(Effect.option);
-  const decodedOk = decodeFallowReportOkOption(envelope);
+  const envelopeGeneratedAtMillis = Date.parse(envelope.generatedAt)
+  const expectedCommand = renderWrapperCommand(feature, options, paths.relative)
+  const rawOutputText = yield* fs.readFileString(rawOutputPath).pipe(Effect.option)
+  const rawJsonText = pipe(rawOutputText, O.flatMap(extractJsonDocumentText), O.getOrUndefined)
+  const rawDocument = P.isUndefined(rawJsonText) ? O.none() : yield* decodeJsonText(rawJsonText).pipe(Effect.option)
+  const decodedOk = decodeFallowReportOkOption(envelope)
   const expectedFindingCount = pipe(
     rawDocument,
     O.map((document) => rawFindingCount(feature, document)),
     O.getOrElse(() => -1)
-  );
+  )
 
   yield* failWithDiagnostics("fallow public dispatch envelope", [
     ...(sameFeatureFamily(envelope.subcommand, feature)
@@ -2146,14 +2141,14 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
       : [
           `${out}: generatedAt ${envelope.generatedAt} is older than public dispatch probe start ${formatEpochMillis(
             probeStartedAtMillis
-          )}`,
+          )}`
         ]),
     ...(rawModifiedAtMillis >= probeStartedAtMillis
       ? []
       : [
           `${out}: rawOutputRef mtime ${formatEpochMillis(
             rawModifiedAtMillis
-          )} is older than public dispatch probe start ${formatEpochMillis(probeStartedAtMillis)}`,
+          )} is older than public dispatch probe start ${formatEpochMillis(probeStartedAtMillis)}`
         ]),
     ...(sameEnvelopeStatus(expectedStatus, "ok") && O.isNone(rawDocument)
       ? [`${out}: expected parseable raw stdout JSON for ok public dispatch probe`]
@@ -2162,11 +2157,11 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
     O.isSome(decodedOk) &&
     decodedOk.value.report.findingCount !== expectedFindingCount
       ? [
-          `${out}: expected normalized findingCount ${expectedFindingCount} from raw ${feature} report, got ${decodedOk.value.report.findingCount}`,
+          `${out}: expected normalized findingCount ${expectedFindingCount} from raw ${feature} report, got ${decodedOk.value.report.findingCount}`
         ]
-      : []),
-  ]);
-});
+      : [])
+  ])
+})
 
 const runPublicDispatchProbe = Effect.fn("FallowQuality.runPublicDispatchProbe")(function* (
   feature: FallowFeature,
@@ -2174,34 +2169,34 @@ const runPublicDispatchProbe = Effect.fn("FallowQuality.runPublicDispatchProbe")
   expectedExit: number,
   expectedStatus: typeof FallowEnvelopeStatus.Type
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const paths = yield* resolveReportPath(repoRoot, options.out, feature);
-  const args = ["run", "beep", ...wrapperArgs(feature, options, options.out)];
+  const fs = yield* FileSystem.FileSystem
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const paths = yield* resolveReportPath(repoRoot, options.out, feature)
+  const args = ["run", "beep", ...wrapperArgs(feature, options, options.out)]
   const probeStartedAtMillis = yield* DateTime.now.pipe(
     Effect.map((dateTime) => DateTime.toDateUtc(dateTime).getTime())
-  );
+  )
 
   yield* fs
     .remove(paths.absolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`))
   yield* fs
     .remove(paths.rawAbsolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`))
 
-  const result = yield* collectProcessOutput(repoRoot, "bun", args);
+  const result = yield* collectProcessOutput(repoRoot, "bun", args)
   if (result.exitCode !== expectedExit) {
     return yield* QualityScriptCommandError.make({
       message: `Public Fallow CLI dispatch exited ${result.exitCode}, expected ${expectedExit}: ${stderrExcerpt(
         result.stderr
       )}`,
       command: commandText("bun", args),
-      exitCode: positiveExitStatus(result.exitCode),
-    });
+      exitCode: positiveExitStatus(result.exitCode)
+    })
   }
 
-  yield* checkPublicDispatchEnvelope(feature, options, options.out, expectedStatus, probeStartedAtMillis);
-});
+  yield* checkPublicDispatchEnvelope(feature, options, options.out, expectedStatus, probeStartedAtMillis)
+})
 
 const failWithDiagnostics = (
   label: string,
@@ -2211,8 +2206,8 @@ const failWithDiagnostics = (
     ? Effect.void
     : QualityScriptCommandError.make({
         message: `${label} failed:\n${A.join(diagnostics, "\n")}`,
-        exitCode: 1,
-      });
+        exitCode: 1
+      })
 
 const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessProbe")(function* (
   feature: FallowFeature,
@@ -2220,14 +2215,14 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
   result: ProcessResult,
   expectedStatus: typeof FallowEnvelopeStatus.Type
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const paths = yield* resolveReportPath(repoRoot, options.out, feature);
+  const fs = yield* FileSystem.FileSystem
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const paths = yield* resolveReportPath(repoRoot, options.out, feature)
   const probeStartedAtMillis = yield* DateTime.now.pipe(
     Effect.map((dateTime) => DateTime.toDateUtc(dateTime).getTime())
-  );
-  const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso));
-  const isDirty = yield* dirtyWorktree(repoRoot);
+  )
+  const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso))
+  const isDirty = yield* dirtyWorktree(repoRoot)
   const { envelope } = yield* envelopeFromProcessResult(
     feature,
     options,
@@ -2236,17 +2231,17 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
     "fallow contract-probe",
     isDirty,
     result
-  );
+  )
 
   yield* fs
     .remove(paths.absolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`))
   yield* fs
     .remove(paths.rawAbsolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`));
-  yield* writeEnvelope(paths, result.output, envelope);
-  yield* checkPublicDispatchEnvelope(feature, options, options.out, expectedStatus, probeStartedAtMillis);
-});
+    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`))
+  yield* writeEnvelope(paths, result.output, envelope)
+  yield* checkPublicDispatchEnvelope(feature, options, options.out, expectedStatus, probeStartedAtMillis)
+})
 
 const emptyDeadCodeIssueArrays = {
   unused_files: [],
@@ -2271,13 +2266,13 @@ const emptyDeadCodeIssueArrays = {
   empty_catalog_groups: [],
   unresolved_catalog_references: [],
   unused_dependency_overrides: [],
-  misconfigured_dependency_overrides: [],
-} as const;
+  misconfigured_dependency_overrides: []
+} as const
 
 const invalidRawReportFixtures: ReadonlyArray<{
-  readonly feature: FallowFeature;
-  readonly label: string;
-  readonly document: unknown;
+  readonly feature: FallowFeature
+  readonly label: string
+  readonly document: unknown
 }> = [
   ...pipe(
     fallowFeatureValues,
@@ -2286,8 +2281,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       label: `${feature} error object`,
       document: {
         error: "simulated fallow failure",
-        message: "this shape must not be accepted as a successful report",
-      },
+        message: "this shape must not be accepted as a successful report"
+      }
     }))
   ),
   {
@@ -2295,9 +2290,9 @@ const invalidRawReportFixtures: ReadonlyArray<{
     label: "dead-code loose summary object",
     document: {
       summary: {
-        total_issues: 1,
-      },
-    },
+        total_issues: 1
+      }
+    }
   },
   {
     feature: "dead-code",
@@ -2316,9 +2311,9 @@ const invalidRawReportFixtures: ReadonlyArray<{
         unused_dependencies: 0,
         unresolved_imports: 0,
         unlisted_dependencies: 0,
-        boundary_violations: 0,
-      },
-    },
+        boundary_violations: 0
+      }
+    }
   },
   {
     feature: "dead-code",
@@ -2332,8 +2327,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       entry_points: {
         total: 1,
         sources: {
-          manual_entry: 1,
-        },
+          manual_entry: 1
+        }
       },
       summary: {
         total_issues: 1,
@@ -2343,20 +2338,20 @@ const invalidRawReportFixtures: ReadonlyArray<{
         unused_dependencies: 0,
         unresolved_imports: 0,
         unlisted_dependencies: 0,
-        boundary_violations: 0,
+        boundary_violations: 0
       },
       ...emptyDeadCodeIssueArrays,
-      unused_exports: [{}],
-    },
+      unused_exports: [{}]
+    }
   },
   {
     feature: "boundaries",
     label: "boundaries loose summary object",
     document: {
       summary: {
-        boundary_violations: 1,
-      },
-    },
+        boundary_violations: 1
+      }
+    }
   },
   {
     feature: "health",
@@ -2374,9 +2369,9 @@ const invalidRawReportFixtures: ReadonlyArray<{
         average_maintainability: 1,
         severity_critical_count: 1,
         severity_high_count: 0,
-        severity_moderate_count: 0,
-      },
-    },
+        severity_moderate_count: 0
+      }
+    }
   },
   {
     feature: "flags",
@@ -2385,8 +2380,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       schema_version: 7,
       version: "2.89.0",
       elapsed_ms: 1,
-      total_flags: 1,
-    },
+      total_flags: 1
+    }
   },
   {
     feature: "flags",
@@ -2396,8 +2391,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       version: "2.89.0",
       elapsed_ms: 1,
       feature_flags: [{}],
-      total_flags: 1,
-    },
+      total_flags: 1
+    }
   },
   {
     feature: "security",
@@ -2407,8 +2402,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       schema_version: "1",
       security_findings: [{}],
       unresolved_edge_files: 0,
-      unresolved_callee_sites: 1,
-    },
+      unresolved_callee_sites: 1
+    }
   },
   {
     feature: "fix-preview",
@@ -2420,8 +2415,8 @@ const invalidRawReportFixtures: ReadonlyArray<{
       skipped: 0,
       skipped_content_changed: 0,
       skipped_low_confidence_exports: 0,
-      skipped_mixed_line_endings: 0,
-    },
+      skipped_mixed_line_endings: 0
+    }
   },
   {
     feature: "fix-preview",
@@ -2433,65 +2428,65 @@ const invalidRawReportFixtures: ReadonlyArray<{
       skipped: 0,
       skipped_content_changed: 0,
       skipped_low_confidence_exports: 0,
-      skipped_mixed_line_endings: 0,
-    },
-  },
-];
+      skipped_mixed_line_endings: 0
+    }
+  }
+]
 
 const invalidRawReportShapeDiagnostics = (): ReadonlyArray<string> =>
   pipe(
     invalidRawReportFixtures,
     A.filter((fixture) => hasFallowReportShape(fixture.feature, fixture.document)),
     A.map((fixture) => `${fixture.feature}: invalid raw fixture was accepted as ok report shape: ${fixture.label}`)
-  );
+  )
 
 const runBoundariesConfigCheck = Effect.fn("FallowQuality.runBoundariesConfigCheck")(function* (
   check: boolean
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const args = check ? ["run", "fallow:boundaries:check"] : ["run", "fallow:boundaries"];
-  const result = yield* collectProcessOutput(repoRoot, "bun", args);
-  yield* Console.log(result.output);
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const args = check ? ["run", "fallow:boundaries:check"] : ["run", "fallow:boundaries"]
+  const result = yield* collectProcessOutput(repoRoot, "bun", args)
+  yield* Console.log(result.output)
 
   if (result.exitCode !== 0) {
     return yield* QualityScriptCommandError.make({
       message: "Fallow generated boundary config check failed.",
       command: commandText("bun", args),
-      exitCode: result.exitCode,
-    });
+      exitCode: result.exitCode
+    })
   }
-});
+})
 
 const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck")(function* (
   asserted: string,
   requireEnvelope: boolean,
   outDir: string
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const path = yield* Path.Path;
-  const assertedValues = csvValues(asserted);
+  const path = yield* Path.Path
+  const assertedValues = csvValues(asserted)
   const missing = pipe(
     fallowFeatureValues,
     A.filter((feature) => !A.contains(assertedValues, feature))
-  );
+  )
   const unexpected = pipe(
     assertedValues,
     A.filter((feature) => !isFallowFeature(feature))
-  );
+  )
   yield* failWithDiagnostics("fallow command-contract-check", [
     ...A.map(missing, (feature) => `missing asserted feature: ${feature}`),
-    ...A.map(unexpected, (feature) => `unexpected asserted feature: ${feature}`),
-  ]);
-  yield* failWithDiagnostics("fallow raw report failure-shape fixtures", invalidRawReportShapeDiagnostics());
+    ...A.map(unexpected, (feature) => `unexpected asserted feature: ${feature}`)
+  ])
+  yield* failWithDiagnostics("fallow raw report failure-shape fixtures", invalidRawReportShapeDiagnostics())
 
   if (!requireEnvelope) {
-    yield* Console.log("[fallow] command contract ok");
-    return;
+    yield* Console.log("[fallow] command contract ok")
+    return
   }
 
   yield* Effect.forEach(
     fallowFeatureValues,
     (feature) => {
-      const out = path.join(outDir, `${feature}.json`);
+      const out = path.join(outDir, `${feature}.json`)
       return runPublicDispatchProbe(
         feature,
         {
@@ -2500,14 +2495,14 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
           check: false,
           discardBaseCache: false,
           out,
-          quiet: true,
+          quiet: true
         },
         0,
         "ok"
-      );
+      )
     },
     { concurrency: 1 }
-  );
+  )
 
   yield* runPublicDispatchProbe(
     "audit",
@@ -2517,11 +2512,11 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
       check: true,
       discardBaseCache: false,
       out: path.join(outDir, "audit-check.json"),
-      quiet: true,
+      quiet: true
     },
     0,
     "ok"
-  );
+  )
 
   yield* runPublicDispatchProbe(
     "boundaries",
@@ -2531,11 +2526,11 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
       check: true,
       discardBaseCache: false,
       out: path.join(outDir, "boundaries-bad-base-check.json"),
-      quiet: true,
+      quiet: true
     },
     128,
     "base-resolution-failed"
-  );
+  )
   yield* runSyntheticProcessProbe(
     "health",
     {
@@ -2544,16 +2539,16 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
       check: false,
       discardBaseCache: false,
       out: path.join(outDir, "health-tool-failed.json"),
-      quiet: true,
+      quiet: true
     },
     {
       stdout: "",
       stderr: "simulated fallow process failure",
       output: "simulated fallow process failure",
-      exitCode: 2,
+      exitCode: 2
     },
     "tool-failed"
-  );
+  )
   yield* runSyntheticProcessProbe(
     "dead-code",
     {
@@ -2562,16 +2557,16 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
       check: false,
       discardBaseCache: false,
       out: path.join(outDir, "dead-code-invalid-json.json"),
-      quiet: true,
+      quiet: true
     },
     {
       stdout: "not-json",
       stderr: "",
       output: "not-json",
-      exitCode: 0,
+      exitCode: 0
     },
     "invalid-json"
-  );
+  )
   yield* runSyntheticProcessProbe(
     "flags",
     {
@@ -2580,18 +2575,18 @@ const runCommandContractCheck = Effect.fn("FallowQuality.runCommandContractCheck
       check: false,
       discardBaseCache: false,
       out: path.join(outDir, "flags-invalid-report.json"),
-      quiet: true,
+      quiet: true
     },
     {
       stdout: '{"error":"simulated malformed Fallow report"}',
       stderr: "",
       output: '{"error":"simulated malformed Fallow report"}',
-      exitCode: 0,
+      exitCode: 0
     },
     "invalid-report"
-  );
-  yield* Console.log("[fallow] command contract ok");
-});
+  )
+  yield* Console.log("[fallow] command contract ok")
+})
 
 const runCiContractCheck = Effect.fn("FallowQuality.runCiContractCheck")(function* (
   workflowPath: string,
@@ -2602,26 +2597,26 @@ const runCiContractCheck = Effect.fn("FallowQuality.runCiContractCheck")(functio
   ifNoFilesFound: string,
   advisory: boolean
 ): Effect.fn.Return<void, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const path = yield* Path.Path;
-  const absolutePath = path.isAbsolute(workflowPath) ? workflowPath : path.join(repoRoot, workflowPath);
+  const fs = yield* FileSystem.FileSystem
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const path = yield* Path.Path
+  const absolutePath = path.isAbsolute(workflowPath) ? workflowPath : path.join(repoRoot, workflowPath)
   const text = yield* fs
     .readFileString(absolutePath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`));
-  const workflow = yield* yamlDocumentValue(workflowPath, text);
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`))
+  const workflow = yield* yamlDocumentValue(workflowPath, text)
   const diagnostics = fallowCiContractDiagnostics(workflow, {
     expectLanes,
     expectBlockingLanes,
     expectOutDir,
     requireUpload,
     ifNoFilesFound,
-    advisory,
-  });
+    advisory
+  })
 
-  yield* failWithDiagnostics("fallow ci-contract-check", diagnostics);
-  yield* Console.log(`[fallow] CI contract ok: ${workflowPath}`);
-});
+  yield* failWithDiagnostics("fallow ci-contract-check", diagnostics)
+  yield* Console.log(`[fallow] CI contract ok: ${workflowPath}`)
+})
 
 const makeFallowFeatureCommand = (feature: FallowFeature) =>
   Command.make(
@@ -2649,7 +2644,7 @@ const makeFallowFeatureCommand = (feature: FallowFeature) =>
       quiet: Flag.Boolean("quiet").pipe(
         Flag.withDefault(false),
         Flag.withDescription("Suppress Fallow tool chatter in raw output where supported")
-      ),
+      )
     },
     ({ advisory, base, check, discardBaseCache, out, quiet }) =>
       runFallowFeature(feature, {
@@ -2658,9 +2653,9 @@ const makeFallowFeatureCommand = (feature: FallowFeature) =>
         check,
         discardBaseCache,
         out: Str.isNonEmpty(out) ? out : `${defaultOutDir}/${fallowEnvelopeFileName(feature, advisory)}`,
-        quiet,
+        quiet
       })
-  ).pipe(Command.withDescription(`Run Fallow ${feature} and write a repo-cli report envelope`));
+  ).pipe(Command.withDescription(`Run Fallow ${feature} and write a repo-cli report envelope`))
 
 const envelopeCheckCommand = Command.make(
   "envelope-check",
@@ -2681,11 +2676,11 @@ const envelopeCheckCommand = Command.make(
     requireRawOutput: Flag.Boolean("require-raw-output").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Require the envelope rawOutputRef artifact to exist")
-    ),
+    )
   },
   ({ expectReportPath, expectSubcommand, path, require, requireRawOutput }) =>
     checkEnvelopePath(path, csvValues(require), expectSubcommand, expectReportPath, requireRawOutput)
-).pipe(Command.withDescription("Decode and validate one Fallow report envelope"));
+).pipe(Command.withDescription("Decode and validate one Fallow report envelope"))
 
 const commandContractCheckCommand = Command.make(
   "command-contract-check",
@@ -2701,10 +2696,10 @@ const commandContractCheckCommand = Command.make(
     outDir: Flag.String("out-dir").pipe(
       Flag.withDefault(defaultOutDir),
       Flag.withDescription("Directory used for command-contract envelope probes")
-    ),
+    )
   },
   ({ assert: asserted, outDir, requireEnvelope }) => runCommandContractCheck(asserted, requireEnvelope, outDir)
-).pipe(Command.withDescription("Verify the implemented Fallow quality command contract"));
+).pipe(Command.withDescription("Verify the implemented Fallow quality command contract"))
 
 const boundariesConfigCheckCommand = Command.make(
   "config-check",
@@ -2712,10 +2707,10 @@ const boundariesConfigCheckCommand = Command.make(
     check: Flag.Boolean("check").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Fail when generated Fallow boundary config is stale")
-    ),
+    )
   },
   ({ check }) => runBoundariesConfigCheck(check)
-).pipe(Command.withDescription("Verify generated Fallow boundary config freshness"));
+).pipe(Command.withDescription("Verify generated Fallow boundary config freshness"))
 
 const ciContractCheckCommand = Command.make(
   "ci-contract-check",
@@ -2744,7 +2739,7 @@ const ciContractCheckCommand = Command.make(
     advisory: Flag.Boolean("advisory").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Require advisory Fallow invocations")
-    ),
+    )
   },
   ({ advisory, expectBlockingLanes, expectLanes, expectOutDir, ifNoFilesFound, requireUpload, workflow }) =>
     runCiContractCheck(
@@ -2756,17 +2751,17 @@ const ciContractCheckCommand = Command.make(
       ifNoFilesFound,
       advisory
     )
-).pipe(Command.withDescription("Verify hosted CI uses the repo-cli Fallow envelope wrapper"));
+).pipe(Command.withDescription("Verify hosted CI uses the repo-cli Fallow envelope wrapper"))
 
-const fallowAuditCommand = makeFallowFeatureCommand("audit");
-const fallowDeadCodeCommand = makeFallowFeatureCommand("dead-code");
-const fallowHealthCommand = makeFallowFeatureCommand("health");
+const fallowAuditCommand = makeFallowFeatureCommand("audit")
+const fallowDeadCodeCommand = makeFallowFeatureCommand("dead-code")
+const fallowHealthCommand = makeFallowFeatureCommand("health")
 const fallowBoundariesCommand = makeFallowFeatureCommand("boundaries").pipe(
   Command.withSubcommands([boundariesConfigCheckCommand])
-);
-const fallowFlagsCommand = makeFallowFeatureCommand("flags");
-const fallowSecurityCommand = makeFallowFeatureCommand("security");
-const fallowFixPreviewCommand = makeFallowFeatureCommand("fix-preview");
+)
+const fallowFlagsCommand = makeFallowFeatureCommand("flags")
+const fallowSecurityCommand = makeFallowFeatureCommand("security")
+const fallowFixPreviewCommand = makeFallowFeatureCommand("fix-preview")
 
 /**
  * Fallow command group under the canonical repo quality surface.
@@ -2806,7 +2801,7 @@ export const qualityFallowCommand = Command.make("fallow", {}, () =>
   jsonStringifyPretty({
     commands: fallowFeatureValues,
     helpers: ["command-contract-check", "envelope-check", "boundaries config-check", "ci-contract-check"],
-    defaultOutDir,
+    defaultOutDir
   }).pipe(Effect.flatMap(Console.log), QualityScriptCommandError.mapError("Failed to render Fallow quality help."))
 ).pipe(
   Command.withDescription("Advisory Fallow quality wrappers and report-envelope checks"),
@@ -2820,6 +2815,6 @@ export const qualityFallowCommand = Command.make("fallow", {}, () =>
     fallowFixPreviewCommand,
     commandContractCheckCommand,
     envelopeCheckCommand,
-    ciContractCheckCommand,
+    ciContractCheckCommand
   ])
-);
+)

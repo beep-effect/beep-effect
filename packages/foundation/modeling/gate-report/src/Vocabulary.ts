@@ -6,13 +6,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
 
-const $I = $GateReportId.create("Vocabulary");
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+
+import { $GateReportId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $GateReportId.create("Vocabulary")
 
 /**
  * The outcome of one item: a test case, a diagnostic or a step.
@@ -41,15 +43,15 @@ const $I = $GateReportId.create("Vocabulary");
  */
 export const ItemOutcome = LiteralKit(["passed", "failed", "warned", "skipped"]).pipe(
   $I.annoteSchema("ItemOutcome", {
-    description: "The outcome of one item: passed, failed, warned or skipped.",
+    description: "The outcome of one item: passed, failed, warned or skipped."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ItemOutcome = typeof ItemOutcome.Type;
+export type ItemOutcome = typeof ItemOutcome.Type
 
 /**
  * Why a run ended; its capitalised form is the verdict word.
@@ -72,22 +74,22 @@ export type ItemOutcome = typeof ItemOutcome.Type;
  */
 export const RunReason = LiteralKit(["passed", "failed", "errored", "cancelled"]).pipe(
   $I.annoteSchema("RunReason", {
-    description: "Why a run ended: passed, failed, errored or cancelled.",
+    description: "Why a run ended: passed, failed, errored or cancelled."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunReason = typeof RunReason.Type;
+export type RunReason = typeof RunReason.Type
 
 const reasonOrder: Order.Order<RunReason> = Order.mapInput(Order.Number, (reason: RunReason) =>
   O.getOrElse(
     A.findFirstIndex(RunReason.literals, (literal) => literal === reason),
     () => 0
   )
-);
+)
 
 /**
  * The worst of some run reasons, from the best to the worst: passed,
@@ -113,7 +115,7 @@ const reasonOrder: Order.Order<RunReason> = Order.mapInput(Order.Number, (reason
  * @since 0.0.0
  */
 export const worstReason = (reasons: ReadonlyArray<RunReason>): RunReason =>
-  A.reduce(reasons, "passed" as RunReason, Order.max(reasonOrder));
+  A.reduce(reasons, "passed" as RunReason, Order.max(reasonOrder))
 
 /**
  * The run outcome that selects a dispatch cell column.
@@ -139,18 +141,18 @@ export const RunOutcome = LiteralKit([
   "some-fail",
   "warnings-only",
   "policy-violation",
-  "interrupted",
+  "interrupted"
 ]).pipe(
   $I.annoteSchema("RunOutcome", {
-    description: "The classified outcome of a run, the column of the dispatch table.",
+    description: "The classified outcome of a run, the column of the dispatch table."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunOutcome = typeof RunOutcome.Type;
+export type RunOutcome = typeof RunOutcome.Type
 
 /**
  * How much a run covered, the row of the dispatch table.
@@ -173,15 +175,15 @@ export type RunOutcome = typeof RunOutcome.Type;
  */
 export const RunShape = LiteralKit(["item", "unit", "package", "workspace"]).pipe(
   $I.annoteSchema("RunShape", {
-    description: "How much a run covered: one item, one unit, one package or the workspace.",
+    description: "How much a run covered: one item, one unit, one package or the workspace."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunShape = typeof RunShape.Type;
+export type RunShape = typeof RunShape.Type
 
 /**
  * **Details**
@@ -202,15 +204,15 @@ export type RunShape = typeof RunShape.Type;
  */
 export const FailureKind = LiteralKit(["assertion", "timeout", "load", "hook", "unhandled"]).pipe(
   $I.annoteSchema("FailureKind", {
-    description: "Why a failed item failed: assertion, timeout, load, hook or unhandled.",
+    description: "Why a failed item failed: assertion, timeout, load, hook or unhandled."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type FailureKind = typeof FailureKind.Type;
+export type FailureKind = typeof FailureKind.Type
 
 /**
  * The history label a history service attaches to a failing item.
@@ -233,15 +235,15 @@ export type FailureKind = typeof FailureKind.Type;
  */
 export const HistoryLabel = LiteralKit(["introduced-on-lane", "red-on-main", "persistent", "flaky", "recovered"]).pipe(
   $I.annoteSchema("HistoryLabel", {
-    description: "The history label attached to a failing item, listed in footer dominance order.",
+    description: "The history label attached to a failing item, listed in footer dominance order."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HistoryLabel = typeof HistoryLabel.Type;
+export type HistoryLabel = typeof HistoryLabel.Type
 
 /**
  * **Example** (Guard an item kind)
@@ -257,15 +259,15 @@ export type HistoryLabel = typeof HistoryLabel.Type;
  */
 export const ItemKind = LiteralKit(["test", "diagnostic", "step"]).pipe(
   $I.annoteSchema("ItemKind", {
-    description: "The kind of item a gate produces: test cases, diagnostics or steps.",
+    description: "The kind of item a gate produces: test cases, diagnostics or steps."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ItemKind = typeof ItemKind.Type;
+export type ItemKind = typeof ItemKind.Type
 
 /**
  * The kind of unit a gate was asked to cover.
@@ -283,15 +285,15 @@ export type ItemKind = typeof ItemKind.Type;
  */
 export const UnitKind = LiteralKit(["package", "file", "job"]).pipe(
   $I.annoteSchema("UnitKind", {
-    description: "The kind of unit a gate covers: a package, a file or a CI job.",
+    description: "The kind of unit a gate covers: a package, a file or a CI job."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type UnitKind = typeof UnitKind.Type;
+export type UnitKind = typeof UnitKind.Type
 
 /**
  * The severity of a diagnostic, aligned with SARIF result levels.
@@ -309,15 +311,15 @@ export type UnitKind = typeof UnitKind.Type;
  */
 export const Severity = LiteralKit(["error", "warning", "note"]).pipe(
   $I.annoteSchema("Severity", {
-    description: "The severity of a diagnostic: error, warning or note.",
+    description: "The severity of a diagnostic: error, warning or note."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Severity = typeof Severity.Type;
+export type Severity = typeof Severity.Type
 
 /**
  * **Example** (Read the coverage metrics)
@@ -333,15 +335,15 @@ export type Severity = typeof Severity.Type;
  */
 export const CoverageMetric = LiteralKit(["lines", "branches", "functions", "statements"]).pipe(
   $I.annoteSchema("CoverageMetric", {
-    description: "The coverage metric a coverage policy breach names.",
+    description: "The coverage metric a coverage policy breach names."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CoverageMetric = typeof CoverageMetric.Type;
+export type CoverageMetric = typeof CoverageMetric.Type
 
 /**
  * **Example** (Guard a stream)
@@ -357,12 +359,12 @@ export type CoverageMetric = typeof CoverageMetric.Type;
  */
 export const OutputStream = LiteralKit(["stdout", "stderr"]).pipe(
   $I.annoteSchema("OutputStream", {
-    description: "The output stream a stray line was written to.",
+    description: "The output stream a stray line was written to."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type OutputStream = typeof OutputStream.Type;
+export type OutputStream = typeof OutputStream.Type

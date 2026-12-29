@@ -4,8 +4,9 @@
  * @internal
  * @since 0.0.0
  */
-import * as McpProtocol from "effect/ai/McpProtocol";
-import type * as Arr from "effect/Array";
+
+import type * as Arr from "effect/Array"
+import * as McpProtocol from "effect/ai/McpProtocol"
 
 /**
  * The stateless `2026-07-28` protocol first, then the handshake-era versions
@@ -18,5 +19,5 @@ export const m365McpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAda
   McpProtocol.v2025_11_25,
   McpProtocol.v2025_06_18,
   McpProtocol.v2025_03_26,
-  McpProtocol.v2024_11_05,
-];
+  McpProtocol.v2024_11_05
+]

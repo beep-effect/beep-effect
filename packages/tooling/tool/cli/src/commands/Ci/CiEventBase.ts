@@ -26,22 +26,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
-import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError } from "./Ci.errors.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiEventBase");
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const PULL_REQUEST_EVENT = "pull_request";
+import { Git } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
+import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import { CiCommandError } from "./Ci.errors.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiEventBase")
+
+const PULL_REQUEST_EVENT = "pull_request"
 
 /**
  * The base `beep ci lane` uses when neither `--base` nor `--event-base` is given.
@@ -57,7 +60,7 @@ const PULL_REQUEST_EVENT = "pull_request";
  * @category constants
  * @since 0.0.0
  */
-export const CI_LANE_DEFAULT_BASE = "origin/main";
+export const CI_LANE_DEFAULT_BASE = "origin/main"
 
 /**
  * The workflow event and checkout facts a lane base is resolved from.
@@ -97,10 +100,10 @@ export class CiEventBaseFacts extends S.Opaque<CiEventBaseFacts, { readonly bran
     eventBaseSha: S.Option(S.String),
     eventHeadSha: S.Option(S.String),
     checkoutSha: S.String,
-    checkoutParents: S.Array(S.String),
+    checkoutParents: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CiEventBaseFacts", {
-      description: "Workflow event shas and the checked-out commit with its parents, read once per lane invocation.",
+      description: "Workflow event shas and the checked-out commit with its parents, read once per lane invocation."
     })
   )
 ) {}
@@ -127,7 +130,7 @@ export class CiEventBaseMergeFirstParent extends S.Opaque<
 >()(
   S.TaggedStruct("merge-first-parent", { sha: S.String, eventBaseSha: S.Option(S.String) }).pipe(
     $I.annoteSchema("CiEventBaseMergeFirstParent", {
-      description: "The verified merge commit's first parent, with the event base sha it replaced.",
+      description: "The verified merge commit's first parent, with the event base sha it replaced."
     })
   )
 ) {}
@@ -154,7 +157,7 @@ export class CiEventBasePullRequestBase extends S.Opaque<
 >()(
   S.TaggedStruct("pull-request-base", { sha: S.String, gap: S.String }).pipe(
     $I.annoteSchema("CiEventBasePullRequestBase", {
-      description: "The event's pull_request.base.sha, with the reason the merge-commit proof failed.",
+      description: "The event's pull_request.base.sha, with the reason the merge-commit proof failed."
     })
   )
 ) {}
@@ -196,13 +199,13 @@ export class CiEventBaseEventCommit extends S.Opaque<CiEventBaseEventCommit, { r
 export const CiEventBase = S.Union([
   CiEventBaseMergeFirstParent,
   CiEventBasePullRequestBase,
-  CiEventBaseEventCommit,
+  CiEventBaseEventCommit
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("CiEventBase", {
-    description: "A merge commit's first parent, the event base fallback, or a non-pull-request event's own commit.",
+    description: "A merge commit's first parent, the event base fallback, or a non-pull-request event's own commit."
   })
-);
+)
 
 /**
  * The resolved lane base and how it was chosen.
@@ -210,24 +213,24 @@ export const CiEventBase = S.Union([
  * @category type-level
  * @since 0.0.0
  */
-export type CiEventBase = typeof CiEventBase.Type;
+export type CiEventBase = typeof CiEventBase.Type
 
-const isMergeParents = S.is(S.Tuple([S.String, S.String]));
+const isMergeParents = S.is(S.Tuple([S.String, S.String]))
 
-const shown = (value: O.Option<string>): string => O.getOrElse(value, () => "(unset)");
+const shown = (value: O.Option<string>): string => O.getOrElse(value, () => "(unset)")
 
 const provenMergeFirstParent = (facts: CiEventBaseFacts): Result.Result<string, string> => {
   if (!O.contains(facts.eventSha, facts.checkoutSha)) {
-    return Result.fail(`HEAD ${facts.checkoutSha} is not GITHUB_SHA ${shown(facts.eventSha)}`);
+    return Result.fail(`HEAD ${facts.checkoutSha} is not GITHUB_SHA ${shown(facts.eventSha)}`)
   }
   if (!isMergeParents(facts.checkoutParents)) {
-    return Result.fail(`HEAD has ${A.length(facts.checkoutParents)} parent(s), not the two of a merge commit`);
+    return Result.fail(`HEAD has ${A.length(facts.checkoutParents)} parent(s), not the two of a merge commit`)
   }
-  const [first, second] = facts.checkoutParents;
+  const [first, second] = facts.checkoutParents
   return O.contains(facts.eventHeadSha, second)
     ? Result.succeed(first)
-    : Result.fail(`HEAD's second parent ${second} is not pull_request.head.sha ${shown(facts.eventHeadSha)}`);
-};
+    : Result.fail(`HEAD's second parent ${second} is not pull_request.head.sha ${shown(facts.eventHeadSha)}`)
+}
 
 /**
  * Resolve the lane base from event and checkout facts.
@@ -273,8 +276,8 @@ export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
         Effect.fail(
           CiCommandError.make({ message: "--event-base needs GITHUB_SHA outside a pull_request event; pass --base." })
         ),
-      onSome: (sha) => Effect.succeed(CiEventBaseEventCommit.make({ sha })),
-    });
+      onSome: (sha) => Effect.succeed(CiEventBaseEventCommit.make({ sha }))
+    })
   }
   return yield* Result.match(provenMergeFirstParent(facts), {
     onSuccess: (sha) => Effect.succeed(CiEventBaseMergeFirstParent.make({ sha, eventBaseSha: facts.eventBaseSha })),
@@ -283,13 +286,13 @@ export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
         onNone: () =>
           Effect.fail(
             CiCommandError.make({
-              message: `--event-base cannot prove a pull-request base: ${gap}, and pull_request.base.sha is unset.`,
+              message: `--event-base cannot prove a pull-request base: ${gap}, and pull_request.base.sha is unset.`
             })
           ),
-        onSome: (sha) => Effect.succeed(CiEventBasePullRequestBase.make({ sha, gap })),
-      }),
-  });
-});
+        onSome: (sha) => Effect.succeed(CiEventBasePullRequestBase.make({ sha, gap }))
+      })
+  })
+})
 
 /**
  * Render the one log line that records which base a lane used and why.
@@ -314,13 +317,13 @@ export const renderCiEventBase = (base: CiEventBase): string =>
     "merge-first-parent": ({ sha, eventBaseSha }) =>
       `first parent of the pull request merge commit; pull_request.base.sha ${O.match(eventBaseSha, {
         onNone: () => "is unset",
-        onSome: (eventBase) => (eventBase === sha ? `${eventBase} is the same commit` : `${eventBase} differs`),
+        onSome: (eventBase) => (eventBase === sha ? `${eventBase} is the same commit` : `${eventBase} differs`)
       })}`,
     "pull-request-base": ({ gap }) => `pull_request.base.sha, because ${gap}`,
-    "event-commit": () => "GITHUB_SHA of a non-pull-request event",
-  })}`;
+    "event-commit": () => "GITHUB_SHA of a non-pull-request event"
+  })}`
 
-const readEventValue = (name: string) => Effect.map(configStringOption(name), O.filter(Str.isNonEmpty));
+const readEventValue = (name: string) => Effect.map(configStringOption(name), O.filter(Str.isNonEmpty))
 
 /**
  * The pull request base SHA supplied by the workflow, absent on a push.
@@ -337,7 +340,7 @@ const readEventValue = (name: string) => Effect.map(configStringOption(name), O.
  * @category configuration
  * @since 0.0.0
  */
-export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA");
+export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA")
 
 /**
  * Read the event facts from the environment and the checkout facts from git.
@@ -362,27 +365,27 @@ export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA");
  * @since 0.0.0
  */
 export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function* (repoRoot: string) {
-  const git = yield* Git;
+  const git = yield* Git
   const commit = (ref: string) =>
     git
       .revParse(repoRoot, ref, { peel: "commit", quiet: true })
-      .pipe(CiCommandError.mapError(`--event-base could not resolve ${ref} in ${repoRoot}.`));
+      .pipe(CiCommandError.mapError(`--event-base could not resolve ${ref} in ${repoRoot}.`))
   const parent = (index: number) =>
     git.revParse(repoRoot, `HEAD^${index}`, { peel: "commit", quiet: true }).pipe(
       Effect.asSome,
       Effect.catchTag("UnknownRefError", () => Effect.succeedNone),
       CiCommandError.mapError(`--event-base could not read parent ${index} of HEAD in ${repoRoot}.`)
-    );
-  const parents = yield* Effect.forEach([1, 2, 3], parent, { concurrency: 1 });
+    )
+  const parents = yield* Effect.forEach([1, 2, 3], parent, { concurrency: 1 })
   return CiEventBaseFacts.make({
     eventName: yield* readEventValue("GITHUB_EVENT_NAME"),
     eventSha: yield* readEventValue("GITHUB_SHA"),
     eventBaseSha: yield* ciPullRequestBaseSha,
     eventHeadSha: yield* readEventValue("BEEP_CI_PR_HEAD_SHA"),
     checkoutSha: yield* commit("HEAD"),
-    checkoutParents: A.getSomes(parents),
-  });
-});
+    checkoutParents: A.getSomes(parents)
+  })
+})
 
 /**
  * Resolve, log and return the event base of the checkout at `repoRoot`.
@@ -402,11 +405,11 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
  * @since 0.0.0
  */
 export const resolveCiEventBaseAt = Effect.fn("CiEventBase.resolveAt")(function* (repoRoot: string) {
-  const facts = yield* readCiEventBaseFacts(repoRoot);
-  const base = yield* resolveCiEventBase(facts);
-  yield* Console.log(renderCiEventBase(base));
-  return base;
-});
+  const facts = yield* readCiEventBaseFacts(repoRoot)
+  const base = yield* resolveCiEventBase(facts)
+  yield* Console.log(renderCiEventBase(base))
+  return base
+})
 
 /**
  * Choose the base `beep ci lane` runs with from its `--base` and `--event-base` flags.
@@ -437,13 +440,13 @@ export const resolveCiLaneBase = Effect.fn("CiEventBase.resolveLaneBase")(functi
   base: O.Option<string>,
   eventBase: boolean
 ) {
-  if (!eventBase) return O.getOrElse(base, () => CI_LANE_DEFAULT_BASE);
+  if (!eventBase) return O.getOrElse(base, () => CI_LANE_DEFAULT_BASE)
   if (O.isSome(base)) {
     return yield* CiCommandError.make({
-      message: "--event-base resolves the base from the workflow event; it cannot be combined with --base.",
-    });
+      message: "--event-base resolves the base from the workflow event; it cannot be combined with --base."
+    })
   }
-  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
-  const resolved = yield* resolveCiEventBaseAt(repoRoot);
-  return resolved.sha;
-});
+  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."))
+  const resolved = yield* resolveCiEventBaseAt(repoRoot)
+  return resolved.sha
+})

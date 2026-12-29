@@ -13,12 +13,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as S from "effect/Schema";
-import { SchemaWireType } from "./SchemaIdioms.model.ts";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdiomHints.model");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { SchemaWireType } from "./SchemaIdioms.model.ts"
+
+const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdiomHints.model")
 
 /**
  * **Example** (Name a tell kind)
@@ -39,19 +41,19 @@ export const SchemaIdiomKind = LiteralKit([
   "url",
   "network-address",
   "port",
-  "version",
+  "version"
 ]).pipe(
   $I.annoteSchema("SchemaIdiomKind", {
     description:
-      "Kind of richer value a schema field's name reads as: an instant, a duration, a byte size, a URL, a network address, a port or a version.",
+      "Kind of richer value a schema field's name reads as: an instant, a duration, a byte size, a URL, a network address, a port or a version."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SchemaIdiomKind = typeof SchemaIdiomKind.Type;
+export type SchemaIdiomKind = typeof SchemaIdiomKind.Type
 
 /**
  * **Example** (Describe a primitive head)
@@ -70,11 +72,11 @@ export class SchemaPrimitiveHead extends S.Opaque<SchemaPrimitiveHead, { readonl
   S.Struct({
     name: S.String,
     decodes: SchemaWireType,
-    wire: SchemaWireType,
+    wire: SchemaWireType
   }).pipe(
     $I.annoteSchema("SchemaPrimitiveHead", {
       description:
-        "A shipped effect/Schema value that decodes to a primitive string, number or Date, with the wire type it reads.",
+        "A shipped effect/Schema value that decodes to a primitive string, number or Date, with the wire type it reads."
     })
   )
 ) {}
@@ -109,8 +111,8 @@ export const SCHEMA_PRIMITIVE_HEADS: ReadonlyArray<SchemaPrimitiveHead> = [
   SchemaPrimitiveHead.make({ name: "Natural", decodes: "number", wire: "number" }),
   SchemaPrimitiveHead.make({ name: "NumberFromString", decodes: "number", wire: "string" }),
   SchemaPrimitiveHead.make({ name: "FiniteFromString", decodes: "number", wire: "string" }),
-  SchemaPrimitiveHead.make({ name: "Date", decodes: "date", wire: "date" }),
-];
+  SchemaPrimitiveHead.make({ name: "Date", decodes: "date", wire: "date" })
+]
 
 /**
  * **Example** (Describe a tell row)
@@ -138,11 +140,11 @@ export class SchemaIdiomTell extends S.Opaque<SchemaIdiomTell, { readonly brand:
     readsAs: S.String,
     namePattern: S.RegExp,
     decodes: S.NonEmptyArray(SchemaWireType),
-    shipped: S.NonEmptyArray(S.String),
+    shipped: S.NonEmptyArray(S.String)
   }).pipe(
     $I.annoteSchema("SchemaIdiomTell", {
       description:
-        "One row of the name-tell table: the field-name pattern, the primitive decoded types it fires over, and the effect/Schema exports to suggest.",
+        "One row of the name-tell table: the field-name pattern, the primitive decoded types it fires over, and the effect/Schema exports to suggest."
     })
   )
 ) {}
@@ -181,7 +183,7 @@ export const SCHEMA_IDIOM_TELLS: ReadonlyArray<SchemaIdiomTell> = [
     readsAs: "an instant",
     namePattern: /^(?:timestamp|until|since)(?:Ms|Millis)?$|[a-z0-9](?:At|Timestamp|Until|Since)(?:Ms|Millis)?$/,
     decodes: ["string", "number", "date"],
-    shipped: ["DateTimeUtcFromString", "DateTimeUtcFromMillis", "DateTimeUtcFromDate"],
+    shipped: ["DateTimeUtcFromString", "DateTimeUtcFromMillis", "DateTimeUtcFromDate"]
   }),
   SchemaIdiomTell.make({
     kind: "duration",
@@ -189,21 +191,21 @@ export const SCHEMA_IDIOM_TELLS: ReadonlyArray<SchemaIdiomTell> = [
     namePattern:
       /^(?:ms|millis|seconds|secs|timeout|ttl|duration|interval|delay)$|[a-z0-9](?:Ms|Millis|Seconds|Secs|Timeout|Ttl|Duration|Interval|Delay)$/,
     decodes: ["number"],
-    shipped: ["DurationFromMillis", "DurationFromNanos", "DurationFromString"],
+    shipped: ["DurationFromMillis", "DurationFromNanos", "DurationFromString"]
   }),
   SchemaIdiomTell.make({
     kind: "byte-size",
     readsAs: "a byte size",
     namePattern: /^(?:bytes|byteSize)$|[a-z0-9](?:Bytes|ByteSize)$/,
     decodes: ["number"],
-    shipped: ["ByteSizeFromNumber", "ByteSizeFromBigInt", "ByteSizeFromString"],
+    shipped: ["ByteSizeFromNumber", "ByteSizeFromBigInt", "ByteSizeFromString"]
   }),
   SchemaIdiomTell.make({
     kind: "url",
     readsAs: "a URL",
     namePattern: /^(?:url|uri|href)$|[a-z0-9](?:Url|Uri|Href|URL|URI)$/,
     decodes: ["string"],
-    shipped: ["URLFromString"],
+    shipped: ["URLFromString"]
   }),
   SchemaIdiomTell.make({
     kind: "network-address",
@@ -211,23 +213,23 @@ export const SCHEMA_IDIOM_TELLS: ReadonlyArray<SchemaIdiomTell> = [
     namePattern:
       /^(?:host|hostname|ip|ipAddress)$|[a-z0-9](?:Host|Hostname|Ip|IpAddress|IPAddress)$|^(?:host|socket|peer|bind|listen|remote|server|client)Address$|[a-z0-9](?:Host|Socket|Peer|Bind|Listen|Remote|Server|Client)Address$/,
     decodes: ["string"],
-    shipped: ["IpAddressFromString", "HostFromString", "HostPortFromString"],
+    shipped: ["IpAddressFromString", "HostFromString", "HostPortFromString"]
   }),
   SchemaIdiomTell.make({
     kind: "port",
     readsAs: "a port",
     namePattern: /^port$|[a-z0-9]Port$/,
     decodes: ["number"],
-    shipped: ["Port"],
+    shipped: ["Port"]
   }),
   SchemaIdiomTell.make({
     kind: "version",
     readsAs: "a version",
     namePattern: /^version$|[a-z0-9]Version$/,
     decodes: ["string"],
-    shipped: ["SemVerFromString"],
-  }),
-];
+    shipped: ["SemVerFromString"]
+  })
+]
 
 /**
  * **Example** (Describe a byte-size hint)
@@ -260,11 +262,11 @@ export class SchemaIdiomHint extends S.Opaque<SchemaIdiomHint, { readonly brand:
     kind: SchemaIdiomKind,
     readsAs: S.String,
     wire: SchemaWireType,
-    shipped: S.NonEmptyArray(S.String),
+    shipped: S.NonEmptyArray(S.String)
   }).pipe(
     $I.annoteSchema("SchemaIdiomHint", {
       description:
-        "Advisory hint: a schema field on a 1-based line whose name reads as a richer value while its schema (followed through one same-file identifier when named) decodes to a primitive read from the given wire type.",
+        "Advisory hint: a schema field on a 1-based line whose name reads as a richer value while its schema (followed through one same-file identifier when named) decodes to a primitive read from the given wire type."
     })
   )
 ) {}
@@ -292,11 +294,11 @@ export class SchemaIdiomHintInput extends S.Opaque<SchemaIdiomHintInput, { reado
   S.Struct({
     file: S.String,
     text: S.String,
-    written: S.String.pipe(S.NonEmptyArray, S.Option),
+    written: S.String.pipe(S.NonEmptyArray, S.Option)
   }).pipe(
     $I.annoteSchema("SchemaIdiomHintInput", {
       description:
-        "A TypeScript file's path and full text, and optionally the fragments just written into it. With fragments, a field is hinted only when it lies wholly inside a fragment that occurs exactly once in the text; without them the whole file is hinted.",
+        "A TypeScript file's path and full text, and optionally the fragments just written into it. With fragments, a field is hinted only when it lies wholly inside a fragment that occurs exactly once in the text; without them the whole file is hinted."
     })
   )
 ) {}

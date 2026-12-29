@@ -1,17 +1,17 @@
-import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
+import * as Effect from "effect/Effect"
+import * as R from "effect/Record"
 
-type EnvironmentValues = Readonly<Record<string, string | undefined>>;
+type EnvironmentValues = Readonly<Record<string, string | undefined>>
 
 const assignEnvironment = (values: EnvironmentValues): void => {
   for (const [name, value] of R.toEntries(values)) {
     if (value === undefined) {
-      delete Bun.env[name];
+      delete Bun.env[name]
     } else {
-      Bun.env[name] = value;
+      Bun.env[name] = value
     }
   }
-};
+}
 
 /**
  * Sets environment variables, or unsets those given as `undefined`, until the caller's scope closes.
@@ -39,10 +39,10 @@ const assignEnvironment = (values: EnvironmentValues): void => {
 export const holdEnvironment = Effect.fn("ProcessEnvironment.holdEnvironment")(function* (values: EnvironmentValues) {
   yield* Effect.acquireRelease(
     Effect.sync((): EnvironmentValues => {
-      const previous = R.map(values, (_value, name) => Bun.env[name]);
-      assignEnvironment(values);
-      return previous;
+      const previous = R.map(values, (_value, name) => Bun.env[name])
+      assignEnvironment(values)
+      return previous
     }),
     (previous) => Effect.sync(() => assignEnvironment(previous))
-  );
-});
+  )
+})

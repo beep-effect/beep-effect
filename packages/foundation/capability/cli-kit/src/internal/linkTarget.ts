@@ -1,12 +1,12 @@
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
 
 // A lone surrogate makes `encodeURIComponent` throw, so it becomes U+FFFD first.
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
 /** One code point outside printable ASCII; `encodeForOsc8` tests the string one code point at a time. */
-const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u;
+const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u
 
 /**
  * A Windows drive path (`C:\x`, `C:/x`): absolute whatever the `Path` flavour, so never resolved against a directory.
@@ -31,7 +31,7 @@ const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u;
  * @category constants
  * @since 0.0.0
  */
-export const DRIVE = /^[A-Za-z]:[\\/]/;
+export const DRIVE = /^[A-Za-z]:[\\/]/
 
 /**
  * A UNC path (`\\server\share\a.ts`, `//server/share/a.ts`): neither a drive nor a path on this machine, so it has no
@@ -49,7 +49,7 @@ export const DRIVE = /^[A-Za-z]:[\\/]/;
  * @category constants
  * @since 0.0.0
  */
-export const UNC = /^(?:\\\\|\/\/)/;
+export const UNC = /^(?:\\\\|\/\/)/
 
 /**
  * RFC 3986: everything but the unreserved characters is percent-encoded, in each segment, and `/` is kept.
@@ -83,7 +83,7 @@ export const encodePath = (path: string): string =>
       )
     ),
     A.join("/")
-  );
+  )
 
 /**
  * The encoded path part of a `file:` URL for an absolute path (the part after `file://`), or `None` for a UNC
@@ -108,11 +108,11 @@ export const encodePath = (path: string): string =>
  * @since 0.0.0
  */
 export const fileUrlPath = (absolute: string): O.Option<string> => {
-  if (UNC.test(absolute)) return O.none();
+  if (UNC.test(absolute)) return O.none()
   if (DRIVE.test(absolute))
-    return O.some(`/${Str.slice(0, 2)(absolute)}${encodePath(pipe(absolute, Str.slice(2), Str.replace(/\\/g, "/")))}`);
-  return O.some(encodePath(Str.startsWith("/")(absolute) ? absolute : `/${Str.replace(/\\/g, "/")(absolute)}`));
-};
+    return O.some(`/${Str.slice(0, 2)(absolute)}${encodePath(pipe(absolute, Str.slice(2), Str.replace(/\\/g, "/")))}`)
+  return O.some(encodePath(Str.startsWith("/")(absolute) ? absolute : `/${Str.replace(/\\/g, "/")(absolute)}`))
+}
 
 /**
  * A URL for an OSC 8 sequence: every character outside printable ASCII (32 to 126) is percent-encoded as its UTF-8
@@ -137,4 +137,4 @@ export const encodeForOsc8 = (url: string): string =>
     A.fromIterable,
     A.map((char) => (NON_PRINTABLE_ASCII.test(char) ? encodeURIComponent(char) : char)),
     A.join("")
-  );
+  )

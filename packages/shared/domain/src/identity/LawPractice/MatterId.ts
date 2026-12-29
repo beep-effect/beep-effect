@@ -6,11 +6,13 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { EntityIdValue } from "../../entity/EntityId.ts";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeDomainId.create("identity/LawPractice");
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+
+import { EntityIdValue } from "../../entity/EntityId.ts"
+
+const $I = $LawPracticeDomainId.create("identity/LawPractice")
 
 /**
  * Matter entity identifier.
@@ -29,9 +31,9 @@ const $I = $LawPracticeDomainId.create("identity/LawPractice");
 export const MatterId = EntityIdValue.pipe(
   S.brand("LawPracticeMatterId"),
   $I.annoteSchema("LawPracticeMatterId", {
-    description: "Identifier for a law-practice matter entity.",
+    description: "Identifier for a law-practice matter entity."
   })
-);
+)
 
 /**
  * Runtime type for {@link MatterId}.
@@ -40,4 +42,4 @@ export const MatterId = EntityIdValue.pipe(
  * @category entity-ids
  * @since 0.0.0
  */
-export type MatterId = typeof MatterId.Type;
+export type MatterId = typeof MatterId.Type

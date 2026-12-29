@@ -5,24 +5,27 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo } from "@beep/github/Repo";
-import { $RepoCliId } from "@beep/identity/packages";
-import { repoRunOutputBound } from "@beep/repo-cli-kit/process/StepExec";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { runRepoCommandCaptureSplit } from "../../internal/repo-run/index.ts";
-import { isolateYeetMonitorJobLogFailure, stripYeetMonitorLogDecoration } from "./FlakeClass.ts";
-import type { GitHubError } from "@beep/github/GitHubError";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-const $I = $RepoCliId.create("internal/github/JobLog");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { GitHubClient } from "@beep/github/GitHubClient"
+import type { GitHubError } from "@beep/github/GitHubError"
+import { Repo } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+import { repoRunOutputBound } from "@beep/repo-cli-kit/process/StepExec"
+import { LiteralKit } from "@beep/schema"
+
+import { runRepoCommandCaptureSplit } from "../../internal/repo-run/index.ts"
+import { isolateYeetMonitorJobLogFailure, stripYeetMonitorLogDecoration } from "./FlakeClass.ts"
+
+const $I = $RepoCliId.create("internal/github/JobLog")
 
 /**
  * The most characters of one job log a command reads.
@@ -43,13 +46,13 @@ const $I = $RepoCliId.create("internal/github/JobLog");
  * @category constants
  * @since 0.0.0
  */
-export const GITHUB_JOB_LOG_MAX_CHARS = 64 * 1024 * 1024;
+export const GITHUB_JOB_LOG_MAX_CHARS = 64 * 1024 * 1024
 
 const GithubJobLogFailure = LiteralKit(["too-large", "interrupted"]).pipe(
   $I.annoteSchema("GithubJobLogFailure", {
-    description: "Why a job log whose response had started was not returned.",
+    description: "Why a job log whose response had started was not returned."
   })
-);
+)
 
 /**
  * **Example** (Name an oversized log)
@@ -69,11 +72,11 @@ export class GithubJobLogError extends S.TaggedError<GithubJobLogError, { readon
   "GithubJobLogError",
   { jobId: S.Finite, reason: GithubJobLogFailure },
   $I.annoteError<GithubJobLogError>("GithubJobLogError", {
-    description: "A hosted job log that passed its size limit or broke off while it was read.",
+    description: "A hosted job log that passed its size limit or broke off while it was read."
   })
 ) {}
 
-const UnreadBody = S.NullOr(S.instanceOf(ReadableStream<Uint8Array>));
+const UnreadBody = S.NullOr(S.instanceOf(ReadableStream<Uint8Array>))
 
 /**
  * Read one job's log, giving up as soon as it passes `maxChars`.
@@ -103,17 +106,17 @@ export const readGithubJobLog = Effect.fn("GithubJobLog.read")(function* (
   jobId: number,
   maxChars: number
 ): Effect.fn.Return<string, GitHubError | GithubJobLogError, GitHubClient | Repo> {
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
+  const client = yield* GitHubClient
+  const { owner, repo } = yield* Repo
   const body = yield* client.requestDecoded(
     "GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs",
     { owner, repo, job_id: jobId, request: { parseSuccessResponseBody: false } },
     UnreadBody
-  );
-  if (body === null) return "";
+  )
+  if (body === null) return ""
   return yield* Stream.fromReadableStream({
     evaluate: () => body,
-    onError: () => GithubJobLogError.make({ jobId, reason: "interrupted" }),
+    onError: () => GithubJobLogError.make({ jobId, reason: "interrupted" })
   }).pipe(
     Stream.decodeText,
     Stream.runFoldEffect(
@@ -123,23 +126,23 @@ export const readGithubJobLog = Effect.fn("GithubJobLog.read")(function* (
           ? Effect.fail(GithubJobLogError.make({ jobId, reason: "too-large" }))
           : Effect.succeed(text + chunk)
     )
-  );
-});
+  )
+})
 
-const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t";
-const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code";
+const GH_UNSLICED_LOG_STEP = "\tUNKNOWN STEP\t"
+const GITHUB_STEP_EXIT_MARKER = "##[error]Process completed with exit code"
 
-const GH_STEP_LINE_PATTERN = /^[^\t]*\t([^\t]*)\t/u;
-const GITHUB_ERROR_MARKER = "##[error]";
+const GH_STEP_LINE_PATTERN = /^[^\t]*\t([^\t]*)\t/u
+const GITHUB_ERROR_MARKER = "##[error]"
 
 const ghStepOf = (line: string): O.Option<string> =>
-  O.flatMap(Str.match(GH_STEP_LINE_PATTERN)(line), (match) => O.fromNullishOr(match[1]));
+  O.flatMap(Str.match(GH_STEP_LINE_PATTERN)(line), (match) => O.fromNullishOr(match[1]))
 
 const lacksStepError = (output: string): boolean => {
-  const lines = Str.split(output, "\n");
-  const errored = A.dedupe(A.getSomes(A.map(A.filter(lines, Str.includes(GITHUB_ERROR_MARKER)), ghStepOf)));
-  return A.some(lines, (line) => O.exists(ghStepOf(line), (step) => !A.contains(errored, step)));
-};
+  const lines = Str.split(output, "\n")
+  const errored = A.dedupe(A.getSomes(A.map(A.filter(lines, Str.includes(GITHUB_ERROR_MARKER)), ghStepOf)))
+  return A.some(lines, (line) => O.exists(ghStepOf(line), (step) => !A.contains(errored, step)))
+}
 
 /**
  * How a failed job's failing-step log was read.
@@ -171,19 +174,18 @@ export const CiJobLogRead = S.TaggedUnion({
   LogFailed: { exitCode: S.Int, output: S.String, truncated: S.Boolean, raw: S.String },
   EndpointRegion: { region: S.String, truncated: S.Boolean, severalStepsFailed: S.Boolean, raw: S.String },
   EndpointUnbounded: { raw: S.String },
-  Unreadable: {},
+  Unreadable: {}
 }).pipe(
   $I.annoteSchema("CiJobLogRead", {
-    description:
-      "A failed job's log as gh --log-failed or the per-job logs endpoint served it, or why it was not read.",
+    description: "A failed job's log as gh --log-failed or the per-job logs endpoint served it, or why it was not read."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CiJobLogRead = typeof CiJobLogRead.Type;
+export type CiJobLogRead = typeof CiJobLogRead.Type
 
 /**
  * Read a failed job's failing-step log: `gh --log-failed` first, then the
@@ -237,24 +239,24 @@ export const readFailedJobLog = Effect.fn("Ci.readFailedJobLog")(function* (
     "gh",
     ["run", "view", "--job", `${jobDatabaseId}`, "--log-failed"],
     repoRoot
-  ).pipe(Effect.orElseSucceed(() => ({ exitCode: 1, output: Str.empty, truncated: false })));
-  const answered = primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)));
+  ).pipe(Effect.orElseSucceed(() => ({ exitCode: 1, output: Str.empty, truncated: false })))
+  const answered = primary.truncated || (primary.exitCode === 0 && Str.isNonEmpty(Str.trim(primary.output)))
   const logFailed = () =>
     CiJobLogRead.cases.LogFailed.make({
       exitCode: primary.exitCode,
       output: stripYeetMonitorLogDecoration(primary.output),
       truncated: primary.truncated,
-      raw: primary.output,
-    });
-  const sliced = answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output);
+      raw: primary.output
+    })
+  const sliced = answered && !primary.truncated && !Str.includes(GH_UNSLICED_LOG_STEP)(primary.output)
   if (sliced && !lacksStepError(primary.output)) {
-    return logFailed();
+    return logFailed()
   }
-  const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option);
+  const fallback = yield* readGithubJobLog(jobDatabaseId, GITHUB_JOB_LOG_MAX_CHARS).pipe(Effect.option)
   if (O.isNone(fallback)) {
-    return answered ? logFailed() : CiJobLogRead.cases.Unreadable.make({});
+    return answered ? logFailed() : CiJobLogRead.cases.Unreadable.make({})
   }
-  const raw = fallback.value;
+  const raw = fallback.value
   return O.match(isolateYeetMonitorJobLogFailure(raw), {
     onNone: () => (sliced ? logFailed() : CiJobLogRead.cases.EndpointUnbounded.make({ raw })),
     onSome: (region) =>
@@ -262,7 +264,7 @@ export const readFailedJobLog = Effect.fn("Ci.readFailedJobLog")(function* (
         region,
         truncated: region.length > repoRunOutputBound.maxChars,
         severalStepsFailed: Str.split(raw, GITHUB_STEP_EXIT_MARKER).length > 2,
-        raw,
-      }),
-  });
-});
+        raw
+      })
+  })
+})

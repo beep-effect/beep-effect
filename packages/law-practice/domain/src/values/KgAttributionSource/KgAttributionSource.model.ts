@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/KgAttributionSource");
+const $I = $LawPracticeDomainId.create("values/KgAttributionSource")
 
 /**
  * How a node earned its family, docket, or client attribution.
@@ -69,12 +69,12 @@ export const KgAttributionSource = LiteralKit([
   "official-record",
   "mention-dominance",
   "subject-reference",
-  "mention",
+  "mention"
 ]).pipe(
   $I.annoteSchema("KgAttributionSource", {
-    description: "Closed attribution-source domain explaining why a graph node sits where it sits.",
+    description: "Closed attribution-source domain explaining why a graph node sits where it sits."
   })
-);
+)
 
 /**
  * **Example** (Type evidence-backed sources)
@@ -90,4 +90,4 @@ export const KgAttributionSource = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type KgAttributionSource = typeof KgAttributionSource.Type;
+export type KgAttributionSource = typeof KgAttributionSource.Type

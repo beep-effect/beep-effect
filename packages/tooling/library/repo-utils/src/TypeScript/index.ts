@@ -4,4 +4,4 @@
  * @category utilities
  * @since 0.0.0
  */
-export * from "./models/index.ts";
+export * from "./models/index.ts"

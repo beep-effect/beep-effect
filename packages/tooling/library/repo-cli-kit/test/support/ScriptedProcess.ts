@@ -3,10 +3,11 @@
  *
  * @packageDocumentation
  */
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import type { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import type { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 
 /**
  * Provide a `ScriptedSpawner`'s `ChildProcessSpawner` to one effect, where the
@@ -36,4 +37,4 @@ export const provideSpawner =
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, Exclude<R, ChildProcessSpawner.ChildProcessSpawner>> =>
     Effect.scopedWith((scope) =>
       Effect.flatMap(Layer.buildWithScope(spawner.layer, scope), (context) => Effect.provideContext(effect, context))
-    );
+    )

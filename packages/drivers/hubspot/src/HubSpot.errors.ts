@@ -5,23 +5,25 @@
  * @since 0.0.0
  */
 
-import { $HubspotId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, thunkUndefined } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual, flow, pipe } from "effect/Function";
-import * as HttpClientError from "effect/http/HttpClientError";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { HubSpotUrl } from "./HubSpot.config.ts";
+import * as Effect from "effect/Effect"
+import { dual, flow, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as HttpClientError from "effect/http/HttpClientError"
 
-const $I = $HubspotId.create("HubSpot.errors");
+import { $HubspotId } from "@beep/identity"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, thunkUndefined } from "@beep/utils"
+
+import { HubSpotUrl } from "./HubSpot.config.ts"
+
+const $I = $HubspotId.create("HubSpot.errors")
 const HubSpotHttpStatus = S.Int.check(S.isGreaterThanOrEqualTo(100), S.isLessThanOrEqualTo(599)).pipe(
   $I.annoteSchema("HubSpotHttpStatus", {
-    description: "Integer HTTP status code recorded in HubSpot driver errors.",
+    description: "Integer HTTP status code recorded in HubSpot driver errors."
   })
-);
+)
 
 /**
  * **Example** (Decode transport reason)
@@ -42,12 +44,12 @@ export const HubSpotErrorReason = LiteralKit([
   "request encoding",
   "response decoding",
   "response status",
-  "transport",
+  "transport"
 ]).pipe(
   $I.annoteSchema("HubSpotErrorReason", {
-    description: "Redacted technical error reasons emitted by the HubSpot API driver.",
+    description: "Redacted technical error reasons emitted by the HubSpot API driver."
   })
-);
+)
 
 /**
  * **Example** (Assign response status type)
@@ -62,7 +64,7 @@ export const HubSpotErrorReason = LiteralKit([
  * @category errors
  * @since 0.0.0
  */
-export type HubSpotErrorReason = typeof HubSpotErrorReason.Type;
+export type HubSpotErrorReason = typeof HubSpotErrorReason.Type
 
 /**
  * **Example** (Create error with form context)
@@ -88,26 +90,26 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
   "HubSpotError",
   {
     cause: S.optionalKey(S.String).annotateKey({
-      description: "Redacted cause label derived from a native or HTTP client error.",
+      description: "Redacted cause label derived from a native or HTTP client error."
     }),
     email: S.optionalKey(S.String).annotateKey({
-      description: "Submitted email text preserved for diagnostic context.",
+      description: "Submitted email text preserved for diagnostic context."
     }),
     formGuid: S.optionalKey(S.NonEmptyString).annotateKey({
-      description: "HubSpot form GUID associated with the failed request.",
+      description: "HubSpot form GUID associated with the failed request."
     }),
     reason: HubSpotErrorReason.annotateKey({
-      description: "Redacted technical error reason.",
+      description: "Redacted technical error reason."
     }),
     status: S.optionalKey(HubSpotHttpStatus).annotateKey({
-      description: "HTTP response status code associated with the failure.",
+      description: "HTTP response status code associated with the failure."
     }),
     url: S.optionalKey(HubSpotUrl).annotateKey({
-      description: "HubSpot API URL associated with the failed request.",
-    }),
+      description: "HubSpot API URL associated with the failed request."
+    })
   },
   $I.annoteError<HubSpotError>("HubSpotError", {
-    description: "Redacted technical failure raised by the HubSpot API driver boundary.",
+    description: "Redacted technical failure raised by the HubSpot API driver boundary."
   })
 ) {
   /**
@@ -136,9 +138,9 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
         email: O.fromUndefinedOr(options.email),
         formGuid: O.fromUndefinedOr(options.formGuid),
         status: O.fromUndefinedOr(options.status),
-        url: O.fromUndefinedOr(options.url),
-      }),
-    });
+        url: O.fromUndefinedOr(options.url)
+      })
+    })
 
   /**
    * Create a failed Effect containing a HubSpot driver error.
@@ -155,7 +157,7 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
    * @category constructors
    * @since 0.0.0
    */
-  static readonly failEffectFromReason = flow(this.fromReason, Effect.fail);
+  static readonly failEffectFromReason = flow(this.fromReason, Effect.fail)
 
   /**
    * Create a thunk returning a failed Effect containing a HubSpot driver error.
@@ -172,7 +174,7 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
    * @category constructors
    * @since 0.0.0
    */
-  static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect);
+  static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect)
 }
 
 /**
@@ -199,23 +201,23 @@ export class HubSpotErrorOptions extends S.Opaque<HubSpotErrorOptions, { readonl
     cause: S.optionalKey(
       S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
     ).annotateKey({
-      description: "Original native or third-party defect when one was available.",
+      description: "Original native or third-party defect when one was available."
     }),
     email: S.optionalKey(S.String).annotateKey({
-      description: "Submitted email text preserved for diagnostic context.",
+      description: "Submitted email text preserved for diagnostic context."
     }),
     formGuid: S.optionalKey(S.NonEmptyString).annotateKey({
-      description: "HubSpot form GUID associated with the failure.",
+      description: "HubSpot form GUID associated with the failure."
     }),
     status: S.optionalKey(HubSpotHttpStatus).annotateKey({
-      description: "HTTP response status code associated with the failure.",
+      description: "HTTP response status code associated with the failure."
     }),
     url: S.optionalKey(HubSpotUrl).annotateKey({
-      description: "HubSpot API URL associated with the failure.",
-    }),
+      description: "HubSpot API URL associated with the failure."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotErrorOptions", {
-      description: "Options for configuring HubSpotError instances.",
+      description: "Options for configuring HubSpotError instances."
     })
   )
 ) {}
@@ -223,7 +225,7 @@ export class HubSpotErrorOptions extends S.Opaque<HubSpotErrorOptions, { readonl
 // fallow-ignore-next-line code-duplication -- error-boundary cause-reflection idiom repeated across sibling drivers that must not depend on each other; no foundation capability owns it yet. Owner: @beep/hubspot. Exit: import it and delete this copy once a foundation capability package exports the idiom.
 const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
   if (!P.isObject(value)) {
-    return O.none();
+    return O.none()
   }
 
   return O.fromUndefinedOr(
@@ -231,15 +233,15 @@ const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
       Result.try(() => Reflect.get(value, key)),
       thunkUndefined
     )
-  );
-};
+  )
+}
 
 const readString: {
-  (value: unknown, key: PropertyKey): O.Option<string>;
-  (key: PropertyKey): (value: unknown) => O.Option<string>;
-} = dual(2, (value: unknown, key: PropertyKey): O.Option<string> => O.filter(readProperty(value, key), P.isString));
+  (value: unknown, key: PropertyKey): O.Option<string>
+  (key: PropertyKey): (value: unknown) => O.Option<string>
+} = dual(2, (value: unknown, key: PropertyKey): O.Option<string> => O.filter(readProperty(value, key), P.isString))
 
-const safeBoolean = (evaluate: () => boolean): boolean => Result.getOrElse(Result.try(evaluate), () => false);
+const safeBoolean = (evaluate: () => boolean): boolean => Result.getOrElse(Result.try(evaluate), () => false)
 
 const httpClientCauseLabel = (cause: unknown): O.Option<string> =>
   safeBoolean(() => HttpClientError.isHttpClientError(cause))
@@ -248,7 +250,7 @@ const httpClientCauseLabel = (cause: unknown): O.Option<string> =>
         O.flatMap(readString("_tag")),
         O.map((tag) => `HttpClientError:${tag}`)
       )
-    : O.none();
+    : O.none()
 
 const causeFromUnknown = (cause: unknown): O.Option<string> =>
   P.isUndefined(cause)
@@ -257,5 +259,5 @@ const causeFromUnknown = (cause: unknown): O.Option<string> =>
         httpClientCauseLabel(cause),
         readString(cause, "_tag"),
         readString(cause, "name"),
-        P.isString(cause) ? O.some("String") : O.none(),
-      ]);
+        P.isString(cause) ? O.some("String") : O.none()
+      ])

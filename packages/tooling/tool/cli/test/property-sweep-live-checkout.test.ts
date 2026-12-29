@@ -1,37 +1,39 @@
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
+import * as NodePath from "@effect/platform-node/NodePath"
+import { describe, it } from "@effect/vitest"
+import { assertTrue, deepStrictEqual } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
+
+import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import {
   PropertySweepSlice,
   PropertySweepSliceRequest,
   planPropertySweepSlice,
   propertyScriptPackages,
-  propertySweepPackages,
-} from "@beep/repo-cli/commands/Ci";
-import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { findRepoRoot } from "@beep/repo-utils";
-import { isPropertyTestSource } from "@beep/test-runner/PropertySelection";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import * as NodePath from "@effect/platform-node/NodePath";
-import { describe, it } from "@effect/vitest";
-import { assertTrue, deepStrictEqual } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
+  propertySweepPackages
+} from "@beep/repo-cli/commands/Ci"
+import { findRepoRoot } from "@beep/repo-utils"
+import { isPropertyTestSource } from "@beep/test-runner/PropertySelection"
 
-const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
-const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
-const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
+import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
+
+const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu
+const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = []
+const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu
 
 const testFilesInGit = (root: string): ReadonlyArray<string> => {
-  const listed = Bun.spawnSync({ cmd: ["git", "-C", root, "ls-files", "*.test.ts", "*.test.tsx"], stdout: "pipe" });
-  assertTrue(listed.success, "git lists the tree");
-  return A.filter(Str.split(listed.stdout.toString(), "\n"), Str.isNonEmpty);
-};
+  const listed = Bun.spawnSync({ cmd: ["git", "-C", root, "ls-files", "*.test.ts", "*.test.tsx"], stdout: "pipe" })
+  assertTrue(listed.success, "git lists the tree")
+  return A.filter(Str.split(listed.stdout.toString(), "\n"), Str.isNonEmpty)
+}
 
 describe("property sweep over the live checkout", () => {
   it.layer(Layer.merge(NodeFileSystem.layer, NodePath.layer), { timeout: "120 seconds" })(
@@ -39,34 +41,34 @@ describe("property sweep over the live checkout", () => {
     (it) => {
       it.effect("covers, with the first step, every package of the live workspace that has a property file", () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = yield* findRepoRoot();
-          const workspaces = yield* Effect.map(workspaceManifests(root), flow(HashMap.entries, A.fromIterable));
-          const listed = testFilesInGit(root);
-          const packages = yield* propertySweepPackages(root);
-          const second = A.map(packages, (entry) => entry.name);
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = yield* findRepoRoot()
+          const workspaces = yield* Effect.map(workspaceManifests(root), flow(HashMap.entries, A.fromIterable))
+          const listed = testFilesInGit(root)
+          const packages = yield* propertySweepPackages(root)
+          const second = A.map(packages, (entry) => entry.name)
           const first = pipe(
             workspaces,
             A.filter(([, workspace]) => HashMap.has(workspace.manifest.scripts, "test:property")),
             A.map(([name]) => name)
-          );
-          assertTrue(A.isReadonlyArrayNonEmpty(second), "the census is empty");
+          )
+          assertTrue(A.isReadonlyArrayNonEmpty(second), "the census is empty")
           deepStrictEqual(
             A.filter(second, (name) => A.contains(first, name)),
             []
-          );
+          )
           const testsOutsideBothSteps = pipe(
             workspaces,
             A.filter(([name]) => !A.contains(first, name) && !A.contains(second, name)),
             A.map(([name, workspace]) => {
-              const tests = `${path.relative(root, workspace.dir)}/test/`;
+              const tests = `${path.relative(root, workspace.dir)}/test/`
               return [
                 name,
-                A.filter(listed, (file) => Str.startsWith(tests)(file) && !Str.includes("/fixtures/")(file)),
-              ] as const;
+                A.filter(listed, (file) => Str.startsWith(tests)(file) && !Str.includes("/fixtures/")(file))
+              ] as const
             })
-          );
+          )
           const holding = yield* Effect.filter(
             testsOutsideBothSteps,
             ([, files]) =>
@@ -75,35 +77,35 @@ describe("property sweep over the live checkout", () => {
                 A.some(isPropertyTestSource)
               ),
             { concurrency: 1 }
-          );
+          )
           deepStrictEqual(
             A.map(holding, ([name]) => name),
             [],
             "all packages with property files belong to a hosted step"
-          );
+          )
         })
-      );
+      )
 
       it.effect("finds no test file that draws from fast-check, which no shared seed reaches", () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = yield* findRepoRoot();
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = yield* findRepoRoot()
           const drawing = yield* Effect.filter(
             testFilesInGit(root),
             (file) => Effect.map(fs.readFileString(path.join(root, file)), (source) => FAST_CHECK_IMPORT.test(source)),
             { concurrency: 16 }
-          );
-          deepStrictEqual(drawing, [], "draw through effect/Arbitrary, so the nightly seed explores the file");
+          )
+          deepStrictEqual(drawing, [], "draw through effect/Arbitrary, so the nightly seed explores the file")
         })
-      );
+      )
 
       it.effect("names every property the nightly floor does not raise, with its count and why", () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = yield* findRepoRoot();
-          const tracked = testFilesInGit(root);
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = yield* findRepoRoot()
+          const tracked = testFilesInGit(root)
           const capped = yield* Effect.forEach(
             tracked,
             (file) =>
@@ -111,72 +113,72 @@ describe("property sweep over the live checkout", () => {
                 A.map(A.fromIterable(Str.matchAll(CAPPED_RUNS)(source)), (match) => `${file} ${match[1] ?? ""}`)
               ),
             { concurrency: 16 }
-          );
+          )
           deepStrictEqual(
             A.sort(A.flatten(capped), Order.String),
             A.map(CAPPED_SITES_WITH_MS_PER_RUN, ([site]) => site),
             "a new capped site fails until CAPPED_SITES_WITH_MS_PER_RUN lists it with its measured cost and reason"
-          );
+          )
         })
-      );
+      )
 
       it.effect("gives every nightly slice a package to run and every package a slice", () =>
         Effect.gen(function* () {
-          const root = yield* findRepoRoot();
-          const scripted = yield* propertyScriptPackages(root);
-          const tested = yield* propertySweepPackages(root);
+          const root = yield* findRepoRoot()
+          const scripted = yield* propertyScriptPackages(root)
+          const tested = yield* propertySweepPackages(root)
           const plans = yield* Effect.forEach(
             PropertySweepSlice.literals,
             (slice) =>
               planPropertySweepSlice(PropertySweepSliceRequest.make({ slice, scripted, tested, runs: 1000, seed: 7 })),
             { concurrency: 1 }
-          );
-          const planned = A.flatMap(plans, (plan) => [...plan.scripted, ...A.map(plan.tested, (entry) => entry.name)]);
-          const swept = A.map([...scripted, ...tested], (entry) => entry.name);
-          deepStrictEqual(A.sort(A.dedupe(planned), Order.String), A.sort(swept, Order.String));
+          )
+          const planned = A.flatMap(plans, (plan) => [...plan.scripted, ...A.map(plan.tested, (entry) => entry.name)])
+          const swept = A.map([...scripted, ...tested], (entry) => entry.name)
+          deepStrictEqual(A.sort(A.dedupe(planned), Order.String), A.sort(swept, Order.String))
         })
-      );
+      )
 
       it.effect("runs one nightly job per slice, and one verdict over all of them that alone files the issue", () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = yield* findRepoRoot();
-          const text = yield* fs.readFileString(path.join(root, ".github/workflows/property-laws-nightly.yml"));
-          const jobs = yamlAt(parseWorkflowYaml(text), ["jobs"]);
-          const slices = yamlAt(jobs, ["property-sweep"]);
-          const verdict = yamlAt(jobs, ["property-sweep-verdict"]);
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = yield* findRepoRoot()
+          const text = yield* fs.readFileString(path.join(root, ".github/workflows/property-laws-nightly.yml"))
+          const jobs = yamlAt(parseWorkflowYaml(text), ["jobs"])
+          const slices = yamlAt(jobs, ["property-sweep"])
+          const verdict = yamlAt(jobs, ["property-sweep-verdict"])
           deepStrictEqual(yamlAt(slices, ["strategy"]), {
             "fail-fast": false,
-            matrix: { slice: [...PropertySweepSlice.literals] },
-          });
-          deepStrictEqual(yamlAt(slices, ["steps", 0, "with", "filter"]), "blob:none");
-          deepStrictEqual(yamlAt(slices, ["permissions"]), { contents: "read" });
-          deepStrictEqual(yamlAt(slices, ["continue-on-error"]), undefined);
-          deepStrictEqual(yamlAt(verdict, ["needs"]), ["property-sweep"]);
-          deepStrictEqual(yamlAt(verdict, ["if"]), "${{ !cancelled() }}");
-          deepStrictEqual(yamlAt(verdict, ["permissions"]), { contents: "read", issues: "write" });
+            matrix: { slice: [...PropertySweepSlice.literals] }
+          })
+          deepStrictEqual(yamlAt(slices, ["steps", 0, "with", "filter"]), "blob:none")
+          deepStrictEqual(yamlAt(slices, ["permissions"]), { contents: "read" })
+          deepStrictEqual(yamlAt(slices, ["continue-on-error"]), undefined)
+          deepStrictEqual(yamlAt(verdict, ["needs"]), ["property-sweep"])
+          deepStrictEqual(yamlAt(verdict, ["if"]), "${{ !cancelled() }}")
+          deepStrictEqual(yamlAt(verdict, ["permissions"]), { contents: "read", issues: "write" })
           deepStrictEqual(yamlAt(verdict, ["steps", 0, "env"]), {
-            BEEP_PROPERTY_SWEEP_RESULT: "${{ needs.property-sweep.result }}",
-          });
-          deepStrictEqual(yamlAt(verdict, ["steps", 1, "if"]), "failure()");
+            BEEP_PROPERTY_SWEEP_RESULT: "${{ needs.property-sweep.result }}"
+          })
+          deepStrictEqual(yamlAt(verdict, ["steps", 1, "if"]), "failure()")
         })
-      );
+      )
 
       it.effect("names every property file of the live workspace it leaves to the integration lane", () =>
         Effect.gen(function* () {
-          const root = yield* findRepoRoot();
-          const packages = yield* propertySweepPackages(root);
-          const left = A.flatMap(packages, (entry) => A.map(entry.integration, (file) => `${entry.dir}/${file}`));
+          const root = yield* findRepoRoot()
+          const packages = yield* propertySweepPackages(root)
+          const left = A.flatMap(packages, (entry) => A.map(entry.integration, (file) => `${entry.dir}/${file}`))
           deepStrictEqual(
             left,
             ["packages/tooling/infra/turbo-cache/test/integration/Runtime.test.ts"],
             "a new entry is a property file no nightly explores: name it only if the integration lane runs it"
-          );
-          assertTrue(A.some(packages, (entry) => entry.name === "@beep/repo-workspaces"));
-          assertTrue(A.every(packages, (entry) => A.every(entry.files, Str.startsWith("test/"))));
+          )
+          assertTrue(A.some(packages, (entry) => entry.name === "@beep/repo-workspaces"))
+          assertTrue(A.every(packages, (entry) => A.every(entry.files, Str.startsWith("test/"))))
         })
-      );
+      )
     }
-  );
-});
+  )
+})

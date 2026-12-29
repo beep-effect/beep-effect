@@ -4,10 +4,11 @@
  * @internal
  */
 
-import * as Effect from "effect/Effect";
-import { handleRunnerBinariesSync } from "../../RunnerBinariesSyncer.program.ts";
-import { SyncerRuntimeConfig } from "../../RunnerRuntime.models.ts";
-import { awsLive, defineLambda, lambdaHandler } from "./Runtime.ts";
+import * as Effect from "effect/Effect"
+
+import { handleRunnerBinariesSync } from "../../RunnerBinariesSyncer.program.ts"
+import { SyncerRuntimeConfig } from "../../RunnerRuntime.models.ts"
+import { awsLive, defineLambda, lambdaHandler } from "./Runtime.ts"
 
 /**
  * Lambda handler: refresh the S3 mirror of the runner tarball.
@@ -22,12 +23,12 @@ export const definition = defineLambda({
       Effect.tap((uploaded) => Effect.logInfo("runner binaries", { uploaded })),
       Effect.asVoid
     ),
-  fallback: (): void => undefined,
-});
+  fallback: (): void => undefined
+})
 
 /**
  * The Lambda entry point.
  *
  * @internal
  */
-export const handler = lambdaHandler(definition);
+export const handler = lambdaHandler(definition)

@@ -11,27 +11,29 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
-import { DomainError } from "@beep/repo-utils";
-import { A, Str } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as Order from "effect/Order";
-import { adaptGitKitError } from "./GitExec.ts";
-import type { GitInvocation } from "@beep/git/GitCommand";
-import type { GitCommandErrorAdapter, GitKitError } from "./GitExec.ts";
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as Order from "effect/Order"
 
-const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
-const normalizedFilePath = (value: string): string => normalizeSlashes(Str.trim(value));
+import { Git } from "@beep/git/Git"
+import type { GitInvocation } from "@beep/git/GitCommand"
+import { GitCommand } from "@beep/git/GitCommand"
+import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
+import { DomainError } from "@beep/repo-utils"
+import { A, Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import type { GitCommandErrorAdapter, GitKitError } from "./GitExec.ts"
+import { adaptGitKitError } from "./GitExec.ts"
+
+const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value)
+const normalizedFilePath = (value: string): string => normalizeSlashes(Str.trim(value))
 
 /** The kit's paths in the shape the line capture produced: trimmed, forward slashes, no empties. */
 const normalizedFilePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
   A.map(normalizedFilePath),
   A.filter(Str.isNonEmpty)
-);
+)
 
 // The `DomainError` wording of the bounded line capture this module ran before W2: a non-zero
 // exit carried the command line, the code and the trimmed output; a spawn failure its cause.
@@ -39,25 +41,25 @@ const changedFilesErrorAdapter: GitCommandErrorAdapter<DomainError> = {
   onSpawnFailure: (commandLine) => DomainError.newCause(`${commandLine} failed to run.`),
   onNonZeroExit: ({ commandLine, exitCode, output }) =>
     DomainError.make({ message: `${commandLine} failed with exit code ${exitCode}: ${Str.trim(output)}` }),
-  onTruncated: O.none(),
-};
+  onTruncated: O.none()
+}
 
 /** The diff flags the dirty-axis and base-range readers accept. */
 type ChangedFileFilter = {
   /** `--diff-filter=<letters>`; omitted when every status counts. */
-  readonly diffFilter?: string;
+  readonly diffFilter?: string
   /** `--no-renames`, so a moved file lists as its old and new path. */
-  readonly noRenames?: boolean;
+  readonly noRenames?: boolean
   /** Pathspecs appended behind `--`; empty for the whole tree. */
-  readonly pathspecs: ReadonlyArray<string>;
-};
+  readonly pathspecs: ReadonlyArray<string>
+}
 
 const diffOptions = (filter: ChangedFileFilter) =>
   O.getSomesStruct({
     diffFilter: O.fromUndefinedOr(filter.diffFilter),
     noRenames: O.fromUndefinedOr(filter.noRenames),
-    pathspec: O.liftPredicate(filter.pathspecs, A.isReadonlyArrayNonEmpty),
-  });
+    pathspec: O.liftPredicate(filter.pathspecs, A.isReadonlyArrayNonEmpty)
+  })
 
 /**
  * Collect the paths changed across a base range.
@@ -92,18 +94,18 @@ export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseR
   repoRoot: string,
   range: ChangedFileFilter & { readonly base: string; readonly head: string }
 ): Effect.fn.Return<ReadonlyArray<string>, DomainError, Git> {
-  const git = yield* Git;
-  const options = { base: range.base, head: range.head, ...diffOptions(range) };
+  const git = yield* Git
+  const options = { base: range.base, head: range.head, ...diffOptions(range) }
   return yield* git.changedFiles(repoRoot, options).pipe(
     Effect.mapBoth({
       onFailure: adaptGitKitError(
         GitCommand.changedFiles(range.base, range.head, false, options),
         changedFilesErrorAdapter
       ),
-      onSuccess: normalizedFilePaths,
+      onSuccess: normalizedFilePaths
     })
-  );
-});
+  )
+})
 
 /**
  * Collect unstaged, staged, and untracked files from the dirty worktree.
@@ -139,15 +141,15 @@ export const collectDirtyWorktreeFiles = Effect.fn("ChangedFiles.collectDirtyWor
   repoRoot: string,
   options: ChangedFileFilter & { readonly onProbeFailure: "fail" | "ignore" }
 ): Effect.fn.Return<ReadonlyArray<string>, DomainError, Git> {
-  const git = yield* Git;
-  const diff = diffOptions(options);
-  const unstaged = { head: "HEAD", ...diff };
-  const pathspec = O.getSomesStruct({ pathspec: O.liftPredicate(options.pathspecs, A.isReadonlyArrayNonEmpty) });
+  const git = yield* Git
+  const diff = diffOptions(options)
+  const unstaged = { head: "HEAD", ...diff }
+  const pathspec = O.getSomesStruct({ pathspec: O.liftPredicate(options.pathspecs, A.isReadonlyArrayNonEmpty) })
   const probes: ReadonlyArray<readonly [GitInvocation, Effect.Effect<ReadonlyArray<string>, GitKitError>]> = [
     [GitCommand.unstagedChanges(false, unstaged), git.unstagedChanges(repoRoot, unstaged)],
     [GitCommand.stagedChanges(false, diff), git.stagedChanges(repoRoot, diff)],
-    [GitCommand.untrackedFiles(false, options.pathspecs), git.untrackedFiles(repoRoot, pathspec)],
-  ];
+    [GitCommand.untrackedFiles(false, options.pathspecs), git.untrackedFiles(repoRoot, pathspec)]
+  ]
   const probed = yield* Effect.forEach(
     probes,
     ([invocation, probe]) =>
@@ -159,17 +161,17 @@ export const collectDirtyWorktreeFiles = Effect.fn("ChangedFiles.collectDirtyWor
               `Unable to resolve dirty worktree files via "${formatCommandLine("git", invocation.redactedArgs)}".`
             )
           ),
-          onSuccess: normalizedFilePaths,
+          onSuccess: normalizedFilePaths
         }),
         Effect.catch((error) =>
           options.onProbeFailure === "ignore" ? Effect.succeed(A.empty<string>()) : Effect.fail(error)
         )
       ),
     { concurrency: "unbounded" }
-  );
+  )
 
-  return A.flatten(probed);
-});
+  return A.flatten(probed)
+})
 
 /**
  * Collect committed and dirty files for a local base range.
@@ -199,13 +201,13 @@ export const collectChangedFiles = Effect.fn("ChangedFiles.collectChangedFiles")
     base,
     head,
     noRenames: true,
-    pathspecs: A.empty(),
-  }).pipe(Effect.mapError(DomainError.newCause(`Unable to resolve changed-file base range ${base}...${head}.`)));
+    pathspecs: A.empty()
+  }).pipe(Effect.mapError(DomainError.newCause(`Unable to resolve changed-file base range ${base}...${head}.`)))
   const workingTreeChanged = yield* collectDirtyWorktreeFiles(repoRoot, {
     noRenames: true,
     pathspecs: A.empty(),
-    onProbeFailure: "fail",
-  });
+    onProbeFailure: "fail"
+  })
 
-  return pipe([...baseChanged, ...workingTreeChanged], A.dedupe, A.sort(Order.String));
-});
+  return pipe([...baseChanged, ...workingTreeChanged], A.dedupe, A.sort(Order.String))
+})

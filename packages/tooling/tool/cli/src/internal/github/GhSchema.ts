@@ -7,10 +7,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("internal/github/GhSchema");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("internal/github/GhSchema")
 
 /**
  * **Details**
@@ -41,11 +42,11 @@ export class GhActor extends S.Opaque<GhActor, { readonly brand: unique symbol }
   S.Struct({
     __typename: S.optionalKey(S.String),
     login: S.String,
-    type: S.optionalKey(S.String),
+    type: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("GhActor", {
       description:
-        "GitHub actor metadata returned by gh, optionally carrying the GraphQL actor typename or the REST account type.",
+        "GitHub actor metadata returned by gh, optionally carrying the GraphQL actor typename or the REST account type."
     })
   )
 ) {}
@@ -65,10 +66,10 @@ export class GhActor extends S.Opaque<GhActor, { readonly brand: unique symbol }
 export class GhPageInfo extends S.Opaque<GhPageInfo, { readonly brand: unique symbol }>()(
   S.Struct({
     endCursor: S.NullOr(S.String),
-    hasNextPage: S.Boolean,
+    hasNextPage: S.Boolean
   }).pipe(
     $I.annoteSchema("GhPageInfo", {
-      description: "GitHub GraphQL connection pagination metadata.",
+      description: "GitHub GraphQL connection pagination metadata."
     })
   )
 ) {}

@@ -5,35 +5,37 @@
  * @since 0.0.0
  */
 
-"use client";
-import { $OipWebId } from "@beep/identity";
-import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
-import * as Atom from "effect/reactivity/Atom";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import Image from "next/image";
+"use client"
+import { useAtomMount, useAtomSet, useAtomValue } from "@effect/atom-react"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Atom from "effect/reactivity/Atom"
 
-const $I = $OipWebId.create("components/HeroVideo");
+import Image from "next/image"
+
+import { $OipWebId } from "@beep/identity"
+
+const $I = $OipWebId.create("components/HeroVideo")
 
 type SaveDataNavigator = Navigator & {
   readonly connection?: {
-    readonly saveData?: boolean;
-    readonly effectiveType?: string;
-  };
-};
+    readonly saveData?: boolean
+    readonly effectiveType?: string
+  }
+}
 
-const HTMLVideoElementCtor = globalThis.HTMLVideoElement;
+const HTMLVideoElementCtor = globalThis.HTMLVideoElement
 const isHTMLVideoElement = (value: unknown): value is HTMLVideoElement =>
-  P.isFunction(HTMLVideoElementCtor) && value instanceof HTMLVideoElementCtor;
+  P.isFunction(HTMLVideoElementCtor) && value instanceof HTMLVideoElementCtor
 
 const DOMHtmlVideoElement = S.declare(isHTMLVideoElement).pipe(
   $I.annoteSchema("DOMHtmlVideoElement", {
-    description: "A browser HTML video element.",
+    description: "A browser HTML video element."
   })
-);
+)
 
 /**
  * **Example** (Describe one rotating hero clip)
@@ -57,10 +59,10 @@ export class HeroClipMedia extends S.Opaque<HeroClipMedia, { readonly brand: uni
   S.Struct({
     poster: S.String,
     mp4: S.String,
-    webm: S.optionalKey(S.String),
+    webm: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("HeroClipMedia", {
-      description: "A single rotating hero background clip: an optimized poster plus its background video sources.",
+      description: "A single rotating hero background clip: an optimized poster plus its background video sources."
     })
   )
 ) {}
@@ -74,101 +76,101 @@ class HeroVideoState extends S.Opaque<HeroVideoState, { readonly brand: unique s
     playing: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("HeroVideoState", {
-      description: "The state of a single rotating hero background clip.",
+      description: "The state of a single rotating hero background clip."
     })
   )
 ) {
-  static readonly empty = HeroVideoState.make({});
+  static readonly empty = HeroVideoState.make({})
 }
 
 const heroClipKey = (poster: string, mp4: string, webm: string | undefined): string =>
-  `${poster}::${mp4}::${webm ?? ""}`;
+  `${poster}::${mp4}::${webm ?? ""}`
 
-const heroVideoStateAtom = Atom.family((_key: string) => Atom.make<HeroVideoState>(HeroVideoState.empty));
+const heroVideoStateAtom = Atom.family((_key: string) => Atom.make<HeroVideoState>(HeroVideoState.empty))
 
 const heroVideoElementAtom = Atom.family((key: string) =>
   Atom.writable(
     (get) => get(heroVideoStateAtom(key)).element,
     (ctx, element: HTMLVideoElement | null) => {
-      const state = ctx.get(heroVideoStateAtom(key));
+      const state = ctx.get(heroVideoStateAtom(key))
       ctx.set(
         heroVideoStateAtom(key),
         HeroVideoState.make({
           element,
-          playing: element === null ? false : state.playing,
+          playing: element === null ? false : state.playing
         })
-      );
+      )
     }
   )
-);
+)
 
 const heroVideoPlayingAtom = Atom.family((key: string) =>
   Atom.writable(
     (get) => get(heroVideoStateAtom(key)).playing,
     (ctx, playing: boolean) => {
-      const state = ctx.get(heroVideoStateAtom(key));
+      const state = ctx.get(heroVideoStateAtom(key))
       ctx.set(heroVideoStateAtom(key), {
         ...state,
-        playing,
-      });
+        playing
+      })
     }
   )
-);
+)
 
 const shouldSkipHeroVideo = (): boolean => {
   if (typeof window === "undefined") {
-    return true;
+    return true
   }
 
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return true;
+    return true
   }
 
-  const connection = (window.navigator as SaveDataNavigator).connection;
+  const connection = (window.navigator as SaveDataNavigator).connection
 
   return (
     connection?.saveData === true ||
     (P.isString(connection?.effectiveType) && Str.includes("2g")(connection.effectiveType))
-  );
-};
+  )
+}
 
 const scheduleHeroVideoStart = (video: HTMLVideoElement): (() => void) => {
   const start = () => {
-    video.load();
-    void video.play().catch(() => undefined);
-  };
-
-  if (P.isFunction(window.requestIdleCallback)) {
-    const idleHandle = window.requestIdleCallback(start, { timeout: 2000 });
-    return () => window.cancelIdleCallback?.(idleHandle);
+    video.load()
+    void video.play().catch(() => undefined)
   }
 
-  const timer = window.setTimeout(start, 200);
-  return () => window.clearTimeout(timer);
-};
+  if (P.isFunction(window.requestIdleCallback)) {
+    const idleHandle = window.requestIdleCallback(start, { timeout: 2000 })
+    return () => window.cancelIdleCallback?.(idleHandle)
+  }
+
+  const timer = window.setTimeout(start, 200)
+  return () => window.clearTimeout(timer)
+}
 
 const heroVideoAutoplayAtom = Atom.family((key: string) =>
   Atom.make((get) => {
-    let cancelScheduledStart: (() => void) | undefined;
+    let cancelScheduledStart: (() => void) | undefined
 
     const scheduleStart = (video: HTMLVideoElement | null) => {
-      cancelScheduledStart?.();
-      cancelScheduledStart = undefined;
+      cancelScheduledStart?.()
+      cancelScheduledStart = undefined
 
       if (video === null || shouldSkipHeroVideo()) {
-        return;
+        return
       }
 
-      cancelScheduledStart = scheduleHeroVideoStart(video);
-    };
+      cancelScheduledStart = scheduleHeroVideoStart(video)
+    }
 
-    get.subscribe(heroVideoElementAtom(key), scheduleStart, { immediate: true });
-    get.addFinalizer(() => cancelScheduledStart?.());
+    get.subscribe(heroVideoElementAtom(key), scheduleStart, { immediate: true })
+    get.addFinalizer(() => cancelScheduledStart?.())
   })
-);
+)
 
 /**
  * Interval, in milliseconds, between hero background clips when more than one clip
@@ -186,37 +188,37 @@ const heroVideoAutoplayAtom = Atom.family((key: string) =>
  * @category constants
  * @since 0.0.0
  */
-export const HERO_ROTATE_MS = 7000;
+export const HERO_ROTATE_MS = 7000
 
 const rotationSetKey = (clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>>): string =>
   `${clips.length}::${A.join(
     A.map(clips, (clip) => heroClipKey(clip.poster, clip.mp4, clip.webm)),
     "||"
-  )}`;
+  )}`
 
-const heroRotationIndexAtom = Atom.family((_key: string) => Atom.make(0));
+const heroRotationIndexAtom = Atom.family((_key: string) => Atom.make(0))
 
 const heroRotationDriverAtom = Atom.family((key: string) =>
   Atom.make((get) => {
     if (typeof window === "undefined" || shouldSkipHeroVideo()) {
-      return;
+      return
     }
 
-    const count = Number.parseInt(Str.split("::")(key)[0] ?? "", 10);
+    const count = Number.parseInt(Str.split("::")(key)[0] ?? "", 10)
     if (!Number.isInteger(count) || count <= 1) {
-      return;
+      return
     }
 
-    const indexAtom = heroRotationIndexAtom(key);
+    const indexAtom = heroRotationIndexAtom(key)
     const timer = window.setInterval(() => {
-      get.registry.update(indexAtom, (current) => (current + 1) % count);
-    }, HERO_ROTATE_MS);
+      get.registry.update(indexAtom, (current) => (current + 1) % count)
+    }, HERO_ROTATE_MS)
 
     get.addFinalizer(() => {
-      globalThis.clearInterval(timer);
-    });
+      globalThis.clearInterval(timer)
+    })
   })
-);
+)
 
 function HeroClipLayer({
   active,
@@ -224,22 +226,22 @@ function HeroClipLayer({
   layered,
   mp4,
   poster,
-  webm,
+  webm
 }: {
-  readonly active: boolean;
-  readonly index: number;
-  readonly layered: boolean;
-  readonly mp4: string;
-  readonly poster: string;
-  readonly webm?: string | undefined;
+  readonly active: boolean
+  readonly index: number
+  readonly layered: boolean
+  readonly mp4: string
+  readonly poster: string
+  readonly webm?: string | undefined
 }) {
-  const key = heroClipKey(poster, mp4, webm);
-  const playing = useAtomValue(heroVideoPlayingAtom(key));
-  const setPlaying = useAtomSet(heroVideoPlayingAtom(key));
-  const setVideoElement = useAtomSet(heroVideoElementAtom(key));
-  useAtomMount(heroVideoAutoplayAtom(key));
+  const key = heroClipKey(poster, mp4, webm)
+  const playing = useAtomValue(heroVideoPlayingAtom(key))
+  const setPlaying = useAtomSet(heroVideoPlayingAtom(key))
+  const setVideoElement = useAtomSet(heroVideoElementAtom(key))
+  useAtomMount(heroVideoAutoplayAtom(key))
 
-  const posterHidden = active && playing;
+  const posterHidden = active && playing
 
   const media = (
     <>
@@ -273,10 +275,10 @@ function HeroClipLayer({
         </video>
       ) : null}
     </>
-  );
+  )
 
   if (!layered) {
-    return media;
+    return media
   }
 
   return (
@@ -286,7 +288,7 @@ function HeroClipLayer({
     >
       {media}
     </div>
-  );
+  )
 }
 
 /**
@@ -320,16 +322,16 @@ function HeroClipLayer({
  * @since 0.0.0
  */
 export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroClipMedia.fields>> }) {
-  const rotationKey = rotationSetKey(clips);
-  const rotationIndex = useAtomValue(heroRotationIndexAtom(rotationKey));
-  useAtomMount(heroRotationDriverAtom(rotationKey));
+  const rotationKey = rotationSetKey(clips)
+  const rotationIndex = useAtomValue(heroRotationIndexAtom(rotationKey))
+  useAtomMount(heroRotationDriverAtom(rotationKey))
 
   if (clips.length === 0) {
-    return null;
+    return null
   }
 
-  const activeIndex = rotationIndex % clips.length;
-  const layered = clips.length > 1;
+  const activeIndex = rotationIndex % clips.length
+  const layered = clips.length > 1
 
   return (
     <>
@@ -345,5 +347,5 @@ export function HeroVideo({ clips }: { readonly clips: ReadonlyArray<S.Struct.Ty
         />
       ))}
     </>
-  );
+  )
 }

@@ -5,20 +5,21 @@
  * @since 0.0.0
  */
 
-import { $CorpusRestoreId } from "@beep/identity/packages";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $CorpusRestoreId.create("internal/Salvage.schemas");
+import { $CorpusRestoreId } from "@beep/identity/packages"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $CorpusRestoreId.create("internal/Salvage.schemas")
 
 const CorpusCopyMode = LiteralKit(["copied", "provenance-only"]).pipe(
   $I.annoteSchema("CorpusCopyMode", {
     title: "Corpus Copy Mode",
     description:
-      "Whether salvage copied bytes into raw storage or only recorded provenance for content already present by digest.",
+      "Whether salvage copied bytes into raw storage or only recorded provenance for content already present by digest."
   })
-);
+)
 
 /**
  * One salvaged-file row of the corpus provenance manifest.
@@ -58,11 +59,11 @@ export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { r
     salvagedAt: S.NonEmptyString,
     sha256: Sha256Hex,
     sizeBytes: S.Natural,
-    sourceLabel: S.NonEmptyString,
+    sourceLabel: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("CorpusProvenanceRecord", {
       title: "Corpus Provenance Record",
-      description: "JSONL-safe provenance record written for one verified salvaged corpus file.",
+      description: "JSONL-safe provenance record written for one verified salvaged corpus file."
     })
   )
 ) {}
@@ -93,7 +94,7 @@ export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { r
  * @category codecs
  * @since 0.0.0
  */
-export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).decode;
+export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).decode
 
 /**
  * JSONL encoder for {@link CorpusProvenanceRecord}.
@@ -124,4 +125,4 @@ export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenance
  * @category codecs
  * @since 0.0.0
  */
-export const encodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).encode;
+export const encodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).encode

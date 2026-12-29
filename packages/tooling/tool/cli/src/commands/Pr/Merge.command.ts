@@ -5,45 +5,46 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GithubAsyncMergeRequest } from "../../internal/github/GithubRest.ts";
-import { renderYeetMergeSettlement, settleYeetMerge, YeetMergeSettlement } from "./internal/AsyncMerge.ts";
-import { decideMergeGate, parseMergeGateTolerance, renderMergeGateDecision } from "./internal/MergeDecision.ts";
-import { judgeAgain, judgePull, layerPrGithub, orRefuse, readPull } from "./internal/MergeRead.ts";
-import { requireMergeReservation } from "./internal/MergeReservation.ts";
-import { renderSquashCommitMessage } from "./internal/SquashCommitlint.ts";
-import { PrError } from "./Pr.errors.ts";
-import type { MergeGateHold } from "./internal/MergeDecision.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
 
-const WAIT_AT_MOST = Duration.hours(2);
-const WAIT_BETWEEN = Duration.minutes(2);
+import { GithubAsyncMergeRequest } from "../../internal/github/GithubRest.ts"
+import { PrError } from "./Pr.errors.ts"
+import { YeetMergeSettlement, renderYeetMergeSettlement, settleYeetMerge } from "./internal/AsyncMerge.ts"
+import type { MergeGateHold } from "./internal/MergeDecision.ts"
+import { decideMergeGate, parseMergeGateTolerance, renderMergeGateDecision } from "./internal/MergeDecision.ts"
+import { judgeAgain, judgePull, layerPrGithub, orRefuse, readPull } from "./internal/MergeRead.ts"
+import { requireMergeReservation } from "./internal/MergeReservation.ts"
+import { renderSquashCommitMessage } from "./internal/SquashCommitlint.ts"
+
+const WAIT_AT_MOST = Duration.hours(2)
+const WAIT_BETWEEN = Duration.minutes(2)
 
 const passesWithTime = S.is(
   S.Literals(["required-pending", "pending", "review-window-open", "review-window-unknown", "mergeable-unknown"])
-);
+)
 
 const reasonsOf = (holds: ReadonlyArray<MergeGateHold>): string =>
   A.join(
     A.map(holds, ({ reason }) => reason),
     ", "
-  );
+  )
 
 const refuseHeld = Effect.fn("Pr.refuseHeld")(function* (prNumber: number, holds: ReadonlyArray<MergeGateHold>) {
   if (A.isReadonlyArrayNonEmpty(holds)) {
-    yield* Console.log(A.join(A.map(holds, renderMergeGateDecision), "\n"));
-    return yield* PrError.make({ message: `#${prNumber} does not merge: ${reasonsOf(holds)}.` });
+    yield* Console.log(A.join(A.map(holds, renderMergeGateDecision), "\n"))
+    return yield* PrError.make({ message: `#${prNumber} does not merge: ${reasonsOf(holds)}.` })
   }
-});
+})
 
 /**
  * Merges one pull request into main, or says everything that holds it.
@@ -95,34 +96,34 @@ export const mergeCommand = Command.make(
     wait: Flag.Boolean("wait").pipe(
       Flag.withDescription("Wait up to two hours for running checks and the review window"),
       Flag.withDefault(false)
-    ),
+    )
   },
   Effect.fn("Pr.merge")(function* ({ allowRed, dryRun, head, pr, wait }) {
-    const startedAt = yield* DateTime.now;
-    const lastStart = DateTime.addDuration(startedAt, WAIT_AT_MOST);
+    const startedAt = yield* DateTime.now
+    const lastStart = DateTime.addDuration(startedAt, WAIT_AT_MOST)
     const { holds, input } = yield* readPull(pr).pipe(
       Effect.flatMap((pull) => judgePull(process.cwd(), pull, head, allowRed)),
       Effect.repeat({
         while: Effect.fnUntraced(function* (judged: { readonly holds: ReadonlyArray<MergeGateHold> }) {
-          const now = yield* DateTime.now;
+          const now = yield* DateTime.now
           const goesOn =
             wait &&
             DateTime.isLessThanOrEqualTo(DateTime.addDuration(now, WAIT_BETWEEN), lastStart) &&
             A.isReadonlyArrayNonEmpty(judged.holds) &&
-            A.every(judged.holds, ({ reason }) => passesWithTime(reason));
-          if (goesOn) yield* Console.error(`#${pr} waits: ${reasonsOf(judged.holds)}`);
-          return goesOn;
+            A.every(judged.holds, ({ reason }) => passesWithTime(reason))
+          if (goesOn) yield* Console.error(`#${pr} waits: ${reasonsOf(judged.holds)}`)
+          return goesOn
         }),
-        schedule: Schedule.spaced(WAIT_BETWEEN),
+        schedule: Schedule.spaced(WAIT_BETWEEN)
       })
-    );
-    yield* refuseHeld(pr, holds);
-    const { message } = input.read.squashCommitlint;
-    yield* Console.log(renderMergeGateDecision(decideMergeGate(input)));
-    if (dryRun) return yield* Console.log(renderSquashCommitMessage(message));
-    yield* requireMergeReservation(pr, head);
-    const holdsNow = yield* judgeAgain(process.cwd(), input);
-    yield* refuseHeld(pr, holdsNow);
+    )
+    yield* refuseHeld(pr, holds)
+    const { message } = input.read.squashCommitlint
+    yield* Console.log(renderMergeGateDecision(decideMergeGate(input)))
+    if (dryRun) return yield* Console.log(renderSquashCommitMessage(message))
+    yield* requireMergeReservation(pr, head)
+    const holdsNow = yield* judgeAgain(process.cwd(), input)
+    yield* refuseHeld(pr, holdsNow)
     const settlement = yield* settleYeetMerge(
       pr,
       GithubAsyncMergeRequest.make({
@@ -130,15 +131,15 @@ export const mergeCommand = Command.make(
         method: "squash",
         sha: head,
         commitTitle: message.header,
-        commitMessage: message.body,
+        commitMessage: message.body
       })
-    ).pipe(orRefuse(`#${pr} may or may not have merged, so read it before you try again:`));
+    ).pipe(orRefuse(`#${pr} may or may not have merged, so read it before you try again:`))
     if (!YeetMergeSettlement.guards.Merged(settlement)) {
-      return yield* PrError.make({ message: `#${pr}: ${renderYeetMergeSettlement(settlement)}` });
+      return yield* PrError.make({ message: `#${pr}: ${renderYeetMergeSettlement(settlement)}` })
     }
-    return yield* Console.log(`MERGED #${pr} -> ${Str.takeLeft(10)(settlement.sha)} "${message.header}"`);
+    return yield* Console.log(`MERGED #${pr} -> ${Str.takeLeft(10)(settlement.sha)} "${message.header}"`)
   })
 ).pipe(
   Command.withDescription("Merge one pull request at an exact commit, or print every reason that holds it."),
   Command.provide(() => layerPrGithub(process.cwd()))
-);
+)

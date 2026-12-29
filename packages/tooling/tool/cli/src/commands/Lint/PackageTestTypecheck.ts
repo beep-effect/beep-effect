@@ -37,46 +37,48 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { formatJsonc, readArtifact, renderTruncatedLines, writeArtifact } from "@beep/repo-cli-kit/artifacts/index";
-import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
-import { LiteralKit, normalizePath } from "@beep/schema";
-import { A, O, pipe, R, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead"
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead"
+import { formatJsonc, readArtifact, renderTruncatedLines, writeArtifact } from "@beep/repo-cli-kit/artifacts/index"
+import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { LiteralKit, normalizePath } from "@beep/schema"
+import { A, O, R, Str, pipe } from "@beep/utils"
+
 import {
   checkScriptTestTypecheckCoverage,
   expandWorkspaceFiles,
   readOptionalText,
   testFixtureSegment,
-  uncoveredTestSources,
-} from "../../internal/quality/TestTypecheckCoverage.ts";
-import { diffMembership, enforceRatchet } from "../../internal/ratchet/index.ts";
-import { TestTypecheckBaselineError } from "./Lint.errors.ts";
-import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
+  uncoveredTestSources
+} from "../../internal/quality/TestTypecheckCoverage.ts"
+import { diffMembership, enforceRatchet } from "../../internal/ratchet/index.ts"
+import { TestTypecheckBaselineError } from "./Lint.errors.ts"
 
-const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck");
+const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck")
 
-const defaultBaselinePath = "ledgers/test-typecheck.blindspot-baseline.jsonc";
-const regenerationCommand = "bun run beep lint package-test-typecheck --write-baseline";
-const checkCommand = "bun run beep lint package-test-typecheck";
-const packageSearchRoots = ["apps", "packages"] as const;
-const testDirectoryName = "test";
-const testSourcePattern = /\.(?:cts|mts|ts|tsx)$/u;
+const defaultBaselinePath = "ledgers/test-typecheck.blindspot-baseline.jsonc"
+const regenerationCommand = "bun run beep lint package-test-typecheck --write-baseline"
+const checkCommand = "bun run beep lint package-test-typecheck"
+const packageSearchRoots = ["apps", "packages"] as const
+const testDirectoryName = "test"
+const testSourcePattern = /\.(?:cts|mts|ts|tsx)$/u
 const newPackageHandling =
-  "New packages scaffolded with `beep create-package` already wire `beep:check:tests` into `beep:check`; keep new packages out of this baseline rather than regenerating it.";
+  "New packages scaffolded with `beep create-package` already wire `beep:check:tests` into `beep:check`; keep new packages out of this baseline rather than regenerating it."
 const baselineHeader = `// Regenerate with: ${regenerationCommand}
 // Shrink-only ratchet: a package listed here has test/ sources its own \`check\` script never typechecks.
 // Remediate by adding tsconfig.test.json plus a beep:check:tests step wired into beep:check, then regenerate.
 // Hand-authored \`notes\` entries are preserved across regeneration; \`findings\` are always regenerated.
-`;
+`
 
 /**
  * **Example** (Usage)
@@ -92,9 +94,9 @@ const baselineHeader = `// Regenerate with: ${regenerationCommand}
 export const TestTypecheckBlindSpotKind = LiteralKit(["missing-test-tsconfig", "unwired-test-tsconfig"]).pipe(
   $I.annoteSchema("TestTypecheckBlindSpotKind", {
     description:
-      "Whether a package owns no test-covering TypeScript project at all, or owns one its check script never runs.",
+      "Whether a package owns no test-covering TypeScript project at all, or owns one its check script never runs."
   })
-);
+)
 
 /**
  * **Example** (Usage)
@@ -108,7 +110,7 @@ export const TestTypecheckBlindSpotKind = LiteralKit(["missing-test-tsconfig", "
  * @category models
  * @since 0.0.0
  */
-export type TestTypecheckBlindSpotKind = typeof TestTypecheckBlindSpotKind.Type;
+export type TestTypecheckBlindSpotKind = typeof TestTypecheckBlindSpotKind.Type
 
 /**
  * One package whose `check` script never typechecks its `test/` sources.
@@ -132,10 +134,10 @@ export class TestTypecheckBlindSpot extends S.Opaque<TestTypecheckBlindSpot, { r
   S.Struct({
     package: S.String,
     directory: S.String,
-    kind: TestTypecheckBlindSpotKind,
+    kind: TestTypecheckBlindSpotKind
   }).pipe(
     $I.annoteSchema("TestTypecheckBlindSpot", {
-      description: "A package with test/ sources that its own check script never typechecks.",
+      description: "A package with test/ sources that its own check script never typechecks."
     })
   )
 ) {}
@@ -165,10 +167,10 @@ export class TestTypecheckBlindSpotSummary extends S.Opaque<
   S.Struct({
     total_findings: S.Finite,
     missing_test_tsconfig: S.Finite,
-    unwired_test_tsconfig: S.Finite,
+    unwired_test_tsconfig: S.Finite
   }).pipe(
     $I.annoteSchema("TestTypecheckBlindSpotSummary", {
-      description: "Deterministic per-kind count summary for test-typecheck blind spots.",
+      description: "Deterministic per-kind count summary for test-typecheck blind spots."
     })
   )
 ) {}
@@ -203,40 +205,40 @@ export class TestTypecheckBlindSpotBaseline extends S.Opaque<
     new_package_handling: S.String,
     notes: S.Record(S.String, S.String),
     check: TestTypecheckBlindSpotSummary,
-    findings: S.Array(TestTypecheckBlindSpot),
+    findings: S.Array(TestTypecheckBlindSpot)
   }).pipe(
     $I.annoteSchema("TestTypecheckBlindSpotBaseline", {
-      description: "Committed shrink-only baseline of packages whose check script skips their test sources.",
+      description: "Committed shrink-only baseline of packages whose check script skips their test sources."
     })
   )
 ) {}
 
-const parsePackageManifest = manifestParser(["name", "scripts"]);
-const sameBlindSpotPackage = Order.mapInput(Order.String, (finding: TestTypecheckBlindSpot) => finding.package);
-const blindSpotOrder = sameBlindSpotPackage;
+const parsePackageManifest = manifestParser(["name", "scripts"])
+const sameBlindSpotPackage = Order.mapInput(Order.String, (finding: TestTypecheckBlindSpot) => finding.package)
+const blindSpotOrder = sameBlindSpotPackage
 const samePackage = (left: TestTypecheckBlindSpot, right: TestTypecheckBlindSpot): boolean =>
-  left.package === right.package;
+  left.package === right.package
 
 const collectPackageDirectories = Effect.fn("PackageTestTypecheck.collectPackageDirectories")(function* (
   searchRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const manifests = yield* expandWorkspaceFiles(searchRoot, "**/package.json");
+  const path = yield* Path.Path
+  const manifests = yield* expandWorkspaceFiles(searchRoot, "**/package.json")
 
-  return A.map(manifests, path.dirname);
-});
+  return A.map(manifests, path.dirname)
+})
 
 const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(function* (
   testDir: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const files = yield* expandWorkspaceFiles(testDir, "**/*");
+  const path = yield* Path.Path
+  const files = yield* expandWorkspaceFiles(testDir, "**/*")
 
   return A.filter(
     files,
     (file) => testSourcePattern.test(path.basename(file)) && !Str.includes(testFixtureSegment)(`${file}/`)
-  );
-});
+  )
+})
 
 /**
  * Read a package's `package.json` text for the test-typecheck lint.
@@ -265,24 +267,24 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
 export const readTestTypecheckManifest = Effect.fn("PackageTestTypecheck.readTestTypecheckManifest")(function* (
   content: string
 ): Effect.fn.Return<O.Option<RepoManifest>> {
-  return yield* parsePackageManifest(content).pipe(Effect.option);
-});
+  return yield* parsePackageManifest(content).pipe(Effect.option)
+})
 
 const readPackageManifest = Effect.fn("PackageTestTypecheck.readPackageManifest")(function* (
   packageDir: string
 ): Effect.fn.Return<O.Option<RepoManifest>, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* readOptionalText(fs, path.join(packageDir, "package.json"));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const text = yield* readOptionalText(fs, path.join(packageDir, "package.json"))
 
   return yield* pipe(
     text,
     O.match({
       onNone: () => Effect.succeed(O.none<RepoManifest>()),
-      onSome: readTestTypecheckManifest,
+      onSome: readTestTypecheckManifest
     })
-  );
-});
+  )
+})
 
 const uncoveredByCheckScript = (
   packageDir: string,
@@ -291,69 +293,69 @@ const uncoveredByCheckScript = (
 ): Effect.Effect<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> =>
   checkScriptTestTypecheckCoverage(packageDir, scripts, testSources).pipe(
     Effect.map((coverage) => coverage.uncoveredSources)
-  );
+  )
 
 const packageOwnsTestProject = Effect.fn("PackageTestTypecheck.packageOwnsTestProject")(function* (
   packageDir: string,
   testDir: string,
   testSources: ReadonlyArray<string>
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const pipe1 = yield* fs.readDirectory(packageDir).pipe(Effect.orElseSucceed(A.empty<string>));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const pipe1 = yield* fs.readDirectory(packageDir).pipe(Effect.orElseSucceed(A.empty<string>))
   const candidates = pipe(
     pipe1,
     A.filter((entry) => Str.startsWith("tsconfig")(entry) && Str.endsWith(".json")(entry)),
     A.map((entry) => path.join(packageDir, entry)),
     A.append(path.join(testDir, "tsconfig.json")),
     A.sort(Order.String)
-  );
+  )
 
-  const uncoveredTestSources2 = yield* uncoveredTestSources(packageDir, candidates, testSources);
-  return A.isReadonlyArrayEmpty(uncoveredTestSources2);
-});
+  const uncoveredTestSources2 = yield* uncoveredTestSources(packageDir, candidates, testSources)
+  return A.isReadonlyArrayEmpty(uncoveredTestSources2)
+})
 
 const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(function* (
   repoRoot: string,
   packageDir: string
 ): Effect.fn.Return<O.Option<TestTypecheckBlindSpot>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
-  const testDir = normalizePath(path.join(packageDir, testDirectoryName));
-  const testSources = yield* collectTestSources(testDir);
+  const path = yield* Path.Path
+  const testDir = normalizePath(path.join(packageDir, testDirectoryName))
+  const testSources = yield* collectTestSources(testDir)
 
   if (A.isReadonlyArrayEmpty(testSources)) {
-    return O.none();
+    return O.none()
   }
 
-  const manifest = yield* readPackageManifest(packageDir);
+  const manifest = yield* readPackageManifest(packageDir)
 
   const packageName = pipe(
     manifest,
     O.flatMapNullishOr((document) => document.name),
     O.filter(Str.isNonEmpty)
-  );
+  )
   if (O.isNone(packageName)) {
-    return O.none();
+    return O.none()
   }
 
   const scripts = O.getOrElse(
     O.flatMapNullishOr(manifest, (document) => document.scripts),
     R.empty<string, string>
-  );
+  )
 
-  const uncoveredByCheckScript3 = yield* uncoveredByCheckScript(packageDir, scripts, testSources);
+  const uncoveredByCheckScript3 = yield* uncoveredByCheckScript(packageDir, scripts, testSources)
   if (A.isReadonlyArrayEmpty(uncoveredByCheckScript3)) {
-    return O.none();
+    return O.none()
   }
 
-  const ownsTestProject = yield* packageOwnsTestProject(packageDir, testDir, testSources);
+  const ownsTestProject = yield* packageOwnsTestProject(packageDir, testDir, testSources)
 
   return TestTypecheckBlindSpot.makeOption({
     package: packageName.value,
     directory: normalizePath(path.relative(repoRoot, packageDir)),
-    kind: ownsTestProject ? "unwired-test-tsconfig" : "missing-test-tsconfig",
-  });
-});
+    kind: ownsTestProject ? "unwired-test-tsconfig" : "missing-test-tsconfig"
+  })
+})
 
 /**
  * Scan the repository for packages whose `check` script skips their test sources.
@@ -387,32 +389,32 @@ export const collectTestTypecheckBlindSpots = Effect.fn("PackageTestTypecheck.co
   function* (
     repoRoot: string
   ): Effect.fn.Return<ReadonlyArray<TestTypecheckBlindSpot>, never, FileSystem.FileSystem | Path.Path> {
-    const path = yield* Path.Path;
+    const path = yield* Path.Path
     const packageDirs = yield* pipe(
       packageSearchRoots,
       Effect.forEach((root) => collectPackageDirectories(path.join(repoRoot, root)), { concurrency: 1 }),
       Effect.map(A.flatten)
-    );
+    )
 
     return yield* pipe(
       packageDirs,
       Effect.forEach((packageDir) => packageBlindSpot(repoRoot, packageDir), { concurrency: 1 }),
       Effect.map(A.getSomes),
       Effect.map(A.sort(blindSpotOrder))
-    );
+    )
   }
-);
+)
 
 const countKind = (findings: ReadonlyArray<TestTypecheckBlindSpot>, kind: TestTypecheckBlindSpotKind): number =>
   pipe(
     findings,
     A.filter((finding) => finding.kind === kind),
     A.length
-  );
+  )
 
 const makeBaseline = (input: {
-  readonly findings: ReadonlyArray<TestTypecheckBlindSpot>;
-  readonly notes: Readonly<Record<string, string>>;
+  readonly findings: ReadonlyArray<TestTypecheckBlindSpot>
+  readonly notes: Readonly<Record<string, string>>
 }): TestTypecheckBlindSpotBaseline =>
   TestTypecheckBlindSpotBaseline.make({
     schema_version: 1,
@@ -424,10 +426,10 @@ const makeBaseline = (input: {
     check: TestTypecheckBlindSpotSummary.make({
       total_findings: A.length(input.findings),
       missing_test_tsconfig: countKind(input.findings, "missing-test-tsconfig"),
-      unwired_test_tsconfig: countKind(input.findings, "unwired-test-tsconfig"),
+      unwired_test_tsconfig: countKind(input.findings, "unwired-test-tsconfig")
     }),
-    findings: input.findings,
-  });
+    findings: input.findings
+  })
 
 const readBaseline = Effect.fn("PackageTestTypecheck.readBaseline")(function* (
   baselineAbsolutePath: string,
@@ -437,15 +439,15 @@ const readBaseline = Effect.fn("PackageTestTypecheck.readBaseline")(function* (
     path: baselineAbsolutePath,
     schema: TestTypecheckBlindSpotBaseline,
     onReadError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to read ${baselinePath}.`),
-    onDecodeError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to decode ${baselinePath}.`),
-  });
-});
+    onDecodeError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to decode ${baselinePath}.`)
+  })
+})
 
 const renderFinding = (finding: TestTypecheckBlindSpot): string =>
-  `  - ${finding.package} (${finding.directory}) [${finding.kind}]`;
+  `  - ${finding.package} (${finding.directory}) [${finding.kind}]`
 
 const renderFindingLines = (findings: ReadonlyArray<TestTypecheckBlindSpot>): ReadonlyArray<string> =>
-  renderTruncatedLines({ items: findings, render: renderFinding, limit: 25 });
+  renderTruncatedLines({ items: findings, render: renderFinding, limit: 25 })
 
 /**
  * **Example** (Usage)
@@ -468,10 +470,10 @@ export class PackageTestTypecheckOptions extends S.Opaque<
 >()(
   S.Struct({
     baselinePath: S.String,
-    writeBaseline: S.Boolean,
+    writeBaseline: S.Boolean
   }).pipe(
     $I.annoteSchema("PackageTestTypecheckOptions", {
-      description: "Options accepted by the package test-typecheck lint: baseline location and write mode.",
+      description: "Options accepted by the package test-typecheck lint: baseline location and write mode."
     })
   )
 ) {}
@@ -500,43 +502,43 @@ export class PackageTestTypecheckOptions extends S.Opaque<
  */
 export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPackageTestTypecheckLint")(function* ({
   baselinePath,
-  writeBaseline: shouldWriteBaseline,
+  writeBaseline: shouldWriteBaseline
 }: PackageTestTypecheckOptions): Effect.fn.Return<
   void,
   TestTypecheckBaselineError | CliReportedExit,
   FileSystem.FileSystem | Path.Path
 > {
-  const path = yield* Path.Path;
-  const repoRoot = normalizePath(path.resolve(process.cwd()));
-  const baselineAbsolutePath = path.resolve(repoRoot, baselinePath);
-  const current = yield* collectTestTypecheckBlindSpots(repoRoot);
+  const path = yield* Path.Path
+  const repoRoot = normalizePath(path.resolve(process.cwd()))
+  const baselineAbsolutePath = path.resolve(repoRoot, baselinePath)
+  const current = yield* collectTestTypecheckBlindSpots(repoRoot)
 
   if (shouldWriteBaseline) {
     const existingNotes = yield* readBaseline(baselineAbsolutePath, baselinePath).pipe(
       Effect.map((baseline) => baseline.notes),
       Effect.orElseSucceed(R.empty<string, string>)
-    );
+    )
     const body = yield* formatJsonc(makeBaseline({ findings: current, notes: existingNotes })).pipe(
       TestTypecheckBaselineError.mapError(`Failed to encode ${baselinePath}.`)
-    );
+    )
 
     yield* writeArtifact({
       path: baselineAbsolutePath,
       header: baselineHeader,
       body,
-      onError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to write ${baselinePath}.`),
-    });
-    yield* Console.log(`[package-test-typecheck] wrote ${baselinePath} with ${A.length(current)} finding(s)`);
-    return;
+      onError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to write ${baselinePath}.`)
+    })
+    yield* Console.log(`[package-test-typecheck] wrote ${baselinePath} with ${A.length(current)} finding(s)`)
+    return
   }
 
-  const baseline = yield* readBaseline(baselineAbsolutePath, baselinePath);
+  const baseline = yield* readBaseline(baselineAbsolutePath, baselinePath)
   const diff = diffMembership({
     current,
     baseline: pipe(baseline.findings, A.dedupeWith(samePackage), A.sort(blindSpotOrder)),
     equivalence: samePackage,
-    order: blindSpotOrder,
-  });
+    order: blindSpotOrder
+  })
 
   yield* enforceRatchet({
     regressions: [
@@ -546,13 +548,13 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
           `[package-test-typecheck] regression: ${A.length(diff.introduced)} package(s) have test/ sources their check script never typechecks and are not listed in ${baselinePath}`,
           ...renderFindingLines(diff.introduced),
           "[package-test-typecheck] add tsconfig.test.json plus a beep:check:tests step wired into beep:check (see packages/drivers/git),",
-          `[package-test-typecheck] or regenerate with: ${regenerationCommand}`,
+          `[package-test-typecheck] or regenerate with: ${regenerationCommand}`
         ],
         error: CliReportedExit.make({
           message: "package-test-typecheck: test-typecheck blind-spot baseline grew.",
-          exitCode: 1,
-        }),
-      },
+          exitCode: 1
+        })
+      }
     ],
     okLine: `[package-test-typecheck] ok: current=${diff.currentCount} baseline=${diff.baselineCount} introduced=0`,
     tighten: pipe(
@@ -561,11 +563,11 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
       O.map((resolved) => [
         `[package-test-typecheck] tighten-baseline: ${A.length(resolved)} baseline package(s) now typecheck their tests`,
         ...renderFindingLines(resolved),
-        `[package-test-typecheck] regenerate with: ${regenerationCommand}`,
+        `[package-test-typecheck] regenerate with: ${regenerationCommand}`
       ])
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * Repo-relative location of the committed blind-spot baseline consumed when
@@ -581,7 +583,7 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
  * @category configuration
  * @since 0.0.0
  */
-export const defaultTestTypecheckBaselinePath = defaultBaselinePath;
+export const defaultTestTypecheckBaselinePath = defaultBaselinePath
 
 /**
  * `bun run beep lint package-test-typecheck` — gate packages whose `check`
@@ -605,8 +607,8 @@ export const lintPackageTestTypecheckCommand = Command.make(
     writeBaseline: Flag.Boolean("write-baseline").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Rewrite the blind-spot baseline from the current scan, preserving hand-authored notes")
-    ),
+    )
   },
   ({ baseline, writeBaseline }) =>
     runPackageTestTypecheckLint(PackageTestTypecheckOptions.make({ baselinePath: baseline, writeBaseline }))
-).pipe(Command.withDescription("Gate packages whose check script never typechecks their own test/ sources"));
+).pipe(Command.withDescription("Gate packages whose check script never typechecks their own test/ sources"))

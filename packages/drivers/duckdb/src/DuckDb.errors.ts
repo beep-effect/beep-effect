@@ -11,37 +11,38 @@
  * @since 0.0.0
  */
 
-import { $DuckdbId } from "@beep/identity/packages";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, P } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $DuckdbId.create("DuckDb.errors");
-const DuckDbDefect = S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent));
+import { $DuckdbId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, P } from "@beep/utils"
+
+const $I = $DuckdbId.create("DuckDb.errors")
+const DuckDbDefect = S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
 
 type DuckDbErrorContextInput = {
-  readonly cause?: unknown;
-  readonly databasePath?: string;
-  readonly message?: string;
-  readonly statement?: string;
-};
+  readonly cause?: unknown
+  readonly databasePath?: string
+  readonly message?: string
+  readonly statement?: string
+}
 
-const isDuckDbDefect = S.is(DuckDbDefect);
+const isDuckDbDefect = S.is(DuckDbDefect)
 
 const causeFromUnknown = (cause: unknown): O.Option<unknown> =>
-  P.hasInspectableObjectShape(cause) && isDuckDbDefect(cause) ? O.some(cause) : O.none();
+  P.hasInspectableObjectShape(cause) && isDuckDbDefect(cause) ? O.some(cause) : O.none()
 
 const errorOptionsFromInput = (options: DuckDbErrorContextInput): DuckDbErrorFromUnknownOptions =>
   DuckDbErrorFromUnknownOptions.make({
     cause: causeFromUnknown(options.cause),
     databasePath: O.fromUndefinedOr(options.databasePath),
     ...O.getSomesStruct({
-      message: O.fromUndefinedOr(options.message),
+      message: O.fromUndefinedOr(options.message)
     }),
-    statement: O.fromUndefinedOr(options.statement),
-  });
+    statement: O.fromUndefinedOr(options.statement)
+  })
 
 /**
  * **Example** (Log query operation enum)
@@ -58,9 +59,9 @@ const errorOptionsFromInput = (options: DuckDbErrorContextInput): DuckDbErrorFro
  */
 export const DuckDbOperation = LiteralKit(["query", "run", "runMany", "withTransaction"]).pipe(
   $I.annoteSchema("DuckDbOperation", {
-    description: "DuckDB driver operation names used in technical error diagnostics.",
+    description: "DuckDB driver operation names used in technical error diagnostics."
   })
-);
+)
 
 /**
  * **Example** (Type a query operation)
@@ -75,21 +76,21 @@ export const DuckDbOperation = LiteralKit(["query", "run", "runMany", "withTrans
  * @category errors
  * @since 0.0.0
  */
-export type DuckDbOperation = typeof DuckDbOperation.Type;
+export type DuckDbOperation = typeof DuckDbOperation.Type
 
 const DuckDbErrorLeadingContextFields = {
   cause: S.OptionFromOptionalKey(S.Unknown).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description: "Inspectable originating defect, when available.",
+    description: "Inspectable originating defect, when available."
   }),
   databasePath: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description: "DuckDB database path active when the failure occurred.",
-  }),
-} satisfies S.Struct.Fields;
+    description: "DuckDB database path active when the failure occurred."
+  })
+} satisfies S.Struct.Fields
 const DuckDbErrorTrailingContextFields = {
   statement: S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
-    description: "SQL statement active when the failure occurred.",
-  }),
-} satisfies S.Struct.Fields;
+    description: "SQL statement active when the failure occurred."
+  })
+} satisfies S.Struct.Fields
 
 /**
  * Diagnostic context captured while normalizing an unknown DuckDB failure.
@@ -127,14 +128,14 @@ export class DuckDbErrorFromUnknownOptions extends S.Opaque<
     message: S.String.pipe(
       S.withConstructorDefault(Effect.succeed("DuckDB operation failed.")),
       S.annotateKey({
-        description: "Human-readable failure summary.",
+        description: "Human-readable failure summary."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("DuckDB operation failed."))
     ),
-    ...DuckDbErrorTrailingContextFields,
+    ...DuckDbErrorTrailingContextFields
   }).pipe(
     $I.annoteSchema("DuckDbErrorFromUnknownOptions", {
-      description: "Options used when normalizing unknown DuckDB boundary failures.",
+      description: "Options used when normalizing unknown DuckDB boundary failures."
     })
   )
 ) {}
@@ -174,18 +175,18 @@ export class DuckDbError extends S.TaggedError<DuckDbError, { readonly brand: un
   {
     ...DuckDbErrorLeadingContextFields,
     message: S.String.annotateKey({
-      description: "Human-readable failure summary.",
+      description: "Human-readable failure summary."
     }),
     operation: DuckDbOperation.annotateKey({
-      description: "DuckDB driver operation that failed.",
+      description: "DuckDB driver operation that failed."
     }),
-    ...DuckDbErrorTrailingContextFields,
+    ...DuckDbErrorTrailingContextFields
   },
   $I.annoteError<DuckDbError>("DuckDbError", {
-    description: "Technical DuckDB driver failure scoped to a driver operation.",
+    description: "Technical DuckDB driver failure scoped to a driver operation."
   })
 ) {
-  static readonly is = S.is(DuckDbError);
+  static readonly is = S.is(DuckDbError)
 
   /**
    * Normalize an unknown native DuckDB failure into a tagged driver error.
@@ -214,21 +215,21 @@ export class DuckDbError extends S.TaggedError<DuckDbError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly fromUnknown: {
-    (operation: DuckDbOperation, cause: unknown, options?: DuckDbErrorContextInput): DuckDbError;
-    (cause: unknown, options?: DuckDbErrorContextInput): (operation: DuckDbOperation) => DuckDbError;
+    (operation: DuckDbOperation, cause: unknown, options?: DuckDbErrorContextInput): DuckDbError
+    (cause: unknown, options?: DuckDbErrorContextInput): (operation: DuckDbOperation) => DuckDbError
   } = dual(
     (args) => args.length >= 2 && P.isString(args[0]),
     (operation: DuckDbOperation, cause: unknown, options: DuckDbErrorContextInput = {}): DuckDbError => {
-      const context = errorOptionsFromInput({ ...options, cause: options.cause ?? cause });
+      const context = errorOptionsFromInput({ ...options, cause: options.cause ?? cause })
       return O.getOrElse(O.liftPredicate(cause, DuckDbError.is), () =>
         DuckDbError.make({
           cause: context.cause,
           databasePath: context.databasePath,
           message: context.message,
           operation,
-          statement: context.statement,
+          statement: context.statement
         })
-      );
+      )
     }
-  );
+  )
 }

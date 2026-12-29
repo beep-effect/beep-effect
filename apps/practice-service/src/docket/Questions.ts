@@ -7,27 +7,28 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+
+import { $PracticeServiceId } from "@beep/identity/packages"
+import type { DocketIntakeState, DocketLedgerRecord } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeOutcome,
   DocketQuestionInput,
   DocketQuestions,
-  DocketQuestionsLive,
-} from "@beep/law-practice-use-cases/DocketIntake";
-import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import type { DocketIntakeState, DocketLedgerRecord } from "@beep/law-practice-use-cases/DocketIntake";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
+  DocketQuestionsLive
+} from "@beep/law-practice-use-cases/DocketIntake"
+import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
 
-const $I = $PracticeServiceId.create("docket/Questions");
+const $I = $PracticeServiceId.create("docket/Questions")
 
 /**
  * Publishes the questions of the needs-review messages in the ledger.
@@ -102,9 +103,9 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
         receivedDate: needsReview.receivedDate,
         sender: needsReview.sender,
         subject: needsReview.subject,
-        title: needsReview.title,
-      }),
-  });
+        title: needsReview.title
+      })
+  })
 
 /**
  * The publisher over the review hub's item store.
@@ -143,25 +144,25 @@ export const DocketQuestionPublisherLive: Layer.Layer<
 > = Layer.effect(
   DocketQuestionPublisher,
   Effect.gen(function* () {
-    const questions = yield* DocketQuestions;
-    const store = yield* ReviewItemStore;
+    const questions = yield* DocketQuestions
+    const store = yield* ReviewItemStore
     return DocketQuestionPublisher.of({
       publish: Effect.fn("DocketIntakeApp.publishQuestions")(
         function* (state: DocketIntakeState) {
           const raised = yield* Effect.forEach(R.values(state.ledger), flow(questionInput, questions.raise), {
-            concurrency: 1,
-          });
-          const held = yield* store.upsert(A.getSomes(raised));
+            concurrency: 1
+          })
+          const held = yield* store.upsert(A.getSomes(raised))
           yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
-            held,
-          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))));
+            held
+          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))))
         },
         Effect.catchTags({
           DocketIntakeError: ({ stage }) => Effect.logError("docket intake questions were not raised", { stage }),
           ReviewItemStoreError: ({ operation, reason }) =>
-            Effect.logError("docket intake questions were not stored", { operation, reason }),
+            Effect.logError("docket intake questions were not stored", { operation, reason })
         })
-      ),
-    });
+      )
+    })
   })
-).pipe(Layer.provide(DocketQuestionsLive));
+).pipe(Layer.provide(DocketQuestionsLive))

@@ -4,51 +4,55 @@
  * @since 0.0.0
  * @packageDocumentation
  */
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import { headers } from "next/headers";
-import { connection } from "next/server";
-import { use } from "react";
-import { oipSiteContent, oipTwitterHandle } from "@/content";
-import { OipAtomProvider } from "@/runtime/OipAtomProvider";
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import "./globals.css";
-import { dual, thunkTrue } from "@beep/utils";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
 
-const { metadata: siteMetadata } = oipSiteContent;
-const twitterHandle = oipTwitterHandle(oipSiteContent);
-const REACT_GRAB_VERSION = "0.1.48";
-const REACT_GRAB_INTEGRITY = "sha384-6fIsuvxec6hC2tuREOwkhknBAwJIbXCIAdezU6+IIb/Iy/Ups0sKMh2Vh4O6AcBp";
+import type { Metadata } from "next"
+import { headers } from "next/headers"
+import { connection } from "next/server"
+import type { ReactNode } from "react"
+import { use } from "react"
+
+import { dual, thunkTrue } from "@beep/utils"
+
+import { oipSiteContent, oipTwitterHandle } from "@/content"
+import { OipAtomProvider } from "@/runtime/OipAtomProvider"
+
+import "./globals.css"
+
+const { metadata: siteMetadata } = oipSiteContent
+const twitterHandle = oipTwitterHandle(oipSiteContent)
+const REACT_GRAB_VERSION = "0.1.48"
+const REACT_GRAB_INTEGRITY = "sha384-6fIsuvxec6hC2tuREOwkhknBAwJIbXCIAdezU6+IIb/Iy/Ups0sKMh2Vh4O6AcBp"
 const configStringOptionSync = (name: string): O.Option<string> =>
-  Config.String(name).pipe(Config.option, Effect.runSync);
+  Config.String(name).pipe(Config.option, Effect.runSync)
 const configStringEqualsSync: {
-  (name: string, expected: string): boolean;
-  (expected: string): (name: string) => boolean;
+  (name: string, expected: string): boolean
+  (expected: string): (name: string) => boolean
 } = dual(2, (name: string, expected: string): boolean =>
   pipe(
     configStringOptionSync(name),
     O.exists((value) => value === expected)
   )
-);
+)
 const configStringNotEqualsSync: {
-  (name: string, expected: string): boolean;
-  (expected: string): (name: string) => boolean;
+  (name: string, expected: string): boolean
+  (expected: string): (name: string) => boolean
 } = dual(2, (name: string, expected: string): boolean =>
   pipe(
     configStringOptionSync(name),
     O.match({
       onNone: thunkTrue,
-      onSome: (value) => value !== expected,
+      onSome: (value) => value !== expected
     })
   )
-);
+)
 const shouldLoadReactGrab =
-  configStringEqualsSync("NODE_ENV", "development") && configStringNotEqualsSync("NEXT_PUBLIC_REACT_GRAB", "0");
+  configStringEqualsSync("NODE_ENV", "development") && configStringNotEqualsSync("NEXT_PUBLIC_REACT_GRAB", "0")
 const shouldLoadVercelInsights =
-  configStringEqualsSync("VERCEL", "1") && configStringEqualsSync("NEXT_PUBLIC_ENABLE_VERCEL_INSIGHTS", "1");
+  configStringEqualsSync("VERCEL", "1") && configStringEqualsSync("NEXT_PUBLIC_ENABLE_VERCEL_INSIGHTS", "1")
 const oipThemeToggleScript = `
 (() => {
   const oipKey = "oip-theme-mode";
@@ -116,23 +120,23 @@ const oipThemeToggleScript = `
     init();
   }
 })();
-`;
+`
 
 function VercelInsights() {
   if (!shouldLoadVercelInsights) {
-    return null;
+    return null
   }
 
   const [{ Analytics }, { SpeedInsights }] = use(
     Promise.all([import("@vercel/analytics/next"), import("@vercel/speed-insights/next")])
-  );
+  )
 
   return (
     <>
       <Analytics />
       <SpeedInsights />
     </>
-  );
+  )
 }
 
 /**
@@ -156,7 +160,7 @@ function VercelInsights() {
  * @category configuration
  * @since 0.0.0
  */
-export const instant = false;
+export const instant = false
 
 /**
  * Static metadata for the oip web app shell.
@@ -176,13 +180,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteMetadata.siteUrl),
   title: {
     default: siteMetadata.title,
-    template: "%s | OIP",
+    template: "%s | OIP"
   },
   description: siteMetadata.description,
   applicationName: "OIP - Oppold IP Law",
   authors: [{ name: "Thomas J. Oppold" }],
   alternates: {
-    canonical: "/",
+    canonical: "/"
   },
   openGraph: {
     type: "website",
@@ -196,9 +200,9 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: "OIP - patent counsel for the people who build the machines.",
-      },
-    ],
+        alt: "OIP - patent counsel for the people who build the machines."
+      }
+    ]
   },
   twitter: {
     card: "summary_large_image",
@@ -206,14 +210,14 @@ export const metadata: Metadata = {
     description: siteMetadata.description,
     images: [siteMetadata.ogImage],
     creator: twitterHandle,
-    site: twitterHandle,
+    site: twitterHandle
   },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
-      { url: "/oip/favicon.svg", type: "image/svg+xml" },
+      { url: "/oip/favicon.svg", type: "image/svg+xml" }
     ],
-    apple: "/oip/apple-touch-icon.png",
+    apple: "/oip/apple-touch-icon.png"
   },
   keywords: [
     "patent attorney",
@@ -223,14 +227,14 @@ export const metadata: Metadata = {
     "patent prosecution",
     "Federal Circuit",
     "PTAB IPR",
-    "Thomas J. Oppold",
+    "Thomas J. Oppold"
   ],
   manifest: "/manifest.webmanifest",
   robots: {
     follow: true,
-    index: true,
-  },
-};
+    index: true
+  }
+}
 
 /**
  * Root HTML layout for the oip web app.
@@ -249,14 +253,14 @@ export const metadata: Metadata = {
  * @since 0.0.0
  */
 export default function RootLayout({
-  children,
+  children
 }: Readonly<{
-  children: ReactNode;
+  children: ReactNode
 }>): Promise<ReactNode> {
   return connection()
     .then(() => headers())
     .then((requestHeaders) => {
-      const nonce = requestHeaders.get("x-nonce") ?? undefined;
+      const nonce = requestHeaders.get("x-nonce") ?? undefined
 
       return (
         <html lang="en" className="h-full antialiased" suppressHydrationWarning>
@@ -277,11 +281,11 @@ export default function RootLayout({
               />
             )}
           </head>
-          <body className="min-h-full flex flex-col">
+          <body className="flex min-h-full flex-col">
             <OipAtomProvider>{children}</OipAtomProvider>
             <VercelInsights />
           </body>
         </html>
-      );
-    });
+      )
+    })
 }

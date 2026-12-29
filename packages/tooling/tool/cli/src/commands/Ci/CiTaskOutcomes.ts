@@ -15,34 +15,37 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateReport } from "@beep/gate-report/GateReport";
-import { Text } from "@beep/gate-report/Scalars";
-import { $RepoCliId } from "@beep/identity/packages";
-import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
-import { GateName, RecordTarget, RepoRelativeDir, recordLocation } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { storedLogBytes } from "../Gate/GateRuntime.ts";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { findJobGateRecordTargets } from "./CiGateRecordSearch.ts";
-import { HostedTaskOutcome, RouteTaskOutcome } from "./Route.schemas.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiTaskOutcomes");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { GateReport } from "@beep/gate-report/GateReport"
+import { Text } from "@beep/gate-report/Scalars"
+import { $RepoCliId } from "@beep/identity/packages"
+import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"
+import { GateName, RecordTarget, RepoRelativeDir, recordLocation } from "@beep/repo-gate-record/GatePaths"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import { storedLogBytes } from "../Gate/GateRuntime.ts"
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+import { findJobGateRecordTargets } from "./CiGateRecordSearch.ts"
+import { HostedTaskOutcome, RouteTaskOutcome } from "./Route.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiTaskOutcomes")
 
 /**
  * The artifact name prefix of a run attempt's task-outcome records.
@@ -62,9 +65,9 @@ const $I = $RepoCliId.create("commands/Ci/CiTaskOutcomes");
  * @since 0.0.0
  */
 export const taskOutcomeArtifactPrefix: {
-  (attempt: number): (runId: number) => string;
-  (runId: number, attempt: number): string;
-} = dual(2, (runId: number, attempt: number): string => `task-outcomes-${runId}-${attempt}-`);
+  (attempt: number): (runId: number) => string
+  (runId: number, attempt: number): string
+} = dual(2, (runId: number, attempt: number): string => `task-outcomes-${runId}-${attempt}-`)
 
 /**
  * One hosted job's per-task outcomes, as the job wrote them.
@@ -101,10 +104,10 @@ export class TaskOutcomeRecord extends S.Opaque<TaskOutcomeRecord, { readonly br
     job: S.NonEmptyString,
     runId: S.OptionFromOptionalKey(S.Int),
     runAttempt: S.OptionFromOptionalKey(S.Int),
-    tasks: S.Array(HostedTaskOutcome),
+    tasks: S.Array(HostedTaskOutcome)
   }).pipe(
     $I.annoteSchema("TaskOutcomeRecord", {
-      description: "One hosted job's Turbo task outcomes, keyed by the job's name as GitHub lists it.",
+      description: "One hosted job's Turbo task outcomes, keyed by the job's name as GitHub lists it."
     })
   )
 ) {}
@@ -144,11 +147,10 @@ export class GateFeedEntry extends S.Opaque<GateFeedEntry, { readonly brand: uni
     gate: GateName,
     subject: Text,
     record: RepoRelativeDir,
-    log: RepoRelativeDir,
+    log: RepoRelativeDir
   }).pipe(
     $I.annoteSchema("GateFeedEntry", {
-      description:
-        "One gate record a hosted job wrote: its gate, subject and repository-relative record and log paths.",
+      description: "One gate record a hosted job wrote: its gate, subject and repository-relative record and log paths."
     })
   )
 ) {}
@@ -194,10 +196,10 @@ export class TaskOutcomeRecordV2 extends S.Opaque<TaskOutcomeRecordV2, { readonl
     runId: S.OptionFromOptionalKey(S.Int),
     runAttempt: S.OptionFromOptionalKey(S.Int),
     tasks: S.Array(HostedTaskOutcome),
-    reports: S.Array(GateFeedEntry),
+    reports: S.Array(GateFeedEntry)
   }).pipe(
     $I.annoteSchema("TaskOutcomeRecordV2", {
-      description: "One hosted job's Turbo task outcomes and the gate records it wrote, keyed by the job's name.",
+      description: "One hosted job's Turbo task outcomes and the gate records it wrote, keyed by the job's name."
     })
   )
 ) {}
@@ -231,15 +233,15 @@ export class TaskOutcomeRecordV2 extends S.Opaque<TaskOutcomeRecordV2, { readonl
 export const AnyTaskOutcomeRecord = S.Union([TaskOutcomeRecord, TaskOutcomeRecordV2]).pipe(
   S.toTaggedUnion("schemaVersion"),
   $I.annoteSchema("AnyTaskOutcomeRecord", {
-    description: "A task-outcomes/v1 or task-outcomes/v2 record, as a reader finds it in an artifact.",
+    description: "A task-outcomes/v1 or task-outcomes/v2 record, as a reader finds it in an artifact."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type AnyTaskOutcomeRecord = typeof AnyTaskOutcomeRecord.Type;
+export type AnyTaskOutcomeRecord = typeof AnyTaskOutcomeRecord.Type
 
 /**
  * One gate record found in a job's checkout: whose record it is, its report,
@@ -274,10 +276,10 @@ export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: uni
   S.Struct({
     target: RecordTarget,
     report: GateReport,
-    logBytes: S.OptionFromOptionalKey(S.Int.check(S.isGreaterThanOrEqualTo(0))),
+    logBytes: S.OptionFromOptionalKey(S.Int.check(S.isGreaterThanOrEqualTo(0)))
   }).pipe(
     $I.annoteSchema("JobGateRecord", {
-      description: "A gate record found in a job's checkout: its target, its report and its raw log's size.",
+      description: "A gate record found in a job's checkout: its target, its report and its raw log's size."
     })
   )
 ) {}
@@ -310,14 +312,14 @@ export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: uni
  * @since 0.0.0
  */
 export const gateFeedEntryOf = (found: JobGateRecord): GateFeedEntry => {
-  const location = recordLocation(found.target);
+  const location = recordLocation(found.target)
   return GateFeedEntry.make({
     gate: found.target.gate,
     subject: found.report.subject,
     record: location.record,
-    log: location.log,
-  });
-};
+    log: location.log
+  })
+}
 
 /**
  * Find every gate record a job's checkout holds and read it.
@@ -343,31 +345,31 @@ export const gateFeedEntryOf = (found: JobGateRecord): GateFeedEntry => {
  * @since 0.0.0
  */
 export const findJobGateRecords = Effect.fn("CiTaskOutcomes.findJobGateRecords")(function* (repoRoot: string) {
-  const targets = yield* findJobGateRecordTargets(repoRoot);
-  const store = yield* GateRecordStore.make(repoRoot);
+  const targets = yield* findJobGateRecordTargets(repoRoot)
+  const store = yield* GateRecordStore.make(repoRoot)
   return yield* Effect.forEach(
     targets,
     Effect.fnUntraced(function* (target) {
-      const location = recordLocation(target);
+      const location = recordLocation(target)
       const record = yield* store
         .readRecord(target)
-        .pipe(CiCommandError.mapError(`${location.record} is not a readable gate-report/v1 record.`));
-      const logBytes = yield* storedLogBytes(repoRoot, target);
-      return JobGateRecord.make({ target, report: record.report, logBytes });
+        .pipe(CiCommandError.mapError(`${location.record} is not a readable gate-report/v1 record.`))
+      const logBytes = yield* storedLogBytes(repoRoot, target)
+      return JobGateRecord.make({ target, report: record.report, logBytes })
     }),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
-const encodeTaskOutcomeRecord = S.encodeEffect(S.fromJsonString(TaskOutcomeRecordV2));
+const encodeTaskOutcomeRecord = S.encodeEffect(S.fromJsonString(TaskOutcomeRecordV2))
 
 const SummaryTask = S.Struct({
   taskId: S.NonEmptyString,
-  execution: S.optionalKey(S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.optionalKey) })),
-}).pipe($I.annoteSchema("SummaryTask", { description: "The task id and exit code of one Turbo run summary task." }));
+  execution: S.optionalKey(S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.optionalKey) }))
+}).pipe($I.annoteSchema("SummaryTask", { description: "The task id and exit code of one Turbo run summary task." }))
 const SummaryView = S.Struct({
-  tasks: SummaryTask.pipe(S.Array, S.optionalKey),
-}).pipe($I.annoteSchema("SummaryView", { description: "The task list of a Turbo run summary." }));
+  tasks: SummaryTask.pipe(S.Array, S.optionalKey)
+}).pipe($I.annoteSchema("SummaryView", { description: "The task list of a Turbo run summary." }))
 
 /**
  * The task view of one Turbo run summary.
@@ -375,9 +377,9 @@ const SummaryView = S.Struct({
  * @category models
  * @since 0.0.0
  */
-export type TurboSummaryView = typeof SummaryView.Type;
+export type TurboSummaryView = typeof SummaryView.Type
 
-const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(SummaryView));
+const decodeSummary = S.decodeUnknownEffect(S.fromJsonString(SummaryView))
 
 const outcomeOf = (task: typeof SummaryTask.Type): RouteTaskOutcome =>
   Match.value(task.execution?.exitCode).pipe(
@@ -385,9 +387,9 @@ const outcomeOf = (task: typeof SummaryTask.Type): RouteTaskOutcome =>
     Match.when(Match.null, () => RouteTaskOutcome.Enum.unknown),
     Match.when(0, () => RouteTaskOutcome.Enum.pass),
     Match.orElse(() => RouteTaskOutcome.Enum.fail)
-  );
+  )
 
-const OUTCOME_RANK: Readonly<Record<RouteTaskOutcome, number>> = { fail: 3, unknown: 2, pass: 1, "not-run": 0 };
+const OUTCOME_RANK: Readonly<Record<RouteTaskOutcome, number>> = { fail: 3, unknown: 2, pass: 1, "not-run": 0 }
 
 /**
  * One `{task, outcome}` row per Turbo task across a job's run summaries.
@@ -422,18 +424,18 @@ export const taskOutcomesOf = (summaries: ReadonlyArray<TurboSummaryView>): Read
   pipe(
     A.flatMap(summaries, (summary) => summary.tasks ?? A.empty()),
     A.reduce(HashMap.empty<string, RouteTaskOutcome>(), (acc, task) => {
-      const outcome = outcomeOf(task);
+      const outcome = outcomeOf(task)
       return O.exists(HashMap.get(acc, task.taskId), (previous) => OUTCOME_RANK[previous] >= OUTCOME_RANK[outcome])
         ? acc
-        : HashMap.set(acc, task.taskId, outcome);
+        : HashMap.set(acc, task.taskId, outcome)
     }),
     HashMap.toEntries,
     A.sort(Order.mapInput(Order.String, ([task]: readonly [string, RouteTaskOutcome]) => task)),
     A.map(([task, outcome]) => HostedTaskOutcome.make({ task, outcome }))
-  );
+  )
 
-const optionalInt = (name: string) => Config.option(Config.Int(name));
-const RunIdentity = Config.all({ runId: optionalInt("GITHUB_RUN_ID"), runAttempt: optionalInt("GITHUB_RUN_ATTEMPT") });
+const optionalInt = (name: string) => Config.option(Config.Int(name))
+const RunIdentity = Config.all({ runId: optionalInt("GITHUB_RUN_ID"), runAttempt: optionalInt("GITHUB_RUN_ATTEMPT") })
 
 /**
  * Write the current job's task-outcome record from `.turbo/runs/*.json`.
@@ -466,44 +468,42 @@ export const writeTaskOutcomes = Effect.fn("CiTaskOutcomes.write")(function* (
   job: string,
   out: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const runs = path.join(repoRoot, ".turbo", "runs");
-  const present = yield* fs.exists(runs).pipe(CiCommandError.mapError("Failed to stat .turbo/runs."));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const runs = path.join(repoRoot, ".turbo", "runs")
+  const present = yield* fs.exists(runs).pipe(CiCommandError.mapError("Failed to stat .turbo/runs."))
   const names = present
     ? yield* fs.readDirectory(runs).pipe(CiCommandError.mapError("Failed to list .turbo/runs."))
-    : A.empty<string>();
+    : A.empty<string>()
   const summaries = yield* Effect.forEach(
     A.sort(A.filter(names, Str.endsWith(".json")), Order.String),
     Effect.fnUntraced(function* (name) {
       const text = yield* fs
         .readFileString(path.join(runs, name))
-        .pipe(CiCommandError.mapError(`Failed to read .turbo/runs/${name}.`));
-      return yield* decodeSummary(text).pipe(
-        CiCommandError.mapError(`.turbo/runs/${name} is not a Turbo run summary.`)
-      );
+        .pipe(CiCommandError.mapError(`Failed to read .turbo/runs/${name}.`))
+      return yield* decodeSummary(text).pipe(CiCommandError.mapError(`.turbo/runs/${name} is not a Turbo run summary.`))
     }),
     { concurrency: 1 }
-  );
-  const identity = yield* RunIdentity.pipe(CiCommandError.mapError("Failed to read the run identity."));
-  const gateRecords = yield* findJobGateRecords(repoRoot);
+  )
+  const identity = yield* RunIdentity.pipe(CiCommandError.mapError("Failed to read the run identity."))
+  const gateRecords = yield* findJobGateRecords(repoRoot)
   const record = TaskOutcomeRecordV2.make({
     schemaVersion: "task-outcomes/v2",
     job,
     runId: identity.runId,
     runAttempt: identity.runAttempt,
     tasks: taskOutcomesOf(summaries),
-    reports: A.map(gateRecords, gateFeedEntryOf),
-  });
-  const target = path.resolve(repoRoot, out);
-  const text = yield* encodeTaskOutcomeRecord(record).pipe(CiCommandError.mapError("Failed to encode the record."));
-  yield* writeArtifact({ path: target, body: `${text}\n`, onError: CiCommandError.new(`Failed to write ${out}.`) });
-  const failed = A.length(A.filter(record.tasks, (task) => RouteTaskOutcome.is.fail(task.outcome)));
+    reports: A.map(gateRecords, gateFeedEntryOf)
+  })
+  const target = path.resolve(repoRoot, out)
+  const text = yield* encodeTaskOutcomeRecord(record).pipe(CiCommandError.mapError("Failed to encode the record."))
+  yield* writeArtifact({ path: target, body: `${text}\n`, onError: CiCommandError.new(`Failed to write ${out}.`) })
+  const failed = A.length(A.filter(record.tasks, (task) => RouteTaskOutcome.is.fail(task.outcome)))
   yield* Console.log(
     `[ci] task outcomes for ${job}: ${A.length(record.tasks)} task(s) from ${A.length(summaries)} summary file(s), ${failed} failed, ${A.length(record.reports)} gate report(s); wrote ${path.relative(repoRoot, target)}.`
-  );
-  return record;
-});
+  )
+  return record
+})
 
 /**
  * `beep ci task-outcomes --job-name <name> --out <file>`.
@@ -523,7 +523,7 @@ export const ciTaskOutcomesCommand = Command.make(
   "task-outcomes",
   {
     jobName: Flag.String("job-name").pipe(Flag.withDescription("The job's name as GitHub lists it")),
-    out: Flag.String("out").pipe(Flag.withDescription("Where to write the task-outcomes/v2 record")),
+    out: Flag.String("out").pipe(Flag.withDescription("Where to write the task-outcomes/v2 record"))
   },
   ({ jobName, out }) =>
     findRepoRoot().pipe(
@@ -532,4 +532,4 @@ export const ciTaskOutcomesCommand = Command.make(
       Effect.asVoid,
       Effect.catchTag("CiCommandError", reportCiCommandError)
     )
-).pipe(Command.withDescription("Record one {task, outcome} row per Turbo task this job ran, from its run summaries"));
+).pipe(Command.withDescription("Record one {task, outcome} row per Turbo task this job ran, from its run summaries"))

@@ -1,11 +1,11 @@
-import { Doc, Status, Token } from "@beep/cli-kit";
-import type { Block } from "@beep/cli-kit";
+import type { Block } from "@beep/cli-kit"
+import { Doc, Status, Token } from "@beep/cli-kit"
 
-export const ESC = "\u001B";
-const SGR = `${ESC}[31mred${ESC}[0m`;
-const OSC = `${ESC}]8;;https://evil.test\u0007click${ESC}]8;;\u0007`;
-const LONE = `lone${ESC}escape`;
-const BELL = "bell\u0007\tafter";
+export const ESC = "\u001B"
+const SGR = `${ESC}[31mred${ESC}[0m`
+const OSC = `${ESC}]8;;https://evil.test\u0007click${ESC}]8;;\u0007`
+const LONE = `lone${ESC}escape`
+const BELL = "bell\u0007\tafter"
 
 /**
  * A document with every node kind and hostile text in every place a string can enter it.
@@ -14,8 +14,8 @@ const BELL = "bell\u0007\tafter";
  * the two renderers can be compared exactly.
  */
 export const composite = (options: { readonly codeAndPath: boolean }): ReadonlyArray<Block> => {
-  const vocab = Status.core;
-  const code = (text: string) => (options.codeAndPath ? Doc.code(text) : Doc.text(text));
+  const vocab = Status.core
+  const code = (text: string) => (options.codeAndPath ? Doc.code(text) : Doc.text(text))
   return [
     Doc.heading(1, [SGR, code(OSC)]),
     Doc.paragraph(
@@ -43,14 +43,14 @@ export const composite = (options: { readonly codeAndPath: boolean }): ReadonlyA
         label: SGR,
         counters: [
           Doc.counter(vocab, "failure", { key: "f", label: `fail ${SGR}`, n: 2 }),
-          Doc.counter(vocab, "success", { key: "p", label: LONE, n: 3 }),
+          Doc.counter(vocab, "success", { key: "p", label: LONE, n: 3 })
         ],
         qualifier: OSC,
         durationMs: 1234,
-        layout: "inline",
+        layout: "inline"
       }),
       Doc.counts({ counters: [Doc.counter(vocab, "failure", { key: "f", label: OSC, n: 1 })], layout: "columns" }),
-      Doc.counts({ counters: [Doc.counter(vocab, "failure", { key: "f", label: BELL, n: 1 })], layout: "row" }),
-    ]),
-  ];
-};
+      Doc.counts({ counters: [Doc.counter(vocab, "failure", { key: "f", label: BELL, n: 1 })], layout: "row" })
+    ])
+  ]
+}

@@ -5,21 +5,23 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, constTrue } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts";
-import { VersionSyncError } from "./VersionSync.errors.ts";
-import { compareVersions } from "./VersionSync.places.ts";
-import { bunChecksum, effectCommit, patchableTsrs } from "./VersionSync.upstream.ts";
-import type { PlaceRule } from "./VersionSync.places.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, constTrue } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
+import { Git } from "@beep/git/Git"
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead"
+
+import { coverageNodeVersion } from "../Quality/internal/CoverageEnvironment.ts"
+import { VersionSyncError } from "./VersionSync.errors.ts"
+import type { PlaceRule } from "./VersionSync.places.ts"
+import { compareVersions } from "./VersionSync.places.ts"
+import { bunChecksum, effectCommit, patchableTsrs } from "./VersionSync.upstream.ts"
 
 const PATHSPEC = [
   "package.json",
@@ -29,41 +31,37 @@ const PATHSPEC = [
   "scripts/cloud/bootstrap.sh",
   "docker-compose.yml",
   ".bun-linux-x64.sha256",
-  "*turbo.json",
-  "*biome*.json*",
-];
+  "*turbo.json"
+]
 
-const ROOT_MANIFEST = /^package\.json$/u;
-const WORKFLOWS = /^\.github\/.+\.ya?ml$/u;
-const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
-const RANGE = /^[~^<>=\s]*/u;
-const SNAPSHOT = /^https:\/\/pkg\.pr\.new\/Effect-TS\/effect(?:-smol)?\/.+@([0-9a-f]+)$/iu;
-const COVERAGE_JOBS = ["test-unit-shard", "coverage-regression"];
+const ROOT_MANIFEST = /^package\.json$/u
+const WORKFLOWS = /^\.github\/.+\.ya?ml$/u
+const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u
+const RANGE = /^[~^<>=\s]*/u
+const SNAPSHOT = /^https:\/\/pkg\.pr\.new\/Effect-TS\/effect(?:-smol)?\/.+@([0-9a-f]+)$/iu
+const COVERAGE_JOBS = ["test-unit-shard", "coverage-regression"]
 
-const withoutRange = Str.replace(RANGE, "");
-const parseCatalog = manifestParser(["catalog"]);
-const isExact = (found: string): boolean => EXACT.test(found);
+const withoutRange = Str.replace(RANGE, "")
+const parseCatalog = manifestParser(["catalog"])
+const isExact = (found: string): boolean => EXACT.test(found)
 
 const workflowInput = (name: string): RegExp =>
-  new RegExp(
-    String.raw`\b${name}["']?:(?:[ \t]*|\s+(?=["']?\d))["']?(\[[^\]]*\]|[^\s"'#$,{}[\]][^\s"'#,{}[\]]*)`,
-    "gu"
-  );
+  new RegExp(String.raw`\b${name}["']?:(?:[ \t]*|\s+(?=["']?\d))["']?(\[[^\]]*\]|[^\s"'#$,{}[\]][^\s"'#,{}[\]]*)`, "gu")
 
 const versionsOfList = (list: string): ReadonlyArray<string> =>
-  A.map(A.fromIterable(Str.matchAll(/[^\s"',[\]]+/gu)(list)), ([version]) => version);
+  A.map(A.fromIterable(Str.matchAll(/[^\s"',[\]]+/gu)(list)), ([version]) => version)
 
 const oneOrListed = (found: string, version: string, allowed: ReadonlyArray<string>): string => {
-  if (!Str.startsWith("[")(found)) return version;
+  if (!Str.startsWith("[")(found)) return version
   return A.every(versionsOfList(found), (listed) => A.contains(allowed, listed))
     ? found
-    : `only ${A.join(allowed, " or ")} in the list`;
-};
+    : `only ${A.join(allowed, " or ")} in the list`
+}
 
 const jobAt = (before: string): O.Option<string> =>
-  O.flatMap(A.last(A.fromIterable(Str.matchAll(/^ {2}([\w-]+):[ \t]*$/gmu)(before))), (match) => A.get(match, 1));
+  O.flatMap(A.last(A.fromIterable(Str.matchAll(/^ {2}([\w-]+):[ \t]*$/gmu)(before))), (match) => A.get(match, 1))
 
-const isPinnedImage = (image: string): boolean => /(?::[\w.-]*\d+\.\d+[\w.-]*|@sha256:[0-9a-f]{64})$/u.test(image);
+const isPinnedImage = (image: string): boolean => /(?::[\w.-]*\d+\.\d+[\w.-]*|@sha256:[0-9a-f]{64})$/u.test(image)
 
 const bunRules = (bun: string, checksum: O.Option<string>): ReadonlyArray<PlaceRule> => [
   {
@@ -72,21 +70,21 @@ const bunRules = (bun: string, checksum: O.Option<string>): ReadonlyArray<PlaceR
     pattern: /"packageManager"\s*:\s*"bun@([^"]+)/gu,
     expected: () => bun,
     required: "package.json",
-    writable: constTrue,
+    writable: constTrue
   },
   {
     files: /(?:^|\/)vercel\.json$/u,
     what: "the Bun a Vercel build installs, from .bun-version",
     pattern: /\bbun@([^\s"'$`\\]+)/gu,
     expected: () => bun,
-    writable: constTrue,
+    writable: constTrue
   },
   {
     files: WORKFLOWS,
     what: "bun-version, from .bun-version",
     pattern: workflowInput("bun-version"),
     expected: (found) => oneOrListed(found, bun, [bun]),
-    writable: isExact,
+    writable: isExact
   },
   {
     files: /^\.bun-linux-x64\.sha256$/u,
@@ -94,9 +92,9 @@ const bunRules = (bun: string, checksum: O.Option<string>): ReadonlyArray<PlaceR
     pattern: /^(\S+)/gu,
     expected: (found) => O.getOrElse(checksum, () => (/^[0-9a-f]{64}$/u.test(found) ? found : "64 hexadecimal digits")),
     required: ".bun-linux-x64.sha256",
-    writable: () => O.isSome(checksum),
-  },
-];
+    writable: () => O.isSome(checksum)
+  }
+]
 
 const nodeRules = (node: string): ReadonlyArray<PlaceRule> => [
   {
@@ -109,7 +107,7 @@ const nodeRules = (node: string): ReadonlyArray<PlaceRule> => [
         O.exists(jobAt(before), (job) => A.contains(COVERAGE_JOBS, job)) ? coverageNodeVersion : node,
         [node, coverageNodeVersion]
       ),
-    writable: isExact,
+    writable: isExact
   },
   {
     files: /^scripts\/cloud\/bootstrap\.sh$/u,
@@ -117,31 +115,23 @@ const nodeRules = (node: string): ReadonlyArray<PlaceRule> => [
     pattern: /\.nvmrc 2>\/dev\/null \|\| echo ([\w.-]+)/gu,
     expected: () => node,
     required: "scripts/cloud/bootstrap.sh",
-    writable: constTrue,
-  },
-];
+    writable: constTrue
+  }
+]
 
-const schemaRules = (biome: string, turbo: string): ReadonlyArray<PlaceRule> => [
-  {
-    files: /(?:^|\/)biome(?:\.[\w-]+)?\.jsonc?$/u,
-    what: "$schema, from the installed @biomejs/biome",
-    pattern: /"\$schema"\s*:\s*"([^"]+)/gu,
-    expected: () => `https://biomejs.dev/schemas/${biome}/schema.json`,
-    required: "biome.jsonc",
-    writable: constTrue,
-  },
+const schemaRules = (turbo: string): ReadonlyArray<PlaceRule> => [
   {
     files: /(?:^|\/)turbo\.json$/u,
     what: "$schema, from the installed turbo",
     pattern: /"\$schema"\s*:\s*"([^"]+)/gu,
     expected: () => `https://v${Str.replace(/\./gu, "-")(turbo)}.turborepo.dev/schema.json`,
     required: "turbo.json",
-    writable: constTrue,
-  },
-];
+    writable: constTrue
+  }
+]
 
 const effectRules = (spec: string, commit: O.Option<string>): ReadonlyArray<PlaceRule> => {
-  const snapshot = O.flatMap(Str.match(SNAPSHOT)(spec), (match) => A.get(match, 1));
+  const snapshot = O.flatMap(Str.match(SNAPSHOT)(spec), (match) => A.get(match, 1))
   const packages: PlaceRule = {
     files: ROOT_MANIFEST,
     what: "an Effect package of the catalog, from its effect",
@@ -150,11 +140,11 @@ const effectRules = (spec: string, commit: O.Option<string>): ReadonlyArray<Plac
     expected: (_found, match) =>
       O.match(snapshot, {
         onNone: () => spec,
-        onSome: (sha) => `https://pkg.pr.new/Effect-TS/effect/${match[1]}@${sha}`,
+        onSome: (sha) => `https://pkg.pr.new/Effect-TS/effect/${match[1]}@${sha}`
       }),
     required: "package.json",
-    writable: constTrue,
-  };
+    writable: constTrue
+  }
   const source: ReadonlyArray<PlaceRule> = [
     {
       files: ROOT_MANIFEST,
@@ -162,7 +152,7 @@ const effectRules = (spec: string, commit: O.Option<string>): ReadonlyArray<Plac
       pattern: /"effectSource"\s*:\s*\{[^}]*?"version"\s*:\s*"([^"]+)/gu,
       expected: () => spec,
       required: "package.json",
-      writable: () => O.isSome(commit),
+      writable: () => O.isSome(commit)
     },
     {
       files: ROOT_MANIFEST,
@@ -170,33 +160,33 @@ const effectRules = (spec: string, commit: O.Option<string>): ReadonlyArray<Plac
       pattern: /"effectSource"\s*:\s*\{[^}]*?"commit"\s*:\s*"([^"]+)/gu,
       expected: (found) => O.getOrElse(commit, () => (/^[0-9a-f]{40}$/u.test(found) ? found : "40 hexadecimal digits")),
       required: "package.json",
-      writable: () => O.isSome(commit),
-    },
-  ];
-  return EXACT.test(spec) ? [packages, ...source] : [packages];
-};
+      writable: () => O.isSome(commit)
+    }
+  ]
+  return EXACT.test(spec) ? [packages, ...source] : [packages]
+}
 
 const tsrsRule = (supported: A.NonEmptyReadonlyArray<string>): PlaceRule => ({
   files: ROOT_MANIFEST,
   what: "tsrs, from the versions the catalog's @effect/tsgo patches",
   pattern: /"tsrs"\s*:\s*"((?!catalog:)[^"]+)/gu,
   expected: (found) => {
-    const version = withoutRange(found);
+    const version = withoutRange(found)
     return A.contains(supported, version)
       ? found
-      : `${Str.slice(0, found.length - version.length)(found)}${A.headNonEmpty(supported)}`;
+      : `${Str.slice(0, found.length - version.length)(found)}${A.headNonEmpty(supported)}`
   },
   required: "package.json",
-  writable: constTrue,
-});
+  writable: constTrue
+})
 
 const imageRule: PlaceRule = {
   files: /^docker-compose\.yml$/u,
   what: "a container image",
   pattern: /^\s*["']?image["']?:[ \t]*["']?([^\s"']+)/gmu,
   expected: (found) => (isPinnedImage(found) ? found : "an image with at least a major and a minor version"),
-  writable: constFalse,
-};
+  writable: constFalse
+}
 
 const effectSpec = (catalog: Readonly<Record<string, string>>) =>
   R.get(catalog, "effect").pipe(
@@ -208,10 +198,10 @@ const effectSpec = (catalog: Readonly<Record<string, string>>) =>
       (spec) =>
         VersionSyncError.make({
           file: "package.json",
-          message: `Unsupported effect catalog version specifier: ${spec}`,
+          message: `Unsupported effect catalog version specifier: ${spec}`
         })
     )
-  );
+  )
 
 const installedVersion = (lockfile: string, catalog: Readonly<Record<string, string>>, name: string) =>
   O.flatMap(Str.match(new RegExp(`^ +"${name}": \\["${name}@([^"]+)"`, "mu"))(lockfile), (match) =>
@@ -221,7 +211,7 @@ const installedVersion = (lockfile: string, catalog: Readonly<Record<string, str
     Effect.fromOption(() =>
       VersionSyncError.make({ file: "package.json", message: `${name} is in neither bun.lock nor the catalog` })
     )
-  );
+  )
 
 /**
  * Read every place that names a version and compare it with its source.
@@ -247,51 +237,50 @@ const installedVersion = (lockfile: string, catalog: Readonly<Record<string, str
  * @since 0.0.0
  */
 export const checkVersions = Effect.fn("VersionSync.checkVersions")(function* (root: string, skipNetwork: boolean) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const git = yield* Git;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const git = yield* Git
   const read = (file: string) =>
-    fs.readFileString(path.join(root, file)).pipe(VersionSyncError.mapError(`Cannot read ${file}`, file));
+    fs.readFileString(path.join(root, file)).pipe(VersionSyncError.mapError(`Cannot read ${file}`, file))
   const readVersion = (file: string) =>
     Effect.map(read(file), Str.trim).pipe(
       Effect.filterOrFail(
         (version) => EXACT.test(version),
         () => VersionSyncError.make({ file, message: `${file} does not hold one exact version` })
       )
-    );
+    )
   const online = <Value, Error, Services>(lookup: Effect.Effect<Value, Error, Services>) =>
-    skipNetwork ? Effect.succeedNone : Effect.asSome(lookup);
+    skipNetwork ? Effect.succeedNone : Effect.asSome(lookup)
 
-  const bun = yield* readVersion(".bun-version");
-  const node = yield* readVersion(".nvmrc");
+  const bun = yield* readVersion(".bun-version")
+  const node = yield* readVersion(".nvmrc")
   const manifest = yield* Effect.flatMap(read("package.json"), parseCatalog).pipe(
     VersionSyncError.mapError("Failed to parse package.json", "package.json")
-  );
-  const catalog = manifest.catalog ?? {};
-  const lockfile = yield* fs.readFileString(path.join(root, "bun.lock")).pipe(Effect.orElseSucceed(() => ""));
-  const effect = yield* effectSpec(catalog);
-  const tsgo = yield* installedVersion("", catalog, "@effect/tsgo");
-  const supported = yield* patchableTsrs(root, tsgo, skipNetwork);
-  const checksum = yield* online(bunChecksum(bun));
-  const biome = yield* installedVersion(lockfile, catalog, "@biomejs/biome");
-  const turbo = yield* installedVersion(lockfile, catalog, "turbo");
-  const commit = EXACT.test(effect) ? yield* online(effectCommit(effect)) : O.none<string>();
+  )
+  const catalog = manifest.catalog ?? {}
+  const lockfile = yield* fs.readFileString(path.join(root, "bun.lock")).pipe(Effect.orElseSucceed(() => ""))
+  const effect = yield* effectSpec(catalog)
+  const tsgo = yield* installedVersion("", catalog, "@effect/tsgo")
+  const supported = yield* patchableTsrs(root, tsgo, skipNetwork)
+  const checksum = yield* online(bunChecksum(bun))
+  const turbo = yield* installedVersion(lockfile, catalog, "turbo")
+  const commit = EXACT.test(effect) ? yield* online(effectCommit(effect)) : O.none<string>()
   const rules = [
     ...bunRules(bun, checksum),
     ...nodeRules(node),
-    ...schemaRules(biome, turbo),
+    ...schemaRules(turbo),
     ...effectRules(effect, commit),
     ...O.toArray(O.map(supported, tsrsRule)),
-    imageRule,
-  ];
+    imageRule
+  ]
   const tracked = yield* git
     .lsFiles(root, { pathspec: PATHSPEC })
-    .pipe(VersionSyncError.mapError("Cannot list the tracked files", "."));
-  const wanted = A.filter(tracked, (entry) => A.some(rules, ({ files }) => files.test(entry.path)));
+    .pipe(VersionSyncError.mapError("Cannot list the tracked files", "."))
+  const wanted = A.filter(tracked, (entry) => A.some(rules, ({ files }) => files.test(entry.path)))
   const sources = yield* Effect.forEach(
     wanted,
     (entry) => Effect.map(read(entry.path), (text) => ({ file: entry.path, text })),
     { concurrency: 8 }
-  );
-  return { ...compareVersions({ sources, rules }), pairChecked: O.isSome(supported) };
-});
+  )
+  return { ...compareVersions({ sources, rules }), pairChecked: O.isSome(supported) }
+})

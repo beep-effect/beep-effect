@@ -5,10 +5,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Pr/Pr.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Pr/Pr.errors")
 
 /**
  * **Details**
@@ -32,6 +33,6 @@ export class PrError extends S.TaggedError<PrError, { readonly brand: unique sym
   "PrError",
   { message: S.String },
   $I.annoteError<PrError>("PrError", {
-    description: "A push or pull request command refused to go on. The message says why and what to do.",
+    description: "A push or pull request command refused to go on. The message says why and what to do."
   })
 ) {}

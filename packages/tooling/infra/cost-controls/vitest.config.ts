@@ -1,8 +1,9 @@
-import { defineConfig, mergeConfig } from "vitest/config";
-import shared from "../../../../vitest.shared.ts";
+import { defineConfig, mergeConfig } from "vitest/config"
+
+import shared from "../../../../vitest.shared.ts"
 
 // decision: alchemy-inlined-in-vitest
-const alchemySingleModuleInstance = [/[\\/]node_modules[\\/]alchemy[\\/]/, /[\\/]node_modules[\\/]@alchemy\.run[\\/]/];
+const alchemySingleModuleInstance = [/[\\/]node_modules[\\/]alchemy[\\/]/, /[\\/]node_modules[\\/]@alchemy\.run[\\/]/]
 
 export default mergeConfig(
   shared,
@@ -10,9 +11,9 @@ export default mergeConfig(
     test: {
       server: {
         deps: {
-          inline: alchemySingleModuleInstance,
-        },
-      },
-    },
+          inline: alchemySingleModuleInstance
+        }
+      }
+    }
   })
-);
+)

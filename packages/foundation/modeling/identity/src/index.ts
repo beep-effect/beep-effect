@@ -28,8 +28,8 @@
  * @category constants
  * @since 0.0.0
  */
-export * from "./Authority.ts";
-export * from "./Defect.ts";
+export * from "./Authority.ts"
+export * from "./Defect.ts"
 /**
  * Identity system core -- composers, annotations, and branded types.
  *
@@ -45,7 +45,7 @@ export * from "./Defect.ts";
  * @category identifiers
  * @since 0.0.0
  */
-export * from "./Id.ts";
+export * from "./Id.ts"
 /**
  * RFC 3987 IRI schema.
  *
@@ -61,7 +61,7 @@ export * from "./Id.ts";
  * @category validation
  * @since 0.0.0
  */
-export * from "./Iri.ts";
+export * from "./Iri.ts"
 /**
  * Turtle local names and prefixes that need no escape.
  *
@@ -76,7 +76,7 @@ export * from "./Iri.ts";
  * @category predicates
  * @since 0.0.0
  */
-export * from "./PnLocal.ts";
+export * from "./PnLocal.ts"
 /**
  * Pre-built identity composers for every `@beep/*` workspace package.
  *
@@ -91,7 +91,7 @@ export * from "./PnLocal.ts";
  * @category configuration
  * @since 0.0.0
  */
-export * from "./packages.ts";
+export * from "./packages.ts"
 /**
  * Registry-free root composer for package-local leaves in deployed bundles.
  *
@@ -106,7 +106,7 @@ export * from "./packages.ts";
  * @category configuration
  * @since 0.0.0
  */
-export * from "./Root.ts";
+export * from "./Root.ts"
 /**
  * Declared terms, namespaces, term bindings, deprecations and the term-stability snapshot.
  *
@@ -122,7 +122,7 @@ export * from "./Root.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./Term.ts";
+export * from "./Term.ts"
 /**
  * Literal CURIE and IRI type helpers over a vocabulary shape.
  *
@@ -139,4 +139,4 @@ export * from "./Term.ts";
  * @category type-level
  * @since 0.0.0
  */
-export * from "./Vocab.ts";
+export * from "./Vocab.ts"

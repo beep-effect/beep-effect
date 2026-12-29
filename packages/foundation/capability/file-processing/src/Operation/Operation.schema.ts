@@ -5,12 +5,14 @@
  * @since 0.0.0
  */
 
-import { $FileProcessingId } from "@beep/identity";
-import * as S from "effect/Schema";
-import { OperationId, SourceArtifact } from "../Artifact/Artifact.schema.ts";
-import { FileFormatFamily, StrategyPreference } from "../Strategy/Strategy.schema.ts";
+import * as S from "effect/Schema"
 
-const $I = $FileProcessingId.create("Operation");
+import { $FileProcessingId } from "@beep/identity"
+
+import { OperationId, SourceArtifact } from "../Artifact/Artifact.schema.ts"
+import { FileFormatFamily, StrategyPreference } from "../Strategy/Strategy.schema.ts"
+
+const $I = $FileProcessingId.create("Operation")
 
 /**
  * **Example** (Decode export-archive request)
@@ -49,10 +51,10 @@ export class ExportArchiveOperation extends S.Opaque<ExportArchiveOperation, { r
     operationId: OperationId,
     operationKind: S.tag("export-archive"),
     preference: StrategyPreference,
-    source: SourceArtifact,
+    source: SourceArtifact
   }).pipe(
     $I.annoteSchema("ExportArchiveOperation", {
-      description: "Runtime-neutral request to export child artifacts from an archive source.",
+      description: "Runtime-neutral request to export child artifacts from an archive source."
     })
   )
 ) {}

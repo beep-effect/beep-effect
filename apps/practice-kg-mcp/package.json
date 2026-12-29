@@ -1,17 +1,28 @@
 {
   "name": "@beep/practice-kg-mcp",
   "version": "0.0.0",
-  "description": "Local practice knowledge-graph bundle builder and MCP host.",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Local practice knowledge-graph bundle builder and MCP host.",
   "homepage": "https://github.com/kriegcloud/beep-effect/tree/main/apps/practice-kg-mcp",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:kriegcloud/beep-effect.git",
     "directory": "apps/practice-kg-mcp"
   },
+  "bin": {
+    "practice-kg-build": "./src/build.ts",
+    "practice-kg-mcp": "./src/bin.ts",
+    "practice-kg-verify": "./src/verify.ts"
+  },
+  "type": "module",
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
@@ -19,21 +30,10 @@
     "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
     "lint:fix": "bun run beep:lint:fix",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
-    "test": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --passWithNoTests",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
     "package:mcpb": "bun run src/package.ts",
     "package:mcpb:linux": "bun run src/package.ts --target linux-x64",
-    "smoke:compiled": "bun run package:mcpb:linux && bun run src/smoke.ts"
-  },
-  "bin": {
-    "practice-kg-build": "./src/build.ts",
-    "practice-kg-verify": "./src/verify.ts",
-    "practice-kg-mcp": "./src/bin.ts"
+    "smoke:compiled": "bun run package:mcpb:linux && bun run src/smoke.ts",
+    "test": "bun run beep:test"
   },
   "dependencies": {
     "@beep/duckdb": "workspace:^",

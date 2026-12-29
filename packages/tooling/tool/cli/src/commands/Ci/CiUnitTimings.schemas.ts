@@ -16,14 +16,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Ci/CiUnitTimings.schemas");
+import * as S from "effect/Schema"
 
-const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0));
-const NonNegativeMs = S.Finite.check(S.isGreaterThanOrEqualTo(0));
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Ci/CiUnitTimings.schemas")
+
+const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0))
+const NonNegativeMs = S.Finite.check(S.isGreaterThanOrEqualTo(0))
 
 /**
  * How one package invocation's report ended.
@@ -48,15 +50,15 @@ const NonNegativeMs = S.Finite.check(S.isGreaterThanOrEqualTo(0));
 export const UnitTimingOutcome = LiteralKit(["passed", "failed", "missing", "unreadable"]).pipe(
   $I.annoteSchema("UnitTimingOutcome", {
     description:
-      "passed/failed: the report's success flag; missing: named by the manifest, no report; unreadable: not a Vitest JSON report.",
+      "passed/failed: the report's success flag; missing: named by the manifest, no report; unreadable: not a Vitest JSON report."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type UnitTimingOutcome = typeof UnitTimingOutcome.Type;
+export type UnitTimingOutcome = typeof UnitTimingOutcome.Type
 
 /**
  * One executed test file: its repository-relative path, the status Vitest
@@ -79,10 +81,10 @@ export class UnitTimingFile extends S.Opaque<UnitTimingFile, { readonly brand: u
     path: S.NonEmptyString,
     status: S.NonEmptyString,
     durationMs: NonNegativeMs,
-    tests: NonNegativeInt,
+    tests: NonNegativeInt
   }).pipe(
     $I.annoteSchema("UnitTimingFile", {
-      description: "One executed test file with its reported status, wall time and test count.",
+      description: "One executed test file with its reported status, wall time and test count."
     })
   )
 ) {}
@@ -156,10 +158,10 @@ export class UnitTimingPackage extends S.Opaque<UnitTimingPackage, { readonly br
     executedTestFiles: NonNegativeInt,
     expectedTestFiles: S.OptionFromOptionalKey(NonNegativeInt),
     shard: S.OptionFromOptionalKey(UnitTimingShard),
-    files: S.Array(UnitTimingFile),
+    files: S.Array(UnitTimingFile)
   }).pipe(
     $I.annoteSchema("UnitTimingPackage", {
-      description: "One executed package invocation with its outcome, timings, file counts and per-file rows.",
+      description: "One executed package invocation with its outcome, timings, file counts and per-file rows."
     })
   )
 ) {}
@@ -205,10 +207,10 @@ export class UnitTimingProjection extends S.Opaque<UnitTimingProjection, { reado
     runAttempt: S.OptionFromOptionalKey(NonNegativeInt),
     sha: S.OptionFromOptionalKey(S.NonEmptyString),
     sealed: S.Boolean,
-    packages: S.Array(UnitTimingPackage),
+    packages: S.Array(UnitTimingPackage)
   }).pipe(
     $I.annoteSchema("UnitTimingProjection", {
-      description: "Per-package and per-file Test Unit timings of one partition run, stamped with its event.",
+      description: "Per-package and per-file Test Unit timings of one partition run, stamped with its event."
     })
   )
 ) {}
@@ -252,10 +254,10 @@ export class UnitTimingEventCensus extends S.Opaque<UnitTimingEventCensus, { rea
     executedTestFiles: NonNegativeInt,
     expectedTestFiles: NonNegativeInt,
     unmatched: S.Array(S.String),
-    unsealed: S.Array(S.String),
+    unsealed: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("UnitTimingEventCensus", {
-      description: "Executed against selected test files per event, with the unmatched and unsealed packages named.",
+      description: "Executed against selected test files per event, with the unmatched and unsealed packages named."
     })
   )
 ) {}

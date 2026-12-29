@@ -17,31 +17,27 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import parseSpdx from "spdx-expression-parse";
-import { GithubPolicyClient } from "./CiGovernance.ts";
-import {
-  DependencyGraphComparePage,
-  DependencyReviewCounts,
-  DependencyReviewFinding,
-  DependencyReviewUnavailableError,
-  DependencyReviewVerdict,
-  dependencyReviewSettings,
-} from "./DependencyReviewSchemas.ts";
-import type { GithubApiReply } from "./CiGovernance.ts";
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import parseSpdx from "spdx-expression-parse"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import type { GithubApiReply } from "./CiGovernance.ts"
+import { GithubPolicyClient } from "./CiGovernance.ts"
 import type {
   AdvisorySeverity,
   DeniedLicense,
@@ -50,14 +46,22 @@ import type {
   DependencyReviewSettings,
   DependencyReviewThresholds,
   DependencyReviewUnknownReason,
-  FixturePathPolicy,
-} from "./DependencyReviewSchemas.ts";
+  FixturePathPolicy
+} from "./DependencyReviewSchemas.ts"
+import {
+  DependencyGraphComparePage,
+  DependencyReviewCounts,
+  DependencyReviewFinding,
+  DependencyReviewUnavailableError,
+  DependencyReviewVerdict,
+  dependencyReviewSettings
+} from "./DependencyReviewSchemas.ts"
 
-const $I = $RepoCliId.create("commands/Ci/DependencyReview");
+const $I = $RepoCliId.create("commands/Ci/DependencyReview")
 
-const DETAIL_LIMIT = 500;
-const LOOKUP_CONCURRENCY = 4;
-const TRUNCATED_LICENSE_LENGTH = 255;
+const DETAIL_LIMIT = 500
+const LOOKUP_CONCURRENCY = 4
+const TRUNCATED_LICENSE_LENGTH = 255
 
 const matchSegments = (pattern: ReadonlyArray<string>, path: ReadonlyArray<string>): boolean =>
   O.match(A.head(pattern), {
@@ -66,8 +70,8 @@ const matchSegments = (pattern: ReadonlyArray<string>, path: ReadonlyArray<strin
       segment === "**"
         ? matchSegments(A.drop(pattern, 1), path) ||
           (A.isReadonlyArrayNonEmpty(path) && matchSegments(pattern, A.drop(path, 1)))
-        : O.exists(A.head(path), (head) => head === segment) && matchSegments(A.drop(pattern, 1), A.drop(path, 1)),
-  });
+        : O.exists(A.head(path), (head) => head === segment) && matchSegments(A.drop(pattern, 1), A.drop(path, 1))
+  })
 
 /**
  * Whether a repository-relative manifest path falls under a declared fixture
@@ -97,7 +101,7 @@ const matchSegments = (pattern: ReadonlyArray<string>, path: ReadonlyArray<strin
 export const isFixtureManifest =
   (policy: FixturePathPolicy) =>
   (manifest: string): boolean =>
-    A.some(policy.rules, (rule) => matchSegments(Str.split(rule.pattern, "/"), Str.split(manifest, "/")));
+    A.some(policy.rules, (rule) => matchSegments(Str.split(rule.pattern, "/"), Str.split(manifest, "/")))
 
 /**
  * How one added row's license string fares against the denied licenses.
@@ -115,53 +119,53 @@ export const isFixtureManifest =
  */
 export const LicenseDecision = LiteralKit(["allowed", "denied", "unresolved", "unlicensed"]).pipe(
   $I.annoteSchema("LicenseDecision", { description: "License outcome of one added compare row." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type LicenseDecision = typeof LicenseDecision.Type;
+export type LicenseDecision = typeof LicenseDecision.Type
 
 class LicenseLeaf extends S.Opaque<LicenseLeaf, { readonly brand: unique symbol }>()(
   S.Struct({
     key: S.String,
     license: S.String,
     plus: S.Boolean,
-    exception: S.Option(S.String),
+    exception: S.Option(S.String)
   }).pipe($I.annoteSchema("LicenseLeaf", { description: "One normalized license term of an SPDX expression." }))
 ) {}
 
 const LICENSE_VERSION_RANGES: ReadonlyArray<ReadonlyArray<string>> = [
   ["AGPL-1.0", "AGPL-3.0"],
-  ["GPL-1.0", "GPL-2.0", "GPL-3.0"],
-];
+  ["GPL-1.0", "GPL-2.0", "GPL-3.0"]
+]
 
 const leafOf = (id: string, plus: boolean, exception: O.Option<string>): LicenseLeaf => {
   const [license, normalizedPlus] = Str.endsWith("-or-later")(id)
     ? [Str.slice(0, -"-or-later".length)(id), true]
     : Str.endsWith("-only")(id)
       ? [Str.slice(0, -"-only".length)(id), false]
-      : [id, plus];
-  const key = `${license}${normalizedPlus ? "+" : ""}${O.match(exception, { onNone: () => "", onSome: (name) => `WITH ${name}` })}`;
-  return LicenseLeaf.make({ key, license, plus: normalizedPlus, exception });
-};
+      : [id, plus]
+  const key = `${license}${normalizedPlus ? "+" : ""}${O.match(exception, { onNone: () => "", onSome: (name) => `WITH ${name}` })}`
+  return LicenseLeaf.make({ key, license, plus: normalizedPlus, exception })
+}
 
-const parseLicense = (text: string) => Result.try(() => parseSpdx(text));
+const parseLicense = (text: string) => Result.try(() => parseSpdx(text))
 
-const sameLeaf = (self: LicenseLeaf, that: LicenseLeaf): boolean => self.key === that.key;
+const sameLeaf = (self: LicenseLeaf, that: LicenseLeaf): boolean => self.key === that.key
 const mergeGroups = (left: ReadonlyArray<LicenseLeaf>, right: ReadonlyArray<LicenseLeaf>) =>
-  A.dedupeWith(A.appendAll(left, right), sameLeaf);
+  A.dedupeWith(A.appendAll(left, right), sameLeaf)
 
 const expand = (node: parseSpdx.Info): ReadonlyArray<ReadonlyArray<LicenseLeaf>> => {
-  if ("license" in node) return [[leafOf(node.license, node.plus ?? false, O.fromUndefinedOr(node.exception))]];
-  const left = expand(node.left);
-  const right = expand(node.right);
-  return node.conjunction === "or" ? A.appendAll(left, right) : A.cartesianWith(left, right, mergeGroups);
-};
+  if ("license" in node) return [[leafOf(node.license, node.plus ?? false, O.fromUndefinedOr(node.exception))]]
+  const left = expand(node.left)
+  const right = expand(node.right)
+  return node.conjunction === "or" ? A.appendAll(left, right) : A.cartesianWith(left, right, mergeGroups)
+}
 
 const rangeIndex = (range: ReadonlyArray<string>, license: string) =>
-  A.findFirstIndex(range, (entry) => entry === license);
+  A.findFirstIndex(range, (entry) => entry === license)
 
 const deniedByRange = (denied: string, base: string): boolean =>
   denied === base ||
@@ -170,12 +174,12 @@ const deniedByRange = (denied: string, base: string): boolean =>
       O.all([rangeIndex(range, denied), rangeIndex(range, base)]),
       O.exists(([deniedIndex, baseIndex]) => deniedIndex >= baseIndex)
     )
-  );
+  )
 
 const leafDenied = (leaf: LicenseLeaf, denied: DeniedLicense): boolean =>
-  O.isNone(leaf.exception) && (leaf.plus ? deniedByRange(denied, leaf.license) : leaf.license === denied);
+  O.isNone(leaf.exception) && (leaf.plus ? deniedByRange(denied, leaf.license) : leaf.license === denied)
 
-const OTHER_TOKEN = /(?<![\w-])OTHER(?![\w-])/gu;
+const OTHER_TOKEN = /(?<![\w-])OTHER(?![\w-])/gu
 
 /**
  * Decide one added row's license against the denied licenses.
@@ -211,31 +215,29 @@ const OTHER_TOKEN = /(?<![\w-])OTHER(?![\w-])/gu;
  * @since 0.0.0
  */
 export const decideLicense: {
-  (denied: ReadonlyArray<DeniedLicense>): (license: string | null) => LicenseDecision;
-  (license: string | null, denied: ReadonlyArray<DeniedLicense>): LicenseDecision;
-} = dual(
-  2,
-  (license: string | null, denied: ReadonlyArray<DeniedLicense>): LicenseDecision =>
-    license === null || license === "NOASSERTION"
-      ? "unlicensed"
-      : Result.match(parseLicense(Str.replaceAll(OTHER_TOKEN, "LicenseRef-clearlydefined-OTHER")(license)), {
-          onFailure: () => "unresolved",
-          onSuccess: (expression) =>
-            A.some(
-              expand(expression),
-              (group) =>
-                A.length(group) === 1 && A.some(group, (leaf) => A.some(denied, (entry) => leafDenied(leaf, entry)))
-            )
-              ? "denied"
-              : "allowed",
-        })
-);
+  (denied: ReadonlyArray<DeniedLicense>): (license: string | null) => LicenseDecision
+  (license: string | null, denied: ReadonlyArray<DeniedLicense>): LicenseDecision
+} = dual(2, (license: string | null, denied: ReadonlyArray<DeniedLicense>): LicenseDecision =>
+  license === null || license === "NOASSERTION"
+    ? "unlicensed"
+    : Result.match(parseLicense(Str.replaceAll(OTHER_TOKEN, "LicenseRef-clearlydefined-OTHER")(license)), {
+        onFailure: () => "unresolved",
+        onSuccess: (expression) =>
+          A.some(
+            expand(expression),
+            (group) =>
+              A.length(group) === 1 && A.some(group, (leaf) => A.some(denied, (entry) => leafDenied(leaf, entry)))
+          )
+            ? "denied"
+            : "allowed"
+      })
+)
 
 const GITHUB_FAILURE_MARKERS: ReadonlyArray<readonly [DependencyReviewUnknownReason, ReadonlyArray<string>]> = [
   ["rate-limited", ["(http 429)", "rate limit"]],
   ["permission-denied", ["(http 401)", "(http 403)"]],
-  ["not-found", ["(http 404)", "no commit found"]],
-];
+  ["not-found", ["(http 404)", "no commit found"]]
+]
 
 /**
  * Map a failed `gh api` reply to the reason the review is unknown.
@@ -264,19 +266,19 @@ export const classifyGithubFailure = (output: string): DependencyReviewUnknownRe
     GITHUB_FAILURE_MARKERS,
     A.findFirst(([, markers]) => A.some(markers, (marker) => Str.includes(marker)(Str.toLowerCase(output)))),
     O.match({ onNone: () => "request-failed", onSome: ([reason]) => reason })
-  );
+  )
 
 const unavailable = (reason: DependencyReviewUnknownReason, detail: string) =>
-  DependencyReviewUnavailableError.make({ reason, detail: Str.slice(0, DETAIL_LIMIT)(Str.trim(detail)) });
+  DependencyReviewUnavailableError.make({ reason, detail: Str.slice(0, DETAIL_LIMIT)(Str.trim(detail)) })
 
 const replyOutput = Effect.fn("DependencyReview.replyOutput")(function* (endpoint: string, reply: GithubApiReply) {
-  if (reply.truncated) return yield* unavailable("request-failed", `${endpoint}: reply exceeded the capture bound`);
+  if (reply.truncated) return yield* unavailable("request-failed", `${endpoint}: reply exceeded the capture bound`)
   if (reply.exitCode !== 0)
-    return yield* unavailable(classifyGithubFailure(reply.output), `${endpoint}: ${reply.output}`);
-  return reply.output;
-});
+    return yield* unavailable(classifyGithubFailure(reply.output), `${endpoint}: ${reply.output}`)
+  return reply.output
+})
 
-const decodeComparePage = S.decodeUnknownEffect(S.fromJsonString(DependencyGraphComparePage));
+const decodeComparePage = S.decodeUnknownEffect(S.fromJsonString(DependencyGraphComparePage))
 
 /**
  * The most compare pages one review reads before failing closed.
@@ -305,31 +307,31 @@ const decodeComparePage = S.decodeUnknownEffect(S.fromJsonString(DependencyGraph
  * @category configuration
  * @since 0.0.0
  */
-export const DEPENDENCY_REVIEW_COMPARE_PAGE_LIMIT = 500;
+export const DEPENDENCY_REVIEW_COMPARE_PAGE_LIMIT = 500
 
-const LINK_ENTRY_SEPARATOR = /,(?=\s*<)/u;
-const LINK_ENTRY = /^\s*<([^>]*)>/u;
-const LINK_REL = /;\s*rel\s*=\s*(?:"([^"]*)"|([^\s;,]+))/iu;
-const isPageNumber = S.is(S.Int.check(S.isGreaterThan(0)));
+const LINK_ENTRY_SEPARATOR = /,(?=\s*<)/u
+const LINK_ENTRY = /^\s*<([^>]*)>/u
+const LINK_REL = /;\s*rel\s*=\s*(?:"([^"]*)"|([^\s;,]+))/iu
+const isPageNumber = S.is(S.Int.check(S.isGreaterThan(0)))
 
 const httpReplyParts = (output: string) => {
-  const lines = Str.split(output, "\n");
+  const lines = Str.split(output, "\n")
   return pipe(
     A.findFirstIndex(lines, (line) => Str.isEmpty(Str.trim(line))),
     O.map((blank) => ({
       status: Str.trim(A.join(A.take(lines, 1), "")),
       headers: A.take(lines, blank),
-      body: A.join(A.drop(lines, blank + 1), "\n"),
+      body: A.join(A.drop(lines, blank + 1), "\n")
     }))
-  );
-};
+  )
+}
 
 const isNextEntry = (entry: string): boolean =>
   pipe(
     Str.match(LINK_REL)(entry),
     O.flatMap((match) => O.fromUndefinedOr(match[1] ?? match[2])),
     O.exists((rel) => A.contains(Str.split(/\s+/u)(Str.toLowerCase(Str.trim(rel))), "next"))
-  );
+  )
 
 const queryPage = (url: string): O.Option<number> =>
   pipe(
@@ -338,7 +340,7 @@ const queryPage = (url: string): O.Option<number> =>
     O.flatMap(A.findFirst((pair) => Str.startsWith("page=")(pair))),
     O.flatMap((pair) => Num.parse(Str.slice("page=".length)(pair))),
     O.filter(isPageNumber)
-  );
+  )
 
 const nextPage = (headers: ReadonlyArray<string>): Result.Result<O.Option<number>, string> =>
   pipe(
@@ -355,27 +357,27 @@ const nextPage = (headers: ReadonlyArray<string>): Result.Result<O.Option<number
           O.flatMap(queryPage),
           O.match({
             onNone: () => Result.fail(`rel="next" entry names no readable page: ${Str.trim(entry)}`),
-            onSome: (page) => Result.succeed(O.some(page)),
+            onSome: (page) => Result.succeed(O.some(page))
           })
-        ),
+        )
     })
-  );
+  )
 const RepositoryLicense = S.Struct({
-  license: S.NullOr(S.Struct({ spdx_id: S.NullOr(S.String) })),
-});
-const decodeRepositoryLicense = S.decodeUnknownEffect(S.fromJsonString(RepositoryLicense));
-const GITHUB_REPOSITORY_URL = /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/u;
+  license: S.NullOr(S.Struct({ spdx_id: S.NullOr(S.String) }))
+})
+const decodeRepositoryLicense = S.decodeUnknownEffect(S.fromJsonString(RepositoryLicense))
+const GITHUB_REPOSITORY_URL = /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/u
 
 const githubRepository = (url: string | null): O.Option<string> =>
   pipe(
     O.fromNullishOr(url),
     O.flatMap(Str.match(GITHUB_REPOSITORY_URL)),
     O.map((match) => `${match[1]}/${match[2]}`)
-  );
+  )
 
 const needsRepositoryLicense = (change: DependencyChange): boolean =>
   change.license === null ||
-  (Str.length(change.license) === TRUNCATED_LICENSE_LENGTH && !Result.isSuccess(parseLicense(change.license)));
+  (Str.length(change.license) === TRUNCATED_LICENSE_LENGTH && !Result.isSuccess(parseLicense(change.license)))
 
 const severityRank = (severity: AdvisorySeverity): number =>
   Match.value(severity).pipe(
@@ -384,16 +386,16 @@ const severityRank = (severity: AdvisorySeverity): number =>
     Match.when("moderate", () => 2),
     Match.when("low", () => 3),
     Match.exhaustive
-  );
+  )
 
 const inScope = (thresholds: DependencyReviewThresholds) => (change: DependencyChange) =>
-  A.contains(thresholds.failOnScopes, change.scope ?? "runtime");
+  A.contains(thresholds.failOnScopes, change.scope ?? "runtime")
 
 const vulnerabilityFinding = (thresholds: DependencyReviewThresholds) => (change: DependencyChange) => {
   const advisories = A.filter(
     change.vulnerabilities,
     (advisory) => severityRank(advisory.severity) <= severityRank(thresholds.failOnSeverity)
-  );
+  )
   return A.isReadonlyArrayNonEmpty(advisories)
     ? O.some(
         DependencyReviewFinding.cases.vulnerability.make({
@@ -401,11 +403,11 @@ const vulnerabilityFinding = (thresholds: DependencyReviewThresholds) => (change
           ecosystem: change.ecosystem,
           name: change.name,
           version: change.version,
-          advisories,
+          advisories
         })
       )
-    : O.none<DependencyReviewFinding>();
-};
+    : O.none<DependencyReviewFinding>()
+}
 
 const licenseFinding = (change: DependencyChange, license: string | null, decision: LicenseDecision) => {
   const target = {
@@ -413,14 +415,14 @@ const licenseFinding = (change: DependencyChange, license: string | null, decisi
     ecosystem: change.ecosystem,
     name: change.name,
     version: change.version,
-    license: license ?? "",
-  };
+    license: license ?? ""
+  }
   return Match.value(decision).pipe(
     Match.when("denied", () => O.some(DependencyReviewFinding.cases["denied-license"].make(target))),
     Match.when("unresolved", () => O.some(DependencyReviewFinding.cases["unresolved-license"].make(target))),
     Match.orElse(O.none<DependencyReviewFinding>)
-  );
-};
+  )
+}
 
 /**
  * Reviews one pull request's dependency changes against the fixture policy
@@ -447,8 +449,8 @@ const licenseFinding = (change: DependencyChange, license: string | null, decisi
 export class DependencyReview extends Context.Service<
   DependencyReview,
   {
-    readonly settings: DependencyReviewSettings;
-    readonly review: (request: DependencyReviewRequest) => Effect.Effect<DependencyReviewVerdict>;
+    readonly settings: DependencyReviewSettings
+    readonly review: (request: DependencyReviewRequest) => Effect.Effect<DependencyReviewVerdict>
   }
 >()($I`DependencyReview`) {}
 
@@ -474,101 +476,98 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
   Layer.effect(
     DependencyReview,
     Effect.gen(function* () {
-      const client = yield* GithubPolicyClient;
-      const { policy, thresholds } = settings;
-      const isFixture = isFixtureManifest(policy);
+      const client = yield* GithubPolicyClient
+      const { policy, thresholds } = settings
+      const isFixture = isFixtureManifest(policy)
 
       const read = Effect.fn("DependencyReview.read")(function* (endpoint: string, flags: ReadonlyArray<string>) {
         const reply = yield* client
           .request([...flags, endpoint])
-          .pipe(Effect.mapError((error) => unavailable("request-failed", `${endpoint}: ${error.message}`)));
-        return yield* replyOutput(endpoint, reply);
-      });
+          .pipe(Effect.mapError((error) => unavailable("request-failed", `${endpoint}: ${error.message}`)))
+        return yield* replyOutput(endpoint, reply)
+      })
 
       const verifyCommit = Effect.fn("DependencyReview.verifyCommit")(function* (sha: string) {
-        const endpoint = `repos/{owner}/{repo}/commits/${sha}`;
-        const read1 = yield* read(endpoint, ["--jq", ".sha"]);
-        const resolved = Str.trim(read1);
+        const endpoint = `repos/{owner}/{repo}/commits/${sha}`
+        const read1 = yield* read(endpoint, ["--jq", ".sha"])
+        const resolved = Str.trim(read1)
         if (resolved !== sha)
-          return yield* unavailable(
-            "not-found",
-            `${endpoint}: GitHub resolved "${resolved}", not the requested commit`
-          );
-      });
+          return yield* unavailable("not-found", `${endpoint}: GitHub resolved "${resolved}", not the requested commit`)
+      })
 
       const comparePage = Effect.fn("DependencyReview.comparePage")(function* (
         request: DependencyReviewRequest,
         page: number
       ) {
-        const endpoint = `repos/{owner}/{repo}/dependency-graph/compare/${request.base}...${request.head}?per_page=1&page=${page}`;
-        const output = yield* read(endpoint, ["-i"]);
+        const endpoint = `repos/{owner}/{repo}/dependency-graph/compare/${request.base}...${request.head}?per_page=1&page=${page}`
+        const output = yield* read(endpoint, ["-i"])
         const parts = yield* O.match(httpReplyParts(output), {
           onNone: () => unavailable("malformed-response", `${endpoint}: reply has no header/body separator`),
-          onSome: Effect.succeed,
-        });
+          onSome: Effect.succeed
+        })
         if (!Str.startsWith("HTTP/")(parts.status) || !Str.includes(" 200")(parts.status))
-          return yield* unavailable("malformed-response", `${endpoint}: unexpected status "${parts.status}"`);
+          return yield* unavailable("malformed-response", `${endpoint}: unexpected status "${parts.status}"`)
         const rows = yield* decodeComparePage(parts.body).pipe(
           Effect.mapError((error) => unavailable("malformed-response", `${endpoint}: ${error.message}`))
-        );
+        )
         const next = yield* Result.match(nextPage(parts.headers), {
           onFailure: (detail) => unavailable("malformed-response", `${endpoint}: ${detail}`),
-          onSuccess: Effect.succeed,
-        });
+          onSuccess: Effect.succeed
+        })
         if (O.isSome(next) && next.value !== page + 1)
-          return yield* unavailable("malformed-response", `${endpoint}: next page is ${next.value}, not ${page + 1}`);
-        return [rows, next] as const;
-      });
+          return yield* unavailable("malformed-response", `${endpoint}: next page is ${next.value}, not ${page + 1}`)
+        return [rows, next] as const
+      })
 
       const compare = Effect.fn("DependencyReview.compare")(function* (request: DependencyReviewRequest) {
-        yield* verifyCommit(request.base);
-        yield* verifyCommit(request.head);
-        let rows = A.empty<DependencyChange>();
-        let page = O.some(1);
+        yield* verifyCommit(request.base)
+        yield* verifyCommit(request.head)
+        let rows = A.empty<DependencyChange>()
+        let page = O.some(1)
         while (O.isSome(page)) {
           if (page.value > DEPENDENCY_REVIEW_COMPARE_PAGE_LIMIT)
             return yield* unavailable(
               "page-limit-exceeded",
               `compare ${request.base}...${request.head}: more than ${DEPENDENCY_REVIEW_COMPARE_PAGE_LIMIT} pages`
-            );
-          const [pageRows, next] = yield* comparePage(request, page.value);
-          rows = A.appendAll(rows, pageRows);
-          page = next;
+            )
+          const [pageRows, next] = yield* comparePage(request, page.value)
+          rows = A.appendAll(rows, pageRows)
+          page = next
         }
-        return rows;
-      });
+        return rows
+      })
 
       const repositoryLicense = Effect.fn("DependencyReview.repositoryLicense")(function* (repository: string) {
-        const endpoint = `repos/${repository}/license`;
+        const endpoint = `repos/${repository}/license`
         const reply = yield* client
           .request([endpoint])
-          .pipe(Effect.mapError((error) => unavailable("request-failed", `${endpoint}: ${error.message}`)));
+          .pipe(Effect.mapError((error) => unavailable("request-failed", `${endpoint}: ${error.message}`)))
         if (!reply.truncated && reply.exitCode !== 0 && classifyGithubFailure(reply.output) === "not-found")
-          return O.none<string>();
-        const output = yield* replyOutput(endpoint, reply);
+          return O.none<string>()
+        const output = yield* replyOutput(endpoint, reply)
         const body = yield* decodeRepositoryLicense(output).pipe(
           Effect.mapError((error) => unavailable("malformed-response", `${endpoint}: ${error.message}`))
-        );
-        return O.fromNullishOr(body.license?.spdx_id);
-      });
+        )
+        return O.fromNullishOr(body.license?.spdx_id)
+      })
 
       const evaluate = Effect.fn("DependencyReview.evaluate")(function* (changes: ReadonlyArray<DependencyChange>) {
-        const excluded = A.filter(changes, (change) => isFixture(change.manifest));
-        const reviewed = A.filter(changes, (change) => !isFixture(change.manifest));
-        const scoped = A.filter(reviewed, inScope(thresholds));
-        const added = A.filter(scoped, (change) => change.change_type === "added");
+        const excluded = A.filter(changes, (change) => isFixture(change.manifest))
+        const reviewed = A.filter(changes, (change) => !isFixture(change.manifest))
+        const scoped = A.filter(reviewed, inScope(thresholds))
+        const added = A.filter(scoped, (change) => change.change_type === "added")
         const repositories = pipe(
           added,
           A.filter(needsRepositoryLicense),
           A.flatMap((change) => O.toArray(githubRepository(change.source_repository_url))),
           A.dedupe
-        );
+        )
         const looked = yield* Effect.forEach(
           repositories,
           (repository) => repositoryLicense(repository).pipe(Effect.map((license) => [repository, license] as const)),
           { concurrency: LOOKUP_CONCURRENCY }
-        );
-        const lookups = HashMap.fromIterable(looked);
+        )
+        const lookups = HashMap.fromIterable(looked)
         const licenseOf = (change: DependencyChange): string | null =>
           needsRepositoryLicense(change)
             ? pipe(
@@ -577,17 +576,15 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
                 O.flatten,
                 O.getOrElse(() => change.license)
               )
-            : change.license;
+            : change.license
         const decisions = A.map(added, (change) => {
-          const license = licenseOf(change);
-          return [change, license, decideLicense(license, thresholds.denyLicenses)] as const;
-        });
+          const license = licenseOf(change)
+          return [change, license, decideLicense(license, thresholds.denyLicenses)] as const
+        })
         const findings = [
           ...A.flatMap(added, (change) => O.toArray(vulnerabilityFinding(thresholds)(change))),
-          ...A.flatMap(decisions, ([change, license, decision]) =>
-            O.toArray(licenseFinding(change, license, decision))
-          ),
-        ];
+          ...A.flatMap(decisions, ([change, license, decision]) => O.toArray(licenseFinding(change, license, decision)))
+        ]
         const counts = DependencyReviewCounts.make({
           rows: A.length(changes),
           excludedRows: A.length(excluded),
@@ -597,12 +594,12 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
             A.dedupe
           ),
           reviewedRows: A.length(reviewed),
-          unlicensedRows: A.length(A.filter(decisions, ([, , decision]) => decision === "unlicensed")),
-        });
+          unlicensedRows: A.length(A.filter(decisions, ([, , decision]) => decision === "unlicensed"))
+        })
         return A.isReadonlyArrayNonEmpty(findings)
           ? DependencyReviewVerdict.cases.fail.make({ counts, findings })
-          : DependencyReviewVerdict.cases.pass.make({ counts });
-      });
+          : DependencyReviewVerdict.cases.pass.make({ counts })
+      })
 
       const review = Effect.fn("DependencyReview.review")((request: DependencyReviewRequest) =>
         compare(request).pipe(
@@ -611,11 +608,11 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
             Effect.succeed(DependencyReviewVerdict.cases.unknown.make({ reason: error.reason, detail: error.detail }))
           )
         )
-      );
+      )
 
-      return DependencyReview.of({ settings, review });
+      return DependencyReview.of({ settings, review })
     })
-  );
+  )
 
 /**
  * The repository's dependency review: {@link dependencyReviewSettings} over
@@ -633,7 +630,7 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
  * @category layers
  * @since 0.0.0
  */
-export const DependencyReviewLive = makeDependencyReviewLayer(dependencyReviewSettings);
+export const DependencyReviewLive = makeDependencyReviewLayer(dependencyReviewSettings)
 
 const findingLine: (finding: DependencyReviewFinding) => ReadonlyArray<string> =
   Match.type<DependencyReviewFinding>().pipe(
@@ -645,18 +642,18 @@ const findingLine: (finding: DependencyReviewFinding) => ReadonlyArray<string> =
             `- vulnerability: ${finding.manifest} » ${finding.name}@${finding.version} – ${advisory.advisory_ghsa_id} (${advisory.severity}) ${advisory.advisory_url}`
         ),
       "denied-license": (finding) => [
-        `- denied license: ${finding.manifest} » ${finding.name}@${finding.version} – ${finding.license}`,
+        `- denied license: ${finding.manifest} » ${finding.name}@${finding.version} – ${finding.license}`
       ],
       "unresolved-license": (finding) => [
-        `- unresolved license: ${finding.manifest} » ${finding.name}@${finding.version} – ${finding.license}`,
-      ],
+        `- unresolved license: ${finding.manifest} » ${finding.name}@${finding.version} – ${finding.license}`
+      ]
     })
-  );
+  )
 
 const countLines = (counts: DependencyReviewCounts): ReadonlyArray<string> => [
   `rows: ${counts.rows}; reviewed: ${counts.reviewedRows}; excluded as fixtures: ${counts.excludedRows}; added without a license: ${counts.unlicensedRows}`,
-  ...A.map(counts.excludedManifests, (manifest) => `- excluded fixture manifest: ${manifest}`),
-];
+  ...A.map(counts.excludedManifests, (manifest) => `- excluded fixture manifest: ${manifest}`)
+]
 
 /**
  * Render a verdict as the plain-text summary the command prints.
@@ -690,12 +687,8 @@ export const renderDependencyReview: {
   (
     request: DependencyReviewRequest,
     policy: FixturePathPolicy
-  ): (verdict: DependencyReviewVerdict) => ReadonlyArray<string>;
-  (
-    verdict: DependencyReviewVerdict,
-    request: DependencyReviewRequest,
-    policy: FixturePathPolicy
-  ): ReadonlyArray<string>;
+  ): (verdict: DependencyReviewVerdict) => ReadonlyArray<string>
+  (verdict: DependencyReviewVerdict, request: DependencyReviewRequest, policy: FixturePathPolicy): ReadonlyArray<string>
 } = dual(
   3,
   (
@@ -711,13 +704,13 @@ export const renderDependencyReview: {
         fail: (fail) => [
           ...countLines(fail.counts),
           ...A.flatMap(fail.findings, findingLine),
-          `verdict: fail (${A.length(fail.findings)} finding(s))`,
+          `verdict: fail (${A.length(fail.findings)} finding(s))`
         ],
-        unknown: (unknown) => [`verdict: unknown (${unknown.reason}): ${unknown.detail}`],
+        unknown: (unknown) => [`verdict: unknown (${unknown.reason}): ${unknown.detail}`]
       })
-    ),
+    )
   ]
-);
+)
 
 /**
  * The job failure message for a verdict, or none when it passes.
@@ -743,6 +736,6 @@ export const dependencyReviewFailure: (verdict: DependencyReviewVerdict) => O.Op
       pass: () => O.none(),
       fail: (fail) =>
         O.some(`Dependency review failed: ${A.length(fail.findings)} finding(s) in production manifests.`),
-      unknown: (unknown) => O.some(`Dependency review state is unknown (${unknown.reason}); failing closed.`),
+      unknown: (unknown) => O.some(`Dependency review state is unknown (${unknown.reason}); failing closed.`)
     })
-  );
+  )

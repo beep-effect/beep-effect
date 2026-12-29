@@ -6,9 +6,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { boundedChunkReducer, emptyBoundedOutput, OutputBound } from "@beep/repo-cli-kit/process/OutputBound";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
+
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import { OutputBound, boundedChunkReducer, emptyBoundedOutput } from "@beep/repo-cli-kit/process/OutputBound"
 
 /**
  * The excerpt bound: 8 KiB, keeping the head and the tail of the stream.
@@ -27,8 +29,8 @@ import * as Str from "effect/String";
 export const excerptBound: OutputBound = OutputBound.make({
   maxChars: 8 * 1024,
   truncatedNotice: "\n[gate] log excerpt truncated; the full stream is in the log file\n",
-  retention: "head-tail",
-});
+  retention: "head-tail"
+})
 
 /**
  * A text cut to the excerpt bound, head and tail kept, or none for an empty
@@ -49,4 +51,4 @@ export const excerptBound: OutputBound = OutputBound.make({
  * @since 0.0.0
  */
 export const boundedExcerpt = (text: string): O.Option<string> =>
-  O.liftPredicate(boundedChunkReducer(excerptBound)(emptyBoundedOutput, text).text, Str.isNonEmpty);
+  O.liftPredicate(boundedChunkReducer(excerptBound)(emptyBoundedOutput, text).text, Str.isNonEmpty)

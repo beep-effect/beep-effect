@@ -12,17 +12,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Bytes from "effect/Bytes";
-import * as Effect from "effect/Effect";
-import * as Zip from "effect/encoding/Zip";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
+import * as A from "effect/Array"
+import * as Bytes from "effect/Bytes"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Zip from "effect/encoding/Zip"
 
-const $I = $RepoCliId.create("internal/archive/ZipEntries");
+import { $RepoCliId } from "@beep/identity/packages"
 
-const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0));
+const $I = $RepoCliId.create("internal/archive/ZipEntries")
+
+const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0))
 
 /**
  * One zip entry as read: its path, its inflated size, and its content when it
@@ -44,10 +45,10 @@ export class ZipEntryRead extends S.Opaque<ZipEntryRead, { readonly brand: uniqu
   S.Struct({
     path: S.String,
     size: ByteCount,
-    content: S.UndefinedOr(S.Uint8Array),
+    content: S.UndefinedOr(S.Uint8Array)
   }).pipe(
     $I.annoteSchema("ZipEntryRead", {
-      description: "One zip entry as read: its path, its inflated size and, when kept, its content.",
+      description: "One zip entry as read: its path, its inflated size and, when kept, its content."
     })
   )
 ) {}
@@ -65,16 +66,16 @@ export class ZipInflateLimit extends S.TaggedError<ZipInflateLimit, { readonly b
   "ZipInflateLimit",
   { maxTotalBytes: ByteCount },
   $I.annoteError<ZipInflateLimit>("ZipInflateLimit", {
-    description: "A zip archive inflated past the total bytes its reader allows.",
+    description: "A zip archive inflated past the total bytes its reader allows."
   })
 ) {}
 
 type ZipReadOptions = {
-  readonly keep: (path: string) => boolean;
-  readonly maxKeptEntryBytes: number;
-  readonly maxKeptTotalBytes?: number | undefined;
-  readonly maxTotalBytes: number;
-};
+  readonly keep: (path: string) => boolean
+  readonly maxKeptEntryBytes: number
+  readonly maxKeptTotalBytes?: number | undefined
+  readonly maxTotalBytes: number
+}
 
 /**
  * Read every entry of a zip archive, keeping the content of the files `keep`
@@ -104,45 +105,45 @@ export const readZipEntries = Effect.fnUntraced(function* (
   bytes: Uint8Array,
   options: ZipReadOptions
 ): Effect.fn.Return<ReadonlyArray<ZipEntryRead>, Zip.ZipError | ZipInflateLimit> {
-  const entries: Array<ZipEntryRead> = [];
-  let total = 0;
-  let keptTotal = 0;
+  const entries: Array<ZipEntryRead> = []
+  let total = 0
+  let keptTotal = 0
   const keptRoom = () =>
-    Math.min(options.maxKeptEntryBytes, (options.maxKeptTotalBytes ?? Number.POSITIVE_INFINITY) - keptTotal);
+    Math.min(options.maxKeptEntryBytes, (options.maxKeptTotalBytes ?? Number.POSITIVE_INFINITY) - keptTotal)
   yield* Stream.make(bytes).pipe(
     Stream.pipeThroughChannel(Zip.decode()),
     Stream.runForEach((entry) => {
-      const kept = entry.header.type === "File" && options.keep(entry.header.path);
-      const chunks: Array<Uint8Array> = [];
-      let size = 0;
+      const kept = entry.header.type === "File" && options.keep(entry.header.path)
+      const chunks: Array<Uint8Array> = []
+      let size = 0
       return entry.body.pipe(
         Stream.runForEachArray((parts) => {
           for (const part of parts) {
-            size += part.length;
-            total += part.length;
+            size += part.length
+            total += part.length
             if (total > options.maxTotalBytes) {
-              return Effect.fail(ZipInflateLimit.make({ maxTotalBytes: options.maxTotalBytes }));
+              return Effect.fail(ZipInflateLimit.make({ maxTotalBytes: options.maxTotalBytes }))
             }
-            if (kept && size <= keptRoom()) chunks.push(part);
+            if (kept && size <= keptRoom()) chunks.push(part)
           }
-          return Effect.void;
+          return Effect.void
         }),
         Effect.map(() => {
-          const content = kept && size <= keptRoom() ? Bytes.concat(chunks) : undefined;
-          if (content !== undefined) keptTotal += size;
+          const content = kept && size <= keptRoom() ? Bytes.concat(chunks) : undefined
+          if (content !== undefined) keptTotal += size
           entries.push(
             ZipEntryRead.make({
               path: entry.header.path,
               size,
-              content,
+              content
             })
-          );
+          )
         })
-      );
+      )
     })
-  );
-  return entries;
-});
+  )
+  return entries
+})
 
 /**
  * The `[path, content]` pairs of the entries a read kept, in archive order.
@@ -164,4 +165,4 @@ export const readZipEntries = Effect.fnUntraced(function* (
  * @since 0.0.0
  */
 export const keptEntries = (entries: ReadonlyArray<ZipEntryRead>): ReadonlyArray<readonly [string, Uint8Array]> =>
-  A.flatMap(entries, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]));
+  A.flatMap(entries, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]))

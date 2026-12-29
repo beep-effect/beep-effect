@@ -1,11 +1,12 @@
-import { $CliKitId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import { dual } from "effect/Function";
-import * as Logger from "effect/Logger";
-import * as LogLevel from "effect/LogLevel";
-import * as References from "effect/References";
+import * as Context from "effect/Context"
+import { dual } from "effect/Function"
+import * as LogLevel from "effect/LogLevel"
+import * as Logger from "effect/Logger"
+import * as References from "effect/References"
 
-const $I = $CliKitId.create("internal/diagnostics");
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("internal/diagnostics")
 
 /**
  * The diagnostics threshold reference behind `CliLog.Level`. Lives here so the stderr sink and the file sink share
@@ -25,8 +26,8 @@ const $I = $CliKitId.create("internal/diagnostics");
  * @since 0.0.0
  */
 export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<LogLevel.LogLevel>($I`Level`, {
-  defaultValue: () => "None",
-});
+  defaultValue: () => "None"
+})
 
 /**
  * Whether a diagnostics sink writes `record`. `installed` is the `MinimumLogLevel` the diagnostics layer put in
@@ -57,13 +58,13 @@ export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<Log
  * @since 0.0.0
  */
 export const passes: {
-  (installed: LogLevel.LogLevel): (record: Logger.Options<unknown>) => boolean;
-  (record: Logger.Options<unknown>, installed: LogLevel.LogLevel): boolean;
+  (installed: LogLevel.LogLevel): (record: Logger.Options<unknown>) => boolean
+  (record: Logger.Options<unknown>, installed: LogLevel.LogLevel): boolean
 } = dual(2, (record: Logger.Options<unknown>, installed: LogLevel.LogLevel): boolean => {
-  const current = record.fiber.getRef(References.MinimumLogLevel);
-  const threshold = current === installed ? record.fiber.getRef(Level) : current;
-  return LogLevel.isGreaterThanOrEqualTo(record.logLevel, threshold);
-});
+  const current = record.fiber.getRef(References.MinimumLogLevel)
+  const threshold = current === installed ? record.fiber.getRef(Level) : current
+  return LogLevel.isGreaterThanOrEqualTo(record.logLevel, threshold)
+})
 
 /**
  * The NDJSON line for a record, the one shape every diagnostics sink writes.
@@ -90,4 +91,4 @@ export const passes: {
  * @category formatting
  * @since 0.0.0
  */
-export const formatNdjson = (record: Logger.Options<unknown>): string => Logger.formatJson.log(record);
+export const formatNdjson = (record: Logger.Options<unknown>): string => Logger.formatJson.log(record)

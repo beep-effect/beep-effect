@@ -1,16 +1,17 @@
-import { expect, it } from "@effect/vitest";
-import * as Effect from "effect/Effect";
-import { vi } from "vitest";
+import { expect, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
 
-const runtime = vi.hoisted(() => ({ runMain: vi.fn() }));
-vi.mock("@effect/platform-bun/BunRuntime", () => ({ runMain: runtime.runMain }));
+import { vi } from "vitest"
+
+const runtime = vi.hoisted(() => ({ runMain: vi.fn() }))
+vi.mock("@effect/platform-bun/BunRuntime", () => ({ runMain: runtime.runMain }))
 
 it.effect("hands the push guard program to BunRuntime.runMain with error reporting off", () =>
   Effect.gen(function* () {
-    yield* Effect.promise(() => import("@beep/repo-cli/commands/Git/PushGuard.hook.entry"));
-    expect(runtime.runMain).toHaveBeenCalledOnce();
-    const [main, options] = runtime.runMain.mock.calls[0] ?? [];
-    expect(Effect.isEffect(main)).toBe(true);
-    expect(options).toEqual({ disableErrorReporting: true });
+    yield* Effect.promise(() => import("@beep/repo-cli/commands/Git/PushGuard.hook.entry"))
+    expect(runtime.runMain).toHaveBeenCalledOnce()
+    const [main, options] = runtime.runMain.mock.calls[0] ?? []
+    expect(Effect.isEffect(main)).toBe(true)
+    expect(options).toEqual({ disableErrorReporting: true })
   })
-);
+)

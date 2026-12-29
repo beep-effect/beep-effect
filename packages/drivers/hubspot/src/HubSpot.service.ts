@@ -5,73 +5,75 @@
  * @since 0.0.0
  */
 
-import { $HubspotId } from "@beep/identity";
-import { O, Str } from "@beep/utils";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { HubSpotAccountId, HubSpotBaseUrl, HubSpotConfigInput, HubSpotUrl } from "./HubSpot.config.ts";
-import { HubSpotError, HubSpotErrorOptions } from "./HubSpot.errors.ts";
-import type * as HttpClientError from "effect/http/HttpClientError";
-import type * as HttpClientResponse from "effect/http/HttpClientResponse";
-import type * as RedactedType from "effect/Redacted";
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import type * as RedactedType from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as HttpClient from "effect/http/HttpClient"
+import type * as HttpClientError from "effect/http/HttpClientError"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import type * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-const decodeHubSpotAccountId = S.decodeEffect(HubSpotAccountId);
-const decodeHubSpotBaseUrl = S.decodeEffect(HubSpotBaseUrl);
+import { $HubspotId } from "@beep/identity"
+import { O, Str } from "@beep/utils"
 
-const $I = $HubspotId.create("HubSpot.service");
+import { HubSpotAccountId, HubSpotBaseUrl, HubSpotConfigInput, HubSpotUrl } from "./HubSpot.config.ts"
+import { HubSpotError, HubSpotErrorOptions } from "./HubSpot.errors.ts"
+
+const decodeHubSpotAccountId = S.decodeEffect(HubSpotAccountId)
+const decodeHubSpotBaseUrl = S.decodeEffect(HubSpotBaseUrl)
+
+const $I = $HubspotId.create("HubSpot.service")
 
 const hubSpotEmailPattern =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
 
 const HubSpotContactEmail = S.NonEmptyString.check(
   S.isMaxLength(254, {
-    message: "HubSpot contact email must be 254 characters or fewer.",
+    message: "HubSpot contact email must be 254 characters or fewer."
   }),
   S.isPattern(hubSpotEmailPattern, {
-    message: "HubSpot contact email must be a valid email address.",
+    message: "HubSpot contact email must be a valid email address."
   })
 ).pipe(
   $I.annoteSchema("HubSpotContactEmail", {
-    description: "HubSpot contact email used as the CRM upsert identity.",
+    description: "HubSpot contact email used as the CRM upsert identity."
   })
-);
+)
 const HubSpotFieldName = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotFieldName", {
-    description: "Non-empty HubSpot form or CRM property field name.",
+    description: "Non-empty HubSpot form or CRM property field name."
   })
-);
+)
 const HubSpotFormGuid = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotFormGuid", {
-    description: "Non-empty HubSpot form GUID.",
+    description: "Non-empty HubSpot form GUID."
   })
-);
+)
 const HubSpotContactId = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotContactId", {
-    description: "Non-empty HubSpot CRM contact identifier.",
+    description: "Non-empty HubSpot CRM contact identifier."
   })
-);
+)
 const HubSpotObjectWriteTraceId = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotObjectWriteTraceId", {
-    description: "Non-empty HubSpot CRM object write trace identifier.",
+    description: "Non-empty HubSpot CRM object write trace identifier."
   })
-);
+)
 const HubSpotSubmittedAtEpochMillis = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("HubSpotSubmittedAtEpochMillis", {
-    description: "Non-negative integer epoch-millisecond HubSpot form submission timestamp.",
+    description: "Non-negative integer epoch-millisecond HubSpot form submission timestamp."
   })
-);
+)
 const HubSpotUpsertStatus = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotUpsertStatus", {
-    description: "Non-empty HubSpot CRM batch upsert status.",
+    description: "Non-empty HubSpot CRM batch upsert status."
   })
-);
+)
 
 /**
  * **Example** (Make email form field)
@@ -93,14 +95,14 @@ const HubSpotUpsertStatus = S.NonEmptyString.pipe(
 export class HubSpotFormField extends S.Opaque<HubSpotFormField, { readonly brand: unique symbol }>()(
   S.Struct({
     name: HubSpotFieldName.annotateKey({
-      description: "HubSpot form field or CRM property name.",
+      description: "HubSpot form field or CRM property name."
     }),
     value: S.String.annotateKey({
-      description: "HubSpot form field value forwarded unchanged to the API.",
-    }),
+      description: "HubSpot form field value forwarded unchanged to the API."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotFormField", {
-      description: "HubSpot form field submission value.",
+      description: "HubSpot form field submission value."
     })
   )
 ) {}
@@ -125,17 +127,17 @@ export class HubSpotFormField extends S.Opaque<HubSpotFormField, { readonly bran
 export class HubSpotFormContext extends S.Opaque<HubSpotFormContext, { readonly brand: unique symbol }>()(
   S.Struct({
     ipAddress: S.optionalKey(S.String).annotateKey({
-      description: "Optional visitor IP address supplied to HubSpot Forms context.",
+      description: "Optional visitor IP address supplied to HubSpot Forms context."
     }),
     pageName: S.optionalKey(S.NonEmptyString).annotateKey({
-      description: "Optional non-empty page name supplied to HubSpot Forms context.",
+      description: "Optional non-empty page name supplied to HubSpot Forms context."
     }),
     pageUri: S.optionalKey(HubSpotUrl).annotateKey({
-      description: "Optional absolute page URL supplied to HubSpot Forms context.",
-    }),
+      description: "Optional absolute page URL supplied to HubSpot Forms context."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotFormContext", {
-      description: "HubSpot form submission context.",
+      description: "HubSpot form submission context."
     })
   )
 ) {}
@@ -160,24 +162,24 @@ export class HubSpotFormContext extends S.Opaque<HubSpotFormContext, { readonly 
 export class HubSpotSubmitFormRequest extends S.Opaque<HubSpotSubmitFormRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     context: S.optionalKey(HubSpotFormContext).annotateKey({
-      description: "Optional HubSpot form submission context.",
+      description: "Optional HubSpot form submission context."
     }),
     fields: S.Array(HubSpotFormField).annotateKey({
-      description: "HubSpot form fields forwarded in submission order.",
+      description: "HubSpot form fields forwarded in submission order."
     }),
     formGuid: HubSpotFormGuid.annotateKey({
-      description: "HubSpot form GUID receiving the submission.",
+      description: "HubSpot form GUID receiving the submission."
     }),
     submittedAt: S.optionalKey(HubSpotSubmittedAtEpochMillis).annotateKey({
-      description: "Optional form submission timestamp as epoch milliseconds.",
-    }),
+      description: "Optional form submission timestamp as epoch milliseconds."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotSubmitFormRequest", {
-      description: "HubSpot form submission request.",
+      description: "HubSpot form submission request."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotSubmitFormRequest);
+  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotSubmitFormRequest)
 }
 
 /**
@@ -199,18 +201,18 @@ export class HubSpotSubmitFormRequest extends S.Opaque<HubSpotSubmitFormRequest,
 export class HubSpotSubmitFormResponse extends S.Opaque<HubSpotSubmitFormResponse, { readonly brand: unique symbol }>()(
   S.Struct({
     inlineMessage: S.optionalKey(S.String).annotateKey({
-      description: "Optional inline message returned by HubSpot after form submission.",
+      description: "Optional inline message returned by HubSpot after form submission."
     }),
     redirectUri: S.optionalKey(HubSpotUrl).annotateKey({
-      description: "Optional absolute redirect URL returned by HubSpot after form submission.",
-    }),
+      description: "Optional absolute redirect URL returned by HubSpot after form submission."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotSubmitFormResponse", {
-      description: "HubSpot form submission response.",
+      description: "HubSpot form submission response."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotSubmitFormResponse);
+  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotSubmitFormResponse)
 }
 
 /**
@@ -238,21 +240,21 @@ export class HubSpotUpsertContactRequest extends S.Opaque<
 >()(
   S.Struct({
     email: HubSpotContactEmail.annotateKey({
-      description: "HubSpot contact email used as the upsert identity.",
+      description: "HubSpot contact email used as the upsert identity."
     }),
     objectWriteTraceId: S.optionalKey(HubSpotObjectWriteTraceId).annotateKey({
-      description: "Optional non-empty HubSpot CRM object write trace identifier.",
+      description: "Optional non-empty HubSpot CRM object write trace identifier."
     }),
     properties: S.Record(HubSpotFieldName, S.String).annotateKey({
-      description: "HubSpot CRM contact properties forwarded unchanged to the API.",
-    }),
+      description: "HubSpot CRM contact properties forwarded unchanged to the API."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotUpsertContactRequest", {
-      description: "HubSpot contact upsert request using email as the stable identifier.",
+      description: "HubSpot contact upsert request using email as the stable identifier."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotUpsertContactRequest);
+  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotUpsertContactRequest)
 }
 
 /**
@@ -277,11 +279,11 @@ export class HubSpotUpsertContactResult extends S.Opaque<
 >()(
   S.Struct({
     id: HubSpotContactId.annotateKey({
-      description: "HubSpot CRM contact identifier returned by the batch upsert API.",
-    }),
+      description: "HubSpot CRM contact identifier returned by the batch upsert API."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotUpsertContactResult", {
-      description: "HubSpot contact upsert result.",
+      description: "HubSpot contact upsert result."
     })
   )
 ) {}
@@ -309,18 +311,18 @@ export class HubSpotUpsertContactResponse extends S.Opaque<
 >()(
   S.Struct({
     results: S.Array(HubSpotUpsertContactResult).annotateKey({
-      description: "HubSpot CRM contact upsert result rows.",
+      description: "HubSpot CRM contact upsert result rows."
     }),
     status: S.optionalKey(HubSpotUpsertStatus).annotateKey({
-      description: "Optional non-empty HubSpot CRM batch upsert status.",
-    }),
+      description: "Optional non-empty HubSpot CRM batch upsert status."
+    })
   }).pipe(
     $I.annoteSchema("HubSpotUpsertContactResponse", {
-      description: "HubSpot contact upsert response.",
+      description: "HubSpot contact upsert response."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotUpsertContactResponse);
+  static readonly decodeEffect = S.decodeUnknownEffect(HubSpotUpsertContactResponse)
 }
 
 /**
@@ -348,11 +350,11 @@ export class HubSpotUpsertContactResponse extends S.Opaque<
  * @since 0.0.0
  */
 export type HubSpotShape = {
-  readonly submitForm: (request: HubSpotSubmitFormRequest) => Effect.Effect<HubSpotSubmitFormResponse, HubSpotError>;
+  readonly submitForm: (request: HubSpotSubmitFormRequest) => Effect.Effect<HubSpotSubmitFormResponse, HubSpotError>
   readonly upsertContact: (
     request: HubSpotUpsertContactRequest
-  ) => Effect.Effect<HubSpotUpsertContactResponse, HubSpotError>;
-};
+  ) => Effect.Effect<HubSpotUpsertContactResponse, HubSpotError>
+}
 
 class ResolvedHubSpotConfig extends S.Opaque<ResolvedHubSpotConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -360,10 +362,10 @@ class ResolvedHubSpotConfig extends S.Opaque<ResolvedHubSpotConfig, { readonly b
     accessToken: S.String.pipe(S.Redacted, S.Option),
     crmApiUrl: HubSpotBaseUrl,
     formsApiUrl: HubSpotBaseUrl,
-    headers: S.Record(S.String, S.String),
+    headers: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("ResolvedHubSpotConfig", {
-      description: "Resolved runtime configuration for the HubSpot service.",
+      description: "Resolved runtime configuration for the HubSpot service."
     })
   )
 ) {}
@@ -378,29 +380,29 @@ const resolveConfig = Effect.fn("HubSpot.resolveConfig")(function* (
       onSome: (value) =>
         decodeHubSpotAccountId(value).pipe(
           Effect.mapError((cause) => HubSpotError.fromReason("config", HubSpotErrorOptions.make({ cause })))
-        ),
+        )
     })
-  );
+  )
   const crmApiUrl = yield* decodeHubSpotBaseUrl(input.crmApiUrl).pipe(
     Effect.mapError((cause) => HubSpotError.fromReason("config", HubSpotErrorOptions.make({ cause })))
-  );
+  )
   const formsApiUrl = yield* decodeHubSpotBaseUrl(input.formsApiUrl).pipe(
     Effect.mapError((cause) => HubSpotError.fromReason("config", HubSpotErrorOptions.make({ cause })))
-  );
+  )
 
   return ResolvedHubSpotConfig.make({
     accountId,
     accessToken: O.fromUndefinedOr(input.accessToken),
     crmApiUrl,
     formsApiUrl,
-    headers: input.headers,
-  });
-});
+    headers: input.headers
+  })
+})
 
 const submitFormUrl = (config: ResolvedHubSpotConfig, formGuid: string): string =>
-  `${config.formsApiUrl}/submissions/v3/integration/secure/submit/${config.accountId}/${formGuid}`;
+  `${config.formsApiUrl}/submissions/v3/integration/secure/submit/${config.accountId}/${formGuid}`
 const upsertContactUrl = (config: ResolvedHubSpotConfig): string =>
-  `${config.crmApiUrl}/crm/v3/objects/contacts/batch/upsert`;
+  `${config.crmApiUrl}/crm/v3/objects/contacts/batch/upsert`
 
 const addHeaders = (
   request: HttpClientRequest.HttpClientRequest,
@@ -411,10 +413,10 @@ const addHeaders = (
       config.accessToken,
       O.match({
         onNone: () => current,
-        onSome: (token: RedactedType.Redacted) => HttpClientRequest.bearerToken(current, token),
+        onSome: (token: RedactedType.Redacted) => HttpClientRequest.bearerToken(current, token)
       })
     )
-  );
+  )
 
 const makeRequest = Effect.fn("HubSpot.makeSubmitFormRequest")(function* (
   config: ResolvedHubSpotConfig,
@@ -425,8 +427,8 @@ const makeRequest = Effect.fn("HubSpot.makeSubmitFormRequest")(function* (
     Effect.mapError((cause) =>
       HubSpotError.fromReason("request encoding", HubSpotErrorOptions.make({ cause, formGuid: request.formGuid }))
     )
-  );
-  const url = submitFormUrl(config, decoded.formGuid);
+  )
+  const url = submitFormUrl(config, decoded.formGuid)
 
   return yield* pipe(
     HttpClientRequest.post(url),
@@ -435,13 +437,13 @@ const makeRequest = Effect.fn("HubSpot.makeSubmitFormRequest")(function* (
       HttpClientRequest.bodyJson(base, {
         fields: decoded.fields,
         context: decoded.context,
-        submittedAt: decoded.submittedAt,
+        submittedAt: decoded.submittedAt
       }),
     Effect.mapError((cause) =>
       HubSpotError.fromReason("request encoding", HubSpotErrorOptions.make({ cause, formGuid: decoded.formGuid, url }))
     )
-  );
-});
+  )
+})
 
 const makeUpsertContactRequest = Effect.fn("HubSpot.makeUpsertContactRequest")(function* (
   config: ResolvedHubSpotConfig,
@@ -452,8 +454,8 @@ const makeUpsertContactRequest = Effect.fn("HubSpot.makeUpsertContactRequest")(f
     Effect.mapError((cause) =>
       HubSpotError.fromReason("request encoding", HubSpotErrorOptions.make({ cause, email: request.email }))
     )
-  );
-  const url = upsertContactUrl(config);
+  )
+  const url = upsertContactUrl(config)
 
   return yield* pipe(
     HttpClientRequest.post(url),
@@ -465,15 +467,15 @@ const makeUpsertContactRequest = Effect.fn("HubSpot.makeUpsertContactRequest")(f
             id: decoded.email,
             idProperty: "email",
             objectWriteTraceId: decoded.objectWriteTraceId,
-            properties: decoded.properties,
-          },
-        ],
+            properties: decoded.properties
+          }
+        ]
       }),
     Effect.mapError((cause) =>
       HubSpotError.fromReason("request encoding", HubSpotErrorOptions.make({ cause, email: decoded.email, url }))
     )
-  );
-});
+  )
+})
 
 const ensureSubmitFormSuccess = Effect.fnUntraced(function* (
   formGuid: string,
@@ -481,14 +483,14 @@ const ensureSubmitFormSuccess = Effect.fnUntraced(function* (
   response: HttpClientResponse.HttpClientResponse
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, HubSpotError> {
   if (response.status >= 200 && response.status < 300) {
-    return response;
+    return response
   }
 
   return yield* HubSpotError.fromReason(
     "response status",
     HubSpotErrorOptions.make({ formGuid, status: response.status, url })
-  );
-});
+  )
+})
 
 const ensureUpsertContactSuccess = Effect.fnUntraced(function* (
   email: string,
@@ -496,14 +498,14 @@ const ensureUpsertContactSuccess = Effect.fnUntraced(function* (
   response: HttpClientResponse.HttpClientResponse
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, HubSpotError> {
   if (response.status >= 200 && response.status < 300) {
-    return response;
+    return response
   }
 
   return yield* HubSpotError.fromReason(
     "response status",
     HubSpotErrorOptions.make({ email, status: response.status, url })
-  );
-});
+  )
+})
 
 const decodeResponse = Effect.fnUntraced(
   function* (
@@ -511,15 +513,15 @@ const decodeResponse = Effect.fnUntraced(
     _url: string,
     response: HttpClientResponse.HttpClientResponse
   ): Effect.fn.Return<HubSpotSubmitFormResponse, HttpClientError.HttpClientError | S.SchemaError> {
-    const contentType = response.headers["content-type"] ?? "";
+    const contentType = response.headers["content-type"] ?? ""
 
     if (!Str.includes("application/json")(contentType)) {
-      return HubSpotSubmitFormResponse.make({});
+      return HubSpotSubmitFormResponse.make({})
     }
 
-    const body = yield* response.json;
+    const body = yield* response.json
 
-    return yield* HubSpotSubmitFormResponse.decodeEffect(body);
+    return yield* HubSpotSubmitFormResponse.decodeEffect(body)
   },
   (effect, formGuid, url) =>
     effect.pipe(
@@ -527,7 +529,7 @@ const decodeResponse = Effect.fnUntraced(
         HubSpotError.fromReason("response decoding", HubSpotErrorOptions.make({ cause, formGuid, url }))
       )
     )
-);
+)
 
 const decodeUpsertContact = Effect.fnUntraced(
   function* (
@@ -535,9 +537,9 @@ const decodeUpsertContact = Effect.fnUntraced(
     _url: string,
     response: HttpClientResponse.HttpClientResponse
   ): Effect.fn.Return<HubSpotUpsertContactResponse, HttpClientError.HttpClientError | S.SchemaError> {
-    const body = yield* response.json;
+    const body = yield* response.json
 
-    return yield* HubSpotUpsertContactResponse.decodeEffect(body);
+    return yield* HubSpotUpsertContactResponse.decodeEffect(body)
   },
   (effect, email, url) =>
     effect.pipe(
@@ -545,36 +547,36 @@ const decodeUpsertContact = Effect.fnUntraced(
         HubSpotError.fromReason("response decoding", HubSpotErrorOptions.make({ cause, email, url }))
       )
     )
-);
+)
 
 const makeService = (client: HttpClient.HttpClient, config: ResolvedHubSpotConfig): HubSpotShape => ({
   submitForm: Effect.fn("HubSpot.submitForm")(function* (request) {
-    const httpRequest = yield* makeRequest(config, request);
-    const url = submitFormUrl(config, request.formGuid);
+    const httpRequest = yield* makeRequest(config, request)
+    const url = submitFormUrl(config, request.formGuid)
     const response = yield* client
       .execute(httpRequest)
       .pipe(
         Effect.mapError((cause) =>
           HubSpotError.fromReason("transport", HubSpotErrorOptions.make({ cause, formGuid: request.formGuid, url }))
         )
-      );
-    const success = yield* ensureSubmitFormSuccess(request.formGuid, url, response);
-    return yield* decodeResponse(request.formGuid, url, success);
+      )
+    const success = yield* ensureSubmitFormSuccess(request.formGuid, url, response)
+    return yield* decodeResponse(request.formGuid, url, success)
   }),
   upsertContact: Effect.fn("HubSpot.upsertContact")(function* (request) {
-    const httpRequest = yield* makeUpsertContactRequest(config, request);
-    const url = upsertContactUrl(config);
+    const httpRequest = yield* makeUpsertContactRequest(config, request)
+    const url = upsertContactUrl(config)
     const response = yield* client
       .execute(httpRequest)
       .pipe(
         Effect.mapError((cause) =>
           HubSpotError.fromReason("transport", HubSpotErrorOptions.make({ cause, email: request.email, url }))
         )
-      );
-    const success = yield* ensureUpsertContactSuccess(request.email, url, response);
-    return yield* decodeUpsertContact(request.email, url, success);
-  }),
-});
+      )
+    const success = yield* ensureUpsertContactSuccess(request.email, url, response)
+    return yield* decodeUpsertContact(request.email, url, success)
+  })
+})
 
 /**
  * Effect service for HubSpot Forms API submissions.
@@ -621,11 +623,11 @@ export class HubSpot extends Context.Service<HubSpot, HubSpotShape>()($I`HubSpot
     Layer.effect(
       HubSpot,
       Effect.gen(function* () {
-        const client = yield* HttpClient.HttpClient;
-        const resolved = yield* resolveConfig(config);
-        return HubSpot.of(makeService(client, resolved));
+        const client = yield* HttpClient.HttpClient
+        const resolved = yield* resolveConfig(config)
+        return HubSpot.of(makeService(client, resolved))
       })
-    );
+    )
 
   /**
    * Live HubSpot layer backed by ambient Effect Config values.
@@ -644,18 +646,18 @@ export class HubSpot extends Context.Service<HubSpot, HubSpotShape>()($I`HubSpot
   static readonly layer: Layer.Layer<HubSpot, HubSpotError> = Layer.effect(
     HubSpot,
     Effect.gen(function* () {
-      const accountId = yield* Config.String("HUBSPOT_ACCOUNT_ID").pipe(Config.option);
-      const accessToken = yield* Config.Redacted("HUBSPOT_SERVICE_KEY").pipe(Config.option);
-      const crmApiUrl = yield* Config.String("HUBSPOT_CRM_API_URL").pipe(Config.option);
-      const formsApiUrl = yield* Config.String("HUBSPOT_FORMS_API_URL").pipe(Config.option);
-      const client = yield* HttpClient.HttpClient;
+      const accountId = yield* Config.String("HUBSPOT_ACCOUNT_ID").pipe(Config.option)
+      const accessToken = yield* Config.Redacted("HUBSPOT_SERVICE_KEY").pipe(Config.option)
+      const crmApiUrl = yield* Config.String("HUBSPOT_CRM_API_URL").pipe(Config.option)
+      const formsApiUrl = yield* Config.String("HUBSPOT_FORMS_API_URL").pipe(Config.option)
+      const client = yield* HttpClient.HttpClient
       const resolved = yield* resolveConfig(
         HubSpotConfigInput.make({
-          ...O.getSomesStruct({ accessToken, accountId, crmApiUrl, formsApiUrl }),
+          ...O.getSomesStruct({ accessToken, accountId, crmApiUrl, formsApiUrl })
         })
-      );
+      )
 
-      return HubSpot.of(makeService(client, resolved));
+      return HubSpot.of(makeService(client, resolved))
     }).pipe(Effect.mapError((cause) => HubSpotError.fromReason("config", HubSpotErrorOptions.make({ cause }))))
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+  ).pipe(Layer.provide(FetchHttpClient.layer))
 }

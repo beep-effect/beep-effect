@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import { EmailString as InternalEmailString } from "./internal/email.ts";
+import { EmailString as InternalEmailString } from "./internal/email.ts"
 
 /**
  * RFC 5322 compliant email address string schema.
@@ -29,7 +29,7 @@ import { EmailString as InternalEmailString } from "./internal/email.ts";
  * @category constructors
  * @since 0.0.0
  */
-export const EmailString = InternalEmailString;
+export const EmailString = InternalEmailString
 
 /**
  * Branded email address string type extracted from {@link EmailString}.
@@ -48,4 +48,4 @@ export const EmailString = InternalEmailString;
  * @category models
  * @since 0.0.0
  */
-export type EmailString = typeof EmailString.Type;
+export type EmailString = typeof EmailString.Type

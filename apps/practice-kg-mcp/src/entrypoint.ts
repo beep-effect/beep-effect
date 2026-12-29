@@ -4,23 +4,23 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { BunRuntime } from "@effect/platform-bun";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Runtime from "effect/Runtime";
+import { BunRuntime } from "@effect/platform-bun"
+import * as BunServices from "@effect/platform-bun/BunServices"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Runtime from "effect/Runtime"
 
 const reportFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
   Cause.hasInterruptsOnly(cause) || !cause.pipe(Cause.squash, Runtime.getErrorReported)
     ? Effect.void
-    : Effect.logError(cause);
+    : Effect.logError(cause)
 
 const scopedMain = <A, E>(
   program: Effect.Effect<A, E, BunServices.BunServices>,
   services: Layer.Layer<BunServices.BunServices>
-) => program.pipe(Layer.effectDiscard, Layer.provide(services), Layer.build, Effect.scoped);
+) => program.pipe(Layer.effectDiscard, Layer.provide(services), Layer.build, Effect.scoped)
 
 /**
  * Run a practice KG executable through the shared Bun service boundary when its module is the process entrypoint.
@@ -48,9 +48,9 @@ const scopedMain = <A, E>(
  * @since 0.0.0
  */
 export const runEntrypoint = <A, E>(input: {
-  readonly isMain: boolean;
-  readonly program: Effect.Effect<A, E, BunServices.BunServices>;
-  readonly logger?: Layer.Layer<never> | undefined;
+  readonly isMain: boolean
+  readonly program: Effect.Effect<A, E, BunServices.BunServices>
+  readonly logger?: Layer.Layer<never> | undefined
 }): void => {
   if (input.isMain) {
     O.match(O.fromUndefinedOr(input.logger), {
@@ -59,7 +59,7 @@ export const runEntrypoint = <A, E>(input: {
         BunRuntime.runMain(
           scopedMain(input.program.pipe(Effect.tapCause(reportFailure)), Layer.merge(BunServices.layer, logger)),
           { disableErrorReporting: true }
-        ),
-    });
+        )
+    })
   }
-};
+}

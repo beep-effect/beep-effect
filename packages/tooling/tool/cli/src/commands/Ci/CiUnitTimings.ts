@@ -14,57 +14,60 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
-import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CoverageProducerManifest, CoverageProducerPackage } from "../Quality/internal/CoverageArtifacts.schemas.ts";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import { CoverageProducerManifest, CoverageProducerPackage } from "../Quality/internal/CoverageArtifacts.schemas.ts"
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import {
   UnitTimingEventCensus,
   UnitTimingFile,
   UnitTimingOutcome,
   UnitTimingPackage,
   UnitTimingProjection,
-  UnitTimingShard,
-} from "./CiUnitTimings.schemas.ts";
+  UnitTimingShard
+} from "./CiUnitTimings.schemas.ts"
 
-const $I = $RepoCliId.create("commands/Ci/CiUnitTimings");
+const $I = $RepoCliId.create("commands/Ci/CiUnitTimings")
 
-const REPORT_FILE = "unit-results.json";
-const INVOCATION_PREFIX = "invocation-";
-const isInvocationDir = S.is(S.String.check(S.isPattern(/^invocation-\d+$/u)));
+const REPORT_FILE = "unit-results.json"
+const INVOCATION_PREFIX = "invocation-"
+const isInvocationDir = S.is(S.String.check(S.isPattern(/^invocation-\d+$/u)))
 
 const VitestFileResult = S.Struct({
   name: S.NonEmptyString,
   status: S.NonEmptyString,
   startTime: S.Finite,
   endTime: S.Finite,
-  assertionResults: S.Array(S.Unknown),
+  assertionResults: S.Array(S.Unknown)
 }).pipe(
   $I.annoteSchema("VitestFileResult", {
-    description: "One test file of a Vitest JSON report, as the projection reads it.",
+    description: "One test file of a Vitest JSON report, as the projection reads it."
   })
-);
+)
 const VitestReport = S.Struct({ success: S.Boolean, testResults: S.Array(VitestFileResult) }).pipe(
   $I.annoteSchema("VitestReport", { description: "The Vitest JSON report fields the projection reads." })
-);
-const decodeReport = S.decodeUnknownEffect(S.fromJsonString(VitestReport));
+)
+const decodeReport = S.decodeUnknownEffect(S.fromJsonString(VitestReport))
 // The manifest fields the projection reads, picked from the producer's own schema so a renamed field fails here.
 const ManifestSelection = CoverageProducerPackage.mapFields((fields) => ({
   packageName: fields.packageName,
@@ -72,20 +75,20 @@ const ManifestSelection = CoverageProducerPackage.mapFields((fields) => ({
   expectedTestFiles: fields.expectedTestFiles,
   testReportPath: fields.testReportPath,
   invocationId: fields.invocationId,
-  shard: fields.shard,
-}));
+  shard: fields.shard
+}))
 const ManifestView = S.Struct({
   schemaVersion: CoverageProducerManifest.fields.schemaVersion,
   identity: S.Struct({ runId: S.NonEmptyString, runAttempt: S.Int }),
-  packages: S.Array(S.Struct({ selection: ManifestSelection })),
+  packages: S.Array(S.Struct({ selection: ManifestSelection }))
 }).pipe(
   $I.annoteSchema("ManifestView", {
-    description: "The coverage-producer/v1 manifest fields the timing projection reads.",
+    description: "The coverage-producer/v1 manifest fields the timing projection reads."
   })
-);
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(ManifestView));
-const ProjectionJson = S.fromJsonString(UnitTimingProjection);
-const encodeProjection = S.encodeEffect(ProjectionJson);
+)
+const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(ManifestView))
+const ProjectionJson = S.fromJsonString(UnitTimingProjection)
+const encodeProjection = S.encodeEffect(ProjectionJson)
 
 /**
  * **Details**
@@ -124,29 +127,29 @@ export class UnitTimingOptions extends S.Opaque<UnitTimingOptions, { readonly br
     runId: S.Option(S.Int),
     runAttempt: S.Option(S.Int),
     sha: S.Option(S.NonEmptyString),
-    writtenSince: S.Option(S.Int).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    writtenSince: S.Option(S.Int).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("UnitTimingOptions", {
-      description: "The partition, its coverage output directory and the run identity a projection is stamped with.",
+      description: "The partition, its coverage output directory and the run identity a projection is stamped with."
     })
   )
 ) {}
 
 type ReportLocation = {
-  readonly packageName: string;
-  readonly packagePath: string;
-  readonly invocationId: string;
-  readonly reportPath: string;
-};
+  readonly packageName: string
+  readonly packagePath: string
+  readonly invocationId: string
+  readonly reportPath: string
+}
 
 type Selection = {
-  readonly expected: number;
-  readonly shard: O.Option<UnitTimingShard>;
-  readonly location: ReportLocation;
-};
+  readonly expected: number
+  readonly shard: O.Option<UnitTimingShard>
+  readonly location: ReportLocation
+}
 
-const byReportPath = Order.mapInput(Order.String, (row: UnitTimingPackage) => row.reportPath);
-const byFilePath = Order.mapInput(Order.String, (row: UnitTimingFile) => row.path);
+const byReportPath = Order.mapInput(Order.String, (row: UnitTimingPackage) => row.reportPath)
+const byFilePath = Order.mapInput(Order.String, (row: UnitTimingFile) => row.path)
 
 const workspaceReports = Effect.fnUntraced(function* (
   repoRoot: string,
@@ -154,59 +157,59 @@ const workspaceReports = Effect.fnUntraced(function* (
   dir: string,
   writtenSince: O.Option<number>
 ): Effect.fn.Return<ReadonlyArray<ReportLocation>, CiCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const packagePath = path.relative(repoRoot, dir);
-  const coverage = path.join(dir, "coverage");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const packagePath = path.relative(repoRoot, dir)
+  const coverage = path.join(dir, "coverage")
   const exists = (file: string) =>
-    fs.exists(file).pipe(CiCommandError.mapError(`Failed to stat ${path.relative(repoRoot, file)}.`));
+    fs.exists(file).pipe(CiCommandError.mapError(`Failed to stat ${path.relative(repoRoot, file)}.`))
   if (!(yield* exists(coverage))) {
-    return A.empty();
+    return A.empty()
   }
   const entries = yield* fs
     .readDirectory(coverage)
-    .pipe(CiCommandError.mapError(`Failed to list ${path.relative(repoRoot, coverage)}.`));
+    .pipe(CiCommandError.mapError(`Failed to list ${path.relative(repoRoot, coverage)}.`))
   const candidates = A.appendAll(
     [{ invocationId: "0", file: path.join(coverage, REPORT_FILE) }],
     A.map(A.filter(A.sort(entries, Order.String), isInvocationDir), (entry) => ({
       invocationId: Str.slice(INVOCATION_PREFIX.length)(entry),
-      file: path.join(coverage, entry, REPORT_FILE),
+      file: path.join(coverage, entry, REPORT_FILE)
     }))
-  );
+  )
   const writtenThisAttempt = Effect.fnUntraced(function* (file: string) {
     if (!(yield* exists(file))) {
-      return false;
+      return false
     }
-    const info = yield* fs.stat(file).pipe(CiCommandError.mapError(`Failed to stat ${path.relative(repoRoot, file)}.`));
+    const info = yield* fs.stat(file).pipe(CiCommandError.mapError(`Failed to stat ${path.relative(repoRoot, file)}.`))
     return O.match(writtenSince, {
       onNone: () => true,
-      onSome: (since) => !O.exists(info.mtime, (mtime) => mtime.getTime() < since * 1000),
-    });
-  });
+      onSome: (since) => !O.exists(info.mtime, (mtime) => mtime.getTime() < since * 1000)
+    })
+  })
   const present = yield* Effect.filter(candidates, (candidate) => writtenThisAttempt(candidate.file), {
-    concurrency: 1,
-  });
+    concurrency: 1
+  })
   return A.map(present, (candidate) => ({
     packageName,
     packagePath,
     invocationId: candidate.invocationId,
-    reportPath: path.relative(repoRoot, candidate.file),
-  }));
-});
+    reportPath: path.relative(repoRoot, candidate.file)
+  }))
+})
 
 const fileRow = (repoRoot: string, path: Path.Path, result: typeof VitestFileResult.Type) =>
   UnitTimingFile.make({
     path: path.relative(repoRoot, path.resolve(repoRoot, result.name)),
     status: result.status,
     durationMs: Math.max(0, result.endTime - result.startTime),
-    tests: A.length(result.assertionResults),
-  });
+    tests: A.length(result.assertionResults)
+  })
 
 const rowBase = (location: ReportLocation, selection: O.Option<Selection>) => ({
   ...location,
   expectedTestFiles: O.map(selection, (entry) => entry.expected),
-  shard: O.flatMap(selection, (entry) => entry.shard),
-});
+  shard: O.flatMap(selection, (entry) => entry.shard)
+})
 
 const missingRow = (location: ReportLocation, selection: O.Option<Selection>) =>
   UnitTimingPackage.make({
@@ -215,44 +218,44 @@ const missingRow = (location: ReportLocation, selection: O.Option<Selection>) =>
     wallMs: 0,
     fileMs: 0,
     executedTestFiles: 0,
-    files: [],
-  });
+    files: []
+  })
 
 const packageRow = Effect.fnUntraced(function* (
   repoRoot: string,
   location: ReportLocation,
   selection: O.Option<Selection>
 ): Effect.fn.Return<UnitTimingPackage, CiCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const base = rowBase(location, selection);
-  const absolute = path.join(repoRoot, location.reportPath);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const base = rowBase(location, selection)
+  const absolute = path.join(repoRoot, location.reportPath)
   const text = yield* fs
     .readFileString(absolute)
-    .pipe(CiCommandError.mapError(`Failed to read ${location.reportPath}.`));
+    .pipe(CiCommandError.mapError(`Failed to read ${location.reportPath}.`))
   return yield* decodeReport(text).pipe(
     Effect.map((report) => {
       const files = A.sort(
         A.map(report.testResults, (result) => fileRow(repoRoot, path, result)),
         byFilePath
-      );
-      const starts = A.map(report.testResults, (result) => result.startTime);
-      const ends = A.map(report.testResults, (result) => result.endTime);
+      )
+      const starts = A.map(report.testResults, (result) => result.startTime)
+      const ends = A.map(report.testResults, (result) => result.endTime)
       const wallMs = pipe(
         A.match(starts, {
           onEmpty: () => 0,
-          onNonEmpty: (nonEmpty) => Math.max(...ends) - Math.min(...nonEmpty),
+          onNonEmpty: (nonEmpty) => Math.max(...ends) - Math.min(...nonEmpty)
         }),
         (value) => Math.max(0, value)
-      );
+      )
       return UnitTimingPackage.make({
         ...base,
         outcome: report.success ? UnitTimingOutcome.Enum.passed : UnitTimingOutcome.Enum.failed,
         wallMs,
         fileMs: A.reduce(files, 0, (total, file) => total + file.durationMs),
         executedTestFiles: A.length(files),
-        files,
-      });
+        files
+      })
     }),
     Effect.orElseSucceed(() =>
       UnitTimingPackage.make({
@@ -261,39 +264,39 @@ const packageRow = Effect.fnUntraced(function* (
         wallMs: 0,
         fileMs: 0,
         executedTestFiles: 0,
-        files: [],
+        files: []
       })
     )
-  );
-});
+  )
+})
 
 const isOtherAttempt = (identity: (typeof ManifestView.Type)["identity"], options: UnitTimingOptions): boolean =>
   O.exists(options.runId, (runId) => identity.runId !== `${runId}`) ||
-  O.exists(options.runAttempt, (attempt) => identity.runAttempt !== attempt);
+  O.exists(options.runAttempt, (attempt) => identity.runAttempt !== attempt)
 
 const manifestSelections = Effect.fnUntraced(function* (
   repoRoot: string,
   options: UnitTimingOptions
 ): Effect.fn.Return<O.Option<HashMap.HashMap<string, Selection>>, CiCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestPath = path.join(path.resolve(repoRoot, options.coverageOutput), "manifest.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifestPath = path.join(path.resolve(repoRoot, options.coverageOutput), "manifest.json")
   if (!(yield* fs.exists(manifestPath).pipe(CiCommandError.mapError("Failed to stat the coverage manifest.")))) {
-    return O.none();
+    return O.none()
   }
   const text = yield* fs
     .readFileString(manifestPath)
-    .pipe(CiCommandError.mapError("Failed to read the coverage manifest."));
+    .pipe(CiCommandError.mapError("Failed to read the coverage manifest."))
   const manifest = yield* decodeManifest(text).pipe(
     CiCommandError.mapError(`${path.relative(repoRoot, manifestPath)} is not a coverage-producer/v1 manifest.`)
-  );
+  )
   if (isOtherAttempt(manifest.identity, options)) {
-    return O.none();
+    return O.none()
   }
   return O.some(
     HashMap.fromIterable(
       A.map(manifest.packages, (entry): readonly [string, Selection] => {
-        const reportPath = path.join(entry.selection.packagePath, entry.selection.testReportPath);
+        const reportPath = path.join(entry.selection.packagePath, entry.selection.testReportPath)
         return [
           reportPath,
           {
@@ -305,14 +308,14 @@ const manifestSelections = Effect.fnUntraced(function* (
               packageName: entry.selection.packageName,
               packagePath: entry.selection.packagePath,
               invocationId: entry.selection.invocationId,
-              reportPath,
-            },
-          },
-        ];
+              reportPath
+            }
+          }
+        ]
       })
     )
-  );
-});
+  )
+})
 
 /**
  * Project one partition's Vitest reports into a `unit-timings/v1` row set.
@@ -348,7 +351,7 @@ export const projectUnitTimings = Effect.fn("CiUnitTimings.project")(function* (
 ): Effect.fn.Return<UnitTimingProjection, CiCommandError, FileSystem.FileSystem | Path.Path> {
   const workspaces = yield* workspaceManifests(repoRoot).pipe(
     CiCommandError.mapError("Failed to read the workspace manifests.")
-  );
+  )
   const located = yield* Effect.forEach(
     A.sort(
       HashMap.toEntries(workspaces),
@@ -356,20 +359,20 @@ export const projectUnitTimings = Effect.fn("CiUnitTimings.project")(function* (
     ),
     ([name, workspace]) => workspaceReports(repoRoot, name, workspace.dir, options.writtenSince),
     { concurrency: 8 }
-  ).pipe(Effect.map(A.flatten));
-  const selections = yield* manifestSelections(repoRoot, options);
-  const selected = O.getOrElse(selections, HashMap.empty<string, Selection>);
-  const onDisk = HashMap.fromIterable(A.map(located, (location) => [location.reportPath, location] as const));
-  const unreported = A.filter(HashMap.toValues(selected), (entry) => !HashMap.has(onDisk, entry.location.reportPath));
+  ).pipe(Effect.map(A.flatten))
+  const selections = yield* manifestSelections(repoRoot, options)
+  const selected = O.getOrElse(selections, HashMap.empty<string, Selection>)
+  const onDisk = HashMap.fromIterable(A.map(located, (location) => [location.reportPath, location] as const))
+  const unreported = A.filter(HashMap.toValues(selected), (entry) => !HashMap.has(onDisk, entry.location.reportPath))
   const read = yield* Effect.forEach(
     located,
     (location) => packageRow(repoRoot, location, HashMap.get(selected, location.reportPath)),
     { concurrency: 8 }
-  );
+  )
   const packages = A.appendAll(
     read,
     A.map(unreported, (entry) => missingRow(entry.location, O.some(entry)))
-  );
+  )
   return UnitTimingProjection.make({
     schemaVersion: "unit-timings/v1",
     partition: options.partition,
@@ -378,27 +381,27 @@ export const projectUnitTimings = Effect.fn("CiUnitTimings.project")(function* (
     runAttempt: options.runAttempt,
     sha: options.sha,
     sealed: O.isSome(selections),
-    packages: A.sort(packages, byReportPath),
-  });
-});
+    packages: A.sort(packages, byReportPath)
+  })
+})
 
 type CensusGroup = {
-  readonly executed: number;
-  readonly expected: O.Option<number>;
-};
+  readonly executed: number
+  readonly expected: O.Option<number>
+}
 
-const runKey = (projection: UnitTimingProjection) => `${O.getOrElse(projection.runId, () => "local")}`;
-const attemptOf = (projection: UnitTimingProjection) => O.getOrElse(projection.runAttempt, () => 1);
+const runKey = (projection: UnitTimingProjection) => `${O.getOrElse(projection.runId, () => "local")}`
+const attemptOf = (projection: UnitTimingProjection) => O.getOrElse(projection.runAttempt, () => 1)
 
 const latestAttempts = (projections: ReadonlyArray<UnitTimingProjection>): ReadonlyArray<UnitTimingProjection> =>
   HashMap.toValues(
     A.reduce(projections, HashMap.empty<string, UnitTimingProjection>(), (acc, projection) => {
-      const key = `${runKey(projection)}:${projection.partition}`;
+      const key = `${runKey(projection)}:${projection.partition}`
       return O.exists(HashMap.get(acc, key), (kept) => attemptOf(kept) >= attemptOf(projection))
         ? acc
-        : HashMap.set(acc, key, projection);
+        : HashMap.set(acc, key, projection)
     })
-  );
+  )
 
 /**
  * Fold projections into one file census per event.
@@ -464,25 +467,25 @@ export const unitTimingCensus = (
           Order.mapInput(Order.String, ([event]: readonly [string, unknown]) => event)
         ),
         ([event, projected]) => {
-          const rows = latestAttempts(projected);
+          const rows = latestAttempts(projected)
           const groups = A.reduce(rows, HashMap.empty<string, CensusGroup>(), (acc, projection) =>
             A.reduce(projection.packages, acc, (inner, row) => {
-              const key = `${runKey(projection)}:${row.packageName}:${row.invocationId}`;
-              const previous = HashMap.get(inner, key);
+              const key = `${runKey(projection)}:${row.packageName}:${row.invocationId}`
+              const previous = HashMap.get(inner, key)
               return HashMap.set(inner, key, {
                 executed:
                   O.match(previous, { onNone: () => 0, onSome: (group) => group.executed }) + row.executedTestFiles,
                 expected: O.orElse(
                   O.flatMap(previous, (group) => group.expected),
                   () => row.expectedTestFiles
-                ),
-              });
+                )
+              })
             })
-          );
+          )
           const entries = A.sort(
             HashMap.toEntries(groups),
             Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key)
-          );
+          )
           return UnitTimingEventCensus.make({
             event,
             projections: A.length(rows),
@@ -494,21 +497,21 @@ export const unitTimingCensus = (
                 O.flatMap(group.expected, (expected) => (expected === group.executed ? O.none() : O.some(key)))
               )
             ),
-            unsealed: A.getSomes(A.map(entries, ([key, group]) => (O.isNone(group.expected) ? O.some(key) : O.none()))),
-          });
+            unsealed: A.getSomes(A.map(entries, ([key, group]) => (O.isNone(group.expected) ? O.some(key) : O.none())))
+          })
         }
       )
-  );
+  )
 
 const optionalInt = (name: string) =>
-  Config.option(Config.Int(name)).pipe(Config.map(O.filter((value: number) => value >= 0)));
+  Config.option(Config.Int(name)).pipe(Config.map(O.filter((value: number) => value >= 0)))
 const ActionsIdentity = Config.all({
   event: Config.option(Config.String("GITHUB_EVENT_NAME")),
   runId: optionalInt("GITHUB_RUN_ID"),
   runAttempt: optionalInt("GITHUB_RUN_ATTEMPT"),
   sha: Config.option(Config.String("GITHUB_SHA")),
-  setupStartedAt: optionalInt("BEEP_SETUP_STARTED_AT"),
-});
+  setupStartedAt: optionalInt("BEEP_SETUP_STARTED_AT")
+})
 
 /**
  * Write one partition's projection to `out`, creating its directory.
@@ -535,8 +538,8 @@ export const writeUnitTimings = Effect.fn("CiUnitTimings.write")(function* (
   coverageOutput: string,
   out: string
 ) {
-  const path = yield* Path.Path;
-  const identity = yield* ActionsIdentity.pipe(CiCommandError.mapError("Failed to read the run identity."));
+  const path = yield* Path.Path
+  const identity = yield* ActionsIdentity.pipe(CiCommandError.mapError("Failed to read the run identity."))
   const options = yield* S.decodeEffect(UnitTimingOptions)({
     partition,
     coverageOutput,
@@ -544,18 +547,18 @@ export const writeUnitTimings = Effect.fn("CiUnitTimings.write")(function* (
     runId: identity.runId,
     runAttempt: identity.runAttempt,
     sha: O.filter(identity.sha, Str.isNonEmpty),
-    writtenSince: identity.setupStartedAt,
-  }).pipe(CiCommandError.mapError("Invalid unit-timings options."));
-  const projection = yield* projectUnitTimings(repoRoot, options);
-  const target = path.resolve(repoRoot, out);
-  const text = yield* encodeProjection(projection).pipe(CiCommandError.mapError("Failed to encode the projection."));
-  yield* writeArtifact({ path: target, body: `${text}\n`, onError: CiCommandError.new(`Failed to write ${out}.`) });
-  const executed = A.reduce(projection.packages, 0, (total, row) => total + row.executedTestFiles);
+    writtenSince: identity.setupStartedAt
+  }).pipe(CiCommandError.mapError("Invalid unit-timings options."))
+  const projection = yield* projectUnitTimings(repoRoot, options)
+  const target = path.resolve(repoRoot, out)
+  const text = yield* encodeProjection(projection).pipe(CiCommandError.mapError("Failed to encode the projection."))
+  yield* writeArtifact({ path: target, body: `${text}\n`, onError: CiCommandError.new(`Failed to write ${out}.`) })
+  const executed = A.reduce(projection.packages, 0, (total, row) => total + row.executedTestFiles)
   yield* Console.log(
     `[ci] unit timings for ${partition} (${projection.event}): ${A.length(projection.packages)} package invocation(s), ${executed} test file(s), ${projection.sealed ? "sealed" : "unsealed"}; wrote ${path.relative(repoRoot, target)}.`
-  );
-  return projection;
-});
+  )
+  return projection
+})
 
 /**
  * `beep ci unit-timings --partition <id> --coverage-output <dir> --out <file>`.
@@ -578,7 +581,7 @@ export const ciUnitTimingsCommand = Command.make(
     coverageOutput: Flag.String("coverage-output").pipe(
       Flag.withDescription("The partition's coverage output directory, where its sealed manifest is")
     ),
-    out: Flag.String("out").pipe(Flag.withDescription("Where to write the unit-timings/v1 projection")),
+    out: Flag.String("out").pipe(Flag.withDescription("Where to write the unit-timings/v1 projection"))
   },
   ({ partition, coverageOutput, out }) =>
     findRepoRoot().pipe(
@@ -587,4 +590,4 @@ export const ciUnitTimingsCommand = Command.make(
       Effect.asVoid,
       Effect.catchTag("CiCommandError", reportCiCommandError)
     )
-).pipe(Command.withDescription("Project a Test Unit partition's Vitest reports into per-package and per-file timings"));
+).pipe(Command.withDescription("Project a Test Unit partition's Vitest reports into per-package and per-file timings"))

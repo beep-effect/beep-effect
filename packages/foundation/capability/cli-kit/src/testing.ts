@@ -9,4 +9,4 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-export { type KeyInput, TestTerminal, type TestTerminalHandle } from "./TestTerminal.ts";
+export { type KeyInput, TestTerminal, type TestTerminalHandle } from "./TestTerminal.ts"

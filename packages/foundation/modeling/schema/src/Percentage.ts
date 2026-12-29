@@ -11,10 +11,11 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("Percentage");
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("Percentage")
 
 /**
  * **Example** (Decode percentage value)
@@ -36,15 +37,15 @@ export const Percentage = S.Finite.check(
   S.brand("Percentage"),
   $I.annoteSchema("Percentage", {
     description:
-      "Schema for a valid percentage value.\nMust be a number between 0 and 100 (inclusive).\nSupports decimal values.",
+      "Schema for a valid percentage value.\nMust be a number between 0 and 100 (inclusive).\nSupports decimal values."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Percentage = typeof Percentage.Type;
+export type Percentage = typeof Percentage.Type
 
 /**
  * Percentage constant for 0%.
@@ -60,7 +61,7 @@ export type Percentage = typeof Percentage.Type;
  * @category constants
  * @since 0.0.0
  */
-export const ZERO: Percentage = Percentage.make(0);
+export const ZERO: Percentage = Percentage.make(0)
 /**
  * Percentage constant for 100%.
  *
@@ -75,4 +76,4 @@ export const ZERO: Percentage = Percentage.make(0);
  * @category constants
  * @since 0.0.0
  */
-export const HUNDRED: Percentage = Percentage.make(100);
+export const HUNDRED: Percentage = Percentage.make(100)

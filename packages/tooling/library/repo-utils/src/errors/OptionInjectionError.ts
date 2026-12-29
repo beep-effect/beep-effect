@@ -11,10 +11,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoUtilsId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $RepoUtilsId.create("errors/OptionInjectionError");
+import * as S from "effect/Schema"
+
+import { $RepoUtilsId } from "@beep/identity/packages"
+
+const $I = $RepoUtilsId.create("errors/OptionInjectionError")
 
 /**
  * Raised when a guarded child-process argument value is option-like (for
@@ -41,11 +43,11 @@ export class OptionInjectionError extends S.TaggedError<OptionInjectionError, { 
   "OptionInjectionError",
   {
     message: S.String,
-    value: S.String,
+    value: S.String
   },
   $I.annoteError<OptionInjectionError>("OptionInjectionError", {
     title: "Option Injection Error",
     description:
-      "Raised when a data-derived child-process argument is shaped like a\ncommand-line option and would be reinterpreted as a flag by the spawned\nprocess instead of being treated as a literal positional argument.",
+      "Raised when a data-derived child-process argument is shaped like a\ncommand-line option and would be reinterpreted as a flag by the spawned\nprocess instead of being treated as a literal positional argument."
   })
 ) {}

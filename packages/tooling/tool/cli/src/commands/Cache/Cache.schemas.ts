@@ -4,13 +4,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Cache/Cache.schemas");
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { CacheTaskConfiguration } from "@beep/repo-configs/cache"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Cache/Cache.schemas")
 
 /**
  * Reference-only configuration for a workstation's remote-read dotenv quad.
@@ -29,10 +31,10 @@ export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, {
     api: S.NonEmptyString.check(S.isPattern(/^https:\/\/[^\s"'\r\n]+$/u)),
     team: S.NonEmptyString.check(S.isPattern(/^[^\s"'\r\n]+$/u)),
     tokenRef: S.NonEmptyString.check(S.isPattern(/^op:\/\/[^/\s"']+\/[^/\s"']+\/(?:[^/\s"']+\/)?[^/\s"']+$/u)),
-    replaceToken: S.Boolean,
+    replaceToken: S.Boolean
   }).pipe(
     $I.annoteSchema("CacheRemoteReadsRequest", {
-      description: "Unresolved secret-reference configuration; no secret read is authorized.",
+      description: "Unresolved secret-reference configuration; no secret read is authorized."
     })
   )
 ) {}
@@ -51,7 +53,7 @@ export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, {
  */
 export const CacheSigningRole = LiteralKit(["reader", "writer", "canary"]).pipe(
   $I.annoteSchema("CacheSigningRole", { description: "Reader, upload-capable writer, or mandatory signing canary." })
-);
+)
 
 /**
  * Capability role for signed-cache posture.
@@ -59,7 +61,7 @@ export const CacheSigningRole = LiteralKit(["reader", "writer", "canary"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CacheSigningRole = typeof CacheSigningRole.Type;
+export type CacheSigningRole = typeof CacheSigningRole.Type
 
 /**
  * Safe classification of an artifact key; key bytes are never represented.
@@ -75,9 +77,9 @@ export type CacheSigningRole = typeof CacheSigningRole.Type;
  */
 export const CacheSigningKeyState = LiteralKit(["missing", "unresolved", "resolved"]).pipe(
   $I.annoteSchema("CacheSigningKeyState", {
-    description: "Whether the final child environment has a usable key value.",
+    description: "Whether the final child environment has a usable key value."
   })
-);
+)
 
 /**
  * Safe key availability classification.
@@ -85,7 +87,7 @@ export const CacheSigningKeyState = LiteralKit(["missing", "unresolved", "resolv
  * @category models
  * @since 0.0.0
  */
-export type CacheSigningKeyState = typeof CacheSigningKeyState.Type;
+export type CacheSigningKeyState = typeof CacheSigningKeyState.Type
 
 /**
  * Metadata needed to enforce signed-cache posture independently of bearer access.
@@ -102,7 +104,7 @@ export type CacheSigningKeyState = typeof CacheSigningKeyState.Type;
 export class CacheSigningRequest extends S.Opaque<CacheSigningRequest, { readonly brand: unique symbol }>()(
   S.Struct({ required: S.Boolean, role: CacheSigningRole, key: CacheSigningKeyState }).pipe(
     $I.annoteSchema("CacheSigningRequest", {
-      description: "Nonsecret signed-cache policy inputs at the native spawn boundary.",
+      description: "Nonsecret signed-cache policy inputs at the native spawn boundary."
     })
   )
 ) {}
@@ -123,12 +125,12 @@ export class CacheSigningRequest extends S.Opaque<CacheSigningRequest, { readonl
 export const CacheSigningPosture = S.TaggedUnion({
   Disabled: {},
   Ready: {},
-  LocalOnly: { reason: CacheSigningKeyState.pick(["missing", "unresolved"]) },
+  LocalOnly: { reason: CacheSigningKeyState.pick(["missing", "unresolved"]) }
 }).pipe(
   $I.annoteSchema("CacheSigningPosture", {
-    description: "Signing disabled, required and ready, or an attributable reader-only fallback.",
+    description: "Signing disabled, required and ready, or an attributable reader-only fallback."
   })
-);
+)
 
 /**
  * Safe signing posture without secret material.
@@ -136,14 +138,14 @@ export const CacheSigningPosture = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type CacheSigningPosture = typeof CacheSigningPosture.Type;
+export type CacheSigningPosture = typeof CacheSigningPosture.Type
 
 /**
  * **Example** (Inspect CacheCensusWorkspace)
  *
  * ```ts
  * import { CacheCensusWorkspace } from "@beep/repo-cli/commands/Cache"
- * const workspace = CacheCensusWorkspace.make({ name: "@beep/identity", directory: "packages/foundation/modeling/identity", scripts: { lint: "bun run beep:lint", "beep:lint": "biome check ." } })
+ * const workspace = CacheCensusWorkspace.make({ name: "@beep/identity", directory: "packages/foundation/modeling/identity", scripts: { lint: "bun run beep:lint", "beep:lint": "oxfmt --check ." } })
  * console.assert(workspace.scripts.lint === "bun run beep:lint")
  * ```
  *
@@ -154,10 +156,10 @@ export class CacheCensusWorkspace extends S.Opaque<CacheCensusWorkspace, { reado
   S.Struct({
     name: S.NonEmptyString,
     directory: S.NonEmptyString,
-    scripts: S.Record(S.String, S.String),
+    scripts: S.Record(S.String, S.String)
   }).pipe(
     $I.annoteSchema("CacheCensusWorkspace", {
-      description: "All declared scripts of one actual workspace, including nested wrappers.",
+      description: "All declared scripts of one actual workspace, including nested wrappers."
     })
   )
 ) {}
@@ -184,10 +186,10 @@ export class CacheCensusNode extends S.Opaque<CacheCensusNode, { readonly brand:
     dependencies: S.Array(S.String),
     configuration: CacheTaskConfiguration,
     inputCount: S.Natural,
-    inputsDigest: Sha256Hex,
+    inputsDigest: Sha256Hex
   }).pipe(
     $I.annoteSchema("CacheCensusNode", {
-      description: "A configured graph node joined to manifest script presence and effective Turbo settings.",
+      description: "A configured graph node joined to manifest script presence and effective Turbo settings."
     })
   )
 ) {}
@@ -207,10 +209,10 @@ export class CacheCensusNode extends S.Opaque<CacheCensusNode, { readonly brand:
 export class CacheCensusSource extends S.Opaque<CacheCensusSource, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.NonEmptyString,
-    sha256: Sha256Hex,
+    sha256: Sha256Hex
   }).pipe(
     $I.annoteSchema("CacheCensusSource", {
-      description: "Portable source file and its exact digest, without captured source or environment contents.",
+      description: "Portable source file and its exact digest, without captured source or environment contents."
     })
   )
 ) {}
@@ -250,19 +252,19 @@ export class CacheExecutablePin extends S.Opaque<CacheExecutablePin, { readonly 
  */
 export const CacheDependencyLink = S.TaggedUnion({
   Internal: { path: S.NonEmptyString, target: S.NonEmptyString },
-  Workspace: { path: S.NonEmptyString, target: S.NonEmptyString, workspace: S.NonEmptyString },
+  Workspace: { path: S.NonEmptyString, target: S.NonEmptyString, workspace: S.NonEmptyString }
 }).pipe(
   $I.annoteSchema("CacheDependencyLink", {
-    description: "Validated relative symlink topology of an installed dependency tree.",
+    description: "Validated relative symlink topology of an installed dependency tree."
   })
-);
+)
 /**
  * An installed-tree or declared-workspace link.
  *
  * @category models
  * @since 0.0.0
  */
-export type CacheDependencyLink = typeof CacheDependencyLink.Type;
+export type CacheDependencyLink = typeof CacheDependencyLink.Type
 
 /**
  * A bounded canonical archive digest with separately validated link topology.
@@ -290,10 +292,10 @@ export class CacheDependencyTree extends S.Opaque<CacheDependencyTree, { readonl
     regularFiles: S.Natural.check(S.isLessThanOrEqualTo(400000)),
     entries: S.Natural.check(S.isLessThanOrEqualTo(600000)),
     bytes: S.Natural.check(S.isLessThanOrEqualTo(16 * 1024 * 1024 * 1024)),
-    links: S.Array(CacheDependencyLink).check(S.isMaxLength(4096)),
+    links: S.Array(CacheDependencyLink).check(S.isMaxLength(4096))
   }).pipe(
     $I.annoteSchema("CacheDependencyTree", {
-      description: "A bounded installed tree fingerprint, independent of checkout location and file timestamps.",
+      description: "A bounded installed tree fingerprint, independent of checkout location and file timestamps."
     })
   )
 ) {}
@@ -315,10 +317,10 @@ export class CacheLinkedFile extends S.Opaque<CacheLinkedFile, { readonly brand:
   S.Struct({
     path: S.NonEmptyString.check(S.isPattern(/^\/[^\0\r\n]*$/)),
     target: S.NonEmptyString.check(S.isPattern(/^\/[^\0\r\n]*$/)),
-    sha256: Sha256Hex,
+    sha256: Sha256Hex
   }).pipe(
     $I.annoteSchema("CacheLinkedFile", {
-      description: "Absolute loader-reported path and resolved physical target bound to a content digest.",
+      description: "Absolute loader-reported path and resolved physical target bound to a content digest."
     })
   )
 ) {}
@@ -343,19 +345,19 @@ export class CacheLinkedFile extends S.Opaque<CacheLinkedFile, { readonly brand:
  */
 export const CacheLinkerResolution = S.TaggedUnion({
   Static: {},
-  Dynamic: { files: S.NonEmptyArray(CacheLinkedFile).check(S.isMaxLength(256)) },
+  Dynamic: { files: S.NonEmptyArray(CacheLinkedFile).check(S.isMaxLength(256)) }
 }).pipe(
   $I.annoteSchema("CacheLinkerResolution", {
-    description: "Inspected static linkage or bounded startup library resolution, never inferred from failure.",
+    description: "Inspected static linkage or bounded startup library resolution, never inferred from failure."
   })
-);
+)
 /**
  * A successfully inspected executable's startup linkage.
  *
  * @category models
  * @since 0.0.0
  */
-export type CacheLinkerResolution = typeof CacheLinkerResolution.Type;
+export type CacheLinkerResolution = typeof CacheLinkerResolution.Type
 
 /**
  * Executable roles observed in the supported local lint runtime.
@@ -364,24 +366,24 @@ export type CacheLinkerResolution = typeof CacheLinkerResolution.Type;
  *
  * ```ts
  * import { CacheRuntimeExecutable } from "@beep/repo-cli/commands/Cache"
- * console.assert(CacheRuntimeExecutable.literals.length === 6)
+ * console.assert(CacheRuntimeExecutable.literals.length === 5)
  * ```
  *
  * @category schemas
  * @since 0.0.0
  */
-export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "biome", "bash", "sh"]).pipe(
+export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "bash", "sh"]).pipe(
   $I.annoteSchema("CacheRuntimeExecutable", {
-    description: "Native runtimes, selected cache client, lint engine and script shells requiring linkage evidence.",
+    description: "Native runtimes, selected cache client and script shells requiring linkage evidence."
   })
-);
+)
 /**
  * An executable role requiring startup linkage evidence.
  *
  * @category models
  * @since 0.0.0
  */
-export type CacheRuntimeExecutable = typeof CacheRuntimeExecutable.Type;
+export type CacheRuntimeExecutable = typeof CacheRuntimeExecutable.Type
 
 /**
  * Bounded startup resolution with exact discovery helper and loader identities.
@@ -404,10 +406,10 @@ export class CacheRuntimeLinkerSnapshot extends S.Opaque<
     format: S.tag("glibc-ldd/v1"),
     detector: CacheLinkedFile,
     loader: CacheLinkedFile,
-    executables: S.Record(CacheRuntimeExecutable, CacheLinkerResolution),
+    executables: S.Record(CacheRuntimeExecutable, CacheLinkerResolution)
   }).pipe(
     $I.annoteSchema("CacheRuntimeLinkerSnapshot", {
-      description: "Clean-environment glibc startup resolution for every supported executable role.",
+      description: "Clean-environment glibc startup resolution for every supported executable role."
     })
   )
 ) {}
@@ -428,9 +430,9 @@ export class CacheRuntimeLinkerSnapshot extends S.Opaque<
  */
 export const CacheFileCreationMask = S.Natural.check(S.isLessThanOrEqualTo(0o777)).pipe(
   $I.annoteSchema("CacheFileCreationMask", {
-    description: "The observed POSIX process umask, bounded to nine permission bits.",
+    description: "The observed POSIX process umask, bounded to nine permission bits."
   })
-);
+)
 
 /**
  * Observed POSIX permission mask carried by a cache runtime identity.
@@ -438,7 +440,7 @@ export const CacheFileCreationMask = S.Natural.check(S.isLessThanOrEqualTo(0o777
  * @category models
  * @since 0.0.0
  */
-export type CacheFileCreationMask = typeof CacheFileCreationMask.Type;
+export type CacheFileCreationMask = typeof CacheFileCreationMask.Type
 
 /**
  * Actual tools and platform for the supported cache profiles.
@@ -468,7 +470,6 @@ export class CacheToolchainSnapshot extends S.Opaque<CacheToolchainSnapshot, { r
     bun: CacheExecutablePin,
     node: CacheExecutablePin,
     turbo: CacheExecutablePin,
-    biome: CacheExecutablePin,
     installedDependencies: S.OptionFromOptionalKey(CacheDependencyTree).pipe(
       S.withConstructorDefault(Effect.succeedNone)
     ),
@@ -477,11 +478,11 @@ export class CacheToolchainSnapshot extends S.Opaque<CacheToolchainSnapshot, { r
     ),
     trackedTestMembership: S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone)),
     trackedSourceIndex: S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    sources: S.Array(CacheCensusSource),
+    sources: S.Array(CacheCensusSource)
   }).pipe(
     $I.annoteSchema("CacheToolchainSnapshot", {
       description:
-        "Linux x64 glibc profile, exact binaries, launchers, lockfile, runtime declarations and optional tracked discovery identities.",
+        "Linux x64 glibc profile, exact binaries, launchers, lockfile, runtime declarations and optional tracked discovery identities."
     })
   )
 ) {}

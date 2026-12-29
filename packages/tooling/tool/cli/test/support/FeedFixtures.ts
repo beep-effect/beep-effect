@@ -4,27 +4,30 @@
  *
  * @packageDocumentation
  */
-import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord";
-import { GateReport, Totals } from "@beep/gate-report/GateReport";
-import { Item, ItemDetail } from "@beep/gate-report/Item";
-import { ItemKey } from "@beep/gate-report/ItemKey";
-import { GateFeedEntry, TaskOutcomeRecord, TaskOutcomeRecordV2 } from "@beep/repo-cli/commands/Ci";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { zipSync } from "fflate";
 
-const encodeGateRecord = S.encodeUnknownResult(GateRecordFromJson);
-const encodeV2 = S.encodeUnknownResult(S.fromJsonString(TaskOutcomeRecordV2));
-const encodeV1 = S.encodeUnknownResult(S.fromJsonString(TaskOutcomeRecord));
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import { zipSync } from "fflate"
+
+import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord"
+import { GateReport, Totals } from "@beep/gate-report/GateReport"
+import { Item, ItemDetail } from "@beep/gate-report/Item"
+import { ItemKey } from "@beep/gate-report/ItemKey"
+import { GateFeedEntry, TaskOutcomeRecord, TaskOutcomeRecordV2 } from "@beep/repo-cli/commands/Ci"
+
+const encodeGateRecord = S.encodeUnknownResult(GateRecordFromJson)
+const encodeV2 = S.encodeUnknownResult(S.fromJsonString(TaskOutcomeRecordV2))
+const encodeV1 = S.encodeUnknownResult(S.fromJsonString(TaskOutcomeRecord))
 
 /**
  * The bytes of a UTF-8 string.
  */
-export const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+export const bytes = (text: string): Uint8Array => new TextEncoder().encode(text)
 
 /**
  * A gate report with one failed item per message; green when there is none.
@@ -32,11 +35,11 @@ export const bytes = (text: string): Uint8Array => new TextEncoder().encode(text
 export const gateReport = ({
   gate,
   subject,
-  messages,
+  messages
 }: {
-  readonly gate: string;
-  readonly subject: string;
-  readonly messages: ReadonlyArray<string>;
+  readonly gate: string
+  readonly subject: string
+  readonly messages: ReadonlyArray<string>
 }): GateReport =>
   GateReport.make({
     gate,
@@ -56,11 +59,11 @@ export const gateReport = ({
         path: ["suite"],
         name: `case ${index}`,
         outcome: "failed",
-        detail: ItemDetail.makeOption({ message }),
+        detail: ItemDetail.makeOption({ message })
       })
     ),
-    totals: Totals.make({ collected: messages.length, failed: messages.length }),
-  });
+    totals: Totals.make({ collected: messages.length, failed: messages.length })
+  })
 
 /**
  * The report a `ci lane` step writes when its command fails without a record
@@ -78,16 +81,16 @@ export const erroredLaneReport = ({ lane, message }: { readonly lane: string; re
         path: [],
         name: "errored",
         outcome: "failed",
-        detail: ItemDetail.makeOption({ message }),
-      }),
-    ],
-  });
+        detail: ItemDetail.makeOption({ message })
+      })
+    ]
+  })
 
 /**
  * A gate record's JSON.
  */
 export const gateRecordJson = (report: GateReport): string =>
-  Result.getOrThrow(encodeGateRecord(GateRecord.make({ generatedAt: DateTime.makeUnsafe(0), report })));
+  Result.getOrThrow(encodeGateRecord(GateRecord.make({ generatedAt: DateTime.makeUnsafe(0), report })))
 
 /**
  * The feed entry of a package gate record.
@@ -95,28 +98,28 @@ export const gateRecordJson = (report: GateReport): string =>
 export const packageEntry = ({
   packageDir,
   gate,
-  subject,
+  subject
 }: {
-  readonly packageDir: string;
-  readonly gate: string;
-  readonly subject: string;
+  readonly packageDir: string
+  readonly gate: string
+  readonly subject: string
 }): GateFeedEntry =>
   GateFeedEntry.make({
     gate,
     subject,
     record: `${packageDir}/.beep/gates/${gate}/report.json`,
-    log: `${packageDir}/.beep/gates/${gate}/report.log`,
-  });
+    log: `${packageDir}/.beep/gates/${gate}/report.log`
+  })
 
 /**
  * A `task-outcomes/v2` record's JSON.
  */
 export const v2Json = ({
   job,
-  reports,
+  reports
 }: {
-  readonly job: string;
-  readonly reports: ReadonlyArray<GateFeedEntry>;
+  readonly job: string
+  readonly reports: ReadonlyArray<GateFeedEntry>
 }): string =>
   Result.getOrThrow(
     encodeV2(
@@ -126,10 +129,10 @@ export const v2Json = ({
         runId: O.some(1),
         runAttempt: O.some(1),
         tasks: [],
-        reports,
+        reports
       })
     )
-  );
+  )
 
 /**
  * A `task-outcomes/v1` record's JSON.
@@ -142,22 +145,22 @@ export const v1Json = (job: string): string =>
         job,
         runId: O.none(),
         runAttempt: O.none(),
-        tasks: [],
+        tasks: []
       })
     )
-  );
+  )
 
 /**
  * A feed artifact zip: the record plus files at their repository paths.
  */
 export const feedZip = ({
   recordJson,
-  files,
+  files
 }: {
-  readonly recordJson: string;
-  readonly files: Readonly<Record<string, string>>;
+  readonly recordJson: string
+  readonly files: Readonly<Record<string, string>>
 }): Uint8Array =>
   zipSync({
     ".beep/ci-task-outcomes/record.json": bytes(recordJson),
-    ...R.map(files, bytes),
-  });
+    ...R.map(files, bytes)
+  })

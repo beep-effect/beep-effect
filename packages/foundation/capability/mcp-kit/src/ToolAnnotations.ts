@@ -13,12 +13,13 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import * as AiTool from "effect/ai/Tool";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+import * as AiTool from "effect/ai/Tool"
 
-const $I = $McpKitId.create("ToolAnnotations");
+import { $McpKitId } from "@beep/identity/packages"
+
+const $I = $McpKitId.create("ToolAnnotations")
 
 /**
  * **Example** (Make four-hint annotations)
@@ -42,20 +43,20 @@ const $I = $McpKitId.create("ToolAnnotations");
 export class FourHintAnnotations extends S.Opaque<FourHintAnnotations, { readonly brand: unique symbol }>()(
   S.Struct({
     destructive: S.Boolean.annotateKey({
-      description: "Emitted as the MCP destructiveHint.",
+      description: "Emitted as the MCP destructiveHint."
     }),
     idempotent: S.Boolean.annotateKey({
-      description: "Emitted as the MCP idempotentHint.",
+      description: "Emitted as the MCP idempotentHint."
     }),
     openWorld: S.Boolean.annotateKey({
-      description: "Emitted as the MCP openWorldHint.",
+      description: "Emitted as the MCP openWorldHint."
     }),
     readOnly: S.Boolean.annotateKey({
-      description: "Emitted as the MCP readOnlyHint.",
-    }),
+      description: "Emitted as the MCP readOnlyHint."
+    })
   }).pipe(
     $I.annoteSchema("FourHintAnnotations", {
-      description: "The four MCP tool-behavior hints as a single record.",
+      description: "The four MCP tool-behavior hints as a single record."
     })
   )
 ) {
@@ -63,15 +64,15 @@ export class FourHintAnnotations extends S.Opaque<FourHintAnnotations, { readonl
     readOnly: true,
     destructive: false,
     idempotent: true,
-    openWorld: true,
-  });
+    openWorld: true
+  })
 
   static readonly destructiveWrite: FourHintAnnotations = FourHintAnnotations.make({
     readOnly: false,
     destructive: true,
     idempotent: false,
-    openWorld: true,
-  });
+    openWorld: true
+  })
 }
 
 /**
@@ -99,7 +100,7 @@ export class FourHintAnnotations extends S.Opaque<FourHintAnnotations, { readonl
  * @category models
  * @since 0.0.0
  */
-export type AnnotatedTool<T extends AiTool.Any> = T extends unknown ? T : never;
+export type AnnotatedTool<T extends AiTool.Any> = T extends unknown ? T : never
 
 /**
  * Applies all four MCP tool-behavior hints to a tool in one call.
@@ -119,8 +120,8 @@ export type AnnotatedTool<T extends AiTool.Any> = T extends unknown ? T : never;
  * @since 0.0.0
  */
 export const annotateFourHints: {
-  (hints: FourHintAnnotations): <T extends AiTool.Any>(tool: T) => AnnotatedTool<T>;
-  <T extends AiTool.Any>(tool: T, hints: FourHintAnnotations): AnnotatedTool<T>;
+  (hints: FourHintAnnotations): <T extends AiTool.Any>(tool: T) => AnnotatedTool<T>
+  <T extends AiTool.Any>(tool: T, hints: FourHintAnnotations): AnnotatedTool<T>
 } = dual(
   2,
   <T extends AiTool.Any>(tool: T, hints: FourHintAnnotations): AnnotatedTool<T> =>
@@ -130,7 +131,7 @@ export const annotateFourHints: {
       .annotate(AiTool.Destructive, hints.destructive)
       .annotate(AiTool.Idempotent, hints.idempotent)
       .annotate(AiTool.OpenWorld, hints.openWorld) as T
-);
+)
 
 /**
  * Hints for a safe, read-only, idempotent tool that may reach external data
@@ -149,7 +150,7 @@ export const annotateFourHints: {
  * @category constants
  * @since 0.0.0
  */
-export const readOnlyToolHints: FourHintAnnotations = FourHintAnnotations.readOnly;
+export const readOnlyToolHints: FourHintAnnotations = FourHintAnnotations.readOnly
 
 /**
  * Hints for a destructive, non-idempotent write tool that may reach external
@@ -167,4 +168,4 @@ export const readOnlyToolHints: FourHintAnnotations = FourHintAnnotations.readOn
  * @category constants
  * @since 0.0.0
  */
-export const destructiveWriteToolHints: FourHintAnnotations = FourHintAnnotations.destructiveWrite;
+export const destructiveWriteToolHints: FourHintAnnotations = FourHintAnnotations.destructiveWrite

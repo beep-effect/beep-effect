@@ -5,27 +5,29 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { PracticeKgToolkit } from "@beep/law-practice-use-cases/server";
+import type * as Arr from "effect/Array"
+import * as Layer from "effect/Layer"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import type { Stdio } from "effect/Stdio"
+import type * as McpProtocol from "effect/ai/McpProtocol"
+import * as McpServer from "effect/ai/McpServer"
+import type { SqlClient } from "effect/sql/SqlClient"
+
+import type { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import type { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import { PracticeKgToolkit } from "@beep/law-practice-use-cases/server"
 import {
+  SourceAuthRegistration,
   composeGatedLayers,
   gatedLayer,
   handshakeMcpProtocols,
-  SourceAuthRegistration,
-  sanitizedToolkit,
-} from "@beep/mcp-kit";
-import * as McpServer from "effect/ai/McpServer";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { PracticeKgToolkitHandlersLive } from "./PracticeKg.tool-handlers.ts";
-import type { DuckDb } from "@beep/duckdb";
-import type { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall";
-import type * as Arr from "effect/Array";
-import type * as McpProtocol from "effect/ai/McpProtocol";
-import type * as Path from "effect/Path";
-import type { Stdio } from "effect/Stdio";
-import type { SqlClient } from "effect/sql/SqlClient";
-import type { PracticeKgBundle } from "./PracticeKg.host.ts";
+  sanitizedToolkit
+} from "@beep/mcp-kit"
+
+import type { PracticeKgBundle } from "./PracticeKg.host.ts"
+import { PracticeKgToolkitHandlersLive } from "./PracticeKg.tool-handlers.ts"
 
 /**
  * Canonical read-only practice KG toolkit, re-exported so packaging and smoke
@@ -60,9 +62,9 @@ import type { PracticeKgBundle } from "./PracticeKg.host.ts";
  * @category tools
  * @since 0.0.0
  */
-export { PracticeKgToolFailureReason, PracticeKgToolkit } from "@beep/law-practice-use-cases/server";
+export { PracticeKgToolFailureReason, PracticeKgToolkit } from "@beep/law-practice-use-cases/server"
 
-const $I = $LawPracticeServerId.create("Tools");
+const $I = $LawPracticeServerId.create("Tools")
 
 /**
  * Credential-free source registration for the local practice KG bundle.
@@ -81,8 +83,8 @@ const $I = $LawPracticeServerId.create("Tools");
 export const PracticeKgSourceAuthRegistration = SourceAuthRegistration.make({
   envVar: "PRACTICE_KG_BUNDLE_DIR",
   gate: "none",
-  name: "Local practice knowledge graph",
-});
+  name: "Local practice knowledge graph"
+})
 
 /**
  * MCP identity advertised by the practice KG stdio server.
@@ -102,10 +104,10 @@ export const PracticeKgSourceAuthRegistration = SourceAuthRegistration.make({
 export class PracticeKgMcpServerConfig extends S.Opaque<PracticeKgMcpServerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString,
-    version: S.NonEmptyString,
+    version: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgMcpServerConfig", {
-      description: "Protocol-facing name and version for the practice KG MCP server.",
+      description: "Protocol-facing name and version for the practice KG MCP server."
     })
   )
 ) {}
@@ -129,7 +131,7 @@ export const PracticeKgToolkitLayer = composeGatedLayers(
     PracticeKgSourceAuthRegistration,
     sanitizedToolkit(PracticeKgToolkit).pipe(Layer.provide(PracticeKgToolkitHandlersLive))
   )
-);
+)
 
 /**
  * MCP protocol versions the practice KG host answers: the kit's
@@ -158,7 +160,7 @@ export const PracticeKgToolkitLayer = composeGatedLayers(
  * @category constants
  * @since 0.0.0
  */
-export const practiceKgMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = handshakeMcpProtocols;
+export const practiceKgMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = handshakeMcpProtocols
 
 /**
  * Instructions the host advertises on `initialize` and through `server/discover`.
@@ -176,7 +178,7 @@ export const practiceKgMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.Proto
  * @since 0.0.0
  */
 export const PRACTICE_KG_MCP_INSTRUCTIONS =
-  "Local practice knowledge graph over a pre-built bundle: look up clients, docket families and applications, search corpus text and emails, read documents by digest and trace provenance. Bundle lookup results name their bundle_version. Clients may open with an initialize handshake or call tools directly; both work.";
+  "Local practice knowledge graph over a pre-built bundle: look up clients, docket families and applications, search corpus text and emails, read documents by digest and trace provenance. Bundle lookup results name their bundle_version. Clients may open with an initialize handshake or call tools directly; both work."
 
 /**
  * Build the stdio MCP server layer from the toolkit registration.
@@ -218,8 +220,8 @@ export const makePracticeKgServerLayer = (
         name: config.name,
         version: config.version,
         instructions: PRACTICE_KG_MCP_INSTRUCTIONS,
-        protocols: practiceKgMcpProtocols,
+        protocols: practiceKgMcpProtocols
       })
     ),
     Layer.orDie
-  );
+  )

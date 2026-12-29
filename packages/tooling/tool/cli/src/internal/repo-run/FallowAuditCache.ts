@@ -14,17 +14,19 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as N from "effect/Number";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { configuredPath, resolveBeepCacheRoot } from "./BeepCacheRoot.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as N from "effect/Number"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("internal/repo-run/FallowAuditCache");
+import { $RepoCliId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+
+import { configuredPath, resolveBeepCacheRoot } from "./BeepCacheRoot.ts"
+
+const $I = $RepoCliId.create("internal/repo-run/FallowAuditCache")
 
 /**
  * Environment variable that overrides the Fallow audit cache root.
@@ -40,7 +42,7 @@ const $I = $RepoCliId.create("internal/repo-run/FallowAuditCache");
  * @category configuration
  * @since 0.0.0
  */
-export const FALLOW_AUDIT_CACHE_ROOT_ENV = "BEEP_FALLOW_CACHE_ROOT" as const;
+export const FALLOW_AUDIT_CACHE_ROOT_ENV = "BEEP_FALLOW_CACHE_ROOT" as const
 
 /**
  * Fallow's own age threshold variable for its silent per-run cache GC.
@@ -56,7 +58,7 @@ export const FALLOW_AUDIT_CACHE_ROOT_ENV = "BEEP_FALLOW_CACHE_ROOT" as const;
  * @category configuration
  * @since 0.0.0
  */
-export const FALLOW_AUDIT_CACHE_MAX_AGE_ENV = "FALLOW_AUDIT_CACHE_MAX_AGE_DAYS" as const;
+export const FALLOW_AUDIT_CACHE_MAX_AGE_ENV = "FALLOW_AUDIT_CACHE_MAX_AGE_DAYS" as const
 
 /**
  * Path segments under the beep cache root that hold Fallow audit caches.
@@ -72,7 +74,7 @@ export const FALLOW_AUDIT_CACHE_MAX_AGE_ENV = "FALLOW_AUDIT_CACHE_MAX_AGE_DAYS" 
  * @category configuration
  * @since 0.0.0
  */
-export const FALLOW_AUDIT_CACHE_SEGMENTS: ReadonlyArray<string> = ["beep", "fallow"];
+export const FALLOW_AUDIT_CACHE_SEGMENTS: ReadonlyArray<string> = ["beep", "fallow"]
 
 /**
  * Default age, in days, after which Fallow's own GC reclaims an owned idle cache.
@@ -88,7 +90,7 @@ export const FALLOW_AUDIT_CACHE_SEGMENTS: ReadonlyArray<string> = ["beep", "fall
  * @category configuration
  * @since 0.0.0
  */
-export const DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS = 2;
+export const DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS = 2
 
 /**
  * Resolved location and GC policy for Fallow audit base-snapshot caches.
@@ -117,15 +119,15 @@ export const DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS = 2;
 export class FallowAuditCacheSettings extends S.Opaque<FallowAuditCacheSettings, { readonly brand: unique symbol }>()(
   S.Struct({
     root: S.String,
-    maxAgeDays: S.Int.pipe(S.check(S.isGreaterThanOrEqualTo(0))),
+    maxAgeDays: S.Int.pipe(S.check(S.isGreaterThanOrEqualTo(0)))
   }).pipe(
     $I.annoteSchema("FallowAuditCacheSettings", {
-      description: "Disk-backed root and Fallow GC age threshold for audit base-snapshot caches.",
+      description: "Disk-backed root and Fallow GC age threshold for audit base-snapshot caches."
     })
   )
 ) {}
 
-const isCacheMaxAgeDays = S.is(FallowAuditCacheSettings.fields.maxAgeDays);
+const isCacheMaxAgeDays = S.is(FallowAuditCacheSettings.fields.maxAgeDays)
 
 /**
  * Resolve where Fallow audit caches live and how old an idle one may grow.
@@ -151,27 +153,27 @@ const isCacheMaxAgeDays = S.is(FallowAuditCacheSettings.fields.maxAgeDays);
  */
 export const resolveFallowAuditCacheSettings = Effect.fn("FallowAuditCache.resolveFallowAuditCacheSettings")(
   function* (): Effect.fn.Return<FallowAuditCacheSettings, never, Path.Path> {
-    const pathService = yield* Path.Path;
-    const configuredPath1 = yield* configuredPath(FALLOW_AUDIT_CACHE_ROOT_ENV);
-    const override = O.filter(configuredPath1, pathService.isAbsolute);
+    const pathService = yield* Path.Path
+    const configuredPath1 = yield* configuredPath(FALLOW_AUDIT_CACHE_ROOT_ENV)
+    const override = O.filter(configuredPath1, pathService.isAbsolute)
     const root = yield* O.match(override, {
       onNone: () =>
         resolveBeepCacheRoot().pipe(
           Effect.orDie,
           Effect.map((cacheRoot) => pathService.join(cacheRoot, ...FALLOW_AUDIT_CACHE_SEGMENTS))
         ),
-      onSome: (value) => Effect.succeed(pathService.resolve(value)),
-    });
-    const configuredPath2 = yield* configuredPath(FALLOW_AUDIT_CACHE_MAX_AGE_ENV);
+      onSome: (value) => Effect.succeed(pathService.resolve(value))
+    })
+    const configuredPath2 = yield* configuredPath(FALLOW_AUDIT_CACHE_MAX_AGE_ENV)
     const maxAgeDays = pipe(
       configuredPath2,
       O.flatMap(N.parse),
       O.filter(isCacheMaxAgeDays),
       O.getOrElse(() => DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS)
-    );
-    return FallowAuditCacheSettings.make({ root, maxAgeDays });
+    )
+    return FallowAuditCacheSettings.make({ root, maxAgeDays })
   }
-);
+)
 
 /**
  * Create the Fallow audit cache root so Fallow can place snapshots inside it.
@@ -193,10 +195,10 @@ export const resolveFallowAuditCacheSettings = Effect.fn("FallowAuditCache.resol
 export const ensureFallowAuditCacheRoot = Effect.fn("FallowAuditCache.ensureFallowAuditCacheRoot")(function* (
   settings: FallowAuditCacheSettings
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs.makeDirectory(settings.root, { recursive: true });
-  return settings;
-});
+  const fs = yield* FileSystem.FileSystem
+  yield* fs.makeDirectory(settings.root, { recursive: true })
+  return settings
+})
 
 /**
  * Environment overrides that steer a Fallow child process at the cache root.
@@ -222,8 +224,8 @@ export const ensureFallowAuditCacheRoot = Effect.fn("FallowAuditCache.ensureFall
  */
 export const fallowAuditCacheEnv = (settings: FallowAuditCacheSettings): Record<string, string> => ({
   TMPDIR: settings.root,
-  [FALLOW_AUDIT_CACHE_MAX_AGE_ENV]: `${settings.maxAgeDays}`,
-});
+  [FALLOW_AUDIT_CACHE_MAX_AGE_ENV]: `${settings.maxAgeDays}`
+})
 
 /**
  * Bun argv that deletes the audit caches one project root owns.
@@ -252,5 +254,5 @@ export const fallowAuditCacheRemoveArgs = (projectRoot: string): ReadonlyArray<s
   projectRoot,
   "--format",
   "json",
-  "--yes",
-];
+  "--yes"
+]

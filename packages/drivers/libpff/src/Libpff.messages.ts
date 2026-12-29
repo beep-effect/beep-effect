@@ -13,21 +13,22 @@
  * @since 0.0.0
  */
 
-import { ArtifactReference } from "@beep/file-processing/Artifact";
-import { $LibpffId } from "@beep/identity";
-import { SchemaUtils } from "@beep/schema";
-import { PosixPath } from "@beep/schema/PosixPath";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import type * as Effect from "effect/Effect";
-import type * as AST from "effect/SchemaAST";
+import type * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
 
-const $I = $LibpffId.create("Libpff.messages");
+import { ArtifactReference } from "@beep/file-processing/Artifact"
+import { $LibpffId } from "@beep/identity"
+import { SchemaUtils } from "@beep/schema"
+import { PosixPath } from "@beep/schema/PosixPath"
+
+const $I = $LibpffId.create("Libpff.messages")
 
 type JsonEncodeDataLastFirst<Input> = {
-  (options?: AST.ParseOptions): (input: Input) => Effect.Effect<string, S.SchemaError>;
-  (input: Input, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>;
-};
+  (options?: AST.ParseOptions): (input: Input) => Effect.Effect<string, S.SchemaError>
+  (input: Input, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>
+}
 
 /**
  * File-name suffix of the per-archive messages JSONL artifact.
@@ -48,7 +49,7 @@ type JsonEncodeDataLastFirst<Input> = {
  * @category constants
  * @since 0.0.0
  */
-export const PFFEXPORT_MESSAGES_SUFFIX = ".messages.jsonl";
+export const PFFEXPORT_MESSAGES_SUFFIX = ".messages.jsonl"
 
 /**
  * JSONL-safe metadata record for one pffexport-exported item.
@@ -88,18 +89,18 @@ export class PffexportMessageRecord extends S.Opaque<PffexportMessageRecord, { r
     eml: S.optionalKey(ArtifactReference),
     folderPath: PosixPath,
     headers: S.Record(S.String, S.String),
-    messagePath: PosixPath,
+    messagePath: PosixPath
   }).pipe(
     $I.annoteSchema("PffexportMessageRecord", {
       description:
-        "JSONL-safe pffexport item record preserving folder, message, body, EML, and attachment relationships.",
+        "JSONL-safe pffexport item record preserving folder, message, body, EML, and attachment relationships."
     })
   )
 ) {
   static readonly encodeJson: JsonEncodeDataLastFirst<PffexportMessageRecord> = dual(
     SchemaUtils.isCodecDataFirst,
     S.encodeUnknownEffect(S.fromJsonString(PffexportMessageRecord))
-  );
+  )
 }
 
 /**
@@ -129,4 +130,4 @@ export class PffexportMessageRecord extends S.Opaque<PffexportMessageRecord, { r
  * @category codecs
  * @since 0.0.0
  */
-export const encodePffexportMessageRecordJson = PffexportMessageRecord.encodeJson;
+export const encodePffexportMessageRecordJson = PffexportMessageRecord.encodeJson

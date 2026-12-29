@@ -5,23 +5,18 @@
  * @since 0.0.0
  */
 
-import { $CorpusRestoreId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { preserveRestorationArchiveImpl, verifyRestorationArchiveImpl } from "./internal/Restoration.ts";
-import {
-  reconcileRestorationAcceptanceImpl,
-  restoreLegacyWordImpl,
-  restoreMailImpl,
-  restoreRecycleImpl,
-} from "./internal/RestorationTransformations.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { CorpusCommandError } from "./CorpusRestore.errors.ts";
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import type * as Path from "effect/Path"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { $CorpusRestoreId } from "@beep/identity/packages"
+
+import type { CorpusCommandError } from "./CorpusRestore.errors.ts"
 import type {
   RestorationAcceptanceRecord,
   RestorationLegacyWordOptions,
@@ -29,17 +24,24 @@ import type {
   RestorationPreserveOptions,
   RestorationRecycleOptions,
   RestorationRunSummary,
-  RestorationVerifyOptions,
-} from "./CorpusRestore.schemas.ts";
+  RestorationVerifyOptions
+} from "./CorpusRestore.schemas.ts"
+import { preserveRestorationArchiveImpl, verifyRestorationArchiveImpl } from "./internal/Restoration.ts"
+import {
+  reconcileRestorationAcceptanceImpl,
+  restoreLegacyWordImpl,
+  restoreMailImpl,
+  restoreRecycleImpl
+} from "./internal/RestorationTransformations.ts"
 
-const $I = $CorpusRestoreId.create("CorpusRestore.service");
+const $I = $CorpusRestoreId.create("CorpusRestore.service")
 
 type CorpusRestoreServiceRequirements =
   | Digest.Digest
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
   | Path.Path
-  | ChildProcessSpawner.ChildProcessSpawner;
+  | ChildProcessSpawner.ChildProcessSpawner
 
 /**
  * Service contract for corpus restore operations.
@@ -64,7 +66,7 @@ export interface CorpusRestoreServiceShape {
    */
   readonly preserveRestorationArchive: (
     options: RestorationPreserveOptions
-  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>;
+  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 
   /**
    * Reconcile preservation and all transformation families into separate immutable acceptance records.
@@ -73,7 +75,7 @@ export interface CorpusRestoreServiceShape {
    */
   readonly reconcileRestorationAcceptance: (
     options: RestorationVerifyOptions
-  ) => Effect.Effect<ReadonlyArray<RestorationAcceptanceRecord>, CorpusCommandError>;
+  ) => Effect.Effect<ReadonlyArray<RestorationAcceptanceRecord>, CorpusCommandError>
 
   /**
    * Convert every distinct legacy-Word digest through the pinned sandboxed fidelity pipeline.
@@ -82,14 +84,14 @@ export interface CorpusRestoreServiceShape {
    */
   readonly restoreLegacyWord: (
     options: RestorationLegacyWordOptions
-  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>;
+  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 
   /**
    * Restore the selected mail slice or full mail estate after preservation passes.
    *
    * @since 0.0.0
    */
-  readonly restoreMail: (options: RestorationMailOptions) => Effect.Effect<RestorationRunSummary, CorpusCommandError>;
+  readonly restoreMail: (options: RestorationMailOptions) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 
   /**
    * Restore all recycle surfaces through the four-class occurrence join.
@@ -98,7 +100,7 @@ export interface CorpusRestoreServiceShape {
    */
   readonly restoreRecycle: (
     options: RestorationRecycleOptions
-  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>;
+  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 
   /**
    * Independently reparse and verify a sealed restoration archive.
@@ -107,7 +109,7 @@ export interface CorpusRestoreServiceShape {
    */
   readonly verifyRestorationArchive: (
     options: RestorationVerifyOptions
-  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>;
+  ) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 }
 
 /**
@@ -135,7 +137,7 @@ export class CorpusRestoreService extends Context.Service<CorpusRestoreService, 
 ) {}
 
 const makeCorpusRestoreService = Effect.fn("CorpusRestoreService.make")(function* () {
-  const runtimeContext = yield* Effect.context<CorpusRestoreServiceRequirements>();
+  const runtimeContext = yield* Effect.context<CorpusRestoreServiceRequirements>()
 
   return CorpusRestoreService.of({
     preserveRestorationArchive: Effect.fn("CorpusRestoreService.preserveRestorationArchive")((options) =>
@@ -155,9 +157,9 @@ const makeCorpusRestoreService = Effect.fn("CorpusRestoreService.make")(function
     ),
     verifyRestorationArchive: Effect.fn("CorpusRestoreService.verifyRestorationArchive")((options) =>
       verifyRestorationArchiveImpl(options).pipe(Effect.provide(runtimeContext))
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * Live service layer for corpus restore operations.
@@ -175,7 +177,7 @@ const makeCorpusRestoreService = Effect.fn("CorpusRestoreService.make")(function
  * @since 0.0.0
  */
 export const CorpusRestoreServiceLive: Layer.Layer<CorpusRestoreService, never, CorpusRestoreServiceRequirements> =
-  Layer.effect(CorpusRestoreService, makeCorpusRestoreService());
+  Layer.effect(CorpusRestoreService, makeCorpusRestoreService())
 
 /**
  * Preserve a ratified corpus snapshot through a resumable, durably synced archive boundary.
@@ -216,9 +218,9 @@ export const CorpusRestoreServiceLive: Layer.Layer<CorpusRestoreService, never, 
 export const preserveRestorationArchive = Effect.fn("CorpusRestore.preserveRestorationArchive")(function* (
   options: RestorationPreserveOptions
 ): Effect.fn.Return<RestorationRunSummary, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.preserveRestorationArchive(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.preserveRestorationArchive(options)
+})
 
 /**
  * Reconcile the four restoration families into separate immutable acceptance records.
@@ -243,9 +245,9 @@ export const preserveRestorationArchive = Effect.fn("CorpusRestore.preserveResto
 export const reconcileRestorationAcceptance = Effect.fn("CorpusRestore.reconcileRestorationAcceptance")(function* (
   options: RestorationVerifyOptions
 ): Effect.fn.Return<ReadonlyArray<RestorationAcceptanceRecord>, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.reconcileRestorationAcceptance(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.reconcileRestorationAcceptance(options)
+})
 
 /**
  * Restore the selected mail slice or full estate through the public source-path libpff runner.
@@ -282,9 +284,9 @@ export const reconcileRestorationAcceptance = Effect.fn("CorpusRestore.reconcile
 export const restoreMail = Effect.fn("CorpusRestore.restoreMail")(function* (
   options: RestorationMailOptions
 ): Effect.fn.Return<RestorationRunSummary, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.restoreMail(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.restoreMail(options)
+})
 
 /**
  * Convert all distinct legacy-Word digests through a pinned sandboxed fidelity pipeline.
@@ -321,9 +323,9 @@ export const restoreMail = Effect.fn("CorpusRestore.restoreMail")(function* (
 export const restoreLegacyWord = Effect.fn("CorpusRestore.restoreLegacyWord")(function* (
   options: RestorationLegacyWordOptions
 ): Effect.fn.Return<RestorationRunSummary, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.restoreLegacyWord(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.restoreLegacyWord(options)
+})
 
 /**
  * Restore every preserved recycle surface through an occurrence-preserving join.
@@ -356,9 +358,9 @@ export const restoreLegacyWord = Effect.fn("CorpusRestore.restoreLegacyWord")(fu
 export const restoreRecycle = Effect.fn("CorpusRestore.restoreRecycle")(function* (
   options: RestorationRecycleOptions
 ): Effect.fn.Return<RestorationRunSummary, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.restoreRecycle(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.restoreRecycle(options)
+})
 
 /**
  * Independently reparse a sealed restoration ledger and verify every terminal destination.
@@ -383,6 +385,6 @@ export const restoreRecycle = Effect.fn("CorpusRestore.restoreRecycle")(function
 export const verifyRestorationArchive = Effect.fn("CorpusRestore.verifyRestorationArchive")(function* (
   options: RestorationVerifyOptions
 ): Effect.fn.Return<RestorationRunSummary, CorpusCommandError, CorpusRestoreService> {
-  const restore = yield* CorpusRestoreService;
-  return yield* restore.verifyRestorationArchive(options);
-});
+  const restore = yield* CorpusRestoreService
+  return yield* restore.verifyRestorationArchive(options)
+})

@@ -11,35 +11,37 @@
  * @since 0.0.0
  */
 
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import { Ec2Fleet } from "./Ec2Fleet.service.ts";
-import { RunnerOwner } from "./GitHubRunners.models.ts";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { GitHubApiError, RunnerSweepIncomplete } from "./RunnerFleet.errors.ts";
-import { RunnerFilter } from "./RunnerInstance.models.ts";
-import { RunnerType } from "./RunnerPool.models.ts";
-import { SsmStore } from "./SsmStore.service.ts";
-import { deregisterRunner } from "./TerminationWatcher.program.ts";
-import type { InputProps } from "alchemy/Input";
-import type { GitHubAppAuth, GitHubRunners } from "./GitHubApp.service.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerSweep");
+import type { InputProps } from "alchemy/Input"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
 
-const isRunnerType = S.is(RunnerType);
+import { Ec2Fleet } from "./Ec2Fleet.service.ts"
+import type { GitHubAppAuth, GitHubRunners } from "./GitHubApp.service.ts"
+import { RunnerOwner } from "./GitHubRunners.models.ts"
+import { GitHubApiError, RunnerSweepIncomplete } from "./RunnerFleet.errors.ts"
+import { RunnerFilter } from "./RunnerInstance.models.ts"
+import { RunnerType } from "./RunnerPool.models.ts"
+import { SsmStore } from "./SsmStore.service.ts"
+import { deregisterRunner } from "./TerminationWatcher.program.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerSweep")
+
+const isRunnerType = S.is(RunnerType)
 
 const isBusy = (error: { readonly _tag: string }): boolean =>
-  S.is(GitHubApiError)(error) && O.contains(error.status, 422);
+  S.is(GitHubApiError)(error) && O.contains(error.status, 422)
 
 // A runner still finishing a job answers 422 right after TerminateInstances; it goes
 // idle once the instance stops, so the sweep retries for about two minutes.
-const busyRetry = { schedule: Schedule.spaced("15 seconds"), times: 8, while: isBusy };
+const busyRetry = { schedule: Schedule.spaced("15 seconds"), times: 8, while: isBusy }
 
 const deregisterIdle = (input: Parameters<typeof deregisterRunner>[0]) =>
   deregisterRunner(input).pipe(
@@ -48,7 +50,7 @@ const deregisterIdle = (input: Parameters<typeof deregisterRunner>[0]) =>
       () => GitHubApiError.make({ operation: "deleteRunner", status: O.some(422), message: "runner is busy" })
     ),
     Effect.retry(busyRetry)
-  );
+  )
 
 /**
  * Every instance state a runtime-created runner can be in before it is gone.
@@ -64,7 +66,7 @@ const deregisterIdle = (input: Parameters<typeof deregisterRunner>[0]) =>
  * @category constants
  * @since 0.0.0
  */
-export const sweptInstanceStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"];
+export const sweptInstanceStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"]
 
 /**
  * **Example** (An empty fleet)
@@ -82,7 +84,7 @@ export class SweepReport extends S.Opaque<SweepReport, { readonly brand: unique 
   S.Struct({
     terminated: S.Array(S.String),
     deregistered: S.Int,
-    tokensDeleted: S.Int,
+    tokensDeleted: S.Int
   }).pipe($I.annoteSchema("SweepReport", { description: "What one sweep did." }))
 ) {}
 
@@ -114,19 +116,19 @@ export class SweepReport extends S.Opaque<SweepReport, { readonly brand: unique 
  * @since 0.0.0
  */
 export const sweepRunners = Effect.fn("RunnerSweep.sweep")(function* (input: {
-  readonly environments: ReadonlyArray<string>;
-  readonly tokenPaths: ReadonlyArray<string>;
+  readonly environments: ReadonlyArray<string>
+  readonly tokenPaths: ReadonlyArray<string>
 }) {
-  const ec2 = yield* Ec2Fleet;
-  const ssm = yield* SsmStore;
+  const ec2 = yield* Ec2Fleet
+  const ssm = yield* SsmStore
   const listed = yield* Effect.forEach(
     input.environments,
     (environment) =>
       ec2.listRunners(RunnerFilter.make({ environment: O.some(environment), states: sweptInstanceStates })),
     { concurrency: 1 }
-  );
-  const runners = A.flatten(listed);
-  yield* Effect.forEach(runners, (runner) => ec2.terminate(runner.instanceId), { concurrency: 1, discard: true });
+  )
+  const runners = A.flatten(listed)
+  yield* Effect.forEach(runners, (runner) => ec2.terminate(runner.instanceId), { concurrency: 1, discard: true })
   const outcomes = yield* Effect.forEach(
     runners,
     (runner) =>
@@ -136,30 +138,30 @@ export const sweepRunners = Effect.fn("RunnerSweep.sweep")(function* (input: {
           deregisterIdle({ instanceId: runner.instanceId, owner: RunnerOwner.make({ type, owner }) }).pipe(
             Effect.match({
               onFailure: () => "failed" as const,
-              onSuccess: (outcome) => (outcome === "deregistered" ? ("deregistered" as const) : ("skipped" as const)),
+              onSuccess: (outcome) => (outcome === "deregistered" ? ("deregistered" as const) : ("skipped" as const))
             })
-          ),
+          )
       }),
     { concurrency: 1 }
-  );
-  const tokens = yield* Effect.forEach(input.tokenPaths, ssm.listByPath, { concurrency: 1 });
-  const tokenNames = A.map(A.flatten(tokens), (entry) => entry.name);
-  yield* Effect.forEach(tokenNames, ssm.delete, { concurrency: 1, discard: true });
+  )
+  const tokens = yield* Effect.forEach(input.tokenPaths, ssm.listByPath, { concurrency: 1 })
+  const tokenNames = A.map(A.flatten(tokens), (entry) => entry.name)
+  yield* Effect.forEach(tokenNames, ssm.delete, { concurrency: 1, discard: true })
   const failed = A.flatMap(A.zip(runners, outcomes), ([runner, outcome]) =>
     outcome === "failed" ? [runner.instanceId] : []
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(failed)) {
     return yield* RunnerSweepIncomplete.make({
       instanceIds: failed,
-      message: `${failed.length} runner(s) left registered after the sweep terminated their instances`,
-    });
+      message: `${failed.length} runner(s) left registered after the sweep terminated their instances`
+    })
   }
   return SweepReport.make({
     terminated: A.map(runners, (runner) => runner.instanceId),
     deregistered: A.filter(outcomes, (outcome) => outcome === "deregistered").length,
-    tokensDeleted: tokenNames.length,
-  });
-});
+    tokensDeleted: tokenNames.length
+  })
+})
 
 /**
  * **Details**
@@ -190,7 +192,7 @@ export class RunnerSweepProps extends S.Opaque<RunnerSweepProps, { readonly bran
   S.Struct({
     dependsOn: S.Array(S.String),
     environments: S.Array(S.String),
-    tokenPaths: S.Array(S.String),
+    tokenPaths: S.Array(S.String)
   }).pipe($I.annoteSchema("RunnerSweepProps", { description: "Props of the delete-only runner sweep." }))
 ) {}
 
@@ -205,7 +207,7 @@ export declare namespace RunnerSweepProps {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RunnerSweepProps.Encoded;
+  export type Encoded = typeof RunnerSweepProps.Encoded
 }
 
 /**
@@ -224,7 +226,7 @@ export declare namespace RunnerSweepProps {
 export class RunnerSweepAttributes extends S.Opaque<RunnerSweepAttributes, { readonly brand: unique symbol }>()(
   S.Struct({
     environments: S.Array(S.String),
-    tokenPaths: S.Array(S.String),
+    tokenPaths: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("RunnerSweepAttributes", { description: "Attributes of the runner sweep: its props echoed back." })
   )
@@ -241,7 +243,7 @@ export declare namespace RunnerSweepAttributes {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RunnerSweepAttributes.Encoded;
+  export type Encoded = typeof RunnerSweepAttributes.Encoded
 }
 
 /**
@@ -254,9 +256,9 @@ export type RunnerSweep = Resource<
   "BeepGitHubRunners.RunnerSweep",
   RunnerSweepProps.Encoded,
   RunnerSweepAttributes.Encoded
->;
+>
 
-const RunnerSweepResource = Resource<RunnerSweep>("BeepGitHubRunners.RunnerSweep");
+const RunnerSweepResource = Resource<RunnerSweep>("BeepGitHubRunners.RunnerSweep")
 
 /**
  * Declares the sweep inside a stack.
@@ -289,12 +291,12 @@ const RunnerSweepResource = Resource<RunnerSweep>("BeepGitHubRunners.RunnerSweep
 export const declareRunnerSweep: {
   (
     props: InputProps<RunnerSweepProps.Encoded>
-  ): (id: string) => Effect.Effect<RunnerSweep, never, Provider.Provider<RunnerSweep>>;
+  ): (id: string) => Effect.Effect<RunnerSweep, never, Provider.Provider<RunnerSweep>>
   (
     id: string,
     props: InputProps<RunnerSweepProps.Encoded>
-  ): Effect.Effect<RunnerSweep, never, Provider.Provider<RunnerSweep>>;
-} = dual(2, (id: string, props: InputProps<RunnerSweepProps.Encoded>) => RunnerSweepResource(id, props));
+  ): Effect.Effect<RunnerSweep, never, Provider.Provider<RunnerSweep>>
+} = dual(2, (id: string, props: InputProps<RunnerSweepProps.Encoded>) => RunnerSweepResource(id, props))
 
 /**
  * The sweep's provider; it needs the fleet services to run the sweep on delete.
@@ -313,23 +315,23 @@ export const declareRunnerSweep: {
 export const RunnerSweepProvider = Provider.effect(
   RunnerSweepResource,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Ec2Fleet | SsmStore | GitHubAppAuth | GitHubRunners>();
+    const services = yield* Effect.context<Ec2Fleet | SsmStore | GitHubAppAuth | GitHubRunners>()
     return RunnerSweepResource.Provider.of({
       reconcile: Effect.fn("RunnerSweep.reconcile")(function* ({ news }) {
-        return { environments: news.environments, tokenPaths: news.tokenPaths };
+        return { environments: news.environments, tokenPaths: news.tokenPaths }
       }),
       read: Effect.fn("RunnerSweep.read")(function* ({ output }) {
-        return output;
+        return output
       }),
       list: Effect.fn("RunnerSweep.list")(function* () {
-        return [];
+        return []
       }),
       delete: Effect.fn("RunnerSweep.delete")(function* ({ output, session }) {
-        const report = yield* sweepRunners(output).pipe(Effect.provideContext(services), Effect.orDie);
+        const report = yield* sweepRunners(output).pipe(Effect.provideContext(services), Effect.orDie)
         yield* session.note(
           `Swept ${report.terminated.length} instances, ${report.deregistered} runners, ${report.tokensDeleted} tokens`
-        );
-      }),
-    });
+        )
+      })
+    })
   })
-);
+)

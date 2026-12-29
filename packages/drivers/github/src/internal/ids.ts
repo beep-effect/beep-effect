@@ -33,4 +33,4 @@
  * @category normalization
  * @since 0.0.0
  */
-export const numericId = (id: number | bigint): number => Number(id);
+export const numericId = (id: number | bigint): number => Number(id)

@@ -33,17 +33,19 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GhActor } from "../../../internal/github/GhSchema.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { GhActor } from "../../../internal/github/GhSchema.ts"
+
+const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState")
 
 /**
  * **Details**
@@ -69,15 +71,15 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState");
 export const YeetReviewCommentAuthorKind = LiteralKit(["user", "bot"]).pipe(
   $I.annoteSchema("YeetReviewCommentAuthorKind", {
     title: "Yeet Review Comment Author Kind",
-    description: "Whether a review thread's newest comment was written by a person or by a review bot.",
+    description: "Whether a review thread's newest comment was written by a person or by a review bot."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Type;
+export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Type
 
 /**
  * Map GraphQL `author { __typename }` onto the closed author-kind domain.
@@ -108,7 +110,7 @@ export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Typ
 export const yeetReviewCommentAuthorKind = (typename: O.Option<string>): YeetReviewCommentAuthorKind =>
   O.exists(typename, (value) => Str.Equivalence(value, "Bot"))
     ? YeetReviewCommentAuthorKind.Enum.bot
-    : YeetReviewCommentAuthorKind.Enum.user;
+    : YeetReviewCommentAuthorKind.Enum.user
 
 /**
  * The newest comment on a review thread, reduced to what the rule reads.
@@ -138,10 +140,10 @@ export class YeetReviewThreadNewestComment extends S.Opaque<
   S.Struct({
     authorLogin: S.String,
     authorKind: YeetReviewCommentAuthorKind,
-    createdAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    createdAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("YeetReviewThreadNewestComment", {
-      description: "The newest comment on a review thread, reduced to its author and timestamp.",
+      description: "The newest comment on a review thread, reduced to its author and timestamp."
     })
   )
 ) {}
@@ -187,10 +189,10 @@ export class YeetReviewThreadStateInput extends S.Opaque<
     newestComment: YeetReviewThreadNewestComment.pipe(
       S.OptionFromOptionalKey,
       S.withConstructorDefault(Effect.succeedNone)
-    ),
+    )
   }).pipe(
     $I.annoteSchema("YeetReviewThreadStateInput", {
-      description: "The structural review-thread metadata the thread-state rule classifies.",
+      description: "The structural review-thread metadata the thread-state rule classifies."
     })
   )
 ) {}
@@ -230,10 +232,10 @@ export class YeetReviewThreadStateSource extends S.Opaque<
     isOutdated: S.Boolean,
     path: S.NullOr(S.String),
     line: S.NullOr(S.Finite),
-    resolvedBy: GhActor.pipe(S.NullOr, S.optionalKey),
+    resolvedBy: GhActor.pipe(S.NullOr, S.optionalKey)
   }).pipe(
     $I.annoteSchema("YeetReviewThreadStateSource", {
-      description: "The thread fields shared by every yeet surface's decoded review thread.",
+      description: "The thread fields shared by every yeet surface's decoded review thread."
     })
   )
 ) {}
@@ -274,12 +276,12 @@ export const yeetReviewThreadStateInput: {
   (
     pullRequestAuthor: O.Option<string>,
     newestComment: O.Option<YeetReviewThreadNewestComment>
-  ): (thread: YeetReviewThreadStateSource) => YeetReviewThreadStateInput;
+  ): (thread: YeetReviewThreadStateSource) => YeetReviewThreadStateInput
   (
     thread: YeetReviewThreadStateSource,
     pullRequestAuthor: O.Option<string>,
     newestComment: O.Option<YeetReviewThreadNewestComment>
-  ): YeetReviewThreadStateInput;
+  ): YeetReviewThreadStateInput
 } = dual(
   3,
   (
@@ -299,9 +301,9 @@ export const yeetReviewThreadStateInput: {
         O.flatMap(O.fromNullishOr),
         O.map((actor) => actor.login)
       ),
-      newestComment,
+      newestComment
     })
-);
+)
 
 /**
  * A review thread nobody has resolved.
@@ -315,10 +317,10 @@ export class ThreadUnresolved extends S.Opaque<ThreadUnresolved, { readonly bran
     threadId: S.String,
     path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean,
+    isOutdated: S.Boolean
   }).pipe(
     $I.annoteSchema("ThreadUnresolved", {
-      description: "A review thread still open on the pull request.",
+      description: "A review thread still open on the pull request."
     })
   )
 ) {}
@@ -343,10 +345,10 @@ export class ThreadResolvedAnswered extends S.Opaque<ThreadResolvedAnswered, { r
     threadId: S.String,
     path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean,
+    isOutdated: S.Boolean
   }).pipe(
     $I.annoteSchema("ThreadResolvedAnswered", {
-      description: "A resolved review thread with no unanswered reviewer comment.",
+      description: "A resolved review thread with no unanswered reviewer comment."
     })
   )
 ) {}
@@ -370,10 +372,10 @@ export class ThreadResolvedFollowUp extends S.Opaque<ThreadResolvedFollowUp, { r
     line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     isOutdated: S.Boolean,
     followUpAuthor: S.String,
-    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ThreadResolvedFollowUp", {
-      description: "A thread the pull request author resolved that a human reviewer has commented on since.",
+      description: "A thread the pull request author resolved that a human reviewer has commented on since."
     })
   )
 ) {}
@@ -399,10 +401,10 @@ export class ThreadResolvedAcknowledged extends S.Opaque<
     line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     isOutdated: S.Boolean,
     followUpAuthor: S.String,
-    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ThreadResolvedAcknowledged", {
-      description: "A thread the pull request author resolved that a review bot has acknowledged since.",
+      description: "A thread the pull request author resolved that a review bot has acknowledged since."
     })
   )
 ) {}
@@ -429,19 +431,19 @@ export const YeetReviewThreadState = S.Union([
   ThreadUnresolved,
   ThreadResolvedAnswered,
   ThreadResolvedFollowUp,
-  ThreadResolvedAcknowledged,
+  ThreadResolvedAcknowledged
 ]).pipe(
   S.toTaggedUnion("state"),
   $I.annoteSchema("YeetReviewThreadState", {
-    description: "What one pull request review thread still owes its reviewer.",
+    description: "What one pull request review thread still owes its reviewer."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type YeetReviewThreadState = typeof YeetReviewThreadState.Type;
+export type YeetReviewThreadState = typeof YeetReviewThreadState.Type
 
 /**
  * **Details**
@@ -469,23 +471,23 @@ export const YeetReviewThreadStateTag = LiteralKit([
   "unresolved",
   "resolved-answered",
   "resolved-follow-up",
-  "resolved-acknowledged",
+  "resolved-acknowledged"
 ]).pipe(
   $I.annoteSchema("YeetReviewThreadStateTag", {
     title: "Yeet Review Thread State Tag",
-    description: "The tag of one classified review thread state, carried where the whole state is not.",
+    description: "The tag of one classified review thread state, carried where the whole state is not."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type YeetReviewThreadStateTag = typeof YeetReviewThreadStateTag.Type;
+export type YeetReviewThreadStateTag = typeof YeetReviewThreadStateTag.Type
 
-const isThreadUnresolved = S.is(ThreadUnresolved);
-const isThreadResolvedFollowUp = S.is(ThreadResolvedFollowUp);
-const isThreadResolvedAcknowledged = S.is(ThreadResolvedAcknowledged);
+const isThreadUnresolved = S.is(ThreadUnresolved)
+const isThreadResolvedFollowUp = S.is(ThreadResolvedFollowUp)
+const isThreadResolvedAcknowledged = S.is(ThreadResolvedAcknowledged)
 
 /**
  * Per-state review thread tallies for one pull request.
@@ -510,10 +512,10 @@ export class YeetReviewThreadStateCounts extends S.Opaque<
     unresolved: S.Finite,
     followUp: S.Finite,
     acknowledged: S.Finite,
-    answered: S.Finite,
+    answered: S.Finite
   }).pipe(
     $I.annoteSchema("YeetReviewThreadStateCounts", {
-      description: "How many of a pull request's review threads occupy each thread state.",
+      description: "How many of a pull request's review threads occupy each thread state."
     })
   )
 ) {}
@@ -569,11 +571,11 @@ export class YeetReviewThreadStateCounts extends S.Opaque<
  * @since 0.0.0
  */
 export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): YeetReviewThreadState => {
-  const located = { threadId: input.threadId, path: input.path, line: input.line, isOutdated: input.isOutdated };
+  const located = { threadId: input.threadId, path: input.path, line: input.line, isOutdated: input.isOutdated }
   if (!input.isResolved) {
-    return ThreadUnresolved.make({ state: "unresolved", ...located });
+    return ThreadUnresolved.make({ state: "unresolved", ...located })
   }
-  const answered = ThreadResolvedAnswered.make({ state: "resolved-answered", ...located });
+  const answered = ThreadResolvedAnswered.make({ state: "resolved-answered", ...located })
   return pipe(
     input.pullRequestAuthor,
     O.flatMap((pullRequestAuthor) =>
@@ -594,17 +596,17 @@ export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): 
               state: "resolved-acknowledged",
               ...located,
               followUpAuthor: comment.authorLogin,
-              followUpAt: comment.createdAt,
+              followUpAt: comment.createdAt
             })
           : ThreadResolvedFollowUp.make({
               state: "resolved-follow-up",
               ...located,
               followUpAuthor: comment.authorLogin,
-              followUpAt: comment.createdAt,
-            }),
+              followUpAt: comment.createdAt
+            })
     })
-  );
-};
+  )
+}
 
 /**
  * Whether a thread state still owes the pull request work before a merge.
@@ -630,7 +632,7 @@ export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): 
  * @since 0.0.0
  */
 export const yeetReviewThreadStateOutstanding = (state: YeetReviewThreadState): boolean =>
-  isThreadUnresolved(state) || isThreadResolvedFollowUp(state);
+  isThreadUnresolved(state) || isThreadResolvedFollowUp(state)
 
 /**
  * Tally classified review threads by state.
@@ -654,13 +656,13 @@ export const yeetReviewThreadStateOutstanding = (state: YeetReviewThreadState): 
 export const summarizeYeetReviewThreadStates = (
   states: ReadonlyArray<YeetReviewThreadState>
 ): YeetReviewThreadStateCounts => {
-  const unresolved = A.filter(states, isThreadUnresolved).length;
-  const followUp = A.filter(states, isThreadResolvedFollowUp).length;
-  const acknowledged = A.filter(states, isThreadResolvedAcknowledged).length;
+  const unresolved = A.filter(states, isThreadUnresolved).length
+  const followUp = A.filter(states, isThreadResolvedFollowUp).length
+  const acknowledged = A.filter(states, isThreadResolvedAcknowledged).length
   return YeetReviewThreadStateCounts.make({
     unresolved,
     followUp,
     acknowledged,
-    answered: states.length - unresolved - followUp - acknowledged,
-  });
-};
+    answered: states.length - unresolved - followUp - acknowledged
+  })
+}

@@ -4,19 +4,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageArtifacts.schemas");
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const RelativePath = S.String.check(S.isPattern(/^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[^\\\u0000-\u001f\u007f]+$/u));
-const Digest = S.String.check(S.isPattern(/^[a-f0-9]{64}$/u));
-const GitSha = S.String.check(S.isPattern(/^[a-f0-9]{40,64}$/u));
-const Positive = S.Int.check(S.isGreaterThanOrEqualTo(1));
-const TestRuntime = LiteralKit(["bun", "node"]);
-const CoverageProvider = LiteralKit(["istanbul", "v8"]);
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageArtifacts.schemas")
+
+const RelativePath = S.String.check(S.isPattern(/^(?!\/)(?!.*(?:^|\/)\.\.?(?:\/|$))[^\\\u0000-\u001f\u007f]+$/u))
+const Digest = S.String.check(S.isPattern(/^[a-f0-9]{64}$/u))
+const GitSha = S.String.check(S.isPattern(/^[a-f0-9]{40,64}$/u))
+const Positive = S.Int.check(S.isGreaterThanOrEqualTo(1))
+const TestRuntime = LiteralKit(["bun", "node"])
+const CoverageProvider = LiteralKit(["istanbul", "v8"])
 
 /**
  * Checkout and workflow attempt that actually executed the tests.
@@ -38,10 +40,10 @@ export class CoverageProducerIdentity extends S.Opaque<CoverageProducerIdentity,
     requestHeadSha: S.optionalKey(GitSha),
     runId: S.NonEmptyString,
     runAttempt: Positive,
-    scopeDigest: Digest,
+    scopeDigest: Digest
   }).pipe(
     $I.annoteSchema("CoverageProducerIdentity", {
-      description: "Exact tested checkout, comparison base, selected scope, and workflow attempt.",
+      description: "Exact tested checkout, comparison base, selected scope, and workflow attempt."
     })
   )
 ) {}
@@ -81,16 +83,16 @@ export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, {
         S.Literal("run"),
         S.Literal("--cwd"),
         RelativePath,
-        S.String.check(S.isPattern(/^[A-Za-z0-9_@][A-Za-z0-9_:@./-]*$/u)),
+        S.String.check(S.isPattern(/^[A-Za-z0-9_@][A-Za-z0-9_:@./-]*$/u))
       ])
     ).pipe(S.withConstructorDefault(Effect.succeed([])), S.withDecodingDefaultTypeKey(Effect.succeed([]))),
     testEnvironment: S.Record(S.String, S.String).pipe(
       S.withConstructorDefault(Effect.succeed<Readonly<Record<string, string>>>({}))
     ),
-    shard: S.optionalKey(S.Struct({ index: Positive, total: Positive })),
+    shard: S.optionalKey(S.Struct({ index: Positive, total: Positive }))
   }).pipe(
     $I.annoteSchema("CoverageProducerPackage", {
-      description: "Package root, full configured test census, result report, and optional shard identity.",
+      description: "Package root, full configured test census, result report, and optional shard identity."
     })
   )
 ) {}
@@ -110,11 +112,11 @@ export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, {
 export class CoverageUnsealedRun extends S.Opaque<CoverageUnsealedRun, { readonly brand: unique symbol }>()(
   S.Struct({
     selection: CoverageProducerPackage,
-    actualTestFiles: S.Array(RelativePath),
+    actualTestFiles: S.Array(RelativePath)
   }).pipe(
     $I.annoteSchema("CoverageUnsealedRun", {
       description:
-        "A verified test segment outside the coverage plan; its coverage is never sealed, and the collector checks that its shards together ran every listed file once.",
+        "A verified test segment outside the coverage plan; its coverage is never sealed, and the collector checks that its shards together ran every listed file once."
     })
   )
 ) {}
@@ -133,7 +135,7 @@ export class CoverageUnsealedRun extends S.Opaque<CoverageUnsealedRun, { readonl
 export class CoverageProducerPartition extends S.Opaque<CoverageProducerPartition, { readonly brand: unique symbol }>()(
   S.Struct({ partitionId: S.NonEmptyString, packages: S.Array(CoverageProducerPackage) }).pipe(
     $I.annoteSchema("CoverageProducerPartition", {
-      description: "Exact package/shard assignments for one CI test partition.",
+      description: "Exact package/shard assignments for one CI test partition."
     })
   )
 ) {}
@@ -161,10 +163,10 @@ export class CoverageProducerWriteOptions extends S.Opaque<
     packages: S.Array(CoverageProducerPackage),
     unsealedRuns: S.Array(CoverageUnsealedRun).pipe(
       S.withConstructorDefault(Effect.succeed<ReadonlyArray<CoverageUnsealedRun>>([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CoverageProducerWriteOptions", {
-      description: "Destination and authoritative inputs for a successful coverage artifact producer.",
+      description: "Destination and authoritative inputs for a successful coverage artifact producer."
     })
   )
 ) {}
@@ -200,19 +202,19 @@ export class CoverageProducerCompareOptions extends S.Opaque<
     expectedPartitions: S.Array(CoverageProducerPartition),
     scoped: S.Boolean,
     base: S.optionalKey(S.NonEmptyString),
-    sourceCensus: S.optionalKey(S.Record(S.String, S.Array(S.String))),
+    sourceCensus: S.optionalKey(S.Record(S.String, S.Array(S.String)))
   }).pipe(
     $I.annoteSchema("CoverageProducerCompareOptions", {
-      description: "Trusted execution identity and complete partition plan required before coverage comparison.",
+      description: "Trusted execution identity and complete partition plan required before coverage comparison."
     })
   )
 ) {}
 
-const Point = S.Struct({ line: Positive, column: S.Natural });
+const Point = S.Struct({ line: Positive, column: S.Natural })
 // Source-map remapping encodes an open-ended column (Infinity) as JSON null.
-const Range = S.Struct({ start: Point, end: S.Struct({ line: Positive, column: S.NullOr(S.Natural) }) });
-const EmptyPoint = S.Struct({ line: S.optionalKey(S.Never), column: S.optionalKey(S.Never) });
-const BranchRange = S.Union([Range, S.Struct({ start: EmptyPoint, end: EmptyPoint })]);
+const Range = S.Struct({ start: Point, end: S.Struct({ line: Positive, column: S.NullOr(S.Natural) }) })
+const EmptyPoint = S.Struct({ line: S.optionalKey(S.Never), column: S.optionalKey(S.Never) })
+const BranchRange = S.Union([Range, S.Struct({ start: EmptyPoint, end: EmptyPoint })])
 
 /**
  * Validated Istanbul counters and their source locations.
@@ -237,11 +239,11 @@ export class CoverageRawFile extends S.Opaque<CoverageRawFile, { readonly brand:
     ),
     s: S.Record(S.String, S.Natural),
     f: S.Record(S.String, S.Natural),
-    b: S.Record(S.String, S.Array(S.Int)),
+    b: S.Record(S.String, S.Array(S.Int))
   }).pipe(
     $I.annoteSchema("CoverageRawFile", {
       description:
-        "Raw coverage with nonnegative statement/function hits; signed branch residuals require provider-specific validation.",
+        "Raw coverage with nonnegative statement/function hits; signed branch residuals require provider-specific validation."
     })
   )
 ) {}
@@ -264,12 +266,12 @@ export class CoverageRawFile extends S.Opaque<CoverageRawFile, { readonly brand:
 export class CoverageSourceIdentity extends S.Opaque<CoverageSourceIdentity, { readonly brand: unique symbol }>()(
   S.Struct({ path: RelativePath, sha256: Digest, structuralZero: S.Boolean }).pipe(
     $I.annoteSchema("CoverageSourceIdentity", {
-      description: "Source bytes and conservative instrumenter-backed structural-zero disposition.",
+      description: "Source bytes and conservative instrumenter-backed structural-zero disposition."
     })
   )
 ) {}
 
-const UnreportedSource = S.Struct({ path: RelativePath, sha256: Digest });
+const UnreportedSource = S.Struct({ path: RelativePath, sha256: Digest })
 
 /**
  * Runtime observed by the reporter inside the original Vitest execution.
@@ -289,10 +291,10 @@ export class CoverageRuntimeReceipt extends S.Opaque<CoverageRuntimeReceipt, { r
     testRuntime: TestRuntime,
     runtimeVersion: S.NonEmptyString,
     provider: CoverageProvider,
-    success: S.Boolean,
+    success: S.Boolean
   }).pipe(
     $I.annoteSchema("CoverageRuntimeReceipt", {
-      description: "Actual test runner runtime and completion status emitted in that same invocation.",
+      description: "Actual test runner runtime and completion status emitted in that same invocation."
     })
   )
 ) {}
@@ -327,10 +329,10 @@ export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, {
     unreportedSources: S.Array(UnreportedSource).pipe(
       S.withConstructorDefault(Effect.succeed<ReadonlyArray<typeof UnreportedSource.Type>>([])),
       S.withDecodingDefaultTypeKey(Effect.succeed<ReadonlyArray<typeof UnreportedSource.Type>>([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CoveragePackageArtifact", {
-      description: "Sealed raw report, actual test files, and complete selected source inventory for a package shard.",
+      description: "Sealed raw report, actual test files, and complete selected source inventory for a package shard."
     })
   )
 ) {}
@@ -361,10 +363,10 @@ export class CoverageProducerManifest extends S.Opaque<CoverageProducerManifest,
     unsealedRuns: S.Array(CoverageUnsealedRun).pipe(
       S.withConstructorDefault(Effect.succeed<ReadonlyArray<CoverageUnsealedRun>>([])),
       S.withDecodingDefaultTypeKey(Effect.succeed<ReadonlyArray<CoverageUnsealedRun>>([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CoverageProducerManifest", {
-      description: "Exact successful Bun sealing attempt and its integrity-checked package reports.",
+      description: "Exact successful Bun sealing attempt and its integrity-checked package reports."
     })
   )
 ) {}

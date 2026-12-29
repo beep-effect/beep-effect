@@ -5,20 +5,21 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Quality/CatalogUsage.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const emptyStringRecord = Effect.succeed(R.empty<string, string>());
-const StringRecord = S.Record(S.String, S.String);
+const $I = $RepoCliId.create("commands/Quality/CatalogUsage.schemas")
+
+const emptyStringRecord = Effect.succeed(R.empty<string, string>())
+const StringRecord = S.Record(S.String, S.String)
 const DefaultedStringRecord = StringRecord.pipe(
   S.withConstructorDefault(emptyStringRecord),
   S.withDecodingDefaultKey(emptyStringRecord)
-);
+)
 
 /**
  * **Example** (Check a finding subject)
@@ -34,15 +35,15 @@ const DefaultedStringRecord = StringRecord.pipe(
  */
 export const CatalogUsageSubject = LiteralKit(["catalog-entry", "root-override"]).pipe(
   $I.annoteSchema("CatalogUsageSubject", {
-    description: "Root-manifest surface a catalog usage finding names: a catalog entry or a root override.",
+    description: "Root-manifest surface a catalog usage finding names: a catalog entry or a root override."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CatalogUsageSubject = typeof CatalogUsageSubject.Type;
+export type CatalogUsageSubject = typeof CatalogUsageSubject.Type
 
 /**
  * **Details**
@@ -73,10 +74,10 @@ export class CatalogUsageRootManifest extends S.Opaque<CatalogUsageRootManifest,
     overrides: S.Record(S.String, S.Json).pipe(
       S.withConstructorDefault(Effect.succeed(R.empty<string, S.Json>())),
       S.withDecodingDefaultKey(Effect.succeed(R.empty<string, S.Json>()))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CatalogUsageRootManifest", {
-      description: "Root package.json catalog, named catalogs and overrides read by the catalog usage check.",
+      description: "Root package.json catalog, named catalogs and overrides read by the catalog usage check."
     })
   )
 ) {}
@@ -85,8 +86,8 @@ const manifestDependencyFields = {
   dependencies: DefaultedStringRecord,
   devDependencies: DefaultedStringRecord,
   peerDependencies: DefaultedStringRecord,
-  optionalDependencies: DefaultedStringRecord,
-};
+  optionalDependencies: DefaultedStringRecord
+}
 
 /**
  * **Example** (Construct a manifest with one catalog dependency)
@@ -104,10 +105,10 @@ const manifestDependencyFields = {
 export class CatalogUsageManifest extends S.Opaque<CatalogUsageManifest, { readonly brand: unique symbol }>()(
   S.Struct({
     file: S.String,
-    ...manifestDependencyFields,
+    ...manifestDependencyFields
   }).pipe(
     $I.annoteSchema("CatalogUsageManifest", {
-      description: "The four dependency fields of one workspace package.json, keyed by its repo-relative path.",
+      description: "The four dependency fields of one workspace package.json, keyed by its repo-relative path."
     })
   )
 ) {}
@@ -138,10 +139,10 @@ export class CatalogUsageTemplateReference extends S.Opaque<
   S.Struct({
     file: S.String,
     packageName: S.String,
-    catalog: S.String,
+    catalog: S.String
   }).pipe(
     $I.annoteSchema("CatalogUsageTemplateReference", {
-      description: "A catalog dependency written by a package generator or scaffolder template.",
+      description: "A catalog dependency written by a package generator or scaffolder template."
     })
   )
 ) {}
@@ -183,11 +184,11 @@ export class CatalogUsageSnapshot extends S.Opaque<CatalogUsageSnapshot, { reado
     prunedManifests: S.Array(CatalogUsageManifest).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.withDecodingDefaultKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CatalogUsageSnapshot", {
       description:
-        "Root manifest, workspace manifests, lockfile package names, template catalog references, and the lockfile's records of pruned workspaces.",
+        "Root manifest, workspace manifests, lockfile package names, template catalog references, and the lockfile's records of pruned workspaces."
     })
   )
 ) {}
@@ -211,10 +212,10 @@ export class CatalogUsageFinding extends S.Opaque<CatalogUsageFinding, { readonl
   S.Struct({
     subject: CatalogUsageSubject,
     key: S.String,
-    catalog: S.optionalKey(S.String),
+    catalog: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("CatalogUsageFinding", {
-      description: "A root catalog entry or root override that no manifest, override, template or lockfile consumes.",
+      description: "A root catalog entry or root override that no manifest, override, template or lockfile consumes."
     })
   )
 ) {}
@@ -255,11 +256,11 @@ export class CatalogUsageReport extends S.Opaque<CatalogUsageReport, { readonly 
     prunedConsumers: S.Array(CatalogUsageFinding).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.withDecodingDefaultKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CatalogUsageReport", {
       description:
-        "Counts of checked catalog entries, overrides, manifests and template references, the findings, and the entries only pruned workspaces consumed.",
+        "Counts of checked catalog entries, overrides, manifests and template references, the findings, and the entries only pruned workspaces consumed."
     })
   )
 ) {}

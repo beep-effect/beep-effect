@@ -5,30 +5,36 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { hashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards";
-import { formatCommandLine, runCaptured } from "@beep/repo-cli-kit/process/StepExec";
-import { findRepoRoot } from "@beep/repo-utils";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
-import { RunnersCommandError } from "./Runners.errors.ts";
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import type { ConfigListEntry } from "@beep/git/Git"
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { hashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards"
+import { formatCommandLine, runCaptured } from "@beep/repo-cli-kit/process/StepExec"
+import { findRepoRoot } from "@beep/repo-utils"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
+import { RunnersCommandError } from "./Runners.errors.ts"
+import type { BakeConfig } from "./Runners.schemas.ts"
 import {
   AwsConsoleOutputResponse,
   AwsCreateImageResponse,
@@ -43,36 +49,32 @@ import {
   BakeReport,
   BakeReportJson,
   DEFAULT_RUNNER_BASE_AMI_PARAMETER,
-  RUNNER_IMAGE_PIN_FILE,
-} from "./Runners.schemas.ts";
-import type { ConfigListEntry } from "@beep/git/Git";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { BakeConfig } from "./Runners.schemas.ts";
+  RUNNER_IMAGE_PIN_FILE
+} from "./Runners.schemas.ts"
 
-const decodeSha256Hex = S.decodeEffect(Sha256Hex);
-const decodeUnknownSha256HexOption = S.decodeUnknownOption(Sha256Hex);
+const decodeSha256Hex = S.decodeEffect(Sha256Hex)
+const decodeUnknownSha256HexOption = S.decodeUnknownOption(Sha256Hex)
 
-const $I = $RepoCliId.create("commands/Runners/Runners.service");
-const BAKE_COMPLETE_MARKER = "BEEP_RUNNERS_BAKE_COMPLETE";
-const BAKE_FAILED_MARKER = "BEEP_RUNNERS_BAKE_FAILED";
-const BAKE_CANONICAL_REPO = "github.com/beep-effect/beep-effect";
-const BAKE_CLONE_URL = `https://${BAKE_CANONICAL_REPO}.git`;
+const $I = $RepoCliId.create("commands/Runners/Runners.service")
+const BAKE_COMPLETE_MARKER = "BEEP_RUNNERS_BAKE_COMPLETE"
+const BAKE_FAILED_MARKER = "BEEP_RUNNERS_BAKE_FAILED"
+const BAKE_CANONICAL_REPO = "github.com/beep-effect/beep-effect"
+const BAKE_CLONE_URL = `https://${BAKE_CANONICAL_REPO}.git`
 // HTTPS remotes carry `github.com/owner/repo`, SSH remotes `github.com:owner/repo`.
-const BAKE_CANONICAL_REMOTE_FORMS = [BAKE_CANONICAL_REPO, "github.com:beep-effect/beep-effect"];
+const BAKE_CANONICAL_REMOTE_FORMS = [BAKE_CANONICAL_REPO, "github.com:beep-effect/beep-effect"]
 // The bake guest's toolchain inputs: a dirty copy of any of them would bake a different image than the commit names.
-const BAKE_INPUT_PATHS = ["bun.lock", ".bun-version", ".bun-linux-x64.sha256"];
-const REMOTE_KEY_PREFIX = "remote.";
-const REMOTE_URL_KEY_SUFFIX = ".url";
-const REPORT_FILE_NAME = "runners-bake-report.json";
-const AWS_POLL_INTERVAL = Duration.seconds(15);
-const BAKE_WAIT_LIMIT = Duration.hours(6);
+const BAKE_INPUT_PATHS = ["bun.lock", ".bun-version", ".bun-linux-x64.sha256"]
+const REMOTE_KEY_PREFIX = "remote."
+const REMOTE_URL_KEY_SUFFIX = ".url"
+const REPORT_FILE_NAME = "runners-bake-report.json"
+const AWS_POLL_INTERVAL = Duration.seconds(15)
+const BAKE_WAIT_LIMIT = Duration.hours(6)
 // EC2 posts a stopped instance's console output minutes after the stop; the
 // window an empty read is propagation rather than a bake failure. Observed
 
 // live: one bake posted within ~2 minutes, the next took over 6.
-const CONSOLE_POST_LIMIT = Duration.minutes(20);
-const IMAGE_WAIT_LIMIT = Duration.hours(2);
+const CONSOLE_POST_LIMIT = Duration.minutes(20)
+const IMAGE_WAIT_LIMIT = Duration.hours(2)
 
 const BunVersion = S.String.check(
   S.isPattern(
@@ -80,20 +82,20 @@ const BunVersion = S.String.check(
     $I.annote("BunVersionPattern", {
       title: "Bun version",
       description: "Exact Bun semantic version safe for interpolation into runner bake shell commands.",
-      message: "Expected an exact Bun semantic version",
+      message: "Expected an exact Bun semantic version"
     })
   )
-).pipe($I.annoteSchema("BunVersion", { description: "Validated Bun release used by the runner bake." }));
-const decodeBunVersion = S.decodeEffect(BunVersion);
+).pipe($I.annoteSchema("BunVersion", { description: "Validated Bun release used by the runner bake." }))
+const decodeBunVersion = S.decodeEffect(BunVersion)
 
 const AwsTagResourceType = LiteralKit(["image", "instance"]).pipe(
   $I.annoteSchema("AwsTagResourceType", { description: "EC2 resource types tagged by the runner bake." })
-);
+)
 
 class AwsTagSpecification extends S.Opaque<AwsTagSpecification, { readonly brand: unique symbol }>()(
   S.Struct({ ResourceType: AwsTagResourceType, Tags: S.Array(AwsTag) }).pipe(
     $I.annoteSchema("AwsTagSpecification", {
-      description: "Complete JSON EC2 tag specification passed to the AWS CLI.",
+      description: "Complete JSON EC2 tag specification passed to the AWS CLI."
     })
   )
 ) {}
@@ -105,7 +107,7 @@ class AwsEbsBlockDevice extends S.Opaque<AwsEbsBlockDevice, { readonly brand: un
     Iops: S.Int,
     Throughput: S.Int,
     VolumeSize: S.Int,
-    VolumeType: S.tag("gp3"),
+    VolumeType: S.tag("gp3")
   }).pipe(
     $I.annoteSchema("AwsEbsBlockDevice", { description: "EBS settings for the temporary bake instance root volume." })
   )
@@ -145,21 +147,21 @@ export class AwsResourcePending extends S.TaggedError<AwsResourcePending, { read
   {
     actual: S.NonEmptyString,
     expected: S.NonEmptyString,
-    resource: S.NonEmptyString,
+    resource: S.NonEmptyString
   },
   $I.annoteError<AwsResourcePending>("AwsResourcePending", {
-    description: "Internal signal that an AWS resource has not reached its target state.",
+    description: "Internal signal that an AWS resource has not reached its target state."
   })
 ) {}
 
-const decodeParameter = S.decodeUnknownEffect(S.fromJsonString(AwsGetParameterResponse));
-const decodeRunInstances = S.decodeUnknownEffect(S.fromJsonString(AwsRunInstancesResponse));
-const decodeCreateImage = S.decodeUnknownEffect(S.fromJsonString(AwsCreateImageResponse));
-const decodeDescribeImages = S.decodeUnknownEffect(S.fromJsonString(AwsDescribeImagesResponse));
-const decodeConsoleOutput = S.decodeUnknownEffect(S.fromJsonString(AwsConsoleOutputResponse));
-const decodeAwsStates = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.NonEmptyString)));
-const encodeTagSpecification = S.encodeEffect(S.fromJsonString(AwsTagSpecification));
-const encodeBlockDeviceMappings = S.encodeEffect(S.fromJsonString(S.Array(AwsBlockDeviceMapping)));
+const decodeParameter = S.decodeUnknownEffect(S.fromJsonString(AwsGetParameterResponse))
+const decodeRunInstances = S.decodeUnknownEffect(S.fromJsonString(AwsRunInstancesResponse))
+const decodeCreateImage = S.decodeUnknownEffect(S.fromJsonString(AwsCreateImageResponse))
+const decodeDescribeImages = S.decodeUnknownEffect(S.fromJsonString(AwsDescribeImagesResponse))
+const decodeConsoleOutput = S.decodeUnknownEffect(S.fromJsonString(AwsConsoleOutputResponse))
+const decodeAwsStates = S.decodeUnknownEffect(S.fromJsonString(S.Array(S.NonEmptyString)))
+const encodeTagSpecification = S.encodeEffect(S.fromJsonString(AwsTagSpecification))
+const encodeBlockDeviceMappings = S.encodeEffect(S.fromJsonString(S.Array(AwsBlockDeviceMapping)))
 
 /**
  * Local repository inputs that form the immutable bake key.
@@ -189,10 +191,10 @@ export class BakeLocalInputs extends S.Opaque<BakeLocalInputs, { readonly brand:
     lockfileSha256: Sha256Hex,
     bunArchiveSha256: Sha256Hex,
     bunVersion: S.NonEmptyString,
-    gitRevision: S.NonEmptyString,
+    gitRevision: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("BakeLocalInputs", {
-      description: "Repository root, revision, lock digest, Bun archive digest, and Bun version used by a bake.",
+      description: "Repository root, revision, lock digest, Bun archive digest, and Bun version used by a bake."
     })
   )
 ) {}
@@ -213,10 +215,10 @@ export class BakeLocalInputs extends S.Opaque<BakeLocalInputs, { readonly brand:
  * @since 0.0.0
  */
 export interface RunnersServiceShape {
-  readonly bake: (config: BakeConfig, reportPath: O.Option<string>) => Effect.Effect<BakeReport, RunnersCommandError>;
-  readonly check: (region: string) => Effect.Effect<BakeCheckReport, RunnersCommandError>;
-  readonly checkManifest: (manifestPath: string) => Effect.Effect<BakeCheckReport, RunnersCommandError>;
-  readonly plan: Effect.Effect<BakePlan, RunnersCommandError>;
+  readonly bake: (config: BakeConfig, reportPath: O.Option<string>) => Effect.Effect<BakeReport, RunnersCommandError>
+  readonly check: (region: string) => Effect.Effect<BakeCheckReport, RunnersCommandError>
+  readonly checkManifest: (manifestPath: string) => Effect.Effect<BakeCheckReport, RunnersCommandError>
+  readonly plan: Effect.Effect<BakePlan, RunnersCommandError>
 }
 
 /**
@@ -236,28 +238,28 @@ export interface RunnersServiceShape {
 export class RunnersService extends Context.Service<RunnersService, RunnersServiceShape>()($I`RunnersService`) {}
 
 const runnersError = (message: string, cause?: unknown): RunnersCommandError =>
-  cause === undefined ? RunnersCommandError.make({ message }) : RunnersCommandError.make({ message, cause });
+  cause === undefined ? RunnersCommandError.make({ message }) : RunnersCommandError.make({ message, cause })
 
 const awsArgs = (region: string, args: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.appendAll(["--no-cli-pager", "--region", region], args);
+  A.appendAll(["--no-cli-pager", "--region", region], args)
 
 const runAws = Effect.fn("Runners.runAws")(function* (
   region: string,
   args: ReadonlyArray<string>
 ): Effect.fn.Return<string, RunnersCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const argv = awsArgs(region, args);
+  const argv = awsArgs(region, args)
   const result = yield* runCaptured({ command: "aws", args: argv, source: "all", trim: true }).pipe(
     RunnersCommandError.mapError(`Failed to spawn ${formatCommandLine("aws", argv)}.`)
-  );
+  )
   if (result.exitCode !== 0) {
     return yield* RunnersCommandError.make({
       message: `${formatCommandLine("aws", argv)} failed${Str.isEmpty(result.output) ? "." : `: ${result.output}`}`,
       command: formatCommandLine("aws", argv),
-      exitCode: result.exitCode,
-    });
+      exitCode: result.exitCode
+    })
   }
-  return result.output;
-});
+  return result.output
+})
 
 // The bake guest clones the canonical repository and detaches to this
 // revision, so a revision that only exists locally — or only on a fork
@@ -272,44 +274,44 @@ const configuredRemoteNames = (entries: ReadonlyArray<ConfigListEntry>): Readonl
     A.map((entry) => Str.slice(REMOTE_KEY_PREFIX.length, -REMOTE_URL_KEY_SUFFIX.length)(entry.key)),
     A.filter(Str.isNonEmpty),
     A.dedupe
-  );
+  )
 
 // A remote's fetch and push URLs as `git remote -v` prints them: `get-url` applies `insteadOf` and
 // `pushInsteadOf`, so a short alias still reads as the URL it rewrites to. An unreadable URL is no URL.
 const remoteUrls = Effect.fn("Runners.remoteUrls")(function* (repoRoot: string, remote: string) {
-  const git = yield* Git;
-  const read = (push: boolean) => git.remoteUrl(repoRoot, { remote, push }).pipe(Effect.orElseSucceed(O.none<string>));
-  return A.getSomes([yield* read(false), yield* read(true)]);
-});
+  const git = yield* Git
+  const read = (push: boolean) => git.remoteUrl(repoRoot, { remote, push }).pipe(Effect.orElseSucceed(O.none<string>))
+  return A.getSomes([yield* read(false), yield* read(true)])
+})
 
 const assertRevisionPushed = Effect.fn("Runners.assertRevisionPushed")(function* (
   repoRoot: string,
   revision: string
 ): Effect.fn.Return<void, RunnersCommandError, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   const noCanonicalRemote = RunnersCommandError.make({
-    message: `No Git remote points at ${BAKE_CANONICAL_REPO}; the bake guest clones that repository.`,
-  });
+    message: `No Git remote points at ${BAKE_CANONICAL_REPO}; the bake guest clones that repository.`
+  })
   const config = yield* git.configList(repoRoot).pipe(
     Effect.mapError(
       adaptGitKitError(GitCommand.configList(), {
         onSpawnFailure: () => RunnersCommandError.new("Failed to list Git remotes for the bake reachability check."),
         onNonZeroExit: () => noCanonicalRemote,
-        onTruncated: O.none(),
+        onTruncated: O.none()
       })
     )
-  );
+  )
   const canonicalRemotes = yield* Effect.filter(
     configuredRemoteNames(config),
     Effect.fnUntraced(function* (remote) {
-      const urls = yield* remoteUrls(repoRoot, remote);
-      return A.some(urls, (url) => A.some(BAKE_CANONICAL_REMOTE_FORMS, (form) => Str.includes(form)(url)));
+      const urls = yield* remoteUrls(repoRoot, remote)
+      return A.some(urls, (url) => A.some(BAKE_CANONICAL_REMOTE_FORMS, (form) => Str.includes(form)(url)))
     })
-  );
+  )
   if (A.isReadonlyArrayEmpty(canonicalRemotes)) {
-    return yield* noCanonicalRemote;
+    return yield* noCanonicalRemote
   }
-  const containing = { remotes: true, contains: revision } as const;
+  const containing = { remotes: true, contains: revision } as const
   const reachable = yield* git.branchList(repoRoot, containing).pipe(
     Effect.map(A.some((branch) => A.some(canonicalRemotes, (remote) => Str.startsWith(`${remote}/`)(branch.name)))),
     Effect.catch((error) =>
@@ -320,41 +322,41 @@ const assertRevisionPushed = Effect.fn("Runners.assertRevisionPushed")(function*
           onSpawnFailure: () =>
             flow(RunnersCommandError.new("Failed to check remote reachability of the bake revision."), Effect.fail),
           onNonZeroExit: () => Effect.succeed(false),
-          onTruncated: O.none(),
+          onTruncated: O.none()
         }
       )
     )
-  );
+  )
   if (!reachable) {
     return yield* RunnersCommandError.make({
-      message: `Bake revision ${revision} is not reachable from any ${BAKE_CANONICAL_REPO} remote branch; push it before baking.`,
-    });
+      message: `Bake revision ${revision} is not reachable from any ${BAKE_CANONICAL_REPO} remote branch; push it before baking.`
+    })
   }
-});
+})
 
 // `Git.revParse("HEAD")` folded onto the capture's two wordings: git never ran, or git refused (SPEC D-10).
 const runGitRevision = Effect.fn("Runners.gitRevision")(function* (
   repoRoot: string
 ): Effect.fn.Return<string, RunnersCommandError, Git> {
-  const git = yield* Git;
+  const git = yield* Git
   return yield* git.revParse(repoRoot, "HEAD").pipe(
     Effect.mapError(
       adaptGitKitError(GitCommand.revParse("HEAD"), {
         onSpawnFailure: () => RunnersCommandError.new("Failed to inspect the current Git revision."),
         onNonZeroExit: ({ exitCode }) =>
           RunnersCommandError.make({ message: "Failed to resolve the current Git revision.", exitCode }),
-        onTruncated: O.none(),
+        onTruncated: O.none()
       })
     )
-  );
-});
+  )
+})
 
 const assertBakeInputsClean = Effect.fn("Runners.assertBakeInputsClean")(function* (
   repoRoot: string
 ): Effect.fn.Return<void, RunnersCommandError, Git> {
-  const git = yield* Git;
-  const inputs = { untrackedFiles: "all", pathspec: BAKE_INPUT_PATHS } as const;
-  const invocation = GitCommand.status(inputs);
+  const git = yield* Git
+  const inputs = { untrackedFiles: "all", pathspec: BAKE_INPUT_PATHS } as const
+  const invocation = GitCommand.status(inputs)
   const entries = yield* git.status(repoRoot, inputs).pipe(
     Effect.mapError(
       adaptGitKitError(invocation, {
@@ -363,73 +365,73 @@ const assertBakeInputsClean = Effect.fn("Runners.assertBakeInputsClean")(functio
           RunnersCommandError.make({
             message: "Failed to inspect runner bake inputs in Git.",
             command: formatCommandLine("git", invocation.redactedArgs),
-            exitCode,
+            exitCode
           }),
-        onTruncated: O.none(),
+        onTruncated: O.none()
       })
     )
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(entries)) {
     return yield* RunnersCommandError.make({
-      message: "Refusing to bake while bun.lock, .bun-version, or .bun-linux-x64.sha256 has uncommitted changes.",
-    });
+      message: "Refusing to bake while bun.lock, .bun-version, or .bun-linux-x64.sha256 has uncommitted changes."
+    })
   }
-});
+})
 
 const loadLocalInputs = Effect.fn("Runners.loadLocalInputs")(function* (): Effect.fn.Return<
   BakeLocalInputs,
   RunnersCommandError,
   FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot().pipe(RunnersCommandError.mapError("Failed to locate the repository root."));
-  const lockfilePath = path.join(repoRoot, "bun.lock");
-  const bunVersionPath = path.join(repoRoot, ".bun-version");
-  const bunArchiveSha256Path = path.join(repoRoot, ".bun-linux-x64.sha256");
-  yield* assertBakeInputsClean(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot().pipe(RunnersCommandError.mapError("Failed to locate the repository root."))
+  const lockfilePath = path.join(repoRoot, "bun.lock")
+  const bunVersionPath = path.join(repoRoot, ".bun-version")
+  const bunArchiveSha256Path = path.join(repoRoot, ".bun-linux-x64.sha256")
+  yield* assertBakeInputsClean(repoRoot)
   const lockfileSha256 = yield* hashFileSha256(lockfilePath, (cause) =>
     runnersError(`Failed to hash ${lockfilePath}.`, cause)
-  );
+  )
   const rawBunVersion = yield* fs
     .readFileString(bunVersionPath)
-    .pipe(Effect.map(Str.trim), RunnersCommandError.mapError(`Failed to read ${bunVersionPath}.`));
+    .pipe(Effect.map(Str.trim), RunnersCommandError.mapError(`Failed to read ${bunVersionPath}.`))
   const bunVersion = yield* decodeBunVersion(rawBunVersion).pipe(
     RunnersCommandError.mapError(`${bunVersionPath} must contain an exact Bun semantic version.`)
-  );
+  )
   const rawBunArchiveSha256 = yield* fs
     .readFileString(bunArchiveSha256Path)
-    .pipe(Effect.map(Str.trim), RunnersCommandError.mapError(`Failed to read ${bunArchiveSha256Path}.`));
+    .pipe(Effect.map(Str.trim), RunnersCommandError.mapError(`Failed to read ${bunArchiveSha256Path}.`))
   const bunArchiveSha256 = yield* decodeSha256Hex(rawBunArchiveSha256).pipe(
     RunnersCommandError.mapError(`${bunArchiveSha256Path} must contain one SHA-256 digest.`)
-  );
-  const gitRevision = yield* runGitRevision(repoRoot);
-  return BakeLocalInputs.make({ repoRoot, lockfileSha256, bunArchiveSha256, bunVersion, gitRevision });
-});
+  )
+  const gitRevision = yield* runGitRevision(repoRoot)
+  return BakeLocalInputs.make({ repoRoot, lockfileSha256, bunArchiveSha256, bunVersion, gitRevision })
+})
 
 const parseAws = <A, I>(
   label: string,
   decode: (input: I) => Effect.Effect<A, S.SchemaError>,
   input: I
 ): Effect.Effect<A, RunnersCommandError> =>
-  decode(input).pipe(RunnersCommandError.mapError(`AWS returned an invalid ${label} response.`));
+  decode(input).pipe(RunnersCommandError.mapError(`AWS returned an invalid ${label} response.`))
 
 const getParameter = Effect.fn("Runners.getParameter")(function* (region: string, name: string) {
-  const output = yield* runAws(region, ["ssm", "get-parameter", "--name", name, "--output", "json"]);
-  const response = yield* parseAws("SSM get-parameter", decodeParameter, output);
-  return response.Parameter.Value;
-});
+  const output = yield* runAws(region, ["ssm", "get-parameter", "--name", name, "--output", "json"])
+  const response = yield* parseAws("SSM get-parameter", decodeParameter, output)
+  return response.Parameter.Value
+})
 
-const PRODUCTION_IMAGE_PIN = /^( {2}image: \{ amiId: ")(ami-[0-9a-f]{8,17})(")/gmu;
+const PRODUCTION_IMAGE_PIN = /^( {2}image: \{ amiId: ")(ami-[0-9a-f]{8,17})(")/gmu
 
 const readImagePinSource = Effect.fn("Runners.readImagePinSource")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.join(repoRoot, RUNNER_IMAGE_PIN_FILE);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(repoRoot, RUNNER_IMAGE_PIN_FILE)
   const source = yield* fs
     .readFileString(file)
-    .pipe(RunnersCommandError.mapError(`Failed to read the production runner image pin in ${RUNNER_IMAGE_PIN_FILE}.`));
-  const pins = A.fromIterable(Str.matchAll(PRODUCTION_IMAGE_PIN)(source));
+    .pipe(RunnersCommandError.mapError(`Failed to read the production runner image pin in ${RUNNER_IMAGE_PIN_FILE}.`))
+  const pins = A.fromIterable(Str.matchAll(PRODUCTION_IMAGE_PIN)(source))
   const amiId = yield* pipe(
     A.length(pins) === 1 ? A.head(pins) : O.none(),
     O.flatMap((pin) => O.fromUndefinedOr(pin[2])),
@@ -437,22 +439,22 @@ const readImagePinSource = Effect.fn("Runners.readImagePinSource")(function* (re
     Effect.mapError(() =>
       runnersError(`${RUNNER_IMAGE_PIN_FILE} must hold exactly one production \`image: { amiId: "ami-..." }\` pin.`)
     )
-  );
-  return { file, source, amiId };
-});
+  )
+  return { file, source, amiId }
+})
 
 const readImagePin = Effect.fn("Runners.readImagePin")(function* (repoRoot: string) {
-  const pin = yield* readImagePinSource(repoRoot);
-  return pin.amiId;
-});
+  const pin = yield* readImagePinSource(repoRoot)
+  return pin.amiId
+})
 
 const writeImagePin = Effect.fn("Runners.writeImagePin")(function* (repoRoot: string, amiId: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const pin = yield* readImagePinSource(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const pin = yield* readImagePinSource(repoRoot)
   yield* fs
     .writeFileString(pin.file, Str.replace(PRODUCTION_IMAGE_PIN, `$1${amiId}$3`)(pin.source))
-    .pipe(RunnersCommandError.mapError(`Failed to write the production runner image pin to ${RUNNER_IMAGE_PIN_FILE}.`));
-});
+    .pipe(RunnersCommandError.mapError(`Failed to write the production runner image pin to ${RUNNER_IMAGE_PIN_FILE}.`))
+})
 
 const makeBakeScript = (inputs: BakeLocalInputs): string => `#!/usr/bin/env bash
 set -euo pipefail
@@ -498,16 +500,16 @@ sync
 sleep 10
 trap - EXIT
 shutdown -P now
-`;
+`
 
 const tagsFromRecord = (tags: Readonly<Record<string, string>>): ReadonlyArray<AwsTag> =>
   pipe(
     R.toEntries(tags),
     A.map(([Key, Value]) => AwsTag.make({ Key, Value }))
-  );
+  )
 
 const requiredInstanceTags = (config: BakeConfig): Readonly<Record<string, string>> =>
-  pipe(config.tags, R.set("beep-ci", "runner"), R.set("beep-ci:bake", "true"));
+  pipe(config.tags, R.set("beep-ci", "runner"), R.set("beep-ci:bake", "true"))
 
 const imageTags = (
   config: BakeConfig,
@@ -525,7 +527,7 @@ const imageTags = (
     R.set("ManagedBy", "beep-runners-bake"),
     R.set("beep-ci:base-ami-id", baseAmiId),
     R.set("beep-ci:bake-date", bakeDate)
-  );
+  )
 
 const runInstance = Effect.fn("Runners.runInstance")(function* (
   config: BakeConfig,
@@ -534,7 +536,7 @@ const runInstance = Effect.fn("Runners.runInstance")(function* (
 ) {
   const instanceTagJson = yield* encodeTagSpecification(
     AwsTagSpecification.make({ ResourceType: "instance", Tags: tagsFromRecord(requiredInstanceTags(config)) })
-  ).pipe(RunnersCommandError.mapError("Failed to encode bake instance tags."));
+  ).pipe(RunnersCommandError.mapError("Failed to encode bake instance tags."))
   const blockDeviceMappings = yield* encodeBlockDeviceMappings([
     AwsBlockDeviceMapping.make({
       DeviceName: "/dev/xvda",
@@ -544,10 +546,10 @@ const runInstance = Effect.fn("Runners.runInstance")(function* (
         Iops: 3000,
         Throughput: 250,
         VolumeSize: 100,
-        VolumeType: "gp3",
-      }),
-    }),
-  ]).pipe(RunnersCommandError.mapError("Failed to encode bake instance block-device mappings."));
+        VolumeType: "gp3"
+      })
+    })
+  ]).pipe(RunnersCommandError.mapError("Failed to encode bake instance block-device mappings."))
   const output = yield* runAws(config.region, [
     "ec2",
     "run-instances",
@@ -559,7 +561,7 @@ const runInstance = Effect.fn("Runners.runInstance")(function* (
     `DeviceIndex=0,SubnetId=${config.subnetId},Groups=${config.securityGroupId},AssociatePublicIpAddress=true,DeleteOnTermination=true`,
     ...O.match(config.instanceProfile, {
       onNone: () => [],
-      onSome: (name) => ["--iam-instance-profile", `Name=${name}`],
+      onSome: (name) => ["--iam-instance-profile", `Name=${name}`]
     }),
     "--metadata-options",
     "HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=1,InstanceMetadataTags=enabled",
@@ -574,20 +576,20 @@ const runInstance = Effect.fn("Runners.runInstance")(function* (
     "--count",
     "1",
     "--output",
-    "json",
-  ]);
-  const response = yield* parseAws("EC2 run-instances", decodeRunInstances, output);
+    "json"
+  ])
+  const response = yield* parseAws("EC2 run-instances", decodeRunInstances, output)
   return yield* A.head(response.Instances).pipe(
     O.map((instance) => instance.InstanceId),
     Effect.fromOption(() => RunnersCommandError.make({ message: "AWS launched no bake instance." }))
-  );
-});
+  )
+})
 
 const terminateInstance = (region: string, instanceId: string) =>
   runAws(region, ["ec2", "terminate-instances", "--instance-ids", instanceId, "--output", "json"]).pipe(
     Effect.tapError((error) => Console.error(`runners bake: teardown failed for ${instanceId}: ${error.message}`)),
     Effect.ignore
-  );
+  )
 
 const waitForAwsState = Effect.fn("Runners.waitForAwsState")(function* <R>(
   resource: string,
@@ -603,15 +605,15 @@ const waitForAwsState = Effect.fn("Runners.waitForAwsState")(function* <R>(
     ),
     Effect.retry({
       schedule: Schedule.spaced(AWS_POLL_INTERVAL).pipe(Schedule.upTo({ duration: limit })),
-      while: P.isTagged("AwsResourcePending"),
+      while: P.isTagged("AwsResourcePending")
     }),
     Effect.catchTag("AwsResourcePending", (pending) =>
       RunnersCommandError.make({
-        message: `${pending.resource} did not reach ${pending.expected} within ${Duration.format(limit)} (last state: ${pending.actual}).`,
+        message: `${pending.resource} did not reach ${pending.expected} within ${Duration.format(limit)} (last state: ${pending.actual}).`
       })
     )
-  );
-});
+  )
+})
 
 // EC2 read-after-write is eventually consistent: a just-created resource can
 // 404 on describe for several seconds. Fold that window into the pending-state
@@ -627,7 +629,7 @@ const pendingWhileNotFound =
           ? AwsResourcePending.make({ actual: "propagating", expected: "visible", resource })
           : error
       )
-    );
+    )
 
 const readInstanceState = Effect.fn("Runners.readInstanceState")(function* (region: string, instanceId: string) {
   const output = yield* runAws(region, [
@@ -638,13 +640,13 @@ const readInstanceState = Effect.fn("Runners.readInstanceState")(function* (regi
     "--query",
     "Reservations[].Instances[].State.Name",
     "--output",
-    "json",
-  ]).pipe(pendingWhileNotFound(instanceId, "InvalidInstanceID.NotFound"));
-  const states = yield* parseAws("EC2 describe-instances state", decodeAwsStates, output);
+    "json"
+  ]).pipe(pendingWhileNotFound(instanceId, "InvalidInstanceID.NotFound"))
+  const states = yield* parseAws("EC2 describe-instances state", decodeAwsStates, output)
   return yield* A.head(states).pipe(
     Effect.fromOption(() => RunnersCommandError.make({ message: `AWS returned no state for ${instanceId}.` }))
-  );
-});
+  )
+})
 
 const readImageState = Effect.fn("Runners.readImageState")(function* (region: string, imageId: string) {
   const output = yield* runAws(region, [
@@ -655,16 +657,16 @@ const readImageState = Effect.fn("Runners.readImageState")(function* (region: st
     "--query",
     "Images[].State",
     "--output",
-    "json",
-  ]).pipe(pendingWhileNotFound(imageId, "InvalidAMIID.NotFound"));
-  const states = yield* parseAws("EC2 describe-images state", decodeAwsStates, output);
+    "json"
+  ]).pipe(pendingWhileNotFound(imageId, "InvalidAMIID.NotFound"))
+  const states = yield* parseAws("EC2 describe-images state", decodeAwsStates, output)
   return yield* A.head(states).pipe(
     Effect.fromOption(() => RunnersCommandError.make({ message: `AWS returned no state for ${imageId}.` }))
-  );
-});
+  )
+})
 
 const consoleTailOf = (consoleOutput: string): string =>
-  Str.slice(Math.max(0, consoleOutput.length - 1500))(consoleOutput);
+  Str.slice(Math.max(0, consoleOutput.length - 1500))(consoleOutput)
 
 const readPostedConsole = Effect.fn("Runners.readPostedConsole")(function* (region: string, instanceId: string) {
   const output = yield* runAws(region, [
@@ -674,29 +676,29 @@ const readPostedConsole = Effect.fn("Runners.readPostedConsole")(function* (regi
     "--instance-id",
     instanceId,
     "--output",
-    "json",
-  ]);
-  const response = yield* parseAws("EC2 get-console-output", decodeConsoleOutput, output);
+    "json"
+  ])
+  const response = yield* parseAws("EC2 get-console-output", decodeConsoleOutput, output)
   // AWS CLI v2 auto-decodes get-console-output's base64 Output field, so the
   // value arrives as plain console text.
-  const decoded = O.getOrElse(response.Output, () => "");
+  const decoded = O.getOrElse(response.Output, () => "")
   if (Str.includes(BAKE_COMPLETE_MARKER)(decoded)) {
-    return decoded;
+    return decoded
   }
   if (Str.includes(BAKE_FAILED_MARKER)(decoded)) {
     return yield* RunnersCommandError.make({
-      message: `Bake instance ${instanceId} stopped without the ${BAKE_COMPLETE_MARKER} success marker. Console tail:\n${consoleTailOf(decoded)}`,
-    });
+      message: `Bake instance ${instanceId} stopped without the ${BAKE_COMPLETE_MARKER} success marker. Console tail:\n${consoleTailOf(decoded)}`
+    })
   }
   // Empty OR partial reads right after "stopped" are the post-at-stop
   // publication window, not a bake verdict: the narrating script writes from
   // its first command, so already-posted boot output can arrive before the
   // final capture that carries a marker. Surface both as pending.
-  return yield* AwsResourcePending.make({ actual: "unposted-or-partial", expected: "marker", resource: instanceId });
-});
+  return yield* AwsResourcePending.make({ actual: "unposted-or-partial", expected: "marker", resource: instanceId })
+})
 
 const verifyBakeCompleted = Effect.fn("Runners.verifyBakeCompleted")(function* (region: string, instanceId: string) {
-  yield* waitForAwsState(instanceId, "stopped", BAKE_WAIT_LIMIT, readInstanceState(region, instanceId));
+  yield* waitForAwsState(instanceId, "stopped", BAKE_WAIT_LIMIT, readInstanceState(region, instanceId))
   // readPostedConsole is terminal only on a marker: success returns the
   // output, the explicit failure marker raises with the console tail, and
   // everything else (empty or partial publication) retries until the window
@@ -704,15 +706,15 @@ const verifyBakeCompleted = Effect.fn("Runners.verifyBakeCompleted")(function* (
   yield* readPostedConsole(region, instanceId).pipe(
     Effect.retry({
       schedule: Schedule.spaced(AWS_POLL_INTERVAL).pipe(Schedule.upTo({ duration: CONSOLE_POST_LIMIT })),
-      while: P.isTagged("AwsResourcePending"),
+      while: P.isTagged("AwsResourcePending")
     }),
     Effect.catchTag("AwsResourcePending", () =>
       RunnersCommandError.make({
-        message: `Bake instance ${instanceId} console output carried no ${BAKE_COMPLETE_MARKER} or ${BAKE_FAILED_MARKER} marker within ${Duration.format(CONSOLE_POST_LIMIT)} of stopping.`,
+        message: `Bake instance ${instanceId} console output carried no ${BAKE_COMPLETE_MARKER} or ${BAKE_FAILED_MARKER} marker within ${Duration.format(CONSOLE_POST_LIMIT)} of stopping.`
       })
     )
-  );
-});
+  )
+})
 
 const createImage = Effect.fn("Runners.createImage")(function* (
   config: BakeConfig,
@@ -722,8 +724,8 @@ const createImage = Effect.fn("Runners.createImage")(function* (
 ) {
   const imageTagJson = yield* encodeTagSpecification(
     AwsTagSpecification.make({ ResourceType: "image", Tags: tagsFromRecord(tags) })
-  ).pipe(RunnersCommandError.mapError("Failed to encode baked AMI tags."));
-  const name = `beep-ci-runners-${Str.slice(0, 12)(inputs.lockfileSha256)}-${config.bakeTimestamp}`;
+  ).pipe(RunnersCommandError.mapError("Failed to encode baked AMI tags."))
+  const name = `beep-ci-runners-${Str.slice(0, 12)(inputs.lockfileSha256)}-${config.bakeTimestamp}`
   const output = yield* runAws(config.region, [
     "ec2",
     "create-image",
@@ -737,34 +739,34 @@ const createImage = Effect.fn("Runners.createImage")(function* (
     "--tag-specifications",
     imageTagJson,
     "--output",
-    "json",
-  ]);
-  const response = yield* parseAws("EC2 create-image", decodeCreateImage, output);
+    "json"
+  ])
+  const response = yield* parseAws("EC2 create-image", decodeCreateImage, output)
   yield* waitForAwsState(
     response.ImageId,
     "available",
     IMAGE_WAIT_LIMIT,
     readImageState(config.region, response.ImageId)
-  );
-  return response.ImageId;
-});
+  )
+  return response.ImageId
+})
 
 const writeBakeReport = Effect.fn("Runners.writeBakeReport")(function* (pathValue: string, report: BakeReport) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const encoded = yield* BakeReportJson.encode(report).pipe(
     RunnersCommandError.mapError("Failed to schema-encode the bake report.")
-  );
+  )
   yield* fs
     .makeDirectory(path.dirname(pathValue), { recursive: true })
-    .pipe(RunnersCommandError.mapError(`Failed to create the report directory for ${pathValue}.`));
+    .pipe(RunnersCommandError.mapError(`Failed to create the report directory for ${pathValue}.`))
   yield* fs
     .writeFileString(pathValue, `${encoded}\n`)
-    .pipe(RunnersCommandError.mapError(`Failed to write the bake report to ${pathValue}.`));
-});
+    .pipe(RunnersCommandError.mapError(`Failed to write the bake report to ${pathValue}.`))
+})
 
 const makePlan = Effect.fn("Runners.plan")(function* () {
-  const inputs = yield* loadLocalInputs();
+  const inputs = yield* loadLocalInputs()
   return BakePlan.make({
     lockfileSha256: inputs.lockfileSha256,
     bunArchiveSha256: inputs.bunArchiveSha256,
@@ -778,62 +780,62 @@ const makePlan = Effect.fn("Runners.plan")(function* () {
       "shutdown -P backstop",
       "root-owned Bun binary + installed digest + fresh per-job dependency install",
       "lockfile-sha256 + bun-archive-sha256 + bun-version staleness key",
-      "unconditional instance termination",
+      "unconditional instance termination"
     ],
     steps: [
       BakePlanStep.make({
         name: "resolve-base-ami",
-        argv: ["aws", "ssm", "get-parameter", "--name", DEFAULT_RUNNER_BASE_AMI_PARAMETER],
+        argv: ["aws", "ssm", "get-parameter", "--name", DEFAULT_RUNNER_BASE_AMI_PARAMETER]
       }),
       BakePlanStep.make({ name: "launch-bake-instance", argv: ["aws", "ec2", "run-instances"] }),
       BakePlanStep.make({ name: "wait-for-bake", argv: ["aws", "ec2", "describe-instances"] }),
       BakePlanStep.make({ name: "verify-console-marker", argv: ["aws", "ec2", "get-console-output", "--latest"] }),
       BakePlanStep.make({ name: "create-image", argv: ["aws", "ec2", "create-image", "--no-reboot"] }),
       BakePlanStep.make({ name: "wait-for-image", argv: ["aws", "ec2", "describe-images"] }),
-      BakePlanStep.make({ name: "terminate-instance", argv: ["aws", "ec2", "terminate-instances"] }),
-    ],
-  });
-});
+      BakePlanStep.make({ name: "terminate-instance", argv: ["aws", "ec2", "terminate-instances"] })
+    ]
+  })
+})
 
 const tagValue = (tags: ReadonlyArray<AwsTag>, key: string): O.Option<string> =>
   pipe(
     tags,
     A.findFirst((tag) => Str.Equivalence(tag.Key, key)),
     O.map((tag) => tag.Value)
-  );
+  )
 
 const checkBake = Effect.fn("Runners.check")(function* (region: string) {
-  const inputs = yield* loadLocalInputs();
-  const amiId = yield* readImagePin(inputs.repoRoot);
-  const output = yield* runAws(region, ["ec2", "describe-images", "--image-ids", amiId, "--output", "json"]);
-  const response = yield* parseAws("EC2 describe-images", decodeDescribeImages, output);
+  const inputs = yield* loadLocalInputs()
+  const amiId = yield* readImagePin(inputs.repoRoot)
+  const output = yield* runAws(region, ["ec2", "describe-images", "--image-ids", amiId, "--output", "json"])
+  const response = yield* parseAws("EC2 describe-images", decodeDescribeImages, output)
   const tags = pipe(
     A.head(response.Images),
     O.flatMap((image) => O.fromUndefinedOr(image.Tags)),
     O.getOrElse(A.empty<AwsTag>)
-  );
-  return compareBakeInputs(inputs, amiId, tags);
-});
+  )
+  return compareBakeInputs(inputs, amiId, tags)
+})
 
 const compareBakeInputs = (inputs: BakeLocalInputs, amiId: string, tags: ReadonlyArray<AwsTag>): BakeCheckReport => {
-  const rawLockfile = tagValue(tags, "beep-ci:lockfile-sha256");
-  const actualLockfileSha256 = pipe(rawLockfile, O.flatMap(decodeUnknownSha256HexOption));
-  const rawBunArchive = tagValue(tags, "beep-ci:bun-archive-sha256");
-  const actualBunArchiveSha256 = pipe(rawBunArchive, O.flatMap(decodeUnknownSha256HexOption));
-  const actualBunVersion = tagValue(tags, "beep-ci:bun-version");
-  const sha256Equivalence = S.toEquivalence(Sha256Hex);
+  const rawLockfile = tagValue(tags, "beep-ci:lockfile-sha256")
+  const actualLockfileSha256 = pipe(rawLockfile, O.flatMap(decodeUnknownSha256HexOption))
+  const rawBunArchive = tagValue(tags, "beep-ci:bun-archive-sha256")
+  const actualBunArchiveSha256 = pipe(rawBunArchive, O.flatMap(decodeUnknownSha256HexOption))
+  const actualBunVersion = tagValue(tags, "beep-ci:bun-version")
+  const sha256Equivalence = S.toEquivalence(Sha256Hex)
   const lockfileMatches = pipe(
     actualLockfileSha256,
     O.exists((actual) => sha256Equivalence(actual, inputs.lockfileSha256))
-  );
+  )
   const bunArchiveMatches = pipe(
     actualBunArchiveSha256,
     O.exists((actual) => sha256Equivalence(actual, inputs.bunArchiveSha256))
-  );
+  )
   const bunVersionMatches = pipe(
     actualBunVersion,
     O.exists((actual) => Str.Equivalence(actual, inputs.bunVersion))
-  );
+  )
   return BakeCheckReport.make({
     amiId,
     expectedLockfileSha256: inputs.lockfileSha256,
@@ -845,54 +847,54 @@ const compareBakeInputs = (inputs: BakeLocalInputs, amiId: string, tags: Readonl
     lockfileMatches,
     bunArchiveMatches,
     bunVersionMatches,
-    fresh: lockfileMatches && bunArchiveMatches && bunVersionMatches,
-  });
-};
+    fresh: lockfileMatches && bunArchiveMatches && bunVersionMatches
+  })
+}
 
 const checkBakeManifest = Effect.fn("Runners.checkManifest")(function* (manifestPath: string) {
-  const inputs = yield* loadLocalInputs();
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const inputs = yield* loadLocalInputs()
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const rawManifest = yield* fs
     .readFileString(path.resolve(inputs.repoRoot, manifestPath))
-    .pipe(RunnersCommandError.mapError("Failed to read the intended runner bake manifest."));
+    .pipe(RunnersCommandError.mapError("Failed to read the intended runner bake manifest."))
   const manifest = yield* BakeManifestJson.decode(rawManifest).pipe(
     RunnersCommandError.mapError("Invalid intended runner bake manifest.")
-  );
-  const pinnedAmiId = yield* readImagePin(inputs.repoRoot);
+  )
+  const pinnedAmiId = yield* readImagePin(inputs.repoRoot)
   if (!Str.Equivalence(manifest.amiId, pinnedAmiId)) {
-    return yield* runnersError("Runner bake manifest does not describe the intended production AMI pin.");
+    return yield* runnersError("Runner bake manifest does not describe the intended production AMI pin.")
   }
   return compareBakeInputs(inputs, manifest.amiId, [
     AwsTag.make({ Key: "beep-ci:lockfile-sha256", Value: manifest.lockfileSha256 }),
     AwsTag.make({ Key: "beep-ci:bun-archive-sha256", Value: manifest.bunArchiveSha256 }),
-    AwsTag.make({ Key: "beep-ci:bun-version", Value: manifest.bunVersion }),
-  ]);
-});
+    AwsTag.make({ Key: "beep-ci:bun-version", Value: manifest.bunVersion })
+  ])
+})
 
 const bakeImage = Effect.fn("Runners.bake")(function* (config: BakeConfig, reportPath: O.Option<string>) {
-  const path = yield* Path.Path;
-  const inputs = yield* loadLocalInputs();
+  const path = yield* Path.Path
+  const inputs = yield* loadLocalInputs()
   // Only image creation ships the revision to a guest clone; --plan and
   // --check must keep working on an unpushed HEAD.
-  yield* assertRevisionPushed(inputs.repoRoot, inputs.gitRevision);
-  const now1 = yield* DateTime.now;
-  const startedAt = DateTime.formatIso(now1);
-  const bakeDate = Str.slice(0, 10)(startedAt);
-  const baseAmiId = yield* getParameter(config.region, config.baseAmiSsmParameter);
-  const priorPin = yield* readImagePin(inputs.repoRoot).pipe(Effect.asSome);
-  const userData = makeBakeScript(inputs);
+  yield* assertRevisionPushed(inputs.repoRoot, inputs.gitRevision)
+  const now1 = yield* DateTime.now
+  const startedAt = DateTime.formatIso(now1)
+  const bakeDate = Str.slice(0, 10)(startedAt)
+  const baseAmiId = yield* getParameter(config.region, config.baseAmiSsmParameter)
+  const priorPin = yield* readImagePin(inputs.repoRoot).pipe(Effect.asSome)
+  const userData = makeBakeScript(inputs)
   const amiId = yield* Effect.acquireUseRelease(
     runInstance(config, baseAmiId, userData),
     Effect.fn("Runners.useBakeInstance")(function* (instanceId) {
-      yield* verifyBakeCompleted(config.region, instanceId);
-      return yield* createImage(config, instanceId, imageTags(config, inputs, baseAmiId, bakeDate), inputs);
+      yield* verifyBakeCompleted(config.region, instanceId)
+      return yield* createImage(config, instanceId, imageTags(config, inputs, baseAmiId, bakeDate), inputs)
     }),
     (instanceId) => terminateInstance(config.region, instanceId)
-  );
-  const now2 = yield* DateTime.now;
-  const completedAt = DateTime.formatIso(now2);
-  yield* writeImagePin(inputs.repoRoot, amiId);
+  )
+  const now2 = yield* DateTime.now
+  const completedAt = DateTime.formatIso(now2)
+  yield* writeImagePin(inputs.repoRoot, amiId)
   const report = BakeReport.make({
     amiId,
     lockfileSha256: inputs.lockfileSha256,
@@ -902,21 +904,21 @@ const bakeImage = Effect.fn("Runners.bake")(function* (config: BakeConfig, repor
     priorPin,
     pinFile: RUNNER_IMAGE_PIN_FILE,
     startedAt,
-    completedAt,
-  });
+    completedAt
+  })
   const resolvedReportPath = pipe(
     reportPath,
     O.map((value) => path.resolve(inputs.repoRoot, value)),
     O.getOrElse(() => path.join(inputs.repoRoot, ".beep", "runners", REPORT_FILE_NAME))
-  );
-  yield* writeBakeReport(resolvedReportPath, report);
-  return report;
-});
+  )
+  yield* writeBakeReport(resolvedReportPath, report)
+  return report
+})
 
 const makeRunnersService = Effect.fn("RunnersService.make")(function* () {
   const context = yield* Effect.context<
     FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
-  >();
+  >()
   return RunnersService.of({
     plan: makePlan().pipe(Effect.provide(context)),
     check: Effect.fn("RunnersService.check")((region) => checkBake(region).pipe(Effect.provide(context))),
@@ -925,9 +927,9 @@ const makeRunnersService = Effect.fn("RunnersService.make")(function* () {
     ),
     bake: Effect.fn("RunnersService.bake")((config, reportPath) =>
       bakeImage(config, reportPath).pipe(Effect.provide(context))
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * Live runner bake service backed by platform files, crypto, and child processes.
@@ -943,7 +945,7 @@ const makeRunnersService = Effect.fn("RunnersService.make")(function* () {
  * @category layers
  * @since 0.0.0
  */
-export const RunnersServiceLive = Layer.effect(RunnersService, makeRunnersService());
+export const RunnersServiceLive = Layer.effect(RunnersService, makeRunnersService())
 
 /**
  * Test-only report writer that exercises the production schema codec path.
@@ -959,7 +961,7 @@ export const RunnersServiceLive = Layer.effect(RunnersService, makeRunnersServic
  * @category testing
  * @since 0.0.0
  */
-export const writeBakeReportForTesting = writeBakeReport;
+export const writeBakeReportForTesting = writeBakeReport
 
 /**
  * Test-only bake script renderer used to prove immutable launch content.
@@ -975,7 +977,7 @@ export const writeBakeReportForTesting = writeBakeReport;
  * @category testing
  * @since 0.0.0
  */
-export const makeBakeScriptForTesting = makeBakeScript;
+export const makeBakeScriptForTesting = makeBakeScript
 
 /**
  * Test-only NotFound-to-pending mapper used to prove propagation tolerance.
@@ -994,11 +996,11 @@ export const makeBakeScriptForTesting = makeBakeScript;
  * @since 0.0.0
  */
 export const pendingWhileNotFoundForTesting = <A, R>(options: {
-  readonly self: Effect.Effect<A, RunnersCommandError, R>;
-  readonly resource: string;
-  readonly notFoundCode: string;
+  readonly self: Effect.Effect<A, RunnersCommandError, R>
+  readonly resource: string
+  readonly notFoundCode: string
 }): Effect.Effect<A, RunnersCommandError | AwsResourcePending, R> =>
-  pendingWhileNotFound(options.resource, options.notFoundCode)(options.self);
+  pendingWhileNotFound(options.resource, options.notFoundCode)(options.self)
 
 /**
  * Test-only posted-console reader used to prove post-at-stop tolerance.
@@ -1014,7 +1016,7 @@ export const pendingWhileNotFoundForTesting = <A, R>(options: {
  * @category testing
  * @since 0.0.0
  */
-export const readPostedConsoleForTesting = readPostedConsole;
+export const readPostedConsoleForTesting = readPostedConsole
 
 /**
  * Test-only AWS command runner for injected-spawner argv assertions.
@@ -1030,4 +1032,4 @@ export const readPostedConsoleForTesting = readPostedConsole;
  * @category testing
  * @since 0.0.0
  */
-export const runAwsForTesting = runAws;
+export const runAwsForTesting = runAws

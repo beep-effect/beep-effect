@@ -11,28 +11,30 @@
  * @packageDocumentation
  */
 
-import { defect } from "@beep/identity/Defect";
-import { A, R } from "@beep/utils";
-import { identity } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import { LiteralKitKeyCollisionError, LiteralKitUnhandledCaseError } from "../LiteralKit.errors.ts";
-import type * as S from "effect/Schema";
-import type * as SchemaAST from "effect/SchemaAST";
+import { identity } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import type * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
 
-type LiteralValue = SchemaAST.LiteralValue;
-type Literals = A.NonEmptyReadonlyArray<LiteralValue>;
-type Keys = A.NonEmptyReadonlyArray<string>;
-type Handler = (value: LiteralValue) => unknown;
-type Cases = Record<string, Handler>;
-type Dispatcher = (...args: ReadonlyArray<unknown>) => unknown;
+import { defect } from "@beep/identity/Defect"
+import { A, R } from "@beep/utils"
+
+import { LiteralKitKeyCollisionError, LiteralKitUnhandledCaseError } from "../LiteralKit.errors.ts"
+
+type LiteralValue = SchemaAST.LiteralValue
+type Literals = A.NonEmptyReadonlyArray<LiteralValue>
+type Keys = A.NonEmptyReadonlyArray<string>
+type Handler = (value: LiteralValue) => unknown
+type Cases = Record<string, Handler>
+type Dispatcher = (...args: ReadonlyArray<unknown>) => unknown
 
 const literalKeyByType: Readonly<Record<string, (literal: LiteralValue) => string>> = {
   boolean: (literal) => (literal === true ? "true" : "false"),
   bigint: (literal) => `bigint${literal}n`,
   number: (literal) => `number${literal}`,
-  string: String,
-};
+  string: String
+}
 
 /**
  * Derives the helper key of one literal: strings as-is, `number200`,
@@ -59,7 +61,7 @@ const literalKeyByType: Readonly<Record<string, (literal: LiteralValue) => strin
  * @category utilities
  * @since 0.0.0
  */
-export const literalKey = (literal: LiteralValue): string => (literalKeyByType[typeof literal] ?? String)(literal);
+export const literalKey = (literal: LiteralValue): string => (literalKeyByType[typeof literal] ?? String)(literal)
 
 /**
  * Derives the helper keys of a literal tuple, in tuple order.
@@ -76,10 +78,10 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  * @category utilities
  * @since 0.0.0
  */
-export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey);
+export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey)
 
 const unhandled = (literals: Literals, key: string, value: LiteralValue): never =>
-  defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }));
+  defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }))
 
 /**
  * Dispatches `value` to its case by helper key, through an own-property lookup
@@ -91,13 +93,13 @@ const unhandled = (literals: Literals, key: string, value: LiteralValue): never 
 const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse: O.Option<Handler>): unknown => {
   // Only a value of a literal type is keyed: `String(null)` is `"null"`, which
   // could otherwise reach a `"null"` member's case.
-  const keyer = literalKeyByType[typeof value];
-  const key = keyer === undefined ? String(value) : keyer(value);
+  const keyer = literalKeyByType[typeof value]
+  const key = keyer === undefined ? String(value) : keyer(value)
   if (keyer !== undefined && R.has(cases, key)) {
-    return cases[key]!(value);
+    return cases[key]!(value)
   }
-  return O.match(orElse, { onNone: () => unhandled(literals, key, value), onSome: (fallback) => fallback(value) });
-};
+  return O.match(orElse, { onNone: () => unhandled(literals, key, value), onSome: (fallback) => fallback(value) })
+}
 
 /**
  * The runtime `match` function: `(cases)` returns a dispatcher, `(value, cases)`
@@ -119,11 +121,11 @@ const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse:
 export const makeMatch = (literals: Literals): Dispatcher =>
   function match(...args: ReadonlyArray<unknown>): unknown {
     if (args.length === 1) {
-      const cases = args[0] as Cases;
-      return (value: LiteralValue) => dispatch(literals, cases, value, O.none());
+      const cases = args[0] as Cases
+      return (value: LiteralValue) => dispatch(literals, cases, value, O.none())
     }
-    return dispatch(literals, args[1] as Cases, args[0] as LiteralValue, O.none());
-  };
+    return dispatch(literals, args[1] as Cases, args[0] as LiteralValue, O.none())
+  }
 
 /**
  * The runtime `matchOrElse` function: `(cases, orElse)` returns a dispatcher,
@@ -146,12 +148,12 @@ export const makeMatch = (literals: Literals): Dispatcher =>
 export const makeMatchOrElse = (literals: Literals): Dispatcher =>
   function matchOrElse(...args: ReadonlyArray<unknown>): unknown {
     if (args.length === 2) {
-      const cases = args[0] as Cases;
-      const orElse = O.some(args[1] as Handler);
-      return (value: LiteralValue) => dispatch(literals, cases, value, orElse);
+      const cases = args[0] as Cases
+      const orElse = O.some(args[1] as Handler)
+      return (value: LiteralValue) => dispatch(literals, cases, value, orElse)
     }
-    return dispatch(literals, args[1] as Cases, args[0] as LiteralValue, O.some(args[2] as Handler));
-  };
+    return dispatch(literals, args[1] as Cases, args[0] as LiteralValue, O.some(args[2] as Handler))
+  }
 
 /**
  * Multi-argument builders, grouped as methods so each has one call shape.
@@ -180,33 +182,33 @@ export const literalKitBuilders = {
       A.zip(keys, literals),
       HashMap.empty<string, LiteralValue>(),
       (seen, [key, literal]: readonly [string, LiteralValue]) => {
-        const existing = HashMap.get(seen, key);
+        const existing = HashMap.get(seen, key)
         return O.isSome(existing) && !Object.is(existing.value, literal)
           ? defect(LiteralKitKeyCollisionError.make({ key, existing: existing.value, incoming: literal }))
-          : HashMap.set(seen, key, literal);
+          : HashMap.set(seen, key, literal)
       }
-    );
+    )
   },
 
   /**
    * Builds one record keyed by helper key in a single pass.
    */
   keyed<V>(literals: Literals, keys: Keys, value: (literal: LiteralValue) => V): Record<string, V> {
-    return R.fromEntries(A.zipWith(keys, literals, (key, literal) => [key, value(literal)] as const));
+    return R.fromEntries(A.zipWith(keys, literals, (key, literal) => [key, value(literal)] as const))
   },
 
   /**
    * The `Enum` record: helper key to the literal itself.
    */
   enum(literals: Literals, keys: Keys): Record<string, LiteralValue> {
-    return this.keyed(literals, keys, identity);
+    return this.keyed(literals, keys, identity)
   },
 
   /**
    * The `is` record: helper key to a strict-equality guard for that literal.
    */
   guards(literals: Literals, keys: Keys): Record<string, (input: unknown) => boolean> {
-    return this.keyed(literals, keys, (literal) => (input: unknown) => input === literal);
+    return this.keyed(literals, keys, (literal) => (input: unknown) => input === literal)
   },
 
   /**
@@ -222,28 +224,25 @@ export const literalKitBuilders = {
     schema: T,
     makeStatics: (schema: T) => Statics
   ): T & Statics {
-    const upstreamRebuild: (ast: SchemaAST.AST) => S.Top = schema.rebuild;
+    const upstreamRebuild: (ast: SchemaAST.AST) => S.Top = schema.rebuild
     const installed = Object.defineProperties(
       schema,
-      R.map(
-        makeStatics(schema),
-        (value): PropertyDescriptor => ({
-          value,
-          enumerable: true,
-          writable: false,
-          configurable: false,
-        })
-      )
-    ) as T & Statics;
-    const reattach = (rebuilt: S.Top): S.Top => this.attachStatics(rebuilt as T, makeStatics);
+      R.map(makeStatics(schema), (value): PropertyDescriptor => ({
+        value,
+        enumerable: true,
+        writable: false,
+        configurable: false
+      }))
+    ) as T & Statics
+    const reattach = (rebuilt: S.Top): S.Top => this.attachStatics(rebuilt as T, makeStatics)
     Object.defineProperty(installed, "rebuild", {
       value(this: S.Top, ast: SchemaAST.AST): S.Top {
-        return reattach(upstreamRebuild.call(this, ast));
+        return reattach(upstreamRebuild.call(this, ast))
       },
       enumerable: false,
       writable: false,
-      configurable: true,
-    });
-    return installed;
-  },
-};
+      configurable: true
+    })
+    return installed
+  }
+}

@@ -11,9 +11,35 @@
  * @since 0.0.0
  */
 
-import * as NodeOS from "node:os";
-import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
-import { $RepoCliId } from "@beep/identity/packages";
+import * as NodeOS from "node:os"
+
+import * as Console from "effect/Console"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, memoize, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Num from "effect/Number"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Semaphore from "effect/Semaphore"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import type { Git } from "@beep/git/Git"
+import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
+import { $RepoCliId } from "@beep/identity/packages"
+import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import {
   configStringEqualsSync,
   configStringOption,
@@ -21,87 +47,60 @@ import {
   readTurboCacheEnvironment,
   resolveTurboCacheStep,
   turboEnvExtendsAmbient,
-  turboEnvOverrides,
-} from "@beep/repo-cli-kit/cli/EnvConfig";
-import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache";
-import { runCaptured, runToExit } from "@beep/repo-cli-kit/process/StepExec";
-import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
-import { LiteralKit } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, memoize, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Num from "effect/Number";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
-import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts";
-import { provideQualityConcurrency } from "../Quality/Quality.plan.ts";
-import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts";
-import { QualityTaskStep, runQualityTaskStreamingStepGroup } from "../Quality/Tasks.ts";
-import { CiCommandError, CiLanePartitionError, reportCiCommandError } from "./Ci.errors.ts";
-import { ciCoveragePlan, ciCoverageTestArgs, runCiCoverageComparison, runCiCoveragePartition } from "./CiCoverage.ts";
-import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts";
-import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
+  turboEnvOverrides
+} from "@beep/repo-cli-kit/cli/EnvConfig"
+import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache"
+import { runCaptured, runToExit } from "@beep/repo-cli-kit/process/StepExec"
+import type { FsUtils } from "@beep/repo-utils"
+import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts"
+import { provideQualityConcurrency } from "../Quality/Quality.plan.ts"
+import type { QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts"
+import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts"
+import type { CiCoverageArtifactPlan, QualityTaskConfigurationError, QualityTaskGroupFailed } from "../Quality/Tasks.ts"
+import { QualityTaskStep, runQualityTaskStreamingStepGroup } from "../Quality/Tasks.ts"
+import { CiCommandError, CiLanePartitionError, reportCiCommandError } from "./Ci.errors.ts"
+import { ciCoveragePlan, ciCoverageTestArgs, runCiCoverageComparison, runCiCoveragePartition } from "./CiCoverage.ts"
+import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts"
+import { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts"
+import type { CiLanePartition, PartitionedCiLane } from "./CiLanePartitions.ts"
 import {
-  CI_LANE_PARTITION_TABLE_PATH,
   CI_LANE_PARTITIONS,
+  CI_LANE_PARTITION_TABLE_PATH,
   CiLanePartitionId,
   CiLanePartitionShard,
-  ciLaneDefaultPlacements,
   PartitionedCiLane as PartitionedCiLaneSchema,
-  withCiLaneDefaultPlacements,
-} from "./CiLanePartitions.ts";
+  ciLaneDefaultPlacements,
+  withCiLaneDefaultPlacements
+} from "./CiLanePartitions.ts"
 import {
   CiLaneRecorder,
   CiLaneRecordingRequest,
   ciLaneSelfCommand,
   currentCiLaneProcess,
-  recordCiLaneStep,
-} from "./CiLaneRecording.ts";
+  recordCiLaneStep
+} from "./CiLaneRecording.ts"
+import type { PropertySweepPackage } from "./CiPropertySweep.ts"
 import {
+  PROPERTY_SWEEP_NO_CACHE,
   clearPropertySweepReceipts,
   judgePropertySweep,
-  PROPERTY_SWEEP_NO_CACHE,
   propertyScriptPackages,
   propertySweepIsComplete,
   propertySweepLines,
   propertySweepPackages,
-  propertySweepReplay,
-} from "./CiPropertySweep.ts";
-import { PropertySweepSlice, PropertySweepSliceRequest, planPropertySweepSlice } from "./CiPropertySweepPlan.ts";
-import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
-import { DOCS_POLICY_ROOT_TASKS } from "./DocsPolicy.ts";
-import { oncePerKey } from "./RoutePlanRegistry.service.ts";
-import type { Git } from "@beep/git/Git";
-import type { FsUtils } from "@beep/repo-utils";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts";
-import type {
-  CiCoverageArtifactPlan,
-  QualityTaskConfigurationError,
-  QualityTaskGroupFailed,
-} from "../Quality/Tasks.ts";
-import type { CiLanePartition, PartitionedCiLane } from "./CiLanePartitions.ts";
-import type { PropertySweepPackage } from "./CiPropertySweep.ts";
+  propertySweepReplay
+} from "./CiPropertySweep.ts"
+import { PropertySweepSlice, PropertySweepSliceRequest, planPropertySweepSlice } from "./CiPropertySweepPlan.ts"
+import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts"
+import { DOCS_POLICY_ROOT_TASKS } from "./DocsPolicy.ts"
+import { oncePerKey } from "./RoutePlanRegistry.service.ts"
 
-const $I = $RepoCliId.create("commands/Ci/CiLane");
+const $I = $RepoCliId.create("commands/Ci/CiLane")
 
 type CiLaneEnvironment =
   | SecureRandom.SecureRandom
@@ -110,7 +109,7 @@ type CiLaneEnvironment =
   | FsUtils
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner
-  | Git;
+  | Git
 
 /**
  * Parity classes for CI lanes (one-round-loop D2 taxonomy).
@@ -126,7 +125,7 @@ type CiLaneEnvironment =
  * @category models
  * @since 0.0.0
  */
-export const CI_LANE_CLASS_VALUES = ["cli-runnable", "workflow-gated", "ci-native"] as const;
+export const CI_LANE_CLASS_VALUES = ["cli-runnable", "workflow-gated", "ci-native"] as const
 
 /**
  * **Example** (Configure a CI lane)
@@ -142,9 +141,9 @@ export const CI_LANE_CLASS_VALUES = ["cli-runnable", "workflow-gated", "ci-nativ
  */
 export const CiLaneClass = LiteralKit(CI_LANE_CLASS_VALUES).pipe(
   $I.annoteSchema("CiLaneClass", {
-    description: "Parity class for a CI lane (cli-runnable, workflow-gated, or ci-native).",
+    description: "Parity class for a CI lane (cli-runnable, workflow-gated, or ci-native)."
   })
-);
+)
 
 /**
  * **Example** (Configure a CI lane)
@@ -159,7 +158,7 @@ export const CiLaneClass = LiteralKit(CI_LANE_CLASS_VALUES).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiLaneClass = typeof CiLaneClass.Type;
+export type CiLaneClass = typeof CiLaneClass.Type
 
 /**
  * Local replay fidelities for CI lanes.
@@ -175,7 +174,7 @@ export type CiLaneClass = typeof CiLaneClass.Type;
  * @category models
  * @since 0.0.0
  */
-export const CI_LANE_REPLAY_VALUES = ["exact", "approximate", "none"] as const;
+export const CI_LANE_REPLAY_VALUES = ["exact", "approximate", "none"] as const
 
 /**
  * **Example** (Configure a CI lane)
@@ -191,9 +190,9 @@ export const CI_LANE_REPLAY_VALUES = ["exact", "approximate", "none"] as const;
  */
 export const CiLaneReplay = LiteralKit(CI_LANE_REPLAY_VALUES).pipe(
   $I.annoteSchema("CiLaneReplay", {
-    description: "Local replay fidelity for a CI lane (exact, approximate, or none).",
+    description: "Local replay fidelity for a CI lane (exact, approximate, or none)."
   })
-);
+)
 
 /**
  * **Example** (Configure a CI lane)
@@ -208,13 +207,13 @@ export const CiLaneReplay = LiteralKit(CI_LANE_REPLAY_VALUES).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiLaneReplay = typeof CiLaneReplay.Type;
+export type CiLaneReplay = typeof CiLaneReplay.Type
 
-export { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
+export { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts"
 
 const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
   $I.annoteSchema("CiWorkflow", { description: "The workflow that produces a declared CI lane context." })
-);
+)
 
 /**
  * **Details**
@@ -254,16 +253,16 @@ export class CiLaneDescriptor extends S.Opaque<CiLaneDescriptor, { readonly bran
     laneClass: CiLaneClass,
     replay: CiLaneReplay,
     flags: S.Array(S.String),
-    notes: S.optionalKey(S.String),
+    notes: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("CiLaneDescriptor", {
-      description: "Machine-readable descriptor for a hosted CI lane.",
+      description: "Machine-readable descriptor for a hosted CI lane."
     })
   )
 ) {}
 
-const TURBO_SHAPE_FLAGS = ["--affected", "--base", "--summarize"] as const;
-const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as const;
+const TURBO_SHAPE_FLAGS = ["--affected", "--base", "--summarize"] as const
+const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as const
 
 /**
  * Hosted lane inventory for check and heavy workflows.
@@ -299,7 +298,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: [...TURBO_SHAPE_FLAGS, "--partition", "--dry-run", "--force", ...PARTITION_PLAN_FLAGS],
+    flags: [...TURBO_SHAPE_FLAGS, "--partition", "--dry-run", "--force", ...PARTITION_PLAN_FLAGS]
   }),
   CiLaneDescriptor.make({
     id: "lint-policy",
@@ -310,7 +309,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
     notes:
-      "Pull-request runs pass --affected --base: `beep lint policy --affected` runs every root policy task and limits only the deprecated-API lint to Turbo's changed scope; push runs state --full.",
+      "Pull-request runs pass --affected --base: `beep lint policy --affected` runs every root policy task and limits only the deprecated-API lint to Turbo's changed scope; push runs state --full."
   }),
   CiLaneDescriptor.make({
     id: "repo-sanity",
@@ -320,7 +319,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: ["--docs-only", "--skip-skills-lock"],
     notes:
-      "Runs the private home path law. Both shapes run `beep skills check` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths.",
+      "Runs the private home path law. Both shapes run `beep skills check` (installed skills, their .agents mirror and Codex configuration against skills-lock.json, from tracked files only); CI passes --skip-skills-lock on a pull request that changes none of the `skills` pattern row's paths."
   }),
   CiLaneDescriptor.make({
     id: "docs-policy",
@@ -330,7 +329,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS, which Laws runs for code pull requests and main pushes.",
+      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS, which Laws runs for code pull requests and main pushes."
   }),
   CiLaneDescriptor.make({
     id: "check",
@@ -340,7 +339,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
-    notes: "Runs the Turbo check task: every package on a full run, the affected packages on a pull request.",
+    notes: "Runs the Turbo check task: every package on a full run, the affected packages on a pull request."
   }),
   CiLaneDescriptor.make({
     id: "test-unit",
@@ -350,7 +349,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--partition", "--dry-run", "--force", "--coverage-output", ...PARTITION_PLAN_FLAGS],
     notes:
-      "Runs unit suites under Bun; --coverage-output instruments that same execution and seals its partition receipt.",
+      "Runs unit suites under Bun; --coverage-output instruments that same execution and seals its partition receipt."
   }),
   CiLaneDescriptor.make({
     id: "test-integration",
@@ -360,7 +359,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--partition", "--dry-run", ...PARTITION_PLAN_FLAGS],
     notes:
-      "The int-rest partition runs the root integration lane. The check.yml aggregate reports Heavy / Test Integration.",
+      "The int-rest partition runs the root integration lane. The check.yml aggregate reports Heavy / Test Integration."
   }),
   CiLaneDescriptor.make({
     id: "coverage",
@@ -371,7 +370,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--compare-only", "--coverage-input"],
     notes:
-      "The Check artifact consumer compares Bun/Istanbul unit receipts. Legacy callers without --compare-only retain the standalone producer until the old reusable workflow retires.",
+      "The Check artifact consumer compares Bun/Istanbul unit receipts. Legacy callers without --compare-only retain the standalone producer until the old reusable workflow retires."
   }),
   CiLaneDescriptor.make({
     id: "doctest",
@@ -382,7 +381,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Type-checks every documentation example and runs the full Turbo doctest fleet beside it, as two Turbo runs: @beep/repo-cli, the longest task, and every other package. The shared --base and --head flags parse but have no doctest effect.",
+      "Type-checks every documentation example and runs the full Turbo doctest fleet beside it, as two Turbo runs: @beep/repo-cli, the longest task, and every other package. The shared --base and --head flags parse but have no doctest effect."
   }),
   CiLaneDescriptor.make({
     id: "codegen",
@@ -390,7 +389,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: [],
+    flags: []
   }),
   CiLaneDescriptor.make({
     id: "fallow",
@@ -400,7 +399,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: ["--base", "--validate-envelopes"],
     notes:
-      "Envelope validation and artifact upload stay in the workflow; --validate-envelopes replays validation locally.",
+      "Envelope validation and artifact upload stay in the workflow; --validate-envelopes replays validation locally."
   }),
   CiLaneDescriptor.make({
     id: "build",
@@ -411,7 +410,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
     notes:
-      "Pull-request runs are affected-scoped (--affected --base) with remote-cache read; push runs are unscoped and write the cache.",
+      "Pull-request runs are affected-scoped (--affected --base) with remote-cache read; push runs are unscoped and write the cache."
   }),
   CiLaneDescriptor.make({
     id: "commitlint",
@@ -420,7 +419,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     laneClass: "workflow-gated",
     replay: "exact",
     flags: ["--from", "--to", "--last"],
-    notes: "CI computes the commit range from event context and passes it as flags.",
+    notes: "CI computes the commit range from event context and passes it as flags."
   }),
   CiLaneDescriptor.make({
     id: "secrets",
@@ -430,7 +429,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "approximate",
     flags: [],
     notes:
-      "CI runs the pinned gitleaks image with base-pinned config; the local lane approximates via beep quality github-checks secrets.",
+      "CI runs the pinned gitleaks image with base-pinned config; the local lane approximates via beep quality github-checks secrets."
   }),
   CiLaneDescriptor.make({
     id: "security",
@@ -440,7 +439,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "approximate",
     flags: [],
     notes:
-      "CI runs the OSV scanner action; the local lane approximates via beep quality github-checks security. See dependency-review for the CI-only sub-gate.",
+      "CI runs the OSV scanner action; the local lane approximates via beep quality github-checks security. See dependency-review for the CI-only sub-gate."
   }),
   CiLaneDescriptor.make({
     id: "dependency-review",
@@ -451,7 +450,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     // Record this CI-only constraint in the gate-integrity expectation file.
     replay: "none",
     flags: [],
-    notes: "Requires the GitHub dependency-graph API; permanently CI-only.",
+    notes: "Requires the GitHub dependency-graph API; permanently CI-only."
   }),
   CiLaneDescriptor.make({
     id: "sast",
@@ -459,7 +458,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
-    flags: [],
+    flags: []
   }),
   CiLaneDescriptor.make({
     id: "property",
@@ -469,9 +468,9 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: ["--affected", "--base", "--summarize", "--runs", "--seed", "--filter", "--shard", "--sweep-slice"],
     notes:
-      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds). Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
-  }),
-];
+      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds). Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job."
+  })
+]
 
 /**
  * **Details**
@@ -525,16 +524,16 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     force: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     docsOnly: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
     skipSkillsLock: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-    serial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    serial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   }).pipe(
     $I.annoteSchema("CiLaneRunOptions", {
-      description: "Shape and optional Turbo scope for running one CI lane body.",
+      description: "Shape and optional Turbo scope for running one CI lane body."
     })
   )
 ) {}
 
 // decision: property-lane-concurrency
-const CI_LANE_TURBO_CONCURRENCY_ARG = "--concurrency=4";
+const CI_LANE_TURBO_CONCURRENCY_ARG = "--concurrency=4"
 
 const turboShapeArgs = (options: CiLaneRunOptions): ReadonlyArray<string> => [
   ...(options.affected ? ["--affected"] : A.empty<string>()),
@@ -542,26 +541,26 @@ const turboShapeArgs = (options: CiLaneRunOptions): ReadonlyArray<string> => [
   ...O.match(O.fromUndefinedOr(options.filter), {
     onNone: A.empty<string>,
     onSome: (filter) =>
-      A.map(A.filter(A.map(Str.split(filter, ","), Str.trim), Str.isNonEmpty), (entry) => `--filter=${entry}`),
-  }),
-];
+      A.map(A.filter(A.map(Str.split(filter, ","), Str.trim), Str.isNonEmpty), (entry) => `--filter=${entry}`)
+  })
+]
 
 const vitestShardPassThroughArgs = (options: CiLaneRunOptions): ReadonlyArray<string> =>
   O.match(O.fromUndefinedOr(options.shard), {
     onNone: A.empty<string>,
-    onSome: ({ index, total }) => ["--", `--shard=${index}/${total}`],
-  });
+    onSome: ({ index, total }) => ["--", `--shard=${index}/${total}`]
+  })
 
 const decodeCiLaneShardFlag = (raw: string) => {
-  const parts = A.map(Str.split(raw, "/"), Number);
-  return S.decodeUnknownEffect(CiLanePartitionShard)(A.length(parts) === 2 ? { index: parts[0], total: parts[1] } : {});
-};
+  const parts = A.map(Str.split(raw, "/"), Number)
+  return S.decodeUnknownEffect(CiLanePartitionShard)(A.length(parts) === 2 ? { index: parts[0], total: parts[1] } : {})
+}
 
 // decision: property-lane-determinism
-const DEFAULT_PROPERTY_LANE_RUNS = "400";
+const DEFAULT_PROPERTY_LANE_RUNS = "400"
 
 // decision: property-lane-determinism
-const DEFAULT_PROPERTY_LANE_SEED = "20260708";
+const DEFAULT_PROPERTY_LANE_SEED = "20260708"
 
 const resolvePropertyLaneRuns = (runs: string | undefined): string =>
   pipe(
@@ -569,7 +568,7 @@ const resolvePropertyLaneRuns = (runs: string | undefined): string =>
     O.map(Str.trim),
     O.filter(Str.isNonEmpty),
     O.getOrElse(() => DEFAULT_PROPERTY_LANE_RUNS)
-  );
+  )
 
 const resolvePropertyLaneSeed = (seed: string | undefined): string =>
   pipe(
@@ -577,7 +576,7 @@ const resolvePropertyLaneSeed = (seed: string | undefined): string =>
     O.map(Str.trim),
     O.filter(Str.isNonEmpty),
     O.getOrElse(() => DEFAULT_PROPERTY_LANE_SEED)
-  );
+  )
 
 const rootScriptStep = (
   repoRoot: string,
@@ -591,26 +590,26 @@ const rootScriptStep = (
     command: "bun",
     args: A.isReadonlyArrayEmpty(scriptArgs) ? ["run", script] : ["run", script, "--", ...scriptArgs],
     cwd: repoRoot,
-    ...O.getSomesStruct({ env: O.fromUndefinedOr(env) }),
-  });
+    ...O.getSomesStruct({ env: O.fromUndefinedOr(env) })
+  })
 
 const bunRunStep = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
   QualityTaskStep.make({
     label,
     command: "bun",
     args: ["run", ...args],
-    cwd: repoRoot,
-  });
+    cwd: repoRoot
+  })
 
 // decision: hosted-runner-concurrency
-const HOSTED_16GB_TURBO_CONCURRENCY_ARG = "--concurrency=2";
+const HOSTED_16GB_TURBO_CONCURRENCY_ARG = "--concurrency=2"
 // decision: hosted-runner-concurrency
-const DOCS_POLICY_TURBO_CONCURRENCY_ARG = "--concurrency=4";
-const decodeUnknownQualityCheckConcurrencyOption = S.decodeUnknownOption(QualityCheckConcurrency);
+const DOCS_POLICY_TURBO_CONCURRENCY_ARG = "--concurrency=4"
+const decodeUnknownQualityCheckConcurrencyOption = S.decodeUnknownOption(QualityCheckConcurrency)
 
-const BYTES_PER_GIB = 1024 ** 3;
-const GITHUB_HOSTED_CHECK_CONCURRENCY = 2;
-const LOCAL_CHECK_CONCURRENCY = 3;
+const BYTES_PER_GIB = 1024 ** 3
+const GITHUB_HOSTED_CHECK_CONCURRENCY = 2
+const LOCAL_CHECK_CONCURRENCY = 3
 
 /**
  * Turbo width of the `check` lane on a self-hosted runner, sized from the host.
@@ -638,35 +637,35 @@ const LOCAL_CHECK_CONCURRENCY = 3;
 export const selfHostedCheckConcurrency = (
   host: Pick<QualityProfileDetectionInput, "cpuCount" | "totalMemoryBytes">
 ): number => {
-  const byCores = Math.floor(host.cpuCount / 2);
-  const byMemory = Math.floor((host.totalMemoryBytes / BYTES_PER_GIB - 8) / 4);
-  return Num.clamp(Num.min(byCores, byMemory), { minimum: GITHUB_HOSTED_CHECK_CONCURRENCY, maximum: 8 });
-};
+  const byCores = Math.floor(host.cpuCount / 2)
+  const byMemory = Math.floor((host.totalMemoryBytes / BYTES_PER_GIB - 8) / 4)
+  return Num.clamp(Num.min(byCores, byMemory), { minimum: GITHUB_HOSTED_CHECK_CONCURRENCY, maximum: 8 })
+}
 
 const githubActionsCheckConcurrency = (): number =>
   configStringEqualsSync("RUNNER_ENVIRONMENT", "self-hosted")
     ? selfHostedCheckConcurrency({
         cpuCount: NodeOS.availableParallelism(),
-        totalMemoryBytes: NodeOS.totalmem(),
+        totalMemoryBytes: NodeOS.totalmem()
       })
-    : GITHUB_HOSTED_CHECK_CONCURRENCY;
+    : GITHUB_HOSTED_CHECK_CONCURRENCY
 
 const qualityCheckConcurrencyArg = (): string =>
   `--concurrency=${pipe(
     decodeUnknownQualityCheckConcurrencyOption(Bun.env.BEEP_QUALITY_CHECK_CONCURRENCY),
     O.getOrElse(() => (Bun.env.GITHUB_ACTIONS === "true" ? githubActionsCheckConcurrency() : LOCAL_CHECK_CONCURRENCY))
-  )}`;
+  )}`
 
 const directTurboArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): ReadonlyArray<string> => [
   "turbo",
   "run",
   ...tasks,
   ...turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironment(Bun.env), { args, ci: isCiSync() })),
-  ...args,
-];
+  ...args
+]
 
 // decision: selection-dry-run-local-cache
-const TURBO_SELECTION_CACHE_ARG = "--cache=local:r";
+const TURBO_SELECTION_CACHE_ARG = "--cache=local:r"
 
 const turboSelectionArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<string>): ReadonlyArray<string> => [
   "turbo",
@@ -675,8 +674,8 @@ const turboSelectionArgs = (tasks: ReadonlyArray<string>, args: ReadonlyArray<st
   TURBO_SELECTION_CACHE_ARG,
   ...args,
   "--only",
-  "--dry-run=json",
-];
+  "--dry-run=json"
+]
 
 const rootTaskStep = (repoRoot: string, label: string, task: string, base?: string): QualityTaskStep =>
   QualityTaskStep.make({
@@ -685,11 +684,11 @@ const rootTaskStep = (repoRoot: string, label: string, task: string, base?: stri
     cwd: repoRoot,
     args: directTurboArgs([task], ["--summarize"]),
     ...O.getSomesStruct({
-      env: O.map(O.fromUndefinedOr(base), (base) => ({ BEEP_PROOF_BASE: base })),
-    }),
-  });
+      env: O.map(O.fromUndefinedOr(base), (base) => ({ BEEP_PROOF_BASE: base }))
+    })
+  })
 
-const CI_LANE_PARTITION_REPAIR = "Regenerate the deterministic LPT placement and update the partition table.";
+const CI_LANE_PARTITION_REPAIR = "Regenerate the deterministic LPT placement and update the partition table."
 
 const ciLanePartitionError = (
   reason: CiLanePartitionError["reason"],
@@ -704,21 +703,21 @@ const ciLanePartitionError = (
     ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause), partition: O.fromUndefinedOr(partition) }),
     tablePath: CI_LANE_PARTITION_TABLE_PATH,
     repair: CI_LANE_PARTITION_REPAIR,
-    message: `${detail} Table: ${CI_LANE_PARTITION_TABLE_PATH}. Repair: ${CI_LANE_PARTITION_REPAIR}`,
-  });
+    message: `${detail} Table: ${CI_LANE_PARTITION_TABLE_PATH}. Repair: ${CI_LANE_PARTITION_REPAIR}`
+  })
 
 const firstDuplicate = (values: ReadonlyArray<string>): O.Option<string> => {
-  let seen = HashSet.empty<string>();
+  let seen = HashSet.empty<string>()
   for (const value of values) {
     if (HashSet.has(seen, value)) {
-      return O.some(value);
+      return O.some(value)
     }
-    seen = HashSet.add(seen, value);
+    seen = HashSet.add(seen, value)
   }
-  return O.none();
-};
+  return O.none()
+}
 
-const NonNegativeTaskCount = S.Int.check(S.isGreaterThanOrEqualTo(0));
+const NonNegativeTaskCount = S.Int.check(S.isGreaterThanOrEqualTo(0))
 
 /**
  * **Example** (Inspect the selected task count)
@@ -746,10 +745,10 @@ export class CiLanePartitionProof extends S.Opaque<CiLanePartitionProof, { reado
     selectedTaskCount: NonNegativeTaskCount,
     partitionTaskCount: NonNegativeTaskCount,
     packages: S.Array(S.String),
-    shard: S.optionalKey(CiLanePartitionShard),
+    shard: S.optionalKey(CiLanePartitionShard)
   }).pipe(
     $I.annoteSchema("CiLanePartitionProof", {
-      description: "Validated intersection between Turbo's selected task set and one committed partition.",
+      description: "Validated intersection between Turbo's selected task set and one committed partition."
     })
   )
 ) {}
@@ -760,14 +759,14 @@ const proveCiLanePartitionDefinition = Effect.fn("CiLane.proveCiLanePartitionDef
   lanePartitions: ReadonlyArray<CiLanePartition>,
   table: ReadonlyArray<CiLanePartition>
 ): Effect.fn.Return<CiLanePartition, CiLanePartitionError> {
-  const duplicatePartition = firstDuplicate(A.map(lanePartitions, (candidate) => candidate.id));
+  const duplicatePartition = firstDuplicate(A.map(lanePartitions, (candidate) => candidate.id))
   if (O.isSome(duplicatePartition)) {
     return yield* ciLanePartitionError(
       "duplicate-partition",
       laneId,
       `Partition id ${duplicatePartition.value} appears more than once in the ${laneId} table.`,
       partitionId
-    );
+    )
   }
 
   const definition = yield* O.match(
@@ -780,9 +779,9 @@ const proveCiLanePartitionDefinition = Effect.fn("CiLane.proveCiLanePartitionDef
           `Partition ${partitionId} is absent from the committed table.`,
           partitionId
         ),
-      onSome: Effect.succeed,
+      onSome: Effect.succeed
     }
-  );
+  )
 
   if (definition.lane !== laneId) {
     return yield* ciLanePartitionError(
@@ -790,11 +789,11 @@ const proveCiLanePartitionDefinition = Effect.fn("CiLane.proveCiLanePartitionDef
       laneId,
       `Partition ${partitionId} belongs to ${definition.lane}, not ${laneId}.`,
       partitionId
-    );
+    )
   }
 
-  return definition;
-});
+  return definition
+})
 
 const packageBins: (
   lanePartitions: ReadonlyArray<CiLanePartition>
@@ -806,7 +805,7 @@ const packageBins: (
         name,
         O.match(HashMap.get(acc, name), {
           onNone: () => A.of(candidate),
-          onSome: (existing) => A.append(existing, candidate),
+          onSome: (existing) => A.append(existing, candidate)
         })
       )
     )
@@ -814,9 +813,9 @@ const packageBins: (
   HashMap.entries,
   A.fromIterable,
   A.sort(Order.mapInput(Order.String, ([name]: readonly [string, ReadonlyArray<CiLanePartition>]) => name))
-);
+)
 
-const shardIndexSetEquivalence = A.makeEquivalence(Num.Equivalence);
+const shardIndexSetEquivalence = A.makeEquivalence(Num.Equivalence)
 
 const proveShardedPackageBins = Effect.fn("CiLane.proveShardedPackageBins")(function* (
   laneId: PartitionedCiLane,
@@ -827,8 +826,8 @@ const proveShardedPackageBins = Effect.fn("CiLane.proveShardedPackageBins")(func
   const binIds = A.join(
     A.map(bins, (bin) => bin.id),
     ", "
-  );
-  const shards = A.getSomes(A.map(bins, (bin) => O.fromUndefinedOr(bin.shard)));
+  )
+  const shards = A.getSomes(A.map(bins, (bin) => O.fromUndefinedOr(bin.shard)))
   if (A.isReadonlyArrayEmpty(shards)) {
     if (A.length(bins) > 1) {
       return yield* ciLanePartitionError(
@@ -836,9 +835,9 @@ const proveShardedPackageBins = Effect.fn("CiLane.proveShardedPackageBins")(func
         laneId,
         `Package ${packageName} appears in more than one ${laneId} partition.`,
         partitionId
-      );
+      )
     }
-    return;
+    return
   }
   if (A.length(shards) !== A.length(bins)) {
     return yield* ciLanePartitionError(
@@ -846,49 +845,49 @@ const proveShardedPackageBins = Effect.fn("CiLane.proveShardedPackageBins")(func
       laneId,
       `Package ${packageName} is sharded in some ${laneId} partitions but unsharded in others (${binIds}).`,
       partitionId
-    );
+    )
   }
-  const oversizedBin = A.findFirst(bins, (bin) => A.length(bin.packages) !== 1);
+  const oversizedBin = A.findFirst(bins, (bin) => A.length(bin.packages) !== 1)
   if (O.isSome(oversizedBin)) {
     return yield* ciLanePartitionError(
       "sharded-bin-package-count",
       laneId,
       `Partition ${oversizedBin.value.id} carries a shard but names ${A.length(oversizedBin.value.packages)} packages; a sharded partition holds exactly one.`,
       partitionId
-    );
+    )
   }
-  const totals = A.dedupe(A.map(shards, (shard) => shard.total));
+  const totals = A.dedupe(A.map(shards, (shard) => shard.total))
   if (A.length(totals) !== 1) {
     return yield* ciLanePartitionError(
       "shard-total-mismatch",
       laneId,
       `Package ${packageName} has shards with different totals (${A.join(A.map(totals, String), ", ")}) across ${binIds}.`,
       partitionId
-    );
+    )
   }
   const indexes = A.sort(
     A.map(shards, (shard) => shard.index),
     Order.Number
-  );
-  const duplicateIndex = firstDuplicate(A.map(indexes, String));
+  )
+  const duplicateIndex = firstDuplicate(A.map(indexes, String))
   if (O.isSome(duplicateIndex)) {
     return yield* ciLanePartitionError(
       "shard-index-duplicate",
       laneId,
       `Package ${packageName} has shard index ${duplicateIndex.value} more than once across ${binIds}.`,
       partitionId
-    );
+    )
   }
-  const total = O.getOrThrow(A.head(totals));
+  const total = O.getOrThrow(A.head(totals))
   if (!shardIndexSetEquivalence(indexes, A.range(1, total))) {
     return yield* ciLanePartitionError(
       "shard-set-incomplete",
       laneId,
       `Package ${packageName} has shard indexes ${A.join(A.map(indexes, String), ", ")} across ${binIds}; expected exactly 1..${total}.`,
       partitionId
-    );
+    )
   }
-});
+})
 
 const proveCiLanePartitionShards = Effect.fn("CiLane.proveCiLanePartitionShards")(function* (
   laneId: PartitionedCiLane,
@@ -899,8 +898,8 @@ const proveCiLanePartitionShards = Effect.fn("CiLane.proveCiLanePartitionShards"
     packageBins(lanePartitions),
     ([packageName, bins]) => proveShardedPackageBins(laneId, partitionId, packageName, bins),
     { concurrency: 1, discard: true }
-  );
-});
+  )
+})
 
 const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCoverage")(function* (
   laneId: PartitionedCiLane,
@@ -909,44 +908,44 @@ const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCover
   taskPackageNames: ReadonlyArray<string>,
   lanePartitions: ReadonlyArray<CiLanePartition>
 ): Effect.fn.Return<HashSet.HashSet<string>, CiLanePartitionError> {
-  yield* proveCiLanePartitionShards(laneId, partitionId, lanePartitions);
-  const assignedPackages = A.dedupe(A.flatMap(lanePartitions, (candidate) => candidate.packages));
+  yield* proveCiLanePartitionShards(laneId, partitionId, lanePartitions)
+  const assignedPackages = A.dedupe(A.flatMap(lanePartitions, (candidate) => candidate.packages))
 
-  const workspacePackages = HashSet.fromIterable(workspacePackageNames);
-  const taskPackages = HashSet.fromIterable(taskPackageNames);
-  const assignedPackageSet = HashSet.fromIterable(assignedPackages);
-  const staleWorkspacePackage = A.findFirst(assignedPackages, (name) => !HashSet.has(workspacePackages, name));
+  const workspacePackages = HashSet.fromIterable(workspacePackageNames)
+  const taskPackages = HashSet.fromIterable(taskPackageNames)
+  const assignedPackageSet = HashSet.fromIterable(assignedPackages)
+  const staleWorkspacePackage = A.findFirst(assignedPackages, (name) => !HashSet.has(workspacePackages, name))
   if (O.isSome(staleWorkspacePackage)) {
     return yield* ciLanePartitionError(
       "stale-package",
       laneId,
       `Package ${staleWorkspacePackage.value} is assigned but absent from the workspace.`,
       partitionId
-    );
+    )
   }
 
-  const staleTaskPackage = A.findFirst(assignedPackages, (name) => !HashSet.has(taskPackages, name));
+  const staleTaskPackage = A.findFirst(assignedPackages, (name) => !HashSet.has(taskPackages, name))
   if (O.isSome(staleTaskPackage)) {
     return yield* ciLanePartitionError(
       "stale-package",
       laneId,
       `Package ${staleTaskPackage.value} is assigned but has no executable ${laneId} task.`,
       partitionId
-    );
+    )
   }
 
-  const missingTaskPackage = A.findFirst(taskPackageNames, (name) => !HashSet.has(assignedPackageSet, name));
+  const missingTaskPackage = A.findFirst(taskPackageNames, (name) => !HashSet.has(assignedPackageSet, name))
   if (O.isSome(missingTaskPackage)) {
     return yield* ciLanePartitionError(
       "missing-package",
       laneId,
       `Package ${missingTaskPackage.value} has an executable ${laneId} task but no deterministic placement.`,
       partitionId
-    );
+    )
   }
 
-  return assignedPackageSet;
-});
+  return assignedPackageSet
+})
 
 /**
  * Prove complete, disjoint partition coverage and select one partition's tasks.
@@ -999,7 +998,7 @@ export const proveCiLanePartition = Effect.fn("CiLane.proveCiLanePartition")(fun
   const lanePartitions = withCiLaneDefaultPlacements(
     A.filter(table, (candidate) => candidate.lane === laneId),
     taskPackageNames
-  );
+  )
   const definition = yield* proveCiLanePartitionDefinition(
     laneId,
     partitionId,
@@ -1008,51 +1007,48 @@ export const proveCiLanePartition = Effect.fn("CiLane.proveCiLanePartition")(fun
       lanePartitions,
       A.filter(table, (candidate) => candidate.lane !== laneId)
     )
-  );
+  )
   const assignedPackageSet = yield* proveCiLanePartitionCoverage(
     laneId,
     partitionId,
     workspacePackageNames,
     taskPackageNames,
     lanePartitions
-  );
+  )
 
-  const selectedPackages = HashSet.fromIterable(selectedTaskPackageNames);
-  const unknownSelectedPackage = A.findFirst(
-    selectedTaskPackageNames,
-    (name) => !HashSet.has(assignedPackageSet, name)
-  );
+  const selectedPackages = HashSet.fromIterable(selectedTaskPackageNames)
+  const unknownSelectedPackage = A.findFirst(selectedTaskPackageNames, (name) => !HashSet.has(assignedPackageSet, name))
   if (O.isSome(unknownSelectedPackage)) {
     return yield* ciLanePartitionError(
       "unknown-selected-task",
       laneId,
       `Turbo selected ${unknownSelectedPackage.value}, which has no deterministic ${laneId} placement.`,
       partitionId
-    );
+    )
   }
 
   const missingSelectedPackages = affected
     ? A.empty<string>()
-    : A.filter(taskPackageNames, (name) => !HashSet.has(selectedPackages, name));
+    : A.filter(taskPackageNames, (name) => !HashSet.has(selectedPackages, name))
   if (A.isReadonlyArrayNonEmpty(missingSelectedPackages)) {
     return yield* ciLanePartitionError(
       "incomplete-selection",
       laneId,
       `Turbo's unscoped ${laneId} dry run omitted executable packages: ${A.join(missingSelectedPackages, ", ")}.`,
       partitionId
-    );
+    )
   }
 
-  const packages = A.filter(definition.packages, (name) => HashSet.has(selectedPackages, name));
+  const packages = A.filter(definition.packages, (name) => HashSet.has(selectedPackages, name))
   return CiLanePartitionProof.make({
     laneId,
     partition: partitionId,
     selectedTaskCount: A.length(selectedTaskPackageNames),
     partitionTaskCount: A.length(packages),
     packages,
-    ...O.getSomesStruct({ shard: O.fromUndefinedOr(definition.shard) }),
-  });
-});
+    ...O.getSomesStruct({ shard: O.fromUndefinedOr(definition.shard) })
+  })
+})
 
 const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =>
   memoize((taskPackageNames: ReadonlyArray<string>) =>
@@ -1063,7 +1059,7 @@ const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =
       )
     )
   )
-);
+)
 
 /**
  * List the partitions of one lane that a run has to allocate for a Turbo selection.
@@ -1099,12 +1095,12 @@ export const plannedCiLanePartitions: {
     taskPackageNames: ReadonlyArray<string>,
     selectedTaskPackageNames: ReadonlyArray<string>,
     table?: ReadonlyArray<CiLanePartition>
-  ): ReadonlyArray<CiLanePartitionId>;
+  ): ReadonlyArray<CiLanePartitionId>
   (
     taskPackageNames: ReadonlyArray<string>,
     selectedTaskPackageNames: ReadonlyArray<string>,
     table?: ReadonlyArray<CiLanePartition>
-  ): (laneId: PartitionedCiLane) => ReadonlyArray<CiLanePartitionId>;
+  ): (laneId: PartitionedCiLane) => ReadonlyArray<CiLanePartitionId>
 } = dual(
   (args) => isPartitionedCiLane(args[0]),
   (
@@ -1113,7 +1109,7 @@ export const plannedCiLanePartitions: {
     selectedTaskPackageNames: ReadonlyArray<string>,
     table: ReadonlyArray<CiLanePartition> = CI_LANE_PARTITIONS
   ): ReadonlyArray<CiLanePartitionId> => {
-    const selectedPackages = HashSet.fromIterable(selectedTaskPackageNames);
+    const selectedPackages = HashSet.fromIterable(selectedTaskPackageNames)
     return pipe(
       placedPartitionsOfLane(table)(taskPackageNames)(laneId),
       A.filter(
@@ -1122,25 +1118,25 @@ export const plannedCiLanePartitions: {
           A.some(partition.packages, (name) => HashSet.has(selectedPackages, name))
       ),
       A.map((partition) => partition.id)
-    );
+    )
   }
-);
+)
 
 const partitionedLaneTask = (laneId: PartitionedCiLane): string =>
   PartitionedCiLaneSchema.match(laneId, {
     lint: () => "lint",
     "test-unit": () => "test",
-    "test-integration": () => "test:integration:parallel",
-  });
+    "test-integration": () => "test:integration:parallel"
+  })
 
 const partitionDryRunArgs = (laneId: PartitionedCiLane, options: CiLaneRunOptions): ReadonlyArray<string> =>
-  turboSelectionArgs([partitionedLaneTask(laneId)], options.affected ? ["--affected"] : A.empty<string>());
+  turboSelectionArgs([partitionedLaneTask(laneId)], options.affected ? ["--affected"] : A.empty<string>())
 
 const shardPassThroughArgs = (shard: O.Option<CiLanePartitionShard>): ReadonlyArray<string> =>
   O.match(shard, {
     onNone: A.empty<string>,
-    onSome: ({ index, total }) => ["--", `--shard=${index}/${total}`],
-  });
+    onSome: ({ index, total }) => ["--", `--shard=${index}/${total}`]
+  })
 
 const partitionExecutionArgs = (
   laneId: PartitionedCiLane,
@@ -1159,15 +1155,15 @@ const partitionExecutionArgs = (
       ...(options.coverageOutput !== undefined
         ? [
             ...ciCoverageTestArgs,
-            ...O.match(shard, { onNone: A.empty<string>, onSome: ({ index, total }) => [`--shard=${index}/${total}`] }),
+            ...O.match(shard, { onNone: A.empty<string>, onSome: ({ index, total }) => [`--shard=${index}/${total}`] })
           ]
-        : shardPassThroughArgs(shard)),
+        : shardPassThroughArgs(shard))
     ]
-  );
+  )
 
 // decision: integration-rest-partition
 const isIntegrationRestPartition = (laneId: PartitionedCiLane, shard: O.Option<CiLanePartitionShard>): boolean =>
-  laneId === "test-integration" && O.isNone(shard);
+  laneId === "test-integration" && O.isNone(shard)
 
 const integrationRestLaneStep = (
   repoRoot: string,
@@ -1180,7 +1176,7 @@ const integrationRestLaneStep = (
     "test",
     ["--integration", ...turboShapeArgs(options)],
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
-  );
+  )
 
 const partitionExecutionStep = (
   repoRoot: string,
@@ -1196,8 +1192,8 @@ const partitionExecutionStep = (
         label: `ci:${laneId}:${partition}`,
         command: "bunx",
         args: partitionExecutionArgs(laneId, packages, options, shard),
-        cwd: repoRoot,
-      });
+        cwd: repoRoot
+      })
 
 /**
  * One partition's execution request: where it runs, which lane and partition, the selected
@@ -1231,10 +1227,10 @@ export class CiLanePartitionStepRequest extends S.Opaque<
     partition: CiLanePartitionId,
     packages: S.Array(S.String),
     options: CiLaneRunOptions,
-    shard: S.optionalKey(CiLanePartitionShard),
+    shard: S.optionalKey(CiLanePartitionShard)
   }).pipe(
     $I.annoteSchema("CiLanePartitionStepRequest", {
-      description: "Execution request for one partition of a partitioned CI lane.",
+      description: "Execution request for one partition of a partitioned CI lane."
     })
   )
 ) {}
@@ -1272,7 +1268,7 @@ export const ciLanePartitionStepForTesting = (request: CiLanePartitionStepReques
     request.packages,
     request.options,
     O.fromUndefinedOr(request.shard)
-  );
+  )
 
 /**
  * **Example** (Inspect execution argv)
@@ -1290,7 +1286,7 @@ export const ciLanePartitionStepForTesting = (request: CiLanePartitionStepReques
 export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonly brand: unique symbol }>()(
   S.Struct({ selection: S.Array(S.String), execution: S.Array(S.String) }).pipe(
     $I.annoteSchema("CiLanePartitionArgs", {
-      description: "Exact Turbo argv for partition selection and execution.",
+      description: "Exact Turbo argv for partition selection and execution."
     })
   )
 ) {}
@@ -1320,28 +1316,26 @@ export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonl
  * @since 0.0.0
  */
 export const ciLaneDefaultPlacementLinesForTesting: {
-  (laneId: PartitionedCiLane, taskPackageNames: ReadonlyArray<string>): ReadonlyArray<string>;
-  (taskPackageNames: ReadonlyArray<string>): (laneId: PartitionedCiLane) => ReadonlyArray<string>;
-} = dual(
-  2,
-  (laneId: PartitionedCiLane, taskPackageNames: ReadonlyArray<string>): ReadonlyArray<string> =>
-    pipe(
-      ciLaneDefaultPlacements(
-        A.filter(CI_LANE_PARTITIONS, (candidate) => candidate.lane === laneId),
-        taskPackageNames
-      ),
-      A.match({
-        onEmpty: A.empty<string>,
-        onNonEmpty: (placements) =>
-          A.of(
-            `[ci] ${laneId} default placements (absent from ${CI_LANE_PARTITION_TABLE_PATH}): ${A.join(
-              A.map(placements, (placement) => `${placement.packageName} -> ${placement.partition}`),
-              ", "
-            )}.`
-          ),
-      })
-    )
-);
+  (laneId: PartitionedCiLane, taskPackageNames: ReadonlyArray<string>): ReadonlyArray<string>
+  (taskPackageNames: ReadonlyArray<string>): (laneId: PartitionedCiLane) => ReadonlyArray<string>
+} = dual(2, (laneId: PartitionedCiLane, taskPackageNames: ReadonlyArray<string>): ReadonlyArray<string> =>
+  pipe(
+    ciLaneDefaultPlacements(
+      A.filter(CI_LANE_PARTITIONS, (candidate) => candidate.lane === laneId),
+      taskPackageNames
+    ),
+    A.match({
+      onEmpty: A.empty<string>,
+      onNonEmpty: (placements) =>
+        A.of(
+          `[ci] ${laneId} default placements (absent from ${CI_LANE_PARTITION_TABLE_PATH}): ${A.join(
+            A.map(placements, (placement) => `${placement.packageName} -> ${placement.partition}`),
+            ", "
+          )}.`
+        )
+    })
+  )
+)
 
 /**
  * Build the selection and execution argv used by a partitioned CI lane.
@@ -1372,12 +1366,12 @@ export const ciLanePartitionArgsForTesting: {
     packages: ReadonlyArray<string>,
     options: CiLaneRunOptions,
     shard?: CiLanePartitionShard
-  ): CiLanePartitionArgs;
+  ): CiLanePartitionArgs
   (
     packages: ReadonlyArray<string>,
     options: CiLaneRunOptions,
     shard?: CiLanePartitionShard
-  ): (laneId: PartitionedCiLane) => CiLanePartitionArgs;
+  ): (laneId: PartitionedCiLane) => CiLanePartitionArgs
 } = dual(
   (args) => isPartitionedCiLane(args[0]),
   (
@@ -1388,19 +1382,19 @@ export const ciLanePartitionArgsForTesting: {
   ): CiLanePartitionArgs =>
     CiLanePartitionArgs.make({
       selection: partitionDryRunArgs(laneId, options),
-      execution: partitionExecutionArgs(laneId, packages, options, O.fromUndefinedOr(shard)),
+      execution: partitionExecutionArgs(laneId, packages, options, O.fromUndefinedOr(shard))
     })
-);
+)
 
 class TurboDryRunTask extends S.Opaque<TurboDryRunTask, { readonly brand: unique symbol }>()(
   S.Struct({
     command: S.String,
     package: S.String,
     task: S.String,
-    taskId: S.String,
+    taskId: S.String
   }).pipe(
     $I.annoteSchema("TurboDryRunTask", {
-      description: "Task entry read from Turbo's JSON dry-run plan for a CI lane selection probe.",
+      description: "Task entry read from Turbo's JSON dry-run plan for a CI lane selection probe."
     })
   )
 ) {}
@@ -1408,13 +1402,13 @@ class TurboDryRunTask extends S.Opaque<TurboDryRunTask, { readonly brand: unique
 class TurboDryRun extends S.Opaque<TurboDryRun, { readonly brand: unique symbol }>()(
   S.Struct({ tasks: S.Array(TurboDryRunTask) }).pipe(
     $I.annoteSchema("TurboDryRun", {
-      description: "Turbo JSON dry-run document read by the partition proof to learn which tasks Turbo selected.",
+      description: "Turbo JSON dry-run document read by the partition proof to learn which tasks Turbo selected."
     })
   )
 ) {}
 
-const decodeTurboDryRun = S.decodeUnknownEffect(S.fromJsonString(TurboDryRun));
-const TURBO_NONEXISTENT_TASK_COMMAND = "<NONEXISTENT>";
+const decodeTurboDryRun = S.decodeUnknownEffect(S.fromJsonString(TurboDryRun))
+const TURBO_NONEXISTENT_TASK_COMMAND = "<NONEXISTENT>"
 
 const turboRootLaneStep = (
   repoRoot: string,
@@ -1429,56 +1423,41 @@ const turboRootLaneStep = (
     script,
     [...prefixArgs, ...turboShapeArgs(options)],
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
-  );
+  )
 
-const turboTaskLaneStep = (
-  repoRoot: string,
-  laneId: CiLaneId,
-  task: string,
-  prefixArgs: ReadonlyArray<string>,
-  options: CiLaneRunOptions
-): QualityTaskStep =>
-  QualityTaskStep.make({
-    label: `ci:${laneId}`,
-    command: "bunx",
-    args: directTurboArgs([task], [...prefixArgs, ...turboShapeArgs(options)]),
-    cwd: repoRoot,
-    ...(options.affected ? { env: { TURBO_SCM_BASE: options.base } } : {}),
-  });
-
-const LONGEST_DOCTEST_PACKAGE_NAME = "@beep/repo-cli";
+const LONGEST_DOCTEST_PACKAGE_NAME = "@beep/repo-cli"
 
 const doctestLaneStep = (repoRoot: string, label: string, packageFilter: string): QualityTaskStep =>
   QualityTaskStep.make({
     label,
     command: "bunx",
     args: directTurboArgs(["doctest"], [CI_LANE_TURBO_CONCURRENCY_ARG, `--filter=${packageFilter}`, "--summarize"]),
-    cwd: repoRoot,
-  });
+    cwd: repoRoot
+  })
 
 // decision: doctest-lane-starts-repo-cli-at-once
 // decision: every-documentation-example-is-type-checked
 const doctestLaneSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
   bunRunStep(repoRoot, "ci:doctest:types", ["beep", "docgen", "doctest", "types"]),
   doctestLaneStep(repoRoot, "ci:doctest:repo-cli", LONGEST_DOCTEST_PACKAGE_NAME),
-  doctestLaneStep(repoRoot, "ci:doctest:other-packages", `!${LONGEST_DOCTEST_PACKAGE_NAME}`),
-];
+  doctestLaneStep(repoRoot, "ci:doctest:other-packages", `!${LONGEST_DOCTEST_PACKAGE_NAME}`)
+]
 
-const FALLOW_BLOCKING_LANES = ["audit", "dead-code", "health"] as const;
-const FALLOW_ADVISORY_LANES = ["boundaries", "flags", "security", "fix-preview"] as const;
-const FALLOW_ENVELOPE_REQUIRED_FIELDS = "schemaVersion,status,command,exitStatus,baseRef,rawOutputRef";
-type FallowSubLane = readonly [lane: string, gateFlag: "--check" | "--advisory"];
+const FALLOW_BLOCKING_LANES = ["audit", "dead-code", "health"] as const
+const FALLOW_ADVISORY_LANES = ["boundaries", "flags", "security", "fix-preview"] as const
+const FALLOW_ENVELOPE_REQUIRED_FIELDS = "schemaVersion,status,command,exitStatus,baseRef,rawOutputRef"
+type FallowSubLane = readonly [lane: string, gateFlag: "--check" | "--advisory"]
 const FALLOW_SUB_LANES: ReadonlyArray<FallowSubLane> = [
   ...A.map(FALLOW_BLOCKING_LANES, (lane): FallowSubLane => [lane, "--check"]),
-  ...A.map(FALLOW_ADVISORY_LANES, (lane): FallowSubLane => [lane, "--advisory"]),
-];
+  ...A.map(FALLOW_ADVISORY_LANES, (lane): FallowSubLane => [lane, "--advisory"])
+]
 // decision: hosted-runner-concurrency
-const FALLOW_SUB_LANE_CONCURRENCY = 3;
+const FALLOW_SUB_LANE_CONCURRENCY = 3
 // decision: repo-sanity-steps-abreast
-const REPO_SANITY_STEP_CONCURRENCY = 3;
+const REPO_SANITY_STEP_CONCURRENCY = 3
 
 const fallowReportPath = (lane: string, advisory: boolean): string =>
-  `.beep/fallow/${lane}.${advisory ? "advisory" : "check"}.json`;
+  `.beep/fallow/${lane}.${advisory ? "advisory" : "check"}.json`
 
 const fallowRunStep = (repoRoot: string, lane: string, gateFlag: string, base: string): QualityTaskStep =>
   rootTaskStep(
@@ -1486,7 +1465,7 @@ const fallowRunStep = (repoRoot: string, lane: string, gateFlag: string, base: s
     `ci:fallow:${lane}`,
     `fallow:${lane}:${gateFlag === "--advisory" ? "advisory" : "check"}`,
     base
-  );
+  )
 
 const fallowEnvelopeCheckStep = (repoRoot: string, lane: string, advisory: boolean): QualityTaskStep =>
   QualityTaskStep.make({
@@ -1505,20 +1484,20 @@ const fallowEnvelopeCheckStep = (repoRoot: string, lane: string, advisory: boole
       lane,
       "--expect-report-path",
       fallowReportPath(lane, advisory),
-      "--require-raw-output",
+      "--require-raw-output"
     ],
-    cwd: repoRoot,
-  });
+    cwd: repoRoot
+  })
 
 const fallowEnvelopeCheckSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
   ...A.map(FALLOW_ADVISORY_LANES, (lane) => fallowEnvelopeCheckStep(repoRoot, lane, true)),
-  ...A.map(FALLOW_BLOCKING_LANES, (lane) => fallowEnvelopeCheckStep(repoRoot, lane, false)),
-];
+  ...A.map(FALLOW_BLOCKING_LANES, (lane) => fallowEnvelopeCheckStep(repoRoot, lane, false))
+]
 
 const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep> => [
   ...A.map(FALLOW_SUB_LANES, ([lane, gateFlag]) => fallowRunStep(repoRoot, lane, gateFlag, options.base)),
-  ...(options.validateEnvelopes ? fallowEnvelopeCheckSteps(repoRoot) : A.empty<QualityTaskStep>()),
-];
+  ...(options.validateEnvelopes ? fallowEnvelopeCheckSteps(repoRoot) : A.empty<QualityTaskStep>())
+]
 
 /**
  * Build the step plan for a CI lane. Exposed for focused unit tests.
@@ -1562,219 +1541,217 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
 // decision: repo-sanity-lane-body
 // decision: repo-sanity-documentation-path
 export const ciLaneStepsForTesting: {
-  (repoRoot: string, laneId: CiLaneId, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep>;
-  (laneId: CiLaneId, options: CiLaneRunOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>;
-} = dual(
-  3,
-  (repoRoot: string, laneId: CiLaneId, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep> =>
-    CiLaneId.match(laneId, {
-      build: () => [turboRootLaneStep(repoRoot, "build", "build", A.empty<string>(), options)],
-      check: () => [turboRootLaneStep(repoRoot, "check", "check", [qualityCheckConcurrencyArg()], options)],
-      codegen: () => [
-        QualityTaskStep.make({
-          label: "ci:codegen:patterns",
-          command: "bun",
-          args: ["run", "beep", "ci", "patterns"],
-          cwd: repoRoot,
-        }),
-      ],
-      commitlint: () =>
-        options.last
-          ? [
-              QualityTaskStep.make({
-                label: "ci:commitlint",
-                command: "bunx",
-                args: ["commitlint", "--last", "--verbose"],
-                cwd: repoRoot,
-              }),
-            ]
-          : [
-              QualityTaskStep.make({
-                label: "ci:commitlint",
-                command: "bunx",
-                args: ["commitlint", "--from", options.from ?? options.base, "--to", options.to, "--verbose"],
-                cwd: repoRoot,
-              }),
-            ],
-      coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
-      doctest: () => doctestLaneSteps(repoRoot),
-      fallow: () => fallowRunPhaseSteps(repoRoot, options),
-      lint: () => [turboTaskLaneStep(repoRoot, "lint", "lint", [HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)],
-      "lint-policy": () => [
-        bunRunStep(repoRoot, "ci:lint-policy", [
-          "beep",
-          "lint",
-          "policy",
-          ...(options.affected ? ["--affected", "--base", options.base] : ["--full"]),
-        ]),
-      ],
-      property: () => [
-        QualityTaskStep.make({
-          label: "ci:property",
-          command: "bunx",
-          // Keep sweeping after one red suite so a nightly run reports every
-          // failing package instead of the first (#2687).
-          args: [
-            ...directTurboArgs(
-              ["test:property"],
-              [CI_LANE_TURBO_CONCURRENCY_ARG, "--continue=dependencies-successful", ...turboShapeArgs(options)]
-            ),
-            ...vitestShardPassThroughArgs(options),
+  (repoRoot: string, laneId: CiLaneId, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep>
+  (laneId: CiLaneId, options: CiLaneRunOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>
+} = dual(3, (repoRoot: string, laneId: CiLaneId, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep> =>
+  CiLaneId.match(laneId, {
+    build: () => [turboRootLaneStep(repoRoot, "build", "build", A.empty<string>(), options)],
+    check: () => [turboRootLaneStep(repoRoot, "check", "check", [qualityCheckConcurrencyArg()], options)],
+    codegen: () => [
+      QualityTaskStep.make({
+        label: "ci:codegen:patterns",
+        command: "bun",
+        args: ["run", "beep", "ci", "patterns"],
+        cwd: repoRoot
+      })
+    ],
+    commitlint: () =>
+      options.last
+        ? [
+            QualityTaskStep.make({
+              label: "ci:commitlint",
+              command: "bunx",
+              args: ["commitlint", "--last", "--verbose"],
+              cwd: repoRoot
+            })
+          ]
+        : [
+            QualityTaskStep.make({
+              label: "ci:commitlint",
+              command: "bunx",
+              args: ["commitlint", "--from", options.from ?? options.base, "--to", options.to, "--verbose"],
+              cwd: repoRoot
+            })
           ],
-          cwd: repoRoot,
-          env: {
-            BEEP_FC_NUM_RUNS: resolvePropertyLaneRuns(options.runs),
-            BEEP_FC_SEED: resolvePropertyLaneSeed(options.seed),
-            ...(options.affected ? { TURBO_SCM_BASE: options.base } : {}),
-          },
-        }),
-      ],
-      "docs-policy": () => [
-        QualityTaskStep.make({
-          label: "ci:docs-policy:tasks",
-          command: "bunx",
-          cwd: repoRoot,
-          args: directTurboArgs(DOCS_POLICY_ROOT_TASKS, [
-            DOCS_POLICY_TURBO_CONCURRENCY_ARG,
-            "--continue=dependencies-successful",
-            "--summarize",
-          ]),
-        }),
-      ],
-      "repo-sanity": () => {
-        const homePaths = bunRunStep(repoRoot, "lint:private-home-paths", [
-          "beep",
-          "laws",
-          "private-home-paths",
-          "--check",
-        ]);
-        const skillsLock = options.skipSkillsLock
-          ? A.empty<QualityTaskStep>()
-          : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "check"])];
-        const repoScans = bunRunStep(repoRoot, "ci:repo-sanity:repo-scans", [
-          "--cwd",
-          "packages/tooling/tool/cli",
-          "vitest",
-          "run",
-          "--config",
-          "vitest.repo-scans.config.ts",
-        ]);
-        if (options.docsOnly) {
-          return [homePaths, repoScans, ...skillsLock];
+    coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
+    doctest: () => doctestLaneSteps(repoRoot),
+    fallow: () => fallowRunPhaseSteps(repoRoot, options),
+    lint: () => [bunRunStep(repoRoot, "format:check", ["format:check"])],
+    "lint-policy": () => [
+      bunRunStep(repoRoot, "ci:lint-policy", [
+        "beep",
+        "lint",
+        "policy",
+        ...(options.affected ? ["--affected", "--base", options.base] : ["--full"])
+      ])
+    ],
+    property: () => [
+      QualityTaskStep.make({
+        label: "ci:property",
+        command: "bunx",
+        // Keep sweeping after one red suite so a nightly run reports every
+        // failing package instead of the first (#2687).
+        args: [
+          ...directTurboArgs(
+            ["test:property"],
+            [CI_LANE_TURBO_CONCURRENCY_ARG, "--continue=dependencies-successful", ...turboShapeArgs(options)]
+          ),
+          ...vitestShardPassThroughArgs(options)
+        ],
+        cwd: repoRoot,
+        env: {
+          BEEP_FC_NUM_RUNS: resolvePropertyLaneRuns(options.runs),
+          BEEP_FC_SEED: resolvePropertyLaneSeed(options.seed),
+          ...(options.affected ? { TURBO_SCM_BASE: options.base } : {})
         }
-        return [
-          bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
-          bunRunStep(repoRoot, "ci:repo-sanity", ["beep", "quality", "github-checks", "repo-sanity", "--collect-all"]),
-          repoScans,
-          bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
-          homePaths,
-          rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
-          rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
-          bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
-          rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
-          ...skillsLock,
-        ];
-      },
-      sast: () => [bunRunStep(repoRoot, "ci:sast", ["beep", "quality", "github-checks", "sast"])],
-      secrets: () => [bunRunStep(repoRoot, "ci:secrets", ["beep", "quality", "github-checks", "secrets"])],
-      security: () => [bunRunStep(repoRoot, "ci:security", ["beep", "quality", "github-checks", "security"])],
-      "test-integration": () => [turboRootLaneStep(repoRoot, "test-integration", "test", ["--integration"], options)],
-      "test-unit": () => [
-        turboRootLaneStep(repoRoot, "test-unit", "test", ["--unit", HOSTED_16GB_TURBO_CONCURRENCY_ARG], options),
-      ],
-    })
-);
+      })
+    ],
+    "docs-policy": () => [
+      QualityTaskStep.make({
+        label: "ci:docs-policy:tasks",
+        command: "bunx",
+        cwd: repoRoot,
+        args: directTurboArgs(DOCS_POLICY_ROOT_TASKS, [
+          DOCS_POLICY_TURBO_CONCURRENCY_ARG,
+          "--continue=dependencies-successful",
+          "--summarize"
+        ])
+      })
+    ],
+    "repo-sanity": () => {
+      const homePaths = bunRunStep(repoRoot, "lint:private-home-paths", [
+        "beep",
+        "laws",
+        "private-home-paths",
+        "--check"
+      ])
+      const skillsLock = options.skipSkillsLock
+        ? A.empty<QualityTaskStep>()
+        : [bunRunStep(repoRoot, "ci:repo-sanity:skills-lock", ["beep", "skills", "check"])]
+      const repoScans = bunRunStep(repoRoot, "ci:repo-sanity:repo-scans", [
+        "--cwd",
+        "packages/tooling/tool/cli",
+        "vitest",
+        "run",
+        "--config",
+        "vitest.repo-scans.config.ts"
+      ])
+      if (options.docsOnly) {
+        return [homePaths, repoScans, ...skillsLock]
+      }
+      return [
+        bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
+        bunRunStep(repoRoot, "ci:repo-sanity", ["beep", "quality", "github-checks", "repo-sanity", "--collect-all"]),
+        repoScans,
+        bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
+        homePaths,
+        rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
+        rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
+        bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
+        rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
+        ...skillsLock
+      ]
+    },
+    sast: () => [bunRunStep(repoRoot, "ci:sast", ["beep", "quality", "github-checks", "sast"])],
+    secrets: () => [bunRunStep(repoRoot, "ci:secrets", ["beep", "quality", "github-checks", "secrets"])],
+    security: () => [bunRunStep(repoRoot, "ci:security", ["beep", "quality", "github-checks", "security"])],
+    "test-integration": () => [turboRootLaneStep(repoRoot, "test-integration", "test", ["--integration"], options)],
+    "test-unit": () => [
+      turboRootLaneStep(repoRoot, "test-unit", "test", ["--unit", HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)
+    ]
+  })
+)
 
-const renderStepCommand = (step: QualityTaskStep): string => A.join([step.command, ...step.args], " ");
+const renderStepCommand = (step: QualityTaskStep): string => A.join([step.command, ...step.args], " ")
 
 const runLaneProcess = Effect.fn("CiLane.runLaneProcess")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<number, CiCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const resolved = yield* resolveTurboCacheStep(step);
-  const stepEnv = resolved.env ?? {};
+  const resolved = yield* resolveTurboCacheStep(step)
+  const stepEnv = resolved.env ?? {}
   yield* assertCacheRuntimeKeyUnspecified(resolved.command, resolved.args, Bun.env, stepEnv).pipe(
     CiCommandError.mapError("Rejected a caller-provided cache runtime identity.")
-  );
-  yield* Console.log(`[ci] ${step.label}: ${renderStepCommand(resolved)}`);
-  const envOverrides = yield* turboEnvOverrides(resolved.command, resolved.args, Bun.env);
-  const runtime = cacheRuntimeStep(resolved);
+  )
+  yield* Console.log(`[ci] ${step.label}: ${renderStepCommand(resolved)}`)
+  const envOverrides = yield* turboEnvOverrides(resolved.command, resolved.args, Bun.env)
+  const runtime = cacheRuntimeStep(resolved)
   return yield* runToExit({
     command: runtime.command,
     args: runtime.args,
     cwd: resolved.cwd,
     env: { ...envOverrides, ...stepEnv },
     extendEnv: turboEnvExtendsAmbient(resolved.command, resolved.args),
-    stdio: "inherit",
-  }).pipe(CiCommandError.mapError(`Failed to spawn ${renderStepCommand(resolved)}.`));
-});
+    stdio: "inherit"
+  }).pipe(CiCommandError.mapError(`Failed to spawn ${renderStepCommand(resolved)}.`))
+})
 
 // decision: hosted-runner-concurrency
 const runCiFallowLane = Effect.fn("CiLane.runCiFallowLane")(function* (
   repoRoot: string,
   options: CiLaneRunOptions
 ): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const fallowDirectory = path.join(repoRoot, ".beep", "fallow");
-  const statusPath = path.join(fallowDirectory, "status.md");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const fallowDirectory = path.join(repoRoot, ".beep", "fallow")
+  const statusPath = path.join(fallowDirectory, "status.md")
 
   yield* fs
     .makeDirectory(fallowDirectory, { recursive: true })
-    .pipe(CiCommandError.mapError(`Failed to create ${fallowDirectory}.`));
+    .pipe(CiCommandError.mapError(`Failed to create ${fallowDirectory}.`))
 
   // Status lines keep declaration order whatever order the sub-lanes finish in,
   // and the permit stops two finishing sub-lanes from interleaving their writes.
-  const statusLines = MutableHashMap.empty<string, string>();
-  const statusPermit = yield* Semaphore.make(1);
+  const statusLines = MutableHashMap.empty<string, string>()
+  const statusPermit = yield* Semaphore.make(1)
   const writeStatus = Effect.fnUntraced(function* () {
-    const lines = A.getSomes(A.map(FALLOW_SUB_LANES, ([lane]) => MutableHashMap.get(statusLines, lane)));
-    const content = A.isReadonlyArrayEmpty(lines) ? "" : `${A.join(lines, "\n")}\n`;
-    yield* fs.writeFileString(statusPath, content).pipe(CiCommandError.mapError(`Failed to write ${statusPath}.`));
-  });
-  yield* writeStatus();
+    const lines = A.getSomes(A.map(FALLOW_SUB_LANES, ([lane]) => MutableHashMap.get(statusLines, lane)))
+    const content = A.isReadonlyArrayEmpty(lines) ? "" : `${A.join(lines, "\n")}\n`
+    yield* fs.writeFileString(statusPath, content).pipe(CiCommandError.mapError(`Failed to write ${statusPath}.`))
+  })
+  yield* writeStatus()
 
   const runFallowSubLane = Effect.fnUntraced(function* ([lane, gateFlag]: FallowSubLane) {
     const [elapsed, exitCode] = yield* runLaneProcess(fallowRunStep(repoRoot, lane, gateFlag, options.base)).pipe(
       Effect.timed
-    );
-    const elapsedSeconds = Math.floor(Duration.toMillis(elapsed) / 1000);
-    MutableHashMap.set(statusLines, lane, `- ${lane}: ${exitCode} (${elapsedSeconds}s)`);
-    yield* Semaphore.withPermit(statusPermit, writeStatus());
-    return exitCode;
-  });
+    )
+    const elapsedSeconds = Math.floor(Duration.toMillis(elapsed) / 1000)
+    MutableHashMap.set(statusLines, lane, `- ${lane}: ${exitCode} (${elapsedSeconds}s)`)
+    yield* Semaphore.withPermit(statusPermit, writeStatus())
+    return exitCode
+  })
 
   const exitCodes = yield* Effect.forEach(FALLOW_SUB_LANES, runFallowSubLane, {
-    concurrency: options.serial ? 1 : FALLOW_SUB_LANE_CONCURRENCY,
-  });
-  const blockingExitCodes = A.take(exitCodes, A.length(FALLOW_BLOCKING_LANES));
+    concurrency: options.serial ? 1 : FALLOW_SUB_LANE_CONCURRENCY
+  })
+  const blockingExitCodes = A.take(exitCodes, A.length(FALLOW_BLOCKING_LANES))
 
   yield* Effect.forEach(
     FALLOW_BLOCKING_LANES,
     Effect.fnUntraced(function* (lane) {
-      const reportPath = path.join(repoRoot, fallowReportPath(lane, false));
-      const content = yield* fs.readFileString(reportPath).pipe(Effect.orElseSucceed(() => ""));
+      const reportPath = path.join(repoRoot, fallowReportPath(lane, false))
+      const content = yield* fs.readFileString(reportPath).pipe(Effect.orElseSucceed(() => ""))
       if (Str.isEmpty(content)) {
         return yield* CiCommandError.make({
-          message: `Missing or empty Fallow envelope: ${fallowReportPath(lane, false)}`,
-        });
+          message: `Missing or empty Fallow envelope: ${fallowReportPath(lane, false)}`
+        })
       }
     }),
     { concurrency: 1, discard: true }
-  );
+  )
 
   if (options.validateEnvelopes) {
-    yield* runQualityTaskStreamingStepGroup("ci:fallow:envelope-check", fallowEnvelopeCheckSteps(repoRoot));
+    yield* runQualityTaskStreamingStepGroup("ci:fallow:envelope-check", fallowEnvelopeCheckSteps(repoRoot))
   }
 
   const blockingStatus = pipe(
     blockingExitCodes,
     A.findFirst((exitCode) => exitCode !== 0),
     O.getOrElse(() => 0)
-  );
+  )
   if (blockingStatus !== 0) {
-    return yield* CiCommandError.make({ message: `Fallow blocking lane(s) failed with status ${blockingStatus}.` });
+    return yield* CiCommandError.make({ message: `Fallow blocking lane(s) failed with status ${blockingStatus}.` })
   }
-});
+})
 
 /**
  * Run every step of a step-planned CI lane's body, so an earlier red cannot hide a later step.
@@ -1810,23 +1787,23 @@ export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
   steps: ReadonlyArray<QualityTaskStep>,
   serial?: boolean
 ) {
-  const label = `ci:${laneId}`;
-  const abreast = CiLaneId.is["repo-sanity"](laneId) && serial !== true;
-  return yield* runQualityTaskStreamingStepGroup(label, steps, abreast ? REPO_SANITY_STEP_CONCURRENCY : 1, abreast);
-});
+  const label = `ci:${laneId}`
+  const abreast = CiLaneId.is["repo-sanity"](laneId) && serial !== true
+  return yield* runQualityTaskStreamingStepGroup(label, steps, abreast ? REPO_SANITY_STEP_CONCURRENCY : 1, abreast)
+})
 
 // decision: repo-sanity-steps-abreast
-const runsOnGithubActions = configStringOption("GITHUB_ACTIONS").pipe(Effect.map(O.contains("true")));
+const runsOnGithubActions = configStringOption("GITHUB_ACTIONS").pipe(Effect.map(O.contains("true")))
 
 const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   repoRoot: string,
   laneId: CiLaneId,
   options: CiLaneRunOptions
 ): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
-  const steps = ciLaneStepsForTesting(repoRoot, laneId, options);
+  const steps = ciLaneStepsForTesting(repoRoot, laneId, options)
   if (A.isReadonlyArrayEmpty(steps)) {
-    yield* Console.log(`[ci] ${laneId}: no steps for this configuration (skipped)`);
-    return;
+    yield* Console.log(`[ci] ${laneId}: no steps for this configuration (skipped)`)
+    return
   }
 
   yield* Match.value(laneId).pipe(
@@ -1835,8 +1812,8 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
       () => runFullPropertyLane(repoRoot, steps, options)
     ),
     Match.orElse(() => Effect.flatMap(runsOnGithubActions, (hosted) => runCiLaneSteps(laneId, steps, !hosted)))
-  );
-});
+  )
+})
 
 const propertySweepStep = (
   repoRoot: string,
@@ -1854,14 +1831,14 @@ const propertySweepStep = (
       CI_LANE_TURBO_CONCURRENCY_ARG,
       "--continue=dependencies-successful",
       ...turboShapeArgs(options),
-      ...A.map(packages, (entry) => `--filter=${entry.name}`),
+      ...A.map(packages, (entry) => `--filter=${entry.name}`)
     ],
     cwd: repoRoot,
     env: {
       BEEP_FC_NUM_RUNS: resolvePropertyLaneRuns(options.runs),
-      BEEP_FC_SEED: resolvePropertyLaneSeed(options.seed),
-    },
-  });
+      BEEP_FC_SEED: resolvePropertyLaneSeed(options.seed)
+    }
+  })
 
 /**
  * Whether a property lane run sweeps everything: the nightly and a plain local
@@ -1883,36 +1860,36 @@ const propertySweepStep = (
  */
 export const isFullPropertySweep = (
   options: Pick<CiLaneRunOptions, "affected"> & Partial<Pick<CiLaneRunOptions, "filter" | "shard">>
-): boolean => !options.affected && options.filter === undefined && options.shard === undefined;
+): boolean => !options.affected && options.filter === undefined && options.shard === undefined
 
 const runPropertySweep = Effect.fn("CiLane.runPropertySweep")(function* (
   repoRoot: string,
   packages: ReadonlyArray<PropertySweepPackage>,
   options: CiLaneRunOptions
 ) {
-  const swept = A.filter(packages, (entry) => A.isReadonlyArrayNonEmpty(entry.files));
-  yield* clearPropertySweepReceipts(repoRoot, swept);
+  const swept = A.filter(packages, (entry) => A.isReadonlyArrayNonEmpty(entry.files))
+  yield* clearPropertySweepReceipts(repoRoot, swept)
   // An empty list means the census is wrong, and with no filter Turbo would run every package's tests.
   if (A.isReadonlyArrayEmpty(swept)) {
-    return yield* CiCommandError.make({ message: "The property sweep found no package to run." });
+    return yield* CiCommandError.make({ message: "The property sweep found no package to run." })
   }
   const run = yield* Effect.exit(
     runQualityTaskStreamingStepGroup("ci:property", [propertySweepStep(repoRoot, swept, options)])
-  );
-  const verdicts = yield* judgePropertySweep(repoRoot, packages);
-  const replay = { seed: resolvePropertyLaneSeed(options.seed), runs: resolvePropertyLaneRuns(options.runs) };
+  )
+  const verdicts = yield* judgePropertySweep(repoRoot, packages)
+  const replay = { seed: resolvePropertyLaneSeed(options.seed), runs: resolvePropertyLaneRuns(options.runs) }
   yield* Effect.forEach(propertySweepLines(verdicts, replay), (line) => Console.log(line), {
     concurrency: 1,
-    discard: true,
-  });
+    discard: true
+  })
   if (Exit.isFailure(run)) {
-    yield* Console.log(`[property-sweep] red; replay one package with: ${propertySweepReplay("<package>", replay)}`);
+    yield* Console.log(`[property-sweep] red; replay one package with: ${propertySweepReplay("<package>", replay)}`)
   }
-  yield* run;
+  yield* run
   if (!propertySweepIsComplete(verdicts)) {
-    return yield* CiCommandError.make({ message: "The property sweep did not execute every expected file." });
+    return yield* CiCommandError.make({ message: "The property sweep did not execute every expected file." })
   }
-});
+})
 
 const logScriptedReplay = (options: CiLaneRunOptions) =>
   Console.log(
@@ -1922,32 +1899,30 @@ const logScriptedReplay = (options: CiLaneRunOptions) =>
         `--runs ${resolvePropertyLaneRuns(options.runs)}`,
         `--seed ${resolvePropertyLaneSeed(options.seed)}`,
         ...(options.filter === undefined ? A.empty<string>() : [`--filter ${options.filter}`]),
-        ...(options.shard === undefined
-          ? A.empty<string>()
-          : [`--shard ${options.shard.index}/${options.shard.total}`]),
+        ...(options.shard === undefined ? A.empty<string>() : [`--shard ${options.shard.index}/${options.shard.total}`])
       ],
       " "
     )}`
-  );
+  )
 
 const runFullPropertyLane = Effect.fn("CiLane.runFullPropertyLane")(function* (
   repoRoot: string,
   steps: ReadonlyArray<QualityTaskStep>,
   options: CiLaneRunOptions
 ) {
-  const first = yield* Effect.exit(runCiLaneSteps("property", steps));
+  const first = yield* Effect.exit(runCiLaneSteps("property", steps))
   const second = yield* propertySweepPackages(repoRoot).pipe(
     Effect.flatMap((packages) => runPropertySweep(repoRoot, packages, options)),
     Effect.exit
-  );
+  )
   if (Exit.isFailure(first)) {
-    yield* logScriptedReplay(options);
+    yield* logScriptedReplay(options)
   }
-  yield* first;
-  yield* second;
-});
+  yield* first
+  yield* second
+})
 
-const decodePropertySweepSliceRequest = S.decodeUnknownEffect(PropertySweepSliceRequest);
+const decodePropertySweepSliceRequest = S.decodeUnknownEffect(PropertySweepSliceRequest)
 
 const runPropertySweepSlice = Effect.fn("CiLane.runPropertySweepSlice")(function* (
   repoRoot: string,
@@ -1957,59 +1932,59 @@ const runPropertySweepSlice = Effect.fn("CiLane.runPropertySweepSlice")(function
   if (laneId !== "property" || !isFullPropertySweep(options)) {
     return yield* CiCommandError.make({
       message:
-        "--sweep-slice splits the whole property lane, so it takes no other lane, --affected, --filter or --shard.",
-    });
+        "--sweep-slice splits the whole property lane, so it takes no other lane, --affected, --filter or --shard."
+    })
   }
   const request = yield* decodePropertySweepSliceRequest({
     slice: options.sweepSlice,
     scripted: yield* propertyScriptPackages(repoRoot),
     tested: yield* propertySweepPackages(repoRoot),
     runs: resolvePropertyLaneRuns(options.runs),
-    seed: resolvePropertyLaneSeed(options.seed),
-  }).pipe(CiCommandError.mapError("--sweep-slice needs a positive whole --runs and a 32-bit whole --seed."));
-  const plan = yield* planPropertySweepSlice(request);
-  const chunk = CiLaneRunOptions.make({ ...options, runs: `${plan.runs}`, seed: `${plan.seed}` });
+    seed: resolvePropertyLaneSeed(options.seed)
+  }).pipe(CiCommandError.mapError("--sweep-slice needs a positive whole --runs and a 32-bit whole --seed."))
+  const plan = yield* planPropertySweepSlice(request)
+  const chunk = CiLaneRunOptions.make({ ...options, runs: `${plan.runs}`, seed: `${plan.seed}` })
   const scripted = CiLaneRunOptions.make({
     ...chunk,
     filter: A.join(plan.scripted, ","),
-    ...O.getSomesStruct({ shard: O.fromUndefinedOr(plan.shard) }),
-  });
+    ...O.getSomesStruct({ shard: O.fromUndefinedOr(plan.shard) })
+  })
   yield* Console.log(
     `[property-sweep] ${request.slice}: ${plan.runs} run(s) from seed ${plan.seed}, ${A.length(plan.scripted)} package(s) through test:property and ${A.length(plan.tested)} through test`
-  );
+  )
   const first = yield* Effect.exit(
     A.isReadonlyArrayEmpty(plan.scripted)
       ? Effect.void
       : runCiLaneSteps("property", ciLaneStepsForTesting(repoRoot, "property", scripted))
-  );
+  )
   const second = yield* Effect.exit(
     A.every(plan.tested, (entry) => A.isReadonlyArrayEmpty(entry.files))
       ? Effect.void
       : runPropertySweep(repoRoot, plan.tested, chunk)
-  );
+  )
   if (Exit.isFailure(first)) {
-    yield* logScriptedReplay(scripted);
+    yield* logScriptedReplay(scripted)
   }
-  yield* first;
-  yield* second;
-});
+  yield* first
+  yield* second
+})
 
 const runCiDoctestLane = Effect.fn("CiLane.runCiDoctestLane")(function* (repoRoot: string) {
-  const steps = doctestLaneSteps(repoRoot);
-  yield* runQualityTaskStreamingStepGroup("ci:doctest", steps, A.length(steps));
-});
+  const steps = doctestLaneSteps(repoRoot)
+  yield* runQualityTaskStreamingStepGroup("ci:doctest", steps, A.length(steps))
+})
 
 type PartitionedLaneRequest = {
-  readonly laneId: PartitionedCiLane;
-  readonly partition: CiLanePartitionId;
-};
+  readonly laneId: PartitionedCiLane
+  readonly partition: CiLanePartitionId
+}
 
-const isPartitionedCiLane = S.is(PartitionedCiLaneSchema);
+const isPartitionedCiLane = S.is(PartitionedCiLaneSchema)
 
 const proofOnlyPartitionFlags = (options: CiLaneRunOptions): ReadonlyArray<string> => [
   ...(options.dryRun ? ["--dry-run"] : A.empty<string>()),
-  ...(options.force ? ["--force"] : A.empty<string>()),
-];
+  ...(options.force ? ["--force"] : A.empty<string>())
+]
 
 const validatePartitionedLaneRequest = Effect.fn("CiLane.validatePartitionedLaneRequest")(function* (
   laneId: CiLaneId,
@@ -2022,7 +1997,7 @@ const validatePartitionedLaneRequest = Effect.fn("CiLane.validatePartitionedLane
       laneId,
       `Lane ${laneId} does not support --partition.`,
       partition
-    );
+    )
   }
 
   if (options.filter !== undefined) {
@@ -2031,42 +2006,52 @@ const validatePartitionedLaneRequest = Effect.fn("CiLane.validatePartitionedLane
       laneId,
       "--filter cannot be combined with --partition because Turbo unions filters instead of intersecting them.",
       partition
-    );
+    )
   }
 
-  const definition = A.findFirst(CI_LANE_PARTITIONS, (candidate) => candidate.id === partition);
+  const definition = A.findFirst(CI_LANE_PARTITIONS, (candidate) => candidate.id === partition)
   if (O.isNone(definition) || definition.value.lane !== laneId) {
     return yield* ciLanePartitionError(
       "invalid-assignment",
       laneId,
       `Partition ${partition} does not belong to lane ${laneId}.`,
       partition
-    );
+    )
   }
 
-  return { laneId, partition };
-});
+  return { laneId, partition }
+})
 
 const resolvePartitionedLaneRequest = Effect.fn("CiLane.resolvePartitionedLaneRequest")(function* (
   laneId: CiLaneId,
   options: CiLaneRunOptions
 ): Effect.fn.Return<O.Option<PartitionedLaneRequest>, CiLanePartitionError> {
   if (options.partition !== undefined) {
-    const validatePartitionedLaneRequest1 = yield* validatePartitionedLaneRequest(laneId, options.partition, options);
-    return O.some(validatePartitionedLaneRequest1);
+    const validatePartitionedLaneRequest1 = yield* validatePartitionedLaneRequest(laneId, options.partition, options)
+    return O.some(validatePartitionedLaneRequest1)
   }
 
-  const proofOnlyFlags = proofOnlyPartitionFlags(options);
+  const proofOnlyFlags = proofOnlyPartitionFlags(options)
   if (A.isReadonlyArrayNonEmpty(proofOnlyFlags)) {
     return yield* ciLanePartitionError(
       "invalid-options",
       laneId,
       `${A.headNonEmpty(proofOnlyFlags)} requires --partition.`
-    );
+    )
   }
 
-  return O.none();
-});
+  return O.none()
+})
+
+const runFormatPartition = Effect.fn("CiLane.runFormatPartition")(function* (
+  repoRoot: string,
+  partition: CiLanePartitionId,
+  options: CiLaneRunOptions
+) {
+  const format = partition === "lint-a" ? O.some(bunRunStep(repoRoot, "format:check", ["format:check"])) : O.none()
+  if (options.dryRun) return yield* logPartitionDryRun("lint", partition, format)
+  if (O.isSome(format)) yield* runQualityTaskStreamingStepGroup("ci:lint", [format.value])
+})
 
 // decision: integration-rest-partition
 const runCiPartitionExecution = Effect.fn("CiLane.runCiPartitionExecution")(function* (
@@ -2076,20 +2061,21 @@ const runCiPartitionExecution = Effect.fn("CiLane.runCiPartitionExecution")(func
   proof: CiLanePartitionProof,
   coveragePlan: CiCoverageArtifactPlan | undefined
 ) {
-  const { laneId, partition } = request;
-  const shard = O.fromUndefinedOr(proof.shard);
-  const runnable = isIntegrationRestPartition(laneId, shard) || A.isReadonlyArrayNonEmpty(proof.packages);
+  const { laneId, partition } = request
+  const shard = O.fromUndefinedOr(proof.shard)
+  if (laneId === "lint") return yield* runFormatPartition(repoRoot, partition, options)
+  const runnable = isIntegrationRestPartition(laneId, shard) || A.isReadonlyArrayNonEmpty(proof.packages)
   const step = runnable
     ? O.some(partitionExecutionStep(repoRoot, laneId, partition, proof.packages, options, shard))
-    : O.none();
-  if (options.dryRun) return yield* logPartitionDryRun(laneId, partition, step);
+    : O.none()
+  if (options.dryRun) return yield* logPartitionDryRun(laneId, partition, step)
   if (O.isNone(step)) {
-    if (coveragePlan !== undefined) yield* runCiCoveragePartition(repoRoot, options, coveragePlan, proof, undefined);
-    yield* Console.log(`[ci] ${laneId} ${partition}: partition has no selected tasks (skipped).`);
-    return;
+    if (coveragePlan !== undefined) yield* runCiCoveragePartition(repoRoot, options, coveragePlan, proof, undefined)
+    yield* Console.log(`[ci] ${laneId} ${partition}: partition has no selected tasks (skipped).`)
+    return
   }
-  yield* runPartitionStep(repoRoot, laneId, partition, options, proof, coveragePlan, step.value);
-});
+  yield* runPartitionStep(repoRoot, laneId, partition, options, proof, coveragePlan, step.value)
+})
 
 const logPartitionDryRun = Effect.fn("CiLane.logPartitionDryRun")(function* (
   laneId: PartitionedCiLane,
@@ -2097,10 +2083,10 @@ const logPartitionDryRun = Effect.fn("CiLane.logPartitionDryRun")(function* (
   step: O.Option<QualityTaskStep>
 ) {
   if (O.isSome(step)) {
-    yield* Console.log(`[ci] ${laneId} ${partition}: planned execution: ${renderStepCommand(step.value)}`);
+    yield* Console.log(`[ci] ${laneId} ${partition}: planned execution: ${renderStepCommand(step.value)}`)
   }
-  yield* Console.log(`[ci] ${laneId} ${partition}: dry-run proof complete; no tasks executed.`);
-});
+  yield* Console.log(`[ci] ${laneId} ${partition}: dry-run proof complete; no tasks executed.`)
+})
 
 const runPartitionStep = Effect.fn("CiLane.runPartitionStep")(function* (
   repoRoot: string,
@@ -2112,18 +2098,18 @@ const runPartitionStep = Effect.fn("CiLane.runPartitionStep")(function* (
   step: QualityTaskStep
 ) {
   if (coveragePlan !== undefined) {
-    yield* runCiCoveragePartition(repoRoot, options, coveragePlan, proof, step);
+    yield* runCiCoveragePartition(repoRoot, options, coveragePlan, proof, step)
   } else {
-    yield* runQualityTaskStreamingStepGroup(`ci:${laneId}:${partition}`, [step]);
+    yield* runQualityTaskStreamingStepGroup(`ci:${laneId}:${partition}`, [step])
   }
-});
+})
 
 type PartitionedLaneSelection = {
-  readonly coveragePlan: CiCoverageArtifactPlan | undefined;
-  readonly selectedPackages: ReadonlyArray<string>;
-  readonly taskPackageNames: ReadonlyArray<string>;
-  readonly workspacePackageNames: ReadonlyArray<string>;
-};
+  readonly coveragePlan: CiCoverageArtifactPlan | undefined
+  readonly selectedPackages: ReadonlyArray<string>
+  readonly taskPackageNames: ReadonlyArray<string>
+  readonly workspacePackageNames: ReadonlyArray<string>
+}
 
 // decision: partition-plan-proof
 const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLaneSelection")(function* (
@@ -2137,20 +2123,20 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
   CiCommandError | CiLanePartitionError | QualityTaskConfigurationError,
   CiLaneEnvironment
 > {
-  const partition = O.getOrUndefined(scope);
-  const label = O.getOrElse(scope, () => "plan");
-  const task = partitionedLaneTask(laneId);
-  const selectionArgs = partitionDryRunArgs(laneId, options);
+  const partition = O.getOrUndefined(scope)
+  const label = O.getOrElse(scope, () => "plan")
+  const task = partitionedLaneTask(laneId)
+  const selectionArgs = partitionDryRunArgs(laneId, options)
 
   const selection = QualityTaskStep.make({
     label: `ci:${laneId}:${label}:selection`,
     command: "bunx",
     args: selectionArgs,
     cwd: repoRoot,
-    env: options.affected ? { TURBO_SCM_BASE: options.base } : {},
-  });
-  yield* Console.log(`[ci] ci:${laneId}:${label}: ${renderStepCommand(selection)}`);
-  const envOverrides = yield* turboEnvOverrides(selection.command, selection.args, Bun.env);
+    env: options.affected ? { TURBO_SCM_BASE: options.base } : {}
+  })
+  yield* Console.log(`[ci] ci:${laneId}:${label}: ${renderStepCommand(selection)}`)
+  const envOverrides = yield* turboEnvOverrides(selection.command, selection.args, Bun.env)
   const selectedResult = yield* runCaptured({
     command: selection.command,
     args: selection.args,
@@ -2158,7 +2144,7 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
     env: { ...envOverrides, ...(selection.env ?? {}) },
     extendEnv: turboEnvExtendsAmbient(selection.command, selection.args),
     source: "stdout",
-    trim: true,
+    trim: true
   }).pipe(
     Effect.mapError((cause) =>
       ciLanePartitionError(
@@ -2169,14 +2155,14 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
         cause
       )
     )
-  );
+  )
   if (selectedResult.exitCode !== 0) {
     return yield* ciLanePartitionError(
       "turbo-dry-run",
       laneId,
       `Turbo's ${laneId} selection dry run exited with code ${selectedResult.exitCode}.`,
       partition
-    );
+    )
   }
   if (selectedResult.truncated) {
     return yield* ciLanePartitionError(
@@ -2184,7 +2170,7 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
       laneId,
       `Turbo's ${laneId} selection dry run exceeded the capture bound.`,
       partition
-    );
+    )
   }
 
   const dryRun = yield* decodeTurboDryRun(selectedResult.output).pipe(
@@ -2197,14 +2183,14 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
         cause
       )
     )
-  );
+  )
   const selectedTaskPackages = pipe(
     dryRun.tasks,
     A.filter((entry) => entry.task === task && entry.command !== TURBO_NONEXISTENT_TASK_COMMAND),
     A.map((entry) => entry.package),
     A.dedupe,
     A.sort(Order.String)
-  );
+  )
 
   const workspaces = yield* workspaceManifests(repoRoot).pipe(
     Effect.mapError((cause) =>
@@ -2216,21 +2202,21 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
         cause
       )
     )
-  );
-  const workspaceEntries = workspaces.pipe(HashMap.entries, A.fromIterable);
+  )
+  const workspaceEntries = workspaces.pipe(HashMap.entries, A.fromIterable)
   const workspacePackageNames = pipe(
     workspaceEntries,
     A.map(([name]) => name),
     A.sort(Order.String)
-  );
+  )
   const taskPackageNames = pipe(
     workspaceEntries,
     A.filter(([, workspace]) => HashMap.has(workspace.manifest.scripts, task)),
     A.map(([name]) => name),
     A.sort(Order.String)
-  );
+  )
 
-  const coveragePlan = instrumented ? yield* ciCoveragePlan(repoRoot, options) : undefined;
+  const coveragePlan = instrumented ? yield* ciCoveragePlan(repoRoot, options) : undefined
   const selectedPackages =
     coveragePlan === undefined
       ? selectedTaskPackages
@@ -2242,9 +2228,9 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
             )
           ),
           Order.String
-        );
-  return { coveragePlan, selectedPackages, taskPackageNames, workspacePackageNames };
-});
+        )
+  return { coveragePlan, selectedPackages, taskPackageNames, workspacePackageNames }
+})
 
 // decision: partition-plan-proof
 const provePlannedCiLanePartitions = Effect.fn("CiLane.provePlannedCiLanePartitions")(function* (
@@ -2253,22 +2239,22 @@ const provePlannedCiLanePartitions = Effect.fn("CiLane.provePlannedCiLanePartiti
   options: CiLaneRunOptions,
   selection: PartitionedLaneSelection
 ): Effect.fn.Return<void, CiLanePartitionError> {
-  const planned = options.plannedPartitions;
-  if (planned === undefined) return;
+  const planned = options.plannedPartitions
+  if (planned === undefined) return
   const unplanned = A.filter(
     plannedCiLanePartitions(laneId, selection.taskPackageNames, selection.selectedPackages),
     (needed) => !A.contains(planned, needed)
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(unplanned)) {
     return yield* ciLanePartitionError(
       "unplanned-partition",
       laneId,
       `The run's ${laneId} plan omits partition(s) with selected tasks: ${A.join(unplanned, ", ")}.`,
       partition
-    );
+    )
   }
-  yield* Console.log(`[ci] ${laneId} plan proved: every partition with selected tasks was allocated.`);
-});
+  yield* Console.log(`[ci] ${laneId} plan proved: every partition with selected tasks was allocated.`)
+})
 
 const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* (
   repoRoot: string,
@@ -2279,14 +2265,14 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
   CiCommandError | CiLanePartitionError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   CiLaneEnvironment
 > {
-  const { laneId, partition } = request;
+  const { laneId, partition } = request
   const selection = yield* resolvePartitionedLaneSelection(
     repoRoot,
     laneId,
     options,
     O.some(partition),
     laneId === "test-unit" && options.coverageOutput !== undefined
-  );
+  )
   const proof = yield* proveCiLanePartition(
     laneId,
     partition,
@@ -2294,18 +2280,18 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
     selection.taskPackageNames,
     selection.selectedPackages,
     options.affected
-  );
+  )
   yield* Console.log(
     `[ci] ${laneId} partition union proved: ${selection.taskPackageNames.length} executable tasks, ${proof.selectedTaskCount} selected, ${proof.partitionTaskCount} in ${partition}.`
-  );
+  )
   yield* Effect.forEach(ciLaneDefaultPlacementLinesForTesting(laneId, selection.taskPackageNames), Console.log, {
     concurrency: 1,
-    discard: true,
-  });
-  yield* provePlannedCiLanePartitions(laneId, partition, options, selection);
+    discard: true
+  })
+  yield* provePlannedCiLanePartitions(laneId, partition, options, selection)
 
-  yield* runCiPartitionExecution(repoRoot, request, options, proof, selection.coveragePlan);
-});
+  yield* runCiPartitionExecution(repoRoot, request, options, proof, selection.coveragePlan)
+})
 
 /**
  * Plan the partitions of one lane that a run must allocate.
@@ -2347,23 +2333,23 @@ export const planCiLanePartitions = Effect.fn("CiLane.planCiLanePartitions")(fun
   CiLaneEnvironment
 > {
   if (!isPartitionedCiLane(laneId)) {
-    return yield* ciLanePartitionError("invalid-options", laneId, `Lane ${laneId} has no partitions to plan.`);
+    return yield* ciLanePartitionError("invalid-options", laneId, `Lane ${laneId} has no partitions to plan.`)
   }
   if (options.partition !== undefined || options.filter !== undefined) {
     return yield* ciLanePartitionError(
       "invalid-options",
       laneId,
       "--plan-partitions plans the whole lane; it cannot be combined with --partition or --filter."
-    );
+    )
   }
-  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
-  const selection = yield* resolvePartitionedLaneSelection(repoRoot, laneId, options, O.none(), laneId === "test-unit");
-  const planned = plannedCiLanePartitions(laneId, selection.taskPackageNames, selection.selectedPackages);
+  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."))
+  const selection = yield* resolvePartitionedLaneSelection(repoRoot, laneId, options, O.none(), laneId === "test-unit")
+  const planned = plannedCiLanePartitions(laneId, selection.taskPackageNames, selection.selectedPackages)
   yield* Console.log(
     `[ci] ${laneId} plan: ${A.length(planned)} partition(s) for ${A.length(selection.selectedPackages)} selected task(s) of ${A.length(selection.taskPackageNames)}: ${A.join(planned, ", ")}`
-  );
-  return planned;
-});
+  )
+  return planned
+})
 
 const validateCiCoverageConsumerRequest = Effect.fn("CiLane.validateCiCoverageConsumerRequest")(function* (
   laneId: CiLaneId,
@@ -2371,19 +2357,19 @@ const validateCiCoverageConsumerRequest = Effect.fn("CiLane.validateCiCoverageCo
 ) {
   if (options.compareOnly !== (options.coverageInput !== undefined) || (options.compareOnly && laneId !== "coverage")) {
     return yield* CiCommandError.make({
-      message: "--compare-only and --coverage-input must be used together on the coverage lane.",
-    });
+      message: "--compare-only and --coverage-input must be used together on the coverage lane."
+    })
   }
-});
+})
 
 const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoverageProducerRequest")(function* (
   laneId: CiLaneId,
   options: CiLaneRunOptions
 ) {
   if (options.coverageOutput !== undefined && (laneId !== "test-unit" || options.partition === undefined)) {
-    return yield* CiCommandError.make({ message: "--coverage-output requires a Test Unit partition." });
+    return yield* CiCommandError.make({ message: "--coverage-output requires a Test Unit partition." })
   }
-});
+})
 
 /**
  * Run a CI lane body exactly as hosted CI would.
@@ -2420,18 +2406,18 @@ export const runCiLane = Effect.fn("CiLane.runCiLane")(function* (
   CiCommandError | CiLanePartitionError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   CiLaneEnvironment
 > {
-  yield* validateCiCoverageConsumerRequest(laneId, options);
-  yield* validateCiCoverageProducerRequest(laneId, options);
-  const partitionedRequest = yield* resolvePartitionedLaneRequest(laneId, options);
-  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."));
+  yield* validateCiCoverageConsumerRequest(laneId, options)
+  yield* validateCiCoverageProducerRequest(laneId, options)
+  const partitionedRequest = yield* resolvePartitionedLaneRequest(laneId, options)
+  const repoRoot = yield* findRepoRoot().pipe(CiCommandError.mapError("Failed to locate repository root."))
 
   if (options.sweepSlice !== undefined) {
-    yield* runPropertySweepSlice(repoRoot, laneId, options);
-    return;
+    yield* runPropertySweepSlice(repoRoot, laneId, options)
+    return
   }
   if (laneId === "coverage" && options.compareOnly) {
-    yield* runCiCoverageComparison(repoRoot, options);
-    return;
+    yield* runCiCoverageComparison(repoRoot, options)
+    return
   }
   yield* pipe(
     partitionedRequest,
@@ -2443,37 +2429,37 @@ export const runCiLane = Effect.fn("CiLane.runCiLane")(function* (
           Match.when("fallow", () => runCiFallowLane(repoRoot, options)),
           Match.orElse((stepLaneId) => runCiStepLane(repoRoot, stepLaneId, options))
         ),
-      onSome: (request) => runCiPartitionedLane(repoRoot, request, options),
+      onSome: (request) => runCiPartitionedLane(repoRoot, request, options)
     })
-  );
-});
+  )
+})
 
-const encodeCiLaneDescriptors = S.encodeUnknownEffect(S.Array(CiLaneDescriptor));
+const encodeCiLaneDescriptors = S.encodeUnknownEffect(S.Array(CiLaneDescriptor))
 
 const printCiLaneList = Effect.fn("CiLane.printCiLaneList")(function* (): Effect.fn.Return<void, CiCommandError> {
   const encoded = yield* encodeCiLaneDescriptors(CI_LANE_DESCRIPTORS).pipe(
     CiCommandError.mapError("Failed to encode CI lane descriptors.")
-  );
+  )
   const rendered = yield* jsonStringifyPretty(encoded).pipe(
     CiCommandError.mapError("Failed to render CI lane descriptors.")
-  );
-  yield* Console.log(rendered);
-});
+  )
+  yield* Console.log(rendered)
+})
 
 const partitionFlagChoices: ReadonlyArray<readonly [CiLanePartitionId, CiLanePartitionId]> = A.map(
   CiLanePartitionId.literals,
   (partition) => [partition, partition] as const
-);
+)
 
 const sweepSliceFlagChoices: ReadonlyArray<readonly [PropertySweepSlice, PropertySweepSlice]> = A.map(
   PropertySweepSlice.literals,
   (slice) => [slice, slice] as const
-);
+)
 
 // decision: partition-plan-proof
-const PlannedCiLanePartitions = S.Array(CiLanePartitionId);
-const decodePlannedCiLanePartitions = S.decodeUnknownEffect(S.fromJsonString(PlannedCiLanePartitions));
-const PLANNED_PARTITIONS_OUTPUT = "partitions";
+const PlannedCiLanePartitions = S.Array(CiLanePartitionId)
+const decodePlannedCiLanePartitions = S.decodeUnknownEffect(S.fromJsonString(PlannedCiLanePartitions))
+const PLANNED_PARTITIONS_OUTPUT = "partitions"
 
 /**
  * `beep ci lane` command: run one CI lane body or list the lane inventory.
@@ -2607,7 +2593,7 @@ export const ciLaneCommand = Command.make(
     lane: Argument.Literals("lane", CI_LANE_ID_VALUES).pipe(
       Argument.withDescription("CI lane id to run"),
       Argument.optional
-    ),
+    )
   },
   Effect.fnUntraced(function* ({
     affected,
@@ -2636,10 +2622,10 @@ export const ciLaneCommand = Command.make(
     sweepSlice,
     to,
     validateEnvelopes,
-    serial,
+    serial
   }) {
-    const laneProcess = yield* currentCiLaneProcess.pipe(Effect.catchTag("CiCommandError", reportCiCommandError));
-    const self = ciLaneSelfCommand(laneProcess);
+    const laneProcess = yield* currentCiLaneProcess.pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
+    const self = ciLaneSelfCommand(laneProcess)
     if (O.isSome(lane) && O.isSome(self) && !list) {
       return yield* findRepoRoot().pipe(
         CiCommandError.mapError("Failed to locate repository root."),
@@ -2647,7 +2633,7 @@ export const ciLaneCommand = Command.make(
           recordCiLaneStep(CiLaneRecordingRequest.make({ repoRoot, lane: lane.value, self: self.value }))
         ),
         Effect.catchTag("CiCommandError", reportCiCommandError)
-      );
+      )
     }
     const decodedShard = yield* O.match(shard, {
       onNone: () => Effect.succeedNone,
@@ -2656,8 +2642,8 @@ export const ciLaneCommand = Command.make(
           Effect.asSome,
           CiCommandError.mapError("--shard must be <index>/<total> with the index no larger than the total."),
           Effect.catchTag("CiCommandError", reportCiCommandError)
-        ),
-    });
+        )
+    })
     const decodedPlannedPartitions = yield* O.match(plannedPartitions, {
       onNone: () => Effect.succeedNone,
       onSome: (raw) =>
@@ -2665,11 +2651,11 @@ export const ciLaneCommand = Command.make(
           Effect.asSome,
           CiCommandError.mapError("--planned-partitions must be a JSON array of partition ids."),
           Effect.catchTag("CiCommandError", reportCiCommandError)
-        ),
-    });
+        )
+    })
     const base = yield* resolveCiLaneBase(baseFlag, eventBase).pipe(
       Effect.catchTag("CiCommandError", reportCiCommandError)
-    );
+    )
     const options = CiLaneRunOptions.make({
       affected,
       base,
@@ -2683,7 +2669,7 @@ export const ciLaneCommand = Command.make(
         coverageInput,
         plannedPartitions: decodedPlannedPartitions,
         shard: decodedShard,
-        sweepSlice,
+        sweepSlice
       }),
       compareOnly,
       to,
@@ -2695,29 +2681,29 @@ export const ciLaneCommand = Command.make(
       force,
       docsOnly,
       skipSkillsLock,
-      serial,
-    });
+      serial
+    })
 
     if (list) {
-      return yield* printCiLaneList().pipe(Effect.catchTag("CiCommandError", reportCiCommandError));
+      return yield* printCiLaneList().pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
     }
 
     if (planPartitions) {
       return yield* Effect.gen(function* () {
         const laneId = yield* Effect.fromOption(lane).pipe(
           CiCommandError.mapError("--plan-partitions requires a lane id.")
-        );
-        const planned = yield* planCiLanePartitions(laneId, options);
-        const outputs = yield* ActionOutputs;
+        )
+        const planned = yield* planCiLanePartitions(laneId, options)
+        const outputs = yield* ActionOutputs
         yield* outputs
           .setJson(PLANNED_PARTITIONS_OUTPUT, planned, PlannedCiLanePartitions)
-          .pipe(CiCommandError.mapError("Failed to write the partition plan to GITHUB_OUTPUT."));
+          .pipe(CiCommandError.mapError("Failed to write the partition plan to GITHUB_OUTPUT."))
       }).pipe(
         Effect.catchTags({
           CiCommandError: reportCiCommandError,
-          CiLanePartitionError: reportCiCommandError,
+          CiLanePartitionError: reportCiCommandError
         })
-      );
+      )
     }
 
     return yield* O.match(lane, {
@@ -2726,25 +2712,25 @@ export const ciLaneCommand = Command.make(
           CiCommandError.make({ message: "Specify a lane id or pass --list. See beep ci lane --list." })
         ),
       onSome: (laneId) => {
-        const run = runCiLane(laneId, options);
+        const run = runCiLane(laneId, options)
         const heavy =
           !options.dryRun &&
           !options.compareOnly &&
           (options.affected ||
-            A.some(CI_LANE_DESCRIPTORS, (lane) => lane.id === laneId && A.contains(lane.flags, "--affected")));
+            A.some(CI_LANE_DESCRIPTORS, (lane) => lane.id === laneId && A.contains(lane.flags, "--affected")))
         return (heavy ? provideQualityConcurrency(run) : run).pipe(
           Effect.catchTags({
             CiCommandError: reportCiCommandError,
-            CiLanePartitionError: reportCiCommandError,
+            CiLanePartitionError: reportCiCommandError
           })
-        );
-      },
-    });
+        )
+      }
+    })
   })
 ).pipe(
   Command.withDescription("Run one check.yml CI lane body exactly as hosted CI does"),
   Command.provide(Layer.merge(CiRunnerOutputsLive, CiLaneRecorder.layer))
-);
+)
 
 /**
  * **Example** (Configure a CI lane)
@@ -2765,17 +2751,17 @@ export const ciLaneCommand = Command.make(
 export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand: unique symbol }>()(
   S.Struct({
     affected: S.Boolean,
-    base: S.String,
+    base: S.String
   }).pipe(
     $I.annoteSchema("CiLocalStepPlan", {
-      description: "Resolved shape for planning the GitHub check lane dispatch steps.",
+      description: "Resolved shape for planning the GitHub check lane dispatch steps."
     })
   )
 ) {}
 
 const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArray<string> => {
-  const affectedFlags = plan.affected ? ["--affected", "--base", plan.base] : A.empty<string>();
-  const turboShapeFlags = [...affectedFlags, "--summarize"];
+  const affectedFlags = plan.affected ? ["--affected", "--base", plan.base] : A.empty<string>()
+  const turboShapeFlags = [...affectedFlags, "--summarize"]
 
   return CiLaneId.match(laneId, {
     build: () => turboShapeFlags,
@@ -2794,9 +2780,9 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     secrets: A.empty<string>,
     security: A.empty<string>,
     "test-integration": () => turboShapeFlags,
-    "test-unit": () => turboShapeFlags,
-  });
-};
+    "test-unit": () => turboShapeFlags
+  })
+}
 
 /**
  * Build the `beep ci lane <id>` dispatch step for one lane.
@@ -2819,15 +2805,13 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
  * @since 0.0.0
  */
 export const ciLaneDispatchStep: {
-  (repoRoot: string, label: string, laneId: CiLaneId, plan: CiLocalStepPlan): QualityTaskStep;
-  (label: string, laneId: CiLaneId, plan: CiLocalStepPlan): (repoRoot: string) => QualityTaskStep;
-} = dual(
-  4,
-  (repoRoot: string, label: string, laneId: CiLaneId, plan: CiLocalStepPlan): QualityTaskStep =>
-    QualityTaskStep.make({
-      label,
-      command: "bun",
-      args: ["run", "beep", "ci", "lane", laneId, ...ciLocalLaneFlags(laneId, plan)],
-      cwd: repoRoot,
-    })
-);
+  (repoRoot: string, label: string, laneId: CiLaneId, plan: CiLocalStepPlan): QualityTaskStep
+  (label: string, laneId: CiLaneId, plan: CiLocalStepPlan): (repoRoot: string) => QualityTaskStep
+} = dual(4, (repoRoot: string, label: string, laneId: CiLaneId, plan: CiLocalStepPlan): QualityTaskStep =>
+  QualityTaskStep.make({
+    label,
+    command: "bun",
+    args: ["run", "beep", "ci", "lane", laneId, ...ciLocalLaneFlags(laneId, plan)],
+    cwd: repoRoot
+  })
+)

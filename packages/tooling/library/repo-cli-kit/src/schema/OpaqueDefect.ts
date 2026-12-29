@@ -6,8 +6,9 @@
  * @since 0.0.0
  */
 
-import { SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
+
+import { SchemaUtils } from "@beep/schema"
 
 /**
  * A thrown cause carried with its stack but excluded from identity.
@@ -43,5 +44,5 @@ export const OpaqueDefect = S.Defect({ includeStack: true })
   .pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
   .annotate({
     identifier: "OpaqueDefect",
-    description: "A thrown cause carried with its stack but excluded from identity.",
-  });
+    description: "A thrown cause carried with its stack but excluded from identity."
+  })

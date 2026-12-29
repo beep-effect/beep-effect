@@ -5,26 +5,28 @@
  * @since 0.0.0
  */
 
-import { cast, pipe } from "effect/Function";
-import * as EffectStruct from "effect/Struct";
-import * as A from "./Array.ts";
-import type { Simplify } from "type-fest";
+import { cast, pipe } from "effect/Function"
+import * as EffectStruct from "effect/Struct"
+
+import type { Simplify } from "type-fest"
+
+import * as A from "./Array.ts"
 
 type EntryValue<E extends readonly [PropertyKey, unknown], P extends E[0]> = E extends readonly [
   infer K extends PropertyKey,
-  infer V,
+  infer V
 ]
   ? P extends K
     ? V
     : never
-  : never;
+  : never
 
 type FromEntries<E extends readonly [PropertyKey, unknown]> = Simplify<{
-  [P in E[0]]: EntryValue<E, P>;
-}>;
+  [P in E[0]]: EntryValue<E, P>
+}>
 
 const isBlockedObjectKey = (key: PropertyKey): boolean =>
-  key === "__proto__" || key === "constructor" || key === "prototype";
+  key === "__proto__" || key === "constructor" || key === "prototype"
 
 /**
  * A single `[key, value]` pair for a string key of `T`, preserving per-key correlation.
@@ -42,7 +44,7 @@ const isBlockedObjectKey = (key: PropertyKey): boolean =>
  * @category models
  * @since 0.0.0
  */
-export type StringKeyEntry<T> = { [K in keyof T & string]: [K, T[K]] }[keyof T & string];
+export type StringKeyEntry<T> = { [K in keyof T & string]: [K, T[K]] }[keyof T & string]
 
 /**
  * An array of `[key, value]` pairs for all string keys of `T`, preserving per-key correlation.
@@ -66,7 +68,7 @@ export type StringKeyEntry<T> = { [K in keyof T & string]: [K, T[K]] }[keyof T &
  * @category models
  * @since 0.0.0
  */
-export type StringKeyEntries<T> = Array<StringKeyEntry<T>>;
+export type StringKeyEntries<T> = Array<StringKeyEntry<T>>
 
 /**
  * Retrieves the entries (key-value pairs) of an object, where keys are strings,
@@ -101,7 +103,7 @@ export const entries = <const R extends object>(obj: R): StringKeyEntries<R> =>
       EffectStruct.keys(obj),
       A.map((key): readonly [keyof R & string, R[keyof R & string]] => [key, obj[key]])
     )
-  );
+  )
 
 /**
  * Returns the string keys of an object in a type-safe manner.
@@ -126,7 +128,7 @@ export const entries = <const R extends object>(obj: R): StringKeyEntries<R> =>
  * @category getters
  * @since 0.0.0
  */
-export const keys = <const R extends object>(obj: R): Array<keyof R & string> => EffectStruct.keys(obj);
+export const keys = <const R extends object>(obj: R): Array<keyof R & string> => EffectStruct.keys(obj)
 
 /**
  * Type-safe `Object.fromEntries` that preserves per-key value types.
@@ -156,19 +158,19 @@ export const keys = <const R extends object>(obj: R): Array<keyof R & string> =>
  * @since 0.0.0
  */
 export const fromEntries = <const E extends readonly [PropertyKey, unknown]>(entries: Iterable<E>): FromEntries<E> => {
-  const out: Record<PropertyKey, unknown> = {};
+  const out: Record<PropertyKey, unknown> = {}
 
   for (const [key, value] of entries) {
     Reflect.defineProperty(out, key, {
       configurable: true,
       enumerable: !isBlockedObjectKey(key),
       value,
-      writable: true,
-    });
+      writable: true
+    })
   }
 
-  return cast<Record<PropertyKey, unknown>, FromEntries<E>>(out);
-};
+  return cast<Record<PropertyKey, unknown>, FromEntries<E>>(out)
+}
 
 /**
  * **Example** (Import effect Struct helpers)
@@ -182,4 +184,4 @@ export const fromEntries = <const E extends readonly [PropertyKey, unknown]>(ent
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Struct";
+export * from "effect/Struct"
