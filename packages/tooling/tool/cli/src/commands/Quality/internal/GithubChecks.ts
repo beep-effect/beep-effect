@@ -129,7 +129,7 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
  * (build, lint, check), then test. The cheap policy gates fail most often.
  *
  * A lane id names the command the lane runs and doubles as its step label, so
- * the `[beep-cli] <label>` log prefix, the lane-proof store key and the
+ * the `[beep-cli] <label>` log prefix and the
  * remediation hint needle are one string. The tier
  * is metadata: both local proof tiers may schedule the same id. An exclusive
  * lane runs in a chunk of its own whatever the tier's width: the Turbo graph

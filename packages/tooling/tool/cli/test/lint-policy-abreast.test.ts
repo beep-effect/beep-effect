@@ -29,8 +29,7 @@ const planOn = (ci: boolean, cpuCount: number, memoryGiB: number) =>
     detectQualityProfileForTesting(
       QualityProfileDetectionInput.make({ ci, cpuCount, totalMemoryBytes: memoryGiB * 1024 * 1024 * 1024 })
     ),
-    {},
-    O.none()
+    {}
   );
 const heavyPlan = planOn(true, 8, 62);
 const narrowPlan = planOn(true, 8, 32);

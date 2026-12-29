@@ -9,7 +9,6 @@ import * as Command from "effect/cli/Command";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { codegenCommand } from "./Codegen/index.ts";
-import { computeCommand } from "./Compute/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
 import { deletePackageCommand } from "./DeletePackage/index.ts";
@@ -71,7 +70,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
   Command.withSubcommands([
     cacheCommand,
     ciCommand,
-    computeCommand,
     decisionsCommand,
     docgenCommand,
     docsCommand,

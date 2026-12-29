@@ -8,7 +8,7 @@ now records an existing lane proof immediately. `yeet final-check --resume` can
 reuse it only when source tree, head, base, command and environment still match.
 Without `--resume`, commands execute again and refresh successful step proofs.
 
-This uses `LaneProofReuse` and its atomic write and before/after identity checks.
+The experiment checked proof identity before and after each atomic write.
 It does not create another cache protocol. Codex's per-tool-call tracing ID is
 excluded from inherited input hashing; otherwise an unchanged command misses
 on every new shell invocation. Actual execution settings remain hashed. The final-check command still

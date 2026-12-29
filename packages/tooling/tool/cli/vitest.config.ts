@@ -62,7 +62,6 @@ const isolatedSuites = [
   "test/ci-coverage-reporter.test.ts",
   "test/ci-coverage.test.ts",
   "test/ci-lane.test.ts",
-  "test/compute-command.test.ts",
   "test/coverage-artifacts.test.ts",
   "test/create-package.test.ts",
   "test/decisions-command.test.ts",
@@ -85,7 +84,6 @@ const isolatedSuites = [
   "test/lint-identity-registry.test.ts",
   "test/lint-tsconfig-overlay.test.ts",
   "test/package-verify.test.ts",
-  "test/process-identity.test.ts",
   "test/purge-security.test.ts",
   "test/quality-checkout-move.test.ts",
   "test/quality-command-dispatch.test.ts",
@@ -100,7 +98,6 @@ const isolatedSuites = [
   "test/worktree-remove-t3-root.test.ts",
 ];
 
-Reflect.deleteProperty(process.env, "BEEP_YEET_PROOF_BASE");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID");
 
@@ -120,7 +117,6 @@ const config = mergeConfig(
       // so disable host defaults and clear the inherited cache tuple before fixture setup.
       env: {
         BEEP_TURBO_HOST_CACHE_DISABLED: "true",
-        BEEP_QUALITY_HOST_RUNS_DISABLED: "true",
         TURBO_API: "",
         TURBO_TOKEN: "",
         TURBO_TEAM: "",

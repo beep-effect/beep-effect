@@ -674,9 +674,6 @@
       "@beep/repo-cli/commands/Toolchain": [
         "./packages/tooling/tool/cli/src/commands/Toolchain/index.ts"
       ],
-      "@beep/repo-cli/commands/Compute": [
-        "./packages/tooling/tool/cli/src/commands/Compute/index.ts"
-      ],
       "@beep/sqlite": ["./packages/drivers/sqlite/src/index.ts"],
       "@beep/sqlite/*": ["./packages/drivers/sqlite/src/*"],
       "@beep/alchemy-github-runners": [

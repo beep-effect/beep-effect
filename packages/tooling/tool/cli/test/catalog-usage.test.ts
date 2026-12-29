@@ -13,7 +13,6 @@ import {
   catalogUsageReport,
   runCatalogUsageCheck,
 } from "@beep/repo-cli/test/Quality";
-import { MemoryStats, QualitySchedulerLive } from "@beep/repo-cli/test/RepoRun";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -99,16 +98,8 @@ const TemplateSpawnFailureLayer = CatalogUsageSourceLive.pipe(
   ),
   Layer.provideMerge(NodeCommandTestLayer)
 );
-// The quality command tree also declares the repo-utils and memory services its other subcommands use.
-const QualityCommandTestLayer = Layer.mergeAll(
-  FsUtilsLive.pipe(Layer.provide(NodeCommandTestLayer)),
-  Layer.succeed(
-    MemoryStats,
-    MemoryStats.of({ availableGib: Effect.succeed(64), totalGib: Effect.succeed(128), ceilingGib: Effect.succeed(128) })
-  ),
-  QualitySchedulerLive
-);
 
+const QualityCommandTestLayer = FsUtilsLive.pipe(Layer.provide(NodeCommandTestLayer));
 const findingKeys = (snapshot: CatalogUsageSnapshot): ReadonlyArray<string> =>
   A.map(
     catalogUsageReport(snapshot).findings,

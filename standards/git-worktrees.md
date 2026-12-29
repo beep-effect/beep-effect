@@ -156,22 +156,6 @@ bun run beep worktree restore-material <archive> <restore-path>
 - `worktree prepare` clears the clone’s legacy `merge.regenerate` settings when present.
   After a conflict in generated configuration, run `bun run beep tsconfig-sync` and review the result.
 
-### Admission eviction protocol rollout
-
-The machine-wide admission protocol defaults eviction-row emission to `off`.
-Reaping still atomically claims dead leases and tickets and journals their
-attempt termination, but it does not emit v2 admission eviction rows while an
-older checkout could erase unknown rows during a locked rewrite. Only after
-every live checkout runs the preservation release, enable emission with
-`bun run beep quality scheduler protocol --enable-evictions`. Disable it before
-introducing an older checkout; inspect the current state with
-`bun run beep quality scheduler protocol`. Admission-unit fields on tickets,
-leases and journal rows follow the same rule: turn them on with
-`bun run beep quality scheduler protocol --units on` only after every live
-checkout reads them, and back off with `--units off` before introducing an
-older checkout. The capacity and host-pressure stamp on admitted and released
-rows (`--pressure on|off`) needs no such wait: every revision ignores it.
-
 ## Retiring a worktree
 
 The sanctioned retirement command for a lane that may contain local residue is:

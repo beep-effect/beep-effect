@@ -249,22 +249,6 @@ T3 agent session together (`os.availableParallelism()` in Node and Bun reports i
 flag, then that environment, then the JSON file, then the same derivation from effective
 CPUs and memory; CI keeps its own constants.
 
-Local heavy checks and pushes share `~/.cache/beep/host-runs/` with inventory-import.
-When the budget supplies both CPU counts, the oldest runs start first, up to
-`max(1, floor(agent_pool_cpus / run_cpus))` at a time. Focused tests and
-`final-check --dry-run` never wait and hold no slot. `final-check` takes its slot
-just before the first gate that needs one and gives it back after the last, so a
-run whose heavy gates are all skipped, routed away or reused never queues. A
-waiting run names the gate it waits for, the PID, command and folder that hold
-the slot, and for how long. Children inherit
-`BEEP_HOST_RUN`, and a slot stays taken until the run and every nested run have
-exited. After an hour, after twelve failed registry reads in a row, or without
-both counts, runs share the Turbo and Vitest widths with their live peers. Each
-file is named `<pid>-<random>` and holds a `beep-host-run/v1` record
-(`QualityHostRunRecord`); an empty file still counts as a waiting run, and
-for its first ten seconds even when its PID looks dead. CI skips the registry. Set
-`BEEP_QUALITY_HOST_RUNS_DISABLED=true` to keep a run out of the registry.
-
 ## Harness MCP registration and renewal
 
 Every harness on every host has a user-scope MCP entry named `t3-code` that points

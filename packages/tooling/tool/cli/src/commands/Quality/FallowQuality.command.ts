@@ -60,7 +60,6 @@ import {
   sameFeatureFamily,
 } from "./internal/FallowEnvelope.schema.ts";
 import { fallowFindingLocations, filesTouchSource } from "./internal/FallowLocations.ts";
-import { LANE_PROOF_BASE_ENV } from "./internal/LaneProofReuse.ts";
 import { QualityScriptCommandError } from "./Quality.errors.ts";
 import type { GitInvocation } from "@beep/git/GitCommand";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -1384,8 +1383,7 @@ type FallowBaseEnv = Readonly<Record<string, string | undefined>>;
  *
  * **Details**
  *
- * A non-blank `--base` wins. A blank one falls back, in order, to the yeet run's
- * pinned proof base (`BEEP_YEET_PROOF_BASE`), the hosted pull request's base
+ * A non-blank `--base` wins. A blank one falls back, in order, to the pull request’s
  * branch (`GITHUB_BASE_REF`, read as `origin/<branch>`), and `origin/main`.
  * The pick is only a name: the caller still verifies it resolves and fails the
  * lane before Fallow runs when it does not. A blank `--base` is common: the
@@ -1413,7 +1411,6 @@ export const resolveFallowBaseRefForTesting: {
 } = dual(2, (base: string, env: FallowBaseEnv): string =>
   pipe(
     blankToNone(base),
-    O.orElse(() => blankToNone(env[LANE_PROOF_BASE_ENV])),
     O.orElse(() => O.map(blankToNone(env.GITHUB_BASE_REF), (branch) => `origin/${branch}`)),
     O.getOrElse(() => defaultBaseRef)
   )

@@ -218,10 +218,7 @@ update as an enforced writer fence or infer that a Desktop session is dead.
 
 Route full checks, long test suites and pre-push gates to `beep-worker` or
 `tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
-checks its worker profile allows. Run only the gates the host’s compute
-profile allows. On `worker`, these include `expectation-rewrite` and
-package-scoped lint. Hosted CI proves the
-hosted-only gates. Check `orchestrator_capabilities`
+checks. Check `orchestrator_capabilities`
 for that environment, then use `delegate_task` with `gpt-6.3-astra` on a subscription
 Codex instance (never `credits_*` or `openai_credits_*`). This guides routing only.
 
@@ -245,12 +242,6 @@ operator can override.
 
 The composer's "Auto balance" is separate: it places new human threads and never
 `delegate_task` work.
-
-Run `bun run beep quality scheduler status` to see the queue.
-Other commands, such as `quality package-verify` and coverage runs, are not
-admitted yet. Run them directly and apply the load check above and the AGENTS.md
-constrained-compute rule. Do not put
-the `beep-heavy` slot wrapper in briefs or wrap commands in it.
 
 ## Run
 

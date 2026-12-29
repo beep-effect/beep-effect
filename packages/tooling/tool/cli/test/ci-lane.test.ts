@@ -1562,7 +1562,7 @@ describe("ciLaneStepsForTesting", () => {
     expect(widthOf(64, 256)).toBe(8);
   });
 
-  it("lowers Check to c2 under a contended admission profile", () => {
+  it("honors a two-task Check override", () => {
     withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "2", () => {
       const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "check", prShapeOptions));
       expect([...step.args]).toEqual(["run", "check", "--", "--concurrency=2", "--affected", "--summarize"]);

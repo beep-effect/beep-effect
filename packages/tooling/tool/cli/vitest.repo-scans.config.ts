@@ -9,7 +9,6 @@ export const repoScanSuites = [
   "test/tracked-turbo-configurations.test.ts",
 ];
 
-Reflect.deleteProperty(process.env, "BEEP_YEET_PROOF_BASE");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID");
 

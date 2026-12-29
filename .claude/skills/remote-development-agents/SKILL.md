@@ -23,13 +23,10 @@ versioned source belongs to Beep; each target checkout supplies its own rules.
 
 Route full checks, long test suites and pre-push gates to `beep-worker` or
 `tbk-worker`. Use `dankserver` for implementation lanes and package-scoped
-checks its worker profile allows. Run only the gates the host’s compute
-profile allows. On `worker`, these include `expectation-rewrite` and
-package-scoped lint. Hosted CI proves the
-hosted-only gates. Each worker keeps one
+checks. Each worker keeps one
 subscription Codex instance enabled in each delegate project. In step 2 verify
 that instance for the target environment, then use `delegate_task` with
-`gpt-6.3-astra`, never `credits_*` or `openai_credits_*`. Host admission still applies.
+`gpt-6.3-astra`, never `credits_*` or `openai_credits_*`.
 
 1. **Select and verify the target.** Confirm hostname, ordinary worker account,
    current readiness and limits. Do not treat a dated setup receipt as a current
@@ -78,18 +75,6 @@ that instance for the target environment, then use `delegate_task` with
    retention/retirement workflow permits removal. Update the task ledger. Use
    Beep's pull request workflow for Beep publication; pushing, mergeability and merging
    are separate states.
-
-## What a worker lane may run
-
-`bun run beep compute profile` detects the `worker` profile from the memory
-ceiling; dankserver's slice resolves to it. On `worker`, only
-`expectation-rewrite` and package-scoped `lint` run locally.
-Every other gate is hosted-only and the scheduler refuses it. Push with
-`bun run beep push` and open the PR with `bun run beep pr open`; hosted CI
-runs them. `--force-local` runs `fallow`
-and `coverage` one task at a time, and the receipt records it; the other
-hosted-only gates are refused there. Per-host table and forced-gate budgets:
-`docs/runbooks/agent-pools.md` "Compute profiles".
 
 ## Credentials and recovery
 

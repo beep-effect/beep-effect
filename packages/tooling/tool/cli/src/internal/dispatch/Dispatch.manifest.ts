@@ -35,8 +35,6 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as HttpClient from "effect/http/HttpClient";
 import type * as Scope from "effect/Scope";
 import type { CommandTree } from "../../commands/Docs/index.ts";
-import type { QualityScheduler } from "../repo-run/QualityScheduler.service.ts";
-import type { MemoryStats } from "../repo-run/QualityScheduler.ts";
 import type { RuntimeService } from "./Dispatch.schemas.ts";
 
 /**
@@ -58,7 +56,6 @@ export type BaseServices =
 interface RuntimeServiceTypes {
   readonly "command-tree": CommandTree;
   readonly "fs-utils": FsUtils;
-  readonly "memory-stats": MemoryStats | QualityScheduler;
   readonly "ts-morph": TSMorphService;
 }
 
@@ -96,10 +93,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "ci", description: "Continuous integration helper commands" }, ["fs-utils"])(() =>
     import("../../commands/Ci/index.ts").then((module) => module.ciCommand)
   ),
-  groupRoute(
-    { name: "compute", description: "Compute profile of this process: workstation or a sub-envelope worker" },
-    []
-  )(() => import("../../commands/Compute/index.ts").then((module) => module.computeCommand)),
   groupRoute(
     { name: "decisions", description: "Package code decisions under <package>/decisions/ (check, for)" },
     []
@@ -143,8 +136,8 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     []
   )(() => import("../../commands/Identity/index.ts").then((module) => module.identityCommand)),
-  groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
-    () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
+  groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph"])(() =>
+    import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),
   groupRoute(
     { name: "gate", description: "Gate reports: run a gate, print its console from the record, and read its history" },
@@ -157,8 +150,8 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "orchestrator", description: "Show, take and pass on the orchestrator role of this workstation." },
     []
   )(() => import("../../commands/Orchestrator/index.ts").then((module) => module.orchestratorCommand)),
-  groupRoute({ name: "quality", description: "Repository operational quality commands" }, ["fs-utils", "memory-stats"])(
-    () => import("../../commands/Quality/index.ts").then((module) => module.qualityCommand)
+  groupRoute({ name: "quality", description: "Repository operational quality commands" }, ["fs-utils"])(() =>
+    import("../../commands/Quality/index.ts").then((module) => module.qualityCommand)
   ),
   groupRoute(
     { name: "reviewer" },

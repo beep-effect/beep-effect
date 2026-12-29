@@ -12,7 +12,6 @@ import {
 import {
   QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV,
   QUALITY_TASK_LANE_RUN_PARENT_ID_ENV,
-  QualityAdmissionLoad,
   QualityConcurrencyPlan,
   QualityProfileDetectionInput,
 } from "@beep/repo-cli/commands/Quality";
@@ -29,7 +28,6 @@ import {
   collectGithubCheckLaneWavesForTesting,
   collectQualityTaskLaneRunsForTesting,
   coverageProducerEnvironment,
-  isFocusedTestSelectionForTesting,
   parseTestLaneSelectionForTesting,
   resolveAffectedCoverageScope,
   resolveCiCoverageArtifactPlan,
@@ -38,7 +36,6 @@ import {
   runQualityTaskGithubCheckLaneWaves,
   runQualityTaskStreamingLaneGroup,
 } from "@beep/repo-cli/commands/Quality/Tasks";
-import { runCapturedStreams } from "@beep/repo-cli/test/Process";
 import {
   baselineEntriesLostByReplacement,
   CoverageBaselineChangeSet,
@@ -104,21 +101,17 @@ import {
   githubCheckTierConcurrency,
   githubCheckWaveSegments,
   isModuleTagScannedPathForTesting,
-  LaneProofSession,
   lintFixChangedStepForTesting,
   localQualityConcurrencyPlan,
   missingTestTsgoTaskMessageForTesting,
   PREBUILT_DOCS_OXLINT_CONFIG,
   parseQualityTaskInvocation,
-  persistLaneProofs,
-  pinnedLaneProofBaseSha,
   planCoverageAffectedScope,
   planCoverageAffectedScopeWithBaseline,
   planCoverageBaselineWrite,
   planCoverageFullShards,
   planCoverageSelfJudgeScope,
   planWorkspaceCoverageAffectedScope,
-  prepareLaneProofSession,
   provideQualityConcurrency,
   QUALITY_TASK_LANE_RUN_REPORT_PREFIX,
   QualityConcurrency,
@@ -127,7 +120,6 @@ import {
   QualityTaskLaneRun,
   QualityTaskLaneRunReport,
   QualityTaskStep,
-  qualityAdmissionLoadOf,
   qualityCommandPrimitiveHelpersForTesting,
   qualityConcurrencyPlan,
   qualityProfileConfigForTesting,
@@ -152,7 +144,6 @@ import {
   runQualityTaskStepGroupForTesting,
   runQualityTaskStreamingStepGroupForTesting,
   runRootLintPolicyTask,
-  scaleQualityWidthByAdmission,
   TURBO_LANE_LEDGER_ENV,
   TurboLaneDigest,
   TurboLaneLedgerRow,
@@ -169,12 +160,6 @@ import {
   workspaceTaskFiltersForTesting,
   writeCoverageRegressionBaseline,
 } from "@beep/repo-cli/test/Quality";
-import {
-  MemoryStats,
-  provideRuntimeRootForTesting,
-  QualitySchedulerLive,
-  RuntimeRootChoice,
-} from "@beep/repo-cli/test/RepoRun";
 import {
   clearTurboCacheSecretSessionVerdictsForTesting,
   hasRemoteTurboCacheArgs,
@@ -217,7 +202,6 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import { constant, flow, identity, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
@@ -238,7 +222,7 @@ import {
   coverageUncovered,
   vitestCoverageMetrics,
 } from "./support/CoverageBaselines.ts";
-import { initializeLaneProofRepository, laneProofTestLane, runGit } from "./support/LaneProofRepository.ts";
+import { runGit } from "./support/Git.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
 import type { GithubCheckLaneWave, QualityTaskInvocation } from "@beep/repo-cli/test/Quality";
@@ -511,27 +495,6 @@ const githubCheckTestLane = (id: string, wave: GithubCheckLaneWave, source: stri
     tier: "pre-push",
     wave,
   });
-
-// Prepends a `git` shim to PATH: the shim runs `prelude` (which may exit to
-// fail the call) and then the real git, so a test can count or break the
-// lane-proof virtual-tree calls without touching the lanes themselves.
-const withGitShim = Effect.fnUntraced(function* <Out, E, R>(
-  root: string,
-  prelude: string,
-  use: Effect.Effect<Out, E, R>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const shimDirectory = path.join(root, ".beep", "git-shim");
-  yield* fs.makeDirectory(shimDirectory, { recursive: true });
-  // Dropping the shim's own PATH entry lets the final exec resolve the real git.
-  yield* fs.writeFileString(
-    path.join(shimDirectory, "git"),
-    `#!/bin/sh\n${prelude}\nPATH="\${PATH#*:}" exec git "$@"\n`
-  );
-  yield* fs.chmod(path.join(shimDirectory, "git"), 0o755);
-  return yield* withEnvVarEffect("PATH", `${shimDirectory}:${Bun.env.PATH ?? ""}`, use);
-});
 
 const spawnedLines = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
   A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "));
@@ -1415,12 +1378,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const profile = withEnvVar("BEEP_QUALITY_CHEAP_GATE_CONCURRENCY", undefined, localQualityConcurrencyPlan);
       expect(githubCheckTierConcurrency("cheap-gates", profile)).toBe(profile.cheapGates);
       expect(githubCheckTierConcurrency("pre-push", profile)).toBe(profile.prePushLanes);
-      expect(
-        githubCheckTierConcurrency("cheap-gates", resolveQualityConcurrencyPlan(currentDetection, {}, O.none()))
-      ).toBe(4);
-      expect(
-        githubCheckTierConcurrency("pre-push", resolveQualityConcurrencyPlan(currentDetection, {}, O.none()))
-      ).toBe(1);
+      expect(githubCheckTierConcurrency("cheap-gates", resolveQualityConcurrencyPlan(currentDetection, {}))).toBe(4);
+      expect(githubCheckTierConcurrency("pre-push", resolveQualityConcurrencyPlan(currentDetection, {}))).toBe(1);
     });
 
     it("keeps cheap gates within the configured worker budget and warns on malformed settings", () => {
@@ -2369,7 +2328,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 }),
               ],
               "fail-fast",
-              undefined,
               2
             );
             expect(A.map(report.lanes, (lane) => [lane.id, lane.status])).toEqual([
@@ -2408,7 +2366,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 }),
               ],
               "fail-fast",
-              undefined,
               2
             );
             // Chunks of two would have launched the tail beside the red; the pool
@@ -2478,7 +2435,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 }),
               ],
               "fail-fast",
-              undefined,
               4
             );
             expect(A.map(report.lanes, (lane) => lane.status)).toEqual(A.replicate("passed", 5));
@@ -2536,836 +2492,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         Effect.provideServiceEffect(Console.Console, TestConsole.make),
         Effect.provideServiceEffect(Console.Console, TestConsole.make),
         TestClock.withLive
-      )
-    );
-
-    it.effect(
-      "reuses only exact lane proofs and invalidates them when the virtual tree changes",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-reuse-" });
-            const markerPath = path.join(tempRoot, ".beep", "lane-marker.txt");
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)("proof:test", "preflight", "echo run >> .beep/lane-marker.txt");
-            const waves = [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })];
-            const run = collectGithubCheckLaneWavesForTesting("proof", waves, "fail-fast");
-            const runWithLaneProof = withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "active",
-              withEnvVarEffect("BEEP_YEET_PROOF_BASE", undefined, run)
-            );
-
-            const first = yield* runWithLaneProof;
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const second = yield* runWithLaneProof;
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["reused"]);
-            const shadow = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "shadow", run);
-            expect(A.map(shadow.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString18 = yield* fs.readFileString(markerPath);
-            expect(readFileString18).toBe("run\nrun\n");
-
-            yield* fs.writeFileString(path.join(tempRoot, "README.md"), "# changed\n");
-            const invalidated = yield* runWithLaneProof;
-            expect(A.map(invalidated.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString19 = yield* fs.readFileString(markerPath);
-            expect(readFileString19).toBe("run\nrun\nrun\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "isolates lane-proof defaults and persistence guards from the parent process environment",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-defaults-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)("proof:defaults", "preflight", "process.exit(0)", true);
-            const disabled = yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              undefined,
-              prepareLaneProofSession([lane])
-            );
-            const invalid = yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "invalid",
-              prepareLaneProofSession([lane])
-            );
-            const withDefaultBase = yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "active",
-              withEnvVarEffect("BEEP_YEET_PROOF_BASE", undefined, prepareLaneProofSession([lane]))
-            );
-
-            disabled.pipe(assertNone);
-            invalid.pipe(assertNone);
-            withDefaultBase.pipe(O.isSome, assertTrue);
-
-            const emptySession = LaneProofSession.make({
-              mode: "active",
-              path: path.join(tempRoot, ".beep", "yeet", "lane-proofs.json"),
-              records: [],
-              identities: [],
-            });
-            yield* persistLaneProofs(emptySession, []);
-            yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              undefined,
-              persistLaneProofs(emptySession, [[lane, 1]])
-            );
-            yield* persistLaneProofs(emptySession, [
-              [lane, 1],
-              [laneProofTestLane(path.join(tempRoot, "other"))("proof:other", "preflight", "process.exit(0)"), 1],
-            ]);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "disables lane-proof reuse when the virtual tree cannot be created",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-tree-failure-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)("proof:tree-failure", "preflight", "process.exit(0)");
-            const session = yield* withGitShim(
-              tempRoot,
-              'if [ "$1" = write-tree ]; then echo "simulated write-tree failure" >&2; exit 1; fi',
-              prepareLaneProofSession([lane], "active")
-            );
-            session.pipe(assertNone);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "disables lane-proof reuse when git cannot be spawned",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-no-git-" });
-            yield* initializeLaneProofRepository(tempRoot);
-            const emptyPath = path.join(tempRoot, ".beep", "empty-path");
-            yield* fs.makeDirectory(emptyPath, { recursive: true });
-
-            const lane = laneProofTestLane(tempRoot)("proof:no-git", "preflight", "process.exit(0)");
-            const session = yield* withEnvVarEffect("PATH", emptyPath, prepareLaneProofSession([lane], "active"));
-            session.pipe(assertNone);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "hashes the virtual tree once up front and once per wave, never per lane",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-single-hash-" });
-            const hashLog = path.join(tempRoot, ".beep", "write-tree.log");
-            yield* initializeLaneProofRepository(tempRoot);
-            yield* fs.makeDirectory(path.dirname(hashLog), { recursive: true });
-
-            const lanes = (wave: GithubCheckLaneWave) =>
-              A.map(["a", "b", "c"], (suffix) =>
-                laneProofTestLane(tempRoot)(`proof:${wave}:${suffix}`, wave, `echo ${suffix} >> .beep/${wave}.txt`)
-              );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-single-hash",
-              [
-                GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: lanes("preflight") }),
-                GithubCheckLaneWaveSpec.make({ wave: "heavy", lanes: lanes("heavy") }),
-              ],
-              "fail-fast",
-              "active",
-              3
-            );
-            const counted = withGitShim(tempRoot, `if [ "$1" = write-tree ]; then echo hash >> '${hashLog}'; fi`, run);
-
-            const first = yield* counted;
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(A.replicate("passed", 6));
-            // One hash before the first wave plus one fence per wave: 3, where
-            // the per-lane start and persist hashes cost 12.
-            const readFileString20 = yield* fs.readFileString(hashLog);
-            expect(Str.split(Str.trim(readFileString20), "\n")).toHaveLength(3);
-
-            const second = yield* counted;
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(A.replicate("reused", 6));
-            // All reused: the up-front hash plus the preflight refresh the heavy
-            // wave reads; the last wave persists nothing and skips its fence.
-            const readFileString21 = yield* fs.readFileString(hashLog);
-            expect(Str.split(Str.trim(readFileString21), "\n")).toHaveLength(5);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "never hashes the tree for a battery of non-reusable lanes",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-non-reusable-hash-" });
-            const hashLog = path.join(tempRoot, ".beep", "write-tree.log");
-            yield* initializeLaneProofRepository(tempRoot);
-            yield* fs.makeDirectory(path.dirname(hashLog), { recursive: true });
-
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-non-reusable-hash",
-              [
-                GithubCheckLaneWaveSpec.make({
-                  wave: "preflight",
-                  lanes: [
-                    laneProofTestLane(tempRoot)("quality:security", "preflight", "true"),
-                    laneProofTestLane(tempRoot)("repo-sanity:bun-audit", "preflight", "true"),
-                  ],
-                }),
-              ],
-              "fail-fast",
-              "active",
-              2
-            );
-            const result = yield* withGitShim(
-              tempRoot,
-              `if [ "$1" = write-tree ]; then echo hash >> '${hashLog}'; fi`,
-              run
-            );
-
-            expect(A.map(result.report.lanes, (lane) => lane.status)).toEqual(["passed", "passed"]);
-            const exists22 = yield* fs.exists(hashLog);
-            expect(exists22).toBe(false);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "fences a concurrent wave when any of its lanes moves the tree",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-concurrent-mutation-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-concurrent-mutation",
-              [
-                GithubCheckLaneWaveSpec.make({
-                  wave: "preflight",
-                  lanes: [
-                    laneProofTestLane(tempRoot)("proof:quiet", "preflight", "echo quiet >> .beep/quiet.txt"),
-                    laneProofTestLane(tempRoot)(
-                      "proof:mutator",
-                      "preflight",
-                      'echo run >> .beep/mutator.txt; echo "# moved $(cat .beep/mutator.txt | wc -l)" > README.md'
-                    ),
-                  ],
-                }),
-              ],
-              "fail-fast",
-              "active",
-              2
-            );
-
-            const first = yield* run;
-            const second = yield* run;
-            expect(A.map(first.report.lanes, (lane) => lane.status)).toEqual(["passed", "passed"]);
-            // The mutator moved the tree inside the wave, so the quiet lane's
-            // proof is fenced out too, and nothing is reused on the rerun.
-            expect(A.map(second.report.lanes, (lane) => lane.status)).toEqual(["passed", "passed"]);
-            const readFileString23 = yield* fs.readFileString(path.join(tempRoot, ".beep", "quiet.txt"));
-            expect(readFileString23).toBe("quiet\nquiet\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "invalidates a lane proof when the property-test run floor increases",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-fc-runs-" });
-            const markerPath = path.join(tempRoot, ".beep", "property-marker.txt");
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const atRuns = (runs: string) => {
-              const lane = laneProofTestLane(tempRoot)(
-                "quality:test-unit",
-                "heavy",
-                "echo run >> .beep/property-marker.txt",
-                false,
-                { BEEP_FC_NUM_RUNS: runs }
-              );
-              const waves = [GithubCheckLaneWaveSpec.make({ wave: "heavy", lanes: [lane] })];
-              return collectGithubCheckLaneWavesForTesting("proof-fc-runs", waves, "fail-fast", "active");
-            };
-
-            expect(A.map((yield* atRuns("100")).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map((yield* atRuns("100")).report.lanes, (result) => result.status)).toEqual(["reused"]);
-            expect(A.map((yield* atRuns("400")).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString24 = yield* fs.readFileString(markerPath);
-            expect(readFileString24).toBe("run\nrun\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "invalidates ordinary lane proofs when inherited execution settings change",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            yield* Effect.forEach(
-              [
-                { name: "BEEP_FC_NUM_RUNS", before: "100", after: "400" },
-                { name: "GITHUB_ACTIONS", before: "false", after: "true" },
-                { name: "TURBO_FORCE", before: "false", after: "true" },
-              ],
-              Effect.fnUntraced(function* ({ name, before, after }) {
-                const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-ambient-" });
-                yield* initializeLaneProofRepository(tempRoot);
-                const lane = GithubCheckLaneSpec.make({
-                  id: "quality:test-unit",
-                  tier: "pre-push",
-                  stage: "repo-quality",
-                  wave: "heavy",
-                  blockedBy: [],
-                  step: QualityTaskStep.make({
-                    label: "ambient execution settings",
-                    command: "bun",
-                    args: [
-                      "-e",
-                      `require("node:fs").appendFileSync(".beep/ambient-marker.txt", Bun.env.${name} + "\\n")`,
-                    ],
-                    cwd: tempRoot,
-                  }),
-                });
-                const run = collectGithubCheckLaneWavesForTesting(
-                  "proof-ambient",
-                  [GithubCheckLaneWaveSpec.make({ wave: "heavy", lanes: [lane] })],
-                  "fail-fast",
-                  "active"
-                );
-                const initial = yield* withEnvVarEffect(name, before, run);
-                const repeated = yield* withEnvVarEffect(name, before, run);
-                const changed = yield* withEnvVarEffect(name, after, run);
-                expect(A.map(initial.report.lanes, (result) => result.status)).toEqual(["passed"]);
-                expect(A.map(repeated.report.lanes, (result) => result.status)).toEqual(["reused"]);
-                expect(A.map(changed.report.lanes, (result) => result.status)).toEqual(["passed"]);
-                const readFileString25 = yield* fs.readFileString(path.join(tempRoot, ".beep", "ambient-marker.txt"));
-                expect(readFileString25).toBe(`${before}\n${after}\n`);
-              }),
-              { concurrency: 1, discard: true }
-            );
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "invalidates a lane proof when an inherited ambient input changes",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-ambient-env-" });
-            const markerPath = path.join(tempRoot, ".beep", "ambient-marker.txt");
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)(
-              "proof:ambient-env",
-              "preflight",
-              "echo run >> .beep/ambient-marker.txt"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-ambient-env",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast",
-              "active"
-            );
-            const withGoldenMode = (mode: string) => withEnvVarEffect("REGEN_GOLDENS", mode, run);
-
-            expect(A.map((yield* withGoldenMode("0")).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map((yield* withGoldenMode("0")).report.lanes, (result) => result.status)).toEqual(["reused"]);
-            expect(A.map((yield* withGoldenMode("1")).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString26 = yield* fs.readFileString(markerPath);
-            expect(readFileString26).toBe("run\nrun\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "includes the complete ambient environment for local-env lanes with an isolated spawn",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-local-env-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = GithubCheckLaneSpec.make({
-              id: "proof:local-env",
-              tier: "pre-push",
-              stage: "repo-quality",
-              wave: "preflight",
-              blockedBy: [],
-              step: QualityTaskStep.make({
-                label: "proof:local-env",
-                command: "op",
-                args: ["run", "--", "bunx", "turbo", "run", "check"],
-                cwd: tempRoot,
-                useLocalEnv: true,
-              }),
-            });
-            const hashAtConcurrency = (concurrency: string) =>
-              withEnvVarEffect(
-                "BEEP_QUALITY_CHECK_CONCURRENCY",
-                concurrency,
-                prepareLaneProofSession([lane], "active")
-              ).pipe(
-                Effect.map((session) =>
-                  pipe(
-                    session,
-                    O.flatMap((session) => A.head(session.identities)),
-                    O.map((identity) => identity.envProfileHash),
-                    O.getOrThrow
-                  )
-                )
-              );
-
-            const hashAtConcurrency27 = yield* hashAtConcurrency("2");
-            const expectation1 = expect(hashAtConcurrency27);
-            const hashAtConcurrency6 = yield* hashAtConcurrency("2");
-            expectation1.toBe(hashAtConcurrency6);
-            const hashAtConcurrency28 = yield* hashAtConcurrency("2");
-            const argument7 = expect(hashAtConcurrency28).not;
-            const hashAtConcurrency7 = yield* hashAtConcurrency("3");
-            argument7.toBe(hashAtConcurrency7);
-            const firstToolCall = yield* withEnvVarEffect("CODEX_TOOL_CALL_ID", "first", hashAtConcurrency("2"));
-            const nextToolCall = yield* withEnvVarEffect("CODEX_TOOL_CALL_ID", "next", hashAtConcurrency("2"));
-            expect(firstToolCall).toBe(nextToolCall);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "omits ambient inputs from proof identity when the lane spawn is isolated",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-isolated-env-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = GithubCheckLaneSpec.make({
-              id: "proof:isolated-env",
-              tier: "pre-push",
-              stage: "repo-quality",
-              wave: "preflight",
-              blockedBy: [],
-              step: QualityTaskStep.make({
-                label: "proof:isolated-env",
-                command: "op",
-                args: ["run", "--", "bunx", "turbo", "run", "check"],
-                cwd: tempRoot,
-                env: { PATH: "/usr/bin" },
-              }),
-            });
-            const hashAtGoldenMode = (mode: string) =>
-              withEnvVarEffect("REGEN_GOLDENS", mode, prepareLaneProofSession([lane], "active")).pipe(
-                Effect.map((session) =>
-                  pipe(
-                    session,
-                    O.flatMap((session) => A.head(session.identities)),
-                    O.map((identity) => identity.envProfileHash),
-                    O.getOrThrow
-                  )
-                )
-              );
-
-            const hashAtGoldenMode29 = yield* hashAtGoldenMode("0");
-            const expectation2 = expect(hashAtGoldenMode29);
-            const hashAtGoldenMode8 = yield* hashAtGoldenMode("1");
-            expectation2.toBe(hashAtGoldenMode8);
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "runs the lane when the configured proof base cannot be resolved",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-missing-base-" });
-            const markerPath = path.join(tempRoot, ".beep", "missing-base-marker.txt");
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)(
-              "proof:missing-base",
-              "preflight",
-              "mkdir -p .beep; echo run >> .beep/missing-base-marker.txt"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-missing-base",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast"
-            );
-            const withMissingBase = withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "active",
-              withEnvVarEffect("BEEP_YEET_PROOF_BASE", "refs/heads/does-not-exist", run)
-            );
-
-            expect(A.map((yield* withMissingBase).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map((yield* withMissingBase).report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString30 = yield* fs.readFileString(markerPath);
-            expect(readFileString30).toBe("run\nrun\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "merges successful lane proofs across waves",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-waves-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const waves = [
-              GithubCheckLaneWaveSpec.make({
-                wave: "preflight",
-                lanes: [
-                  laneProofTestLane(tempRoot)("proof:preflight", "preflight", "echo preflight >> .beep/lanes.txt"),
-                ],
-              }),
-              GithubCheckLaneWaveSpec.make({
-                wave: "heavy",
-                lanes: [laneProofTestLane(tempRoot)("proof:heavy", "heavy", "echo heavy >> .beep/lanes.txt")],
-              }),
-            ];
-            const run = collectGithubCheckLaneWavesForTesting("proof-waves", waves, "fail-fast");
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed", "passed"]);
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["reused", "reused"]);
-            const readFileString31 = yield* fs.readFileString(path.join(tempRoot, ".beep", "lanes.txt"));
-            expect(readFileString31).toBe("preflight\nheavy\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "invalidates history-sensitive proofs after a same-tree history rewrite",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-history-rewrite-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const secretsLane = laneProofTestLane(tempRoot)(
-              "quality:secrets",
-              "preflight",
-              "echo secrets >> .beep/secrets-history.txt"
-            );
-            const commitlintLane = laneProofTestLane(tempRoot)(
-              "quality:commitlint",
-              "preflight",
-              "echo commitlint >> .beep/commitlint-history.txt"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-history-rewrite",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [secretsLane, commitlintLane] })],
-              "fail-fast"
-            );
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed", "passed"]);
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["reused", "reused"]);
-
-            const readTree = runCapturedStreams({
-              command: "git",
-              args: ["rev-parse", "HEAD^{tree}"],
-              cwd: tempRoot,
-              stdin: "ignore",
-            });
-            const originalTree = yield* readTree;
-            expect(originalTree.exitCode).toBe(0);
-            expect(originalTree.stdout).toMatch(/^(?:[0-9a-f]{40}|[0-9a-f]{64})\r?\n$/u);
-            yield* runGit(tempRoot, ["commit", "--amend", "-m", "same tree, rewritten history"]);
-            const rewrittenTree = yield* readTree;
-            expect(rewrittenTree.exitCode).toBe(0);
-            expect(rewrittenTree.stdout).toBe(originalTree.stdout);
-
-            const rewritten = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(rewritten.report.lanes, (result) => result.status)).toEqual(["passed", "passed"]);
-            const readFileString32 = yield* fs.readFileString(path.join(tempRoot, ".beep", "secrets-history.txt"));
-            expect(readFileString32).toBe("secrets\nsecrets\n");
-            const readFileString33 = yield* fs.readFileString(path.join(tempRoot, ".beep", "commitlint-history.txt"));
-            expect(readFileString33).toBe("commitlint\ncommitlint\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "rechecks a later-wave proof after an earlier wave changes the tree",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-cross-wave-mutation-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const heavyLane = laneProofTestLane(tempRoot)(
-              "proof:heavy-after-mutation",
-              "heavy",
-              "echo heavy >> .beep/heavy-after-mutation.txt"
-            );
-            const seedHeavy = collectGithubCheckLaneWavesForTesting(
-              "proof-cross-wave-seed",
-              [GithubCheckLaneWaveSpec.make({ wave: "heavy", lanes: [heavyLane] })],
-              "fail-fast"
-            );
-            const seeded = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", seedHeavy);
-            expect(A.map(seeded.report.lanes, (result) => result.status)).toEqual(["passed"]);
-
-            const mutateLane = laneProofTestLane(tempRoot)(
-              "proof:mutate-before-heavy",
-              "preflight",
-              "printf '# changed before heavy\\n' > README.md"
-            );
-            const runMutatingWaves = collectGithubCheckLaneWavesForTesting(
-              "proof-cross-wave-mutation",
-              [
-                GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [mutateLane] }),
-                GithubCheckLaneWaveSpec.make({ wave: "heavy", lanes: [heavyLane] }),
-              ],
-              "fail-fast"
-            );
-            const afterMutation = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", runMutatingWaves);
-
-            expect(A.map(afterMutation.report.lanes, (result) => result.status)).toEqual(["passed", "passed"]);
-            const readFileString34 = yield* fs.readFileString(path.join(tempRoot, ".beep", "heavy-after-mutation.txt"));
-            expect(readFileString34).toBe("heavy\nheavy\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "never reuses volatile OSV security proofs",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-security-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)(
-              "quality:security",
-              "preflight",
-              "mkdir -p .beep && echo security >> .beep/security.txt"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-security",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast"
-            );
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString35 = yield* fs.readFileString(path.join(tempRoot, ".beep", "security.txt"));
-            expect(readFileString35).toBe("security\nsecurity\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "refuses to persist a proof when the lane changes the virtual tree",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-mutation-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)(
-              "proof:mutation",
-              "preflight",
-              "echo run >> .beep/mutation.txt; printf '# mutated\\n' > README.md"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-mutation",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast"
-            );
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            yield* fs.writeFileString(path.join(tempRoot, "README.md"), "# baseline\n");
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            const readFileString36 = yield* fs.readFileString(path.join(tempRoot, ".beep", "mutation.txt"));
-            expect(readFileString36).toBe("run\nrun\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "uses a temporary proof index from a linked worktree git path",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const parent = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-worktree-" });
-            const primaryRoot = path.join(parent, "primary");
-            const worktreeRoot = path.join(parent, "linked");
-            yield* fs.makeDirectory(primaryRoot);
-            yield* initializeLaneProofRepository(primaryRoot);
-            yield* runGit(primaryRoot, ["worktree", "add", "-b", "lane-proof-linked", worktreeRoot, "HEAD"]);
-
-            const lane = laneProofTestLane(worktreeRoot)(
-              "proof:worktree",
-              "preflight",
-              "echo run >> .beep/worktree.txt"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-worktree",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast"
-            );
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["reused"]);
-            const readFileString37 = yield* fs.readFileString(path.join(worktreeRoot, ".beep", "worktree.txt"));
-            expect(readFileString37).toBe("run\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
-      )
-    );
-
-    it.effect(
-      "does not persist a proof for an injected lane failure",
-      flow(
-        Effect.fnUntraced(
-          function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "lane-proof-failure-" });
-            yield* initializeLaneProofRepository(tempRoot);
-
-            const lane = laneProofTestLane(tempRoot)(
-              "proof:failure",
-              "preflight",
-              "if [[ -f .beep/pass-now ]]; then echo run >> .beep/failure.txt; else touch .beep/pass-now; exit 7; fi"
-            );
-            const run = collectGithubCheckLaneWavesForTesting(
-              "proof-failure",
-              [GithubCheckLaneWaveSpec.make({ wave: "preflight", lanes: [lane] })],
-              "fail-fast"
-            );
-
-            const first = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            const second = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            const third = yield* withEnvVarEffect("BEEP_YEET_LANE_PROOF_MODE", "active", run);
-            expect(A.map(first.report.lanes, (result) => result.status)).toEqual(["failed"]);
-            expect(A.map(second.report.lanes, (result) => result.status)).toEqual(["passed"]);
-            expect(A.map(third.report.lanes, (result) => result.status)).toEqual(["reused"]);
-            const readFileString38 = yield* fs.readFileString(path.join(tempRoot, ".beep", "failure.txt"));
-            expect(readFileString38).toBe("run\n");
-          },
-          Effect.provideServiceEffect(Console.Console, TestConsole.make)
-        ),
-        Effect.provideServiceEffect(Console.Console, TestConsole.make)
       )
     );
 
@@ -3435,9 +2561,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               }),
             ],
             "collect-all",
-            undefined,
             // Four abreast, the cheap tier's `current` width.
-            githubCheckTierConcurrency("cheap-gates", resolveQualityConcurrencyPlan(currentDetection, {}, O.none()))
+            githubCheckTierConcurrency("cheap-gates", resolveQualityConcurrencyPlan(currentDetection, {}))
           )
         );
         const runOf = (id: string) => O.getOrThrow(A.findFirst(result.laneReport.lanes, (lane) => lane.id === id));
@@ -3492,7 +2617,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           }),
         ],
         "fail-fast",
-        undefined,
         2
       ).pipe(
         Effect.map(({ failures, report }) => {
@@ -3522,37 +2646,33 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
 
-            yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              undefined,
-              runGithubChecks("cheap-gates").pipe(
-                TestClock.withLive,
-                Effect.tap(
-                  Effect.fnUntraced(function* () {
-                    const logLines40 = yield* testConsole.logLines;
-                    const logText = A.join(A.filter(logLines40, isString), "\n");
-                    expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
-                    expect(logText).toContain('"failurePolicy":"collect-all"');
-                    expect(logText).toContain('"status":"passed"');
-                    expect(
-                      A.filter(
-                        cheapGateLanes,
-                        (lane) =>
-                          !A.contains(spawnedPolicyCommands(spawner), policyCommandKey(policyStepCommand(lane.step)))
-                      )
-                    ).toEqual([]);
-                  })
-                ),
-                Effect.provideService(Console.Console, testConsole),
-                Effect.provideServiceEffect(Git, Git.make),
-                provideSpawner(spawner),
-                Effect.provideService(
-                  ConfigProvider.ConfigProvider,
-                  ConfigProvider.fromUnknown({
-                    GITHUB_EVENT_NAME: "pull_request",
-                    GITHUB_REF_NAME: "feature/cheap-gates",
-                  })
-                )
+            yield* runGithubChecks("cheap-gates").pipe(
+              TestClock.withLive,
+              Effect.tap(
+                Effect.fnUntraced(function* () {
+                  const logLines40 = yield* testConsole.logLines;
+                  const logText = A.join(A.filter(logLines40, isString), "\n");
+                  expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
+                  expect(logText).toContain('"failurePolicy":"collect-all"');
+                  expect(logText).toContain('"status":"passed"');
+                  expect(
+                    A.filter(
+                      cheapGateLanes,
+                      (lane) =>
+                        !A.contains(spawnedPolicyCommands(spawner), policyCommandKey(policyStepCommand(lane.step)))
+                    )
+                  ).toEqual([]);
+                })
+              ),
+              Effect.provideService(Console.Console, testConsole),
+              Effect.provideServiceEffect(Git, Git.make),
+              provideSpawner(spawner),
+              Effect.provideService(
+                ConfigProvider.ConfigProvider,
+                ConfigProvider.fromUnknown({
+                  GITHUB_EVENT_NAME: "pull_request",
+                  GITHUB_REF_NAME: "feature/cheap-gates",
+                })
               )
             );
           }),
@@ -3568,29 +2688,25 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const spawner = cheapGatesSpawner(A.empty(), policyCommandKey);
             const cheapGateLanes = githubCheckCheapGateLanes(process.cwd());
 
-            yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "off",
-              runGithubChecks("cheap-gates").pipe(
-                TestClock.withLive,
-                Effect.tap(
-                  Effect.fnUntraced(function* () {
-                    expect(
-                      A.filter(
-                        cheapGateLanes,
-                        (lane) =>
-                          !A.contains(spawnedPolicyCommands(spawner), policyCommandKey(policyStepCommand(lane.step)))
-                      )
-                    ).toEqual([]);
-                  })
-                ),
-                Effect.provideService(Console.Console, testConsole),
-                Effect.provideServiceEffect(Git, Git.make),
-                provideSpawner(spawner),
-                Effect.provideService(
-                  ConfigProvider.ConfigProvider,
-                  ConfigProvider.fromUnknown({ GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "main" })
-                )
+            yield* runGithubChecks("cheap-gates").pipe(
+              TestClock.withLive,
+              Effect.tap(
+                Effect.fnUntraced(function* () {
+                  expect(
+                    A.filter(
+                      cheapGateLanes,
+                      (lane) =>
+                        !A.contains(spawnedPolicyCommands(spawner), policyCommandKey(policyStepCommand(lane.step)))
+                    )
+                  ).toEqual([]);
+                })
+              ),
+              Effect.provideService(Console.Console, testConsole),
+              Effect.provideServiceEffect(Git, Git.make),
+              provideSpawner(spawner),
+              Effect.provideService(
+                ConfigProvider.ConfigProvider,
+                ConfigProvider.fromUnknown({ GITHUB_EVENT_NAME: "push", GITHUB_REF_NAME: "main" })
               )
             );
           }),
@@ -3614,34 +2730,30 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const lastCommand = policyStepCommand(lastLane.step);
             const spawner = cheapGatesSpawner(failedCommands, policyCommandKey);
 
-            yield* withEnvVarEffect(
-              "BEEP_YEET_LANE_PROOF_MODE",
-              "off",
-              Effect.gen(function* () {
-                const exit = yield* Effect.exit(runGithubChecks("cheap-gates").pipe(TestClock.withLive));
+            yield* Effect.gen(function* () {
+              const exit = yield* Effect.exit(runGithubChecks("cheap-gates").pipe(TestClock.withLive));
 
-                assertTrue(Exit.isFailure(exit), "Expected cheap gates to report both configured failures");
-                if (Exit.isFailure(exit)) {
-                  const failure = Cause.squash(exit.cause);
-                  expect(failure).toBeInstanceOf(QualityTaskGroupFailed);
-                  if (isQualityTaskGroupFailed(failure)) {
-                    expect(A.map(failure.failures, (step) => step.label)).toEqual([
-                      "repo-sanity:tsconfig-sync",
-                      "lint:no-tracked-python",
-                    ]);
-                  }
+              assertTrue(Exit.isFailure(exit), "Expected cheap gates to report both configured failures");
+              if (Exit.isFailure(exit)) {
+                const failure = Cause.squash(exit.cause);
+                expect(failure).toBeInstanceOf(QualityTaskGroupFailed);
+                if (isQualityTaskGroupFailed(failure)) {
+                  expect(A.map(failure.failures, (step) => step.label)).toEqual([
+                    "repo-sanity:tsconfig-sync",
+                    "lint:no-tracked-python",
+                  ]);
                 }
+              }
 
-                expect(spawnedPolicyCommands(spawner)).toContain(policyCommandKey(lastCommand));
-                const logLines42 = yield* testConsole.logLines;
-                const logText = A.join(A.filter(logLines42, isString), "\n");
-                expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
-                expect(logText).toContain('"failurePolicy":"collect-all"');
-                expect(logText).toContain('"id":"repo-sanity:tsconfig-sync","stage":"repo-sanity","status":"failed"');
-                expect(logText).toContain('"id":"lint:no-tracked-python","stage":"repo-quality","status":"failed"');
-                expect(logText).toContain('"status":"passed"');
-              })
-            ).pipe(
+              expect(spawnedPolicyCommands(spawner)).toContain(policyCommandKey(lastCommand));
+              const logLines42 = yield* testConsole.logLines;
+              const logText = A.join(A.filter(logLines42, isString), "\n");
+              expect(logText).toContain(GITHUB_CHECK_RUN_REPORT_PREFIX);
+              expect(logText).toContain('"failurePolicy":"collect-all"');
+              expect(logText).toContain('"id":"repo-sanity:tsconfig-sync","stage":"repo-sanity","status":"failed"');
+              expect(logText).toContain('"id":"lint:no-tracked-python","stage":"repo-quality","status":"failed"');
+              expect(logText).toContain('"status":"passed"');
+            }).pipe(
               Effect.provideService(Console.Console, testConsole),
               Effect.provideServiceEffect(Git, Git.make),
               provideSpawner(spawner),
@@ -3847,7 +2959,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toMatchObject({
         profile: "ci",
-        config: { fullProofSlots: 1, reviewFixSlots: 1 },
       });
       expect(
         detectQualityProfileForTesting(
@@ -3859,7 +2970,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toMatchObject({
         profile: "workstation",
-        config: { reviewFixSlots: 3 },
       });
       expect(
         detectQualityProfileForTesting(
@@ -3871,10 +2981,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toMatchObject({
         profile: "current",
-        config: { reviewFixSlots: 1 },
       });
       expect(qualityProfileConfigForTesting("workstation")).toMatchObject({
-        fullProofSlots: 1,
         turboConcurrency: 8,
         policyLintConcurrency: 8,
         cheapGateConcurrency: 8,
@@ -3898,9 +3006,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
     });
 
-    it("resolves the concurrency plan from the profile, the overrides and the admission load", () => {
-      const idle = O.none<QualityAdmissionLoad>();
-      const ciPlan = resolveQualityConcurrencyPlan(ciDetection, {}, idle);
+    it("resolves the concurrency plan from the profile and overrides", () => {
+      const ciPlan = resolveQualityConcurrencyPlan(ciDetection, {});
       expect(ciPlan).toMatchObject({
         profile: "ci",
         rootTurbo: 4,
@@ -3910,8 +3017,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         oxlintThreads: 4,
         notes: [],
       });
-      assertNone(ciPlan.admission);
-      expect(resolveQualityConcurrencyPlan(currentDetection, {}, idle)).toMatchObject({
+      expect(resolveQualityConcurrencyPlan(currentDetection, {})).toMatchObject({
         profile: "current",
         rootTurbo: 2,
         policyLint: 4,
@@ -3919,7 +3025,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         prePushLanes: 1,
         oxlintThreads: 4,
       });
-      expect(resolveQualityConcurrencyPlan(workstationDetection, {}, idle)).toMatchObject({
+      expect(resolveQualityConcurrencyPlan(workstationDetection, {})).toMatchObject({
         profile: "workstation",
         rootTurbo: 4,
         policyLint: 8,
@@ -3929,86 +3035,25 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
 
       expect(
-        resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)
+        resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" })
       ).toMatchObject({
         policyLint: 12,
         rootTurbo: 4,
       });
-      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" }, idle)).toMatchObject({
+      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "12" })).toMatchObject({
         policyLint: 6,
         notes: ["[quality] Invalid BEEP_QUALITY_CHECK_CONCURRENCY; expected 2, 3, 4 or 6. Using the profile width."],
       });
-      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "4" }, idle)).toMatchObject({
+      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "4" })).toMatchObject({
         policyLint: 4,
         notes: [],
       });
-      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "2" }, idle)).toMatchObject({
+      expect(resolveQualityConcurrencyPlan(ciDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "2" })).toMatchObject({
         policyLint: 2,
       });
       expect(
-        resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHEAP_GATE_CONCURRENCY: "3" }, idle)
+        resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHEAP_GATE_CONCURRENCY: "3" })
       ).toMatchObject({ cheapGates: 3 });
-
-      // Admission: other runs' tokens scale every width an override did not pin; `ci` never scales.
-      const half = QualityAdmissionLoad.makeOption({ activeTokens: 4, capacityTokens: 8 });
-      expect(resolveQualityConcurrencyPlan(workstationDetection, {}, half)).toMatchObject({
-        rootTurbo: 3,
-        policyLint: 4,
-        cheapGates: 4,
-        prePushLanes: 2,
-        oxlintThreads: 4,
-        admission: half,
-        notes: ["[quality] admission: 4/8 tokens held by other runs; local widths scaled."],
-      });
-      expect(
-        resolveQualityConcurrencyPlan(workstationDetection, { BEEP_QUALITY_CHECK_CONCURRENCY: "8" }, half)
-      ).toMatchObject({ policyLint: 8, rootTurbo: 3 });
-      const ciPlanUnderLoad = resolveQualityConcurrencyPlan(ciDetection, {}, half);
-      expect(ciPlanUnderLoad).toMatchObject({ rootTurbo: 4, notes: [] });
-      assertNone(ciPlanUnderLoad.admission);
-      // A saturated host degrades to the `current` widths, never below them.
-      const saturated = QualityAdmissionLoad.makeOption({ activeTokens: 9, capacityTokens: 9 });
-      expect(resolveQualityConcurrencyPlan(workstationDetection, {}, saturated)).toMatchObject({
-        rootTurbo: 3,
-        policyLint: 4,
-        cheapGates: 4,
-        prePushLanes: 1,
-        oxlintThreads: 4,
-      });
-      expect(resolveQualityConcurrencyPlan(currentDetection, {}, saturated)).toMatchObject({
-        rootTurbo: 2,
-        policyLint: 4,
-        cheapGates: 4,
-        prePushLanes: 1,
-        oxlintThreads: 4,
-      });
-      expect(
-        resolveQualityConcurrencyPlan(
-          workstationDetection,
-          {},
-          QualityAdmissionLoad.makeOption({ activeTokens: 0, capacityTokens: 8 })
-        )
-      ).toMatchObject({ rootTurbo: 4, notes: [] });
-
-      expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 0, capacityTokens: 8 }))).toBe(
-        8
-      );
-      expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 3, capacityTokens: 8 }))).toBe(
-        5
-      );
-      expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 8, capacityTokens: 8 }))).toBe(
-        1
-      );
-      expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 9, capacityTokens: 8 }))).toBe(
-        1
-      );
-      // Hard floor engaged: capacity zero runs serially.
-      expect(scaleQualityWidthByAdmission(8, QualityAdmissionLoad.make({ activeTokens: 0, capacityTokens: 0 }))).toBe(
-        1
-      );
-      expect(scaleQualityWidthByAdmission(1, QualityAdmissionLoad.make({ activeTokens: 7, capacityTokens: 8 }))).toBe(
-        1
-      );
     });
 
     it("bounds the root Turbo graphs by the detected profile", () => {
@@ -10270,23 +9315,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   });
 
   describe("parseTestLaneSelection", () => {
-    it.each([
-      { args: ["--unit", "--", "quality-host-budget"], focused: true },
-      { args: ["--unit", "--", "test/internal"], focused: true },
-      { args: ["--unit", "test/quality-tasks.test.ts"], focused: true },
-      { args: ["-t", "host slots"], focused: true },
-      { args: ["--unit", "--", "--run", "test/quality-host-budget.test.ts"], focused: true },
-      { args: ["--unit", "--", "--no-isolate", "quality-host-budget"], focused: true },
-      { args: ["--unit", "--", "--reporter", "dot"], focused: false },
-      { args: ["--", "--testNamePattern=host"], focused: true },
-      { args: ["--unit", "--", "--config=vitest.config.ts"], focused: false },
-      { args: ["--unit", "--", "--config", "vitest.config.ts"], focused: false },
-      { args: ["--filter", "@beep/repo-cli", "--affected"], focused: false },
-      { args: [], focused: false },
-    ])("reads $args as focused: $focused", ({ args, focused }) => {
-      expect(isFocusedTestSelectionForTesting(args)).toBe(focused);
-    });
-
     it("selects the flagged lanes and keeps the remaining arguments in order", () => {
       const both = parseTestLaneSelectionForTesting([
         "--",
@@ -10352,7 +9380,7 @@ describe("documentation input digest", () => {
   });
 });
 
-it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, timeout: "30 seconds" })((it) => {
+it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   describe("quality concurrency plan service", () => {
     const fixedPlan = QualityConcurrencyPlan.make({
       profile: "current",
@@ -10363,27 +9391,6 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       oxlintThreads: 2,
       notes: [],
     });
-    const idleStats = MemoryStats.of({
-      availableGib: Effect.succeed(50),
-      totalGib: Effect.succeed(128),
-      ceilingGib: Effect.succeed(128),
-    });
-
-    it("folds an admission snapshot into the tokens other runs hold", () => {
-      const snapshot = {
-        capacityTokens: 8,
-        leases: [
-          { pid: 10, weightTokens: 3 },
-          { pid: 20, weightTokens: 3 },
-          { pid: 30, weightTokens: 2 },
-        ],
-      };
-      const load = qualityAdmissionLoadOf(snapshot, HashSet.make(10));
-      expect(load.activeTokens).toBe(5);
-      expect(load.capacityTokens).toBe(8);
-      expect(qualityAdmissionLoadOf(HashSet.empty<number>())(snapshot).activeTokens).toBe(8);
-    });
-
     it.effect("reads the provided plan, else resolves the unscaled local plan", () =>
       Effect.gen(function* () {
         const provided = yield* qualityConcurrencyPlan.pipe(
@@ -10397,268 +9404,16 @@ it.layer(Layer.merge(PlatformLayer, QualitySchedulerLive), { concurrent: false, 
       })
     );
 
-    it.effect("keeps the hosted plan unscaled and skips registration and admission under CI", () =>
+    it.effect("keeps the hosted plan unscaled under CI", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-hosted-home-" });
-        const plan = yield* withEnvVarsEffect(
-          { CI: "true", BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
-          resolveLiveQualityConcurrencyPlan(home).pipe(Effect.provideService(MemoryStats, idleStats))
-        );
+        const plan = yield* withEnvVarsEffect({ CI: "true" }, resolveLiveQualityConcurrencyPlan(home));
         expect(plan.profile).toBe("ci");
         expect(plan.rootTurbo).toBe(4);
-        assertNone(plan.admission);
-        const registered = yield* fs.exists(path.join(home, ".cache", "beep", "host-runs"));
-        expect(registered).toBe(false);
       })
-    );
-
-    it.effect("shares widths without a budget file and holds the registration through the caller scope", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-local-home-" });
-        const registry = path.join(home, ".cache", "beep", "host-runs");
-        yield* fs.makeDirectory(registry, { recursive: true });
-        const peer = `${process.pid}-peer`;
-        yield* fs.writeFileString(path.join(registry, peer), "");
-        yield* withEnvVarsEffect(
-          { TURBO_CONCURRENCY: "3", VITEST_MAX_WORKERS: "3", BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
-          Effect.gen(function* () {
-            const plan = yield* resolveLiveQualityConcurrencyPlan(home);
-            const active = yield* fs.readDirectory(registry);
-            expect(plan.rootTurbo).toBe(2);
-            assertSome(plan.vitestMaxWorkers, 2);
-            expect(active).toHaveLength(2);
-          })
-        ).pipe(withoutCiEffect, Effect.scoped);
-        const remaining = yield* fs.readDirectory(registry);
-        expect(remaining).toEqual([peer]);
-      })
-    );
-
-    it.effect("scales by the live admission snapshot when MemoryStats and the scheduler are provided", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const madeTempDirectoryScoped = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-admission-" });
-        const root = path.join(madeTempDirectoryScoped, "runtime");
-        const plan = yield* withoutCiEffect(
-          resolveLiveQualityConcurrencyPlan(madeTempDirectoryScoped).pipe(
-            Effect.provideService(MemoryStats, idleStats),
-            provideRuntimeRootForTesting(RuntimeRootChoice.make({ kind: "test-override", root }))
-          )
-        );
-        const load = O.getOrThrow(plan.admission);
-        expect(load.activeTokens).toBe(0);
-        expect(load.capacityTokens).toBe(8);
-        expect(plan.rootTurbo).toBe(withoutCi(localQualityConcurrencyPlan).rootTurbo);
-      })
-    );
-
-    it.effect("skips admission scaling only for a run that holds a host slot", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-slot-" });
-        const registry = path.join(home, ".cache", "beep", "host-runs");
-        const budgetFile = path.join(home, ".config", "beep", "host-budget.json");
-        yield* fs.makeDirectory(path.dirname(budgetFile), { recursive: true });
-        yield* fs.writeFileString(
-          budgetFile,
-          '{"schema":"fleet-host-budget/v1","budget":{"agent_pool_cpus":6,"run_cpus":6,"turbo_concurrency":2,"vitest_max_workers":3}}'
-        );
-        const admissionUnder = (holder: string | undefined) =>
-          withEnvVarsEffect(
-            { BEEP_HOST_RUN: holder, BEEP_QUALITY_HOST_RUNS_DISABLED: "false" },
-            resolveLiveQualityConcurrencyPlan(home).pipe(
-              Effect.provideService(MemoryStats, idleStats),
-              provideRuntimeRootForTesting(
-                RuntimeRootChoice.make({ kind: "test-override", root: path.join(home, "runtime") })
-              ),
-              Effect.map((plan) => O.isSome(plan.admission)),
-              TestClock.withLive
-            )
-          ).pipe(withoutCiEffect);
-        const holding = yield* admissionUnder(undefined);
-        const behind = path.join(registry, `${process.pid}-queued`);
-        yield* fs.writeFileString(behind, "");
-        const nested = yield* admissionUnder(behind);
-        expect({ holding, nested }).toEqual({ holding: false, nested: true });
-      })
-    );
-
-    it.effect("falls back to the unscaled plan when the admission snapshot cannot be read", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const madeTempDirectoryScoped94 = yield* fs.makeTempDirectoryScoped({ prefix: "quality-plan-blocked-" });
-        const blocker = path.join(madeTempDirectoryScoped94, "runtime");
-        yield* fs.writeFileString(blocker, "not a directory");
-        const plan = yield* withoutCiEffect(
-          resolveLiveQualityConcurrencyPlan(madeTempDirectoryScoped94).pipe(
-            Effect.provideService(MemoryStats, idleStats),
-            provideRuntimeRootForTesting(RuntimeRootChoice.make({ kind: "test-override", root: blocker }))
-          )
-        );
-        assertNone(plan.admission);
-        expect(plan.rootTurbo).toBe(withoutCi(localQualityConcurrencyPlan).rootTurbo);
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
   });
-});
-
-// Perf audit M11: the cheap-gates and pre-push tiers of one Yeet run share the
-// lane-proof store. Their batteries differ only in Yeet's per-step bookkeeping
-// env and, when another checkout fetches, in where `origin/main` points.
-it.layer(PlatformLayer, { timeout: "60 seconds" })("lane-proof reuse across Yeet tiers", (it) => {
-  const gitOutput = (repoRoot: string, args: ReadonlyArray<string>) =>
-    runCapturedStreams({ command: "git", args, cwd: repoRoot, stdin: "ignore" }).pipe(
-      Effect.map((result) => Str.trim(result.stdout))
-    );
-  const tierWaves = (repoRoot: string) => [
-    GithubCheckLaneWaveSpec.make({
-      wave: "preflight",
-      lanes: [
-        laneProofTestLane(repoRoot)(
-          "fallow:health",
-          "preflight",
-          "mkdir -p .beep && echo run >> .beep/health-runs.txt"
-        ),
-      ],
-    }),
-  ];
-  const runTier = (repoRoot: string, tier: string, base: string) =>
-    withEnvVarEffect(
-      "BEEP_YEET_PROOF_BASE",
-      base,
-      withEnvVarEffect(
-        "BEEP_YEET_INNER_LANE_PARENT_ID",
-        `full:${tier}`,
-        collectGithubCheckLaneWavesForTesting(tier, tierWaves(repoRoot), "fail-fast", "active")
-      )
-    ).pipe(Effect.map(({ report }) => A.map(report.lanes, (lane) => lane.status)));
-  // A sibling of the base commit with the same tree: `origin/main` moves, HEAD does not.
-  const moveOriginMain = Effect.fnUntraced(function* (repoRoot: string, base: string) {
-    const tree = yield* gitOutput(repoRoot, ["rev-parse", "HEAD^{tree}"]);
-    const moved = yield* gitOutput(repoRoot, [
-      "-c",
-      "user.email=lane-proof@example.test",
-      "-c",
-      "user.name=Lane Proof Test",
-      "commit-tree",
-      tree,
-      "-p",
-      base,
-      "-m",
-      "moved base",
-    ]);
-    yield* runGit(repoRoot, ["update-ref", "refs/remotes/origin/main", moved]);
-    return moved;
-  });
-  const fixture = Effect.fnUntraced(function* (prefix: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix });
-    yield* initializeLaneProofRepository(repoRoot);
-    return { repoRoot, base: yield* gitOutput(repoRoot, ["rev-parse", "HEAD"]) };
-  });
-  const logged = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, Str.isString), "\n"));
-
-  it.effect("reads only a full SHA as a pinned base", () =>
-    Effect.gen(function* () {
-      const withEnvVarEffect95 = yield* withEnvVarEffect(
-        "BEEP_YEET_PROOF_BASE",
-        Str.repeat(40)("a"),
-        Effect.sync(pinnedLaneProofBaseSha)
-      );
-      assertSome(withEnvVarEffect95, Str.repeat(40)("a"));
-      const withEnvVarEffect96 = yield* withEnvVarEffect(
-        "BEEP_YEET_PROOF_BASE",
-        "origin/main",
-        Effect.sync(pinnedLaneProofBaseSha)
-      );
-      assertNone(withEnvVarEffect96);
-    })
-  );
-
-  it.effect("reuses the cheap-gates proof in the pre-push tier despite the per-tier parent id", () =>
-    Effect.gen(function* () {
-      const { repoRoot, base } = yield* fixture("lane-proof-cross-tier-");
-      const resultTier = yield* runTier(repoRoot, "cheap-gates", base);
-      expect(resultTier).toEqual(["passed"]);
-      const resultTier97 = yield* runTier(repoRoot, "pre-push", base);
-      expect(resultTier97).toEqual(["reused"]);
-      const logged98 = yield* logged;
-      expect(logged98).toContain("[lane-proof] reusing exact lane proof: fallow:health");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("refuses, and says why, when the environment changed", () =>
-    Effect.gen(function* () {
-      const { repoRoot, base } = yield* fixture("lane-proof-env-changed-");
-      const run = (marker: string) =>
-        withEnvVarEffect("LANE_PROOF_TEST_MARKER", marker, runTier(repoRoot, "pre-push", base));
-      const result99 = yield* run("one");
-      expect(result99).toEqual(["passed"]);
-      const result100 = yield* run("two");
-      expect(result100).toEqual(["passed"]);
-      const logged101 = yield* logged;
-      expect(logged101).toContain("[lane-proof] not reusing fallow:health: environment changed");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("refuses a proof recorded against another pinned base", () =>
-    Effect.gen(function* () {
-      const { repoRoot, base } = yield* fixture("lane-proof-base-moved-");
-      const resultTier102 = yield* runTier(repoRoot, "cheap-gates", base);
-      expect(resultTier102).toEqual(["passed"]);
-      const moved = yield* moveOriginMain(repoRoot, base);
-      const resultTier103 = yield* runTier(repoRoot, "pre-push", moved);
-      expect(resultTier103).toEqual(["passed"]);
-      const logged104 = yield* logged;
-      expect(logged104).toContain(
-        `[lane-proof] not reusing fallow:health: base moved (${Str.takeLeft(base, 12)} -> ${Str.takeLeft(moved, 12)})`
-      );
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("disables reuse when origin/main moved off the run's pinned base", () =>
-    Effect.gen(function* () {
-      const { repoRoot, base } = yield* fixture("lane-proof-pin-moved-");
-      const moved = yield* moveOriginMain(repoRoot, base);
-      const resultTier105 = yield* runTier(repoRoot, "pre-push", base);
-      expect(resultTier105).toEqual(["passed"]);
-      const logged106 = yield* logged;
-      expect(logged106).toContain(
-        `[lane-proof] reuse disabled: origin/main moved from the run's pinned base ${Str.takeLeft(base, 12)} to ${Str.takeLeft(moved, 12)}`
-      );
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("skips the origin/main refetch while the parent run's pin still matches", () =>
-    Effect.gen(function* () {
-      // The fixture has no `origin` remote, so a fetch would fail.
-      const { repoRoot, base } = yield* fixture("lane-proof-pinned-fetch-");
-      yield* withEnvVarEffect("BEEP_YEET_PROOF_BASE", base, ensureOriginMainForTesting(repoRoot));
-      const logged107 = yield* logged;
-      expect(logged107).toContain(`[github-checks] origin/main pinned at ${Str.takeLeft(base, 12)}`);
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("refetches when the pin no longer matches origin/main", () =>
-    Effect.gen(function* () {
-      const { repoRoot } = yield* fixture("lane-proof-stale-pin-");
-      const failure = yield* withEnvVarEffect(
-        "BEEP_YEET_PROOF_BASE",
-        Str.repeat(40)("0"),
-        ensureOriginMainForTesting(repoRoot)
-      ).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})), Effect.flip);
-      expect(failure.message).not.toBe("");
-      const logged108 = yield* logged;
-      expect(logged108).toContain("not the parent run's pinned base 000000000000; refreshing");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
 });
 
 const originMainSha = Str.repeat(40)("c");
@@ -10700,9 +9455,7 @@ const originMainLogged = Effect.map(TestConsole.logLines, (lines) => A.join(A.fi
 const originMainEnvironment =
   (env: Record<string, string>) =>
   <Out, E, R>(use: Effect.Effect<Out, E, R>): Effect.Effect<Out, E, R> =>
-    withEnvVarEffect("BEEP_YEET_PROOF_BASE", undefined, use).pipe(
-      Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))
-    );
+    use.pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env)));
 const originMainInActions = <Out, E, R>(tokens: Record<string, string>, use: Effect.Effect<Out, E, R>) =>
   originMainEnvironment({ GITHUB_ACTIONS: "true", ...tokens })(use);
 
@@ -10719,26 +9472,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("origin/main refresh under Gi
       expect(text).toContain(
         `[github-checks] origin/main from checkout (${Str.takeLeft(originMainSha, 12)}); not refreshing in CI`
       );
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("still refreshes a full-history checkout when the parent run's pin is stale", () =>
-    Effect.gen(function* () {
-      const spawner = originMainGitScript({ shallow: false, ref: true, fetchFailures: 0 });
-      yield* originMainInActions(
-        { GH_TOKEN: originMainToken },
-        withEnvVarEffect(
-          "BEEP_YEET_PROOF_BASE",
-          Str.repeat(40)("0"),
-          ensureOriginMainForTesting("/repo").pipe(provideSpawner(spawner))
-        )
-      );
-      expect(A.map(originMainFetchesOf(spawner), (spawn) => A.join(spawn.args, " "))).toEqual([
-        "fetch origin main:refs/remotes/origin/main --quiet",
-      ]);
-      const text = yield* originMainLogged;
-      expect(text).toContain("not the parent run's pinned base 000000000000; refreshing");
-      expect(text).not.toContain("not refreshing in CI");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 

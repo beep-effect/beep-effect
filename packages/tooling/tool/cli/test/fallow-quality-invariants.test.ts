@@ -159,11 +159,7 @@ it.effect("fails malformed workflow YAML with the file, the parser cause and exi
 // once failed fallow:audit:check as `unable to resolve base ref : unknown ref ''` (2026-11-19).
 it("never resolves an empty Fallow base ref", () => {
   expect(resolveFallowBaseRefForTesting("", {})).toBe("origin/main");
-  expect(resolveFallowBaseRefForTesting("  ", { BEEP_YEET_PROOF_BASE: "" })).toBe("origin/main");
-  expect(resolveFallowBaseRefForTesting("", { BEEP_YEET_PROOF_BASE: "0123abc" })).toBe("0123abc");
+  expect(resolveFallowBaseRefForTesting("  ", {})).toBe("origin/main");
   expect(resolveFallowBaseRefForTesting("", { GITHUB_BASE_REF: "release" })).toBe("origin/release");
-  expect(resolveFallowBaseRefForTesting("", { BEEP_YEET_PROOF_BASE: "0123abc", GITHUB_BASE_REF: "release" })).toBe(
-    "0123abc"
-  );
-  expect(resolveFallowBaseRefForTesting("origin/next", { BEEP_YEET_PROOF_BASE: "0123abc" })).toBe("origin/next");
+  expect(resolveFallowBaseRefForTesting("origin/next", { GITHUB_BASE_REF: "release" })).toBe("origin/next");
 });

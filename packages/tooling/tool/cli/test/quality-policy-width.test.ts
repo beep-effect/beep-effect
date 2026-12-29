@@ -28,7 +28,7 @@ describe("changed-scope policy width", () => {
       })
     );
     for (const override of profile.ci ? [undefined, "2", "3", "4"] : [undefined, "1", "2", "3", "4", "8", "16"]) {
-      const plan = resolveQualityConcurrencyPlan(detection, { BEEP_QUALITY_CHECK_CONCURRENCY: override }, O.none());
+      const plan = resolveQualityConcurrencyPlan(detection, { BEEP_QUALITY_CHECK_CONCURRENCY: override });
       it(`${profile.name}, override ${override ?? "none"}: bounds each stage and preserves selection`, () => {
         const stages = rootLintPolicyStagesForTesting("/repo", { base: "review-base", hosted: profile.ci, plan });
         const steps = A.flatten(stages);
