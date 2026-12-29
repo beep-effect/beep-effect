@@ -1,0 +1,71 @@
+import { expect, it } from "@effect/vitest"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as TestClock from "effect/testing/TestClock"
+
+import * as Domain from "@alchemy.run/domain"
+
+import { Batch, Locked, Recorded, Review } from "./fixtures/Batch.aggregate.ts"
+
+const batch = Batch.ref("A")
+const recorded = Recorded.make({})
+const locked = Locked.make({})
+const segment = { commandId: "segment-1" }
+const host = Review.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))
+
+it.effect("rejects a regressing envelope time without consuming the stream version or import ID", () =>
+  Effect.gen(function* () {
+    const client = yield* Batch
+    yield* TestClock.setTime(300)
+    const refused = yield* client
+      .import(
+        batch,
+        [
+          { event: recorded, at: DateTime.makeUnsafe(200) },
+          { event: locked, at: DateTime.makeUnsafe(100) }
+        ],
+        segment
+      )
+      .pipe(Effect.flip)
+    expect(refused).toMatchObject({ _tag: "ImportOutOfOrder", index: 1 })
+    expect(yield* client.get(batch)).toEqual({ locked: false, recorded: false })
+    const receipt = yield* client.import(batch, [recorded, locked], segment)
+    expect(receipt.version).toBe(2)
+    expect(yield* client.get(batch)).toEqual({ locked: true, recorded: true })
+  }).pipe(Effect.provide(host))
+)
+
+it.effect("a receipt identifies an import attempt but cannot establish that retry input matches", () =>
+  Effect.gen(function* () {
+    const client = yield* Batch
+    const first = yield* client.import(batch, [recorded], segment)
+    const repeated = yield* client.import(batch, [recorded], segment)
+    const changed = yield* client.import(batch, [locked], segment)
+    expect(first.version).toBe(1)
+    expect(repeated.events).toEqual([recorded])
+    expect(changed.events).toEqual([recorded])
+    expect(yield* client.get(batch)).toEqual({ locked: false, recorded: true })
+
+    const next = { commandId: "segment-2" }
+    const stale = yield* client.import(batch, [locked], next).pipe(Effect.flip)
+    expect(stale).toMatchObject({ _tag: "UnexpectedVersion", expected: 0, version: 1 })
+    const final = yield* client.import(batch, [locked], { ...next, expectedVersion: first.version })
+    expect(final.version).toBe(2)
+    expect(yield* client.get(batch)).toEqual({ locked: true, recorded: true })
+    const other = yield* client.import(Batch.ref("B"), [recorded], segment)
+    expect(other.version).toBe(1)
+  }).pipe(Effect.provide(host))
+)
+
+it.effect("checking only the final state misses a lock before the first recorded verdict", () =>
+  Effect.gen(function* () {
+    const client = yield* Batch
+    const prefix = yield* client.import(batch, [locked], segment)
+    expect(yield* client.get(batch)).toEqual({ locked: true, recorded: false })
+    yield* client.import(batch, [recorded], { commandId: "segment-2", expectedVersion: prefix.version })
+    const valid = Batch.ref("B")
+    yield* client.import(valid, [recorded, locked], segment)
+    expect(yield* client.get(batch)).toEqual(yield* client.get(valid))
+  }).pipe(Effect.provide(host))
+)
