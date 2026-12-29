@@ -1,7 +1,7 @@
 /**
  * Unbuilt-reference probe: a filesystem-only check that every project a package
  * references has its declaration index on disk, shared by the package-local
- * `check` entry points and the check census.
+ * `check` entry points and the check gate.
  *
  * The module stays lean on purpose: `beep-cli quality check-probe` runs it from
  * the slim entry before every package-local `bun run check`, so it imports no
@@ -219,7 +219,7 @@ export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadEr
  *
  * **Details**
  *
- * The repo has about 185 projects behind 1,273 references, so a census
+ * The repo has about 185 projects behind 1,273 references, so a run
  * resolves each extends chain once. The cache lives for one run, so it is
  * unbounded.
  *

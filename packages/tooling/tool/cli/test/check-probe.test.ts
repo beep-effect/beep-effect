@@ -56,7 +56,7 @@ const writeFixtureRepo = Effect.fn("CheckProbeTest.writeFixtureRepo")(function* 
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const repoRoot = yield* findRepoRoot();
-  // Under the checkout's node_modules/.tmp, as the census fixtures, so `bun`
+  // Under the checkout's node_modules/.tmp, so `bun`
   // resolves `beep-cli` from the checkout's node_modules/.bin.
   const tempRoot = path.join(repoRoot, "node_modules", ".tmp");
   yield* fs.makeDirectory(tempRoot, { recursive: true });
@@ -87,11 +87,21 @@ const writeFixtureRepo = Effect.fn("CheckProbeTest.writeFixtureRepo")(function* 
   });
 
   return {
+    root,
     repoRoot,
     consumerDir: path.join(root, "packages", "consumer"),
     consumerLog: path.join(root, "packages", "consumer", ".beep", "gates", "check", "report.log"),
     buildUpstream: writeFile(root, "packages/upstream/dist/index.d.ts", "export declare const upstream: number;\n"),
   };
+});
+
+const unbuiltReferences = Effect.fn("CheckProbeTest.unbuiltReferences")(function* (packageDir: string) {
+  const failure = yield* checkPackageReferencesBuilt(packageDir).pipe(
+    Effect.flip,
+    Effect.provideServiceEffect(Console.Console, TestConsole.make)
+  );
+  assertInstanceOf(failure, UnbuiltReferenceOutputs);
+  return failure;
 });
 
 const outputLines = (output: string): ReadonlyArray<string> =>
@@ -239,6 +249,69 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "120 s
 
         assertInstanceOf(failure, CheckProbeReadError);
         expect(failure.message).toBe(`Failed to read references from ${tsconfigPath}.`);
+      })
+    );
+
+    it.effect(
+      "resolves a referenced project's outDir through its extends chain",
+      Effect.fnUntraced(function* () {
+        const fixture = yield* writeFixtureRepo();
+        yield* writeJson(fixture.root, "tsconfig.base.json", { compilerOptions: { outDir: "${configDir}/build" } });
+        yield* writeJson(fixture.root, "packages/upstream/tsconfig.json", {
+          extends: "../../tsconfig.base.json",
+          compilerOptions: { composite: true, declaration: true },
+          include: ["src"],
+        });
+
+        expect((yield* unbuiltReferences(fixture.consumerDir)).firstOutput).toBe("../upstream/build/index.d.ts");
+      })
+    );
+
+    it.effect(
+      "falls back to dist when a referenced project's extends chain sets no outDir",
+      Effect.fnUntraced(function* () {
+        const fixture = yield* writeFixtureRepo();
+        yield* writeJson(fixture.root, "packages/upstream/tsconfig.json", {
+          compilerOptions: { composite: true, declaration: true },
+          include: ["src"],
+        });
+
+        expect((yield* unbuiltReferences(fixture.consumerDir)).firstOutput).toBe("../upstream/dist/index.d.ts");
+      })
+    );
+
+    it.effect(
+      "names the referenced project when its extends chain holds a removed compiler value",
+      Effect.fnUntraced(function* () {
+        const path = yield* Path.Path;
+        const fixture = yield* writeFixtureRepo();
+        yield* writeJson(fixture.root, "tsconfig.base.json", { compilerOptions: { target: "es3" } });
+        yield* writeJson(fixture.root, "packages/upstream/tsconfig.json", {
+          extends: "../../tsconfig.base.json",
+          compilerOptions: { composite: true, declaration: true, outDir: "dist" },
+          include: ["src"],
+        });
+
+        const failure = yield* Effect.flip(checkPackageReferencesBuilt(fixture.consumerDir));
+
+        assertInstanceOf(failure, CheckProbeReadError);
+        const upstream = path.join(fixture.root, "packages", "upstream", "tsconfig.json");
+        expect(failure.message).toBe(`Failed to resolve compilerOptions.outDir of referenced project ${upstream}.`);
+      })
+    );
+
+    it.effect(
+      "names the package tsconfig when a reference path is empty",
+      Effect.fnUntraced(function* () {
+        const path = yield* Path.Path;
+        const fixture = yield* writeFixtureRepo();
+        yield* writeJson(fixture.consumerDir, "tsconfig.json", { include: ["src"], references: [{ path: "" }] });
+
+        const failure = yield* Effect.flip(checkPackageReferencesBuilt(fixture.consumerDir));
+
+        assertInstanceOf(failure, CheckProbeReadError);
+        const consumer = path.join(fixture.consumerDir, "tsconfig.json");
+        expect(failure.message).toBe(`Failed to read references from ${consumer}.`);
       })
     );
 

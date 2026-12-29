@@ -11505,30 +11505,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Quality/CheckCensus.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 87.5,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 4,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Quality/CheckCensusGate.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Quality/EffectDiagnostics.ts": {
           "lines": 86.45,
           "statements": 86.39,
@@ -11638,18 +11614,6 @@
           }
         },
         "packages/tooling/tool/cli/src/commands/Quality/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Quality/internal/CheckCensusOutput.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

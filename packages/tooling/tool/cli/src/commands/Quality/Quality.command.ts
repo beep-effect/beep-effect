@@ -70,7 +70,6 @@ import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs
 import { checkPackageReferencesBuilt } from "../Gate/CheckProbe.ts";
 import { residueReapCommand, tmpfsReapCommand } from "../Janitor/index.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
-import { checkCensusCommand } from "./CheckCensus.ts";
 import { qualityFallowCommand } from "./FallowQuality.command.ts";
 import {
   githubCheckCheapGateLanes,
@@ -2710,7 +2709,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality bun-audit",
     "- bun run beep quality test-tsgo",
     "- bun run beep quality tsgo-smoke",
-    "- bun run beep quality check-census [--filter <name>] [--output-json <path>]",
     "- bun run beep quality jsdoc-module-tags",
     "- bun run beep quality turbo-config-proof --base origin/main --head HEAD",
     "- bun run beep quality profile detect",
@@ -2729,7 +2727,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     testTsgoCommand,
     testTsgoPackageCommand,
     tsgoSmokeCommand,
-    checkCensusCommand,
     checkProbeCommand,
     jsdocModuleTagsCommand,
 

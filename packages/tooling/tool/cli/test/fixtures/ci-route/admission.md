@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `9be2f8a8b9cb93d36aa58fd2d614308e8c2310e68491c8e8dd6baf2cfdcd2125`
+Corpus admission SHA-256: `140d950b68dc489ed584f662b676bd339190f5eca066c8a1f1596ed5897c9171`
 
 ## Documentation-only heads
 
@@ -28,3 +28,8 @@ leave cache flags, qualification scope, profile and epoch unchanged.
 
 The documentation generator is gone and its tests ran in `unit-g`. The 30 heads that needed that
 shard only for it now skip it.
+
+## Deleted baselines
+
+`standards/check-census.regression-baseline.jsonc` is gone and has no owner. The 4 heads that changed it
+plan the complete tests, not only those of the CLI.
