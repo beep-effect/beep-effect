@@ -9,8 +9,9 @@ Model Context Protocol server for Microsoft 365 over stdio. It exposes
 
 ## Safety boundaries
 
-- Only `m365_outbox_send_draft` reaches the driver's send verb, after the send
-  guard passes and the `send-intent` audit record is on disk.
+- Automated sending is disabled. `m365_outbox_send_draft` checks the draft
+  and refuses even a match. A person reviews and sends it from Outlook.
+- Keep Graph authentication, transport, decoding and redaction in `@beep/m365`.
 - The guard compares what the mailbox stores: attachments are downloaded and
   hashed at check time. Never key on the size Graph reports or on a record of
   what was uploaded.
@@ -50,7 +51,7 @@ the draft version that was checked. Contract and original design:
 No tool takes a mailbox: it is fixed by `M365_OUTBOX_MAILBOX`.
 
 "This server created" means the audit log holds a `draft-created` or
-`event-created` record for the id. `get_draft` reads any draft; sending,
+`event-created` record for the id. `get_draft` reads any draft. Checking for send,
 deleting and updating are limited to what the log records.
 
 ### Replies, forwards and draft updates
@@ -212,15 +213,9 @@ when it holds more attachments than the count limit or when Graph reports
 them as more than twice the per-message byte limit. `get_draft` fails on the
 same drafts with the number of attachments at fault.
 
-The result's `outcome` is one of:
-
-| Outcome | Meaning | What to do |
-| --- | --- | --- |
-| `sent` | Graph accepted the send. | Nothing. |
-| `refused` | Nothing was sent. `mismatches` names the differing fields. | Read the draft with `get_draft` and restate it. |
-| `unknown` | The request may or may not have reached Graph. | Call `get_draft`. A draft that is still there was not sent. One that is gone, or is no longer a draft, was probably sent: confirm it in Sent Items before reporting it as sent, since a draft can also be deleted or moved elsewhere. Never send again blindly. |
-
-A request Graph rejects outright is a tool error; nothing was sent.
+The only outcome returned today is `refused`. Inspect `mismatches` and
+review the draft in Outlook. The audit format also recognizes older `sent`
+and `unknown` outcomes. Check Sent Items before acting on an uncertain outcome.
 
 ### Attachments
 
@@ -237,12 +232,10 @@ deleted and the call fails.
 ### Audit log
 
 Append-only JSON Lines, one `YYYY-MM.jsonl` per month, in
-`${XDG_STATE_HOME:-$HOME/.local/state}/beep/m365-outbox/audit` (mode 0700). A
-send that passes the guard writes `send-intent`, flushed to disk before the
-Graph call, then `send-outcome` with the same `auditId`; if the intent cannot
-be written, nothing is sent. A send the guard refuses writes one refused
-`send-outcome`, and so does a send of a draft the log has no creation record
-for. Draft creation, draft deletion and event writes write one record each; a
+`${XDG_STATE_HOME:-$HOME/.local/state}/beep/m365-outbox/audit` (mode 0700).
+Each refusal attempts to append one `send-outcome` record. Check
+`auditRecorded` to see whether the write succeeded. No send intent is issued.
+Draft creation, draft deletion and event writes write one record each; a
 refused event update writes none. `check_drafts` writes `draft-basis-marked` or
 `draft-basis-cleared` for each category it sets or removes, `draft-closed`
 for a draft it finds sent or missing, and `draft-identified` once for a draft
@@ -253,7 +246,7 @@ Each append writes a newline, the record and a newline, so a file has an empty
 line between records. If a crash leaves a partial record at the end of a file,
 the next record still starts on its own line; readers skip empty lines and
 lines that do not decode. The `draft-created` and `event-created` records are
-what later permit sending, deleting and updating, so do not delete or trim the
+what later permit checking, deleting and updating, so do not delete or trim the
 log files while drafts or events made through this server are still in use.
 
 ### Configuration
@@ -321,7 +314,7 @@ opt-in:
 | --- | --- |
 | credentials only | Acquires a token and reads one page of drafts. |
 | `M365_OUTBOX_LIVE_WRITE=1` | Also creates a draft to the mailbox itself with one synthetic attachment, reads it back and deletes it. |
-| `M365_OUTBOX_LIVE_SEND=1` (implies write) | Also creates such a draft and sends it, then checks the audit pair. |
+| `M365_OUTBOX_LIVE_SEND=1` (implies write) | Legacy send smoke. Leave disabled. It expects a successful send and an audit pair that the server cannot produce. |
 
 Unit tests stay outside `test/integration`; package integration tests live under `test/integration` and use `bun run test:integration`. Tests import package source through `@beep/m365-mcp` or other `@beep/*` aliases. Use relative imports only for local helpers, fixtures, and snapshots.
 

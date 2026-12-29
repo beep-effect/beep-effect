@@ -17,6 +17,8 @@ user unit and environment file are in `deploy/`. Nothing installs them.
 
 ## Safety boundaries
 
+Keep the executable body of `src/bin.ts` to one statement, `BunRuntime.runMain(main)`.
+
 - `serve` and `poll` read no message before the model check passed. A rejected key
   stops docket intake; it never becomes a calendar entry. An outage never stops
   the loop: it tries again at the next interval.
