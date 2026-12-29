@@ -855,11 +855,24 @@
         "bun-types": "catalog:",
       },
     },
+    "packages/review/contract": {
+      "name": "@beep/review-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/review/domain": {
       "name": "@beep/review-domain",
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "catalog:",
+        "@beep/review-contract": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -1713,6 +1726,8 @@
     "@beep/repo-utils": ["@beep/repo-utils@workspace:packages/tooling/library/repo-utils"],
 
     "@beep/repo-workspaces": ["@beep/repo-workspaces@workspace:packages/tooling/library/repo-workspaces"],
+
+    "@beep/review-contract": ["@beep/review-contract@workspace:packages/review/contract"],
 
     "@beep/review-domain": ["@beep/review-domain@workspace:packages/review/domain"],
 

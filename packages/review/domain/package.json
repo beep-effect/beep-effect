@@ -55,6 +55,7 @@
   },
   "dependencies": {
     "@alchemy.run/domain": "catalog:",
+    "@beep/review-contract": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

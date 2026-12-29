@@ -61,7 +61,8 @@ const config = {
     "packages/drivers/sqlite/package.json",
     "apps/practice-service/package.json",
     "packages/review/domain/package.json",
-    "packages/review/host/package.json"
+    "packages/review/host/package.json",
+    "packages/review/contract/package.json"
   ],
   customTypes: {
     catalog: {

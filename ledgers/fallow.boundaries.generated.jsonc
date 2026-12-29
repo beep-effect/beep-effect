@@ -306,6 +306,12 @@
         ]
       },
       {
+        "name": "@beep/review-contract",
+        "patterns": [
+          "packages/review/contract/src/**"
+        ]
+      },
+      {
         "name": "@beep/review-domain",
         "patterns": [
           "packages/review/domain/src/**"
@@ -1284,11 +1290,22 @@
         ]
       },
       {
+        "from": "@beep/review-contract",
+        "allow": [
+          "@beep/review-contract"
+        ],
+        "allowTypeOnly": [
+          "@beep/review-contract"
+        ]
+      },
+      {
         "from": "@beep/review-domain",
         "allow": [
+          "@beep/review-contract",
           "@beep/review-domain"
         ],
         "allowTypeOnly": [
+          "@beep/review-contract",
           "@beep/review-domain"
         ]
       },
