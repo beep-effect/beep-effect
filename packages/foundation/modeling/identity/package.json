@@ -56,11 +56,11 @@
     "test:property": "bun run beep:test"
   },
   "dependencies": {
+    "@beep/types": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
-    "@beep/types": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "type-fest": "catalog:"

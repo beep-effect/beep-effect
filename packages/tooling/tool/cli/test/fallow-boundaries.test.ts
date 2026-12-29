@@ -67,4 +67,39 @@ it.layer(NodeTestLayer)("Fallow boundaries", (it) => {
       })
     )
   )
+
+  it.effect("restricts host source imports to declared production, peer and optional contracts", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped()
+        yield* writeProjectFile(`${root}/package.json`, '{"name":"root","private":true,"workspaces":["packages/*/*"]}')
+        for (const context of ["review", "matters", "optional", "testing", "undeclared"]) {
+          yield* writeProjectFile(
+            `${root}/packages/${context}/contract/package.json`,
+            encodeManifest({ name: `@beep/${context}-contract`, version: "0.0.0" })
+          )
+        }
+        yield* writeProjectFile(
+          `${root}/packages/intake/host/package.json`,
+          encodeManifest({
+            name: "@beep/intake-host",
+            version: "0.0.0",
+            dependencies: { "@beep/review-contract": "workspace:*" },
+            peerDependencies: { "@beep/matters-contract": "workspace:*" },
+            optionalDependencies: { "@beep/optional-contract": "workspace:*" },
+            devDependencies: { "@beep/testing-contract": "workspace:*", "@beep/matters-contract": "workspace:*" }
+          })
+        )
+        const { content } = yield* renderFallowBoundaryConfig(root)
+        const { boundaries } = yield* decodeRules(content)
+        const allow = [
+          "@beep/intake-host",
+          "@beep/matters-contract",
+          "@beep/optional-contract",
+          "@beep/review-contract"
+        ]
+        expect(boundaries.rules).toContainEqual({ from: "@beep/intake-host", allow, allowTypeOnly: allow })
+      })
+    )
+  )
 })
