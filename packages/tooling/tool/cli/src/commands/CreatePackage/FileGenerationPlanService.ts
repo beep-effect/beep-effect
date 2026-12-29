@@ -8,7 +8,7 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { DomainError } from "@beep/repo-utils";
 import { LiteralKit, normalizePath, SchemaUtils } from "@beep/schema";
-import { A, Str, thunkEffectVoid, thunkFalse, thunkTrue } from "@beep/utils";
+import { A, Str, thunkFalse } from "@beep/utils";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
@@ -78,12 +78,6 @@ const RelativePlanPath = S.String.check(RelativePlanPathChecks).pipe(
   })
 );
 
-const SymlinkTargetPath = RelativePlanPath.pipe(
-  $I.annoteSchema("SymlinkTargetPath", {
-    description: "Validated relative symlink target path used by create-package plan entries.",
-  })
-);
-
 /**
  * **Example** (Validate PlannedFile candidate)
  *
@@ -110,32 +104,6 @@ export class PlannedFile extends S.Opaque<PlannedFile, { readonly brand: unique 
 ) {}
 
 /**
- * **Example** (Validate PlannedSymlink candidate)
- *
- * ```ts
- * import { PlannedSymlink } from "./FileGenerationPlanService.ts"
- * import * as S from "effect/Schema"
- *
- * const candidate = { linkPath: "packages/example/AGENTS.md", targetPath: "../../AGENTS.md" }
- * console.log(S.is(PlannedSymlink)(candidate)) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PlannedSymlink extends S.Opaque<PlannedSymlink, { readonly brand: unique symbol }>()(
-  S.Struct({
-    relativePath: RelativePlanPath,
-    target: SymlinkTargetPath,
-  }).pipe(
-    $I.annoteSchema("PlannedSymlink", {
-      description: "A symlink operation.",
-    })
-  )
-) {}
-
-const fileGenerationPlanInputSymlinksDefault = A.empty<PlannedSymlink>();
-/**
  * **Example** (Validate plan input payload)
  *
  * ```ts
@@ -154,11 +122,6 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
     outputDir: S.String,
     directories: S.Array(RelativePlanPath),
     files: S.Array(PlannedFile),
-    symlinks: PlannedSymlink.pipe(
-      S.Array,
-      S.withConstructorDefault(Effect.succeed(fileGenerationPlanInputSymlinksDefault)),
-      S.withDecodingDefaultTypeKey(Effect.succeed(fileGenerationPlanInputSymlinksDefault))
-    ),
   }).pipe(
     $I.annoteSchema("FileGenerationPlanInput", {
       description: "Input payload used to create a generation plan.",
@@ -180,7 +143,7 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
  * @category models
  * @since 0.0.0
  */
-export const GenerationActionKind = LiteralKit(["mkdir", "write-file", "symlink"]).pipe(
+export const GenerationActionKind = LiteralKit(["mkdir", "write-file"]).pipe(
   $I.annoteSchema("GenerationActionKind", {
     description: "Planned action kinds for deterministic generation.",
   })
@@ -214,18 +177,6 @@ class GenerationActionWriteFile extends S.Opaque<GenerationActionWriteFile, { re
   )
 ) {}
 
-class GenerationActionSymlink extends S.Opaque<GenerationActionSymlink, { readonly brand: unique symbol }>()(
-  S.Struct({
-    kind: S.tag("symlink"),
-    relativePath: RelativePlanPath,
-    target: SymlinkTargetPath,
-  }).pipe(
-    $I.annoteSchema("GenerationActionSymlink", {
-      description: "Symlink creation action.",
-    })
-  )
-) {}
-
 /**
  * **Example** (Validate generation action value)
  *
@@ -241,11 +192,7 @@ class GenerationActionSymlink extends S.Opaque<GenerationActionSymlink, { readon
  * @category models
  * @since 0.0.0
  */
-export const GenerationAction = S.Union([
-  GenerationActionMkdir,
-  GenerationActionWriteFile,
-  GenerationActionSymlink,
-]).pipe(
+export const GenerationAction = S.Union([GenerationActionMkdir, GenerationActionWriteFile]).pipe(
   $I.annoteSchema("GenerationAction", {
     description: "Planned generation action.",
   }),
@@ -255,7 +202,6 @@ export const GenerationAction = S.Union([
       schema.match({
         mkdir: (action) => `mkdir ${action.relativePath}`,
         "write-file": (action) => `write ${action.relativePath}`,
-        symlink: (action) => `symlink ${action.relativePath} -> ${action.target}`,
       })
     ),
   }))
@@ -273,7 +219,7 @@ export type GenerationAction = typeof GenerationAction.Type;
  * import { FileGenerationPlan } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
- * const candidate = { actions: [], files: [], symlinks: [] }
+ * const candidate = { actions: [], outputDir: "packages/example" }
  * console.log(S.is(FileGenerationPlan)(candidate)) // true
  * ```
  *
@@ -298,7 +244,7 @@ export class FileGenerationPlan extends S.Opaque<FileGenerationPlan, { readonly 
  * import { FileGenerationExecutionResult } from "./FileGenerationPlanService.ts"
  * import * as S from "effect/Schema"
  *
- * const candidate = { createdDirectories: [], createdFiles: [], createdSymlinks: [] }
+ * const candidate = { createdDirectories: 0, writtenFiles: 0, skippedFileWrites: 0 }
  * console.log(S.is(FileGenerationExecutionResult)(candidate)) // true
  * ```
  *
@@ -313,8 +259,6 @@ export class FileGenerationExecutionResult extends S.Opaque<
     createdDirectories: S.Finite,
     writtenFiles: S.Finite,
     skippedFileWrites: S.Finite,
-    createdSymlinks: S.Finite,
-    skippedSymlinks: S.Finite,
   }).pipe(
     $I.annoteSchema("FileGenerationExecutionResult", {
       description: "Execution report for a plan run.",
@@ -477,52 +421,6 @@ const resolveExistingAncestor = Effect.fn(function* (absolutePath: string) {
   }
 });
 
-const resolveContainedPathBase: {
-  (
-    rootDir: string,
-    relativePath: string,
-    allowTerminalSymlink: boolean
-  ): Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
-  (
-    relativePath: string,
-    allowTerminalSymlink: boolean
-  ): (rootDir: string) => Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
-} = dual(
-  3,
-  Effect.fn("resolveContainedPathBase")(function* (
-    rootDir: string,
-    relativePath: string,
-    allowTerminalSymlink: boolean
-  ): Effect.fn.Return<string, DomainError, FileSystem.FileSystem | Path.Path> {
-    const path = yield* Path.Path;
-    const resolvedRoot = path.resolve(rootDir);
-    const resolvedPath = path.resolve(resolvedRoot, relativePath);
-    const relativeFromRoot = normalizePath(path.relative(resolvedRoot, resolvedPath));
-    const ancestorCandidate = pipe(
-      allowTerminalSymlink,
-      O.liftPredicate(P.isTruthy),
-      O.map(() => path.dirname(resolvedPath)),
-      O.getOrElse(() => resolvedPath)
-    );
-
-    yield* pipe(
-      relativeFromRoot,
-      ensureResolvedPathContained(path, `Generation action escapes output directory: "${relativePath}"`)
-    );
-
-    const resolvedExistingAncestor = yield* resolveExistingAncestor(resolvedRoot);
-    yield* ensureCanonicalAncestor(resolvedExistingAncestor, "Generation output directory uses a symlinked ancestor");
-
-    const resolvedExistingAncestor1 = yield* resolveExistingAncestor(ancestorCandidate);
-    yield* ensureCanonicalAncestor(
-      resolvedExistingAncestor1,
-      "Generation action resolves through a symlinked ancestor"
-    );
-
-    return resolvedPath;
-  })
-);
-
 const resolveContainedPath: {
   (rootDir: string, relativePath: string): Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
   (relativePath: string): (rootDir: string) => Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
@@ -532,20 +430,23 @@ const resolveContainedPath: {
     rootDir: string,
     relativePath: string
   ): Effect.fn.Return<string, DomainError, FileSystem.FileSystem | Path.Path> {
-    return yield* resolveContainedPathBase(rootDir, relativePath, false);
-  })
-);
+    const path = yield* Path.Path;
+    const resolvedRoot = path.resolve(rootDir);
+    const resolvedPath = path.resolve(resolvedRoot, relativePath);
+    const relativeFromRoot = normalizePath(path.relative(resolvedRoot, resolvedPath));
 
-const resolveContainedSymlinkDestinationPath: {
-  (rootDir: string, relativePath: string): Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
-  (relativePath: string): (rootDir: string) => Effect.Effect<string, DomainError, FileSystem.FileSystem | Path.Path>;
-} = dual(
-  2,
-  Effect.fn("resolveContainedSymlinkDestinationPath")(function* (
-    rootDir: string,
-    relativePath: string
-  ): Effect.fn.Return<string, DomainError, FileSystem.FileSystem | Path.Path> {
-    return yield* resolveContainedPathBase(rootDir, relativePath, true);
+    yield* pipe(
+      relativeFromRoot,
+      ensureResolvedPathContained(path, `Generation action escapes output directory: "${relativePath}"`)
+    );
+
+    const rootAncestor = yield* resolveExistingAncestor(resolvedRoot);
+    yield* ensureCanonicalAncestor(rootAncestor, "Generation output directory uses a symlinked ancestor");
+
+    const pathAncestor = yield* resolveExistingAncestor(resolvedPath);
+    yield* ensureCanonicalAncestor(pathAncestor, "Generation action resolves through a symlinked ancestor");
+
+    return resolvedPath;
   })
 );
 
@@ -567,14 +468,8 @@ const resolveContainedSymlinkDestinationPath: {
  */
 export const createFileGenerationPlanService = (): FileGenerationPlanServiceShape => {
   const createPlan: FileGenerationPlanServiceShape["createPlan"] = (input) => {
-    const symlinks = input.symlinks;
-
     const directoryCandidates = pipe(
-      A.make(
-        A.map(input.directories, toPosixPath),
-        parentDirectoriesForEntries(input.files),
-        parentDirectoriesForEntries(symlinks)
-      ),
+      A.make(A.map(input.directories, toPosixPath), parentDirectoriesForEntries(input.files)),
       A.flatten,
       unique,
       A.filter(Str.isNonEmpty)
@@ -597,22 +492,7 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       )
     );
 
-    const symlinkActions = pipe(
-      symlinks,
-      sortedByRelativePath,
-      A.map((link) =>
-        GenerationAction.cases.symlink.make({
-          relativePath: toPosixPath(link.relativePath),
-          target: toPosixPath(link.target),
-        })
-      )
-    );
-
-    const actions: ReadonlyArray<GenerationAction> = pipe(
-      mkdirActions,
-      A.appendAll(writeActions),
-      A.appendAll(symlinkActions)
-    );
+    const actions: ReadonlyArray<GenerationAction> = pipe(mkdirActions, A.appendAll(writeActions));
 
     return FileGenerationPlan.make({
       outputDir: input.outputDir,
@@ -655,8 +535,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
         createdDirectories: Ref.make(0),
         writtenFiles: Ref.make(0),
         skippedFileWrites: Ref.make(0),
-        createdSymlinks: Ref.make(0),
-        skippedSymlinks: Ref.make(0),
       },
       { concurrency: 1 }
     );
@@ -665,8 +543,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
     const countCreatedDirectory = incrementCounter(counterRefs.createdDirectories);
     const countWrittenFile = incrementCounter(counterRefs.writtenFiles);
     const countSkippedFileWrite = incrementCounter(counterRefs.skippedFileWrites);
-    const countCreatedSymlink = incrementCounter(counterRefs.createdSymlinks);
-    const countSkippedSymlink = incrementCounter(counterRefs.skippedSymlinks);
 
     const createDirectory = (absolutePath: string) =>
       fs
@@ -690,76 +566,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
         )
       );
 
-    const createSymlink = (absolutePath: string, target: string) =>
-      fs
-        .symlink(target, absolutePath)
-        .pipe(mapFsError(`Failed to create symlink "${absolutePath}"`), Effect.tap(countCreatedSymlink));
-
-    const removeExistingPath = (absolutePath: string) =>
-      fs
-        .remove(absolutePath, {
-          recursive: true,
-          force: true,
-        })
-        .pipe(mapFsError(`Failed to remove existing path "${absolutePath}"`));
-
-    const replaceWithSymlink = (absolutePath: string, target: string) =>
-      removeExistingPath(absolutePath).pipe(Effect.andThen(() => createSymlink(absolutePath, target)));
-
-    const inspectSymlinkPath = Effect.fn("inspectSymlinkPath")(function* (absolutePath: string) {
-      const currentTarget = yield* Effect.option(fs.readLink(absolutePath));
-      const exists = yield* pipe(
-        pathExists(absolutePath),
-        Effect.when(currentTarget.pipe(O.isNone, Effect.succeed)),
-        Effect.map(O.getOrElse(thunkTrue))
-      );
-
-      return {
-        currentTarget,
-        exists,
-      };
-    });
-
-    const writeSymlinkForState: {
-      (exists: boolean, absolutePath: string, target: string): Effect.Effect<void, DomainError>;
-      (absolutePath: string, target: string): (exists: boolean) => Effect.Effect<void, DomainError>;
-    } = dual(3, (exists: boolean, absolutePath: string, target: string) =>
-      pipe(
-        exists,
-        O.liftPredicate(P.isTruthy),
-        O.map(() => replaceWithSymlink(absolutePath, target)),
-        O.getOrElse(() => createSymlink(absolutePath, target))
-      )
-    );
-
-    const ensureSymlink: {
-      (absolutePath: string, target: string): Effect.Effect<void, DomainError>;
-      (target: string): (absolutePath: string) => Effect.Effect<void, DomainError>;
-    } = dual(
-      2,
-      Effect.fn(function* (absolutePath: string, target: string) {
-        return yield* ensureDirectoryFor(absolutePath).pipe(
-          Effect.andThen(() => inspectSymlinkPath(absolutePath)),
-          Effect.andThen(
-            Effect.fnUntraced(function* ({
-              currentTarget,
-              exists,
-            }: {
-              currentTarget: O.Option<string>;
-              exists: boolean;
-            }) {
-              return yield* pipe(
-                currentTarget,
-                O.filter(Str.equivalence(target)),
-                O.map(() => countSkippedSymlink),
-                O.getOrElse(() => pipe(exists, writeSymlinkForState(absolutePath, target)))
-              );
-            })
-          )
-        );
-      })
-    );
-
     const runAction: {
       (absolutePath: string, action: GenerationAction): Effect.Effect<void, DomainError>;
       (action: GenerationAction): (absolutePath: string) => Effect.Effect<void, DomainError>;
@@ -767,42 +573,14 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
       GenerationAction.match(action, {
         mkdir: () => createDirectory(absolutePath),
         "write-file": (writeAction) => writeFileIfChanged(absolutePath, writeAction.content),
-        symlink: (linkAction) => ensureSymlink(absolutePath, linkAction.target),
       })
     );
-
-    const validateSymlinkTarget = Effect.fn("validateSymlinkTarget")(function* (absolutePath: string, target: string) {
-      const resolvedTarget = yield* resolveContainedPath(path.dirname(absolutePath), target);
-      const relativeToOutputDir = normalizePath(path.relative(path.resolve(plan.outputDir), resolvedTarget));
-
-      yield* ensureResolvedPathContained(
-        relativeToOutputDir,
-        path,
-        `Symlink target escapes output directory: "${target}"`
-      );
-    });
-
-    const resolveActionPath = Effect.fn("resolveActionPath")(function* (action: GenerationAction) {
-      const absolutePath = yield* GenerationAction.match(action, {
-        mkdir: () => resolveContainedPath(plan.outputDir, action.relativePath),
-        "write-file": () => resolveContainedPath(plan.outputDir, action.relativePath),
-        symlink: () => resolveContainedSymlinkDestinationPath(plan.outputDir, action.relativePath),
-      });
-
-      yield* GenerationAction.match(action, {
-        mkdir: thunkEffectVoid,
-        "write-file": thunkEffectVoid,
-        symlink: ({ target }) => validateSymlinkTarget(absolutePath, target),
-      });
-
-      return absolutePath;
-    });
 
     yield* Effect.forEach(
       plan.actions,
       (action) =>
         pipe(
-          resolveActionPath(action),
+          resolveContainedPath(plan.outputDir, action.relativePath),
           Effect.andThen((absolutePath: string) => runAction(absolutePath, action))
         ),
       { concurrency: 1, discard: true }
@@ -813,8 +591,6 @@ export const createFileGenerationPlanService = (): FileGenerationPlanServiceShap
         createdDirectories: Ref.get(counterRefs.createdDirectories),
         writtenFiles: Ref.get(counterRefs.writtenFiles),
         skippedFileWrites: Ref.get(counterRefs.skippedFileWrites),
-        createdSymlinks: Ref.get(counterRefs.createdSymlinks),
-        skippedSymlinks: Ref.get(counterRefs.skippedSymlinks),
       },
       { concurrency: 1 }
     );

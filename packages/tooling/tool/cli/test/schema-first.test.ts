@@ -3,29 +3,12 @@ import {
   FileGenerationPlanInput,
   GenerationAction,
   PlannedFile,
-  PlannedSymlink,
 } from "@beep/repo-cli/test/CreatePackage";
 import { isExcludedTypeScriptSourcePath } from "@beep/repo-utils/schemas/TypeScriptSourceExclusions";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-
-const decodeFileGenerationPlanInputEffect = S.decodeEffect(FileGenerationPlanInput);
 
 describe("packages/tooling/tool/cli schema-first models", () => {
-  it.effect("applies decoding defaults for FileGenerationPlanInput.symlinks", () =>
-    Effect.gen(function* () {
-      const decoded = yield* decodeFileGenerationPlanInputEffect({
-        outputDir: "/tmp/demo",
-        directories: ["src"],
-        files: [{ relativePath: "src/index.ts", content: "export {};\n" }],
-      });
-
-      expect(decoded.symlinks).toEqual([]);
-    })
-  );
-
   it("uses tagged-union helpers for GenerationAction", () => {
     const action = GenerationAction.cases["write-file"].make({
       relativePath: "src/index.ts",
@@ -35,7 +18,6 @@ describe("packages/tooling/tool/cli schema-first models", () => {
     const summary = GenerationAction.match(action, {
       mkdir: ({ relativePath }) => `mkdir:${relativePath}`,
       "write-file": ({ relativePath }) => `write:${relativePath}`,
-      symlink: ({ relativePath, target }) => `symlink:${relativePath}->${target}`,
     });
 
     expect(summary).toBe("write:src/index.ts");
@@ -51,7 +33,6 @@ describe("packages/tooling/tool/cli schema-first models", () => {
           PlannedFile.make({ relativePath: "src/index.ts", content: "export {};\n" }),
           PlannedFile.make({ relativePath: "docs/index.md", content: "# docs\n" }),
         ],
-        symlinks: [PlannedSymlink.make({ relativePath: "CLAUDE.md", target: "AGENTS.md" })],
       })
     );
 
@@ -59,7 +40,6 @@ describe("packages/tooling/tool/cli schema-first models", () => {
 
     expect(preview).toContain("write docs/index.md");
     expect(preview).toContain("write src/index.ts");
-    expect(preview).toContain("symlink CLAUDE.md -> AGENTS.md");
   });
 
   it("excludes generated docs examples from source-law scans", () => {
