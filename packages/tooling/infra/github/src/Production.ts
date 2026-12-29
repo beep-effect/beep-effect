@@ -44,8 +44,6 @@ export const productionStage = "prod";
 
 const githubActionsAppId = 15368;
 
-const mergingFleetOrchestratorAppId = 5309624;
-
 const bypassListRepositoryAdminRoleId = 5;
 
 // decision: oidc-state-role-variable
@@ -133,7 +131,6 @@ export const productionConfig: StackConfig = StackConfig.make({
     exclude: [],
     bypassActors: [
       BypassActor.make({ actorType: "RepositoryRole", actorId: bypassListRepositoryAdminRoleId, bypassMode: "always" }),
-      BypassActor.make({ actorType: "Integration", actorId: mergingFleetOrchestratorAppId, bypassMode: "always" }),
     ],
     deletion: true,
     nonFastForward: true,
