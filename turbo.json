@@ -345,18 +345,6 @@
         "!LICENSE"
       ]
     },
-    "docgen": {
-      "cache": true,
-      "dependsOn": ["transit", "@beep/repo-docgen#transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!.beep/**",
-        "!.fallow/**",
-        ".env",
-        ".env.*"
-      ],
-      "outputs": ["docs/**", ".beep/docgen/**", ".jsdoc-loop/generated-docs/**"]
-    },
     "dev": {
       "persistent": true,
       "cache": false,
@@ -910,7 +898,6 @@
       "inputs": [
         "**/package.json",
         "**/tsconfig*.json",
-        "**/docgen.json",
         "syncpack.config.ts",
         "tsconfig.base.json",
         "vitest.aliases.generated.json",

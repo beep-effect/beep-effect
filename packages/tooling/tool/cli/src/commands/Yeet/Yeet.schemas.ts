@@ -31,7 +31,6 @@ const $I = $RepoCliId.create("commands/Yeet/Yeet.schemas");
 export const QualityIssueCategory = LiteralKit([
   "typecheck",
   "effect-tsgo-policy",
-  "docgen-jsdoc-quality",
   "repo-law",
   "schema-first-policy",
   "lint-tool",

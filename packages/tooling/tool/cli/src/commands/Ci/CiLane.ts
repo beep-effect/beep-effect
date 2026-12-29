@@ -13,7 +13,6 @@
 
 import * as NodeOS from "node:os";
 import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import { $RepoCliId } from "@beep/identity/packages";
 import {
@@ -51,7 +50,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts";
 import {
   CHECK_CENSUS_BASELINE_PATH,
@@ -124,8 +122,6 @@ type CiLaneEnvironment =
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner
   | Git;
-
-const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
 
 /**
  * Parity classes for CI lanes (one-round-loop D2 taxonomy).
@@ -228,55 +224,6 @@ export type CiLaneReplay = typeof CiLaneReplay.Type;
 export { CI_LANE_ID_VALUES, CiLaneId } from "./CiLaneId.ts";
 
 const isCiLaneId = S.is(CiLaneId);
-
-/**
- * Docgen lane execution modes.
- *
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { DOCGEN_LANE_MODE_VALUES } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(DOCGEN_LANE_MODE_VALUES.includes("affected")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const DOCGEN_LANE_MODE_VALUES = ["auto", "none", "affected", "full"] as const;
-
-/**
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import { DocgenLaneMode } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(DocgenLaneMode.is.affected("affected"))
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const DocgenLaneMode = LiteralKit(DOCGEN_LANE_MODE_VALUES).pipe(
-  $I.annoteSchema("DocgenLaneMode", {
-    description: "Docgen lane execution mode, including CLI-owned automatic scope selection.",
-  })
-);
-
-/**
- * **Example** (Configure a CI lane)
- *
- * ```ts
- * import type { DocgenLaneMode } from "@beep/repo-cli/commands/Ci"
- *
- * const mode: DocgenLaneMode = "affected"
- * console.log(mode) // example value
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type DocgenLaneMode = typeof DocgenLaneMode.Type;
 
 const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
   $I.annoteSchema("CiWorkflow", { description: "The workflow that produces a declared CI lane context." })
@@ -450,16 +397,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
       "The Check artifact consumer compares Bun/Istanbul unit receipts. Legacy callers without --compare-only retain the standalone producer until the old reusable workflow retires.",
   }),
   CiLaneDescriptor.make({
-    id: "docgen",
-    workflow: "heavy",
-    contextName: "Heavy / Docgen",
-    required: true,
-    laneClass: "workflow-gated",
-    replay: "exact",
-    flags: ["--mode", "--base", "--head"],
-    notes: "The CLI computes none/affected/full from the base-to-head diff when --mode auto is selected.",
-  }),
-  CiLaneDescriptor.make({
     id: "doctest",
     workflow: "heavy",
     contextName: "Heavy / Doctest",
@@ -468,7 +405,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Type-checks every documentation example and runs the full Turbo doctest fleet beside it, as two Turbo runs: @beep/repo-cli, the longest task, and every other package. The shared --base, --head, and --mode flags parse but have no doctest effect.",
+      "Type-checks every documentation example and runs the full Turbo doctest fleet beside it, as two Turbo runs: @beep/repo-cli, the longest task, and every other package. The shared --base and --head flags parse but have no doctest effect.",
   }),
   CiLaneDescriptor.make({
     id: "codegen",
@@ -575,7 +512,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  *   base: "origin/main",
  *   head: "HEAD",
  *   summarize: true,
- *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
  *   validateEnvelopes: false,
@@ -594,7 +530,6 @@ export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly bran
     base: S.String,
     head: S.String,
     summarize: S.Boolean,
-    mode: DocgenLaneMode,
     from: S.optionalKey(S.String),
     to: S.String,
     last: S.Boolean,
@@ -1299,7 +1234,7 @@ const partitionExecutionStep = (
  * import { CiLanePartitionStepRequest, CiLaneRunOptions } from "@beep/repo-cli/commands/Ci"
  *
  * const options = CiLaneRunOptions.make({
- *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
+ *   affected: true, base: "origin/main", head: "HEAD", summarize: true,
  *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const request = CiLanePartitionStepRequest.make({
@@ -1338,7 +1273,7 @@ export class CiLanePartitionStepRequest extends S.Opaque<
  * import { CiLanePartitionStepRequest, CiLaneRunOptions, ciLanePartitionStepForTesting } from "@beep/repo-cli/commands/Ci"
  *
  * const options = CiLaneRunOptions.make({
- *   affected: true, base: "origin/main", head: "HEAD", summarize: true, mode: "auto",
+ *   affected: true, base: "origin/main", head: "HEAD", summarize: true,
  *   to: "HEAD", last: false, validateEnvelopes: false
  * })
  * const step = ciLanePartitionStepForTesting(
@@ -1443,7 +1378,7 @@ export const ciLaneDefaultPlacementLinesForTesting: {
  *
  * const options = CiLaneRunOptions.make({
  *   affected: false, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false,
+ *   to: "HEAD", last: false,
  *   validateEnvelopes: false
  * })
  * console.log(ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli"], options))
@@ -1534,18 +1469,6 @@ const turboTaskLaneStep = (
     args: directTurboArgs([task], [...prefixArgs, ...turboShapeArgs(options)]),
     cwd: repoRoot,
     ...(options.affected ? { env: { TURBO_SCM_BASE: options.base } } : {}),
-  });
-
-const docgenLaneSteps = (repoRoot: string, options: CiLaneRunOptions): ReadonlyArray<QualityTaskStep> =>
-  DocgenLaneMode.match(options.mode, {
-    auto: () => [
-      rootScriptStep(repoRoot, "ci:docgen", "docgen:local", ["--base", options.base, "--head", options.head]),
-    ],
-    none: A.empty<QualityTaskStep>,
-    affected: () => [
-      rootScriptStep(repoRoot, "ci:docgen", "docgen:local", ["--base", options.base, "--head", options.head]),
-    ],
-    full: () => [rootScriptStep(repoRoot, "ci:docgen", "docgen", A.empty<string>())],
   });
 
 const LONGEST_DOCTEST_PACKAGE_NAME = "@beep/repo-cli";
@@ -1646,7 +1569,6 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  *   base: "origin/main",
  *   head: "HEAD",
  *   summarize: true,
- *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
  *   validateEnvelopes: false
@@ -1701,7 +1623,6 @@ export const ciLaneStepsForTesting: {
               }),
             ],
       coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
-      docgen: () => docgenLaneSteps(repoRoot, options),
       doctest: () => doctestLaneSteps(repoRoot),
       fallow: () => fallowRunPhaseSteps(repoRoot, options),
       lint: () => [turboTaskLaneStep(repoRoot, "lint", "lint", [HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)],
@@ -1892,78 +1813,6 @@ const runCiFallowLane = Effect.fn("CiLane.runCiFallowLane")(function* (
   }
 });
 
-const isDocgenGlobalInput = (file: string): boolean =>
-  Str.startsWith("packages/tooling/tool/docgen/")(file) ||
-  Str.startsWith("packages/tooling/tool/cli/src/commands/Docgen/")(file) ||
-  file === ".bun-version" ||
-  file === "bun.lock" ||
-  file === "package.json" ||
-  file === "turbo.json" ||
-  O.isSome(Str.match(/^tsconfig(?:\..*)?\.json$/u)(file));
-
-const isDocgenRelevantInput = (file: string): boolean =>
-  Str.startsWith("apps/")(file) ||
-  Str.startsWith("packages/")(file) ||
-  Str.endsWith("/docgen.json")(file) ||
-  O.isSome(Str.match(/\.(?:ts|tsx|mts|cts|md)$/u)(file));
-
-/**
- * Select the canonical Docgen lane mode from changed repository paths.
- *
- * **Example** (Escalate a global Docgen input)
- *
- * ```ts
- * import { docgenLaneModeForChangedPaths } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(docgenLaneModeForChangedPaths(["bun.lock"])) // "full"
- * ```
- *
- * @param changedPaths - Normalized base-to-head repository paths.
- * @returns `none` for inert changes, `full` for global inputs, otherwise `affected`.
- * @category utilities
- * @since 0.0.0
- */
-export const docgenLaneModeForChangedPaths = (changedPaths: ReadonlyArray<string>): DocgenLaneMode =>
-  A.some(changedPaths, isDocgenGlobalInput)
-    ? "full"
-    : A.some(changedPaths, isDocgenRelevantInput)
-      ? "affected"
-      : "none";
-
-const normalizedOutputPaths = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>
-  pipe(paths, A.map(normalizeSlashes), A.filter(Str.isNonEmpty), A.dedupe, A.sort(Order.String));
-
-const changedPathsBetween = Effect.fn("CiLane.changedPathsBetween")(function* (
-  repoRoot: string,
-  base: string,
-  head: string,
-  purpose: string
-): Effect.fn.Return<ReadonlyArray<string>, CiCommandError, Git> {
-  const git = yield* Git;
-  return yield* git.changedFiles(repoRoot, { base, head }).pipe(
-    Effect.mapBoth({
-      onFailure: adaptGitKitError(GitCommand.changedFiles(base, head), {
-        onSpawnFailure: () => CiCommandError.new(`Failed to resolve ${purpose}.`),
-        onNonZeroExit: ({ exitCode }) =>
-          CiCommandError.make({ message: `git diff for ${purpose} failed with exit code ${exitCode}.` }),
-        onTruncated: O.none(),
-      }),
-      onSuccess: normalizedOutputPaths,
-    })
-  );
-});
-
-const resolveAutoDocgenLaneMode = Effect.fn("CiLane.resolveAutoDocgenLaneMode")(function* (
-  repoRoot: string,
-  base: string,
-  head: string
-): Effect.fn.Return<DocgenLaneMode, CiCommandError, Git> {
-  const changedPaths = yield* changedPathsBetween(repoRoot, base, head, "automatic Docgen scope");
-  const mode = docgenLaneModeForChangedPaths(changedPaths);
-  yield* Console.log(`[ci] docgen: auto-selected ${mode} from ${A.length(changedPaths)} changed path(s)`);
-  return mode;
-});
-
 const runTurboSelectionDryRun = Effect.fn("CiLane.runTurboSelectionDryRun")(function* (
   step: QualityTaskStep,
   logLabel: string,
@@ -2141,14 +1990,7 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   laneId: CiLaneId,
   options: CiLaneRunOptions
 ): Effect.fn.Return<void, CiCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed, CiLaneEnvironment> {
-  const resolvedOptions =
-    laneId === "docgen" && options.mode === "auto"
-      ? CiLaneRunOptions.make({
-          ...options,
-          mode: yield* resolveAutoDocgenLaneMode(repoRoot, options.base, options.head),
-        })
-      : options;
-  const steps = ciLaneStepsForTesting(repoRoot, laneId, resolvedOptions);
+  const steps = ciLaneStepsForTesting(repoRoot, laneId, options);
   if (A.isReadonlyArrayEmpty(steps)) {
     yield* Console.log(`[ci] ${laneId}: no steps for this configuration (skipped)`);
     return;
@@ -2656,7 +2498,7 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
  *
  * const program = planCiLanePartitions("test-integration", CiLaneRunOptions.make({
  *   affected: true, base: "origin/main", head: "HEAD", summarize: false,
- *   mode: "auto", to: "HEAD", last: false,
+ *   to: "HEAD", last: false,
  *   validateEnvelopes: false
  * }))
  * console.log(Effect.isEffect(program)) // true
@@ -2718,10 +2560,6 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
 /**
  * Run a CI lane body exactly as hosted CI would.
  *
- * **Details**
- *
- * Changed paths for an `auto` docgen mode come from `Git.changedFiles` over `<base>...<head>`.
- *
  * **Example** (Configure a CI lane)
  *
  * ```ts
@@ -2733,7 +2571,6 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
  *   base: "origin/main",
  *   head: "HEAD",
  *   summarize: false,
- *   mode: "affected",
  *   to: "HEAD",
  *   last: false,
  *   validateEnvelopes: false
@@ -2742,7 +2579,7 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
  * ```
  *
  * @param laneId - CI lane to run.
- * @param options - Lane shape options (affected/base/mode/range flags).
+ * @param options - Lane shape options (affected/base/range flags).
  * @returns Effect that fails when the lane's verdict is red.
  * @category use-cases
  * @since 0.0.0
@@ -2795,11 +2632,6 @@ const printCiLaneList = Effect.fn("CiLane.printCiLaneList")(function* (): Effect
   yield* Console.log(rendered);
 });
 
-const docgenModeFlagChoices: ReadonlyArray<readonly [DocgenLaneMode, DocgenLaneMode]> = A.map(
-  DOCGEN_LANE_MODE_VALUES,
-  (mode) => [mode, mode] as const
-);
-
 const partitionFlagChoices: ReadonlyArray<readonly [CiLanePartitionId, CiLanePartitionId]> = A.map(
   CiLanePartitionId.literals,
   (partition) => [partition, partition] as const
@@ -2841,7 +2673,7 @@ export const ciLaneCommand = Command.make(
     ),
     base: Flag.String("base").pipe(
       Flag.withDescription(
-        `Base git ref for affected/docgen/fallow/commitlint shapes (default ${CI_LANE_DEFAULT_BASE})`
+        `Base git ref for affected/fallow/commitlint shapes (default ${CI_LANE_DEFAULT_BASE})`
       ),
       Flag.optional
     ),
@@ -2851,14 +2683,10 @@ export const ciLaneCommand = Command.make(
         "Resolve the base from the workflow event instead of --base: a pull request's verified merge commit first parent (else pull_request.base.sha), otherwise GITHUB_SHA"
       )
     ),
-    head: Flag.String("head").pipe(Flag.withDefault("HEAD"), Flag.withDescription("Head git ref for docgen shapes")),
+    head: Flag.String("head").pipe(Flag.withDefault("HEAD"), Flag.withDescription("Head git ref")),
     summarize: Flag.Boolean("summarize").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Pass --summarize to the turbo-backed lane (CI always does)")
-    ),
-    mode: Flag.ChoiceWithValue("mode", docgenModeFlagChoices).pipe(
-      Flag.withDefault("auto"),
-      Flag.withDescription("Docgen lane mode; auto derives none/affected/full from --base...--head.")
     ),
     from: Flag.String("from").pipe(Flag.withDescription("Commitlint range start (defaults to --base)"), Flag.optional),
     to: Flag.String("to").pipe(Flag.withDefault("HEAD"), Flag.withDescription("Commitlint range end")),
@@ -2974,7 +2802,6 @@ export const ciLaneCommand = Command.make(
     lane,
     last,
     list,
-    mode,
     partition,
     planPartitions,
     plannedPartitions,
@@ -3024,7 +2851,6 @@ export const ciLaneCommand = Command.make(
       base,
       head,
       summarize,
-      mode,
       ...O.getSomesStruct({
         filter,
         from,
@@ -3124,7 +2950,6 @@ export const CI_LOCAL_DEFAULT_LANES: ReadonlyArray<CiLaneId> = [
   "test-unit",
   "test-integration",
   "property",
-  "docgen",
   "doctest",
   "coverage",
   "fallow",
@@ -3197,7 +3022,6 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
     codegen: A.empty<string>,
     commitlint: () => ["--from", plan.base],
     coverage: () => turboShapeFlags,
-    docgen: () => ["--mode", plan.affected ? "auto" : "full", "--base", plan.base],
     "docs-policy": A.empty<string>,
     doctest: A.empty<string>,
     fallow: () => ["--base", plan.base, "--validate-envelopes"],
@@ -3395,7 +3219,7 @@ export const ciLocalCommand = Command.make(
     ),
     base: Flag.String("base").pipe(
       Flag.withDefault("origin/main"),
-      Flag.withDescription("Base git ref for affected/docgen/fallow/commitlint shapes")
+      Flag.withDescription("Base git ref for affected/fallow/commitlint shapes")
     ),
     fast: Flag.Boolean("fast").pipe(
       Flag.withDefault(false),

@@ -653,7 +653,7 @@ const yeetSettleChangedGatedDefault = A.empty<string>();
  *   from: "registration",
  *   to: "required-pending",
  *   pending: ["Heavy / Check"],
- *   missing: ["Heavy / Docgen"]
+ *   missing: ["Heavy / Doctest"]
  * })
  * console.log(row.kind) // "settle-changed"
  * ```

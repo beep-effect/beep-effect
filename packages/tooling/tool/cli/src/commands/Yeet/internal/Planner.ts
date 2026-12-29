@@ -286,9 +286,6 @@ const feedbackSteps = (context: RepoRunContext): ReadonlyArray<RepoPlanStep> =>
         "repo"
       )
     ),
-    O.some(
-      bunRunStep(context, "feedback:00-heavy:02-docgen", "feedback:docgen", "feedback", "docgen", [], "write", "repo")
-    ),
     feedbackStep(context, "feedback:01-build", "feedback:build", "build", "build"),
     feedbackStep(context, "feedback:02-check", "feedback:check", "check", "check"),
     feedbackStep(context, "feedback:03-lint", "feedback:lint", "lint", "lint"),

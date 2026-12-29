@@ -323,10 +323,6 @@ const PACKAGE_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = [
   TemplateSpec.make({ templateName: "README.md.hbs", outputPath: "README.md" }),
   TemplateSpec.make({ templateName: "AGENTS.md.hbs", outputPath: "AGENTS.md" }),
   TemplateSpec.make({
-    templateName: "docgen.json.hbs",
-    outputPath: "docgen.json",
-  }),
-  TemplateSpec.make({
     templateName: "vitest.config.ts.hbs",
     outputPath: "vitest.config.ts",
   }),
@@ -426,7 +422,6 @@ const PACKAGE_FILES = [
   "README.md",
   "AGENTS.md",
   "CLAUDE.md -> AGENTS.md (symlink)",
-  "docgen.json",
   "vitest.config.ts",
   "docs/index.md",
 ] as const;
@@ -1052,7 +1047,7 @@ export const createPackageCommand = Command.make(
         `[dry-run] Root bootstrap updates:`,
         `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
         `  - ${identityPackagesFilePath}: ${identityLine}`,
-        `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases, syncpack, and docgen`,
+        `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases and syncpack`,
         `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`,
       ]);
 
@@ -1348,10 +1343,7 @@ const VITE_APP_DEV_DEPENDENCIES = {
 // One app kind's package.json manifest builder. Named so the four builders
 // share a single declared type: without it their differing object-literal
 // return types form a union that `appManifestBuilderFor` cannot widen under
-// `exactOptionalPropertyTypes`. Both programs run the same patched compiler
-// (`.bin/tsc` is `tsgo`); the docgen examples project rejects the union under
-// its own generated tsconfig while `tsconfig.check.json` accepts it, and the
-// failure moves whenever a dependency table changes.
+// `exactOptionalPropertyTypes`.
 type AppManifestBuilder = (ctx: AppManifestContext) => unknown;
 
 const nextjsAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
@@ -1398,7 +1390,7 @@ const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
     Match.when("nextjs", () => O.some(nextjsAppManifest)),
     Match.when("vite", () => O.some(viteAppManifest)),
     Match.when("service", () => O.some(serviceAppManifest)),
-    // Bare `O.none` infers `None<unknown>` here, which docgen's tsc rejects
+    // Bare `O.none` infers `None<unknown>` here, which the compiler rejects
     // under `exactOptionalPropertyTypes`; the explicit type argument pins it
     // while keeping the direct helper reference.
     Match.when("runtime-proof", O.none<AppManifestBuilder>),
@@ -1409,7 +1401,7 @@ const encodeManifestJson = (manifest: unknown): Effect.Effect<string, DomainErro
   Effect.map(encodePackageJsonCanonicalPrettyEffect(manifest), (json) => `${json}\n`);
 
 const packageScripts = (kind: PackageScriptsKind) => {
-  const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration", "docgen"]);
+  const scripts = scaffoldPackageScripts(kind, ["lint:fix", "test:integration"]);
   return {
     ...scripts,
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",

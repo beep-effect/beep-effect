@@ -20,7 +20,7 @@ const agentDocs = "!(AGENTS|CLAUDE|GEMINI|SKILL)";
 const toolYaml =
   "!(Chart|Pulumi|Pulumi.*|compose|compose.*|docker-compose|docker-compose.*|kustomization|lefthook|pnpm-workspace)";
 const toolJson =
-  "!(*.conf|*.config|biome|components|deno|docgen|jsconfig*|knip|lerna|nx|package|renovate|syncpack|tsconfig*|turbo|vercel|wrangler)";
+  "!(*.conf|*.config|biome|components|deno|jsconfig*|knip|lerna|nx|package|renovate|syncpack|tsconfig*|turbo|vercel|wrangler)";
 const recordFilesUnder = (tree: string): ReadonlyArray<string> => [
   `${tree}/**/*.tsv`,
   `${tree}/**/${agentDocs}.md`,

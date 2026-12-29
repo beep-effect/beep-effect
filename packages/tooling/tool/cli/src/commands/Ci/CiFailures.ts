@@ -436,7 +436,7 @@ const cutLine = (line: string): string =>
  * **Details**
  *
  * The lines left out are counted on one leading line that names the saved log.
- * A lane that keeps going after its first red (Docgen over every package)
+ * A lane that keeps going after its first red (Doctest over every package)
  * prints the cause far above its exit, so the first error lines among those
  * left out follow that count, in at most half of the room; the tail takes the
  * rest. When even the count does not fit beside the frame, no line is returned,

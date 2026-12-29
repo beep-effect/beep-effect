@@ -285,7 +285,7 @@ export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type;
  * import { CiJobBudgetRow } from "@beep/repo-cli/commands/Ci"
  *
  * const row = CiJobBudgetRow.make({
- *   job: "Docgen",
+ *   job: "Doctest",
  *   medianSeconds: 260,
  *   population: "main",
  *   samples: 9,

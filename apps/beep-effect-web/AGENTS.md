@@ -4,7 +4,7 @@ beep-effect.com public website (TanStack Start on Cloudflare via Alchemy)
 
 ## Surface
 
-- This app publishes no `@beep/beep-effect-web` source exports — do not add package root exports or docgen unless it is intentionally converted to a runtime proof package.
+- This app publishes no `@beep/beep-effect-web` source exports — do not add package root exports unless it is intentionally converted to a runtime proof package.
 
 ## Laws
 

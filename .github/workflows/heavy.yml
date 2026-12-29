@@ -16,8 +16,7 @@ on:
 
       lane_skips:
         description: >-
-          Comma-separated heavy lane ids that Change Profile found no work for:
-          docgen on a pull request whose diff has no Docgen-relevant path.
+          Comma-separated heavy lane ids that this run leaves out.
           Each lane job skips at job level before a runner boots; no lane
           decides in the VM.
         required: false
@@ -47,7 +46,7 @@ jobs:
     # The required lanes take the heavy pool first; `!cancelled()` still runs
     # and reports Lint Policy when one of them fails or skips. Build is not a
     # required lane, so not needed.
-    needs: [check, docgen, doctest]
+    needs: [check, doctest]
     # A lane in `lane_skips` is skipped here before a Spot VM boots; the
     # skipped literal-named job still reports its exact `Heavy / <lane>` context.
     # No lane runs for a fork. The caller has the same condition, but a pull
@@ -63,7 +62,6 @@ jobs:
       BEEP_CI_LANE_NAME: Lint Policy
       BEEP_CI_LANE_USES_TURBO: "true"
       BEEP_CI_LANE_INSTALL_TYPOS: "true"
-      BEEP_DOCGEN_CONCURRENCY: "3"
     steps: &heavy-lane-steps
       - name: Checkout repository
         id: checkout
@@ -109,20 +107,6 @@ jobs:
           better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
           security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
           liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
-
-      # PRs may restore the main Docgen cache without saving it. Same-
-      # repository PRs can also read the remote cache; forks remain tokenless.
-      - name: Restore main Docgen Turbo cache
-        if: env.BEEP_CI_LANE_ID == 'docgen' && github.event_name == 'pull_request'
-        id: docgen-turbo-cache-restore
-        continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-
-            turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-
 
       # Check and Build pull `^build` artifacts for most packages. Pull
       # requests take them from the newest main snapshot instead of one remote
@@ -190,27 +174,10 @@ jobs:
               # deprecated-API lint on the affected packages. Pushes run --full.
               run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}" "${shape_args[@]}"
               ;;
-            docgen)
-              if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-                run_lane ci lane docgen --mode auto --base "origin/${GITHUB_BASE_REF:-main}" --head HEAD
-              else
-                run_lane ci lane docgen --mode full
-              fi
-              ;;
             doctest)
               run_lane ci lane doctest
               ;;
           esac
-
-      # Only trusted main pushes publish a cache entry. Pull requests have no
-      # save step, so restored main artifacts cannot be poisoned by PR code.
-      - name: Save main Docgen Turbo cache
-        if: env.BEEP_CI_LANE_ID == 'docgen' && github.event_name == 'push'
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}
 
       # Check's push graph builds every package any lane depends on, so it
       # alone produces the build snapshot. Prune first: the entry keeps only
@@ -264,7 +231,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-verify-${{ env.BEEP_DOCGEN_SHARD != '' && github.job || env.BEEP_CI_LANE_ID }}
+          name: turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
@@ -290,81 +257,7 @@ jobs:
       BEEP_CI_LANE_NAME: Check
       BEEP_CI_LANE_USES_TURBO: "true"
       BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
-
-  # Docgen is processor-bound, so it runs as three shards on three machines.
-  # BEEP_DOCGEN_SHARD picks each shard's packages; every package has exactly
-  # one shard. Static names, because GitHub cannot skip a dynamic job name
-  # without breaking its check context.
-  docgen-1:
-    name: Docgen (1)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: beep-fleet-heavy
-    timeout-minutes: 7
-    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
-    permissions:
-      contents: read
-    env:
-      BEEP_CI_LANE_ID: docgen
-      BEEP_CI_LANE_NAME: Docgen (1)
-      BEEP_CI_LANE_USES_TURBO: "true"
-      BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "6"
-      BEEP_DOCGEN_SHARD: "1/3"
-    steps: *heavy-lane-steps
-
-  docgen-2:
-    name: Docgen (2)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: beep-fleet-heavy
-    timeout-minutes: 7
-    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
-    permissions:
-      contents: read
-    env:
-      BEEP_CI_LANE_ID: docgen
-      BEEP_CI_LANE_NAME: Docgen (2)
-      BEEP_CI_LANE_USES_TURBO: "true"
-      BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "6"
-      BEEP_DOCGEN_SHARD: "2/3"
-    steps: *heavy-lane-steps
-
-  docgen-3:
-    name: Docgen (3)
-    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: beep-fleet-heavy
-    timeout-minutes: 7
-    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
-    permissions:
-      contents: read
-    env:
-      BEEP_CI_LANE_ID: docgen
-      BEEP_CI_LANE_NAME: Docgen (3)
-      BEEP_CI_LANE_USES_TURBO: "true"
-      BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "6"
-      BEEP_DOCGEN_SHARD: "3/3"
-    steps: *heavy-lane-steps
-
-  # Reports the required context the single Docgen job used to own. It fails on
-  # any shard failure, cancellation or skip; three successes skip it, which
-  # the required check accepts.
-  docgen:
-    name: Docgen
-    timeout-minutes: 5
-    needs: [docgen-1, docgen-2, docgen-3]
-    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',docgen,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(needs.docgen-1.result == 'success' && needs.docgen-2.result == 'success' && needs.docgen-3.result == 'success') }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Require every Docgen shard
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "${{ needs.docgen-1.result }}" == "success" ]]
-          [[ "${{ needs.docgen-2.result }}" == "success" ]]
-          [[ "${{ needs.docgen-3.result }}" == "success" ]]
 
   doctest:
     name: Doctest
@@ -379,7 +272,6 @@ jobs:
       BEEP_CI_LANE_NAME: Doctest
       BEEP_CI_LANE_USES_TURBO: "true"
       BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
 
   # PRs prove affected tsc emit + babel with read-only cache. Trusted main
@@ -397,14 +289,13 @@ jobs:
       BEEP_CI_LANE_NAME: Build
       BEEP_CI_LANE_USES_TURBO: "true"
       BEEP_CI_LANE_INSTALL_TYPOS: "false"
-      BEEP_DOCGEN_CONCURRENCY: "3"
     steps: *heavy-lane-steps
 
   # GitHub gives a caller one result for the whole workflow, where a skipped
   # lane counts as passed. This job names each lane's own result.
   lane-results:
     name: Lane Results
-    needs: [verify, check, docgen-1, docgen-2, docgen-3, doctest, build]
+    needs: [verify, check, doctest, build]
     if: ${{ !cancelled() && inputs.admitted }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -419,11 +310,9 @@ jobs:
         run: |
           set -euo pipefail
           results="$(jq -ce '
-            def sharded: unique | if length == 1 then .[0] elif index("cancelled") then "cancelled" else "failure" end;
             {
               "lint-policy": .verify.result,
               check: .check.result,
-              docgen: ([."docgen-1", ."docgen-2", ."docgen-3"] | map(.result) | sharded),
               doctest: .doctest.result,
               build: .build.result
             }' <<< "$NEEDS")"

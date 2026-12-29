@@ -212,7 +212,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/repo-cli": 1191.7,
   "@beep/repo-cli-kit": 37.3,
   "@beep/repo-configs": 3.9,
-  "@beep/repo-docgen": 12.3,
   "@beep/repo-utils": 9.6,
   "@beep/repo-workspaces": 75.2,
   "@beep/runtime-env": 4.8,
