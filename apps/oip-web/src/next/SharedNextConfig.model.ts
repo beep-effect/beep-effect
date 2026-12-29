@@ -46,16 +46,7 @@ const stringListWithEmptyDefault = (description: string) =>
 
 const DEFAULT_PAGE_EXTENSIONS: ReadonlyArray<string> = ["ts", "tsx", "md", "mdx"]
 const DEFAULT_TRANSPILE_PACKAGES: ReadonlyArray<string> = ["@beep/ui", "@beep/identity", "@beep/schema", "@beep/utils"]
-const DEFAULT_OPTIMIZE_PACKAGE_IMPORTS: ReadonlyArray<string> = [
-  "@ui-sdk/react",
-  "@mui/material",
-  "@mui/x-charts",
-  "@mui/x-data-grid",
-  "@mui/x-date-pickers",
-  "@mui/x-date-pickers-pro",
-  "@mui/x-tree-view",
-  "@phosphor-icons/react"
-]
+const DEFAULT_OPTIMIZE_PACKAGE_IMPORTS: ReadonlyArray<string> = ["@ui-sdk/react", "@phosphor-icons/react"]
 const DEFAULT_MDX_EXTENSION = /\.(md|mdx)$/
 
 const AnalyzerMode = LiteralKit(["json", "static"]).pipe(

@@ -117,27 +117,3 @@ export const typography: ThemeOptions["typography"] = {
     textTransform: "capitalize"
   }
 }
-
-/**
- * Typography theme theme value.
- *
- * **Example** (Import and log typographyTheme)
- *
- * ```ts
- * import { typographyTheme } from "@beep/ui/themes/typography"
- *
- * console.log(typographyTheme)
- * ```
- *
- * @category themes
- * @since 0.0.0
- */
-export const typographyTheme: ThemeOptions["components"] = {
-  MuiTypography: {
-    styleOverrides: {
-      root: {
-        "--va": "baseline"
-      }
-    }
-  }
-}

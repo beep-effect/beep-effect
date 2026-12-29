@@ -292,8 +292,9 @@
       "@beep/schema/SchemaUtils/*": [
         "./packages/foundation/modeling/schema/src/SchemaUtils/*"
       ],
-      "@beep/ui/lib/*": ["./packages/foundation/ui-system/ui/src/lib/*"],
-      "@beep/ui/themes/*": ["./packages/foundation/ui-system/ui/src/themes/*"],
+      "@beep/ui/lib/*": [
+        "./packages/foundation/ui-system/ui/src/lib/*"
+      ],
       "@beep/repo-cli/commands/Runners": [
         "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
       ],
@@ -682,6 +683,27 @@
       ],
       "@beep/ui/components/Table": [
         "./packages/foundation/ui-system/ui/src/components/Table.component.tsx"
+      ],
+      "@beep/ui/themes/colors": [
+        "./packages/foundation/ui-system/ui/src/themes/colors.ts"
+      ],
+      "@beep/ui/themes/scales": [
+        "./packages/foundation/ui-system/ui/src/themes/scales.ts"
+      ],
+      "@beep/ui/themes/shadows": [
+        "./packages/foundation/ui-system/ui/src/themes/shadows.ts"
+      ],
+      "@beep/ui/themes/theme": [
+        "./packages/foundation/ui-system/ui/src/themes/theme.ts"
+      ],
+      "@beep/ui/themes/types": [
+        "./packages/foundation/ui-system/ui/src/themes/types.ts"
+      ],
+      "@beep/ui/themes/typography": [
+        "./packages/foundation/ui-system/ui/src/themes/typography.ts"
+      ],
+      "@beep/ui/themes/index": [
+        "./packages/foundation/ui-system/ui/src/themes/index.ts"
       ]
     }
   }

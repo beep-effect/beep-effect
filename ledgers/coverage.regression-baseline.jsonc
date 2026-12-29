@@ -33,8 +33,7 @@
     "@beep/repo-cli": "The large CLI surface and long-running suite require a dedicated coverage follow-up.",
     "@beep/repo-configs": "Configuration helper function coverage remains below the tier.",
     "@beep/repo-utils": "The large utility surface needs additional focused function tests.",
-    "@beep/sanity": "Driver error and request paths remain below the tier.",
-    "@beep/ui": "The shared UI system is interaction-heavy and remains materially below the tier."
+    "@beep/sanity": "Driver error and request paths remain below the tier."
   },
   "packages": {
     "@beep/ai-sync": {
@@ -11304,15 +11303,15 @@
     },
     "@beep/ui": {
       "path": "packages/foundation/ui-system/ui",
-      "lines": 70.91,
-      "statements": 70.38,
-      "branches": 36.89,
-      "functions": 43.41,
+      "lines": 95.3,
+      "statements": 95.42,
+      "branches": 84.21,
+      "functions": 92.85,
       "uncovered": {
-        "lines": 73,
-        "statements": 77,
-        "branches": 207,
-        "functions": 73
+        "lines": 7,
+        "statements": 7,
+        "branches": 9,
+        "functions": 4
       },
       "files": {
         "packages/foundation/ui-system/ui/src/components/Badge.component.tsx": {
@@ -11507,234 +11506,6 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/themes/components/alert.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/autocomplete.ts": {
-          "lines": 16.66,
-          "statements": 16.66,
-          "branches": 50,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 6,
-            "functions": 5
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/avatar.ts": {
-          "lines": 50,
-          "statements": 50,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 6,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/button.ts": {
-          "lines": 53.33,
-          "statements": 50,
-          "branches": 43.75,
-          "functions": 11.11,
-          "uncovered": {
-            "lines": 7,
-            "statements": 9,
-            "branches": 9,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/card.ts": {
-          "lines": 25,
-          "statements": 25,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 0,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/chip.ts": {
-          "lines": 75,
-          "statements": 75,
-          "branches": 77.77,
-          "functions": 50,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 4,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/controls.ts": {
-          "lines": 100,
-          "statements": 80,
-          "branches": 77.5,
-          "functions": 50,
-          "uncovered": {
-            "lines": 0,
-            "statements": 2,
-            "branches": 9,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/data-grid.ts": {
-          "lines": 11.11,
-          "statements": 11.11,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 30,
-            "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/date-picker.ts": {
-          "lines": 16.66,
-          "statements": 16.66,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 18,
-            "functions": 5
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/dialog.ts": {
-          "lines": 20,
-          "statements": 20,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 2,
-            "functions": 4
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/layout.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/link.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/list.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/menu.ts": {
-          "lines": 33.33,
-          "statements": 33.33,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 12,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/select.ts": {
-          "lines": 50,
-          "statements": 50,
-          "branches": 83.33,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/svg-icon.ts": {
-          "lines": 12.5,
-          "statements": 12.5,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 14,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/table.ts": {
-          "lines": 9.09,
-          "statements": 9.09,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 10,
-            "statements": 10,
-            "branches": 24,
-            "functions": 10
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/text-field.ts": {
-          "lines": 8.33,
-          "statements": 8.33,
-          "branches": 9.09,
-          "functions": 0,
-          "uncovered": {
-            "lines": 11,
-            "statements": 11,
-            "branches": 60,
-            "functions": 11
-          }
-        },
-        "packages/foundation/ui-system/ui/src/themes/components/tree-view.ts": {
-          "lines": 50,
-          "statements": 50,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
         "packages/foundation/ui-system/ui/src/themes/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -11772,8 +11543,8 @@
           }
         },
         "packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx": {
-          "lines": 0,
-          "statements": 0,
+          "lines": 50,
+          "statements": 50,
           "branches": 100,
           "functions": 0,
           "uncovered": {
@@ -11784,8 +11555,8 @@
           }
         },
         "packages/foundation/ui-system/ui/src/themes/theme-provider.tsx": {
-          "lines": 64.28,
-          "statements": 64.28,
+          "lines": 66.66,
+          "statements": 66.66,
           "branches": 33.33,
           "functions": 50,
           "uncovered": {
