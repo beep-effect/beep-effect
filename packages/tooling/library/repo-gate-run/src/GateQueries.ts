@@ -68,7 +68,7 @@ export type RunScope = typeof RunScope.Type;
  * ```ts
  * import { RunQuery, RunScope } from "@beep/repo-gate-run/GateQueries";
  *
- * const query = RunQuery.make({ gate: "test", scope: RunScope.cases.PackageRun.make({ packageDir: "packages/glob" }) });
+ * const query = RunQuery.make({ gate: "test", scope: RunScope.cases.PackageRun.make({ packageDir: "packages/text" }) });
  * console.log(query.gate); // test
  * ```
  *
@@ -154,7 +154,7 @@ export class ItemQuery extends S.Opaque<ItemQuery, { readonly brand: unique symb
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });
@@ -343,7 +343,7 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });

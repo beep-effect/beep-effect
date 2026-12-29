@@ -608,23 +608,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/capability/walker": {
-      "name": "@beep/walker",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/glob": "workspace:^",
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/capability/xdg": {
       "name": "@beep/xdg",
       "version": "0.0.0",
@@ -669,24 +652,6 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/glob": {
-      "name": "@beep/glob",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/platform-node": "catalog:",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "minimatch": "11.0.10",
       },
     },
     "packages/foundation/modeling/identity": {
@@ -836,23 +801,6 @@
         "@types/node": "catalog:",
         "bun-types": "catalog:",
         "type-fest": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/yaml": {
-      "name": "@beep/yaml",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "yaml": "catalog:",
       },
     },
     "packages/foundation/primitive/types": {
@@ -1692,7 +1640,6 @@
     "universal-github-app-jwt": "^2.2.2",
     "vite": "^8.4.6",
     "vitest": "5.1.2",
-    "yaml": "^2.9.1",
   },
   "packages": {
     "@alchemy.run/acme": ["@alchemy.run/acme@2.0.0-beta.88", "", { "dependencies": { "@distilled.cloud/acme": "1.0.0-rc.23" }, "peerDependencies": { "alchemy": "2.0.0-beta.88", "effect": "~4.2.0" } }, "sha512-NqGNJkHllcqmzM0+V8blNavAqOpmaYzO85dGZWXHVeRACSt7BcdtAisTArexTOhtGNWtq8WaWmpBP36SxNNUCA=="],
@@ -1805,8 +1752,6 @@
 
     "@beep/github-commands": ["@beep/github-commands@workspace:packages/foundation/modeling/github-commands"],
 
-    "@beep/glob": ["@beep/glob@workspace:packages/foundation/modeling/glob"],
-
     "@beep/hubspot": ["@beep/hubspot@workspace:packages/drivers/hubspot"],
 
     "@beep/identity": ["@beep/identity@workspace:packages/foundation/modeling/identity"],
@@ -1911,11 +1856,7 @@
 
     "@beep/utils": ["@beep/utils@workspace:packages/foundation/modeling/utils"],
 
-    "@beep/walker": ["@beep/walker@workspace:packages/foundation/capability/walker"],
-
     "@beep/xdg": ["@beep/xdg@workspace:packages/foundation/capability/xdg"],
-
-    "@beep/yaml": ["@beep/yaml@workspace:packages/foundation/modeling/yaml"],
 
     "@biomejs/biome": ["@biomejs/biome@2.5.6", "", { "optionalDependencies": { "@biomejs/cli-darwin-arm64": "2.5.6", "@biomejs/cli-darwin-x64": "2.5.6", "@biomejs/cli-linux-arm64": "2.5.6", "@biomejs/cli-linux-arm64-musl": "2.5.6", "@biomejs/cli-linux-x64": "2.5.6", "@biomejs/cli-linux-x64-musl": "2.5.6", "@biomejs/cli-win32-arm64": "2.5.6", "@biomejs/cli-win32-x64": "2.5.6" }, "bin": { "biome": "bin/biome" } }, "sha512-lxVNjv7UF6KfhMJfL9gaUHbWdJdHbsAj6OSmwSYNdhRuG67NxNQ4Xdvh3TUxsSK9sBzJBQhEJj3AopmmNJ5pSA=="],
 

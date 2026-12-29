@@ -40,7 +40,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import type { CiProjection } from "@beep/repo-cli/commands/Ci";
 
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b);
-const PACKAGE = "packages/foundation/primitive/glob";
+const PACKAGE = "packages/foundation/modeling/text";
 
 type ItemSpec = {
   readonly file: string;
@@ -69,7 +69,7 @@ const item = (spec: ItemSpec): Item =>
 const report = (overrides: Partial<Parameters<typeof GateReport.make>[0]>): GateReport =>
   GateReport.make({
     gate: "test",
-    subject: "@beep/glob",
+    subject: "@beep/text",
     itemKind: "test",
     runId: "20261122T100000000Z-0001",
     startedAt: DateTime.makeUnsafe(0),
@@ -174,7 +174,7 @@ it.layer(Layer.merge(NodeServices.layer, CommandSupport), { timeout: "60 seconds
         deepStrictEqual(block, agentLines);
         strictEqual(
           A.head(agentLines).pipe(O.getOrElse(() => "")),
-          "test @beep/glob: FAILED, 1/3 passed, 2 failed (1.2s)"
+          "test @beep/text: FAILED, 1/3 passed, 2 failed (1.2s)"
         );
         deepStrictEqual(A.filter(agentLines, Str.startsWith("- ")), [
           "- src/a.test.ts:12:5 > suite > adds",
@@ -267,7 +267,7 @@ it.effect("AC 3: 200 failing items give 10 error annotations, a cap line and a s
     assertTrue(Str.includes("190 failing items were not annotated")(projection.summary));
     strictEqual(
       A.head(errors).pipe(O.getOrElse(() => "")),
-      `::error title=test @beep/glob,file=${PACKAGE}/src/unit-0.test.ts,line=12,col=5::suite > case 0: ::error::injected ${Str.repeat(20)("expected value differs ")}`
+      `::error title=test @beep/text,file=${PACKAGE}/src/unit-0.test.ts,line=12,col=5::suite > case 0: ::error::injected ${Str.repeat(20)("expected value differs ")}`
     );
     assertTrue(
       A.every(A.filter(lines, runnerReadsAsWorkflowCommand), (line) =>
@@ -277,11 +277,11 @@ it.effect("AC 3: 200 failing items give 10 error annotations, a cap line and a s
     assertTrue(A.some(lines, Str.startsWith(`${ZERO_WIDTH_SPACE}  ::error::injected expected value differs`)));
     deepStrictEqual(
       A.map(A.filter(lines, Str.startsWith("::group::")), (line) =>
-        Str.slice("::group::test @beep/glob: ".length)(line)
+        Str.slice("::group::test @beep/text: ".length)(line)
       ),
       A.makeBy(7, (index) => `src/unit-${index}.test.ts`)
     );
-    strictEqual(A.last(lines).pipe(O.getOrElse(() => "")), "test @beep/glob: FAILED, 0/200 passed, 200 failed (1.2s)");
+    strictEqual(A.last(lines).pipe(O.getOrElse(() => "")), "test @beep/text: FAILED, 0/200 passed, 200 failed (1.2s)");
     strictEqual(
       A.last(lines).pipe(O.getOrElse(() => "")),
       A.head(A.getUnsafe(fencedBlocks(projection.summary), 0)).pipe(O.getOrElse(() => ""))
@@ -316,15 +316,15 @@ it.effect(
       deepStrictEqual(
         A.filter(lines, (line) => /^::(error|warning) /u.test(line)),
         [
-          "::error title=test @beep/glob,file=src/r.test.ts,line=12,col=5::suite > root",
-          `::warning title=lint @beep/glob,file=${PACKAGE}/src/w.ts,line=12,col=5::W1`,
+          "::error title=test @beep/text,file=src/r.test.ts,line=12,col=5::suite > root",
+          `::warning title=lint @beep/text,file=${PACKAGE}/src/w.ts,line=12,col=5::W1`,
         ]
       );
       const unlimited = renderCiProjection(request([found(warned, packageTarget("lint"))]));
       deepStrictEqual(A.filter(logLines(unlimited), Str.startsWith("::warning")), [
-        `::warning title=lint @beep/glob,file=${PACKAGE}/src/w.ts,line=12,col=5::W1`,
-        "::warning title=lint @beep/glob::suite > absolute: outside",
-        "::warning title=lint @beep/glob::only a message",
+        `::warning title=lint @beep/text,file=${PACKAGE}/src/w.ts,line=12,col=5::W1`,
+        "::warning title=lint @beep/text::suite > absolute: outside",
+        "::warning title=lint @beep/text::only a message",
       ]);
       assertTrue(
         Str.includes("Annotated 0 errors and 3 warnings; 0 failing items were not annotated")(unlimited.summary)
@@ -342,8 +342,8 @@ it.effect(
         totals: Totals.make({ collected: 1, passed: 1 }),
       });
       const projection = renderCiProjection(request([found(green)]));
-      deepStrictEqual(fencedBlocks(projection.summary), [["test @beep/glob: PASSED, 1/1 passed (1.2s)"]]);
-      strictEqual(projection.log, "test @beep/glob: PASSED, 1/1 passed (1.2s)");
+      deepStrictEqual(fencedBlocks(projection.summary), [["test @beep/text: PASSED, 1/1 passed (1.2s)"]]);
+      strictEqual(projection.log, "test @beep/text: PASSED, 1/1 passed (1.2s)");
       assertTrue(!Str.includes("Annotated")(projection.summary));
       const mixed = renderCiProjection(
         request([found(green), found(report({ items: [item({ file: "src/a.ts", name: "x" })] }))])
@@ -351,15 +351,15 @@ it.effect(
       deepStrictEqual(
         A.map(fencedBlocks(mixed.summary), (block) => A.head(block).pipe(O.getOrElse(() => ""))),
         [
-          "test @beep/glob > suite > x: FAILED, 1/3 passed, 2 failed (1.2s)",
-          "test @beep/glob: PASSED, 1/1 passed (1.2s)",
+          "test @beep/text > suite > x: FAILED, 1/3 passed, 2 failed (1.2s)",
+          "test @beep/text: PASSED, 1/1 passed (1.2s)",
         ]
       );
       const empty = renderCiProjection(request([found(report({ totals: Totals.make({ collected: 0 }), items: [] }))]));
       const lines = logLines(empty);
       deepStrictEqual(A.filter(lines, Str.startsWith("::group::")), []);
       assertTrue(Str.startsWith("Nothing collected.")(lines[0] ?? ""));
-      strictEqual(A.last(lines).pipe(O.getOrElse(() => "")), "test @beep/glob: FAILED, 0 tests collected (1.2s)");
+      strictEqual(A.last(lines).pipe(O.getOrElse(() => "")), "test @beep/text: FAILED, 0 tests collected (1.2s)");
     })
 );
 

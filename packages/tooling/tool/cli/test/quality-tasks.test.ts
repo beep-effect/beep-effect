@@ -6804,7 +6804,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(7);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
@@ -6815,7 +6815,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const shards = planCoverageFullShards(
         [
           "@beep/duckdb",
-          "@beep/glob",
+          "@beep/text",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
@@ -8648,7 +8648,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
       assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
-      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/yaml"]];
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/jsonl"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",
         "lint",

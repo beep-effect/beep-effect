@@ -15,15 +15,15 @@ import * as S from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
 const packageTarget = RecordTarget.cases.PackageTarget.make({
-  packageDir: "packages/foundation/primitive/glob",
+  packageDir: "packages/foundation/modeling/text",
   gate: "test",
 });
 
 describe("record paths", () => {
   it("a package gate writes report.json and report.log under its own .beep/gates", () => {
     const location = recordLocation(packageTarget);
-    assert.strictEqual(location.record, "packages/foundation/primitive/glob/.beep/gates/test/report.json");
-    assert.strictEqual(location.log, "packages/foundation/primitive/glob/.beep/gates/test/report.log");
+    assert.strictEqual(location.record, "packages/foundation/modeling/text/.beep/gates/test/report.json");
+    assert.strictEqual(location.log, "packages/foundation/modeling/text/.beep/gates/test/report.log");
   });
 
   it("a root run writes <run-id>.json and <run-id>.log under the root .beep/gates", () => {

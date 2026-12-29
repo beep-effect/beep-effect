@@ -480,16 +480,16 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "check", subject: "@beep/glob", itemKind: "diagnostic", runId: "r1",
+ *   gate: "check", subject: "@beep/text", itemKind: "diagnostic", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
- *   reason: "failed", outcome: "some-fail", units: [Unit.make({ id: "@beep/glob", kind: "package" })],
+ *   reason: "failed", outcome: "some-fail", units: [Unit.make({ id: "@beep/text", kind: "package" })],
  *   items: [], totals: Totals.make({}),
  * });
  * const item = Item.make({
  *   key: ItemKey.cases.DiagnosticKey.make({ file: "src/a.ts", code: "TS2322", shape: "x" }),
  *   unit: "src/a.ts", path: [], name: "x", outcome: "failed",
  * });
- * console.log(checkedUnitOf(report, item)); // @beep/glob
+ * console.log(checkedUnitOf(report, item)); // @beep/text
  * ```
  *
  * @param report - the run the item belongs to
@@ -524,7 +524,7 @@ export const checkedUnitOf: {
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * });

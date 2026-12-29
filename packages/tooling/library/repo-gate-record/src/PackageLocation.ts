@@ -69,10 +69,10 @@ const isRepoRelativeDir = S.is(RepoRelativeDir);
  *
  * const located = PackageLocation.make({
  *   repoRoot: "/repo",
- *   packageDir: "packages/foundation/primitive/glob",
- *   subject: "@beep/glob",
+ *   packageDir: "packages/foundation/modeling/text",
+ *   subject: "@beep/text",
  * });
- * console.log(located.subject); // @beep/glob
+ * console.log(located.subject); // @beep/text
  * ```
  *
  * @category schemas

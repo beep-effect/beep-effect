@@ -65,7 +65,7 @@ export type UnitFaultKind = typeof UnitFaultKind.Type;
  * const event = GateEvent.cases.RunStarted.make({
  *   runId: "r1",
  *   gate: "test",
- *   subject: "@beep/glob",
+ *   subject: "@beep/text",
  *   itemKind: "test",
  *   startedAt: DateTime.makeUnsafe(0),
  *   inputFingerprint: "abc",

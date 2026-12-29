@@ -278,7 +278,7 @@ describe("run view lines", () => {
 const GATES = ContractGate.literals;
 
 const targetsOf = (gate: ContractGate) => [
-  RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/glob", gate }),
+  RecordTarget.cases.PackageTarget.make({ packageDir: "packages/foundation/modeling/text", gate }),
   RecordTarget.cases.RootTarget.make({ gate, runId: "20261119T000000000Z-0001" }),
 ];
 
@@ -295,7 +295,7 @@ const pinnedLines = A.flatMap(GATES, (gate) =>
     A.flatMap(RunShape.literals, (shape) =>
       A.flatMap(RunOutcome.literals, (outcome) => {
         const cellReport = GateReport.make({
-          ...report("@beep/glob", "r1"),
+          ...report("@beep/text", "r1"),
           gate,
           itemKind: gate === "check" ? "diagnostic" : "test",
           outcome,

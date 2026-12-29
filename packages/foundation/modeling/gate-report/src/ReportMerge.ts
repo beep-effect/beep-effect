@@ -104,7 +104,7 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
  *
  * const run = (runId: string, durationMs: number) =>
  *   GateReport.make({
- *     gate: "test", subject: "@beep/glob", itemKind: "test", runId,
+ *     gate: "test", subject: "@beep/text", itemKind: "test", runId,
  *     startedAt: DateTime.makeUnsafe(0), durationMs, inputFingerprint: "x",
  *     reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1 }),
  *   });

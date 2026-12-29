@@ -123,11 +123,11 @@ export class FeedArtifactPage extends S.Opaque<FeedArtifactPage, { readonly bran
  * import * as O from "effect/Option"
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * })
- * const entry = GateFeedEntry.make({ gate: "test", subject: "@beep/glob", record: "a/report.json", log: "a/report.log" })
+ * const entry = GateFeedEntry.make({ gate: "test", subject: "@beep/text", record: "a/report.json", log: "a/report.log" })
  * const found = FeedReport.make({ entry, record: GateRecord.make({ generatedAt: DateTime.makeUnsafe(0), report }), logBytes: O.none() })
  * console.log(found.entry.gate) // "test"
  * ```

@@ -181,7 +181,7 @@ export const requirePackage = Effect.fn("Gate.requirePackage")(function* (dir: s
  * import { runCheckGate } from "@beep/repo-cli/commands/Gate"
  * import * as Effect from "effect/Effect"
  *
- * const program = runCheckGate("/repo/packages/foundation/modeling/glob", { audience: [], human: [], agent: [], ci: [] })
+ * const program = runCheckGate("/repo/packages/foundation/modeling/text", { audience: [], human: [], agent: [], ci: [] })
  * console.log(Effect.isEffect(program)) // true
  * ```
  *

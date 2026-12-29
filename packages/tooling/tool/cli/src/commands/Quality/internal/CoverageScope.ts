@@ -171,7 +171,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/github": 8,
   "@beep/github-actions": 10.4,
   "@beep/github-commands": 4.4,
-  "@beep/glob": 30,
   "@beep/hubspot": 2.5,
   "@beep/identity": 6.7,
   "@beep/jsonc": 4.9,
@@ -212,9 +211,7 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/ui": 5,
   "@beep/uspto": 2.6,
   "@beep/utils": 6.7,
-  "@beep/walker": 4.9,
   "@beep/xdg": 4.1,
-  "@beep/yaml": 32,
 } as const;
 
 const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15;

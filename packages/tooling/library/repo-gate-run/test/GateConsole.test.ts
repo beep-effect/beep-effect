@@ -31,8 +31,8 @@ const reportOf = (events: ReadonlyArray<GateEvent>): GateReport =>
   Result.getOrThrowWith(reduceEvents(events), (error) => error);
 
 const paths = RecordPaths.make({
-  record: "packages/foundation/primitive/glob/.beep/gates/test/report.json",
-  log: "packages/foundation/primitive/glob/.beep/gates/test/report.log",
+  record: "packages/foundation/modeling/text/.beep/gates/test/report.json",
+  log: "packages/foundation/modeling/text/.beep/gates/test/report.log",
   logBytes: 2048,
 });
 
@@ -42,14 +42,14 @@ describe("GateConsole", () => {
       agentConsole.render(ConsoleRequest.make({ report: reportOf(testRunEvents(["adds"])), paths: O.some(paths) })).text
     );
     const check = linesOf(agentConsole.render(ConsoleRequest.make({ report: reportOf(checkRunEvents) })).text);
-    assert.strictEqual(test[0], "test @beep/glob src/math.test.ts: FAILED, 2/3 passed, 1 failed (1.2s)");
+    assert.strictEqual(test[0], "test @beep/text src/math.test.ts: FAILED, 2/3 passed, 1 failed (1.2s)");
     assert.strictEqual(test[0], A.lastNonEmpty(test));
     assert.include(test, "- src/math.test.ts:12:5 > math > adds");
     assert.include(
       test,
-      "record: packages/foundation/primitive/glob/.beep/gates/test/report.json | log: packages/foundation/primitive/glob/.beep/gates/test/report.log (2 KB)"
+      "record: packages/foundation/modeling/text/.beep/gates/test/report.json | log: packages/foundation/modeling/text/.beep/gates/test/report.log (2 KB)"
     );
-    assert.strictEqual(check[0], "check @beep/glob: FAILED, 2 errors, 0 warnings, 1 unit checked (900ms)");
+    assert.strictEqual(check[0], "check @beep/text: FAILED, 2 errors, 0 warnings, 1 unit checked (900ms)");
     assert.include(check, "- src/a.ts:3:7 TS2322 > Type 'string' is not assignable to type 'number'.");
     assert.include(check, "- src/b.ts:9:1 TS2304 > Cannot find name 'missing'.");
     assert.include(check, "next: bun run beep gate show check");
@@ -65,7 +65,7 @@ describe("GateConsole", () => {
     assert.strictEqual(output.projection, "agent");
     assert.strictEqual(
       output.text,
-      "test @beep/glob src/math.test.ts: PASSED, 3/3 passed (1.2s) (1 fixed since last run)"
+      "test @beep/text src/math.test.ts: PASSED, 3/3 passed (1.2s) (1 fixed since last run)"
     );
   });
 
@@ -90,7 +90,7 @@ describe("GateConsole", () => {
     assert.deepStrictEqual(A.drop(lines, 1), [
       "record and raw log unavailable: disk full",
       "history not read: deadline missed",
-      "test @beep/glob src/math.test.ts: PASSED, 3/3 passed (1.2s)",
+      "test @beep/text src/math.test.ts: PASSED, 3/3 passed (1.2s)",
     ]);
     assert.strictEqual(lines[0], A.lastNonEmpty(lines));
   });
@@ -132,11 +132,11 @@ describe("GateConsole", () => {
     );
     assert.strictEqual(lines[1], "history not read: late");
     assert.strictEqual(buildClosureCommand(WORKSPACE_SUBJECT), "bun x turbo run build");
-    assert.strictEqual(buildClosureCommand("@beep/glob"), "bun x turbo run build --filter=@beep/glob^...");
-    assert.strictEqual(buildClosureCommand("glob"), "bun x turbo run build --filter=glob^...");
+    assert.strictEqual(buildClosureCommand("@beep/text"), "bun x turbo run build --filter=@beep/text^...");
+    assert.strictEqual(buildClosureCommand("text"), "bun x turbo run build --filter=text^...");
     assert.strictEqual(
-      foldFixesFor("packages/foundation/modeling/glob").TS6305,
-      "bun x turbo run build --filter=./packages/foundation/modeling/glob^..."
+      foldFixesFor("packages/foundation/modeling/text").TS6305,
+      "bun x turbo run build --filter=./packages/foundation/modeling/text^..."
     );
   });
 
@@ -182,13 +182,13 @@ describe("GateConsole", () => {
   it("writes a live progress line for a person and nothing for an agent", () => {
     const snapshot = ProgressSnapshot.make({
       gate: "test",
-      subject: "@beep/glob",
+      subject: "@beep/text",
       done: 12,
       failed: 1,
       elapsedMs: 3400,
     });
     const frame = terminalConsole.progress(snapshot);
-    assertSome(O.map(frame, stripTerminal), "test @beep/glob: running, 12 done, 1 failed (3.4s)");
+    assertSome(O.map(frame, stripTerminal), "test @beep/text: running, 12 done, 1 failed (3.4s)");
     assert.isFalse(O.exists(frame, Str.includes("\n")));
     assertNone(agentConsole.progress(snapshot));
   });

@@ -1032,15 +1032,15 @@ describe("failing-region bounds", () => {
 
   it("keeps a docgen error that hundreds of later green packages push out of the tail", () => {
     const cause =
-      "@beep/toml:docgen: docs/examples/src-Toml.ts-class-0.ts(4,21): error TS2551: Property 'newlin' does not exist on type 'TomlStringifyOptions'.";
+      "@beep/jsonl:docgen: docs/examples/src-Jsonl.ts-class-0.ts(4,21): error TS2551: Property 'newlin' does not exist on type 'JsonlStringifyOptions'.";
     const region = A.join(
       [
         "Run lane",
-        "@beep/toml:docgen: \u001B[31mERROR\u001B[0m (#3): DocgenError: Something went wrong while running tsc on examples:",
+        "@beep/jsonl:docgen: \u001B[31mERROR\u001B[0m (#3): DocgenError: Something went wrong while running tsc on examples:",
         cause,
         cause,
         ...A.makeBy(400, (index) => `@beep/p${index}:docgen: INFO: Docs generation succeeded!`),
-        "Failed:    @beep/toml#docgen",
+        "Failed:    @beep/jsonl#docgen",
         "Process completed with exit code 1.",
       ],
       "\n"
@@ -1048,7 +1048,7 @@ describe("failing-region bounds", () => {
     const kept = boundFailingRegion(region, 400);
     assertTrue(A.join(kept, "\n").length + 1 <= agentBudget.maxChars - 400);
     assertInclude(kept[0]!, "earlier lines not shown; first error lines among them:");
-    assertInclude(kept[1]!, "@beep/toml:docgen: ERROR (#3): DocgenError");
+    assertInclude(kept[1]!, "@beep/jsonl:docgen: ERROR (#3): DocgenError");
     strictEqual(kept[2], cause);
     assertInclude(kept[3]!, "... last ");
     strictEqual(kept.at(-1), "Process completed with exit code 1.");

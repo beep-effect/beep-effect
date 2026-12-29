@@ -114,7 +114,6 @@
     "universal-github-app-jwt": "^2.2.2",
     "vite": "^8.4.6",
     "vitest": "5.1.2",
-    "yaml": "^2.9.1",
     "comment-parser": "1.5.0",
     "are-docs-informative": "0.1.2",
     "@microsoft/tsdoc": "0.17.1",

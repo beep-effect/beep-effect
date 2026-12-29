@@ -39,7 +39,7 @@ const $I = $RepoGateRunId.create("TypeCheckAdapter");
  * import * as DateTime from "effect/DateTime";
  *
  * const run = CheckRun.make({
- *   runId: "r1", subject: "@beep/glob", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
+ *   runId: "r1", subject: "@beep/text", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
  * });
  * console.log(run.gate, run.project); // check tsconfig.json
  * ```
@@ -73,7 +73,7 @@ export class CheckRun extends S.Opaque<CheckRun, { readonly brand: unique symbol
  * import * as DateTime from "effect/DateTime";
  *
  * const run = CheckRun.make({
- *   runId: "r1", subject: "@beep/glob", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
+ *   runId: "r1", subject: "@beep/text", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
  * });
  * console.log(CompilerRun.make({ run, exitCode: 0, output: "" }).unitsChecked); // 1
  * ```
@@ -133,7 +133,7 @@ export class UnbuiltReference extends S.Opaque<UnbuiltReference, { readonly bran
  * import * as DateTime from "effect/DateTime";
  *
  * const run = CheckRun.make({
- *   runId: "r1", subject: "@beep/glob", startedAt: DateTime.makeUnsafe(0), durationMs: 5, inputFingerprint: "x",
+ *   runId: "r1", subject: "@beep/text", startedAt: DateTime.makeUnsafe(0), durationMs: 5, inputFingerprint: "x",
  * });
  * const probe = UnbuiltProbe.make({
  *   run,
@@ -236,7 +236,7 @@ const runEvents = (input: {
  * import * as DateTime from "effect/DateTime";
  *
  * const run = CheckRun.make({
- *   runId: "r1", subject: "@beep/glob", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
+ *   runId: "r1", subject: "@beep/text", startedAt: DateTime.makeUnsafe(0), durationMs: 900, inputFingerprint: "x",
  * });
  * const events = compilerEvents(CompilerRun.make({ run, exitCode: 2, output: "src/a.ts(3,7): error TS2322: nope\n" }));
  * console.log(events.map((event) => event._tag).join(",")); // RunStarted,UnitQueued,ItemFinished,RunFinished
@@ -282,7 +282,7 @@ export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> 
  * import * as DateTime from "effect/DateTime";
  *
  * const run = CheckRun.make({
- *   runId: "r1", subject: "@beep/glob", startedAt: DateTime.makeUnsafe(0), durationMs: 5, inputFingerprint: "x",
+ *   runId: "r1", subject: "@beep/text", startedAt: DateTime.makeUnsafe(0), durationMs: 5, inputFingerprint: "x",
  * });
  * const events = unbuiltReferenceEvents(
  *   UnbuiltProbe.make({ run, missing: [UnbuiltReference.make({ reference: "../a", declarationFile: "../a/dist/index.d.ts" })] })
