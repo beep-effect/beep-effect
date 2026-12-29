@@ -1,13 +1,13 @@
 /**
- * Button primitive with shared visual variants, sizes, and an `asChild` slot.
+ * UI SDK Button with shared variants and a render slot.
  *
  * @packageDocumentation
- * @since 0.0.0
  */
 "use client"
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import type { VariantProps } from "class-variance-authority"
 import { cva } from "class-variance-authority"
+import type { ComponentProps } from "react"
 
 import { cn } from "../lib/index.ts"
 
@@ -18,7 +18,7 @@ import { cn } from "../lib/index.ts"
  *
  * ```tsx
  * import { strictEqual } from "node:assert"
- * import { buttonVariants } from "@beep/ui/components/button"
+ * import { buttonVariants } from "@beep/ui/components/Button"
  *
  * const destructiveSmall = buttonVariants({ variant: "destructive", size: "sm" })
  * const iconOnly = buttonVariants({ variant: "ghost", size: "icon" })
@@ -27,10 +27,9 @@ import { cn } from "../lib/index.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 const buttonVariants = cva(
-  "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 [&_svg:not([class*='size-'])]:size-4 inline-flex items-center justify-center whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none shrink-0 [&_svg]:shrink-0 outline-none group/button select-none",
+  "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 [&_svg:not([class*='size-'])]:size-4 inline-flex items-center justify-center whitespace-nowrap transition-all data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none shrink-0 [&_svg]:shrink-0 outline-none group/button select-none",
   {
     variants: {
       variant: {
@@ -60,7 +59,7 @@ const buttonVariants = cva(
       },
       disabledTone: {
         fade: "",
-        muted: "disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        muted: "data-disabled:bg-muted data-disabled:text-muted-foreground data-disabled:opacity-100"
       }
     },
     defaultVariants: {
@@ -71,8 +70,15 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonProps = Omit<ComponentProps<typeof ButtonPrimitive>, "className" | "type" | "disabled"> &
+  VariantProps<typeof buttonVariants> & {
+    readonly className?: string | undefined
+    readonly disabled?: boolean | undefined
+    readonly type?: "button" | "reset" | "submit" | undefined
+  }
+
 /**
- * Base interactive button with shared variant and size styling.
+ * Shared interactive button with shared variant and size styling.
  *
  * **Details**
  *
@@ -87,7 +93,7 @@ const buttonVariants = cva(
  * **Example** (Small submit save button)
  *
  * ```tsx
- * import { Button } from "@beep/ui/components/button"
+ * import { Button } from "@beep/ui/components/Button"
  *
  * export function SaveButton() {
  *   return (
@@ -99,18 +105,22 @@ const buttonVariants = cva(
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 function Button({
   className,
   variant = "default",
   size = "default",
   disabledTone = "fade",
+  type = "button",
+  disabled = false,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
   return (
     <ButtonPrimitive
-      data-slot="button"
+      type={type}
+      disabled={disabled}
+      data-variant={variant}
+      data-size={size}
       className={cn(buttonVariants({ variant, size, disabledTone, className }))}
       {...props}
     />
@@ -119,6 +129,5 @@ function Button({
 
 /**
  * @category components
- * @since 0.0.0
  */
 export { Button, buttonVariants }
