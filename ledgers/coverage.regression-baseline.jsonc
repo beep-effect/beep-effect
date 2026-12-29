@@ -11304,15 +11304,15 @@
     },
     "@beep/ui": {
       "path": "packages/foundation/ui-system/ui",
-      "lines": 61.75,
-      "statements": 61.53,
-      "branches": 35.67,
-      "functions": 29.45,
+      "lines": 70.91,
+      "statements": 70.38,
+      "branches": 36.89,
+      "functions": 43.41,
       "uncovered": {
-        "lines": 96,
-        "statements": 100,
-        "branches": 211,
-        "functions": 91
+        "lines": 73,
+        "statements": 77,
+        "branches": 207,
+        "functions": 73
       },
       "files": {
         "packages/foundation/ui-system/ui/src/components/Badge.component.tsx": {
@@ -11328,6 +11328,18 @@
           }
         },
         "packages/foundation/ui-system/ui/src/components/Button.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Card.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11375,7 +11387,43 @@
             "functions": 0
           }
         },
+        "packages/foundation/ui-system/ui/src/components/Kbd.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/foundation/ui-system/ui/src/components/Separator.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Spinner.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Table.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11397,54 +11445,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/card.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 4,
-            "functions": 7
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/kbd.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/spinner.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/table.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 0,
-            "functions": 8
           }
         },
         "packages/foundation/ui-system/ui/src/index.ts": {

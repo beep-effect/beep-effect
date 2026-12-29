@@ -743,18 +743,6 @@
   "@beep/ui/components/Button": [
     "./packages/foundation/ui-system/ui/src/components/Button.component.tsx"
   ],
-  "@beep/ui/components/card": [
-    "./packages/foundation/ui-system/ui/src/components/card.tsx"
-  ],
-  "@beep/ui/components/kbd": [
-    "./packages/foundation/ui-system/ui/src/components/kbd.tsx"
-  ],
-  "@beep/ui/components/spinner": [
-    "./packages/foundation/ui-system/ui/src/components/spinner.tsx"
-  ],
-  "@beep/ui/components/table": [
-    "./packages/foundation/ui-system/ui/src/components/table.tsx"
-  ],
   "@beep/ui/components/Dialog": [
     "./packages/foundation/ui-system/ui/src/components/Dialog.component.tsx"
   ],
@@ -772,5 +760,17 @@
   ],
   "@beep/ui/components/Textarea": [
     "./packages/foundation/ui-system/ui/src/components/Textarea.component.tsx"
+  ],
+  "@beep/ui/components/Card": [
+    "./packages/foundation/ui-system/ui/src/components/Card.component.tsx"
+  ],
+  "@beep/ui/components/Kbd": [
+    "./packages/foundation/ui-system/ui/src/components/Kbd.component.tsx"
+  ],
+  "@beep/ui/components/Spinner": [
+    "./packages/foundation/ui-system/ui/src/components/Spinner.component.tsx"
+  ],
+  "@beep/ui/components/Table": [
+    "./packages/foundation/ui-system/ui/src/components/Table.component.tsx"
   ]
 }
