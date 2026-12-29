@@ -81,5 +81,9 @@ Leave nothing in its place. To read a deleted goal, find the commit that deleted
 it with `git log -1 --format=%H -- goals/<slug>/SPEC.md`, then run
 `git show <commit>^:goals/<slug>/SPEC.md`.
 
+`main` got a new history on 2026-12-29. For a goal deleted before that day, run
+`git fetch origin df0df77f76de8d4ac6ec8656d88529568434a23c` first and put that commit
+id before the `--` in the `git log` command.
+
 A finished goal stays only while a tool or an open goal reads it. Its row in the
 roadmap names that reader.
