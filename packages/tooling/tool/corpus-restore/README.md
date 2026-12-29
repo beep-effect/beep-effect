@@ -7,6 +7,17 @@ starts from verifies.
 The code is tested on made-up data only. A real run needs the corpus back on a disk, mounted at the folder given as
 `--corpus-root`.
 
+## Safety boundaries
+
+- Sealed ledgers must stay readable. Do not change a ledger `schemaVersion` string, field name or hash rule;
+  `test/restoration-ledger-format.test.ts` pins today's rows.
+- Everything `restore-launch` decides stays in `src/CorpusRestore.launcher.ts`. A launch manifest holds the digest of
+  that one file, so a rule moved elsewhere is no longer covered by it.
+- Keep the order of the launch checks and their exit codes. `test/corpus-restore-launcher.test.ts` pins them.
+- Never run `restore-launch` to try it out: each recovery ordinal gets one attempt, and most refusals use it up.
+- Tests use made-up data only. Never point a command or a test at a real corpus while working on the code.
+- Nothing here imports `@beep/repo-cli`.
+
 ## Installation
 
 The package is private and is not published. Check out the repository and install its dependencies from the root:

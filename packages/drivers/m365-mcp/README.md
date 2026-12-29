@@ -7,6 +7,27 @@ Model Context Protocol server for Microsoft 365 over stdio. It exposes
 | --- | --- | --- | --- |
 | `beep-m365-outbox` | `src/bin-outbox.ts` | App-only, one mailbox | Prepares mail with attachments and writes calendar events. Automated sending is disabled. |
 
+## Safety boundaries
+
+- Only `m365_outbox_send_draft` reaches the driver's send verb, after the send
+  guard passes and the `send-intent` audit record is on disk.
+- The guard compares what the mailbox stores: attachments are downloaded and
+  hashed at check time. Never key on the size Graph reports or on a record of
+  what was uploaded.
+- No tool takes a mailbox or attendees.
+- `update_draft` changes only a draft the audit log records, against the
+  version it just read, and never the body of a reply or forward.
+- `get_draft` and `create_reply_draft` count stored attachments they cannot
+  hash; the send guard still refuses a draft that holds one.
+- Attachments come only from the configured roots.
+
+Do not add HTTP/SSE MCP transports, ingestion wiring, Teams, Excel, Search, or
+custom Graph request construction here.
+
+Span annotations may include resource names, counts, byte sizes and outcomes,
+but never addresses, subjects, file names, paths, document content, message
+bodies, tokens, or raw secrets.
+
 ## Outbox server
 
 The outbox prepares mail in the configured mailbox. Automated sending is

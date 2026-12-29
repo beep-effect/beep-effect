@@ -15,6 +15,22 @@ Install, first run, attorney PC, monitoring, upgrades and removal:
 [practice service runbook](../../docs/runbooks/practice-service.md). The sample
 user unit and environment file are in `deploy/`. Nothing installs them.
 
+## Safety boundaries
+
+- `serve` and `poll` read no message before the model check passed. A rejected key
+  stops docket intake; it never becomes a calendar entry. An outage never stops
+  the loop: it tries again at the next interval.
+- A failing loop never ends another loop, and a stopped loop is logged.
+- The names, keys and formats of the files on disk do not change: `state.json`,
+  `journal.jsonl`, `state.lock`, `items.jsonl`, `verdicts.jsonl`, `answers.jsonl`
+  and `notice-sent/`. An older checkout must be able to carry on from them.
+- No docketing dates here. The app derives today's practice day and the 08:30
+  time of the daily notice, nothing else.
+- Logs and spans carry ids, counts and stage names only. Fixtures are
+  synthetic (`*.invalid` hosts, `FIX-0001` style references).
+- Never run `serve`, `poll`, `smoke --write`, `undo --yes` or `notice` against a
+  live mailbox from an agent session unless the operator asked for that run.
+
 ## Commands
 
 Run from the repository root with
