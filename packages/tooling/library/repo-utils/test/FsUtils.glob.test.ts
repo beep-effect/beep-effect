@@ -1,7 +1,7 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { FsUtils, FsUtilsLive, GlobOptions } from "@beep/repo-utils/FsUtils";
 import { it as rootIt } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

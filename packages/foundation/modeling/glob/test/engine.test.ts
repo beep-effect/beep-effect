@@ -1,10 +1,10 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { assertValidPattern, InvalidPattern } from "@beep/glob/internal/assertValidPattern";
 import { expand } from "@beep/glob/internal/braceExpansion";
 import { escape as escapePattern } from "@beep/glob/internal/escape";
 import { GuardExceeded, GuardMeasurement, GuardReason, InvalidCap, isGuardExceeded } from "@beep/glob/internal/limits";
 import { braceExpand, Minimatch } from "@beep/glob/internal/minimatch";
 import { unescape as unescapePattern } from "@beep/glob/internal/unescape";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";

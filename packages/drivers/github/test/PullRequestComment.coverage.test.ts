@@ -1,7 +1,7 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { CommentMarker, CommentRecord, PullRequestComment } from "@beep/github/PullRequestComment";
 import { Repo } from "@beep/github/Repo";
 import { PageOptions } from "@beep/github/Rest";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

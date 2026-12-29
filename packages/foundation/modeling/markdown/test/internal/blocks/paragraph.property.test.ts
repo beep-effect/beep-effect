@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Markdown } from "@beep/markdown";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

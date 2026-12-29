@@ -26,7 +26,7 @@ import {
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, beforeEach, expect, it } from "@effect/vitest";

@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { ResolvedTsconfig } from "@beep/tsconfig/ResolvedTsconfig";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";

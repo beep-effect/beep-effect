@@ -5,8 +5,8 @@ import {
   practiceKgRegisterDocketClients,
   readPracticeKgDocketRegister,
 } from "@beep/law-practice-server";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";

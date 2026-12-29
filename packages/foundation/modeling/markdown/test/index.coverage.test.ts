@@ -1,7 +1,7 @@
 import * as MarkdownExports from "@beep/markdown";
 import * as FrontmatterExports from "@beep/markdown/Frontmatter";
 import * as YamlExports from "@beep/markdown/YamlFrontmatter";
-import * as ImportGraph from "@beep/test-utils/ImportGraph";
+import * as ImportGraph from "@beep/test-runner/ImportGraph";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";

@@ -13,7 +13,7 @@ Upstream `@effected/tsconfig-json` is split in this repo: the document model
 maps to `src/<Module>.ts` for `TsconfigLoader`, `TsconfigLoaderSync`, `TsconfigDiscovery`
 and `internal/extendsTarget`, and upstream `__test__/` maps to `test/`, with
 `__test__/fixtures.ts` at `test/support/fixtures.ts`. Other names: `@effected/jsonc` is
-`@beep/jsonc`, `@effected/walker` is `@beep/walker`, `@effected/memfs` is `@beep/memfs`. The
+`@beep/jsonc`, `@effected/walker` is `@beep/walker`, `@effected/memfs` is `@beep/test-runner/MemoryFileSystem`. The
 upstream `pnpm vitest` / `pnpm build` commands map to `bun run test` / `bun run build` in the
 package, or `bun run beep quality package-verify @beep/repo-tsconfig` from the repository
 root. Two upstream statements no longer hold here: a package-resolved `extends` target is

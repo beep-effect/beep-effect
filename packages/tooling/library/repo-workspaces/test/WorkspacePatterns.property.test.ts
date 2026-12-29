@@ -1,10 +1,10 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { MemoryFileSystem } from "@beep/memfs";
 import {
   WorkspacePatternReadError,
   WorkspacePatternReadFailureKind,
   WorkspacePatterns,
 } from "@beep/repo-workspaces/WorkspacePatterns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { Yaml } from "@beep/yaml";
 import { assert, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";

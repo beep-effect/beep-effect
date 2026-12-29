@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from "@beep/memfs";
 import { TsconfigExtendsError, TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { TsconfigParseError } from "@beep/tsconfig/TsconfigJson";
 import { assert, it, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";

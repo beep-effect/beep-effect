@@ -1,5 +1,5 @@
 import { CliRuntime } from "@beep/cli-kit";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";

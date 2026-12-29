@@ -17,6 +17,7 @@ export default mergeConfig(
   shared,
   defineConfig({
     test: {
+      env: { TMPDIR: "/tmp" },
       isolate: false,
       maxWorkers: 1,
       sequence: { concurrent: false },

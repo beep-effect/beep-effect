@@ -1,5 +1,5 @@
 // decision: quote-fallback-defaults
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Yaml, YamlStringifyOptions } from "@beep/yaml";
 import { describe, it } from "@effect/vitest";
 import { assertSuccess, strictEqual } from "@effect/vitest/utils";

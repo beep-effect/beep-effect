@@ -6,7 +6,7 @@
  */
 import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake";
 import { GraphEvent, GraphMessage, M365Error } from "@beep/m365";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -23,7 +23,7 @@ export const MAILBOX = "docket@fixture.invalid";
 
 const PID_THE_STORE_NAMES_TEMP_FILES_AFTER = "4242";
 
-// fallow-ignore-next-line code-duplication -- test-only Linux-shaped memory file system; the app test support has the same layer and neither may import the other's test files. Owner: @beep/law-practice-server. Exit: import it from @beep/test-utils once it ships a memory FileSystem layer.
+// fallow-ignore-next-line code-duplication -- test-only Linux-shaped memory file system; the app test support has the same layer and neither may import the other's test files. Owner: @beep/law-practice-server. Exit: import it from @beep/test-runner once it ships a memory FileSystem layer.
 const LinuxFileSystemLayer = Layer.effect(
   FileSystem.FileSystem,
   Effect.gen(function* () {

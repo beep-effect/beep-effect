@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Yaml, YamlParseError, YamlParseOptions, YamlStringifyError } from "@beep/yaml/Yaml";
 import { YamlDiagnostic } from "@beep/yaml/YamlDiagnostic";
 import { YamlDocument } from "@beep/yaml/YamlDocument";

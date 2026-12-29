@@ -1,8 +1,8 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { parseInlines } from "@beep/markdown/internal/inlineParser";
 import { InlineSource } from "@beep/markdown/internal/inlineTypes";
 import { Markdown } from "@beep/markdown/Markdown";
 import { Paragraph, Position, Root } from "@beep/markdown/MarkdownNode";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

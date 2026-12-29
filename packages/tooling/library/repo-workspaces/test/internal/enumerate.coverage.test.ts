@@ -1,7 +1,7 @@
 import { GlobSet } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs";
 import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
 import { BudgetStop, Traversal } from "@beep/repo-workspaces/internal/traverse";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it, vi } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";

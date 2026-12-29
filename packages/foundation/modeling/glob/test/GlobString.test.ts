@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GlobString } from "@beep/glob";
 import { GlobString as GlobStringLeaf } from "@beep/glob/GlobString";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

@@ -174,7 +174,7 @@ export const segmentInlineRuns: {
 **6. Hand fixtures → schema-derived property laws.**
 ```ts
 import * as S from "effect/Schema";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { expect, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 const Document = S.Struct({ text: S.String });

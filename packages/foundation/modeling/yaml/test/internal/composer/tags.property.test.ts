@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { composeFlowMap, composeFlowSeq } from "@beep/yaml/internal/composer/flow";
 import { createState } from "@beep/yaml/internal/composer/state";
 import { parseDirective, resolveTagHandle } from "@beep/yaml/internal/composer/tags";

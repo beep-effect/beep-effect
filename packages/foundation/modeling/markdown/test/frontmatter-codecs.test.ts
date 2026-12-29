@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import {
   FrontmatterCodec,
   FrontmatterDecodeError,
@@ -9,6 +8,7 @@ import {
 import { Markdown, MarkdownParseOptions } from "@beep/markdown/Markdown";
 import { Frontmatter, Point, Position } from "@beep/markdown/MarkdownNode";
 import { YamlFrontmatter } from "@beep/markdown/YamlFrontmatter";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Yaml, YamlParseError } from "@beep/yaml/Yaml";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

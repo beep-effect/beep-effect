@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { BlockParseOptions, parseBlocks } from "@beep/markdown/internal/blockParser";
 import { Markdown } from "@beep/markdown/Markdown";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

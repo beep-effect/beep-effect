@@ -208,22 +208,10 @@
       "path": "packages/tooling/policy-pack/repo-configs"
     },
     {
-      "path": "packages/tooling/test-kit/fc-runs"
-    },
-    {
-      "path": "packages/tooling/test-kit/memfs"
-    },
-    {
       "path": "packages/tooling/test-kit/repo-gate-vitest"
     },
     {
       "path": "packages/tooling/test-kit/test-runner"
-    },
-    {
-      "path": "packages/tooling/test-kit/test-throw"
-    },
-    {
-      "path": "packages/tooling/test-kit/test-utils"
     },
     {
       "path": "packages/tooling/tool/cli"

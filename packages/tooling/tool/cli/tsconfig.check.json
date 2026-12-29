@@ -102,16 +102,7 @@
       "path": "../../policy-pack/repo-configs/tsconfig.json"
     },
     {
-      "path": "../../test-kit/fc-runs/tsconfig.json"
-    },
-    {
-      "path": "../../test-kit/memfs/tsconfig.json"
-    },
-    {
       "path": "../../test-kit/test-runner/tsconfig.json"
-    },
-    {
-      "path": "../../test-kit/test-utils/tsconfig.json"
     }
   ],
   "compilerOptions": {

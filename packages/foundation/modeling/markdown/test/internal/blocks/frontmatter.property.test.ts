@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { FrontmatterSource } from "@beep/markdown/FrontmatterSource";
 import {
   FrontmatterCapture,
@@ -8,6 +7,7 @@ import {
   scanRawFrontmatter,
 } from "@beep/markdown/internal/blocks/frontmatter";
 import { preprocessLines } from "@beep/markdown/internal/preprocess";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

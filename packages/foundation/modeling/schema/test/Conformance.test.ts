@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import {
   Annotation,
   annotate,
@@ -12,7 +11,8 @@ import {
   Revision,
 } from "@beep/schema/Conformance";
 import { it } from "@beep/test-runner";
-import { throwInTest } from "@beep/test-throw";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { throwInTest } from "@beep/test-runner/throwInTest";
 import { describe, expect } from "@effect/vitest";
 import { assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

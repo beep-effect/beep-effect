@@ -39,7 +39,7 @@ import {
   TaskScriptRule,
   taskScriptRules,
 } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

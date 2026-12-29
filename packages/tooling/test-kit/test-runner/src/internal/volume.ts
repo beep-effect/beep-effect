@@ -1,0 +1,3480 @@
+// Ported from Effect-TS/effect PR #6573 "feat: add MemoryFileSystem module"
+// (https://github.com/Effect-TS/effect/pull/6573), pinned head
+// c0528bd5cf12154aa95a7ceec243fd2045876853, by lloydrichards, built on fubhy's
+// design in effect-smol PR #456 (https://github.com/Effect-TS/effect-smol/pull/456).
+// Upstream source: packages/effect/src/internal/memoryFileSystem.ts.
+// Copyright: Effectful Technologies Inc.
+// License: MIT (https://github.com/Effect-TS/effect/blob/main/LICENSE)
+//
+// Port notes, the deliberate changes from the pinned upstream (anything else
+// diverging from the pinned head is drift, not design):
+// - Imports come from the installed `effect` package instead of sibling source
+//   files; `badArgument`/`systemError` and the PlatformError types are reached
+//   through the root `PlatformError` namespace via local aliases so the ported
+//   body reads as upstream wrote it.
+// - `watch` honors core's `WatchOptions.recursive` instead of inferring
+//   recursion from the target being a directory: a non-recursive directory
+//   watch reports the path itself and its DIRECT children (node `fs.watch`
+//   semantics); `recursive: true` reports all descendants.
+// - `watch` calls `WatchOptions.onReady` after its subscription can buffer
+//   events, matching core's acquisition contract without scheduler guesses.
+// - Recursion surfaces are bounded. Upstream recursed unbounded over directory
+//   trees (`containsDirectory`, `collectInodePaths`, `collectDirectoryEntries`
+//   are now iterative worklists) and over Effect-returning tree walks
+//   (`detachEntry`, `cloneInode`, `validateCopyDirectoryContents`,
+//   `copyDirectoryContents` carry a depth counter failing typed at
+//   MAX_NESTING_DEPTH). A pathological tree fails through the typed channel as a
+//   stack-overflow defect.
+// - `access` deliberately ignores its options (upstream posture: no virtual
+//   process identity, permission bits are metadata only); the facade TSDoc
+//   states it.
+// - Upstream bug fixed (worth reporting upstream): `copy` with
+//   `overwrite: false` onto an existing destination reported the SOURCE path
+//   on its AlreadyExists error while every sibling conflict arm reports the
+//   destination; the port reports the destination.
+// - Errno fidelity: errors are built from the errno node raises (`errnoError`),
+//   the `_tag` derived by @effect/platform-node's own errno mapping and the
+//   code carried as `cause.code`; sites whose upstream tag or success/failure
+//   disagreed with node were corrected (readLink EINVAL, non-recursive remove
+//   with rmdir semantics, ENOTEMPTY, EBADF, fs.cp codes, trailing slashes,
+//   NUL bytes, negative truncate).
+// - Case folding: State.caseSensitive, lookupEntry, case-only rename.
+
+import * as A from "effect/Array";
+import * as ByteSize from "effect/ByteSize";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import { constant, dual, identity, pipe } from "effect/Function";
+import * as HashMap from "effect/HashMap";
+import * as Layer from "effect/Layer";
+import * as MutableHashMap from "effect/MutableHashMap";
+import * as O from "effect/Option";
+import * as Order from "effect/Order";
+import * as PlatformErrorNs from "effect/PlatformError";
+import * as P from "effect/Predicate";
+import * as Queue from "effect/Queue";
+import * as S from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
+import { ErrnoException, errnoError } from "./errno.ts";
+import type * as Cause from "effect/Cause";
+import type { ErrnoCode } from "./errno.ts";
+
+const LocaleNameOrder = Order.make<string>((left, right) => {
+  const unnormalizedComparison = Str.localeCompare(right)(left);
+  return Order.Number(unnormalizedComparison, 0);
+});
+const InodeNameOrder = Order.mapInput(LocaleNameOrder, (entry: readonly [string, Inode]) => entry[0]);
+const ResolutionErrno = S.Literals(["EISDIR", "ELOOP", "ENOTDIR"]).pipe(
+  S.annotate({ description: "Resource errors raised during inode resolution." })
+);
+type ResolutionErrno = typeof ResolutionErrno.Type;
+const DescriptorErrno = S.Literals(["EBADF", "EINVAL", "EISDIR"]).pipe(
+  S.annotate({ description: "Errors raised by descriptor operations." })
+);
+type DescriptorErrno = typeof DescriptorErrno.Type;
+const DescriptorAccess = S.Literals(["readable", "writable"]).pipe(
+  S.annotate({ description: "The required descriptor access mode." })
+);
+type DescriptorAccess = typeof DescriptorAccess.Type;
+
+const { badArgument, systemError } = PlatformErrorNs;
+type PlatformError = PlatformErrorNs.PlatformError;
+type SystemErrorTag = PlatformErrorNs.SystemErrorTag;
+
+const MAX_LINK_TRAVERSAL = 40;
+const MAX_NESTING_DEPTH = 256;
+const DEFAULT_UID = 0;
+const DEFAULT_GID = 0;
+const FILE_MODE = 0o100644;
+const FILE_TYPE_MODE = 0o100000;
+const DIR_MODE = 0o40755;
+const DIR_TYPE_MODE = 0o040000;
+const LINK_MODE = 0o120777;
+const PERMISSION_MODE = 0o7777;
+const DIR_SELF_LINK_COUNT = 1;
+const DIR_LINK_COUNT = 2;
+const FIRST_INODE = 2;
+const FIRST_DESCRIPTOR = 3;
+const FIRST_TEMP = 1;
+const TEMP_DIR = "/tmp";
+
+const Inode = S.Finite.pipe(S.brand("MemoryFileSystemInode"), S.annotate({ description: "A volume inode number." }));
+type Inode = typeof Inode.Type;
+const RootInode = Inode.make(1);
+const FileDescriptor = S.Finite.pipe(
+  S.brand("MemoryFileSystemFileDescriptor"),
+  S.annotate({ description: "A volume file descriptor number." })
+);
+type FileDescriptor = typeof FileDescriptor.Type;
+const InodeMetadata = S.Struct({
+  ino: Inode.pipe(S.annotateKey({ description: "The inode number." })),
+  mode: S.Finite.pipe(S.annotateKey({ description: "The inode mode bits." })),
+  uid: S.Finite.pipe(S.annotateKey({ description: "The owning user id." })),
+  gid: S.Finite.pipe(S.annotateKey({ description: "The owning group id." })),
+  nlink: S.Finite.pipe(S.annotateKey({ description: "The hard-link count." })),
+  openCount: S.Finite.pipe(S.annotateKey({ description: "The open descriptor count." })),
+  atime: S.DateTimeUtc.pipe(S.annotateKey({ description: "The access time." })),
+  mtime: S.DateTimeUtc.pipe(S.annotateKey({ description: "The modification time." })),
+  ctime: S.DateTimeUtc.pipe(S.annotateKey({ description: "The metadata change time." })),
+  birthtime: S.DateTimeUtc.pipe(S.annotateKey({ description: "The creation time." })),
+}).pipe(S.annotate({ description: "The engine InodeMetadata data." }));
+type InodeMetadata = typeof InodeMetadata.Type;
+const FileInode = S.TaggedStruct("File", {
+  ...InodeMetadata.fields,
+  data: S.Uint8Array.pipe(S.annotateKey({ description: "The live file bytes." })),
+}).pipe(S.annotate({ description: "The engine FileInode data." }));
+type FileInode = typeof FileInode.Type;
+const DirectoryInode = S.TaggedStruct("Directory", {
+  ...InodeMetadata.fields,
+  entries: S.HashMap(S.String, Inode).pipe(
+    S.annotateKey({ description: "The stored directory entry names and inode numbers." })
+  ),
+}).pipe(S.annotate({ description: "The engine DirectoryInode data." }));
+type DirectoryInode = typeof DirectoryInode.Type;
+const SymbolicLinkInode = S.TaggedStruct("SymbolicLink", {
+  ...InodeMetadata.fields,
+  target: S.String.pipe(S.annotateKey({ description: "The stored link target." })),
+}).pipe(S.annotate({ description: "The engine SymbolicLinkInode data." }));
+type SymbolicLinkInode = typeof SymbolicLinkInode.Type;
+const InodeEntry = S.Union([FileInode, DirectoryInode, SymbolicLinkInode]).pipe(
+  S.annotate({ description: "The file, directory or symbolic-link inode." }),
+  S.toTaggedUnion("_tag")
+);
+type InodeEntry = typeof InodeEntry.Type;
+
+interface WatchSubscription {
+  readonly directory: boolean;
+  readonly id: number;
+  readonly path: string;
+  readonly pending: Array<FileSystem.WatchEvent>;
+  queue: Queue.Enqueue<FileSystem.WatchEvent, PlatformError | Cause.Done> | undefined;
+  readonly recursive: boolean;
+}
+
+const WatchSubscriptionOrder = Order.mapInput(Order.Number, (watcher: WatchSubscription) => watcher.id);
+
+interface TransitionResult<A> {
+  readonly events: ReadonlyArray<FileSystem.WatchEvent>;
+  readonly state: State;
+  readonly value: A;
+}
+
+const transitionResult = <A>(
+  state: State,
+  value: A,
+  events: ReadonlyArray<FileSystem.WatchEvent> = []
+): TransitionResult<A> => ({ state, value, events });
+
+interface State {
+  readonly caseSensitive: boolean;
+  readonly descriptors: HashMap.HashMap<FileDescriptor, OpenFileDescriptor>;
+  readonly inodes: HashMap.HashMap<Inode, InodeEntry>;
+  readonly nextDescriptor: number;
+  readonly nextInode: number;
+  readonly nextTemporary: number;
+}
+
+interface Volume {
+  readonly allocateSubscriptionId: () => number;
+  readonly currentState: () => State;
+  readonly mutate: <A, E, R>(use: (state: State) => Effect.Effect<TransitionResult<A>, E, R>) => Effect.Effect<A, E, R>;
+  readonly mutateInterruptibly: <A, E, R>(
+    use: (state: State) => Effect.Effect<TransitionResult<A>, E, R>
+  ) => Effect.Effect<A, E, R>;
+  readonly watchers: MutableHashMap.MutableHashMap<number, WatchSubscription>;
+  readonly withState: <A, E, R>(use: (state: State) => Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+}
+
+const isState = (u: unknown): u is State => P.hasProperty(u, "inodes") && P.hasProperty(u, "nextInode");
+const isVolume = (u: unknown): u is Volume => P.hasProperty(u, "withState") && P.hasProperty(u, "mutate");
+
+interface OpenFileDescriptor {
+  readonly append: boolean;
+  readonly fd: FileDescriptor;
+  readonly inode: Inode;
+  readonly position: bigint;
+  readonly readable: boolean;
+  readonly writable: boolean;
+}
+
+interface ResolveOptions {
+  readonly followFinalSymbolicLink?: boolean | undefined;
+  readonly method: string;
+}
+
+interface ResolvedInode {
+  readonly entry: InodeEntry;
+  readonly inode: Inode;
+  readonly path: string;
+}
+
+interface ResolvedEntry {
+  readonly entry: InodeEntry;
+  readonly name: string;
+  readonly parent: DirectoryInode;
+  readonly path: string;
+}
+
+interface CloneContext {
+  readonly method: string;
+  readonly preserveTimestamps: boolean;
+  readonly sourcePath: string;
+}
+
+const fileSystemError = (options: {
+  readonly _tag: SystemErrorTag;
+  readonly method: string;
+  readonly pathOrDescriptor?: string | number | undefined;
+  readonly description?: string | undefined;
+  readonly syscall?: string | undefined;
+  readonly cause?: unknown;
+}): PlatformError => systemError({ module: "FileSystem", ...options });
+
+const invalidData: {
+  (method: string, path: string, description: string): PlatformError;
+  (path: string, description: string): (method: string) => PlatformError;
+} = dual(
+  3,
+  (method: string, path: string, description: string): PlatformError =>
+    fileSystemError({ _tag: "InvalidData", method, pathOrDescriptor: path, description })
+);
+
+const alreadyExists: {
+  (method: string, path: string): PlatformError;
+  (path: string): (method: string) => PlatformError;
+} = dual(2, (method: string, path: string): PlatformError => errnoError(method, path, "EEXIST", undefined));
+
+const badResource = (
+  method: string,
+  pathOrDescriptor: string | number,
+  code: ResolutionErrno,
+  description?: string
+): PlatformError => errnoError(method, pathOrDescriptor, code, description);
+
+const volumeLimit: {
+  (method: string, pathOrDescriptor: string | number, description: string): PlatformError;
+  (pathOrDescriptor: string | number, description: string): (method: string) => PlatformError;
+} = dual(
+  3,
+  (method: string, pathOrDescriptor: string | number, description: string): PlatformError =>
+    fileSystemError({ _tag: "BadResource", method, pathOrDescriptor, description })
+);
+
+const notFound: {
+  (method: string, path: string): PlatformError;
+  (path: string): (method: string) => PlatformError;
+} = dual(2, (method: string, path: string): PlatformError => errnoError(method, path, "ENOENT", undefined));
+
+const argumentError: {
+  (method: string, description: string): PlatformError;
+  (description: string): (method: string) => PlatformError;
+} = dual(
+  2,
+  (method: string, description: string): PlatformError => badArgument({ module: "FileSystem", method, description })
+);
+
+// decision: errno-modelled-on-linux-node-adapter
+const nullBytePath = (method: string): PlatformError => argumentError(method, "path must not contain null bytes");
+
+const findInode: {
+  (state: State, inode: Inode): InodeEntry | undefined;
+  (inode: Inode): (state: State) => InodeEntry | undefined;
+} = dual(2, (state: State, inode: Inode): InodeEntry | undefined => O.getOrUndefined(HashMap.get(state.inodes, inode)));
+
+// decision: case-folding-in-lookup-entry
+const lookupEntry: {
+  (state: State, directory: DirectoryInode, name: string): readonly [string, Inode] | undefined;
+  (directory: DirectoryInode, name: string): (state: State) => readonly [string, Inode] | undefined;
+} = dual(3, (state: State, directory: DirectoryInode, name: string): readonly [string, Inode] | undefined => {
+  const exact = O.getOrUndefined(HashMap.get(directory.entries, name));
+  if (exact !== undefined) return [name, exact];
+  if (state.caseSensitive) return undefined;
+  const folded = Str.toLowerCase(name);
+  for (const [key, inode] of directory.entries) {
+    if (Str.toLowerCase(key) === folded) return [key, inode];
+  }
+  return undefined;
+});
+
+const findEntry: {
+  (state: State, directory: DirectoryInode, name: string): Inode | undefined;
+  (directory: DirectoryInode, name: string): (state: State) => Inode | undefined;
+} = dual(
+  3,
+  (state: State, directory: DirectoryInode, name: string): Inode | undefined => lookupEntry(state, directory, name)?.[1]
+);
+
+const setInode: {
+  (state: State, entry: InodeEntry): State;
+  (entry: InodeEntry): (state: State) => State;
+} = dual(
+  2,
+  (state: State, entry: InodeEntry): State => ({
+    ...state,
+    inodes: HashMap.set(state.inodes, entry.ino, entry),
+  })
+);
+
+// Namespace entries and live descriptors retain their inode until the last reference is released.
+const getInode: {
+  (state: State, inode: Inode, _method: string, _path: string): Effect.Effect<InodeEntry>;
+  (inode: Inode, _method: string, _path: string): (state: State) => Effect.Effect<InodeEntry>;
+} = dual(
+  4,
+  Effect.fnUntraced(function* (state: State, inode: Inode, _method: string, _path: string) {
+    return state.inodes.pipe(HashMap.get(inode), O.getOrThrow);
+  })
+);
+
+const validateEntryName = Effect.fnUntraced(function* (method: string, name: string, pathOrDescriptor: string = name) {
+  const invalidName =
+    name.length === 0 || name === "." || name === ".." || Str.includes("/")(name) || Str.includes("\0")(name);
+  if (invalidName) {
+    return yield* invalidData(method, pathOrDescriptor, "Invalid directory entry name");
+  }
+  return;
+});
+
+const getDirectory: {
+  (state: State, inode: Inode, method: string, path: string): Effect.Effect<DirectoryInode, PlatformError>;
+  (inode: Inode, method: string, path: string): (state: State) => Effect.Effect<DirectoryInode, PlatformError>;
+} = dual(
+  4,
+  Effect.fnUntraced(function* (state: State, inode: Inode, method: string, path: string) {
+    const entry = yield* getInode(state, inode, method, path);
+    if (entry._tag !== "Directory") {
+      return yield* badResource(method, path, "ENOTDIR");
+    }
+    return entry;
+  })
+);
+
+const touchNamespaceMutation: {
+  (state: State, directory: DirectoryInode, target: InodeEntry, now: DateTime.Utc): State;
+  (directory: DirectoryInode, target: InodeEntry, now: DateTime.Utc): (state: State) => State;
+} = dual(
+  4,
+  (state: State, directory: DirectoryInode, target: InodeEntry, now: DateTime.Utc): State => ({
+    ...state,
+    inodes: HashMap.set(
+      HashMap.set(state.inodes, directory.ino, { ...directory, mtime: now, ctime: now }),
+      target.ino,
+      {
+        ...target,
+        ctime: now,
+      }
+    ),
+  })
+);
+
+const childPath: {
+  (parent: string, name: string): string;
+  (name: string): (parent: string) => string;
+} = dual(2, (parent: string, name: string): string => (parent === "/" ? `/${name}` : `${parent}/${name}`));
+
+const parentOfPath = (path: string): string => {
+  const separator = pipe(path, Str.lastIndexOf("/"), O.getOrElse(constant(-1)));
+  return separator <= 0 ? "/" : Str.slice(0, separator)(path);
+};
+
+const isStrictAncestorPath = (ancestor: string, path: string): boolean =>
+  ancestor !== "/" && Str.startsWith(`${ancestor}/`)(path);
+
+const isDescendantPath = (ancestor: string, path: string): boolean =>
+  ancestor === "/" || Str.startsWith(`${ancestor}/`)(path);
+
+const isDirectChildPath = (parent: string, path: string): boolean => path !== "/" && parentOfPath(path) === parent;
+
+const watchedDirectoryIncludes = (watchedPath: string, recursive: boolean, eventPath: string): boolean =>
+  recursive ? isDescendantPath(watchedPath, eventPath) : isDirectChildPath(watchedPath, eventPath);
+
+// beep: upstream made every directory watch recursive; a non-recursive one reports the path and its direct
+// beep: children (node `fs.watch`), `recursive: true` all descendants; ancestor events stay reported, as upstream.
+const includesWatchPath: {
+  (watchedPath: string, directory: boolean, recursive: boolean, eventPath: string): boolean;
+  (directory: boolean, recursive: boolean, eventPath: string): (watchedPath: string) => boolean;
+} = dual(
+  4,
+  (watchedPath: string, directory: boolean, recursive: boolean, eventPath: string): boolean =>
+    eventPath === watchedPath ||
+    (directory && watchedDirectoryIncludes(watchedPath, recursive, eventPath)) ||
+    isStrictAncestorPath(eventPath, watchedPath)
+);
+
+const deliverWatchEvent = (watcher: WatchSubscription, event: FileSystem.WatchEvent): void => {
+  if (watcher.queue === undefined) {
+    watcher.pending.push(event);
+  } else {
+    Queue.offerUnsafe(watcher.queue, event);
+  }
+};
+
+// decision: case-folding-in-lookup-entry
+const publishWatchEvents: {
+  (
+    watchers: MutableHashMap.MutableHashMap<number, WatchSubscription>,
+    events: ReadonlyArray<FileSystem.WatchEvent>,
+    caseSensitive: boolean
+  ): Effect.Effect<void>;
+  (
+    events: ReadonlyArray<FileSystem.WatchEvent>,
+    caseSensitive: boolean
+  ): (watchers: MutableHashMap.MutableHashMap<number, WatchSubscription>) => Effect.Effect<void>;
+} = dual(
+  3,
+  (
+    watchers: MutableHashMap.MutableHashMap<number, WatchSubscription>,
+    events: ReadonlyArray<FileSystem.WatchEvent>,
+    caseSensitive: boolean
+  ): Effect.Effect<void> =>
+    Effect.sync(() => {
+      const fold = caseSensitive ? (path: string) => path : (path: string) => Str.toLowerCase(path);
+      for (const watcher of A.sort(MutableHashMap.values(watchers), WatchSubscriptionOrder)) {
+        const watchedPath = fold(watcher.path);
+        for (const event of events) {
+          if (includesWatchPath(watchedPath, watcher.directory, watcher.recursive, fold(event.path))) {
+            deliverWatchEvent(watcher, event);
+          }
+        }
+      }
+    })
+);
+
+const visitInodePathChild = (
+  state: State,
+  inode: Inode,
+  childInode: Inode,
+  path: string,
+  paths: Array<string>,
+  pending: Array<readonly [DirectoryInode, string]>
+): void => {
+  if (childInode === inode) paths.push(path);
+  const child = findInode(state, childInode);
+  if (child?._tag === "Directory") {
+    pending.push([child, path]);
+  }
+};
+
+// beep: iterative worklist where upstream recursed; callers sort, so traversal order is not part of the contract.
+const collectInodePaths: {
+  (state: State, inode: Inode, directory: DirectoryInode, parent?: string): Array<string>;
+  (inode: Inode, directory: DirectoryInode, parent?: string): (state: State) => Array<string>;
+} = dual(
+  (args) => isState(args[0]),
+  (state: State, inode: Inode, directory: DirectoryInode, parent = "/"): Array<string> => {
+    const paths: Array<string> = [];
+    const pending: Array<readonly [DirectoryInode, string]> = [[directory, parent]];
+    while (pending.length > 0) {
+      const [current, currentPath] = O.getOrThrow(O.fromUndefinedOr(pending.pop()));
+      for (const [name, childInode] of current.entries) {
+        visitInodePathChild(state, inode, childInode, childPath(currentPath, name), paths, pending);
+      }
+    }
+    return paths;
+  }
+);
+
+const inodeUpdateEvents: {
+  (state: State, inode: Inode): ReadonlyArray<FileSystem.WatchEvent.Update>;
+  (inode: Inode): (state: State) => ReadonlyArray<FileSystem.WatchEvent.Update>;
+} = dual(2, (state: State, inode: Inode): ReadonlyArray<FileSystem.WatchEvent.Update> => {
+  const root = O.getOrThrow(O.filter(HashMap.get(state.inodes, RootInode), InodeEntry.isAnyOf(["Directory"])));
+  if (inode === RootInode) return [{ _tag: "Update", path: "/" }];
+  const everyHardLinkPath = collectInodePaths(state, inode, root);
+  return pipe(
+    A.sort(everyHardLinkPath, Order.String),
+    A.map((path): FileSystem.WatchEvent.Update => ({ _tag: "Update", path }))
+  );
+});
+
+const reclaimInode: {
+  (state: State, entry: InodeEntry): State;
+  (entry: InodeEntry): (state: State) => State;
+} = dual(
+  2,
+  (state: State, entry: InodeEntry): State =>
+    entry.nlink === 0 && entry.openCount === 0 ? { ...state, inodes: HashMap.remove(state.inodes, entry.ino) } : state
+);
+
+const createFile: {
+  (state: State, data?: Uint8Array): Effect.Effect<readonly [State, Inode]>;
+  (data?: Uint8Array): (state: State) => Effect.Effect<readonly [State, Inode]>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (state: State, data: Uint8Array = new Uint8Array()) {
+    const now = yield* DateTime.now;
+    const ino = Inode.make(state.nextInode);
+    return [
+      {
+        ...state,
+        nextInode: state.nextInode + 1,
+        inodes: HashMap.set(
+          state.inodes,
+          ino,
+          InodeEntry.cases.File.make({
+            ino,
+            mode: FILE_MODE,
+            uid: DEFAULT_UID,
+            gid: DEFAULT_GID,
+            nlink: 0,
+            openCount: 0,
+            atime: now,
+            mtime: now,
+            ctime: now,
+            birthtime: now,
+            data: data.slice(),
+          })
+        ),
+      },
+      ino,
+    ] as const;
+  })
+);
+
+const createDirectory = Effect.fnUntraced(function* (state: State) {
+  const now = yield* DateTime.now;
+  const ino = Inode.make(state.nextInode);
+  return [
+    {
+      ...state,
+      nextInode: state.nextInode + 1,
+      inodes: HashMap.set(
+        state.inodes,
+        ino,
+        InodeEntry.cases.Directory.make({
+          ino,
+          mode: DIR_MODE,
+          uid: DEFAULT_UID,
+          gid: DEFAULT_GID,
+          nlink: DIR_SELF_LINK_COUNT,
+          openCount: 0,
+          atime: now,
+          mtime: now,
+          ctime: now,
+          birthtime: now,
+          entries: HashMap.empty(),
+        })
+      ),
+    },
+    ino,
+  ] as const;
+});
+
+const createSymbolicLink: {
+  (state: State, target: string): Effect.Effect<readonly [State, Inode]>;
+  (target: string): (state: State) => Effect.Effect<readonly [State, Inode]>;
+} = dual(
+  2,
+  Effect.fnUntraced(function* (state: State, target: string) {
+    const now = yield* DateTime.now;
+    const ino = Inode.make(state.nextInode);
+    return [
+      {
+        ...state,
+        nextInode: state.nextInode + 1,
+        inodes: HashMap.set(
+          state.inodes,
+          ino,
+          InodeEntry.cases.SymbolicLink.make({
+            ino,
+            mode: LINK_MODE,
+            uid: DEFAULT_UID,
+            gid: DEFAULT_GID,
+            nlink: 0,
+            openCount: 0,
+            atime: now,
+            mtime: now,
+            ctime: now,
+            birthtime: now,
+            target,
+          })
+        ),
+      },
+      ino,
+    ] as const;
+  })
+);
+
+const attachDirectory: {
+  (state: State, parent: Inode, name: string, inode: Inode, method: string): Effect.Effect<State, PlatformError>;
+  (parent: Inode, name: string, inode: Inode, method: string): (state: State) => Effect.Effect<State, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (state: State, parent: Inode, name: string, inode: Inode, method: string) {
+    yield* validateEntryName(method, name);
+    const parentEntry = yield* getDirectory(state, parent, method, name);
+    const freshDirectory = O.getOrThrow(O.filter(HashMap.get(state.inodes, inode), InodeEntry.isAnyOf(["Directory"])));
+    const now = yield* DateTime.now;
+    const nextParent = {
+      ...parentEntry,
+      entries: HashMap.set(parentEntry.entries, name, inode),
+      nlink: parentEntry.nlink + 1,
+    };
+    const nextEntry = { ...freshDirectory, nlink: freshDirectory.nlink + 1 };
+    return touchNamespaceMutation(state, nextParent, nextEntry, now);
+  })
+);
+
+const linkInode: {
+  (state: State, parent: Inode, name: string, inode: Inode, method: string): Effect.Effect<State, PlatformError>;
+  (parent: Inode, name: string, inode: Inode, method: string): (state: State) => Effect.Effect<State, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (state: State, parent: Inode, name: string, inode: Inode, method: string) {
+    yield* validateEntryName(method, name);
+    const parentEntry = yield* getDirectory(state, parent, method, name);
+    // decision: case-folding-in-lookup-entry
+    if (findEntry(state, parentEntry, name) !== undefined) {
+      return yield* alreadyExists(method, name);
+    }
+    const entry = yield* getInode(state, inode, method, name);
+    if (entry._tag === "Directory") {
+      return yield* errnoError(method, name, "EPERM", "Cannot create a hard link to a directory");
+    }
+    const now = yield* DateTime.now;
+    const nextParent = { ...parentEntry, entries: HashMap.set(parentEntry.entries, name, inode) };
+    const nextEntry = { ...entry, nlink: entry.nlink + 1 };
+    return touchNamespaceMutation(state, nextParent, nextEntry, now);
+  })
+);
+
+interface ResolveCursor {
+  components: Array<string>;
+  readonly names: Array<string>;
+  readonly stack: Array<Inode>;
+  traversals: number;
+}
+
+const isDotComponent = (component: string): boolean =>
+  component.length === 0 || component === "." || component === "..";
+
+const cursorDirectory = (
+  state: State,
+  cursor: ResolveCursor,
+  method: string,
+  originalPath: string
+): Effect.Effect<DirectoryInode, PlatformError> =>
+  getDirectory(state, O.getOrThrow(A.last(cursor.stack)), method, originalPath);
+
+const resolveDotComponent = Effect.fnUntraced(function* (
+  state: State,
+  cursor: ResolveCursor,
+  component: string,
+  method: string,
+  originalPath: string
+) {
+  if (component.length === 0 && cursor.components.length > 0) return;
+  yield* cursorDirectory(state, cursor, method, originalPath);
+  if (component === ".." && cursor.stack.length > 1) {
+    cursor.stack.pop();
+    cursor.names.pop();
+  }
+});
+
+const followSymbolicLink = Effect.fnUntraced(function* (
+  cursor: ResolveCursor,
+  target: string,
+  method: string,
+  originalPath: string
+) {
+  cursor.traversals += 1;
+  if (cursor.traversals > MAX_LINK_TRAVERSAL) {
+    return yield* badResource(method, originalPath, "ELOOP", "Too many symbolic links");
+  }
+  if (target.length === 0) {
+    return yield* notFound(method, originalPath);
+  }
+  if (Str.startsWith("/")(target)) {
+    cursor.stack.splice(1);
+    cursor.names.splice(0);
+  }
+  cursor.components = Str.split("/")(target).concat(cursor.components);
+});
+
+const resolveNamedComponent = Effect.fnUntraced(function* (
+  state: State,
+  cursor: ResolveCursor,
+  component: string,
+  options: ResolveOptions,
+  originalPath: string
+) {
+  const method = options.method;
+  const parent = yield* cursorDirectory(state, cursor, method, originalPath);
+  // decision: case-folding-in-lookup-entry
+  const inode = findEntry(state, parent, component);
+  if (inode === undefined) {
+    return yield* notFound(method, originalPath);
+  }
+  const entry = yield* getInode(state, inode, method, originalPath);
+  const shouldFollow =
+    entry._tag === "SymbolicLink" && (cursor.components.length > 0 || options.followFinalSymbolicLink !== false);
+  if (shouldFollow) {
+    return yield* followSymbolicLink(cursor, entry.target, method, originalPath);
+  }
+  cursor.stack.push(inode);
+  cursor.names.push(component);
+});
+
+const resolve: {
+  (state: State, path: string, options: ResolveOptions): Effect.Effect<ResolvedInode, PlatformError>;
+  (path: string, options: ResolveOptions): (state: State) => Effect.Effect<ResolvedInode, PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (state: State, path: string, options: ResolveOptions) {
+    const method = options.method;
+    const originalPath = path;
+    if (Str.includes("\0")(path)) {
+      return yield* nullBytePath(method);
+    }
+    if (path.length === 0) {
+      return yield* notFound(method, path);
+    }
+    const cursor: ResolveCursor = { components: Str.split("/")(path), stack: [RootInode], names: [], traversals: 0 };
+
+    while (cursor.components.length > 0) {
+      const component = O.getOrThrow(O.fromUndefinedOr(cursor.components.shift()));
+      yield* isDotComponent(component)
+        ? resolveDotComponent(state, cursor, component, method, originalPath)
+        : resolveNamedComponent(state, cursor, component, options, originalPath);
+    }
+
+    const inode = O.getOrThrow(A.last(cursor.stack));
+    const entry = yield* getInode(state, inode, method, originalPath);
+    return {
+      inode,
+      entry,
+      path: cursor.names.length === 0 ? "/" : `/${A.join(cursor.names, "/")}`,
+    } satisfies ResolvedInode;
+  })
+);
+
+const trimTrailingSlashParentPath = Effect.fnUntraced(function* (
+  state: State,
+  path: string,
+  method: string,
+  errorPath: string,
+  missingWithTrailingSlash: ErrnoCode
+) {
+  const trimmed = Str.replace(/\/+$/, "")(path);
+  if (trimmed.length === 0) {
+    return yield* badResource(method, errorPath, "EISDIR");
+  }
+  const existing = yield* Effect.result(resolve(state, trimmed, { method }));
+  if (existing._tag === "Failure") {
+    return yield* existing.failure.reason._tag === "NotFound"
+      ? errnoError(method, errorPath, missingWithTrailingSlash, undefined)
+      : withSystemErrorPath(existing.failure, method, errorPath);
+  }
+  if (existing.success.entry._tag !== "Directory") {
+    return yield* badResource(method, errorPath, "ENOTDIR");
+  }
+  return trimmed;
+});
+
+interface OpenMode {
+  readonly append: boolean;
+  readonly create: boolean;
+  readonly exclusive: boolean;
+  readonly readable: boolean;
+  readonly truncate: boolean;
+  readonly writable: boolean;
+}
+
+interface OpenOptions {
+  readonly flag?: FileSystem.OpenFlag | undefined;
+  readonly mode?: number | undefined;
+}
+
+const OpenFlag = S.Literals(["r", "r+", "w", "wx", "w+", "wx+", "a", "ax", "a+", "ax+"]).pipe(
+  S.annotate({ description: "The supported file-open flags." })
+);
+const isOpenFlag = S.is(OpenFlag);
+
+const openMode = (flag: FileSystem.OpenFlag): OpenMode => ({
+  readable: flag === "r" || Str.endsWith("+")(flag),
+  writable: flag !== "r",
+  append: Str.startsWith("a")(flag),
+  create: Str.startsWith("w")(flag) || Str.startsWith("a")(flag),
+  exclusive: Str.includes("x")(flag),
+  truncate: Str.startsWith("w")(flag),
+});
+
+// decision: errno-modelled-on-linux-node-adapter
+const descriptorError: {
+  (fd: FileDescriptor, method: string, code: DescriptorErrno, description: string): PlatformError;
+  (method: string, code: DescriptorErrno, description: string): (fd: FileDescriptor) => PlatformError;
+} = dual(
+  4,
+  (fd: FileDescriptor, method: string, code: DescriptorErrno, description: string): PlatformError =>
+    errnoError(method, fd, code, description)
+);
+
+const allocateBytes: {
+  (length: number, fd: FileDescriptor, method: string): Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError>;
+  (fd: FileDescriptor, method: string): (length: number) => Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError>;
+} = dual(
+  3,
+  (length: number, fd: FileDescriptor, method: string): Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError> =>
+    Effect.try({
+      try: () => new Uint8Array(length),
+      catch: () => volumeLimit(method, fd, "Unable to allocate file bytes"),
+    })
+);
+
+const openDescriptorEntry = (
+  state: State,
+  fd: FileDescriptor,
+  method: string
+): Effect.Effect<readonly [OpenFileDescriptor, FileInode | DirectoryInode], PlatformError> =>
+  Effect.suspend(() => {
+    const descriptor = O.getOrUndefined(HashMap.get(state.descriptors, fd));
+    if (descriptor === undefined) {
+      return Effect.fail(descriptorError(fd, method, "EBADF", "File descriptor is closed"));
+    }
+    const entry = HashMap.get(state.inodes, descriptor.inode).pipe(
+      O.filter(InodeEntry.isAnyOf(["File", "Directory"])),
+      O.getOrThrow
+    );
+    return Effect.succeed([descriptor, entry] as const);
+  });
+
+const getOpenFile: {
+  (
+    state: State,
+    fd: FileDescriptor,
+    method: string,
+    access?: DescriptorAccess
+  ): Effect.Effect<readonly [OpenFileDescriptor, FileInode], PlatformError>;
+  (
+    fd: FileDescriptor,
+    method: string,
+    access?: DescriptorAccess
+  ): (state: State) => Effect.Effect<readonly [OpenFileDescriptor, FileInode], PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  (
+    state: State,
+    fd: FileDescriptor,
+    method: string,
+    access?: DescriptorAccess
+  ): Effect.Effect<readonly [OpenFileDescriptor, FileInode], PlatformError> =>
+    Effect.flatMap(openDescriptorEntry(state, fd, method), ([descriptor, entry]) => {
+      if (access !== undefined && !descriptor[access]) {
+        const code = method === "truncate" ? "EINVAL" : "EBADF";
+        return Effect.fail(descriptorError(fd, method, code, `File descriptor is not ${access}`));
+      }
+      // decision: errno-modelled-on-linux-node-adapter
+      if (entry._tag === "Directory") {
+        return Effect.fail(descriptorError(fd, method, "EISDIR", "Is a directory"));
+      }
+      return Effect.succeed([descriptor, entry] as const);
+    })
+);
+
+const getOpenInode = (
+  state: State,
+  fd: FileDescriptor,
+  method: string
+): Effect.Effect<FileInode | DirectoryInode, PlatformError> =>
+  Effect.map(openDescriptorEntry(state, fd, method), ([, entry]) => entry);
+
+const withSystemErrorPath: {
+  (error: PlatformError, method: string, path: string): PlatformError;
+  (method: string, path: string): (error: PlatformError) => PlatformError;
+} = dual(
+  3,
+  (error: PlatformError, method: string, path: string): PlatformError =>
+    error.reason._tag === "BadArgument"
+      ? error
+      : fileSystemError({
+          _tag: error.reason._tag,
+          method,
+          pathOrDescriptor: path,
+          description: error.reason.description,
+          syscall: error.reason.syscall,
+          cause: S.is(ErrnoException)(error.reason.cause)
+            ? ErrnoException.from(error.reason.cause.code, path)
+            : error.reason.cause,
+        })
+);
+
+const withOperationError: {
+  (error: PlatformError, method: string, path: string): PlatformError;
+  (method: string, path: string): (error: PlatformError) => PlatformError;
+} = dual(
+  3,
+  (error: PlatformError, method: string, path: string): PlatformError =>
+    error.reason._tag === "BadArgument"
+      ? badArgument({
+          module: error.reason.module,
+          method,
+          description: error.reason.description,
+          cause: error.reason.cause,
+        })
+      : withSystemErrorPath(error, method, path)
+);
+
+const symbolicLinkTargetPath: {
+  (linkPath: string, target: string): string;
+  (target: string): (linkPath: string) => string;
+} = dual(2, (linkPath: string, target: string): string => {
+  if (Str.startsWith("/")(target)) {
+    return target;
+  }
+  const separator = pipe(linkPath, Str.lastIndexOf("/"), O.getOrElse(constant(-1)));
+  const directory = separator <= 0 ? "/" : Str.slice(0, separator)(linkPath);
+  return `${directory}/${target}`;
+});
+
+// decision: errno-modelled-on-linux-node-adapter
+const resolveParent: {
+  (
+    state: State,
+    path: string,
+    method: string,
+    errorPath?: string,
+    missingWithTrailingSlash?: ErrnoCode
+  ): Effect.Effect<{ inode: Inode; entry: DirectoryInode; name: string; path: string }, PlatformError>;
+  (
+    path: string,
+    method: string,
+    errorPath?: string,
+    missingWithTrailingSlash?: ErrnoCode
+  ): (
+    state: State
+  ) => Effect.Effect<{ inode: Inode; entry: DirectoryInode; name: string; path: string }, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (
+    state: State,
+    path: string,
+    method: string,
+    errorPath: string = path,
+    missingWithTrailingSlash: ErrnoCode = "ENOENT"
+  ) {
+    if (Str.includes("\0")(path)) {
+      return yield* nullBytePath(method);
+    }
+    if (path.length === 0) {
+      return yield* notFound(method, errorPath);
+    }
+    const entryPath = Str.endsWith("/")(path)
+      ? yield* trimTrailingSlashParentPath(state, path, method, errorPath, missingWithTrailingSlash)
+      : path;
+    const components = A.filter(Str.split("/")(entryPath), (component) => component.length > 0);
+    const name = O.getOrThrow(O.fromUndefinedOr(components.pop()));
+    yield* validateEntryName(method, name, errorPath);
+    const parentPath =
+      components.length === 0 ? "/" : `${Str.startsWith("/")(path) ? "/" : ""}${A.join(components, "/")}`;
+    const parent = yield* resolve(state, parentPath, { method }).pipe(
+      Effect.mapError(withSystemErrorPath(method, errorPath))
+    );
+    if (parent.entry._tag !== "Directory") {
+      return yield* badResource(method, errorPath, "ENOTDIR");
+    }
+    return { inode: parent.inode, entry: parent.entry, name, path: parent.path };
+  })
+);
+
+const resolveEntry: {
+  (
+    state: State,
+    path: string,
+    method: string
+  ): Effect.Effect<ResolvedEntry & { readonly requestedName: string }, PlatformError>;
+  (
+    path: string,
+    method: string
+  ): (state: State) => Effect.Effect<ResolvedEntry & { readonly requestedName: string }, PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (state: State, path: string, method: string) {
+    const parent = yield* resolveParent(state, path, method);
+    // decision: case-folding-in-lookup-entry
+    const found = lookupEntry(state, parent.entry, parent.name);
+    if (found === undefined) {
+      return yield* notFound(method, path);
+    }
+    const [name, inode] = found;
+    return {
+      parent: parent.entry,
+      name,
+      entry: yield* getInode(state, inode, method, path),
+      path: childPath(parent.path, name),
+      requestedName: parent.name,
+    } satisfies ResolvedEntry & { readonly requestedName: string };
+  })
+);
+
+const Unsigned32BitInteger = S.Number.check(
+  S.isInt({
+    message: "Integer",
+    description: "An integer filesystem mode or owner id.",
+  }),
+  S.isBetween(
+    { minimum: 0, maximum: 0xffff_ffff },
+    {
+      message: "Unsigned 32-bit range",
+      description: "A number from zero through 2^32 - 1, inclusive.",
+    }
+  )
+).pipe(
+  S.annotate({
+    description: "The unsigned 32-bit integer domain shared by modes and owner ids.",
+  })
+);
+const isUnsigned32BitInteger = S.is(Unsigned32BitInteger);
+
+const validateMode: {
+  (method: string, mode: number | undefined): Effect.Effect<void, PlatformError>;
+  (mode: number | undefined): (method: string) => Effect.Effect<void, PlatformError>;
+} = dual(
+  2,
+  (method: string, mode: number | undefined): Effect.Effect<void, PlatformError> =>
+    mode === undefined || isUnsigned32BitInteger(mode)
+      ? Effect.void
+      : Effect.fail(argumentError(method, "mode must be an unsigned 32-bit integer"))
+);
+
+// beep: `depth` bounds this recursion at MAX_NESTING_DEPTH, failing typed; upstream recursed unbounded.
+const detachEntry: {
+  (
+    state: State,
+    target: ResolvedEntry,
+    now: DateTime.Utc,
+    _recursive: boolean,
+    method: string,
+    path: string,
+    depth?: number | undefined
+  ): Effect.Effect<State, PlatformError>;
+  (
+    target: ResolvedEntry,
+    now: DateTime.Utc,
+    _recursive: boolean,
+    method: string,
+    path: string,
+    depth?: number | undefined
+  ): (state: State) => Effect.Effect<State, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (
+    state: State,
+    target: ResolvedEntry,
+    now: DateTime.Utc,
+    _recursive: boolean,
+    method: string,
+    path: string,
+    depth: number | undefined = 0
+  ) {
+    if (depth > MAX_NESTING_DEPTH) {
+      return yield* volumeLimit(method, path, "Directory tree exceeds the maximum nesting depth");
+    }
+    let nextState = state;
+    if (target.entry._tag === "Directory") {
+      const children = A.sort(target.entry.entries, InodeNameOrder);
+      for (const [childName, childInode] of children) {
+        const directory = yield* getDirectory(nextState, target.entry.ino, method, path);
+        const child = yield* getInode(nextState, childInode, method, path);
+        nextState = yield* detachEntry(
+          nextState,
+          {
+            parent: directory,
+            name: childName,
+            entry: child,
+            path: childPath(target.path, childName),
+          },
+          now,
+          true,
+          method,
+          path,
+          depth + 1
+        );
+      }
+    }
+    const parent = yield* getDirectory(nextState, target.parent.ino, method, path);
+    const entry = yield* getInode(nextState, target.entry.ino, method, path);
+    const nextParent = {
+      ...parent,
+      entries: HashMap.remove(parent.entries, target.name),
+      nlink: entry._tag === "Directory" ? parent.nlink - 1 : parent.nlink,
+    };
+    const nextEntry = {
+      ...entry,
+      nlink: entry.nlink - (entry._tag === "Directory" ? DIR_LINK_COUNT : 1),
+    };
+    return reclaimInode(touchNamespaceMutation(nextState, nextParent, nextEntry, now), nextEntry);
+  })
+);
+
+interface MakeDirectoryStep {
+  readonly candidate: string;
+  readonly final: boolean;
+  readonly method: string;
+  readonly mode: number | undefined;
+  readonly path: string;
+  readonly recursive: boolean;
+}
+
+interface MakeDirectoryWalk {
+  readonly createdPaths: Array<string>;
+  state: State;
+}
+
+const existingDirectoryComponent = Effect.fnUntraced(function* (entry: InodeEntry, step: MakeDirectoryStep) {
+  if (entry._tag !== "Directory") {
+    return yield* step.final ? alreadyExists(step.method, step.path) : badResource(step.method, step.path, "ENOTDIR");
+  }
+  if (!step.final) return false;
+  return step.recursive ? true : yield* alreadyExists(step.method, step.path);
+});
+
+const unresolvedDirectoryComponent = (step: MakeDirectoryStep, failure: PlatformError): PlatformError => {
+  if (!step.recursive) return alreadyExists(step.method, step.path);
+  const cause = O.getOrThrow(O.filter(O.some(failure.reason.cause), S.is(ErrnoException)));
+  const adapterMkdirErrno = !step.final && cause.code === "ENOENT" ? "ENOTDIR" : cause.code;
+  return errnoError(step.method, step.path, adapterMkdirErrno, undefined);
+};
+
+const applyCreatedDirectoryMode = Effect.fnUntraced(function* (state: State, inode: Inode, step: MakeDirectoryStep) {
+  const entry = yield* getDirectory(state, inode, step.method, step.path);
+  return step.mode === undefined
+    ? state
+    : setInode(state, { ...entry, mode: DIR_TYPE_MODE | (step.mode & PERMISSION_MODE) });
+});
+
+const createDirectoryComponent = Effect.fnUntraced(function* (
+  walk: MakeDirectoryWalk,
+  step: MakeDirectoryStep,
+  failure: PlatformError
+) {
+  const parent = yield* resolveParent(walk.state, step.candidate, step.method, step.path);
+  // decision: case-folding-in-lookup-entry
+  if (findEntry(walk.state, parent.entry, parent.name) !== undefined) {
+    return yield* unresolvedDirectoryComponent(step, failure);
+  }
+  const [createdState, inode] = yield* createDirectory(walk.state);
+  const modedState = yield* applyCreatedDirectoryMode(createdState, inode, step);
+  walk.state = yield* attachDirectory(modedState, parent.inode, parent.name, inode, step.method);
+  walk.createdPaths.push(childPath(parent.path, parent.name));
+});
+
+const makeDirectoryComponent = Effect.fnUntraced(function* (walk: MakeDirectoryWalk, step: MakeDirectoryStep) {
+  const existing = yield* Effect.result(resolve(walk.state, step.candidate, { method: step.method }));
+  if (existing._tag === "Success") {
+    return yield* existingDirectoryComponent(existing.success.entry, step);
+  }
+  if (!step.recursive && !step.final) {
+    return yield* withSystemErrorPath(existing.failure, step.method, step.path);
+  }
+  yield* createDirectoryComponent(walk, step, existing.failure);
+  return false;
+});
+
+const makeDirectoryPieces = Effect.fnUntraced(function* (
+  state: State,
+  path: string,
+  pieces: ReadonlyArray<string>,
+  recursive: boolean,
+  mode: number | undefined
+) {
+  const method = "makeDirectory";
+  const prefix = Str.startsWith("/")(path) ? "/" : "";
+  const walk: MakeDirectoryWalk = { state, createdPaths: [] };
+  for (let index = 0; index < pieces.length; index++) {
+    const candidate = `${prefix}${A.join(pieces.slice(0, index + 1), "/")}`;
+    const final = index === pieces.length - 1;
+    if (yield* makeDirectoryComponent(walk, { method, path, candidate, final, recursive, mode })) {
+      return transitionResult(walk.state, undefined);
+    }
+  }
+  return transitionResult(
+    walk.state,
+    undefined,
+    A.map(walk.createdPaths, (path): FileSystem.WatchEvent.Create => ({ _tag: "Create", path }))
+  );
+});
+
+const makeDirectory = (volume: Volume) =>
+  Effect.fnUntraced(function* (
+    path: string,
+    options?: { readonly recursive?: boolean | undefined; readonly mode?: number | undefined }
+  ) {
+    const method = "makeDirectory";
+    yield* validateMode(method, options?.mode);
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const recursive = options?.recursive === true;
+        const pieces = A.filter(Str.split("/")(path), (piece) => piece.length > 0);
+        if (Str.includes("\0")(path)) {
+          return yield* nullBytePath(method);
+        }
+        if (path.length === 0) {
+          return yield* notFound(method, path);
+        }
+        if (pieces.length === 0) {
+          // decision: errno-modelled-on-linux-node-adapter
+          return recursive ? transitionResult(state, undefined) : yield* alreadyExists(method, path);
+        }
+        return yield* makeDirectoryPieces(state, path, pieces, recursive, options?.mode);
+      })
+    );
+  });
+
+const link = (volume: Volume) =>
+  Effect.fnUntraced(function* (fromPath: string, toPath: string) {
+    const method = "link";
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const source = yield* resolve(state, fromPath, { method }).pipe(
+          Effect.mapError(withSystemErrorPath(method, fromPath))
+        );
+        const destination = yield* resolveParent(state, toPath, method);
+        const nextState = yield* linkInode(state, destination.inode, destination.name, source.inode, method).pipe(
+          Effect.mapError(withSystemErrorPath(method, toPath))
+        );
+        return transitionResult(nextState, undefined, [
+          {
+            _tag: "Create",
+            path: childPath(destination.path, destination.name),
+          },
+        ]);
+      })
+    );
+  });
+
+const symlink = (volume: Volume) =>
+  Effect.fnUntraced(function* (target: string, path: string) {
+    const method = "symlink";
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const parent = yield* resolveParent(state, path, method);
+        if (Str.includes("\0")(target)) {
+          return yield* argumentError(method, "target must not contain a null byte");
+        }
+        const [createdState, inode] = yield* createSymbolicLink(state, target);
+        const nextState = yield* linkInode(createdState, parent.inode, parent.name, inode, method).pipe(
+          Effect.mapError(withSystemErrorPath(method, path))
+        );
+        return transitionResult(nextState, undefined, [
+          {
+            _tag: "Create",
+            path: childPath(parent.path, parent.name),
+          },
+        ]);
+      })
+    );
+  });
+
+const readLink = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.withState(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { followFinalSymbolicLink: false, method: "readLink" });
+        if (resolved.entry._tag !== "SymbolicLink") {
+          return yield* errnoError("readLink", path, "EINVAL", "Not a symbolic link");
+        }
+        return resolved.entry.target;
+      })
+    );
+  });
+
+const realPath = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.withState((state) => Effect.map(resolve(state, path, { method: "realPath" }), (_) => _.path));
+  });
+
+const isRootSpelling = (path: string): boolean => path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0;
+
+const nonRecursiveRemoveRefusal = (path: string, entry: InodeEntry): O.Option<PlatformError> =>
+  entry._tag === "SymbolicLink" && Str.endsWith("/")(path)
+    ? O.some(badResource("remove", path, "ENOTDIR"))
+    : entry._tag === "Directory" && HashMap.size(entry.entries) > 0
+      ? O.some(errnoError("remove", path, "ENOTEMPTY", "Directory not empty"))
+      : O.none();
+
+const finalPathComponent = (path: string): O.Option<string> => A.last(A.filter(Str.split("/")(path), Str.isNonEmpty));
+
+const dotRemoveRefusal = (state: State, path: string): O.Option<Effect.Effect<never, PlatformError>> =>
+  O.map(
+    O.filter(finalPathComponent(path), (component) => component === "." || component === ".."),
+    (component) =>
+      Effect.flatMap(resolve(state, path, { method: "remove" }), () =>
+        component === "."
+          ? errnoError("remove", path, "EINVAL", "Invalid argument")
+          : errnoError("remove", path, "ENOTEMPTY", "Directory not empty")
+      )
+  );
+
+// decision: errno-modelled-on-linux-node-adapter
+const nonRecursivePathRefusal = (state: State, path: string): O.Option<Effect.Effect<never, PlatformError>> =>
+  isRootSpelling(path)
+    ? errnoError("remove", path, "EBUSY", "Resource busy").pipe(Effect.fail, O.some)
+    : dotRemoveRefusal(state, path);
+
+const remove = (volume: Volume) =>
+  Effect.fnUntraced(function* (
+    path: string,
+    options?: { readonly recursive?: boolean | undefined; readonly force?: boolean | undefined }
+  ) {
+    const method = "remove";
+    const recursive = options?.recursive === true;
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const pathRefusal = recursive ? O.none() : nonRecursivePathRefusal(state, path);
+        const target = yield* Effect.result(
+          O.match(pathRefusal, { onNone: () => resolveEntry(state, path, method), onSome: identity })
+        );
+        if (target._tag === "Failure") {
+          if (options?.force === true && target.failure.reason._tag === "NotFound") {
+            return transitionResult(state, undefined);
+          }
+          return yield* target.failure;
+        }
+        const refusal = recursive ? O.none() : nonRecursiveRemoveRefusal(path, target.success.entry);
+        if (O.isSome(refusal)) {
+          return yield* refusal.value;
+        }
+        const now = yield* DateTime.now;
+        const nextState = yield* detachEntry(state, target.success, now, recursive, method, path);
+        return transitionResult(nextState, undefined, [{ _tag: "Remove", path: target.success.path }]);
+      })
+    );
+  });
+
+// beep: iterative worklist where upstream recursed, so a pathological tree depth never overflows the stack.
+const containsDirectory: {
+  (state: State, ancestor: Inode, candidate: Inode): boolean;
+  (ancestor: Inode, candidate: Inode): (state: State) => boolean;
+} = dual(3, (state: State, ancestor: Inode, candidate: Inode): boolean => {
+  const pending: Array<Inode> = [ancestor];
+  while (pending.length > 0) {
+    const current = O.getOrThrow(O.fromUndefinedOr(pending.pop()));
+    if (current === candidate) return true;
+    const entry = O.getOrThrow(O.filter(HashMap.get(state.inodes, current), InodeEntry.isAnyOf(["Directory"])));
+    for (const inode of HashMap.values(entry.entries)) {
+      if (findInode(state, inode)?._tag === "Directory") {
+        pending.push(inode);
+      }
+    }
+  }
+  return false;
+});
+
+type ResolvedSourceEntry = ResolvedEntry & { readonly requestedName: string };
+
+interface ResolvedParentDirectory {
+  readonly entry: DirectoryInode;
+  readonly inode: Inode;
+  readonly name: string;
+  readonly path: string;
+}
+
+interface RenameDestination {
+  readonly inode: Inode | undefined;
+  readonly name: string;
+}
+
+// decision: errno-modelled-on-linux-node-adapter
+const resolveRenameDestinationParent = (
+  state: State,
+  source: ResolvedSourceEntry,
+  newPath: string,
+  method: string
+): Effect.Effect<ResolvedParentDirectory, PlatformError> =>
+  source.entry._tag === "Directory" && /[^/]\/+$/.test(newPath)
+    ? resolveParent(state, Str.replace(/\/+$/, "")(newPath), method, newPath)
+    : resolveParent(state, newPath, method, newPath, "ENOTDIR");
+
+const isCaseOnlyRename = (
+  source: ResolvedSourceEntry,
+  destinationParent: ResolvedParentDirectory,
+  found: readonly [string, Inode]
+): boolean =>
+  found[1] === source.entry.ino && found[0] === source.name && source.parent.ino === destinationParent.inode;
+
+// decision: case-folding-in-lookup-entry
+const renameDestination = (
+  state: State,
+  source: ResolvedSourceEntry,
+  destinationParent: ResolvedParentDirectory
+): RenameDestination | undefined => {
+  const found = lookupEntry(state, destinationParent.entry, destinationParent.name);
+  if (found === undefined || isCaseOnlyRename(source, destinationParent, found)) {
+    return { name: destinationParent.name, inode: undefined };
+  }
+  if (found[1] === source.entry.ino) return undefined;
+  return { name: found[0], inode: found[1] };
+};
+
+const validateRenameReplacement = Effect.fnUntraced(function* (
+  source: InodeEntry,
+  destination: InodeEntry,
+  method: string,
+  newPath: string
+) {
+  if (source._tag === "Directory" && destination._tag !== "Directory") {
+    return yield* badResource(method, newPath, "ENOTDIR", "Cannot replace a non-directory with a directory");
+  }
+  if (source._tag !== "Directory" && destination._tag === "Directory") {
+    return yield* badResource(method, newPath, "EISDIR", "Cannot replace a directory with a non-directory");
+  }
+  if (destination._tag === "Directory" && HashMap.size(destination.entries) > 0) {
+    return yield* errnoError(method, newPath, "ENOTEMPTY", "Directory is not empty");
+  }
+});
+
+const resolveRenameReplacement = Effect.fnUntraced(function* (
+  state: State,
+  source: ResolvedSourceEntry,
+  destinationParent: ResolvedParentDirectory,
+  destination: RenameDestination,
+  method: string,
+  newPath: string
+) {
+  if (destination.inode === undefined) return undefined;
+  const replaced: ResolvedEntry = {
+    parent: destinationParent.entry,
+    name: destination.name,
+    entry: yield* getInode(state, destination.inode, method, newPath),
+    path: childPath(destinationParent.path, destination.name),
+  };
+  yield* validateRenameReplacement(source.entry, replaced.entry, method, newPath);
+  return replaced;
+});
+
+const relinkAcrossDirectories = Effect.fnUntraced(function* (
+  state: State,
+  sourceParent: DirectoryInode,
+  sourceName: string,
+  moved: InodeEntry,
+  destinationParentInode: Inode,
+  destinationName: string,
+  now: DateTime.Utc,
+  method: string,
+  newPath: string
+) {
+  const nextDestinationParent = yield* getDirectory(state, destinationParentInode, method, newPath);
+  const detached = setInode(state, {
+    ...sourceParent,
+    entries: HashMap.remove(sourceParent.entries, sourceName),
+    nlink: moved._tag === "Directory" ? sourceParent.nlink - 1 : sourceParent.nlink,
+    mtime: now,
+    ctime: now,
+  });
+  return setInode(detached, {
+    ...nextDestinationParent,
+    entries: HashMap.set(nextDestinationParent.entries, destinationName, moved.ino),
+    nlink: moved._tag === "Directory" ? nextDestinationParent.nlink + 1 : nextDestinationParent.nlink,
+    mtime: now,
+    ctime: now,
+  });
+});
+
+const moveRenamedEntry = Effect.fnUntraced(function* (
+  state: State,
+  source: ResolvedSourceEntry,
+  destinationParentInode: Inode,
+  destinationName: string,
+  now: DateTime.Utc,
+  method: string,
+  oldPath: string,
+  newPath: string
+) {
+  const sourceParent = yield* getDirectory(state, source.parent.ino, method, oldPath);
+  const moved = yield* getInode(state, source.entry.ino, method, oldPath);
+  const relinked =
+    sourceParent.ino === destinationParentInode
+      ? setInode(state, {
+          ...sourceParent,
+          entries: HashMap.set(HashMap.remove(sourceParent.entries, source.name), destinationName, moved.ino),
+          mtime: now,
+          ctime: now,
+        })
+      : yield* relinkAcrossDirectories(
+          state,
+          sourceParent,
+          source.name,
+          moved,
+          destinationParentInode,
+          destinationName,
+          now,
+          method,
+          newPath
+        );
+  return setInode(relinked, { ...moved, ctime: now });
+});
+
+const rename = (volume: Volume) =>
+  Effect.fnUntraced(function* (oldPath: string, newPath: string) {
+    const method = "rename";
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const source = yield* resolveEntry(state, oldPath, method);
+        const destinationParent = yield* resolveRenameDestinationParent(state, source, newPath, method);
+        // decision: case-folding-in-lookup-entry
+        if (source.parent.ino === destinationParent.inode && source.requestedName === destinationParent.name) {
+          return transitionResult(state, undefined);
+        }
+        if (source.entry._tag === "Directory" && containsDirectory(state, source.entry.ino, destinationParent.inode)) {
+          return yield* errnoError(method, newPath, "EINVAL", "Cannot move a directory into itself");
+        }
+        const destination = renameDestination(state, source, destinationParent);
+        if (destination === undefined) {
+          return transitionResult(state, undefined);
+        }
+        const replaced = yield* resolveRenameReplacement(
+          state,
+          source,
+          destinationParent,
+          destination,
+          method,
+          newPath
+        );
+        const now = yield* DateTime.now;
+        const detached =
+          replaced === undefined ? state : yield* detachEntry(state, replaced, now, false, method, newPath);
+        const nextState = yield* moveRenamedEntry(
+          detached,
+          source,
+          destinationParent.inode,
+          destination.name,
+          now,
+          method,
+          oldPath,
+          newPath
+        );
+        return transitionResult(nextState, undefined, [
+          { _tag: "Remove", path: source.path },
+          { _tag: "Create", path: childPath(destinationParent.path, destination.name) },
+        ]);
+      })
+    );
+  });
+
+// beep: `depth` bounds this recursion at MAX_NESTING_DEPTH, failing typed; upstream recursed unbounded.
+const cloneInode: {
+  (
+    state: State,
+    source: InodeEntry,
+    context: CloneContext,
+    depth?: number | undefined
+  ): Effect.Effect<readonly [State, Inode], PlatformError>;
+  (
+    source: InodeEntry,
+    context: CloneContext,
+    depth?: number | undefined
+  ): (state: State) => Effect.Effect<readonly [State, Inode], PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (state: State, source: InodeEntry, context: CloneContext, depth: number | undefined = 0) {
+    const { method, sourcePath: path, preserveTimestamps } = context;
+    if (depth > MAX_NESTING_DEPTH) {
+      return yield* volumeLimit(method, path, "Directory tree exceeds the maximum nesting depth");
+    }
+    const applyMetadata: {
+      (state: State, entry: InodeEntry): State;
+      (entry: InodeEntry): (state: State) => State;
+    } = dual(
+      2,
+      (state: State, entry: InodeEntry): State =>
+        setInode(state, {
+          ...entry,
+          mode: source.mode,
+          mtime: preserveTimestamps ? source.mtime : entry.mtime,
+        })
+    );
+    return yield* InodeEntry.match(source, {
+      File: Effect.fn("Volume.cloneFile")(function* (source: FileInode) {
+        const [createdState, inode] = yield* createFile(state, source.data);
+        const gotInode = yield* getInode(createdState, inode, method, path);
+        const nextState = applyMetadata(createdState, gotInode);
+        return [nextState, inode] as const;
+      }),
+      SymbolicLink: Effect.fn("Volume.cloneSymbolicLink")(function* (source: SymbolicLinkInode) {
+        const [createdState, inode] = yield* createSymbolicLink(state, source.target);
+        const gotInode1 = yield* getInode(createdState, inode, method, path);
+        const nextState = applyMetadata(createdState, gotInode1);
+        return [nextState, inode] as const;
+      }),
+      Directory: Effect.fn("Volume.cloneDirectory")(function* (source: DirectoryInode) {
+        let [nextState, inode] = yield* createDirectory(state);
+        const children = A.sort(source.entries, InodeNameOrder);
+        for (const [name, childInode] of children) {
+          const child = yield* getInode(nextState, childInode, method, path);
+          const [clonedState, clone] = yield* cloneInode(nextState, child, context, depth + 1);
+          nextState = clonedState;
+          if (child._tag === "Directory") {
+            nextState = yield* attachDirectory(nextState, inode, name, clone, method);
+          } else {
+            nextState = yield* linkInode(nextState, inode, name, clone, method);
+          }
+        }
+        const gotDirectory = yield* getDirectory(nextState, inode, method, path);
+        nextState = applyMetadata(nextState, gotDirectory);
+        return [nextState, inode] as const;
+      }),
+    });
+  })
+);
+
+// beep: `depth` bounds this recursion at MAX_NESTING_DEPTH, failing typed; upstream recursed unbounded.
+const validateCopyDirectoryContents: {
+  (
+    state: State,
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    overwrite: boolean,
+    method: string,
+    path: string,
+    depth?: number | undefined
+  ): Effect.Effect<void, PlatformError>;
+  (
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    overwrite: boolean,
+    method: string,
+    path: string,
+    depth?: number | undefined
+  ): (state: State) => Effect.Effect<void, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (
+    state: State,
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    overwrite: boolean,
+    method: string,
+    path: string,
+    depth: number | undefined = 0
+  ) {
+    if (depth > MAX_NESTING_DEPTH) {
+      return yield* volumeLimit(method, path, "Directory tree exceeds the maximum nesting depth");
+    }
+    for (const [name, sourceInode] of source.entries) {
+      const sourceEntry = yield* getInode(state, sourceInode, method, path);
+      // decision: case-folding-in-lookup-entry
+      const destinationInode = findEntry(state, destination, name);
+      if (destinationInode !== undefined) {
+        const destinationEntry = yield* getInode(state, destinationInode, method, path);
+        yield* validateCopyChild(state, sourceEntry, destinationEntry, overwrite, method, path, depth);
+      }
+    }
+  })
+);
+
+const validateCopyChild = Effect.fnUntraced(function* (
+  state: State,
+  sourceEntry: InodeEntry,
+  destinationEntry: InodeEntry,
+  overwrite: boolean,
+  method: string,
+  path: string,
+  depth: number
+) {
+  if (sourceEntry._tag === "Directory" && destinationEntry._tag === "Directory") {
+    return yield* validateCopyDirectoryContents(
+      state,
+      sourceEntry,
+      destinationEntry,
+      overwrite,
+      method,
+      path,
+      depth + 1
+    );
+  }
+  // decision: errno-modelled-on-linux-node-adapter
+  if (sourceEntry._tag === "Directory") {
+    return yield* errnoError(
+      method,
+      path,
+      "ERR_FS_CP_DIR_TO_NON_DIR",
+      "Cannot replace a non-directory with a directory"
+    );
+  }
+  if (destinationEntry._tag === "Directory") {
+    return yield* errnoError(
+      method,
+      path,
+      "ERR_FS_CP_NON_DIR_TO_DIR",
+      "Cannot replace a directory with a non-directory"
+    );
+  }
+  // A file-onto-file conflict without overwrite is left to the caller's
+  // top-level AlreadyExists, so a kind mismatch anywhere in the tree wins.
+});
+
+// Shared destination subtrees have already passed the depth and kind validation;
+// new subtrees retain cloneInode's independent depth bound.
+const copyDirectoryContents: {
+  (
+    state: State,
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    method: string,
+    path: string,
+    preserveTimestamps: boolean,
+    depth?: number | undefined
+  ): Effect.Effect<State, PlatformError>;
+  (
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    method: string,
+    path: string,
+    preserveTimestamps: boolean,
+    depth?: number | undefined
+  ): (state: State) => Effect.Effect<State, PlatformError>;
+} = dual(
+  (args) => isState(args[0]),
+  Effect.fnUntraced(function* (
+    state: State,
+    source: DirectoryInode,
+    destination: DirectoryInode,
+    method: string,
+    path: string,
+    preserveTimestamps: boolean,
+    depth: number | undefined = 0
+  ) {
+    let nextState = state;
+    const cloneContext = { method, sourcePath: path, preserveTimestamps } satisfies CloneContext;
+    const children = A.sort(source.entries, InodeNameOrder);
+    for (const [name, sourceInode] of children) {
+      nextState = yield* copyDirectoryChild(nextState, cloneContext, destination.ino, name, sourceInode, depth);
+    }
+    return nextState;
+  })
+);
+
+const attachCopiedClone = Effect.fnUntraced(function* (
+  state: State,
+  sourceEntry: InodeEntry,
+  context: CloneContext,
+  parent: Inode,
+  name: string
+) {
+  const [clonedState, clone] = yield* cloneInode(state, sourceEntry, context);
+  return sourceEntry._tag === "Directory"
+    ? yield* attachDirectory(clonedState, parent, name, clone, context.method)
+    : yield* linkInode(clonedState, parent, name, clone, context.method);
+});
+
+const detachCopyDestinationChild = Effect.fnUntraced(function* (
+  state: State,
+  parent: DirectoryInode,
+  name: string,
+  inode: Inode,
+  method: string,
+  path: string
+) {
+  const entry = yield* getInode(state, inode, method, path);
+  const now = yield* DateTime.now;
+  return yield* detachEntry(state, { parent, name, entry, path: childPath(path, name) }, now, false, method, path);
+});
+
+const copyDirectoryChild = Effect.fnUntraced(function* (
+  state: State,
+  context: CloneContext,
+  destinationIno: Inode,
+  name: string,
+  sourceInode: Inode,
+  depth: number
+) {
+  const { method, sourcePath: path, preserveTimestamps } = context;
+  const sourceEntry = yield* getInode(state, sourceInode, method, path);
+  const currentDestination = yield* getDirectory(state, destinationIno, method, path);
+  // decision: case-folding-in-lookup-entry
+  const found = lookupEntry(state, currentDestination, name);
+  if (found === undefined) {
+    return yield* attachCopiedClone(state, sourceEntry, context, destinationIno, name);
+  }
+  const [destinationName, destinationInode] = found;
+  if (sourceEntry._tag === "Directory") {
+    // Kind and nesting checks completed in validateCopyDirectoryContents before mutation.
+    const destinationEntry = yield* getDirectory(state, destinationInode, method, path);
+    return yield* copyDirectoryContents(
+      state,
+      sourceEntry,
+      destinationEntry,
+      method,
+      path,
+      preserveTimestamps,
+      depth + 1
+    );
+  }
+  const detached = yield* detachCopyDestinationChild(
+    state,
+    currentDestination,
+    destinationName,
+    destinationInode,
+    method,
+    path
+  );
+  return yield* attachCopiedClone(detached, sourceEntry, context, destinationIno, name);
+});
+
+const missingCopyFileDestination = (
+  state: State,
+  failure: PlatformError,
+  candidate: string,
+  path: string,
+  method: string
+): Effect.Effect<ResolvedParentDirectory, PlatformError> =>
+  failure.reason._tag === "NotFound"
+    ? resolveParent(state, candidate, method, path, "EISDIR")
+    : Effect.fail(withSystemErrorPath(failure, method, path));
+
+const followCopyFileDestinationLink = Effect.fnUntraced(function* (
+  state: State,
+  candidate: string,
+  link: ResolvedInode & { readonly entry: SymbolicLinkInode },
+  path: string,
+  method: string
+) {
+  const resolved = yield* Effect.result(resolve(state, candidate, { method }));
+  if (resolved._tag === "Success") {
+    return yield* resolveParent(state, resolved.success.path, method, path);
+  }
+  if (resolved.failure.reason._tag !== "NotFound" || link.entry.target.length === 0) {
+    return yield* withSystemErrorPath(resolved.failure, method, path);
+  }
+  return symbolicLinkTargetPath(link.path, link.entry.target);
+});
+
+const copyFileDestinationStep = Effect.fnUntraced(function* (
+  state: State,
+  candidate: string,
+  path: string,
+  method: string
+) {
+  const unresolved = yield* Effect.result(resolve(state, candidate, { followFinalSymbolicLink: false, method }));
+  if (unresolved._tag === "Failure") {
+    return yield* missingCopyFileDestination(state, unresolved.failure, candidate, path, method);
+  }
+  const { entry } = unresolved.success;
+  if (entry._tag !== "SymbolicLink") {
+    return yield* resolveParent(state, unresolved.success.path, method, path);
+  }
+  return yield* followCopyFileDestinationLink(state, candidate, { ...unresolved.success, entry }, path, method);
+});
+
+const resolveCopyFileDestination: {
+  (
+    state: State,
+    path: string,
+    method: string
+  ): Effect.Effect<{ inode: Inode; entry: DirectoryInode; name: string; path: string }, PlatformError>;
+  (
+    path: string,
+    method: string
+  ): (
+    state: State
+  ) => Effect.Effect<{ inode: Inode; entry: DirectoryInode; name: string; path: string }, PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (state: State, path: string, method: string) {
+    let candidate: string | ResolvedParentDirectory = path;
+    while (P.isString(candidate)) {
+      candidate = yield* copyFileDestinationStep(state, candidate, path, method);
+    }
+    return candidate;
+  })
+);
+
+const copyFileUnlocked: {
+  (
+    state: State,
+    fromPath: string,
+    toPath: string
+  ): Effect.Effect<readonly [State, false] | readonly [State, true], PlatformError>;
+  (
+    fromPath: string,
+    toPath: string
+  ): (state: State) => Effect.Effect<readonly [State, false] | readonly [State, true], PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (state: State, fromPath: string, toPath: string) {
+    const method = "copyFile";
+    const source = yield* resolve(state, fromPath, { method }).pipe(
+      Effect.mapError(withSystemErrorPath(method, fromPath))
+    );
+    if (source.entry._tag !== "File") {
+      return yield* badResource(method, fromPath, "EISDIR", "Source is not a file");
+    }
+    const sourceFile = source.entry;
+    const destination = yield* resolveCopyFileDestination(state, toPath, method);
+    // decision: case-folding-in-lookup-entry
+    const existingInode = findEntry(state, destination.entry, destination.name);
+    if (existingInode === source.inode) return [state, false] as const;
+
+    if (existingInode !== undefined) {
+      const existing = yield* getInode(state, existingInode, method, toPath);
+      if (existing._tag !== "File") {
+        return yield* badResource(method, toPath, "EISDIR", "Destination is a directory");
+      }
+      const data = yield* Effect.try({
+        try: () => sourceFile.data.slice(),
+        catch: () => volumeLimit(method, toPath, "Unable to allocate file bytes"),
+      });
+      const now = yield* DateTime.now;
+      return [
+        setInode(state, {
+          ...existing,
+          data,
+          mode: sourceFile.mode,
+          mtime: now,
+          ctime: now,
+        }),
+        true,
+      ] as const;
+    }
+
+    const [clonedState, inode] = yield* cloneInode(state, sourceFile, {
+      method,
+      sourcePath: fromPath,
+      preserveTimestamps: false,
+    });
+    const nextState = yield* linkInode(clonedState, destination.inode, destination.name, inode, method);
+    return [nextState, true] as const;
+  })
+);
+
+// decision: errno-modelled-on-linux-node-adapter
+const validateCopyEntryKinds = Effect.fnUntraced(function* (
+  state: State,
+  source: InodeEntry,
+  existing: InodeEntry,
+  overwrite: boolean,
+  method: string,
+  toPath: string
+) {
+  if (source._tag === "Directory" && existing._tag !== "Directory") {
+    return yield* errnoError(method, toPath, "ERR_FS_CP_DIR_TO_NON_DIR", "Destination is not a directory");
+  }
+  if (source._tag !== "Directory" && existing._tag === "Directory") {
+    return yield* errnoError(method, toPath, "ERR_FS_CP_NON_DIR_TO_DIR", "Destination is a directory");
+  }
+  if (source._tag === "Directory" && existing._tag === "Directory") {
+    yield* validateCopyDirectoryContents(state, source, existing, overwrite, method, toPath);
+  }
+});
+
+const validateCopyEntryExisting = Effect.fnUntraced(function* (
+  state: State,
+  source: ResolvedInode,
+  existingInode: Inode,
+  overwrite: boolean,
+  method: string,
+  toPath: string
+) {
+  const existing = yield* getInode(state, existingInode, method, toPath);
+  if (existingInode === source.inode) {
+    return yield* errnoError(method, toPath, "ERR_FS_CP_EINVAL", "Source and destination are the same entry");
+  }
+  yield* validateCopyEntryKinds(state, source.entry, existing, overwrite, method, toPath);
+  // beep: upstream blamed `fromPath` here; the conflict is the existing destination, so the port reports `toPath`.
+  // decision: errno-modelled-on-linux-node-adapter
+  if (!overwrite) return yield* alreadyExists(method, toPath);
+  return existing;
+});
+
+const replaceWithCopy = Effect.fnUntraced(function* (
+  state: State,
+  source: InodeEntry,
+  context: CloneContext,
+  destination: ResolvedParentDirectory,
+  destinationName: string,
+  existing: InodeEntry | undefined,
+  toPath: string
+) {
+  const { method } = context;
+  const [clonedState, inode] = yield* cloneInode(state, source, context);
+  const entry = yield* getInode(clonedState, inode, method, toPath);
+  const now = yield* DateTime.now;
+  const detached =
+    existing === undefined
+      ? clonedState
+      : yield* detachEntry(
+          clonedState,
+          {
+            parent: destination.entry,
+            name: destinationName,
+            entry: existing,
+            path: childPath(destination.path, destinationName),
+          },
+          now,
+          true,
+          method,
+          toPath
+        );
+  return entry._tag === "Directory"
+    ? yield* attachDirectory(detached, destination.inode, destination.name, inode, method)
+    : yield* linkInode(detached, destination.inode, destination.name, inode, method);
+});
+
+const copyEntryUnlocked: {
+  (
+    state: State,
+    fromPath: string,
+    toPath: string,
+    overwrite: boolean,
+    preserveTimestamps: boolean
+  ): Effect.Effect<readonly [State, true], PlatformError>;
+  (
+    fromPath: string,
+    toPath: string,
+    overwrite: boolean,
+    preserveTimestamps: boolean
+  ): (state: State) => Effect.Effect<readonly [State, true], PlatformError>;
+} = dual(
+  5,
+  Effect.fnUntraced(function* (
+    state: State,
+    fromPath: string,
+    toPath: string,
+    overwrite: boolean,
+    preserveTimestamps: boolean
+  ) {
+    const method = "copy";
+    const source = yield* resolve(state, fromPath, {
+      followFinalSymbolicLink: false,
+      method,
+    }).pipe(Effect.mapError(withSystemErrorPath(method, fromPath)));
+    const destination = yield* resolveParent(state, toPath, method);
+    if (source.entry._tag === "Directory" && containsDirectory(state, source.inode, destination.inode)) {
+      return yield* errnoError(method, toPath, "ERR_FS_CP_EINVAL", "Cannot copy a directory into itself");
+    }
+
+    // decision: case-folding-in-lookup-entry
+    const found = lookupEntry(state, destination.entry, destination.name);
+    const destinationName = found?.[0] ?? destination.name;
+    const existing =
+      found === undefined
+        ? undefined
+        : yield* validateCopyEntryExisting(state, source, found[1], overwrite, method, toPath);
+
+    if (source.entry._tag === "Directory" && existing?._tag === "Directory") {
+      const nextState = yield* copyDirectoryContents(state, source.entry, existing, method, toPath, preserveTimestamps);
+      return [nextState, true] as const;
+    }
+
+    const nextState = yield* replaceWithCopy(
+      state,
+      source.entry,
+      { method, sourcePath: fromPath, preserveTimestamps },
+      destination,
+      destinationName,
+      existing,
+      toPath
+    );
+    return [nextState, true] as const;
+  })
+);
+
+const copyFile = (volume: Volume) =>
+  Effect.fnUntraced(function* (fromPath: string, toPath: string) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const existing = yield* Effect.result(resolve(state, toPath, { method: "copyFile" }));
+        const [nextState, changed] = yield* copyFileUnlocked(state, fromPath, toPath);
+        if (!changed) return transitionResult(nextState, undefined);
+        const destination = yield* resolve(nextState, toPath, { method: "copyFile" });
+        return transitionResult(
+          nextState,
+          undefined,
+          existing._tag === "Success"
+            ? inodeUpdateEvents(nextState, destination.inode)
+            : [{ _tag: "Create", path: destination.path }]
+        );
+      })
+    );
+  });
+
+const copy = (volume: Volume) =>
+  Effect.fnUntraced(function* (
+    fromPath: string,
+    toPath: string,
+    options?: { readonly overwrite?: boolean | undefined; readonly preserveTimestamps?: boolean | undefined }
+  ) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const existing = yield* Effect.result(
+          resolve(state, toPath, {
+            followFinalSymbolicLink: false,
+            method: "copy",
+          })
+        );
+        const [nextState] = yield* copyEntryUnlocked(
+          state,
+          fromPath,
+          toPath,
+          options?.overwrite === true,
+          options?.preserveTimestamps === true
+        );
+        const destination = yield* resolve(nextState, toPath, {
+          followFinalSymbolicLink: false,
+          method: "copy",
+        });
+        return transitionResult(nextState, undefined, [
+          {
+            _tag: existing._tag === "Success" ? "Update" : "Create",
+            path: destination.path,
+          },
+        ]);
+      })
+    );
+  });
+
+const registerDescriptor = (
+  state: State,
+  entry: FileInode | DirectoryInode,
+  mode: OpenMode
+): readonly [State, OpenFileDescriptor] => {
+  const fd = FileDescriptor.make(state.nextDescriptor);
+  const descriptor: OpenFileDescriptor = {
+    fd,
+    inode: entry.ino,
+    readable: mode.readable,
+    writable: mode.writable,
+    append: mode.append,
+    position: BigInt(0),
+  };
+  return [
+    {
+      ...state,
+      nextDescriptor: state.nextDescriptor + 1,
+      descriptors: HashMap.set(state.descriptors, fd, descriptor),
+      inodes: HashMap.set(state.inodes, entry.ino, {
+        ...entry,
+        openCount: entry.openCount + 1,
+      }),
+    },
+    descriptor,
+  ] as const;
+};
+
+const truncateOnOpen = Effect.fnUntraced(function* (state: State, entry: FileInode, truncate: boolean) {
+  if (!truncate) return [state, entry] as const;
+  const now = yield* DateTime.now;
+  const truncated: FileInode = {
+    ...entry,
+    data: new Uint8Array(),
+    mtime: now,
+    ctime: now,
+  };
+  return [setInode(state, truncated), truncated] as const;
+});
+
+const fileInodeOf = (state: State, inode: Inode): FileInode =>
+  O.getOrThrow(O.filter(HashMap.get(state.inodes, inode), InodeEntry.isAnyOf(["File"])));
+
+const applyCreatedFileMode = (state: State, inode: Inode, mode: number | undefined): State => {
+  const created = fileInodeOf(state, inode);
+  return mode === undefined ? state : setInode(state, { ...created, mode: FILE_TYPE_MODE | (mode & PERMISSION_MODE) });
+};
+
+const createOpenedFile = Effect.fnUntraced(function* (
+  state: State,
+  candidatePath: string,
+  path: string,
+  mode: number | undefined
+) {
+  const parent = yield* resolveParent(state, candidatePath, "open", path, "EISDIR");
+  const [createdState, inode] = yield* createFile(state);
+  const moded = applyCreatedFileMode(createdState, inode, mode);
+  const linked = yield* linkInode(moded, parent.inode, parent.name, inode, "open");
+  return [linked, fileInodeOf(linked, inode)] as const;
+});
+
+const nonEmptyLinkTarget = (entry: InodeEntry): string | undefined =>
+  entry._tag === "SymbolicLink" && entry.target.length > 0 ? entry.target : undefined;
+
+const openUnresolvedEntry = (
+  link: ResolvedInode,
+  failure: PlatformError,
+  path: string,
+  mode: OpenMode
+): Effect.Effect<string, PlatformError> => {
+  const target = nonEmptyLinkTarget(link.entry);
+  return target !== undefined && failure.reason._tag === "NotFound" && mode.create
+    ? Effect.succeed(symbolicLinkTargetPath(link.path, target))
+    : Effect.fail(withSystemErrorPath(failure, "open", path));
+};
+
+const openExistingEntry = Effect.fnUntraced(function* (
+  state: State,
+  candidatePath: string,
+  link: ResolvedInode,
+  path: string,
+  mode: OpenMode
+) {
+  if (mode.exclusive) {
+    return yield* alreadyExists("open", path);
+  }
+  const resolved = yield* Effect.result(resolve(state, candidatePath, { method: "open" }));
+  if (resolved._tag === "Failure") {
+    return yield* openUnresolvedEntry(link, resolved.failure, path, mode);
+  }
+  const entry = resolved.success.entry;
+  // decision: errno-modelled-on-linux-node-adapter
+  if (entry._tag === "Directory" && !mode.writable && !mode.create) {
+    return [state, entry] as const;
+  }
+  if (entry._tag !== "File") {
+    return yield* badResource("open", path, "EISDIR");
+  }
+  return yield* truncateOnOpen(state, entry, mode.truncate);
+});
+
+const openStep = Effect.fnUntraced(function* (
+  state: State,
+  candidatePath: string,
+  path: string,
+  mode: OpenMode,
+  createMode: number | undefined
+) {
+  const unresolved = yield* Effect.result(
+    resolve(state, candidatePath, {
+      followFinalSymbolicLink: false,
+      method: "open",
+    })
+  );
+  if (unresolved._tag === "Success") {
+    return yield* openExistingEntry(state, candidatePath, unresolved.success, path, mode);
+  }
+  if (unresolved.failure.reason._tag !== "NotFound" || !mode.create) {
+    return yield* withSystemErrorPath(unresolved.failure, "open", path);
+  }
+  return yield* createOpenedFile(state, candidatePath, path, createMode);
+});
+
+const openDescriptorUnlocked: {
+  (
+    state: State,
+    path: string,
+    options: OpenOptions | undefined
+  ): Effect.Effect<readonly [State, OpenFileDescriptor], PlatformError>;
+  (
+    path: string,
+    options: OpenOptions | undefined
+  ): (state: State) => Effect.Effect<readonly [State, OpenFileDescriptor], PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (state: State, path: string, options: OpenOptions | undefined) {
+    const flag = options?.flag ?? "r";
+    if (!isOpenFlag(flag)) {
+      return yield* argumentError("open", "flag must be a supported file-open flag");
+    }
+    const mode = openMode(flag);
+    yield* validateMode("open", options?.mode);
+    let opened: string | readonly [State, FileInode | DirectoryInode] = path;
+    while (P.isString(opened)) {
+      opened = yield* openStep(state, opened, path, mode, options?.mode);
+    }
+    const [nextState, entry] = opened;
+    return registerDescriptor(nextState, entry, mode);
+  })
+);
+
+const openDescriptor: {
+  (volume: Volume, path: string, options: OpenOptions | undefined): Effect.Effect<FileDescriptor, PlatformError>;
+  (path: string, options: OpenOptions | undefined): (volume: Volume) => Effect.Effect<FileDescriptor, PlatformError>;
+} = dual(
+  3,
+  Effect.fnUntraced(function* (volume: Volume, path: string, options: OpenOptions | undefined) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const existing = yield* Effect.result(resolve(state, path, { method: "open" }));
+        const [nextState, descriptor] = yield* openDescriptorUnlocked(state, path, options);
+        const mode = openMode(options?.flag ?? "r");
+        const tag = existing._tag === "Failure" ? "Create" : mode.truncate ? "Update" : undefined;
+        if (tag === undefined) return transitionResult(nextState, descriptor.fd);
+        const resolved = yield* resolve(nextState, path, { method: "open" });
+        return transitionResult(
+          nextState,
+          descriptor.fd,
+          tag === "Update" ? inodeUpdateEvents(nextState, descriptor.inode) : [{ _tag: "Create", path: resolved.path }]
+        );
+      })
+    );
+  })
+);
+
+const closeDescriptorUnlocked: {
+  (state: State, fd: FileDescriptor): State;
+  (fd: FileDescriptor): (state: State) => State;
+} = dual(2, (state: State, fd: FileDescriptor): State => {
+  const descriptor = O.getOrThrow(HashMap.get(state.descriptors, fd));
+  let nextState = {
+    ...state,
+    descriptors: HashMap.remove(state.descriptors, fd),
+  };
+  const entry = O.getOrThrow(HashMap.get(nextState.inodes, descriptor.inode));
+  const nextEntry = { ...entry, openCount: entry.openCount - 1 };
+  nextState = setInode(nextState, nextEntry);
+  return reclaimInode(nextState, nextEntry);
+});
+
+// NOTE: Scope invokes each descriptor finalizer once, so closing decrements
+// the retained inode's open-reference count exactly once.
+const closeDescriptor: {
+  (volume: Volume, fd: FileDescriptor): Effect.Effect<undefined>;
+  (fd: FileDescriptor): (volume: Volume) => Effect.Effect<undefined>;
+} = dual(
+  2,
+  Effect.fnUntraced(function* (volume: Volume, fd: FileDescriptor) {
+    return yield* volume.mutate((state) =>
+      Effect.succeed(transitionResult(closeDescriptorUnlocked(state, fd), undefined))
+    );
+  })
+);
+
+const fileInfo = (entry: InodeEntry): FileSystem.File.Info => ({
+  type: entry._tag,
+  mtime: entry.mtime.pipe(DateTime.toDateUtc, O.some),
+  atime: entry.atime.pipe(DateTime.toDateUtc, O.some),
+  birthtime: entry.birthtime.pipe(DateTime.toDateUtc, O.some),
+  dev: BigInt(0),
+  ino: O.some(BigInt(entry.ino)),
+  mode: entry.mode,
+  nlink: O.some(BigInt(entry.nlink)),
+  uid: O.some(entry.uid),
+  gid: O.some(entry.gid),
+  rdev: O.some(BigInt(0)),
+  size: ByteSize.bytes(entry._tag === "File" ? entry.data.length : 0),
+  blksize: O.none(),
+  blocks: O.none(),
+});
+
+const readDescriptorUnlocked: {
+  (
+    state: State,
+    fd: FileDescriptor,
+    length: number,
+    method: string
+  ): Effect.Effect<{ state: State; bytes: Uint8Array<ArrayBufferLike>; size: number }, PlatformError>;
+  (
+    fd: FileDescriptor,
+    length: number,
+    method: string
+  ): (state: State) => Effect.Effect<{ state: State; bytes: Uint8Array<ArrayBufferLike>; size: number }, PlatformError>;
+} = dual(
+  4,
+  Effect.fnUntraced(function* (state: State, fd: FileDescriptor, length: number, method: string) {
+    const [descriptor, entry] = yield* getOpenFile(state, fd, method, "readable");
+    if (length === 0) {
+      return {
+        state,
+        bytes: entry.data.subarray(0, 0),
+        size: 0,
+      };
+    }
+    const position = Number(descriptor.position);
+    if (!Number.isSafeInteger(position) || position < 0) {
+      return yield* volumeLimit(method, fd, "Invalid file position");
+    }
+    const now = yield* DateTime.now;
+    const bytesRead = Math.min(length, Math.max(0, entry.data.length - position));
+    return {
+      state: {
+        ...state,
+        descriptors: HashMap.set(state.descriptors, fd, {
+          ...descriptor,
+          position: BigInt(position + bytesRead),
+        }),
+        inodes: HashMap.set(state.inodes, entry.ino, { ...entry, atime: now }),
+      },
+      bytes: entry.data.subarray(position, position + bytesRead),
+      size: bytesRead,
+    };
+  })
+);
+
+const readDescriptor: {
+  (volume: Volume, fd: FileDescriptor, buffer: Uint8Array, method: string): Effect.Effect<number, PlatformError>;
+  (fd: FileDescriptor, buffer: Uint8Array, method: string): (volume: Volume) => Effect.Effect<number, PlatformError>;
+} = dual(
+  4,
+  (volume: Volume, fd: FileDescriptor, buffer: Uint8Array, method: string): Effect.Effect<number, PlatformError> =>
+    volume.mutate((state) =>
+      Effect.map(readDescriptorUnlocked(state, fd, buffer.length, method), (result) => {
+        buffer.set(result.bytes);
+        return transitionResult(result.state, result.size);
+      })
+    )
+);
+
+const writeDescriptorUnlocked: {
+  (
+    state: State,
+    fd: FileDescriptor,
+    buffer: Uint8Array,
+    method: string
+  ): Effect.Effect<readonly [State, number], PlatformError>;
+  (
+    fd: FileDescriptor,
+    buffer: Uint8Array,
+    method: string
+  ): (state: State) => Effect.Effect<readonly [State, number], PlatformError>;
+} = dual(
+  4,
+  Effect.fnUntraced(function* (state: State, fd: FileDescriptor, buffer: Uint8Array, method: string) {
+    const [descriptor, entry] = yield* getOpenFile(state, fd, method, "writable");
+    if (buffer.length === 0) {
+      return [state, 0] as const;
+    }
+    const position = descriptor.append ? entry.data.length : Number(descriptor.position);
+    if (!Number.isSafeInteger(position) || position < 0) {
+      return yield* volumeLimit(method, fd, "Invalid file position");
+    }
+    const length = position + buffer.length;
+    if (!Number.isSafeInteger(length)) {
+      return yield* volumeLimit(method, fd, "File is too large");
+    }
+    const now = yield* DateTime.now;
+    const data = length > entry.data.length ? yield* allocateBytes(length, fd, method) : entry.data;
+    const descriptors = descriptor.append
+      ? state.descriptors
+      : HashMap.set(state.descriptors, fd, {
+          ...descriptor,
+          position: BigInt(length),
+        });
+    const nextState = {
+      ...state,
+      descriptors,
+      inodes: HashMap.set(state.inodes, entry.ino, {
+        ...entry,
+        data,
+        mtime: now,
+        ctime: now,
+      }),
+    };
+    if (data !== entry.data) {
+      data.set(entry.data);
+    }
+    // NOTE: This is the only mutation of committed file bytes. All typed failure and
+    // allocation points have completed, and the volume permit excludes readers.
+    data.set(buffer, position);
+    return [nextState, buffer.length] as const;
+  })
+);
+
+const writeDescriptor: {
+  (volume: Volume, fd: FileDescriptor, buffer: Uint8Array, method: string): Effect.Effect<number, PlatformError>;
+  (fd: FileDescriptor, buffer: Uint8Array, method: string): (volume: Volume) => Effect.Effect<number, PlatformError>;
+} = dual(
+  4,
+  (volume: Volume, fd: FileDescriptor, buffer: Uint8Array, method: string): Effect.Effect<number, PlatformError> =>
+    volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const [nextState, written] = yield* writeDescriptorUnlocked(state, fd, buffer, method);
+        if (written === 0) return transitionResult(nextState, written);
+        const descriptor = O.getOrThrow(HashMap.get(nextState.descriptors, fd));
+        return transitionResult(nextState, written, inodeUpdateEvents(nextState, descriptor.inode));
+      })
+    )
+);
+
+class MemoryFile implements FileSystem.File {
+  readonly [FileSystem.FileTypeId]: typeof FileSystem.FileTypeId = FileSystem.FileTypeId;
+  readonly fd: FileDescriptor;
+  private readonly volume: Volume;
+
+  constructor(volume: Volume, fd: FileDescriptor) {
+    this.volume = volume;
+    this.fd = fd;
+  }
+
+  get stat(): Effect.Effect<FileSystem.File.Info, PlatformError> {
+    return this.volume.withState((state) => Effect.map(getOpenInode(state, this.fd, "stat"), fileInfo));
+  }
+
+  get sync(): Effect.Effect<void, PlatformError> {
+    return this.volume.withState((state) => Effect.asVoid(getOpenInode(state, this.fd, "sync")));
+  }
+
+  seek(offset: bigint, from: FileSystem.SeekMode): Effect.Effect<bigint, PlatformError> {
+    return this.volume.mutate((state) =>
+      Effect.suspend(() => {
+        const descriptor = O.getOrUndefined(HashMap.get(state.descriptors, this.fd));
+        if (descriptor === undefined) return Effect.succeed(transitionResult(state, BigInt(0)));
+        const position = from === "start" ? offset : descriptor.position + offset;
+        if (position < BigInt(0)) {
+          return Effect.fail(argumentError("seek", "Cannot seek before the start of the file"));
+        }
+        return Effect.succeed(
+          transitionResult(
+            {
+              ...state,
+              descriptors: HashMap.set(state.descriptors, this.fd, {
+                ...descriptor,
+                position,
+              }),
+            },
+            position
+          )
+        );
+      })
+    );
+  }
+
+  read(buffer: Uint8Array): Effect.Effect<number, PlatformError> {
+    return readDescriptor(this.volume, this.fd, buffer, "read");
+  }
+
+  readAlloc(size: number): Effect.Effect<O.Option<Uint8Array>, PlatformError> {
+    if (!Number.isSafeInteger(size) || size < 0) {
+      return Effect.fail(argumentError("readAlloc", "size must be a non-negative safe integer"));
+    }
+    return Effect.flatMap(allocateBytes(size, this.fd, "readAlloc"), (buffer) =>
+      Effect.map(readDescriptor(this.volume, this.fd, buffer, "readAlloc"), (bytesRead) =>
+        bytesRead === 0 ? O.none() : O.some(bytesRead === size ? buffer : buffer.slice(0, bytesRead))
+      )
+    );
+  }
+
+  truncate(length = 0): Effect.Effect<void, PlatformError> {
+    const volume = this.volume;
+    const fd = this.fd;
+    return Effect.flatMap(validateSize("truncate", length), (size) =>
+      volume.mutate(
+        Effect.fnUntraced(function* (state) {
+          const [descriptor, entry] = yield* getOpenFile(state, fd, "truncate", "writable");
+          const now = yield* DateTime.now;
+          const data = yield* allocateBytes(size, fd, "truncate");
+          data.set(entry.data.subarray(0, size));
+          const nextState = {
+            ...state,
+            descriptors:
+              !descriptor.append && descriptor.position > BigInt(size)
+                ? HashMap.set(state.descriptors, fd, { ...descriptor, position: BigInt(size) })
+                : state.descriptors,
+            inodes: HashMap.set(state.inodes, entry.ino, {
+              ...entry,
+              data,
+              mtime: now,
+              ctime: now,
+            }),
+          };
+          return transitionResult(nextState, undefined, inodeUpdateEvents(nextState, descriptor.inode));
+        })
+      )
+    );
+  }
+
+  write(buffer: Uint8Array): Effect.Effect<number, PlatformError> {
+    return writeDescriptor(this.volume, this.fd, buffer, "write");
+  }
+
+  writeAll(buffer: Uint8Array): Effect.Effect<void, PlatformError> {
+    return Effect.asVoid(writeDescriptor(this.volume, this.fd, buffer, "writeAll"));
+  }
+}
+
+const open = (volume: Volume) => (path: string, options?: OpenOptions) =>
+  Effect.acquireRelease(openDescriptor(volume, path, options), (fd) => closeDescriptor(volume, fd)).pipe(
+    Effect.map((fd) => new MemoryFile(volume, fd))
+  );
+
+const access = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    yield* volume.withState((state) => Effect.asVoid(resolve(state, path, { method: "access" })));
+  });
+
+// beep: iterative frame stack where upstream recursed, keeping its pre-order, per-directory-sorted output order.
+const walkDirectory = (
+  state: State,
+  directory: DirectoryInode,
+  prefix: string,
+  join: (prefix: string, name: string) => string,
+  visit: (path: string, entry: InodeEntry) => boolean
+): void => {
+  interface Frame {
+    readonly directory: DirectoryInode;
+    index: number;
+    readonly names: Array<string>;
+    readonly prefix: string;
+  }
+  const frames: Array<Frame> = [
+    { names: A.sort(HashMap.keys(directory.entries), Order.String), directory, prefix, index: 0 },
+  ];
+  while (frames.length > 0) {
+    const frame = O.getOrThrow(A.last(frames));
+    if (frame.index >= frame.names.length) {
+      frames.pop();
+      continue;
+    }
+    const name = O.getOrThrow(A.get(frame.names, frame.index));
+    frame.index += 1;
+    const path = join(frame.prefix, name);
+    // decision: case-folding-in-lookup-entry
+    const inode = O.getOrThrow(HashMap.get(frame.directory.entries, name));
+    const entry = O.getOrThrow(HashMap.get(state.inodes, inode));
+    if (visit(path, entry) && entry._tag === "Directory") {
+      frames.push({
+        names: A.sort(HashMap.keys(entry.entries), Order.String),
+        directory: entry,
+        prefix: path,
+        index: 0,
+      });
+    }
+  }
+};
+
+const relativeJoin = (prefix: string, name: string): string => (prefix.length === 0 ? name : `${prefix}/${name}`);
+
+const collectDirectoryEntries: {
+  (state: State, directory: DirectoryInode, recursive: boolean, prefix?: string): Array<string>;
+  (directory: DirectoryInode, recursive: boolean, prefix?: string): (state: State) => Array<string>;
+} = dual(
+  (args) => isState(args[0]),
+  (state: State, directory: DirectoryInode, recursive: boolean, prefix = ""): Array<string> => {
+    const output: Array<string> = [];
+    walkDirectory(state, directory, prefix, relativeJoin, (path) => {
+      output.push(path);
+      return recursive;
+    });
+    return output;
+  }
+);
+
+const readDirectory = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string, options?: { readonly recursive?: boolean | undefined }) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "readDirectory" });
+        if (resolved.entry._tag !== "Directory") {
+          return yield* badResource("readDirectory", path, "ENOTDIR");
+        }
+        const nextState = setInode(state, { ...resolved.entry, atime: yield* DateTime.now });
+        return transitionResult(
+          nextState,
+          collectDirectoryEntries(nextState, resolved.entry, options?.recursive === true)
+        );
+      })
+    );
+  });
+
+const readDirectoryEntries = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "readDirectoryEntries" });
+        if (resolved.entry._tag !== "Directory") {
+          return yield* badResource("readDirectoryEntries", path, "ENOTDIR");
+        }
+        const nextState = setInode(state, { ...resolved.entry, atime: yield* DateTime.now });
+        const entries: Array<FileSystem.DirectoryEntry> = [];
+        walkDirectory(nextState, resolved.entry, "", relativeJoin, (name, entry) => {
+          entries.push({ name, type: entry._tag });
+          return false;
+        });
+        return transitionResult(nextState, entries);
+      })
+    );
+  });
+
+const readFile = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "readFile" });
+        if (resolved.entry._tag !== "File") {
+          return yield* badResource("readFile", path, "EISDIR");
+        }
+        const nextState = setInode(state, { ...resolved.entry, atime: yield* DateTime.now });
+        return transitionResult(nextState, resolved.entry.data.slice());
+      })
+    );
+  });
+
+const writeFileEventTag = (existed: boolean, truncate: boolean, written: number): "Create" | "Update" | undefined => {
+  if (!existed) return "Create";
+  return truncate || written > 0 ? "Update" : undefined;
+};
+
+const writeFile =
+  (volume: Volume) =>
+  (
+    path: string,
+    data: Uint8Array,
+    options?: { readonly flag?: FileSystem.OpenFlag | undefined; readonly mode?: number | undefined }
+  ): Effect.Effect<void, PlatformError> =>
+    volume
+      .mutate(
+        Effect.fnUntraced(function* (state) {
+          const existing = yield* Effect.result(resolve(state, path, { method: "writeFile" }));
+          const flag = options?.flag ?? "w";
+          const [openedState, descriptor] = yield* openDescriptorUnlocked(state, path, { flag, mode: options?.mode });
+          const [writtenState] = yield* writeDescriptorUnlocked(openedState, descriptor.fd, data, "writeAll");
+          const nextState = closeDescriptorUnlocked(writtenState, descriptor.fd);
+          const tag = writeFileEventTag(existing._tag === "Success", openMode(flag).truncate, data.length);
+          if (tag === undefined) return transitionResult(nextState, undefined);
+          const resolved = yield* resolve(nextState, path, { method: "writeFile" });
+          return transitionResult(
+            nextState,
+            undefined,
+            tag === "Update" ? inodeUpdateEvents(nextState, resolved.inode) : [{ _tag: "Create", path: resolved.path }]
+          );
+        })
+      )
+      .pipe(Effect.mapError(withOperationError("writeFile", path)));
+
+const validateSize: {
+  (method: string, size: number | undefined): Effect.Effect<number, PlatformError>;
+  (size: number | undefined): (method: string) => Effect.Effect<number, PlatformError>;
+} = dual(2, (method: string, size: number | undefined): Effect.Effect<number, PlatformError> => {
+  const value = size ?? 0;
+  return Number.isSafeInteger(value)
+    ? Effect.succeed(Math.max(0, value))
+    : Effect.fail(argumentError(method, "size must be a safe integer"));
+});
+
+const allocatePathBytes: {
+  (length: number, method: string, path: string): Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError>;
+  (method: string, path: string): (length: number) => Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError>;
+} = dual(
+  3,
+  (length: number, method: string, path: string): Effect.Effect<Uint8Array<ArrayBuffer>, PlatformError> =>
+    Effect.try({
+      try: () => new Uint8Array(length),
+      catch: () => volumeLimit(method, path, "Unable to allocate file bytes"),
+    })
+);
+
+const truncate = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string, length?: number) {
+    const size = yield* validateSize("truncate", length);
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "truncate" });
+        if (resolved.entry._tag !== "File") {
+          return yield* badResource("truncate", path, "EISDIR");
+        }
+        const data = yield* allocatePathBytes(size, "truncate", path);
+        const now = yield* DateTime.now;
+        data.set(resolved.entry.data.subarray(0, size));
+        const nextState = setInode(state, {
+          ...resolved.entry,
+          data,
+          mtime: now,
+          ctime: now,
+        });
+        return transitionResult(nextState, undefined, inodeUpdateEvents(nextState, resolved.inode));
+      })
+    );
+  });
+
+const stat = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.withState((state) =>
+      Effect.map(resolve(state, path, { method: "stat" }), ({ entry }) => fileInfo(entry))
+    );
+  });
+
+const lstat = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string) {
+    return yield* volume.withState((state) =>
+      Effect.map(resolve(state, path, { followFinalSymbolicLink: false, method: "lstat" }), ({ entry }) =>
+        fileInfo(entry)
+      )
+    );
+  });
+
+const chmod = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string, mode: number) {
+    yield* validateMode("chmod", mode);
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "chmod" });
+        const now = yield* DateTime.now;
+        const nextState = setInode(state, {
+          ...resolved.entry,
+          mode: (resolved.entry.mode & ~PERMISSION_MODE) | (mode & PERMISSION_MODE),
+          ctime: now,
+        });
+        return transitionResult(nextState, undefined, inodeUpdateEvents(nextState, resolved.inode));
+      })
+    );
+  });
+
+const validateOwner: {
+  (method: string, name: string, value: number): Effect.Effect<void, PlatformError>;
+  (name: string, value: number): (method: string) => Effect.Effect<void, PlatformError>;
+} = dual(
+  3,
+  (method: string, name: string, value: number): Effect.Effect<void, PlatformError> =>
+    isUnsigned32BitInteger(value)
+      ? Effect.void
+      : Effect.fail(argumentError(method, `${name} must be an unsigned 32-bit integer`))
+);
+
+const chown = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string, uid: number, gid: number) {
+    yield* validateOwner("chown", "uid", uid);
+    yield* validateOwner("chown", "gid", gid);
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "chown" });
+        const now = yield* DateTime.now;
+        const nextState = setInode(state, {
+          ...resolved.entry,
+          uid,
+          gid,
+          ctime: now,
+        });
+        return transitionResult(nextState, undefined, inodeUpdateEvents(nextState, resolved.inode));
+      })
+    );
+  });
+
+const dateTimeInput: {
+  (method: string, name: string, value: Date | number): Effect.Effect<DateTime.Utc, PlatformError>;
+  (name: string, value: Date | number): (method: string) => Effect.Effect<DateTime.Utc, PlatformError>;
+} = dual(3, (method: string, name: string, value: Date | number): Effect.Effect<DateTime.Utc, PlatformError> => {
+  const milliseconds = P.isNumber(value) ? value * 1000 : value.getTime();
+  if (!Number.isFinite(milliseconds)) {
+    return Effect.fail(argumentError(method, `${name} must be a valid Date or epoch-seconds number`));
+  }
+  const parsed = DateTime.make(milliseconds);
+  return Effect.fromOption(parsed, () => argumentError(method, `${name} is outside the supported date range`));
+});
+
+const utimes = (volume: Volume) =>
+  Effect.fnUntraced(function* (path: string, atime: Date | number, mtime: Date | number) {
+    const accessTime = yield* dateTimeInput("utime", "atime", atime);
+    const modificationTime = yield* dateTimeInput("utime", "mtime", mtime);
+    return yield* volume.mutate(
+      Effect.fnUntraced(function* (state) {
+        const resolved = yield* resolve(state, path, { method: "utime" });
+        const now = yield* DateTime.now;
+        const nextState = setInode(state, {
+          ...resolved.entry,
+          atime: accessTime,
+          mtime: modificationTime,
+          ctime: now,
+        });
+        return transitionResult(nextState, undefined, inodeUpdateEvents(nextState, resolved.inode));
+      })
+    );
+  });
+
+const validateTemporaryFragment: {
+  (method: string, name: string, value: string): Effect.Effect<void, PlatformError>;
+  (name: string, value: string): (method: string) => Effect.Effect<void, PlatformError>;
+} = dual(
+  3,
+  (method: string, name: string, value: string): Effect.Effect<void, PlatformError> =>
+    Str.includes("/")(value) || Str.includes("\0")(value)
+      ? Effect.fail(argumentError(method, `${name} must be a file-name fragment`))
+      : Effect.void
+);
+
+const allocateTemporaryToken = (state: State): readonly [State, string] => [
+  { ...state, nextTemporary: state.nextTemporary + 1 },
+  Str.padStart(8, "0")(state.nextTemporary.toString(36)),
+];
+
+const allocateTempDirectory: {
+  (
+    state: State,
+    method: string,
+    parentPath: string,
+    prefix: string
+  ): Effect.Effect<readonly [State, { readonly inode: Inode; readonly path: string }], PlatformError>;
+  (
+    method: string,
+    parentPath: string,
+    prefix: string
+  ): (state: State) => Effect.Effect<readonly [State, { readonly inode: Inode; readonly path: string }], PlatformError>;
+} = dual(
+  4,
+  Effect.fnUntraced(function* (state: State, method: string, parentPath: string, prefix: string) {
+    const parent = yield* resolve(state, parentPath, { method });
+    if (parent.entry._tag !== "Directory") {
+      return yield* badResource(method, parentPath, "ENOTDIR");
+    }
+    let nextState = state;
+    while (true) {
+      const [allocatedState, token] = allocateTemporaryToken(nextState);
+      nextState = allocatedState;
+      const name = `${prefix}${token}`;
+      const currentParent = yield* getDirectory(nextState, parent.inode, method, parentPath);
+      // decision: case-folding-in-lookup-entry
+      if (findEntry(nextState, currentParent, name) !== undefined) continue;
+      const [createdState, inode] = yield* createDirectory(nextState);
+      nextState = createdState;
+      nextState = yield* attachDirectory(nextState, parent.inode, name, inode, method);
+      return [
+        nextState,
+        {
+          inode,
+          path: childPath(parent.path, name),
+        },
+      ] as const;
+    }
+  })
+);
+
+type TempDirectoryOptions = NonNullable<Parameters<FileSystem.FileSystem["makeTempDirectory"]>[0]>;
+type TempFileOptions = NonNullable<Parameters<FileSystem.FileSystem["makeTempFile"]>[0]>;
+
+const makeTempDirectoryWithMethod: {
+  (volume: Volume, method: string, options?: TempDirectoryOptions): Effect.Effect<string, PlatformError>;
+  (method: string, options?: TempDirectoryOptions): (volume: Volume) => Effect.Effect<string, PlatformError>;
+} = dual(
+  (args) => isVolume(args[0]),
+  Effect.fnUntraced(function* (volume: Volume, method: string, options?: TempDirectoryOptions) {
+    const prefix = options?.prefix ?? "";
+    yield* validateTemporaryFragment(method, "prefix", prefix);
+    return yield* volume.mutate((state) =>
+      Effect.map(
+        allocateTempDirectory(state, method, options?.directory ?? TEMP_DIR, prefix),
+        ([nextState, directory]) =>
+          transitionResult(nextState, directory.path, [{ _tag: "Create", path: directory.path }])
+      )
+    );
+  })
+);
+
+const makeTempDirectory = (volume: Volume) => (options?: TempDirectoryOptions) =>
+  makeTempDirectoryWithMethod(volume, "makeTempDirectory", options);
+
+const makeTempDirectoryScoped = (volume: Volume) => (options?: TempDirectoryOptions) =>
+  Effect.acquireRelease(makeTempDirectoryWithMethod(volume, "makeTempDirectoryScoped", options), (path) =>
+    Effect.orDie(remove(volume)(path, { recursive: true, force: true }))
+  );
+
+const makeTempFileWithMethod: {
+  (volume: Volume, method: string, options?: TempFileOptions): Effect.Effect<string, PlatformError>;
+  (method: string, options?: TempFileOptions): (volume: Volume) => Effect.Effect<string, PlatformError>;
+} = dual(
+  (args) => isVolume(args[0]),
+  Effect.fnUntraced(function* (volume: Volume, method: string, options?: TempFileOptions) {
+    const prefix = options?.prefix ?? "";
+    const suffix = options?.suffix ?? "";
+    yield* validateTemporaryFragment(method, "prefix", prefix);
+    yield* validateTemporaryFragment(method, "suffix", suffix);
+    return yield* volume.mutateInterruptibly((state) =>
+      Effect.gen(function* () {
+        let [nextState, directory] = yield* allocateTempDirectory(
+          state,
+          method,
+          options?.directory ?? TEMP_DIR,
+          prefix
+        );
+        const [allocatedState, token] = allocateTemporaryToken(nextState);
+        nextState = allocatedState;
+        const name = `${token}${suffix}`;
+        const [createdState, inode] = yield* createFile(nextState);
+        nextState = createdState;
+        nextState = yield* linkInode(nextState, directory.inode, name, inode, method);
+        const path = childPath(directory.path, name);
+        return transitionResult(nextState, path, [{ _tag: "Create", path }]);
+      }).pipe(Effect.mapError(withOperationError(method, options?.directory ?? TEMP_DIR)))
+    );
+  })
+);
+
+const makeTempFile = (volume: Volume) => (options?: TempFileOptions) =>
+  makeTempFileWithMethod(volume, "makeTempFile", options);
+
+const makeTempFileScoped = (volume: Volume) => (options?: TempFileOptions) =>
+  Effect.acquireRelease(makeTempFileWithMethod(volume, "makeTempFileScoped", options), (path) => {
+    const separator = pipe(path, Str.lastIndexOf("/"), O.getOrElse(constant(-1)));
+    const directory = Str.slice(0, separator)(path);
+    return Effect.orDie(remove(volume)(directory, { recursive: true, force: true }));
+  });
+
+/**
+ * Fixes the engine's path-matching policy when the volume is built.
+ *
+ * **Details**
+ *
+ * `caseSensitive: false` folds path components during lookup while retaining
+ * stored entry spellings. The policy remains fixed for the volume's lifetime.
+ *
+ * **Example** (Decode a case-folding policy)
+ *
+ * ```ts
+ * import { EngineOptions } from "@beep/test-runner/internal/volume"
+ * import * as S from "effect/Schema"
+ *
+ * const options = EngineOptions.make({ caseSensitive: false })
+ * console.log(S.is(EngineOptions)(options), options.caseSensitive) // true false
+ * ```
+ *
+ * @internal
+ * @category configuration
+ * @since 0.0.0
+ */
+export class EngineOptions extends S.Opaque<EngineOptions, { readonly brand: unique symbol }>()(
+  S.Struct({
+    caseSensitive: S.Boolean.pipe(
+      S.annotateKey({
+        description: "Whether path lookups distinguish letter case.",
+      })
+    ),
+  }).pipe(
+    S.annotate({
+      description: "The engine's fixed path-matching policy, supplied as a plain object.",
+    })
+  )
+) {}
+const defaultEngineOptions = EngineOptions.make({ caseSensitive: true });
+
+const makeVolume = Effect.fn("Volume.make")(function* (options: EngineOptions) {
+  const now = yield* DateTime.now;
+  // NOTE: One permit covers a transition, its state assignment, and event publication;
+  // acquiring that permit remains interruptible.
+  const lock = yield* Semaphore.make(1);
+  const watchers = MutableHashMap.empty<number, WatchSubscription>();
+  let nextSubscriptionId = 0;
+
+  let state: State = {
+    inodes: HashMap.make([
+      RootInode,
+      {
+        _tag: "Directory",
+        ino: RootInode,
+        mode: DIR_MODE,
+        uid: DEFAULT_UID,
+        gid: DEFAULT_GID,
+        nlink: DIR_LINK_COUNT,
+        openCount: 0,
+        atime: now,
+        mtime: now,
+        ctime: now,
+        birthtime: now,
+        entries: HashMap.empty(),
+      } satisfies DirectoryInode,
+    ]),
+    nextInode: FIRST_INODE,
+    descriptors: HashMap.empty(),
+    nextDescriptor: FIRST_DESCRIPTOR,
+    nextTemporary: FIRST_TEMP,
+    caseSensitive: options.caseSensitive,
+  };
+
+  const commitResult = <A>(result: TransitionResult<A>): Effect.Effect<A> =>
+    Effect.sync(() => {
+      state = result.state;
+    }).pipe(
+      Effect.andThen(publishWatchEvents(watchers, result.events, options.caseSensitive)),
+      Effect.as(result.value)
+    );
+
+  const commit = <A, E, R>(use: (state: State) => Effect.Effect<TransitionResult<A>, E, R>): Effect.Effect<A, E, R> =>
+    Effect.flatMap(
+      Effect.suspend(() => use(state)),
+      commitResult
+    );
+
+  const withState: Volume["withState"] = (use) => lock.withPermit(Effect.suspend(() => use(state)));
+  const mutate: Volume["mutate"] = (use) => lock.withPermit(Effect.uninterruptible(commit(use)));
+  const mutateInterruptibly: Volume["mutateInterruptibly"] = (use) =>
+    lock.withPermit(
+      Effect.uninterruptibleMask((restore) => Effect.flatMap(restore(Effect.suspend(() => use(state))), commitResult))
+    );
+
+  return {
+    currentState: () => state,
+    mutate,
+    mutateInterruptibly,
+    watchers,
+    withState,
+    allocateSubscriptionId: () => nextSubscriptionId++,
+  } satisfies Volume;
+});
+
+const watch = (volume: Volume) => (path: string, options?: FileSystem.WatchOptions) =>
+  Stream.unwrap(
+    Effect.map(
+      Effect.acquireRelease(
+        volume.withState(
+          Effect.fnUntraced(function* (state) {
+            const resolved = yield* resolve(state, path, { method: "stat" });
+            const subscription: WatchSubscription = {
+              id: volume.allocateSubscriptionId(),
+              path: resolved.path,
+              directory: resolved.entry._tag === "Directory",
+              recursive: options?.recursive === true,
+              queue: undefined,
+              // NOTE: `Stream.callback` attaches its queue after subscription
+              // registration, so retain matching events across that handoff.
+              pending: [],
+            };
+            MutableHashMap.set(volume.watchers, subscription.id, subscription);
+            return subscription;
+          })
+        ),
+        (subscription) =>
+          volume.withState(() =>
+            Effect.sync(() => {
+              MutableHashMap.remove(volume.watchers, subscription.id);
+            })
+          )
+      ),
+      (subscription) =>
+        Stream.callback<FileSystem.WatchEvent, PlatformError>((queue) =>
+          Effect.sync(() => {
+            subscription.queue = queue;
+            for (const event of subscription.pending) {
+              Queue.offerUnsafe(queue, event);
+            }
+            subscription.pending.length = 0;
+            options?.onReady?.();
+          })
+        )
+    )
+  );
+
+// decision: glob-derived-from-upstream-walker
+const toFileSystem = (volume: Volume): FileSystem.FileSystem =>
+  FileSystem.make({
+    access: access(volume),
+    copy: copy(volume),
+    copyFile: copyFile(volume),
+    chmod: chmod(volume),
+    chown: chown(volume),
+    link: link(volume),
+    lstat: lstat(volume),
+    makeDirectory: makeDirectory(volume),
+    makeTempDirectory: makeTempDirectory(volume),
+    makeTempDirectoryScoped: makeTempDirectoryScoped(volume),
+    makeTempFile: makeTempFile(volume),
+    makeTempFileScoped: makeTempFileScoped(volume),
+    open: open(volume),
+    readDirectory: readDirectory(volume),
+    readDirectoryEntries: readDirectoryEntries(volume),
+    readFile: readFile(volume),
+    readLink: readLink(volume),
+    realPath: realPath(volume),
+    remove: remove(volume),
+    rename: rename(volume),
+    stat: stat(volume),
+    symlink: symlink(volume),
+    truncate: truncate(volume),
+    utimes: utimes(volume),
+    watch: watch(volume),
+    writeFile: writeFile(volume),
+  });
+
+const makeReadyVolume: (options: EngineOptions) => Effect.Effect<Volume> = Effect.fn("Volume.makeReady")(
+  function* (options) {
+    const volume = yield* makeVolume(options);
+    yield* Effect.orDie(makeDirectory(volume)(TEMP_DIR, { recursive: true }));
+    return volume;
+  }
+);
+
+/**
+ * Creates a fresh in-memory file system with case-sensitive path lookup.
+ *
+ * **Details**
+ *
+ * The initial volume contains the root directory and `/tmp`. Each execution
+ * creates independent state, file descriptors, and watch subscriptions.
+ *
+ * **Gotchas**
+ *
+ * - Relative paths resolve from the virtual root `/`: `FileSystem` has no
+ *   `chdir` operation and no working-directory state.
+ * - Permission bits are metadata only, so `access` checks existence rather
+ *   than permissions until a virtual process identity is modelled.
+ * - A limit of the in-memory model itself (nesting depth, allocation,
+ *   position range) fails `BadResource` with no cause: the real platform
+ *   raises no errno for it.
+ * - `truncate` validates the length as an integer, then clamps a negative one
+ *   to 0, as node does: `truncate(path, -1)` empties the file.
+ * - A directory opens only read-only, as on Linux (to `fsync` it): `stat`
+ *   and `sync` on its descriptor read the inode. The access check runs
+ *   first, so a write on it fails `EBADF` and a truncate `EINVAL`; a data
+ *   operation that passes that check, such as a read, fails `EISDIR`.
+ *
+ * **Example** (Write and read text in a fresh file system)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { make } from "@beep/test-runner/internal/volume"
+ *
+ * const fileSystem = Effect.runSync(make)
+ * Effect.runSync(fileSystem.writeFileString("/note.txt", "memory"))
+ * console.log(Effect.runSync(fileSystem.readFileString("/note.txt"))) // memory
+ * ```
+ *
+ * @internal
+ * @category constructors
+ * @since 0.0.0
+ */
+export const make: Effect.Effect<FileSystem.FileSystem> = Effect.map(
+  makeReadyVolume(defaultEngineOptions),
+  toFileSystem
+);
+
+const SnapshotEntryType = S.Literals(["File", "Directory", "SymbolicLink"]).pipe(
+  S.annotate({ description: "The literal entry kind reported by volume inspection." })
+);
+
+/**
+ * Describes a literal directory entry and its current metadata for inspection.
+ *
+ * **Details**
+ *
+ * Symbolic links are reported as themselves and never followed. Hard links
+ * appear once per directory entry, with each path sharing the underlying data
+ * reference. Size is the file byte length, the link target's UTF-8 byte length,
+ * or zero for a directory.
+ *
+ * **Gotchas**
+ *
+ * File data is a live reference; callers must copy it before exposing or
+ * modifying bytes outside the engine.
+ *
+ * **Example** (Decode a directory entry)
+ *
+ * ```ts
+ * import { VolumeEntrySnapshot } from "@beep/test-runner/internal/volume"
+ * import * as S from "effect/Schema"
+ *
+ * const entry = S.decodeUnknownSync(VolumeEntrySnapshot)({
+ *   path: "/docs",
+ *   type: "Directory",
+ *   data: undefined,
+ *   mtime: 0,
+ *   target: undefined,
+ *   size: 0
+ * })
+ * console.log(entry.type) // "Directory"
+ * ```
+ *
+ * @internal
+ * @category models
+ * @since 0.0.0
+ */
+export class VolumeEntrySnapshot extends S.Opaque<VolumeEntrySnapshot, { readonly brand: unique symbol }>()(
+  S.Struct({
+    path: S.String.pipe(S.annotateKey({ description: "The literal entry path." })),
+    type: SnapshotEntryType.pipe(S.annotateKey({ description: "The entry kind, without following symbolic links." })),
+    data: S.UndefinedOr(S.Uint8Array).pipe(
+      S.annotateKey({
+        description: "The live file bytes (callers must copy), or undefined for other entries; the key is required.",
+      })
+    ),
+    mtime: S.Finite.pipe(
+      S.annotateKey({
+        description: "The modification time in epoch milliseconds, using the same clock as stat.",
+      })
+    ),
+    target: S.UndefinedOr(S.String).pipe(
+      S.annotateKey({
+        description: "The stored symbolic-link target resolved, or undefined for other entries; the key is required.",
+      })
+    ),
+    size: S.Finite.pipe(
+      S.annotateKey({
+        description: "The file byte length, link target UTF-8 byte length, or zero for a directory.",
+      })
+    ),
+  }).pipe(
+    S.annotate({
+      description: "A plain-object inspection payload retaining required undefined-valued keys and live file bytes.",
+    })
+  )
+) {}
+
+const encoder = new TextEncoder();
+
+const snapshotOf: {
+  (path: string, entry: InodeEntry): VolumeEntrySnapshot;
+  (entry: InodeEntry): (path: string) => VolumeEntrySnapshot;
+} = dual(
+  2,
+  (path: string, entry: InodeEntry): VolumeEntrySnapshot =>
+    VolumeEntrySnapshot.make({
+      path,
+      type: entry._tag,
+      data: entry._tag === "File" ? entry.data : undefined,
+      mtime: DateTime.toEpochMillis(entry.mtime),
+      target: entry._tag === "SymbolicLink" ? entry.target : undefined,
+      size:
+        entry._tag === "File"
+          ? entry.data.length
+          : entry._tag === "SymbolicLink"
+            ? encoder.encode(entry.target).length
+            : 0,
+    })
+);
+
+const collectEntrySnapshots = (state: State): Array<VolumeEntrySnapshot> => {
+  const output: Array<VolumeEntrySnapshot> = [];
+  const root = O.getOrThrow(O.filter(HashMap.get(state.inodes, RootInode), InodeEntry.isAnyOf(["Directory"])));
+  output.push(snapshotOf("/", root));
+  walkDirectory(
+    state,
+    root,
+    "",
+    (prefix, name) => `${prefix}/${name}`,
+    (path, entry) => {
+      output.push(snapshotOf(path, entry));
+      return true;
+    }
+  );
+  return output;
+};
+
+const lookupLiteral: {
+  (state: State, components: ReadonlyArray<string>): InodeEntry | undefined;
+  (components: ReadonlyArray<string>): (state: State) => InodeEntry | undefined;
+} = dual(2, (state: State, components: ReadonlyArray<string>): InodeEntry | undefined => {
+  let entry = findInode(state, RootInode);
+  for (const component of components) {
+    if (entry === undefined || entry._tag !== "Directory") return undefined;
+    const found = lookupEntry(state, entry, component);
+    if (found === undefined) return undefined;
+    entry = findInode(state, found[1]);
+  }
+  return entry;
+});
+
+const splitComponents = (path: string): ReadonlyArray<string> =>
+  A.filter(Str.split("/")(path), (part) => part.length > 0);
+
+const declareFunction = <F>() => S.declare((u: unknown): u is F => P.isFunction(u));
+
+/**
+ * **Details**
+ *
+ * Inspection reads the live volume at call time rather than a copy taken at
+ * construction. Literal lookup never follows symbolic links, even in
+ * intermediate components, and applies the engine's case-folding policy.
+ *
+ * **Example** (Look up a written file)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { EngineOptions, makeInspectableWith } from "@beep/test-runner/internal/volume"
+ *
+ * const engine = Effect.runSync(makeInspectableWith(EngineOptions.make({ caseSensitive: true })))
+ * Effect.runSync(engine.fileSystem.writeFileString("/a.txt", "a"))
+ * console.log(engine.lookup("/a.txt")?.type) // File
+ * ```
+ *
+ * @internal
+ * @category models
+ * @since 0.0.0
+ */
+export class InspectableFileSystem extends S.Opaque<InspectableFileSystem, { readonly brand: unique symbol }>()(
+  S.Struct({
+    /**
+     * Walks the volume's live state at call time — never a copy taken at build.
+     */
+    entries: declareFunction<() => Array<VolumeEntrySnapshot>>().pipe(
+      S.annotateKey({ description: "Every literal entry of the live volume." })
+    ),
+    fileSystem: S.declare((u: unknown): u is FileSystem.FileSystem => P.hasProperty(u, "~effect/FileSystem")).pipe(
+      S.annotateKey({ description: "The FileSystem service over the volume." })
+    ),
+    /**
+     * The stored names inside the directory at `path`, sorted; `undefined` when it is not one.
+     */
+    list: declareFunction<(path: string) => ReadonlyArray<string> | undefined>().pipe(
+      S.annotateKey({ description: "The stored names inside a directory." })
+    ),
+    /**
+     * The literal entry at a lexically normalized absolute path, or `undefined`.
+     *
+     * **Details**
+     *
+     * O(depth). The snapshot's `path` is the query as given, not the stored
+     * spelling — point queries never expose it.
+     */
+    lookup: declareFunction<(path: string) => VolumeEntrySnapshot | undefined>().pipe(
+      S.annotateKey({ description: "The literal entry at a path." })
+    ),
+  }).pipe(
+    S.annotate({
+      description: "An effectful file system coupled with synchronous inspection of its committed state.",
+    })
+  )
+) {}
+
+/**
+ * Creates an independent volume with effectful operations and synchronous inspection.
+ *
+ * **Details**
+ *
+ * The root directory and `/tmp` exist initially. Inspection observes committed
+ * state without acquiring the asynchronous mutation lock; each read sees one
+ * consistent state. Lookup reports the supplied path, while directory listing
+ * preserves stored spellings and sorts them in string order.
+ *
+ * **Gotchas**
+ *
+ * - State values are immutable and each transition replaces the reference
+ *   under the volume lock, so a synchronous read never sees a half-applied
+ *   transition.
+ * - `entries` includes the root `/` itself, which the tree walk never reaches,
+ *   so the view answers `has`, `isDirectory` and `mtime` for it from real
+ *   state; file-only queries filter on `data`, so it does not disturb them.
+ *
+ * **Example** (Inspect a file through case-insensitive lookup)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import { EngineOptions, makeInspectableWith } from "@beep/test-runner/internal/volume"
+ *
+ * const engine = Effect.runSync(makeInspectableWith(EngineOptions.make({ caseSensitive: false })))
+ * Effect.runSync(engine.fileSystem.writeFileString("/Note.txt", "hello"))
+ * console.log(engine.lookup("/note.txt")?.size) // 5
+ * ```
+ *
+ * @internal
+ * @category constructors
+ * @since 0.0.0
+ */
+export const makeInspectableWith = (options: EngineOptions): Effect.Effect<InspectableFileSystem> =>
+  Effect.map(makeReadyVolume(options), (volume) =>
+    InspectableFileSystem.make({
+      fileSystem: toFileSystem(volume),
+      entries: () => collectEntrySnapshots(volume.currentState()),
+      lookup: (path) => {
+        const entry = lookupLiteral(volume.currentState(), splitComponents(path));
+        return entry === undefined ? undefined : snapshotOf(path, entry);
+      },
+      list: (path) => {
+        const entry = lookupLiteral(volume.currentState(), splitComponents(path));
+        return entry?._tag === "Directory" ? A.sort(HashMap.keys(entry.entries), Order.String) : undefined;
+      },
+    })
+  );
+
+/**
+ * Provides a fresh case-sensitive in-memory file system through the FileSystem service.
+ *
+ * **Details**
+ *
+ * The provided volume starts with the root directory and `/tmp`; operations in
+ * the same layer build share its state.
+ *
+ * **Example** (Provide the file system to a text-writing program)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as FileSystem from "effect/FileSystem"
+ * import { layer } from "@beep/test-runner/internal/volume"
+ *
+ * const program = Effect.gen(function* () {
+ *   const fileSystem = yield* FileSystem.FileSystem
+ *   yield* fileSystem.writeFileString("/message.txt", "provided")
+ *   return yield* fileSystem.readFileString("/message.txt")
+ * })
+ * console.log(await Effect.runPromise(Effect.provide(program, layer))) // provided
+ * ```
+ *
+ * @internal
+ * @category layers
+ * @since 0.0.0
+ */
+export const layer = Layer.effect(FileSystem.FileSystem, make);

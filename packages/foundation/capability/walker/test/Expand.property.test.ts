@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GlobPattern, GlobPatternError, GlobPatternOptions } from "@beep/glob";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { CompileAndExpandOptions, compileAndExpand, GlobExpansionError } from "@beep/walker/Expand";
 import { assert, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";

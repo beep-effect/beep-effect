@@ -1,6 +1,6 @@
 import { GlobSet } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs";
 import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";

@@ -666,7 +666,7 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    *
    * ```ts
    * import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment";
-   * import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+   * import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
    * import * as Layer from "effect/Layer";
    *
    * const environmentLayer = Layer.effect(

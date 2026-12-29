@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { formatJsonc, readArtifact, writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

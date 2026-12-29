@@ -17,7 +17,7 @@ import { renderStoredRecord } from "@beep/repo-cli/commands/Gate";
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
 import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole";
-import { provideScopedLayer } from "@beep/test-utils/Layer";
+import { provideScopedLayer } from "@beep/test-runner/Layer";
 import { NodeServices } from "@effect/platform-node";
 import { it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";

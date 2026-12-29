@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   QualityHostBudgetFile,
   QualityProfileDetection,
@@ -14,6 +13,7 @@ import {
   readQualityHostBudgetFile,
   resolveQualityConcurrencyPlan,
 } from "@beep/repo-cli/test/Quality";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";

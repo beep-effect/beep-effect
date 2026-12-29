@@ -15,8 +15,7 @@ import {
   practiceKgReadScopeOf,
 } from "@beep/law-practice-server";
 import { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall";
-import { it } from "@beep/test-runner";
-import { fcRuns, provideScopedLayer } from "@beep/test-utils";
+import { fcRuns, it, provideScopedLayer } from "@beep/test-runner";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";

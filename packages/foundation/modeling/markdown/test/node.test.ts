@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { $MarkdownId } from "@beep/identity/packages";
 import * as Mdx from "@beep/markdown/internal/nodes";
 import * as Node from "@beep/markdown/MarkdownNode";
@@ -31,6 +30,7 @@ import {
   Text,
   ThematicBreak,
 } from "@beep/markdown/MarkdownNode";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

@@ -5,7 +5,7 @@ import { productionConfig, productionCreateAllowList, productionStage } from "@b
 import { prodGitHubProviders } from "@beep/infra-github/ProdWriteGuard";
 import { decodeLiveRuleset } from "@beep/infra-github/RulesetGuard";
 import { declareStack } from "@beep/infra-github/Stack";
-import { atRegistration } from "@beep/test-utils/Registration";
+import { atRegistration } from "@beep/test-runner/Registration";
 import { expect } from "@effect/vitest";
 import * as ProviderModule from "alchemy/Provider";
 import * as A from "effect/Array";

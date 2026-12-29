@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { CauseFoldRule, FoldResult } from "@beep/gate-report/CauseFold";
 import {
   CapLine,
@@ -23,6 +22,7 @@ import { ItemKey } from "@beep/gate-report/ItemKey";
 import { PolicyBreach, PolicyRenderState } from "@beep/gate-report/Policy";
 import { IncompleteRunError } from "@beep/gate-report/Reducer";
 import { StrayOutput } from "@beep/gate-report/StrayOutput";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";

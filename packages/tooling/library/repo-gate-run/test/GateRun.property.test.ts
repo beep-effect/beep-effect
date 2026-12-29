@@ -1,10 +1,10 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GateEvent } from "@beep/gate-report/GateEvent";
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
 import { ConsoleSettings, GateConsole } from "@beep/repo-gate-run/GateConsole";
 import { GateHistory } from "@beep/repo-gate-run/GateHistory";
 import { GateRecorder } from "@beep/repo-gate-run/GateRecorder";
 import { GateRunRequest, runGate } from "@beep/repo-gate-run/GateRun";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

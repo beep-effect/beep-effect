@@ -14,7 +14,7 @@ import {
   TurboSummaryTask,
   turboLaneDigestFromSummary,
 } from "@beep/repo-cli/test/Quality";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, notDeepStrictEqual } from "@effect/vitest/utils";

@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GitHubError } from "@beep/github/GitHubError";
 import { GitHubRateLimitResource, RateLimitSnapshot, RetryPolicy } from "@beep/github/Resilience";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

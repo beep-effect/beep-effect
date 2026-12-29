@@ -7,8 +7,8 @@
 import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand";
-import { MemoryFileSystem } from "@beep/memfs";
 import { CiRunnerOutputsLive } from "@beep/repo-cli/commands/Ci";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";

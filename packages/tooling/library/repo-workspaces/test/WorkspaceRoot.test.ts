@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs";
 import {
   WORKSPACE_MARKERS,
   WorkspaceDiscovery,
@@ -6,6 +5,7 @@ import {
   WorkspaceRoot,
   WorkspaceRootNotFoundError,
 } from "@beep/repo-workspaces";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it, layer } from "@effect/vitest";
 import { assertExitFailure } from "@effect/vitest/utils";
 import * as A from "effect/Array";

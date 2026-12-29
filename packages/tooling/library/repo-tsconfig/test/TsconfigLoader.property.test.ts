@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { TsconfigExtendsError } from "@beep/repo-tsconfig/TsconfigLoader";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
@@ -28,8 +28,8 @@ describe("TsconfigLoader property floor", () => {
   roundTrips("TsconfigExtendsError", TsconfigExtendsError);
 });
 
-import { MemoryFileSystem } from "@beep/memfs";
 import { TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { CompilerOptions } from "@beep/tsconfig/CompilerOptions";
 import { ResolvedTsconfig } from "@beep/tsconfig/ResolvedTsconfig";
 import { TsconfigJsonFromString } from "@beep/tsconfig/TsconfigJson";

@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { CommentFields, EscapedComment, joinComments, rawCommentText } from "@beep/yaml/internal/composer/comments";
 import { Yaml } from "@beep/yaml/Yaml";
 import { YamlFormat } from "@beep/yaml/YamlFormat";

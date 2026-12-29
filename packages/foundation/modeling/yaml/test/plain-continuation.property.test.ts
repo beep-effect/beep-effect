@@ -1,5 +1,5 @@
 // decision: plain-continuation-lines
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Yaml } from "@beep/yaml";
 import { assert, describe, it } from "@effect/vitest";
 import { assertSuccess, assertTrue } from "@effect/vitest/utils";

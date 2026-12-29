@@ -1,9 +1,9 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Markdown } from "@beep/markdown";
 import { parseBlocks } from "@beep/markdown/internal/blockParser";
 import * as BlockRegistry from "@beep/markdown/internal/blockRegistry";
 import { CellContent, RawCell, RowSource, ScannedRow, tableHeaderStart } from "@beep/markdown/internal/blocks/table";
 import { BlockDialect, BlockStart } from "@beep/markdown/internal/blockTypes";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it, vi } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

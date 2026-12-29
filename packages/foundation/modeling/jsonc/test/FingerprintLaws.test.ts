@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { Jsonc } from "@beep/jsonc/Jsonc";
 import { JsoncCanonicalizeOptions, JsoncFingerprint, JsoncTextHashOptions } from "@beep/jsonc/JsoncFingerprint";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFalse, assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

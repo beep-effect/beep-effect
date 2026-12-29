@@ -41,7 +41,7 @@ import {
   monitorRerunWorkflowSupported,
 } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils/Root";
-import { provideScopedLayer } from "@beep/test-utils";
+import { provideScopedLayer } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, deepStrictEqual } from "@effect/vitest/utils";

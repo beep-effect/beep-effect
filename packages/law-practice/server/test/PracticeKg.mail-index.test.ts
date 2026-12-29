@@ -14,8 +14,8 @@ import {
   readPracticeKgMailIndex,
 } from "@beep/law-practice-server";
 import { extractPracticeKgReferences } from "@beep/law-practice-use-cases/server";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect } from "@effect/vitest";
 import { assertInstanceOf } from "@effect/vitest/utils";
 import * as A from "effect/Array";

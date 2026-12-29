@@ -21,10 +21,7 @@
       "path": "../../../foundation/modeling/tsconfig/tsconfig.json"
     },
     {
-      "path": "../../test-kit/fc-runs/tsconfig.json"
-    },
-    {
-      "path": "../../test-kit/memfs/tsconfig.json"
+      "path": "../../test-kit/test-runner/tsconfig.json"
     }
   ]
 }

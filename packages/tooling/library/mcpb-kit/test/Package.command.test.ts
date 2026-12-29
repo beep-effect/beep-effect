@@ -6,7 +6,7 @@ import {
   mcpbCacheDirectory,
   mcpbWindowsRuntime,
 } from "@beep/mcpb-kit";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import { afterEach, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";

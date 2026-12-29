@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { AbsolutePath, AbsolutePosixPath, isAbsolutePosix, isAbsoluteWin32 } from "@beep/xdg/Absolute";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";

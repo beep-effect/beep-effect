@@ -7,7 +7,7 @@
  * without it; the configuration case always runs.
  */
 import { it } from "@beep/test-runner";
-import { atRegistrationAsync } from "@beep/test-utils/Registration";
+import { atRegistrationAsync } from "@beep/test-runner/Registration";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";

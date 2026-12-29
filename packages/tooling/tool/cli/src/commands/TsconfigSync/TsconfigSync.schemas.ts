@@ -568,7 +568,7 @@ export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, {
  *
  * const change = PackageCheckReferencesChange.make({
  *   filePath: `packages/drivers/hubspot/${CHECK_TSCONFIG_FILENAME}`,
- *   summary: "add reference ../../tooling/test-kit/test-utils"
+ *   summary: "add reference ../../tooling/test-kit/test-runner"
  * })
  *
  * console.log(change.filePath) // => "packages/drivers/hubspot/tsconfig.check.json"
@@ -897,7 +897,7 @@ export class PackageReferencesPlannedFileChange extends S.Opaque<
  *
  * const planned = PackageCheckReferencesPlannedFileChange.make({
  *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
- *   summary: "add reference ../../tooling/test-kit/test-utils",
+ *   summary: "add reference ../../tooling/test-kit/test-runner",
  *   content: "{ \"extends\": \"./tsconfig.json\", \"references\": [] }\n"
  * })
  *

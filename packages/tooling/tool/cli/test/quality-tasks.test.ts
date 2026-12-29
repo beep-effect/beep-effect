@@ -173,7 +173,7 @@ import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { Percentage } from "@beep/schema/Percentage";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, Str } from "@beep/utils";
 import { NodeChildProcessSpawner } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -6704,7 +6704,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(planCoverageAffectedScope(owners, ["packages/a/package.json"])).toMatchObject({ _tag: "full" });
       expect(planCoverageAffectedScope(owners, ["packages/b/package.json"])).toMatchObject({ _tag: "full" });
       expect(
-        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-utils/src/TestClock.ts"])
+        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-runner/src/TestClock.ts"])
       ).toMatchObject({
         _tag: "full",
       });
@@ -6834,7 +6834,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/repo-utils",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/test-utils",
+          "@beep/test-runner",
         ],
         10
       );

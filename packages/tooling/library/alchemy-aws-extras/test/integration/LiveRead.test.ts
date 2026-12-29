@@ -13,7 +13,7 @@ import { ComputeOptimizerEnrollmentType } from "@beep/alchemy-aws-extras/Compute
 import { CostAllocationTagType } from "@beep/alchemy-aws-extras/CostAllocationTag";
 import { CostOptimizationHubEnrollmentType } from "@beep/alchemy-aws-extras/CostOptimizationHubEnrollment";
 import { Providers, providers } from "@beep/alchemy-aws-extras/Providers";
-import { atRegistration } from "@beep/test-utils/Registration";
+import { atRegistration } from "@beep/test-runner/Registration";
 import { describe, expect } from "@effect/vitest";
 import { inMemoryState } from "alchemy/State";
 import * as Config from "effect/Config";

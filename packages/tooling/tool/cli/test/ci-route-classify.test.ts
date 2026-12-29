@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import { Git, GitCommandError, NameStatusEntry } from "@beep/git/Git";
 import { ChangeClassifier, ClassifyInput, RouteError } from "@beep/repo-cli/commands/Ci";
 import {
@@ -11,6 +10,7 @@ import {
   pathAtomKind,
 } from "@beep/repo-cli/commands/Ci/RouteClassify";
 import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";

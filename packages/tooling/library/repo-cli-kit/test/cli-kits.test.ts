@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { renderCliFailure, shouldRenderFailureCause } from "@beep/repo-cli-kit/cli/FailureRendering";
 import { csvValues, variadicStrings } from "@beep/repo-cli-kit/cli/Flags";
@@ -13,6 +12,7 @@ import { boundedText, errorMessage, firstLine } from "@beep/repo-cli-kit/cli/Tim
 import { isUnknownRecord, unknownRecordKeys, unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, vi } from "@effect/vitest";

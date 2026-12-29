@@ -7,9 +7,5 @@
     "outDir": "dist",
     "rootDir": "src"
   },
-  "references": [
-    {
-      "path": "../fc-runs/tsconfig.json"
-    }
-  ]
+  "references": []
 }

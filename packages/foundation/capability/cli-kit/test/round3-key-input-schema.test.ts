@@ -1,5 +1,5 @@
 import { KeyInput, TestTerminal } from "@beep/cli-kit/TestTerminal";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFalse, assertNone } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

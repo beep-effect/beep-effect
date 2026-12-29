@@ -27,7 +27,7 @@ import {
   renderDependencyReview,
   runDependencyReview,
 } from "@beep/repo-cli/commands/Ci";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

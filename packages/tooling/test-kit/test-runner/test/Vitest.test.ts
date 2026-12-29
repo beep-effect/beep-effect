@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs";
 import { it, TestContextUnavailable, TestHang } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { makeIt } from "@beep/test-runner/test/Vitest";
 import { afterAll, beforeEach, expect, expectTypeOf, TestRunner, it as upstreamIt } from "@effect/vitest";
 import { assertFalse, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";

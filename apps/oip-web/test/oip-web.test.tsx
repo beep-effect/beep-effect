@@ -1,6 +1,6 @@
 import { EmailString } from "@beep/schema";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Button } from "@beep/ui/components/ui/button";
 import { A } from "@beep/utils";
 import { beforeEach, describe, expect } from "@effect/vitest";

@@ -1,5 +1,5 @@
 // decision: yaml-1-1-compat-quotes-the-union
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { YamlStringifyOptions } from "@beep/yaml";
 import { YamlFormat } from "@beep/yaml/YamlFormat";
 import { describe, it } from "@effect/vitest";

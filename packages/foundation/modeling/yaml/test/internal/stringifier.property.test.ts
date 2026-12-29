@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { composeFirstDocument } from "@beep/yaml/internal/composer/document";
 import {
   renderDoubleQuoted,

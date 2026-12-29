@@ -3,7 +3,7 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { computeTransitiveClosure, FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";

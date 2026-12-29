@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   CI_LANE_PARTITIONS,
   CiLanePartition,
@@ -18,6 +17,7 @@ import {
   vitestFileTimings,
   worstCaseRunTimings,
 } from "@beep/repo-cli/commands/Ci";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodePath } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";

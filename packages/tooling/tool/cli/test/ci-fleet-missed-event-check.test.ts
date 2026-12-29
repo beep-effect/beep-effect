@@ -67,7 +67,7 @@ import {
   runFleetMissedEventGuard,
 } from "@beep/repo-cli/commands/Ci";
 import { findRepoRoot } from "@beep/repo-utils/Root";
-import { provideScopedLayer } from "@beep/test-utils";
+import { provideScopedLayer } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue, deepStrictEqual } from "@effect/vitest/utils";

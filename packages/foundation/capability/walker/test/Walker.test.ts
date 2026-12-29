@@ -1,4 +1,4 @@
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { AscendOptions, DepthCap, Walker } from "@beep/walker/Walker";
 import { assert, describe, it, layer } from "@effect/vitest";
 import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils";

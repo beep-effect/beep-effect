@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { mintContentHashResult } from "@beep/jsonc/Mint";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { Anchored, mintOccurrenceId, OccurrencePreimage } from "@beep/text/Occurrence";
 import { SourceTextExtractor, SourceTextIdentity, SourceTextLocator } from "@beep/text/SourceTextIdentity";
 import { TextAnchor } from "@beep/text/TextAnchor";

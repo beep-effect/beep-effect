@@ -58,10 +58,6 @@
       "@beep/repo-configs/*": [
         "./packages/tooling/policy-pack/repo-configs/src/*"
       ],
-      "@beep/test-utils": [
-        "./packages/tooling/test-kit/test-utils/src/index.ts"
-      ],
-      "@beep/test-utils/*": ["./packages/tooling/test-kit/test-utils/src/*"],
       "@beep/observability": [
         "./packages/foundation/capability/observability/src/index.ts"
       ],
@@ -356,8 +352,6 @@
       "@beep/law-practice-domain/values": [
         "./packages/law-practice/domain/src/values/index.ts"
       ],
-      "@beep/fc-runs": ["./packages/tooling/test-kit/fc-runs/src/index.ts"],
-      "@beep/fc-runs/*": ["./packages/tooling/test-kit/fc-runs/src/*"],
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
       ],
@@ -397,9 +391,6 @@
       "@beep/schema/Conformance": [
         "./packages/foundation/modeling/schema/src/Conformance/index.ts"
       ],
-      "@beep/test-utils/ConformanceLedger": [
-        "./packages/tooling/test-kit/test-utils/src/ConformanceLedger/index.ts"
-      ],
       "@beep/observability/CauseRedaction": [
         "./packages/foundation/capability/observability/src/CauseRedaction.ts"
       ],
@@ -408,9 +399,6 @@
       ],
       "@beep/repo-configs/cache": [
         "./packages/tooling/policy-pack/repo-configs/src/cache/index.ts"
-      ],
-      "@beep/test-utils/test/Vitest": [
-        "./packages/tooling/test-kit/test-utils/src/test/Vitest.test-kit.ts"
       ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
@@ -531,11 +519,6 @@
       "@beep/glob/*": ["./packages/foundation/modeling/glob/src/*"],
       "@beep/glob/internal/*": [
         "./packages/foundation/modeling/glob/src/internal/*"
-      ],
-      "@beep/memfs": ["./packages/tooling/test-kit/memfs/src/index.ts"],
-      "@beep/memfs/*": ["./packages/tooling/test-kit/memfs/src/*"],
-      "@beep/memfs/internal/*": [
-        "./packages/tooling/test-kit/memfs/src/internal/*"
       ],
       "@beep/yaml": ["./packages/foundation/modeling/yaml/src/index.ts"],
       "@beep/yaml/*": ["./packages/foundation/modeling/yaml/src/*"],
@@ -744,10 +727,6 @@
       "@beep/repo-cli/commands/IdiomIndex": [
         "./packages/tooling/tool/cli/src/commands/IdiomIndex/index.ts"
       ],
-      "@beep/test-throw": [
-        "./packages/tooling/test-kit/test-throw/src/index.ts"
-      ],
-      "@beep/test-throw/*": ["./packages/tooling/test-kit/test-throw/src/*"],
       "@beep/repo-cli/commands/IdiomHints": [
         "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
       ],
@@ -762,6 +741,24 @@
       ],
       "@beep/corpus-restore/test/CorpusRestore": [
         "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
+      ],
+      "@beep/test-runner/internal/errno": [
+        "./packages/tooling/test-kit/test-runner/src/internal/errno.ts"
+      ],
+      "@beep/test-runner/internal/faults": [
+        "./packages/tooling/test-kit/test-runner/src/internal/faults.ts"
+      ],
+      "@beep/test-runner/internal/ports": [
+        "./packages/tooling/test-kit/test-runner/src/internal/ports.ts"
+      ],
+      "@beep/test-runner/internal/seed": [
+        "./packages/tooling/test-kit/test-runner/src/internal/seed.ts"
+      ],
+      "@beep/test-runner/internal/view": [
+        "./packages/tooling/test-kit/test-runner/src/internal/view.ts"
+      ],
+      "@beep/test-runner/internal/volume": [
+        "./packages/tooling/test-kit/test-runner/src/internal/volume.ts"
       ]
     }
   }

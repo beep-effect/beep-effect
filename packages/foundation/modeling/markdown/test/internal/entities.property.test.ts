@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { decodeEntity } from "@beep/markdown/internal/entities";
 import { ENTITY_MAP } from "@beep/markdown/internal/entityMap";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

@@ -6,9 +6,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { isPropertyTestFile, relativeImportCandidates } from "@beep/fc-runs/PropertySelection";
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { isPropertyTestFile, relativeImportCandidates } from "@beep/test-runner/PropertySelection";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

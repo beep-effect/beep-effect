@@ -1,6 +1,6 @@
 import { answerWithoutPerson } from "@beep/cli-kit/internal/fallbackAnswer";
 import { TestTerminal } from "@beep/cli-kit/testing";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
 import * as CliError from "effect/cli/CliError";

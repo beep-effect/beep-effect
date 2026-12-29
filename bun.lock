@@ -5,11 +5,11 @@
     "": {
       "name": "@beep/root",
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/glob": "workspace:^",
         "@beep/jsonc": "workspace:^",
         "@beep/repo-configs": "workspace:^",
         "@beep/repo-gate-vitest": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@beep/tsgo-shim": "workspace:^",
         "@beep/utils": "workspace:^",
         "@biomejs/biome": "catalog:",
@@ -101,7 +101,6 @@
         "@beep/alchemy-vercel": "workspace:^",
         "@beep/repo-utils": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@mdx-js/loader": "catalog:",
         "@tailwindcss/postcss": "catalog:",
@@ -141,9 +140,7 @@
       },
       "devDependencies": {
         "@beep/mcp-kit": "workspace:^",
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
       },
@@ -169,9 +166,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",
@@ -187,7 +182,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -202,7 +196,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -221,7 +215,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -239,7 +232,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -260,7 +253,7 @@
         "universal-github-app-jwt": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -277,9 +270,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
-        "@beep/test-utils": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "@typescript/native": "catalog:",
@@ -297,7 +288,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -315,7 +305,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -334,7 +323,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -362,9 +350,7 @@
         "mime-types": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/mime-types": "catalog:",
         "@types/node": "catalog:",
@@ -403,7 +389,6 @@
         "pdf-lib": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -422,7 +407,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -440,7 +424,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -474,7 +457,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -492,7 +474,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
       },
@@ -510,9 +491,8 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/markdown": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -531,7 +511,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -548,7 +527,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -564,9 +542,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -582,7 +558,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -617,8 +593,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -634,8 +609,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -650,7 +624,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -664,7 +638,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -680,7 +654,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -695,7 +669,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/types": "workspace:^",
         "@effect/vitest": "catalog:",
@@ -713,7 +686,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -729,7 +702,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -746,8 +719,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/test-utils": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -781,9 +753,7 @@
         "mime-db": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-throw": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/mime-db": "catalog:",
@@ -800,7 +770,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -817,7 +786,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -834,7 +802,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -848,9 +816,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-throw": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -868,7 +834,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -932,7 +898,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -957,10 +922,8 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/shared-domain": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -981,7 +944,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -998,7 +960,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1060,7 +1021,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:",
-        "@beep/test-utils": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1080,7 +1041,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1097,9 +1058,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1120,7 +1079,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:",
-        "@beep/test-utils": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1193,7 +1152,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1224,9 +1183,7 @@
       },
       "devDependencies": {
         "@beep/commands": "workspace:^",
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1242,8 +1199,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1265,7 +1221,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1283,8 +1239,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1307,9 +1262,7 @@
         "ts-morph": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1328,8 +1281,7 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1343,7 +1295,6 @@
         "@beep/identity": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@beep/utils": "workspace:^",
         "@biomejs/biome": "catalog:",
         "@effect/platform-node": "catalog:",
@@ -1370,7 +1321,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
         "@next/bundle-analyzer": "catalog:",
         "@next/mdx": "catalog:",
@@ -1385,36 +1335,6 @@
         "@next/mdx": "catalog:",
         "@serwist/next": "catalog:",
         "next": "catalog:",
-      },
-    },
-    "packages/tooling/test-kit/fc-runs": {
-      "name": "@beep/fc-runs",
-      "version": "0.0.0",
-      "dependencies": {
-        "effect": "catalog:",
-        "oxc-parser": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-      },
-    },
-    "packages/tooling/test-kit/memfs": {
-      "name": "@beep/memfs",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/platform-bun": "catalog:",
-        "@effect/platform-node": "catalog:",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
       },
     },
     "packages/tooling/test-kit/repo-gate-vitest": {
@@ -1439,39 +1359,11 @@
       "dependencies": {
         "@effect/vitest": "catalog:",
         "effect": "catalog:",
+        "oxc-parser": "catalog:",
       },
       "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@types/node": "catalog:",
-      },
-    },
-    "packages/tooling/test-kit/test-throw": {
-      "name": "@beep/test-throw",
-      "version": "0.0.0",
-      "dependencies": {
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
-    "packages/tooling/test-kit/test-utils": {
-      "name": "@beep/test-utils",
-      "version": "0.0.2",
-      "dependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/test-runner": "workspace:^",
-        "@beep/utils": "workspace:^",
         "@effect/platform-bun": "catalog:",
         "@effect/platform-node": "catalog:",
-        "@effect/vitest": "catalog:",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
       },
@@ -1486,7 +1378,6 @@
         "@beep/ai-sync": "workspace:^",
         "@beep/cli-kit": "workspace:^",
         "@beep/commands": "workspace:^",
-        "@beep/fc-runs": "workspace:^",
         "@beep/file-processing": "workspace:^",
         "@beep/gate-report": "workspace:^",
         "@beep/git": "workspace:^",
@@ -1512,6 +1403,7 @@
         "@beep/schema": "workspace:^",
         "@beep/skill-contract": "workspace:^",
         "@beep/technical-drawing": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@beep/tsconfig": "workspace:^",
         "@beep/utils": "workspace:^",
         "@beep/walker": "workspace:^",
@@ -1537,9 +1429,6 @@
         "vitest": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
-        "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@commitlint/is-ignored": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1570,7 +1459,6 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
@@ -1825,8 +1713,6 @@
 
     "@beep/duckdb": ["@beep/duckdb@workspace:packages/drivers/duckdb"],
 
-    "@beep/fc-runs": ["@beep/fc-runs@workspace:packages/tooling/test-kit/fc-runs"],
-
     "@beep/file-processing": ["@beep/file-processing@workspace:packages/foundation/capability/file-processing"],
 
     "@beep/gate-report": ["@beep/gate-report@workspace:packages/foundation/modeling/gate-report"],
@@ -1877,8 +1763,6 @@
 
     "@beep/mcpb-kit": ["@beep/mcpb-kit@workspace:packages/tooling/library/mcpb-kit"],
 
-    "@beep/memfs": ["@beep/memfs@workspace:packages/tooling/test-kit/memfs"],
-
     "@beep/observability": ["@beep/observability@workspace:packages/foundation/capability/observability"],
 
     "@beep/occt": ["@beep/occt@workspace:packages/drivers/occt"],
@@ -1928,10 +1812,6 @@
     "@beep/technical-drawing": ["@beep/technical-drawing@workspace:packages/foundation/capability/technical-drawing"],
 
     "@beep/test-runner": ["@beep/test-runner@workspace:packages/tooling/test-kit/test-runner"],
-
-    "@beep/test-throw": ["@beep/test-throw@workspace:packages/tooling/test-kit/test-throw"],
-
-    "@beep/test-utils": ["@beep/test-utils@workspace:packages/tooling/test-kit/test-utils"],
 
     "@beep/text": ["@beep/text@workspace:packages/foundation/modeling/text"],
 

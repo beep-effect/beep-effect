@@ -9,7 +9,7 @@ In this repo `@effected/walker` is `@beep/walker` at `packages/foundation/capabi
 upstream `packages/walker/src/<Module>.ts` maps to `src/<Module>.ts` for `Walker`,
 `Descend`, `Expand` and the `index.ts` entrypoint, and upstream `__test__/` maps to
 `test/`, with `__test__/fixtures.ts` at `test/support/fixtures.ts`. Other names:
-`@effected/glob` is `@beep/glob`, `@effected/memfs` is `@beep/memfs`. The upstream
+`@effected/glob` is `@beep/glob`, `@effected/memfs` is `@beep/test-runner/MemoryFileSystem`. The upstream
 `pnpm vitest` / `pnpm build` commands map to `bun run test` / `bun run build` in the
 package, or `bun run beep quality package-verify @beep/walker` from the repository root.
 

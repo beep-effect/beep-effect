@@ -1,4 +1,3 @@
-import { isPropertyTestSource } from "@beep/fc-runs/PropertySelection";
 import {
   PropertySweepSlice,
   PropertySweepSliceRequest,
@@ -8,6 +7,7 @@ import {
 } from "@beep/repo-cli/commands/Ci";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { findRepoRoot } from "@beep/repo-utils";
+import { isPropertyTestSource } from "@beep/test-runner/PropertySelection";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, it } from "@effect/vitest";

@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { MAX_NESTING_DEPTH } from "@beep/markdown/internal/limits";
 import { MarkdownParseOptions } from "@beep/markdown/Markdown";
 import { MarkdownDiagnostic } from "@beep/markdown/MarkdownDiagnostic";
@@ -13,6 +12,7 @@ import {
   Root,
   Text,
 } from "@beep/markdown/MarkdownNode";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure, assertFailure, assertSuccess } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

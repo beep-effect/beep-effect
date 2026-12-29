@@ -42,10 +42,7 @@ Unit tests stay outside `test/integration`; package integration tests live under
 
 MIT
 
-The runner uses the public Effect Vitest API. `@beep/test-utils/Vitest` re-exports
-this same runner and its error classes. This package has no runtime dependency on
-identity, schema, utils or test-utils, allowing foundation tests to adopt it.
+The runner, property helpers and memory filesystem share one package. Foundation tests can use them without a workspace dependency cycle. Import the filesystem from `@beep/test-runner/MemoryFileSystem` and property settings from `@beep/test-runner/FastCheckRuns`.
 
 `@beep/test-runner/test/Vitest` is a source-only controlled-clock seam. Its exact
-published export and the `test/*` wildcard are blocked. Historical error schema
-identifiers remain pinned to their original test-utils namespace for compatibility.
+published export and the `test/*` wildcard are blocked.

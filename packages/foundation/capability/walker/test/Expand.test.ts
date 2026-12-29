@@ -1,5 +1,5 @@
 import { GlobPatternError, GlobPatternOptions } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { DescendError } from "@beep/walker/Descend";
 import { CompileAndExpandOptions, compileAndExpand, GlobExpansionError } from "@beep/walker/Expand";
 import { assert, describe, it, layer } from "@effect/vitest";

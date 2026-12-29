@@ -122,7 +122,7 @@
     "oxlint-tsgolint": "7.1.2000"
   },
   "devDependencies": {
-    "@beep/fc-runs": "workspace:^",
+    "@beep/test-runner": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/jsonc": "workspace:^",
     "@beep/repo-configs": "workspace:^",

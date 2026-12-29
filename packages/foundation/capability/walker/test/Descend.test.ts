@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GlobPattern, GlobPatternOptions } from "@beep/glob";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { DescendError, DescendOptions, DescendRecordOptions, DescendResult, descend } from "@beep/walker/Descend";
 import { DepthCap } from "@beep/walker/Walker";
 import { assert, describe, it, layer } from "@effect/vitest";

@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { createScanner, lexAll } from "@beep/yaml/internal/lexer";
 import { YamlToken } from "@beep/yaml/internal/token";
 import { assert, describe, it } from "@effect/vitest";

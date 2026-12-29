@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, layer } from "@effect/vitest";
 import { deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";

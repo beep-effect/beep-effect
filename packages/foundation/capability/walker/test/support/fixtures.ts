@@ -1,4 +1,4 @@
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as R from "effect/Record";
-import type { MemoryFileSystemSeedEntry } from "@beep/memfs";
+import type { MemoryFileSystemSeedEntry } from "@beep/test-runner/MemoryFileSystem";
 import type * as FileSystem from "effect/FileSystem";
 
 /** A virtual tree: absolute path → file contents. Directories are implied by their files. */

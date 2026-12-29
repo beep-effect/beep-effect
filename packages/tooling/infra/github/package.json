@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@alchemy.run/test": "catalog:",
-    "@beep/test-utils": "workspace:^",
+    "@beep/test-runner": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

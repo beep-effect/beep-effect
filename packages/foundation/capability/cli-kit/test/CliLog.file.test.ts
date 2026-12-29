@@ -1,7 +1,7 @@
 import { CliLog } from "@beep/cli-kit";
 import { CliLogFile } from "@beep/cli-kit/CliLog";
-import { MemoryFileSystem } from "@beep/memfs";
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";

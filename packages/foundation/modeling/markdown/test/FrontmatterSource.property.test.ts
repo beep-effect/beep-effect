@@ -1,10 +1,10 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import {
   FrontmatterNewline,
   FrontmatterSource,
   FrontmatterSourceBlock,
   FrontmatterSourceSplit,
 } from "@beep/markdown/FrontmatterSource";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

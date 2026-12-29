@@ -1,4 +1,4 @@
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
@@ -13,7 +13,7 @@ export const tree = (...entries: ReadonlyArray<readonly [string, string]>): Fixt
 /**
  * The fixture filesystem merged with a POSIX `Path`, the layer every resolution suite provides.
  *
- * The volume is `@beep/memfs`, a real virtual POSIX filesystem, rather than
+ * The volume is `@beep/test-runner/MemoryFileSystem`, a real virtual POSIX filesystem, rather than
  * a `FileSystem.layerNoop` answering the two methods the resolver happens to
  * call. The difference is not cosmetic: a stub implements only the semantics
  * its author remembered, and an unseeded read there returns whatever the stub

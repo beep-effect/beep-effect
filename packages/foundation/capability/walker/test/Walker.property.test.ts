@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { AscendOptions, Walker } from "@beep/walker/Walker";
 import { assert, it } from "@effect/vitest";
 import { assertSome, assertTrue } from "@effect/vitest/utils";

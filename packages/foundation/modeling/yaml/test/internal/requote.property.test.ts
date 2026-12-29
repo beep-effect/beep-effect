@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { RequoteScalarInput, requoteScalarText } from "@beep/yaml/internal/requote";
 import { renderSingleQuoted } from "@beep/yaml/internal/stringifier";
 import { Yaml } from "@beep/yaml/Yaml";
