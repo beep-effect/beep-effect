@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
 import * as S from "effect/Schema"
+import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
 import { Line } from "@beep/jsonl/Line"
@@ -38,7 +39,9 @@ const inspectLine = (slice: LineSlice, index: number): R.Result<typeof Entry.Typ
   const at = { line: index + 1, offset: slice.offset, end: slice.end }
   if (!slice.terminated) return R.fail(Frame.cases.Incomplete.make(at))
   if (Line.isBlank(slice)) return R.succeed(Frame.cases.Blank.make(at))
-  return R.mapBoth(decodeVerdict(slice.text), {
+  // hazard: Removing the initial BOM before splitting shifts every physical offset by three bytes.
+  const content = index === 0 ? Str.replace(slice.text, /^\uFEFF/u, "") : slice.text
+  return R.mapBoth(decodeVerdict(content), {
     onFailure: () => Frame.cases.Malformed.make(at),
     onSuccess: (row) => Frame.cases.Verdict.make({ ...at, row })
   })

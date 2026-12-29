@@ -1,16 +1,57 @@
 import { expect } from "@effect/vitest"
+import { assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as Path from "effect/Path"
 import * as Digest from "effect/crypto/Digest"
 
+import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { inspectVerdictSnapshot } from "@beep/law-practice-server/internal/VerdictSnapshot"
+import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
 import { it } from "@beep/test-runner"
+
+import { Platform, oneRun, temporaryDirectory } from "./ServerAdapters.fixture.ts"
 
 const encoder = new TextEncoder()
 const row = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","note":"café","revision":2,"recordedAt":300}'
 const history = `${row}\r\n \t\n${row}\n`
 const source = "synthetic-review"
+
+it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict compatibility", (it) => {
+  it.effect("matches the old reader including a leading BOM, duplicate judgments, a blank and a lock", () =>
+    oneRun(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dataDirectory = yield* temporaryDirectory
+        const file = path.join(dataDirectory, "verdicts.jsonl")
+        const lock =
+          '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","note":"café","revision":3,"recordedAt":300,"lockedAt":450}'
+        const bytes = encoder.encode(`\uFEFF${history}${lock}\n`)
+        yield* fs.writeFile(file, bytes)
+        const stores = yield* Layer.build(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory })))
+        const legacy = yield* Context.get(stores, VerdictLog).rows
+        const frozen = yield* fs.readFile(file)
+        const snapshot = yield* inspectVerdictSnapshot(source, frozen)
+        assertTrue(snapshot._tag === "Decoded")
+        const rows = A.flatMap(snapshot.frames, (frame) => (frame._tag === "Verdict" ? [frame.row] : []))
+        expect(rows).toHaveLength(3)
+        expect(rows).toStrictEqual(legacy)
+        expect(A.map(snapshot.frames, (frame) => [frame.offset, frame.end])).toStrictEqual([
+          [0, 106],
+          [106, 109],
+          [109, 211],
+          [211, bytes.byteLength]
+        ])
+        expect(A.fromIterable(frozen)).toStrictEqual(A.fromIterable(bytes))
+      })
+    )
+  )
+})
 
 it.layer(Digest.layerWebCrypto)("verdict snapshot", (it) => {
   it.effect("accepts only complete physical prefixes at every possible byte cut", () => {
