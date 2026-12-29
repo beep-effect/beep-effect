@@ -1,4 +1,4 @@
-import { platform } from "node:process";
+import * as NodeProcess from "node:process";
 import { assert, describe, layer } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -643,7 +643,7 @@ export const errnoCases: {
           yield* seedTree(fs, p);
           const exit = yield* testCase.run(fs, p).pipe(Effect.exit);
 
-          assertOutcome(exit, resolveExpectation(testCase.expect, implementation, platform));
+          assertOutcome(exit, resolveExpectation(testCase.expect, implementation, NodeProcess.platform));
           if (testCase.check !== undefined) {
             yield* testCase.check(Exit.isSuccess(exit) ? exit.value : undefined, fs, p);
           }
