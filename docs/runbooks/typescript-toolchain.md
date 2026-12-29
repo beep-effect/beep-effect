@@ -229,9 +229,8 @@ after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declaration
   write nothing, notices this.
 - `tsconfig.check.json` stays. The two override packages still run it (an
   app's check no longer does; its overlay is read only by tooling
-  inventories), the check-program census (`bun run beep quality check-census`) measures every
-  check overlay, the build-equivalence census below compares it with the build
-  program, and editors and tools that open a package's check config keep working.
+  inventories), and editors and tools that open a package's check config keep
+  working.
 - The contract is the "check once" block of
   `packages/tooling/tool/cli/test/build-turbo-outputs.test.ts`, derived from the
   live manifests and `turbo.json` files: no package whose build is not
@@ -295,88 +294,6 @@ After updating:
 5. A bump that adds rules follows the procedure under "Effect rules gate
    through Check": update the root severity map and copied profiles, keep
    the declared-off ledger explicit, and use the full check graph as the census.
-6. Run `bun run beep quality check-census --stamp-only`. It compares the
-   `compiler` stamp of `standards/check-census.regression-baseline.jsonc` with
-   the installed `tsc --version` and measures nothing, so it needs no build.
-   If it fails, the bump made the single-checker counts incomparable: re-measure
-   with `bun run beep quality check-census --write-baseline` on a built tree
-   (after `bun run build`) and commit the rewritten baseline with the bump.
-   Repo Sanity runs the same check as its `ci:repo-sanity:check-census-stamp`
-   step on every full lane run (the documentation-only path skips it), so a
-   bump that leaves the baseline behind fails a required check. On the worker
-   compute profile, hosted Repo Sanity proves the stamp check.
-
-### The check-census gate: what runs where
-
-The single-checker gate samples the rows of
-`standards/check-census.regression-baseline.jsonc` with
-`tsc --singleThreaded --extendedDiagnostics` and compares each row's
-instantiation count with its baseline. Three places run part of it:
-
-| Where | Command | What it proves |
-| --- | --- | --- |
-| Local, on a built tree | `bun run beep quality check-census --gate-only` | Every row; a compiler change fails |
-| Repo Sanity (`ci:repo-sanity:check-census-stamp`) | `bun run beep quality check-census --stamp-only` | The baseline's compiler stamp equals the installed `tsc --version`; samples nothing |
-| Heavy / Check (`ci:check:census`, the lane's last task) | `bun run beep quality check-census --gate-only --defer-stale-stamp`, plus `--row-packages` on an affected run | The rows whose packages this run's Turbo selection checked |
-
-Each row has one of two classes. They are defined in
-`packages/tooling/tool/cli/src/commands/Quality/CheckCensusGate.ts`
-(`CheckCensusBandRow`, `CHECK_CENSUS_BAND_ROW_PERCENT`), not in the baseline,
-which stays machine-written:
-
-- Strict rows: `@beep/schema`, its five typeperf fixtures, and any row the
-  band list does not name, so a newly baselined row is strict. Growth above the
-  32-instantiation noise floor fails.
-- Band rows: `@beep/repo-cli` and `@beep/law-practice-domain`. Growth fails
-  only above 10% of the row's baseline. Growth above the noise floor but within
-  10% is reported with its delta, its percent and the baseline's date, and
-  passes.
-- A decrease on either class prints a tighten hint.
-
-Band growth is cumulative against the stored baseline, so the pull request that
-goes red is whichever one crosses the line, not the one that caused the growth.
-At 5% that happened about every six days for `@beep/repo-cli` (14.6% in 17
-days); 10% moves it to about every twelve and still catches a single real step
-change.
-
-On Heavy / Check the census runs inside the lane step that hosted CI names
-`Run verification lane`. That is a task step, so a red census counts as a red
-of the Check lane. The census starts only after the lane's Turbo run is green,
-because it needs the declarations that run builds and a tree that
-type-checks. A push run (no `--affected`) gates every row. An affected run
-replays the lane's own Turbo selection as
-`turbo run check --filter=<row package>... --affected --only --dry-run=json`
-with the lane's `TURBO_SCM_BASE`, and gates only the rows whose packages have a
-`check` task in that plan. A row named `<package>#<fixture>` belongs to
-`<package>`. When the plan checks no row package, the lane prints one skip line
-and runs nothing more; Turbo's affected set already includes dependents and
-selects everything on a global input change. When the installed compiler
-differs from the baseline's stamp, the step prints that the baseline is stale
-and passes without sampling, because Repo Sanity's stamp step owns that red.
-On a runner the gate appends a table (row, class, baseline, measured, delta,
-percent, outcome) to the job summary, under a line naming the baseline's
-measured-at date and commit. Measured locally on 2026-11-13, the step
-takes about 24 s when it gates `@beep/repo-cli`, about 5 s for the
-`@beep/schema` rows or `@beep/law-practice-domain`, and 30 s for every row; an
-affected run that checks no row package pays only the 1 to 2 s Turbo dry run.
-
-A band-row failure reports cumulative growth, not the failing pull request's
-own regression. Its message names the baseline's measured-at date and commit,
-the baseline count, the measured total, the delta and its percent against the
-10% band, says the delta is not this pull request's alone, and gives the
-re-baseline command, which needs a built tree; the job summary repeats it
-under the table. The gate does not measure the pull request's own share (that
-needs a merge-base measurement). Treat the failure as a deliberate review
-point: find what grew since the baseline (a new schema family, a widened
-generic, a new service graph), then cut it, or accept it in review and
-re-measure in the same pull request.
-
-Re-measure every row with
-`bun run beep quality check-census --write-baseline` on a built tree
-(`bun run build`, or `bunx turbo run build --filter='@beep/repo-cli^...' --filter='@beep/law-practice-domain^...' --filter=@beep/schema`)
-and commit the rewritten baseline. That is needed after a compiler bump (the
-Repo Sanity red), after accepting an increase on either class, and to lock in a
-decrease the tighten hint reports.
 
 ## Type-aware Oxlint on tsrs
 
@@ -496,71 +413,6 @@ fast preset already enables the qualified lazy-member, declaration-parsing,
 checker-cache and scheduling optimizations; experimental overrides remain at
 upstream defaults. See [tsrs performance options](https://github.com/oxc-project/tsrs/blob/ed745c993a1310daa5e6866b101d2e48818b351d/docs/USAGE.md#performance-options)
 and [persistent scheduling history](https://github.com/oxc-project/tsrs/blob/ed745c993a1310daa5e6866b101d2e48818b351d/notes/perf-balance.md).
-
-### Build and check program equivalence
-
-Before [check once](#check-once-the-check-leads-with-the-build), a library
-package type-checked its `src` twice per run: `beep:build`
-(`tsrs -p tsconfig.json --emitDeclarationOnly`, declarations and incremental,
-build info in `dist/tsconfig.tsbuildinfo`) and `beep:check`
-(`tsrs -p tsconfig.check.json`, `noEmit`, not incremental). The build serves as
-the check only while the two programs report the same diagnostics and hold the
-same package files. The check census is the standing proof:
-
-```bash
-bun run beep quality check-census --build-equivalence [--seed] \
-  [--initial-state restored|warm] [--filter <text>] \
-  [--equivalence-output-json <path>]
-```
-
-The mode runs alone: no overlay census, no baseline gate. It selects every
-workspace package with `tsconfig.json`, `tsconfig.check.json`, a `src`
-directory, and a `beep:build` with an `&&` segment equal to the generated
-`tsrs -p tsconfig.json --emitDeclarationOnly`; no-emit builds
-(`tsrs -p tsconfig.check.json`), framework builds and JavaScript-emit overrides
-are skipped, and a selection with no package fails. The check runs as
-`tsrs -p tsconfig.check.json --pretty false` and the build as the generated
-invocation, `tsrs -p tsconfig.json --emitDeclarationOnly --pretty false`, both
-from the package directory with the caller's environment, so `TSRS_FAST`
-reaches the compiler and the report records its literal value (or `unset`). Two runs are identical when their exit codes and
-their sorted, trimmed, non-empty output lines are equal; a failing compiler is
-data, not a command failure.
-
-- The clean pass compares one check run with the build as found (labelled by
-  `--initial-state`, default `warm`), a second build when that label is
-  `restored`, and a cold build after the outDir is removed.
-- `--seed` writes `src/__census_probe.ts` (a TS2322 and a floating Effect),
-  compares the as-found, warm-retry and cold builds with the seeded check,
-  removes the probe, then compares a recovered warm build and a cold clean build
-  with a fresh clean check. A seeded check that exits 0 or prints no
-  `error TS` line marks the row `probeEffective: false`, which fails the run.
-  Its finalizer removes the probe and, unless the pass finished its cold clean
-  rebuild, the outDir, so no `__census_probe.*` output survives a failure or
-  an interruption.
-- `restored` is only a label the caller declares: run the Turbo cache restore
-  first (for example `bunx turbo run build --filter=<package>`), then pass
-  `--initial-state restored`. The census cannot observe where the state came
-  from.
-- Builds run in place, strictly one package at a time, because a cold step
-  deletes an outDir that downstream programs read. Every outDir is resolved
-  through the `extends` chain and must lie strictly inside its package, or the
-  run refuses before any compiler starts. Run it on a built tree you are not
-  using for anything else meanwhile.
-
-- Before either pass, both programs run with `--listFilesOnly`. Each row
-  records `checkOnlyFiles`, the files inside the package directory that the
-  check program lists and the build program does not (relative to the package,
-  sorted), and `servedByBuild`, whether the package's `beep:check` leads with
-  the build program (its own flags allowed). The summary counts `widerChecks` (rows with a non-empty list) and
-  `servedWiderChecks` (those whose check the build serves); a non-zero
-  `servedWiderChecks` fails the run, because that package's own-source check no
-  longer covers every file it used to.
-
-The report (`check-census-build-equivalence/v2`, default
-`.beep/quality/check-census-build-equivalence.json`) is written before a
-difference, an ineffective probe or a served wider check fails the command;
-differing comparisons print both programs' lines and every wider check prints
-the files it adds.
 
 ## Binary paths (Linux x64)
 

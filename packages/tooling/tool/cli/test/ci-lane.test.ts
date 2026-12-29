@@ -35,7 +35,6 @@ import {
 } from "@beep/repo-cli/commands/Ci";
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage";
 import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate";
-import { CHECK_CENSUS_BASELINE_PATH } from "@beep/repo-cli/commands/Quality/CheckCensusGate";
 import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks";
 import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality";
 import {
@@ -57,7 +56,6 @@ import { assertDefined, assertNone, assertSome, assertTrue } from "@effect/vites
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import { constUndefined, flow, identity, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -162,7 +160,6 @@ const ciExecutionLayer = (spawner: ScriptedSpawner, sources: ReadonlyArray<reado
 };
 
 const firstOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.head(items));
-const stepAt = <T>(items: ReadonlyArray<T>, index: number): T => O.getOrThrow(A.get(items, index));
 const lastOf = <T>(items: ReadonlyArray<T>): T => O.getOrThrow(A.last(items));
 const isLocalCiLaneId = S.is(CiLaneId);
 const isWorkflowScript = S.is(S.String);
@@ -1857,14 +1854,13 @@ describe("ciLaneStepsForTesting", () => {
     });
   });
 
-  it("always checks workflow policy, catalog usage, the census compiler stamp, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
+  it("always checks workflow policy, catalog usage, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions);
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
       "ci:repo-sanity",
       "ci:repo-sanity:repo-scans",
       "ci:repo-sanity:catalog-usage",
-      "ci:repo-sanity:check-census-stamp",
       "lint:private-home-paths",
       "lint:oxlint",
       "lint:decisions",
@@ -1918,12 +1914,6 @@ describe("ciLaneStepsForTesting", () => {
       label: "ci:repo-sanity:catalog-usage",
       command: "bun",
       args: ["run", "beep", "quality", "catalog-usage"],
-      cwd: REPO_ROOT,
-    });
-    expect(steps[4]).toMatchObject({
-      label: "ci:repo-sanity:check-census-stamp",
-      command: "bun",
-      args: ["run", "beep", "quality", "check-census", "--stamp-only"],
       cwd: REPO_ROOT,
     });
   });
@@ -2061,18 +2051,6 @@ describe("ciLaneStepsForTesting", () => {
     expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
   });
 });
-
-const censusDryRun = (
-  tasks: ReadonlyArray<{ readonly package: string; readonly task: string; readonly command?: string }>
-): string =>
-  encodeJson({
-    tasks: A.map(tasks, (entry) => ({
-      command: entry.command ?? "bun run beep:build",
-      package: entry.package,
-      task: entry.task,
-      taskId: `${entry.package}#${entry.task}`,
-    })),
-  });
 
 const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filter(lines, P.isString), "\n"));
 
@@ -2467,14 +2445,13 @@ it.layer(ciExecutionLayer(redRepoCliDoctest), { timeout: "10 seconds" })("Doctes
 
 const docsPolicy = ciSpawner([]);
 it.layer(ciExecutionLayer(docsPolicy), { timeout: "10 seconds" })("Docs Policy CI lane execution", (it) => {
-  it.effect("runs the root tasks, the document link check among them, with no census step", () =>
+  it.effect("runs the root tasks, the document link check among them", () =>
     Effect.gen(function* () {
       yield* runCiLane("docs-policy", baseOptions);
 
       const commands = spawnLines(docsPolicy);
       expect(commands).toHaveLength(1);
       expect(A.some(commands, Str.includes(" docs:links "))).toBe(true);
-      expect(A.some(commands, Str.includes("quality check-census"))).toBe(false);
     })
   );
 });
@@ -2525,219 +2502,35 @@ it.layer(ciExecutionLayer(fallow, fallowReports), { timeout: "10 seconds" })("Fa
   );
 });
 
-// The Heavy / Check lane's census step: after a green Turbo check run, the lane
-// replays its Turbo selection as a JSON dry run and gates the single-checker
-// baseline on the rows whose packages that run checked.
-const CENSUS_ROW_PACKAGES = ["@beep/schema", "@beep/repo-cli", "@beep/law-practice-domain"];
-const censusBaselineRow = (name: string) => ({
-  name,
-  tsconfig: `${name}/tsconfig.json`,
-  instantiations: 1000,
-  types: 100,
-  checkTimeMs: 10,
-});
-const censusBaselineSource = (
-  packages: ReadonlyArray<string>,
-  typeperfFixtures: ReadonlyArray<string>
-): readonly [string, string] => [
-  CHECK_CENSUS_BASELINE_PATH,
-  encodeJson({
-    schemaVersion: "check-census-baseline/v1",
-    measuredAt: "2026-11-13T07:07:38.700Z",
-    commit: "65953fc9290d77e73a53c13dc852aeaecacffe6a",
-    dirtyWorktree: false,
-    compiler: "7.0.2+fixture",
-    command: "bun run tsc -p <tsconfig> --noEmit --extendedDiagnostics --singleThreaded --tsBuildInfoFile <fresh>",
-    checkTimeBandPercent: 5,
-    packages: A.map(packages, censusBaselineRow),
-    typeperfFixtures: A.map(typeperfFixtures, censusBaselineRow),
-  }),
-];
-const CENSUS_BASELINE = censusBaselineSource(CENSUS_ROW_PACKAGES, ["@beep/schema#typeperf/baseline"]);
+const greenCheck = ScriptedSpawner.make(() => ({ exit: 0 }));
+it.layer(ciExecutionLayer(greenCheck), { timeout: "10 seconds" })("Check CI lane, green", (it) => {
+  it.effect("type-checks the affected packages in one Turbo run and starts nothing after it", () =>
+    Effect.gen(function* () {
+      yield* runCiLane("check", prShapeOptions);
 
-// A spawner whose Turbo dry run answers with `planned` and whose other runs exit
-// with `exitFor(args)`.
-const censusLaneSpawner = (
-  planned: ReadonlyArray<{ readonly package: string; readonly task: string; readonly command?: string }>,
-  exitFor: (args: ReadonlyArray<string>) => number = () => 0
-) =>
-  ScriptedSpawner.make((_command, args) =>
-    A.contains(args, "--dry-run=json") ? { stdout: censusDryRun(planned) } : { exit: exitFor(args) }
+      const lines = spawnLines(greenCheck);
+      expect(lines).toHaveLength(1);
+      expect(firstOf(lines)).toMatch(/^bun run check -- .*--affected --summarize/);
+    })
   );
+});
 
-const isTurboCheckStep = (line: string): boolean => Str.startsWith("bun run check -- ")(line);
-const isCensusSelectionProbe = (line: string): boolean =>
-  Str.includes(" turbo run check ")(` ${line}`) && Str.endsWith("--only --dry-run=json")(line);
-const CENSUS_STEP_LINE = "bun run beep quality check-census --gate-only --defer-stale-stamp";
-const ROW_FILTER_ARGS = "--filter=@beep/schema --filter=@beep/repo-cli --filter=@beep/law-practice-domain";
+const redCheck = ScriptedSpawner.make(() => ({ exit: 1 }));
+it.layer(ciExecutionLayer(redCheck), { timeout: "10 seconds" })("Check CI lane, red", (it) => {
+  it.effect("fails the lane when the Turbo check run fails", () =>
+    Effect.gen(function* () {
+      const error = yield* runCiLane("check", prShapeOptions).pipe(Effect.flip);
 
-const fullCensus = censusLaneSpawner([]);
-it.layer(ciExecutionLayer(fullCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census (full run)",
-  (it) => {
-    it.effect("gates every baselined row after the Turbo check run without probing Turbo", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("check", baseOptions);
+      expect(error._tag).toBe("QualityTaskGroupFailed");
+      expect(spawnLines(redCheck)).toHaveLength(1);
+    })
+  );
+});
 
-        const lines = spawnLines(fullCensus);
-        expect(lines).toHaveLength(2);
-        expect(isTurboCheckStep(firstOf(lines))).toBe(true);
-        expect(stepAt(lines, 1)).toBe(CENSUS_STEP_LINE);
-        const output = yield* consoleOutput;
-        expect(output).toContain("[ci] check: check-census gates every baselined row (full run)");
-      })
-    );
-  }
-);
-
-const selectedCensus = censusLaneSpawner([
-  { package: "@beep/repo-cli", task: "check", command: "bun run beep:check" },
-  { package: "@beep/schema", task: "check", command: "<NONEXISTENT>" },
-  { package: "@beep/utils", task: "build" },
-]);
-it.layer(ciExecutionLayer(selectedCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census (affected run that checked a row package)",
-  (it) => {
-    it.effect("probes the lane's Turbo selection after the check run, then gates only the checked rows' packages", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("check", prShapeOptions);
-
-        const lines = spawnLines(selectedCensus);
-        expect(lines).toHaveLength(3);
-        expect(isTurboCheckStep(firstOf(lines))).toBe(true);
-        expect(firstOf(lines)).toContain("--affected --summarize");
-        const probe = stepAt(selectedCensus.spawns, 1);
-        expect(isCensusSelectionProbe(spawnLine(probe))).toBe(true);
-        expect(spawnLine(probe)).toContain(`${ROW_FILTER_ARGS} --affected --only --dry-run=json`);
-        expect(spawnLine(probe)).not.toContain("--summarize");
-        expect(probe.env).toMatchObject({ TURBO_SCM_BASE: "origin/main" });
-        expect(stepAt(lines, 2)).toBe(`${CENSUS_STEP_LINE} --row-packages @beep/repo-cli`);
-        const output = yield* consoleOutput;
-        expect(output).toContain(
-          "[ci] check: check-census gates the rows of @beep/repo-cli, which this run's Turbo selection checks"
-        );
-      })
-    );
-  }
-);
-
-const unselectedCensus = censusLaneSpawner([{ package: "@beep/utils", task: "build" }]);
-it.layer(ciExecutionLayer(unselectedCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census (affected run that checked no row package)",
-  (it) => {
-    it.effect("skips the census step with one line saying why", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("check", prShapeOptions);
-
-        const lines = spawnLines(unselectedCensus);
-        expect(lines).toHaveLength(2);
-        expect(isCensusSelectionProbe(stepAt(lines, 1))).toBe(true);
-        expect(A.some(lines, Str.includes("quality check-census"))).toBe(false);
-        const output = yield* consoleOutput;
-        expect(output).toContain(
-          "[ci] check: check-census skipped: this run's Turbo selection checks no baselined row's package (@beep/schema, @beep/repo-cli, @beep/law-practice-domain), so no row can have moved"
-        );
-      })
-    );
-  }
-);
-
-const filteredCensus = censusLaneSpawner([{ package: "@beep/law-practice-domain", task: "check" }]);
-it.layer(ciExecutionLayer(filteredCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census (run narrowed by --filter)",
-  (it) => {
-    it.effect("replays the lane's own --filter instead of widening it with the row filters", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("check", CiLaneRunOptions.make({ ...baseOptions, filter: "@beep/law-practice-domain" }));
-
-        const probe = stepAt(spawnLines(filteredCensus), 1);
-        expect(probe).toContain("run check");
-        expect(probe).toContain("--filter=@beep/law-practice-domain --only --dry-run=json");
-        expect(probe).not.toContain("--filter=@beep/schema");
-        expect(probe).not.toContain("--affected");
-        expect(stepAt(spawnLines(filteredCensus), 2)).toBe(
-          `${CENSUS_STEP_LINE} --row-packages @beep/law-practice-domain`
-        );
-      })
-    );
-  }
-);
-
-const rowlessCensus = censusLaneSpawner([]);
-it.layer(ciExecutionLayer(rowlessCensus, [censusBaselineSource([], [])]), { timeout: "10 seconds" })(
-  "Check lane census (baseline without rows)",
-  (it) => {
-    it.effect("skips without a Turbo probe when no row package exists to select", () =>
-      Effect.gen(function* () {
-        yield* runCiLane("check", prShapeOptions);
-
-        const lines = spawnLines(rowlessCensus);
-        expect(lines).toHaveLength(1);
-        expect(isTurboCheckStep(firstOf(lines))).toBe(true);
-        const output = yield* consoleOutput;
-        expect(output).toContain(
-          "[ci] check: check-census skipped: this run's Turbo selection checks no baselined row's package ()"
-        );
-      })
-    );
-  }
-);
-
-const redCheckCensus = censusLaneSpawner([{ package: "@beep/repo-cli", task: "check" }], (args) =>
-  A.contains(args, "check") ? 1 : 0
-);
-it.layer(ciExecutionLayer(redCheckCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census after a red Turbo run",
-  (it) => {
-    it.effect("never measures a tree whose Turbo check run failed", () =>
-      Effect.gen(function* () {
-        const exit = yield* runCiLane("check", prShapeOptions).pipe(Effect.exit);
-
-        exit.pipe(Exit.isFailure, assertTrue);
-        const lines = spawnLines(redCheckCensus);
-        expect(lines).toHaveLength(1);
-        expect(isTurboCheckStep(firstOf(lines))).toBe(true);
-      })
-    );
-  }
-);
-
-const redCensus = censusLaneSpawner([{ package: "@beep/schema", task: "check" }], (args) =>
-  A.contains(args, "check-census") ? 1 : 0
-);
-it.layer(ciExecutionLayer(redCensus, [CENSUS_BASELINE]), { timeout: "10 seconds" })(
-  "Check lane census gate failure",
-  (it) => {
-    it.effect("fails the lane when the census step fails", () =>
-      Effect.gen(function* () {
-        const error = yield* runCiLane("check", prShapeOptions).pipe(Effect.flip);
-
-        expect(error._tag).toBe("QualityTaskGroupFailed");
-        const lines = spawnLines(redCensus);
-        expect(lastOf(lines)).toBe(`${CENSUS_STEP_LINE} --row-packages @beep/schema`);
-      })
-    );
-  }
-);
-
-const unreadableCensusBaseline = censusLaneSpawner([]);
-it.layer(ciExecutionLayer(unreadableCensusBaseline), { timeout: "10 seconds" })(
-  "Check lane census without a readable baseline",
-  (it) => {
-    it.effect("fails the affected lane naming the baseline it could not read", () =>
-      Effect.gen(function* () {
-        const error = yield* runCiLane("check", prShapeOptions).pipe(Effect.flip);
-
-        expect(error.message).toBe(`Failed to read ${CHECK_CENSUS_BASELINE_PATH} for the check-census row selection.`);
-      })
-    );
-  }
-);
-
-describe("Check lane census step classification", () => {
+describe("Heavy / Check workflow job", () => {
   const HeavyLaneStep = S.Struct({ name: S.optionalKey(S.String), run: S.optionalKey(S.String) });
 
-  it.effect("runs inside the Heavy / Check job's lane step, never as a workflow step of its own", () =>
+  it.effect("runs the check lane in one workflow step", () =>
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
         try: () => Bun.file(heavyWorkflowUrl).text(),
@@ -2751,7 +2544,6 @@ describe("Check lane census step classification", () => {
       );
 
       expect(A.map(laneSteps, (step) => step.name)).toStrictEqual(["Run verification lane"]);
-      expect(workflowText).not.toContain("check-census");
     })
   );
 });
