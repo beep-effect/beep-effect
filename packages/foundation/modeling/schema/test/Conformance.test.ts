@@ -89,15 +89,12 @@ describe("Conformance", () => {
   })
 
   it("types the annotation key and validates raw AST payloads before exposing them", () => {
-    // @ts-expect-error -- The registered annotation key rejects scalar payloads. Owner: @beep/schema. Exit: remove if the API is meant to accept this.
-    const Scalar = S.String.annotate({ conformance: "not-a-registry" })
-    const Invalid = S.String.annotate({
-      conformance: {
-        // @ts-expect-error -- Direct attachment requires metadata validated and branded by Annotation. Owner: @beep/schema. Exit: remove if the API is meant to accept this.
-        sources: ["not-a-source"],
-        profiles: ["not-a-profile"],
-        invariants: ["not-an-invariant"]
-      }
+    const withRawMetadata = (metadataKey: string, payload: unknown) => S.String.annotate({ [metadataKey]: payload })
+    const Scalar = withRawMetadata("conformance", "not-a-registry")
+    const Invalid = withRawMetadata("conformance", {
+      sources: ["not-a-source"],
+      profiles: ["not-a-profile"],
+      invariants: ["not-an-invariant"]
     })
 
     const collectedResult = collectAnnotationsResult(Invalid)

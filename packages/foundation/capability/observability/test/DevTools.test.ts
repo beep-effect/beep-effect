@@ -8,7 +8,7 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as DevToolsClient from "effect/devtools/DevToolsClient"
-import type * as DevToolsSchema from "effect/devtools/DevToolsSchema"
+import * as DevToolsSchema from "effect/devtools/DevToolsSchema"
 
 import {
   DevToolsSpanFilter,
@@ -93,6 +93,29 @@ describe("DevTools", () => {
         { tag: "SpanEvent", name: "checkpoint", attributes: undefined, status: undefined },
         { tag: "Span", name: "published", attributes: { early: true, late: true }, status: "Ended" }
       ])
+    })
+  )
+
+  it.effect(
+    "keeps the parent attributes of each child snapshot valid after a parent update",
+    Effect.fnUntraced(function* () {
+      const client = makeRecordingClient()
+      const tracerLayer = layerFilteredDevToolsTracer((name) => name === "child").pipe(Layer.provide(client.layer))
+      const context = yield* Layer.build(tracerLayer)
+      const marker = { value: 1 }
+      yield* Effect.gen(function* () {
+        yield* Effect.annotateCurrentSpan("marker", marker)
+        yield* Effect.void.pipe(Effect.withSpan("child"))
+        yield* Effect.annotateCurrentSpan("marker", "replaced")
+      }).pipe(Effect.withSpan("parent"), Effect.provideContext(context))
+
+      expect(client.messages).toHaveLength(2)
+      for (const message of client.messages) {
+        assertTrue(S.is(DevToolsSchema.Span)(message))
+        const parent = O.getOrThrow(message.parent)
+        assertTrue(parent._tag === "Span")
+        expect(parent.attributes.get("marker")).toBe(marker)
+      }
     })
   )
 })

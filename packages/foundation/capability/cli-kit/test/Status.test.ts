@@ -70,9 +70,11 @@ describe("Status.extend", () => {
     assert.strictEqual(more.worst(["flaky", "timeout"]), "timeout")
   })
 
-  it("rejects a name the vocabulary does not have at compile time", () => {
-    // @ts-expect-error -- "unknown-status" is not a status name. Owner: @beep/cli-kit. Exit: remove if the API is meant to accept this.
-    assert.throws(() => assert.isUndefined(vocab.def("unknown-status").rank))
+  it("throws when a caller reads the rank of an unknown status", () => {
+    assert.throws(
+      () => vocab.def(deliberatelyInvalid<CoreStatusName>("unknown-status")).rank,
+      /Unknown status "unknown-status".*timeout/
+    )
   })
 })
 

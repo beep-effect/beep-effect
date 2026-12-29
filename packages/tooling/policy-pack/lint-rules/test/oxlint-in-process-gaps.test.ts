@@ -1,5 +1,11 @@
+import * as NodeURL from "node:url"
+
+import { NodeServices } from "@effect/platform-node"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
 
@@ -8,6 +14,7 @@ import { parseSync } from "oxc-parser"
 import plugin from "@beep/lint-rules/oxlint"
 import { it } from "@beep/test-runner"
 
+import { validateLinterProcess } from "./codec.ts"
 import { OXLINT_SOURCES } from "./oxlint-sources.ts"
 
 type RuleName = keyof typeof plugin.rules
@@ -47,7 +54,8 @@ const createRule = (
   filename: string,
   reports: Array<unknown>,
   getText: SourceText = singleQuoted,
-  scope: unknown = importingModule
+  scope: unknown = importingModule,
+  commentSource: object = {}
 ) => {
   const rule = plugin.rules[name]
   if (P.isUndefined(rule) || !("create" in rule)) {
@@ -59,7 +67,7 @@ const createRule = (
     report: (finding: unknown) => {
       reports.push(finding)
     },
-    sourceCode: { getScope: () => scope, getText }
+    sourceCode: { getScope: () => scope, getText, ...commentSource }
   } as never)
 }
 
@@ -497,5 +505,99 @@ describe("oxlint rules in process", () => {
     rule.CallExpression?.(processExit())
     rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
     expect(reports).toHaveLength(2)
+  })
+})
+
+describe("inline suppression enforcement", () => {
+  const findings = (filename: string, lines: ReadonlyArray<string>) => {
+    const reports: Array<unknown> = []
+    const source = A.join(lines, "\n")
+    const { program, comments } = parseSync(filename, source)
+    const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
+      text: source,
+      lines,
+      getAllComments: () => comments,
+      getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
+    })
+    rule.Program?.(program as never)
+    return reports.length
+  }
+
+  it.layer(NodeServices.layer)((it) =>
+    it.effect("runs the rule outside directive filtering for tracked files with line disables", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const cwd = NodeURL.fileURLToPath(new URL("../../../../../", import.meta.url))
+        const candidates = yield* validateLinterProcess(
+          Bun.spawnSync(
+            [
+              "git",
+              "grep",
+              "-lz",
+              "-E",
+              "(oxlint|eslint)-disable-line",
+              "--",
+              "*.ts",
+              "*.tsx",
+              "*.mts",
+              "*.cts",
+              "*.js",
+              "*.jsx",
+              "*.mjs",
+              "*.cjs",
+              ":(exclude)**/generated/**",
+              ":(exclude)**/*.gen.*",
+              ":(exclude).claude/**",
+              ":(exclude).agents/**",
+              ":(exclude).codex/**",
+              ":(exclude)goals/**",
+              ":(exclude)explorations/**"
+            ],
+            { cwd }
+          )
+        )
+        for (const filename of Str.split(candidates.stdout.toString(), "\0")) {
+          if (Str.isEmpty(filename)) continue
+          const source = yield* fs.readFileString(path.join(cwd, filename))
+          expect(findings(filename, Str.split(source, /\r?\n/u)), filename).toBe(0)
+        }
+      })
+    )
+  )
+
+  it("reports each raw Effect setting even in strings and across lines", () => {
+    const setting = A.join(["@effect-", "diagnostics"], "")
+    const file = "pkg/src/diagnostics.ts"
+    expect(findings(file, [`const text = "// ${setting} nodeBuiltinImport:skip-file"`])).toBe(1)
+    expect(findings(file, [`/* ${setting}`, "floatingEffect:warning */", `// ${setting}-next-line *:OFF`])).toBe(2)
+    expect(findings(file, [`// ${setting} explains settings`])).toBe(0)
+  })
+
+  it("finds coverage ranges in raw lines without treating quoted single-node hints as directives", () => {
+    const range = A.join(['const sample = "v8 ignore', 'start"'], " ")
+    expect(findings("pkg/src/range.ts", [range, "run()", "/* v8 ignore stop */"])).toBe(1)
+    expect(findings("pkg/src/node.ts", ['const sample = "/* istanbul ignore next */"'])).toBe(0)
+  })
+
+  it("detects paired directives even when they cover every report location", () => {
+    expect(
+      findings("pkg/src/paired.ts", ["\uFEFF/* oxlint-disable */ // oxlint-disable-line", "export const x = 1"])
+    ).toBe(2)
+  })
+
+  it("rejects the former inherited target on every occurrence and in every path", () => {
+    const directive = "// oxlint-disable-next-line no-restricted-globals -- weak keys"
+    const target = "const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>()"
+    const file = "packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
+    expect(findings(file, ["// @ts-expect-error wrong input", "const bad: string = 1"])).toBe(1)
+    expect(findings(file, ["/* eslint-disable */"])).toBe(1)
+    expect(findings(file, ["// @ts-nocheck"])).toBe(1)
+    expect(findings(file, [directive, target])).toBe(1)
+    expect(findings(file, [directive, target, directive, target])).toBe(2)
+    expect(findings(file, [directive])).toBe(1)
+    expect(findings(file, [directive, "const cache = new WeakMap()"])).toBe(1)
+    expect(findings(file, ["// oxlint-disable-next-line no-console -- other", target])).toBe(1)
+    expect(findings("packages/example/src/Other.ts", [directive, target])).toBe(1)
   })
 })

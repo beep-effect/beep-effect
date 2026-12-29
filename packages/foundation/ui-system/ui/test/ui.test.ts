@@ -5,6 +5,18 @@ import { renderToStaticMarkup } from "react-dom/server"
 
 import { it } from "@beep/test-runner"
 import { Button } from "@beep/ui/components/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger
+} from "@beep/ui/components/dialog"
 import { Input } from "@beep/ui/components/input"
 import { Textarea } from "@beep/ui/components/textarea"
 import { cn } from "@beep/ui/lib/utils"
@@ -21,6 +33,21 @@ describe("@beep/ui", () => {
     expect(cn("border-(--color-border)", "border-indicator")).toBe("border-(--color-border) border-indicator")
     expect(cn("gap-toggle-group", "gap-2")).toBe("gap-2")
     expect(cn("rounded-md", "rounded-inherit")).toBe("rounded-inherit")
+  })
+
+  it("keeps the dialog callable and exposes each named part on its root", () => {
+    expect(Dialog.Close).toBe(DialogClose)
+    expect(Dialog.Content).toBe(DialogContent)
+    expect(Dialog.Description).toBe(DialogDescription)
+    expect(Dialog.Footer).toBe(DialogFooter)
+    expect(Dialog.Header).toBe(DialogHeader)
+    expect(Dialog.Overlay).toBe(DialogOverlay)
+    expect(Dialog.Portal).toBe(DialogPortal)
+    expect(Dialog.Title).toBe(DialogTitle)
+    expect(Dialog.Trigger).toBe(DialogTrigger)
+    const markup = renderToStaticMarkup(createElement(Dialog, {}, createElement(Dialog.Trigger, {}, "Open")))
+    expect(markup).toContain('data-slot="dialog-trigger"')
+    expect(markup).toContain(">Open</button>")
   })
 
   it("renders a button with its variant, its size, and caller styling", () => {

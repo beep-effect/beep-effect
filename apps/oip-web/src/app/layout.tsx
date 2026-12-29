@@ -265,12 +265,9 @@ export default function RootLayout({
       return (
         <html lang="en" className="h-full antialiased" suppressHydrationWarning>
           <head>
-            <script
-              nonce={nonce}
-              suppressHydrationWarning
-              // oxlint-disable-next-line react/no-danger -- static theme controller without user input. Owner: @beep/oip-web. Exit: the theme controller loads as a nonce-bound external script.
-              dangerouslySetInnerHTML={{ __html: oipThemeToggleScript }}
-            />
+            <script nonce={nonce} suppressHydrationWarning>
+              {oipThemeToggleScript}
+            </script>
             {shouldLoadReactGrab && (
               <script
                 src={`https://unpkg.com/react-grab@${REACT_GRAB_VERSION}/dist/index.global.js`}

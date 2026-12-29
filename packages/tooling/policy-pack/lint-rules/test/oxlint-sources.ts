@@ -210,7 +210,8 @@ export const OXLINT_SOURCES: {
         count: 0
       },
       { filename: "packages/review/contract/src/commands/RecordVerdict.command.ts", source: verdictCommand, count: 0 },
-      { filename: "packages/review/host/src/Run.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/tooling/tool/cli/src/commands/Run/Run.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/Review.cli.ts", source: verdictCommand, count: 0 },
       { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}"), count: 0 },
       {
         filename: commandFile,
@@ -1222,6 +1223,44 @@ export const OXLINT_SOURCES: {
         count: 0,
         source: `import * as NodeFS from "node:fs";\nexport const x = NodeFS;`
       }
+    ]
+  },
+  "no-inline-suppression": {
+    invalid: [
+      { count: 1, source: lines(A.join(["// @effect-", "diagnostics *:skip-file"], ""), "run()") },
+      { count: 1, source: lines(A.join(["// @effect-", "diagnostics-next-line floatingEffect:Off"], ""), "run()") },
+      {
+        count: 1,
+        source: lines(A.join(['const text = "// @effect-', 'diagnostics nodeBuiltinImport:skip-file"'], ""))
+      },
+      { count: 1, source: lines("/* @effect-diagnostics", "floatingEffect:warning */", "run()") },
+      { count: 1, source: lines("// fallow-ignore-file unused-file", "export const x = 1") },
+      { count: 1, source: lines("// fallow-ignore-next-line complexity -- reason", "function run() {}") },
+      { count: 1, source: lines("/* istanbul ignore file */", "export const x = 1") },
+      { count: 1, source: lines("/** v8 ignore next @preserve */", "export const x = 1") },
+      { count: 1, source: lines("/* c8 ignore if */", "if (flag) run()") },
+      { count: 1, source: lines("/* istanbul ignore else */", "if (flag) run()") },
+      { count: 1, source: lines("// node:coverage disable", "run()", "// node:coverage enable") },
+      { count: 1, source: lines(A.join(["// node:coverage ignore", "next 2"], " "), "run()") },
+      { count: 1, source: lines(A.join(['const x = "v8 ignore', 'start"'], " "), "run()") },
+      { count: 1, source: lines(A.join(["/* c8 ignore", "start */"], " "), "run()", "/* c8 ignore stop */") },
+      { count: 1, source: lines("// oxlint-disable-next-line no-console -- reason", "console.log(1)") },
+      { count: 1, source: lines("/* eslint-disable */", "export const x = 1") },
+      { count: 1, source: lines("// @ts-nocheck", "export const x = 1") },
+      { count: 1, source: lines("// @ts-expect-error wrong type", "const x: string = 1") },
+      { count: 1, source: lines("/* @ts-expect-error */", "const x: string = 1") },
+      { count: 1, source: lines("// @TS-NOCHECK", "export const x = 1") },
+      { count: 1, source: lines("/// @ts-ignore", "const x: string = 1") },
+      { count: 1, source: lines("/* oxlint-disable beep/no-inline-suppression */", "export const x = 1") },
+      { count: 1, source: lines("export const x = 1 // oxlint-disable-line no-console") }
+    ],
+    valid: [
+      { count: 0, source: lines('const text = "@effect-diagnostics describes the directive"') },
+      { count: 0, source: lines('const example = "// fallow-ignore-file unused-file"') },
+      { count: 0, source: lines('const example = "// @ts-ignore"') },
+      { count: 0, source: lines('const sample = "/* istanbul ignore next */"') },
+      { count: 0, source: lines("// v8 ignore nextValue", "run()") },
+      { count: 0, source: lines("// @ts-check", "export const x = 1") }
     ]
   },
   "no-comments": {

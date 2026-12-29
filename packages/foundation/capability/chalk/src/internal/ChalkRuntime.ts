@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-import { pipe } from "effect/Function"
+import { memoize, pipe } from "effect/Function"
 import * as MutableRef from "effect/MutableRef"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
@@ -17,7 +17,7 @@ import { A, Str } from "@beep/utils"
 
 import { ansiStyles, getModelAnsi, getStyleEntry } from "./AnsiStyles.ts"
 import type { ColorInfo, ColorSupportLevel as ColorSupportLevelType } from "./ChalkSchema.ts"
-import { AnsiRenderLevel, ColorModelName, ColorSupportLevel, StyleName } from "./ChalkSchema.ts"
+import { AnsiRenderLevel, ColorModelName, ColorSupportLevel, StyleName, styleChannelValues } from "./ChalkSchema.ts"
 import type { ChalkConstructorOptions } from "./PublicSurface.ts"
 import { ColorSupportLevelInput } from "./PublicSurface.ts"
 import { stringEncaseCRLFWithFirstIndex, stringReplaceAll } from "./Utilities.ts"
@@ -61,11 +61,12 @@ class BuilderMeta extends S.Opaque<BuilderMeta, { readonly brand: unique symbol 
 type ChalkFunction = (...arguments_: ReadonlyArray<unknown>) => string
 type ChalkPrototype = object
 
-// oxlint-disable-next-line no-restricted-globals -- builder metadata is keyed by function identity and must not retain it
-const builderMetaMap = new WeakMap<ChalkFunction, BuilderMeta>()
+type BuilderState = {
+  readonly meta: BuilderMeta
+  readonly level: MutableRef.MutableRef<ColorSupportLevelType>
+}
 
-// oxlint-disable-next-line no-restricted-globals -- builder metadata is keyed by function identity and must not retain it
-const sharedLevelCellByBuilder = new WeakMap<ChalkFunction, MutableRef.MutableRef<ColorSupportLevelType>>()
+const builderState = memoize((_builder: ChalkFunction) => MutableRef.make(O.none<BuilderState>()))
 
 const levelMapping: Readonly<Record<ColorSupportLevelType, AnsiRenderLevel>> = {
   0: AnsiRenderLevel.Enum.ansi,
@@ -93,22 +94,10 @@ const normalizeColorSupportLevel = (level: unknown): ColorSupportLevelType =>
     Result.getOrThrow
   )
 
-const lookupBuilder = <A>(entries: WeakMap<ChalkFunction, A>, builder: ChalkFunction): A => {
-  const entry = entries.get(builder)
-
-  if (P.isUndefined(entry)) {
-    throw MissingBuilderMetadataError.make({
-      message: "Missing Chalk builder metadata."
-    })
-  }
-
-  return entry
-}
-
-const getBuilderLevel = (builder: ChalkFunction): MutableRef.MutableRef<ColorSupportLevelType> =>
-  lookupBuilder(sharedLevelCellByBuilder, builder)
-
-const getBuilderMeta = (builder: ChalkFunction): BuilderMeta => lookupBuilder(builderMetaMap, builder)
+const lookupBuilder = (builder: ChalkFunction): BuilderState =>
+  O.getOrThrowWith(P.isFunction(builder) ? MutableRef.get(builderState(builder)) : O.none<BuilderState>(), () =>
+    MissingBuilderMetadataError.make({ message: "Missing Chalk builder metadata." })
+  )
 
 const isTemplateStringsArray = (value: unknown): value is TemplateStringsArray =>
   A.isArray(value) && P.hasProperty(value, "raw") && A.isArray(value.raw)
@@ -153,9 +142,12 @@ const createStyler = (open: string, close: string, parent: Styler | undefined): 
       })
 
 const applyStyle = (builder: ChalkFunction, text: string): string => {
-  const { isEmpty, styler } = getBuilderMeta(builder)
+  const {
+    meta: { isEmpty, styler },
+    level: levelCell
+  } = lookupBuilder(builder)
 
-  if (MutableRef.get(getBuilderLevel(builder)) <= 0 || text.length === 0) {
+  if (MutableRef.get(levelCell) <= 0 || text.length === 0) {
     return isEmpty ? "" : text
   }
 
@@ -194,16 +186,19 @@ const createPrototype = (): ChalkPrototype => {
     level: {
       enumerable: true,
       get(this: ChalkFunction) {
-        return MutableRef.get(getBuilderLevel(this))
+        return MutableRef.get(lookupBuilder(this).level)
       },
       set(this: ChalkFunction, level: unknown) {
-        MutableRef.set(getBuilderLevel(this), normalizeColorSupportLevel(level))
+        MutableRef.set(lookupBuilder(this).level, normalizeColorSupportLevel(level))
       }
     },
     visible: {
       get(this: ChalkFunction) {
-        const { styler } = getBuilderMeta(this)
-        const builder = createBuilder(getBuilderLevel(this), styler, true, prototype)
+        const {
+          meta: { styler },
+          level: levelCell
+        } = lookupBuilder(this)
+        const builder = createBuilder(levelCell, styler, true, prototype)
 
         Object.defineProperty(this, "visible", {
           value: builder
@@ -217,14 +212,12 @@ const createPrototype = (): ChalkPrototype => {
   for (const styleName of StyleName.literals) {
     Object.defineProperty(prototype, styleName, {
       get(this: ChalkFunction) {
-        const { isEmpty, styler } = getBuilderMeta(this)
+        const {
+          meta: { isEmpty, styler },
+          level: levelCell
+        } = lookupBuilder(this)
         const style = getStyleEntry(styleName)
-        const builder = createBuilder(
-          getBuilderLevel(this),
-          createStyler(style.open, style.close, styler),
-          isEmpty,
-          prototype
-        )
+        const builder = createBuilder(levelCell, createStyler(style.open, style.close, styler), isEmpty, prototype)
 
         Object.defineProperty(this, styleName, {
           value: builder
@@ -236,41 +229,23 @@ const createPrototype = (): ChalkPrototype => {
   }
 
   for (const modelName of ColorModelName.literals) {
-    Object.defineProperty(prototype, modelName, {
-      get(this: ChalkFunction) {
-        const level = MutableRef.get(getBuilderLevel(this))
+    for (const channel of styleChannelValues) {
+      const property = channel === "color" ? modelName : `bg${capitalizeModelName(modelName)}`
+      Object.defineProperty(prototype, property, {
+        get(this: ChalkFunction) {
+          const level = MutableRef.get(lookupBuilder(this).level)
 
-        return function modelBuilder(this: ChalkFunction, ...arguments_: ReadonlyArray<number | string>) {
-          const { isEmpty, styler } = getBuilderMeta(this)
-          const open = getModelAnsi(modelName, levelMapping[level], "color", ...arguments_)
-          return createBuilder(
-            getBuilderLevel(this),
-            createStyler(open, ansiStyles.color.close, styler),
-            isEmpty,
-            prototype
-          )
+          return function modelBuilder(this: ChalkFunction, ...arguments_: ReadonlyArray<number | string>) {
+            const {
+              meta: { isEmpty, styler },
+              level: levelCell
+            } = lookupBuilder(this)
+            const open = getModelAnsi(modelName, levelMapping[level], channel, ...arguments_)
+            return createBuilder(levelCell, createStyler(open, ansiStyles[channel].close, styler), isEmpty, prototype)
+          }
         }
-      }
-    })
-
-    const backgroundModelName = `bg${capitalizeModelName(modelName)}`
-
-    Object.defineProperty(prototype, backgroundModelName, {
-      get(this: ChalkFunction) {
-        const level = MutableRef.get(getBuilderLevel(this))
-
-        return function modelBuilder(this: ChalkFunction, ...arguments_: ReadonlyArray<number | string>) {
-          const { isEmpty, styler } = getBuilderMeta(this)
-          const open = getModelAnsi(modelName, levelMapping[level], "bgColor", ...arguments_)
-          return createBuilder(
-            getBuilderLevel(this),
-            createStyler(open, ansiStyles.bgColor.close, styler),
-            isEmpty,
-            prototype
-          )
-        }
-      }
-    })
+      })
+    }
   }
 
   return prototype
@@ -286,14 +261,7 @@ const createBuilder = (
 ): ChalkFunction => {
   const builder = (...arguments_: ReadonlyArray<unknown>): string => applyStyle(builder, renderArguments(arguments_))
 
-  builderMetaMap.set(
-    builder,
-    BuilderMeta.make({
-      isEmpty,
-      styler
-    })
-  )
-  sharedLevelCellByBuilder.set(builder, level)
+  MutableRef.set(builderState(builder), O.some({ meta: BuilderMeta.make({ isEmpty, styler }), level }))
 
   Object.setPrototypeOf(builder, currentPrototype)
 

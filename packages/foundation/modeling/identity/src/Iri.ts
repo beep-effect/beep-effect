@@ -199,33 +199,18 @@ const scanComponent = (
   input: string,
   start: number,
   allowCodePoint: CodePointPredicate,
-  stopCodePoint: CodePointPredicate,
-  minimumLength = 0
+  stopCodePoint: CodePointPredicate
 ): ParseEnd => {
-  let consumed = 0
   let index = start
-
-  while (index < Str.length(input)) {
+  while (true) {
     const codePoint = codePointAt(input, index)
-
-    /* istanbul ignore next -- loop bounds keep the code point lookup in range. Owner: @beep/identity. Exit: the scanner iterates code points with a total iterator instead of an index lookup. */
-    if (codePoint === undefined) {
-      return undefined
-    }
-
-    const width = codePoint > 0xffff ? 2 : 1
-
-    if (stopCodePoint(codePoint)) {
-      break
-    }
-
+    if (codePoint === undefined || stopCodePoint(codePoint)) return index
     if (codePoint === PERCENT) {
       if (!isPctEncodedAt(input, index)) {
         return undefined
       }
 
       index += 3
-      consumed += 3
       continue
     }
 
@@ -237,17 +222,8 @@ const scanComponent = (
       return undefined
     }
 
-    index += width
-    consumed += width
+    index += codePoint > 0xffff ? 2 : 1
   }
-
-  /* istanbul ignore else -- callers gate required-empty segments before scanning. Owner: @beep/identity. Exit: scanComponent drops minimumLength once every caller gates empty segments itself. */
-  if (consumed >= minimumLength) {
-    return index
-  }
-
-  /* istanbul ignore next -- callers gate required-empty segments before scanning. Owner: @beep/identity. Exit: scanComponent drops minimumLength once every caller gates empty segments itself. */
-  return undefined
 }
 
 const scanEntireComponent = (input: string, allowCodePoint: CodePointPredicate): boolean => {
@@ -273,7 +249,6 @@ const isValidIPv4Octet = (input: string): boolean => {
   if (length < 1 || length > 3 || !scanEntireComponent(input, isDigit)) {
     return false
   }
-  // Only the single digit "0" may start with a zero, and the value must fit in a byte.
   const startsWithZero = codePointAt(input, 0) === 0x30
   return (length === 1 || !startsWithZero) && O.exists(N.parse(input), (value) => value <= 255)
 }
@@ -457,13 +432,12 @@ const parseAuthority = (input: string, start: number): ParseEnd => {
   return isValidHostPort(hostPort) ? end : undefined
 }
 
-const parseIsegment = (input: string, start: number, minimumLength = 0): ParseEnd =>
+const parseIsegment = (input: string, start: number): ParseEnd =>
   scanComponent(
     input,
     start,
     (codePoint) => isIunreserved(codePoint) || isSubDelim(codePoint) || codePoint === AT || codePoint === COLON,
-    (codePoint) => codePoint === FORWARD_SLASH || codePoint === QUESTION_MARK || codePoint === HASH,
-    minimumLength
+    (codePoint) => codePoint === FORWARD_SLASH || codePoint === QUESTION_MARK || codePoint === HASH
   )
 
 const parseIPathAbempty = (input: string, start: number): ParseEnd => {
@@ -482,52 +456,9 @@ const parseIPathAbempty = (input: string, start: number): ParseEnd => {
   return index
 }
 
-const parseIPathAbsolute = (input: string, start: number): ParseEnd => {
-  let index = start + 1
-
-  if (index < Str.length(input) && input[index] !== "/" && input[index] !== "?" && input[index] !== "#") {
-    const firstSegmentEnd = parseIsegment(input, index, 1)
-
-    if (firstSegmentEnd === undefined) {
-      return undefined
-    }
-
-    index = firstSegmentEnd
-
-    while (index < Str.length(input) && input[index] === "/") {
-      const segmentEnd = parseIsegment(input, index + 1)
-
-      if (segmentEnd === undefined) {
-        return undefined
-      }
-
-      index = segmentEnd
-    }
-  }
-
-  return index
-}
-
 const parseIPathRootless = (input: string, start: number): ParseEnd => {
-  const firstSegmentEnd = parseIsegment(input, start, 1)
-
-  if (firstSegmentEnd === undefined) {
-    return undefined
-  }
-
-  let index = firstSegmentEnd
-
-  while (index < Str.length(input) && input[index] === "/") {
-    const segmentEnd = parseIsegment(input, index + 1)
-
-    if (segmentEnd === undefined) {
-      return undefined
-    }
-
-    index = segmentEnd
-  }
-
-  return index
+  const firstSegmentEnd = parseIsegment(input, start)
+  return firstSegmentEnd === undefined ? undefined : parseIPathAbempty(input, firstSegmentEnd)
 }
 
 const parseIQuery = (input: string, start: number): ParseEnd =>
@@ -574,7 +505,7 @@ const parseIHierPart = (input: string, start: number): ParseEnd => {
   }
 
   if (input[start] === "/") {
-    return parseIPathAbsolute(input, start)
+    return parseIPathAbempty(input, start)
   }
 
   if (start === Str.length(input) || input[start] === "?" || input[start] === "#") {

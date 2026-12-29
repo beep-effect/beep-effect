@@ -10,6 +10,7 @@ import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
 import plugin, { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint"
 import { it } from "@beep/test-runner"
@@ -316,6 +317,26 @@ describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
 })
 
 describe("root oxlint config", () => {
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("reports first-line disables with and without a byte order mark, including later suppressions", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          ["pkg/src/plain.ts", "// oxlint-disable-line\nexport const x = 1"],
+          ["pkg/src/bom.ts", "\uFEFF// oxlint-disable-line\n// @ts-ignore\nexport const x = 1"],
+          ["pkg/src/only.ts", "\uFEFF// eslint-disable-line"],
+          ["pkg/src/blanket.ts", "/* oxlint-disable */\nexport const x = 1"]
+        ])
+        expect(A.filter(rows, Str.includes("beep(no-inline-suppression)"))).toEqual([
+          "pkg/src/blanket.ts:1 beep(no-inline-suppression) error",
+          "pkg/src/bom.ts:1 beep(no-inline-suppression) error",
+          "pkg/src/bom.ts:1 beep(no-inline-suppression) error",
+          "pkg/src/only.ts:1 beep(no-inline-suppression) error",
+          "pkg/src/plain.ts:1 beep(no-inline-suppression) error"
+        ])
+      })
+    )
+  )
+
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
     it.effect("relaxes the comment rule for no path beyond those that still hold old comments", () =>
       Effect.gen(function* () {
@@ -348,6 +369,7 @@ describe("root oxlint config", () => {
           "pkg/src/planted.ts:1 beep(no-comments) error",
           "pkg/src/planted.tsx:1 beep(no-comments) error",
           "pkg/src/silenced.ts:1 beep(no-comments) error",
+          "pkg/src/silenced.ts:1 beep(no-inline-suppression) error",
           "pkg/test/planted.test.ts:1 beep(no-comments) error",
           "tools/planted.mjs:1 beep(no-comments) error"
         ])

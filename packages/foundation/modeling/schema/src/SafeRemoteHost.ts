@@ -178,27 +178,20 @@ const extractMappedIpv4 = (host: string): O.Option<string> =>
     O.orElse(() => pipe(Str.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)(host), O.flatMap(A.get(1))))
   )
 
-/**
- * Core blocked-host classifier for the loopback, link-local, RFC1918/ULA
- * private, and cloud-metadata ranges.
- */
-// SSRF host classifier: the explicit loopback/link-local/RFC1918/ULA/metadata
-// range checks are intentionally exhaustive and flat for auditability; folding
-// them behind abstraction would obscure which ranges are blocked. IPv4-mapped
-// IPv6 is decoded back to its IPv4 form (extractMappedIpv4) so mapped private
-// ranges classify through the same isInternalIpv4 checks.
-// fallow-ignore-next-line complexity -- CRAP finding comes from fallow's static coverage estimate; flat SSRF checks keep each blocked network class independently auditable with cognitive 1. Owner: @beep/schema. Exit: remove once fallow health reads the measured coverage for this file (#1855 detector frontier) or the branches collapse.
-const isInternalHost = (host: string): boolean =>
-  host === "localhost" ||
-  Str.endsWith(".localhost")(host) ||
-  host === "0.0.0.0" ||
+const isInternalIpv6 = (host: string): boolean =>
   host === "::" ||
   host === "::1" ||
   Str.startsWith("fe80:")(host) ||
   Str.startsWith("fc")(host) ||
   Str.startsWith("fd")(host) ||
-  isInternalIpv4(host) ||
   O.exists(extractMappedIpv4(host), isInternalIpv4)
+
+const isInternalHost = (host: string): boolean =>
+  host === "localhost" ||
+  Str.endsWith(".localhost")(host) ||
+  host === "0.0.0.0" ||
+  isInternalIpv4(host) ||
+  isInternalIpv6(host)
 
 /**
  * RFC1918 `172.16.0.0/12` covers `172.16.` through `172.31.`; check the second

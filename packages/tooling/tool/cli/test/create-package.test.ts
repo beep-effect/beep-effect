@@ -18,7 +18,7 @@ import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages"
 import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import { CI_LANE_PARTITIONS, proveCiLanePartition } from "@beep/repo-cli/commands/Ci"
-import { createPackageCommand } from "@beep/repo-cli/commands/CreatePackage"
+import { createPackageCommand, resolveCreatePackageTemplateDir } from "@beep/repo-cli/commands/CreatePackage"
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration"
 import * as RetiredNameRegistry from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry"
 import { TsconfigSyncRunOptionsCheck, syncTsconfigAtRoot } from "@beep/repo-cli/commands/TsconfigSync"
@@ -503,6 +503,22 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       yield* bootstrapRootConfig(rootDir, FoundationIdentityRootConfig)
       yield* bootstrapIdentityWorkspace(rootDir)
     })
+
+    it.effect("reports both missing template locations and accepts a local template directory", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const root = yield* fs.makeTempDirectoryScoped()
+        const base = path.join(root, "dist", "commands", "CreatePackage")
+        const local = path.join(base, "templates")
+        const error = yield* Effect.flip(resolveCreatePackageTemplateDir(base))
+        expect(error.message).toContain(path.join(root, "src", "commands", "CreatePackage", "templates"))
+        expect(error.message).toContain(local)
+        yield* fs.makeDirectory(local, { recursive: true })
+        const resolved = yield* resolveCreatePackageTemplateDir(base)
+        expect(resolved).toBe(local)
+      })
+    )
 
     it.effect.prop(
       "round-trips generated project references through JSON",
@@ -1266,6 +1282,41 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
                 scripts: ExpectedGeneratedQualityScripts
               })
             }
+          })
+        ),
+      CreatePackageTestTimeoutMs
+    )
+
+    it.effect(
+      "rejects invalid scaffold options before writing a workspace",
+      () =>
+        withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+          Effect.gen(function* () {
+            yield* bootstrapIdentityWorkspace(rootDir)
+            const cases: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
+              [["--type", "unknown"], "Invalid package type"],
+              [["--app-kind", "vite"], "--app-kind is only valid"],
+              [["--type", "app"], "--type app requires"],
+              [["--type", "app", "--app-kind", "unknown"], "Invalid app kind"],
+              [["--type", "app", "--app-kind", "vite", "--family", "drivers"], "--family is only valid"],
+              [["--family", "unknown"], "Invalid package family"],
+              [["--kind", "tool"], "requires --family"],
+              [["--family", "foundation", "--kind", "unknown"], "Invalid foundation kind"],
+              [["--family", "tooling", "--kind", "unknown"], "Invalid tooling kind"],
+              [["--family", "drivers", "--kind", "tool"], "Drivers packages are a flat family"],
+              [["--family", "ecosystem", "--kind", "tool"], "Ecosystem packages are a flat family"],
+              [["--family", "tooling", "--kind", "tool", "--parent-dir", "apps"], "omit --parent-dir"],
+              [["--dir-name", "../bad"], "Invalid dir name"],
+              [["--parent-dir", "../bad"], "Invalid parent dir"]
+            ]
+            for (const [flags, message] of cases) {
+              const result = yield* runCreatePackageCommand(["bad-options", ...flags]).pipe(
+                Effect.match({ onFailure: toFailureMessage, onSuccess: () => "success" })
+              )
+              expect(result).toContain(message)
+            }
+            const created = yield* fs.exists(path.join(rootDir, "packages", "tooling", "library", "bad-options"))
+            expect(created).toBe(false)
           })
         ),
       CreatePackageTestTimeoutMs

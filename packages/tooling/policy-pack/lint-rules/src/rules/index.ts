@@ -18,6 +18,7 @@ import noEffectBarrelReference from "./no-effect-barrel-reference.ts"
 import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts"
 import noGlobalProcessRuntime from "./no-global-process-runtime.ts"
 import noInlineSchemaCompile from "./no-inline-schema-compile.ts"
+import noInlineSuppression from "./no-inline-suppression.ts"
 import noJsExtensionImports from "./no-js-extension-imports.ts"
 import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
@@ -91,6 +92,7 @@ export default definePlugin({
     "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
+    "no-inline-suppression": noInlineSuppression,
     "no-js-extension-imports": noJsExtensionImports,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
     "no-opaque-instance-fields": noOpaqueInstanceFields

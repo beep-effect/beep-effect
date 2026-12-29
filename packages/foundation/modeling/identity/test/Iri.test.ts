@@ -35,6 +35,15 @@ const canParseWithNativeUrl = (value: string): boolean => {
 const bidiFormattingCharacters = ["\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E"] as const
 
 describe("IRI", () => {
+  it("keeps component boundaries after escapes, supplementary characters and empty segments", () => {
+    for (const input of ["x:", "x:/", "x:/?q", "x:/#f", "x:a//b/", "x:/💡%20//𐀀?q#f", "x://host/𐀀/%2F?#"]) {
+      expect(decodeIri(input)).toBe(input)
+    }
+    for (const input of ["x:/💡%2", "x:a//%?q", "x:/%20/\ud800", "x:𐀀/%ZZ#f", "x:/a//\u200f"]) {
+      expect(isIRI(input), input).toBe(false)
+    }
+  })
+
   it.effect("rejects an invalid IRI with the schema diagnostics", () =>
     Effect.gen(function* () {
       const invalidIri = yield* Effect.exit(decodeIRI("https://example.com/%ZZ"))

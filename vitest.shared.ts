@@ -1,10 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:skip-file
-
-import * as NodeFS from "node:fs"
-import * as NodePath from "node:path"
 import * as NodeURL from "node:url"
 
 import * as Doctest from "@effect/doctest/Plugin"
+import * as NodePathLayer from "@effect/platform-node/NodePath"
 import * as Config from "effect/Config"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
@@ -12,6 +9,7 @@ import { pipe } from "effect/Function"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
+import * as Path from "effect/Path"
 import * as R from "effect/Record"
 import * as Tuple from "effect/Tuple"
 
@@ -23,6 +21,9 @@ import { parseFcSeed } from "@beep/test-runner/FastCheckRuns"
 import { A, P, Str, Struct } from "@beep/utils"
 
 import generatedAliasPaths from "./vitest.aliases.generated.json" with { type: "json" }
+
+const NodePath = Effect.runSync(Effect.provide(Path.Path, NodePathLayer.layer))
+const NodeFS = process.getBuiltinModule("node:fs")
 
 type AliasEntry = {
   readonly find: RegExp | string

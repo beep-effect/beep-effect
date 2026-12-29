@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
@@ -102,6 +103,10 @@ const toDevToolsSpanStatus = Match.type<Tracer.SpanStatus>().pipe(
   Match.exhaustive
 )
 
+const attributeEntries = S.toIso(S.ReadonlyMap(S.String, S.Unknown))
+const snapshotAttributes = (attributes: Tracer.Span["attributes"]): DevToolsSchema.Span["attributes"] =>
+  attributeEntries.set(A.fromIterable(attributes))
+
 const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToolsSchema.ParentSpan> =>
   O.match(parent, {
     onNone: O.none,
@@ -121,8 +126,7 @@ const toDevToolsParentSpan = (parent: O.Option<Tracer.AnySpan>): O.Option<DevToo
             traceId,
             name,
             sampled,
-            // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
-            attributes: new Map(attributes),
+            attributes: snapshotAttributes(attributes),
             status: toDevToolsSpanStatus(status),
             parent: toDevToolsParentSpan(parent)
           })),
@@ -137,8 +141,7 @@ const toDevToolsSpan = (span: Tracer.Span): DevToolsSchema.Span => ({
   traceId: span.traceId,
   name: span.name,
   sampled: span.sampled,
-  // oxlint-disable-next-line no-restricted-globals -- the DevTools protocol types attributes as a native Map
-  attributes: new Map(span.attributes),
+  attributes: snapshotAttributes(span.attributes),
   status: toDevToolsSpanStatus(span.status),
   parent: toDevToolsParentSpan(span.parent)
 })

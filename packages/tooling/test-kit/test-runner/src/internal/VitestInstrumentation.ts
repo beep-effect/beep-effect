@@ -6,7 +6,7 @@ import * as Clock from "effect/Clock"
 import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
-import { dual, pipe } from "effect/Function"
+import { dual, memoize, pipe } from "effect/Function"
 import * as Inspectable from "effect/Inspectable"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
@@ -60,8 +60,7 @@ const makePropertyRunState = (): PropertyRunState => ({
 })
 
 // decision: execution-state-keyed-by-identity
-// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const testExecutions = new WeakMap<TestContext, TestExecutionState>()
+const testExecutions = memoize((_context: TestContext) => MutableRef.make<TestExecutionState | undefined>(undefined))
 
 const taskName = (task: ResolvedTestTask): string => task.fullTestName || task.name
 
@@ -266,7 +265,7 @@ const missingTestContext = (method: string): Effect.Effect<never, TestContextUna
   Effect.fail(TestContextUnavailable.make({ method }))
 
 const propertyRunFor = (registration: object, context: TestContext): PropertyRunState | undefined => {
-  const execution = testExecutions.get(context)
+  const execution = MutableRef.get(testExecutions(context))
   if (execution === undefined) {
     return undefined
   }
@@ -290,28 +289,26 @@ const finishPropertyRuns = (execution: TestExecutionState): Promise<void> =>
     { concurrency: 1, discard: true }
   ).pipe(Effect.runPromise)
 
-// Coverage reuses this module across files, while hooks belong to the current suite.
-// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const instrumentedSuites = new WeakSet<object>()
+const suiteRegistered = memoize((_suite: object) => MutableRef.make(false))
 
 const ensureExecutionContext = (): void => {
   const collector = TestRunner.getCurrentSuite()
   const suite = collector.suite ?? collector.file
-  if (instrumentedSuites.has(suite)) {
+  // hazard: Coverage shares this module across files, but each suite owns its hooks.
+  if (MutableRef.getAndSet(suiteRegistered(suite), true)) {
     return
   }
-  instrumentedSuites.add(suite)
   aroundEach((runTest, context) => {
-    const ownedByAncestorSuite = testExecutions.has(context)
-    if (ownedByAncestorSuite) {
+    const current = testExecutions(context)
+    if (MutableRef.get(current) !== undefined) {
       return runTest()
     }
     const execution: TestExecutionState = { propertyRuns: [] }
-    testExecutions.set(context, execution)
+    MutableRef.set(current, execution)
     return runTest()
       .finally(() => finishPropertyRuns(execution))
       .finally(() => {
-        testExecutions.delete(context)
+        MutableRef.set(current, undefined)
       })
   })
 }

@@ -50,6 +50,13 @@ tooling. No JSDoc on private declarations. Express intent in a name, type,
 schema annotation, test title or assertion. Preserve directive tokens and
 give a one-line reason. Oxlint checks `beep/no-comments`.
 
+`beep/no-inline-suppression` rejects Oxlint and ESLint disables,
+`@ts-ignore`, `@ts-nocheck` and `@ts-expect-error` in owned code, including
+tests and UI code. Fix the violation or encode a narrow technical boundary
+with passing and failing fixtures. For a [negative type test](../../packages/tooling/tool/cli/test/negative-types.test.ts),
+pair a valid expression with its invalid counterpart. Check the diagnostic
+code, location and reason so an unrelated error cannot satisfy the test.
+
 A package decision may be cited with `// decision: <slug>` alone on a line.
 Use the [decision format](../../.claude/skills/grill-with-docs/ADR-FORMAT.md)
 for a real tradeoff. Run `bun run beep decisions check` to resolve anchors.

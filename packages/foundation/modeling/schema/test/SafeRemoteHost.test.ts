@@ -5,6 +5,13 @@ import { assertAllowedRemoteHost, assertAllowedRemoteUrl, isBlockedRemoteHost } 
 import { it } from "@beep/test-runner"
 
 describe("SafeRemoteHost", () => {
+  it("preserves unspecified, loopback, link-local and private address checks", () => {
+    for (const host of ["0.0.0.0", "::", "[::1]", "[FE80::1]", "fc00::1", "fd00::1"]) {
+      expect(isBlockedRemoteHost(host), host).toBe(true)
+    }
+    expect(isBlockedRemoteHost("2001:db8::1")).toBe(false)
+  })
+
   it("classifies literal loopback, link-local, RFC1918/ULA, and metadata hosts", () => {
     expect(isBlockedRemoteHost("127.0.0.1")).toBe(true)
     expect(isBlockedRemoteHost("169.254.169.254")).toBe(true)

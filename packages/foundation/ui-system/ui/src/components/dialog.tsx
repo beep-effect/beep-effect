@@ -14,14 +14,28 @@ import { cn } from "../lib/index.ts"
 import { Button } from "./button"
 
 /**
- * Dialog component.
+ * Dialog component, composed with its part components via `Dialog.Trigger`,
+ * `Dialog.Portal`, `Dialog.Overlay`, `Dialog.Content`, `Dialog.Header`,
+ * `Dialog.Footer`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close`.
  *
- * **Example** (Import Dialog component)
+ * **Example** (Confirm dialog with parts)
  *
  * ```tsx
  * import { Dialog } from "@beep/ui/components/dialog"
  *
- * console.log(Dialog)
+ * export function ConfirmDialog() {
+ *   return (
+ *     <Dialog>
+ *       <Dialog.Trigger>Open</Dialog.Trigger>
+ *       <Dialog.Content>
+ *         <Dialog.Header>
+ *           <Dialog.Title>Delete item</Dialog.Title>
+ *           <Dialog.Description>This cannot be undone.</Dialog.Description>
+ *         </Dialog.Header>
+ *       </Dialog.Content>
+ *     </Dialog>
+ *   )
+ * }
  * ```
  *
  * @category components
@@ -267,46 +281,15 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
     />
   )
 }
-/**
- * Dialog component, composed with its part components via `Dialog.Trigger`,
- * `Dialog.Portal`, `Dialog.Overlay`, `Dialog.Content`, `Dialog.Header`,
- * `Dialog.Footer`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close`.
- *
- * **Example** (Confirm dialog with parts)
- *
- * ```tsx
- * import { Dialog } from "@beep/ui/components/dialog"
- *
- * export function ConfirmDialog() {
- *   return (
- *     <Dialog>
- *       <Dialog.Trigger>Open</Dialog.Trigger>
- *       <Dialog.Content>
- *         <Dialog.Header>
- *           <Dialog.Title>Delete item</Dialog.Title>
- *           <Dialog.Description>This cannot be undone.</Dialog.Description>
- *         </Dialog.Header>
- *       </Dialog.Content>
- *     </Dialog>
- *   )
- * }
- * ```
- *
- * @category components
- * @since 0.0.0
- */
-// oxlint-disable-next-line no-restricted-properties -- a React component that carries its parts, as upstream does
-const DialogWithParts = Object.assign(Dialog, {
-  Close: DialogClose,
-  Content: DialogContent,
-  Description: DialogDescription,
-  Footer: DialogFooter,
-  Header: DialogHeader,
-  Overlay: DialogOverlay,
-  Portal: DialogPortal,
-  Title: DialogTitle,
-  Trigger: DialogTrigger
-})
+Dialog.Close = DialogClose
+Dialog.Content = DialogContent
+Dialog.Description = DialogDescription
+Dialog.Footer = DialogFooter
+Dialog.Header = DialogHeader
+Dialog.Overlay = DialogOverlay
+Dialog.Portal = DialogPortal
+Dialog.Title = DialogTitle
+Dialog.Trigger = DialogTrigger
 
 /**
  * @category components
@@ -322,5 +305,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-  DialogWithParts as Dialog
+  Dialog
 }

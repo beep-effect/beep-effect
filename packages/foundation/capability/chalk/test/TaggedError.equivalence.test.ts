@@ -32,6 +32,9 @@ describe("@beep/chalk tagged-error declared equivalence", () => {
     const getter = descriptor.get
     assert(P.isFunction(getter))
 
+    expect(() => Reflect.apply(getter, null, [])).toThrow(
+      expect.objectContaining({ _tag: "MissingBuilderMetadataError" })
+    )
     expect(() => Reflect.apply(getter, () => "foreign", [])).toThrow(
       expect.objectContaining({
         _tag: "MissingBuilderMetadataError",
