@@ -8,6 +8,7 @@
 import { definePlugin } from "@oxlint/plugins"
 
 import modelFileFolder from "./model-file-folder.ts"
+import modelRoleExports from "./model-role-exports.ts"
 import namespaceNodeImports from "./namespace-node-imports.ts"
 import noComments from "./no-comments.ts"
 import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
@@ -79,6 +80,7 @@ export default definePlugin({
   },
   rules: {
     "model-file-folder": modelFileFolder,
+    "model-role-exports": modelRoleExports,
     "namespace-node-imports": namespaceNodeImports,
     "no-comments": noComments,
     "no-direct-effect-gen-return": noDirectEffectGenReturn,

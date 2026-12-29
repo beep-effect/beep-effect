@@ -35,10 +35,142 @@ const lines = (...parts: ReadonlyArray<string>): string => A.join(parts, "\n")
 const HOST_PROCESS_SUFFIX_MATCHED_PATH = "packages/foundation/modeling/utils/src/HostProcess.ts"
 
 const DOMAIN_MODEL_PATH = "packages/law-practice/domain/src/values/Widget/Widget.model.ts"
+const commandFile = "packages/review/domain/src/Batch/commands/RecordVerdict.command.ts"
+const eventFile = "packages/review/domain/src/Batch/events/VerdictRecorded.event.ts"
+const domainImport = 'import * as D from "@alchemy.run/domain"'
+const verdictCommand = lines(domainImport, 'export class Command extends D.Command("RecordVerdict", {}) {}')
+const verdictEvent = lines(domainImport, 'export class Event extends D.Event("VerdictRecorded", {}) {}')
+const decide = "export const decide = () => []"
 
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "model-role-exports": {
+    valid: [
+      {
+        filename: commandFile,
+        source: lines(
+          'import { Command as Make } from "@alchemy.run/domain"',
+          'export class Command extends (Make as typeof Make)("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 0
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, "export default function run() {}", "export { run as decide }"),
+        count: 0
+      },
+      { filename: commandFile, source: lines(verdictCommand, "export const { decide } = handlers"), count: 0 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "const { handlers: [, apply = fallback] } = model", "export { apply as evolve }"),
+        count: 0
+      },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const { update: evolve, ...others } = handlers"),
+        count: 0
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, decide, 'class Recorded extends D.Event("Recorded", {}) {}'),
+        count: 0
+      },
+      {
+        filename: eventFile,
+        source: lines(
+          'import { Rejection, Event as Make } from "@alchemy.run/domain"',
+          'class Recorded extends Make("VerdictRecorded", {}) {}',
+          "function apply() {}",
+          "export {Recorded as Event, apply as evolve}"
+        ),
+        count: 0
+      },
+      { filename: "packages/review/contract/src/commands/RecordVerdict.command.ts", source: verdictCommand, count: 0 },
+      { filename: "packages/review/host/src/Run.command.ts", source: "export {}", count: 0 },
+      { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}"), count: 0 },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, decide, 'class Unrelated extends Local.Command("Other", {}) {}'),
+        count: 0
+      }
+    ],
+    invalid: [
+      { filename: eventFile, source: lines(verdictEvent, "export const [first, ...remaining] = handlers"), count: 1 },
+      { filename: commandFile, source: lines(verdictCommand, "export default function decide() {}"), count: 1 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const { evolve: other, ...otherHandlers } = handlers"),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, "const { decide } = handlers", "export type { decide }"),
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/src/Batch/commands/Save.command.ts",
+        source: lines(verdictCommand, decide),
+        count: 1
+      },
+      { filename: commandFile, source: verdictCommand, count: 1 },
+      { filename: eventFile, source: lines(verdictEvent, "export type evolve = string"), count: 1 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "const evolve = () => 1", "export type { evolve }"),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          verdictCommand,
+          decide,
+          'import * as Context from "effect/Context"',
+          'export class Log extends Context.Service<Log, {}>()("Log") {}'
+        ),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          'import * as D from "@alchemy.run/domain"',
+          'export class Save extends D.Command("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          'import type * as D from "@alchemy.run/domain"',
+          'export class Command extends D.Command("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 1
+      },
+      {
+        filename: eventFile,
+        source: lines(
+          'import * as D from "@alchemy.run/domain"',
+          "export class Event extends D.Event(tag, {}) {}",
+          "export const evolve = apply"
+        ),
+        count: 1
+      },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const evolve = apply", 'class Extra extends D.Event("Other", {}) {}'),
+        count: 3
+      },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const evolve = apply", 'class Save extends D.Command("Save", {}) {}'),
+        count: 1
+      },
+      { filename: commandFile, source: lines("export class Command {}", decide), count: 1 }
+    ]
+  },
   "model-file-folder": {
     invalid: [
       { filename: "packages/review/domain/src/Batch/RecordVerdict.command.ts", source: "export {}", count: 1 },
