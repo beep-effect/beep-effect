@@ -503,10 +503,10 @@ check graph as the census.
 ## New compiler option values
 
 `beep tsconfig-sync` decodes every tsconfig it reads through
-`@beep/tsconfig/TsconfigJson`, whose `target`, `module`, `moduleResolution`,
+the CLI project schema, whose `target`, `module`, `moduleResolution`,
 `jsx`, `newLine`, `moduleDetection`, `lib` and `ignoreDeprecations` fields are
 closed vocabularies in
-`packages/foundation/modeling/tsconfig/src/CompilerOptions.ts`. Before a
+`packages/tooling/tool/cli/src/commands/Gate/Tsconfig.ts`. Before a
 tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
 `esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
 the sync, and with it `create-package` and the cheap gates, fails with

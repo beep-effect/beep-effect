@@ -17,7 +17,6 @@
  * @since 0.0.0
  */
 
-import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Jsonc from "effect/encoding/Jsonc";
@@ -204,7 +203,7 @@ const walkConditions = (conditions: UntrustedRecord, captured: O.Option<string>,
  * **Example** (Resolve a conditional package subpath)
  *
  * ```ts
- * import { resolveExports } from "@beep/repo-tsconfig/internal/extendsTarget";
+ * import { resolveExports } from "@beep/repo-cli/commands/Gate/extendsTarget";
  *
  * const walk = resolveExports({ ".": { types: "./index.d.ts", default: "./tsconfig.json" } }, ".");
  * console.log(walk.targets) // ["./index.json", "./tsconfig.json"]
@@ -295,6 +294,7 @@ const tryCandidate = Effect.fnUntraced(function* (
   dir: string,
   { pkg, subpath }: BareSpecifier
 ): Effect.fn.Return<O.Option<O.Option<string>>, PlatformError.PlatformError> {
+  if (path.basename(dir) === "node_modules") return O.none();
   const pkgDir = path.join(dir, "node_modules", pkg);
   const record = yield* readManifest(fs, path.join(pkgDir, "package.json"));
   const exports = O.filter(ownProp(record, "exports"), (value) => !HashSet.has(ABSENT_EXPORTS, value));
@@ -342,7 +342,7 @@ const isPathSpecifier = (path: Path.Path, spec: string): boolean =>
  * **Example** (Construct a relative extends lookup)
  *
  * ```ts
- * import { resolveExtendsTarget } from "@beep/repo-tsconfig/internal/extendsTarget";
+ * import { resolveExtendsTarget } from "@beep/repo-cli/commands/Gate/extendsTarget";
  * import * as Effect from "effect/Effect";
  *
  * const program = resolveExtendsTarget("./base.json", "/project/tsconfig.json");
@@ -377,10 +377,13 @@ export const resolveExtendsTarget: {
     }
 
     const specifier = parseSpecifier(normalized);
-    const ancestors = yield* Walker.ascend(fromDir);
-    for (const dir of A.filter(ancestors, (ancestor) => path.basename(ancestor) !== "node_modules")) {
+    let dir = fromDir;
+    for (;;) {
       const decided = yield* tryCandidate(fs, path, dir, specifier);
       if (O.isSome(decided)) return yield* Effect.transposeOption(O.map(decided.value, (found) => fs.realPath(found)));
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
     }
     return O.none();
   })

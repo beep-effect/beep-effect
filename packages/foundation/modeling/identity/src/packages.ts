@@ -111,12 +111,10 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "memfs",
   "yaml",
   "npm-spec",
-  "tsconfig",
   "walker",
   "github",
   "runtime-env",
   "markdown",
-  "repo-tsconfig",
   "package-json",
   "lockfiles",
   "xdg",
@@ -1022,23 +1020,6 @@ export const $MemfsId: Identity.IdentityComposer<"@beep/memfs"> = /*#__PURE__*/ 
 export const $YamlId: Identity.IdentityComposer<"@beep/yaml"> = /*#__PURE__*/ $I.create("yaml");
 
 /**
- * Identity composer for `@beep/tsconfig`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TsconfigId } from "@beep/identity/packages"
- *
- * const id = $TsconfigId.make("Tsconfig")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TsconfigId: Identity.IdentityComposer<"@beep/tsconfig"> = /*#__PURE__*/ $I.create("tsconfig");
-
-/**
  * Identity composer for `@beep/walker`.
  *
  * **Example** (Make package ID)
@@ -1105,25 +1086,6 @@ export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#
  * @since 0.0.0
  */
 export const $MarkdownId: Identity.IdentityComposer<"@beep/markdown"> = /*#__PURE__*/ $I.create("markdown");
-
-/**
- * Identity composer for `@beep/repo-tsconfig`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $RepoTsconfigId } from "@beep/identity/packages"
- *
- * const id = $RepoTsconfigId.make("RepoTsconfig")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $RepoTsconfigId: Identity.IdentityComposer<"@beep/repo-tsconfig"> = /*#__PURE__*/ $I.create(
-  "repo-tsconfig"
-);
 
 /**
  * Identity composer for `@beep/xdg`.

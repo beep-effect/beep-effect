@@ -26,7 +26,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate";
-import { TsconfigLoader } from "@beep/repo-tsconfig/TsconfigLoader";
 import { normalizePath } from "@beep/schema";
 import { A, O, pipe, R, Str, thunkFalse } from "@beep/utils";
 import { compileAndExpand } from "@beep/walker/Expand";
@@ -37,6 +36,7 @@ import * as Glob from "effect/Glob";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import { Tsconfig } from "../../commands/Gate/Tsconfig.ts";
 
 const $I = $RepoCliId.create("internal/quality/TestTypecheckCoverage");
 
@@ -415,7 +415,7 @@ const referencedProjectConfigs = (command: string): ReadonlyArray<string> =>
   );
 
 // One config's resolved `extends` chain, as the loader returns it.
-type ResolvedTsconfig = Effect.Success<ReturnType<typeof TsconfigLoader.resolve>>;
+type ResolvedTsconfig = Effect.Success<ReturnType<typeof Tsconfig.resolve>>;
 
 // Resolve one config's whole `extends` chain. Tolerant by design: an unreadable, malformed or cyclic config,
 // or one whose `extends` does not resolve, yields `None` and is skipped, so the gate never fails on it.
@@ -423,7 +423,7 @@ type ResolvedTsconfig = Effect.Success<ReturnType<typeof TsconfigLoader.resolve>
 const resolveTsconfig = (
   configPath: string
 ): Effect.Effect<O.Option<ResolvedTsconfig>, never, FileSystem.FileSystem | Path.Path> =>
-  TsconfigLoader.resolve(configPath).pipe(Effect.option);
+  Tsconfig.resolve(configPath).pipe(Effect.option);
 
 // A resolved `include` or `exclude` as absolute globs. The loader re-roots inherited entries against the
 // top config's directory and substitutes `${configDir}`, so one resolve against that directory is exact.

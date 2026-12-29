@@ -824,22 +824,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/tsconfig": {
-      "name": "@beep/tsconfig",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/utils": {
       "name": "@beep/utils",
       "version": "0.0.2",
@@ -1272,25 +1256,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/tooling/library/repo-tsconfig": {
-      "name": "@beep/repo-tsconfig",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/tsconfig": "workspace:^",
-        "@beep/walker": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/memfs": "workspace:^",
-        "@effect/platform-node": "catalog:",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/tooling/library/repo-utils": {
       "name": "@beep/repo-utils",
       "version": "0.0.0",
@@ -1505,14 +1470,12 @@
         "@beep/repo-configs": "workspace:^",
         "@beep/repo-gate-record": "workspace:^",
         "@beep/repo-gate-run": "workspace:^",
-        "@beep/repo-tsconfig": "workspace:^",
         "@beep/repo-utils": "workspace:^",
         "@beep/repo-workspaces": "workspace:^",
         "@beep/runtime-env": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/skill-contract": "workspace:^",
         "@beep/technical-drawing": "workspace:^",
-        "@beep/tsconfig": "workspace:^",
         "@beep/utils": "workspace:^",
         "@beep/walker": "workspace:^",
         "@beep/xdg": "workspace:^",
@@ -1907,8 +1870,6 @@
 
     "@beep/repo-gate-vitest": ["@beep/repo-gate-vitest@workspace:packages/tooling/test-kit/repo-gate-vitest"],
 
-    "@beep/repo-tsconfig": ["@beep/repo-tsconfig@workspace:packages/tooling/library/repo-tsconfig"],
-
     "@beep/repo-utils": ["@beep/repo-utils@workspace:packages/tooling/library/repo-utils"],
 
     "@beep/repo-workspaces": ["@beep/repo-workspaces@workspace:packages/tooling/library/repo-workspaces"],
@@ -1934,8 +1895,6 @@
     "@beep/test-utils": ["@beep/test-utils@workspace:packages/tooling/test-kit/test-utils"],
 
     "@beep/text": ["@beep/text@workspace:packages/foundation/modeling/text"],
-
-    "@beep/tsconfig": ["@beep/tsconfig@workspace:packages/foundation/modeling/tsconfig"],
 
     "@beep/tsgo-shim": ["@beep/tsgo-shim@workspace:tools/tsgo-shim"],
 

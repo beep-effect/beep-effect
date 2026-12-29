@@ -324,12 +324,6 @@
         ]
       },
       {
-        "name": "@beep/repo-tsconfig",
-        "patterns": [
-          "packages/tooling/library/repo-tsconfig/src/**"
-        ]
-      },
-      {
         "name": "@beep/repo-utils",
         "patterns": [
           "packages/tooling/library/repo-utils/src/**"
@@ -405,12 +399,6 @@
         "name": "@beep/text",
         "patterns": [
           "packages/foundation/modeling/text/src/**"
-        ]
-      },
-      {
-        "name": "@beep/tsconfig",
-        "patterns": [
-          "packages/foundation/modeling/tsconfig/src/**"
         ]
       },
       {
@@ -1403,7 +1391,6 @@
           "@beep/repo-configs",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
-          "@beep/repo-tsconfig",
           "@beep/repo-utils",
           "@beep/repo-workspaces",
           "@beep/runtime-env",
@@ -1412,7 +1399,6 @@
           "@beep/technical-drawing",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/tsconfig",
           "@beep/utils",
           "@beep/walker",
           "@beep/xdg",
@@ -1443,7 +1429,6 @@
           "@beep/repo-configs",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
-          "@beep/repo-tsconfig",
           "@beep/repo-utils",
           "@beep/repo-workspaces",
           "@beep/runtime-env",
@@ -1452,7 +1437,6 @@
           "@beep/technical-drawing",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/tsconfig",
           "@beep/utils",
           "@beep/walker",
           "@beep/xdg",
@@ -1576,27 +1560,6 @@
           "@beep/gate-report",
           "@beep/repo-gate-record",
           "@beep/repo-gate-vitest"
-        ]
-      },
-      {
-        "from": "@beep/repo-tsconfig",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/repo-tsconfig",
-          "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/walker"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/memfs",
-          "@beep/repo-tsconfig",
-          "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/walker"
         ]
       },
       {
@@ -1826,23 +1789,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/tsconfig",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/utils"
         ]
       },
       {

@@ -10874,44 +10874,7 @@
         "branches": 0,
         "functions": 0
       },
-      "files": {
-        "packages/tooling/library/repo-tsconfig/src/TsconfigLoader.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-tsconfig/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-tsconfig/src/internal/extendsTarget.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
+      "files": {}
     },
     "@beep/repo-utils": {
       "path": "packages/tooling/library/repo-utils",
@@ -13625,68 +13588,7 @@
         "branches": 2,
         "functions": 1
       },
-      "files": {
-        "packages/foundation/modeling/tsconfig/src/CompilerOptions.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/ResolvedTsconfig.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/TsconfigJson.ts": {
-          "lines": 94.11,
-          "statements": 94.11,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 2,
-            "functions": 1
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/foundation/modeling/tsconfig/src/internal/caseInsensitiveLiterals.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        }
-      }
+      "files": {}
     },
     "@beep/types": {
       "path": "packages/foundation/primitive/types",

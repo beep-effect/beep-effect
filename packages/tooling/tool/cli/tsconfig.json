@@ -75,9 +75,6 @@
       "path": "../../../foundation/modeling/skill-contract/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/tsconfig/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/utils/tsconfig.json"
     },
     {
@@ -94,9 +91,6 @@
     },
     {
       "path": "../../library/repo-gate-run/tsconfig.json"
-    },
-    {
-      "path": "../../library/repo-tsconfig/tsconfig.json"
     },
     {
       "path": "../../library/repo-utils/tsconfig.json"

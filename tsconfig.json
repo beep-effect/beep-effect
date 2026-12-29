@@ -542,10 +542,6 @@
       "@beep/yaml/internal/*": [
         "./packages/foundation/modeling/yaml/src/internal/*"
       ],
-      "@beep/tsconfig": [
-        "./packages/foundation/modeling/tsconfig/src/index.ts"
-      ],
-      "@beep/tsconfig/*": ["./packages/foundation/modeling/tsconfig/src/*"],
       "@beep/walker": ["./packages/foundation/capability/walker/src/index.ts"],
       "@beep/walker/*": ["./packages/foundation/capability/walker/src/*"],
       "@beep/walker/internal/*": [
@@ -569,15 +565,6 @@
       "@beep/markdown/*": ["./packages/foundation/modeling/markdown/src/*"],
       "@beep/markdown/internal/*": [
         "./packages/foundation/modeling/markdown/src/internal/*"
-      ],
-      "@beep/repo-tsconfig": [
-        "./packages/tooling/library/repo-tsconfig/src/index.ts"
-      ],
-      "@beep/repo-tsconfig/*": [
-        "./packages/tooling/library/repo-tsconfig/src/*"
-      ],
-      "@beep/repo-tsconfig/internal/*": [
-        "./packages/tooling/library/repo-tsconfig/src/internal/*"
       ],
       "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
       "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],

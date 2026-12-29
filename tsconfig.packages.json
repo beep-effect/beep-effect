@@ -127,9 +127,6 @@
       "path": "packages/foundation/modeling/text"
     },
     {
-      "path": "packages/foundation/modeling/tsconfig"
-    },
-    {
       "path": "packages/foundation/modeling/utils"
     },
     {
@@ -191,9 +188,6 @@
     },
     {
       "path": "packages/tooling/library/repo-gate-run"
-    },
-    {
-      "path": "packages/tooling/library/repo-tsconfig"
     },
     {
       "path": "packages/tooling/library/repo-utils"
