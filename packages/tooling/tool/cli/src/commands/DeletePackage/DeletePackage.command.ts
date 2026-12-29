@@ -11,9 +11,10 @@ import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
+import { manifestDecoder } from "@beep/repo-cli-kit/ManifestRead";
 import { runToExit } from "@beep/repo-cli-kit/process/index";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
-import { DomainError, decodePackageJsonEffect, findRepoRoot } from "@beep/repo-utils";
+import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { normalizePath } from "@beep/schema";
 import { PosixPath } from "@beep/schema/PosixPath";
 import { A, Str, thunkFalse } from "@beep/utils";
@@ -259,7 +260,7 @@ const removeWorkspaceLiteral = Effect.fn("DeletePackage.removeWorkspaceLiteral")
   const unknown = yield* decodeJsonEffect(content).pipe(
     Effect.mapError(DomainError.newCause(`Failed to parse ${file}.`))
   );
-  const manifest = yield* decodePackageJsonEffect(unknown).pipe(
+  const manifest = yield* manifestDecoder(["workspaces"])(unknown).pipe(
     Effect.mapError(DomainError.newCause(`Failed to decode ${file}.`))
   );
   const jsonPath = workspaceLiteralJsonPath(manifest.workspaces, packagePath);

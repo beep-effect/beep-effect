@@ -21,7 +21,7 @@ import * as S from "effect/Schema";
 import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type * as FileSystem from "effect/FileSystem";
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
@@ -281,7 +281,7 @@ const PACKAGE_JSON_DEPENDENCY_BUCKETS = [
 ] as const;
 
 const workspaceDependencyNames = (
-  packageJson: LenientManifest,
+  packageJson: RepoManifest,
   workspaceNames: MutableHashSet.MutableHashSet<string>
 ): ReadonlyArray<string> =>
   pipe(
