@@ -39,8 +39,8 @@ SyncDataToTs, Architecture, Labs, Research, Files, Image, Corpus, Qa. The corpus
 restore tool moves out first and stays.
 
 **Parsers.** The in-house YAML, Markdown, TOML, JSONC, glob, semver and npm-spec
-packages, and `@beep/md`. The fingerprint code in `@beep/jsonc` stays. Whether a
-part of npm-spec stays is decided after P7.
+packages, and `@beep/md`. The fingerprint code in `@beep/jsonc` goes last,
+if a search of code and stored formats finds no use. All of npm-spec goes.
 
 **Packets.** Every finished goal and exploration, every stub, and every open
 goal except the five named in the ruling on open goals.
@@ -101,10 +101,11 @@ folder.
       publish, check and merge route runs on it.
 - [ ] In-house parsers are replaced by Effect's modules and libraries that give
       the same results on the repository's own files, apart from differences
-      written down as accepted, and stored fingerprints still verify against
-      golden digests.
+      written down as accepted. The golden digests hold until the fingerprint
+      code goes.
 - [ ] No top-level standards folder remains.
-- [ ] Surviving law code sits in `kernel`, `matters`, `intake` and `patents`.
+- [ ] The architecture document describes `kernel`, `matters`, `intake` and `patents` as the layout
+      for new law code. The present law code is not moved.
 - [ ] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
       describe the repository that is left.
 - [ ] Before and after figures for workspaces, lines, tracked files and hosted
