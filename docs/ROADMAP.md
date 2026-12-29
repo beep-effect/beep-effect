@@ -20,6 +20,11 @@ today.
 Docket intake restarts only after the operator approves the deadlines its dry run
 found. Nothing is written to the attorney's calendar before that.
 
+### [Engineering alignment](../goals/engineering-alignment/SPEC.md)
+
+Start with executable package and file rules. Migrate the foundation, practice
+applications and shared UI under the [delivery plan](../goals/engineering-alignment/PLAN.md).
+
 ### [`design-figure-review-loop`](../goals/design-figure-review-loop/README.md)
 
 It answers the attorney's review of the design figures and gives `beep drawings`
