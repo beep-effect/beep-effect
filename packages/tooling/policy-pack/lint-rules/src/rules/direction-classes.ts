@@ -35,7 +35,7 @@ const classContainer = (node: ESTree.Node) => {
     case "JSXAttribute":
       return node.name.type === "JSXIdentifier" && classKey(node.name.name)
     case "VariableDeclarator":
-      return O.exists(getPropertyName(node.id), classKey)
+      return node.id.type === "Identifier" && classKey(node.id.name)
     case "Property":
       return O.exists(getPropertyName(node.key), classKey)
     case "CallExpression":
@@ -68,16 +68,21 @@ export default defineRule({
       /\.(?:test|spec)\.tsx?$/u.test(file)
     )
       return {}
-    const usedForClasses = (node: ESTree.Node) => A.some(context.sourceCode.getAncestors(node), classContainer)
+    const hasAncestor = (node: ESTree.Node, matches: (parent: ESTree.Node) => boolean) => {
+      for (let parent = node.parent; parent !== null; parent = parent.parent) {
+        if (matches(parent)) return true
+      }
+      return false
+    }
     const containsClasses = (node: ESTree.Node) =>
       classContainer(node) ||
       (node.type === "VariableDeclarator" &&
         A.some(context.sourceCode.getDeclaredVariables(node), (variable) =>
-          A.some(variable.references, (ref) => ref.isRead() && usedForClasses(ref.identifier))
+          A.some(variable.references, (ref) => ref.isRead() && hasAncestor(ref.identifier, classContainer))
         ))
     const check = (node: ESTree.Node, value: string) => {
       const tokens = A.filter(Str.split(value, /\s+/u), (token) => physical(utility(token)))
-      if (A.isReadonlyArrayEmpty(tokens) || !A.some(context.sourceCode.getAncestors(node), containsClasses)) return
+      if (A.isReadonlyArrayEmpty(tokens) || !hasAncestor(node, containsClasses)) return
       for (const token of tokens)
         context.report({
           node,

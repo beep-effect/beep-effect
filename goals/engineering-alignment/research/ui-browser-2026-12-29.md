@@ -40,3 +40,15 @@ One toggle changed both to light, updated the action label and survived reload.
 These checks cover the development build. They do not establish packaged
 behavior, first paint before hydration, blocked storage, browser autofill,
 or parity across the other applications.
+
+## Logical padding in shared controls
+
+Chromium 159 rendered static React markup with Tailwind CSS compiled from
+the controls’ class names. All 12 cases exchanged left and right padding
+when the document direction changed. The cases covered both icon positions
+on default, small, extra-small and large buttons and badges, plus a table
+header and cell containing a checkbox. Both table elements had 8 px of
+padding at the start and none at the end in each direction.
+
+This isolated check covers computed styles before hydration. It does not
+exercise application navigation or the packaged build.

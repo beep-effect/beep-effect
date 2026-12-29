@@ -53,6 +53,11 @@ export const OXLINT_SOURCES: {
   "direction-classes": {
     invalid: [
       {
+        filename: "apps/site/src/Destructured.tsx",
+        source: 'const [face] = ["text-left"]; const view = <span className={face} />',
+        count: 1
+      },
+      {
         filename: "apps/site/src/Page.tsx",
         source: 'const view = <p className="absolute right-2 hover:pl-2 md:text-left" />',
         count: 3
@@ -85,6 +90,11 @@ export const OXLINT_SOURCES: {
       }
     ],
     valid: [
+      {
+        filename: "apps/site/src/Labels.tsx",
+        source: 'const { label } = { label: "text-right" }; const view = <span title={label} />',
+        count: 0
+      },
       {
         filename: "apps/site/src/View.tsx",
         source:
