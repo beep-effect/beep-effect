@@ -313,7 +313,8 @@
     "packages/drivers/github-actions",
     "apps/beep-effect-web",
     "packages/drivers/sqlite",
-    "apps/practice-service"
+    "apps/practice-service",
+    "packages/review/domain"
   ],
   "trustedDependencies": [
     "lefthook",
