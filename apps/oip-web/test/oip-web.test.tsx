@@ -10,6 +10,7 @@ import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
 import * as Str from "effect/String"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as TestClock from "effect/testing/TestClock"
@@ -600,6 +601,10 @@ describe("@beep/oip-web", { concurrent: false }, () => {
 
       expect(scrollTo).toHaveBeenCalledWith({ behavior: "smooth", top: 0 })
     })
+  })
+
+  it("keeps the hero clip schema identity stable across component file renames", () => {
+    expect(SchemaAST.resolveIdentifier(HeroClipMedia.ast)).toBe("@beep/oip-web/components/HeroVideo/HeroClipMedia")
   })
 
   it("starts the hero video through an Atom-mounted idle task and stores playing state in Atom", ({

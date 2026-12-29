@@ -18,7 +18,7 @@ import Image from "next/image"
 
 import { $OipWebId } from "@beep/identity"
 
-const $I = $OipWebId.create("components/HeroVideo.component")
+const $I = $OipWebId.create("components/HeroVideo")
 
 type SaveDataNavigator = Navigator & {
   readonly connection?: {
@@ -229,10 +229,12 @@ type HeroVideoClipLayerProps = {
   readonly webm?: string | undefined
 }
 
+type HeroVideoMediaProps = Omit<HeroVideoClipLayerProps, "index" | "layered">
+
 const mediaClass = (visible: boolean) =>
   `absolute inset-0 size-full object-cover transition-opacity duration-700 ${visible ? "opacity-70" : "opacity-0"}`
 
-function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroVideoClipLayerProps) {
+function HeroVideoMedia({ active, mp4, poster, webm }: HeroVideoMediaProps) {
   const key = heroClipKey(poster, mp4, webm)
   const playing = useAtomValue(heroVideoPlayingAtom(key))
   const setPlaying = useAtomSet(heroVideoPlayingAtom(key))
@@ -241,7 +243,7 @@ function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroV
 
   const posterHidden = active && playing
 
-  const media = (
+  return (
     <>
       <Image
         src={poster}
@@ -270,7 +272,10 @@ function HeroVideoClipLayer({ active, index, layered, mp4, poster, webm }: HeroV
       ) : null}
     </>
   )
+}
 
+function HeroVideoClipLayer({ active, index, layered, ...clip }: HeroVideoClipLayerProps) {
+  const media = <HeroVideoMedia active={active} {...clip} />
   if (!layered) {
     return media
   }
