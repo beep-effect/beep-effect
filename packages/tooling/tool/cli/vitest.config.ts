@@ -57,8 +57,6 @@ const isolatedSuites = [
   "test/bun-runtime-version.test.ts",
   "test/cache-runtime.test.ts",
   "test/catalog-usage.test.ts",
-  "test/check-census-build-equivalence.test.ts",
-  "test/check-census-command.test.ts",
   "test/ci-binary-pin-sync.test.ts",
   "test/ci-command.test.ts",
   "test/ci-coverage-config.test.ts",
