@@ -73,6 +73,27 @@ lock rows. The first lock closes the batch. Another write or lock returns
 `VerdictBatchEmptyError`. Compare the entire log and the original byte
 prefix as well as the open list. See also the [queue tests](../../../packages/law-practice/use-cases/test/ReviewVerdict.roundtrip.test.ts).
 
+## Replay cases for a replacement reader
+
+The [file-backed tests](../../../packages/law-practice/server/test/ReviewFiles.test.ts)
+reopen six synthetic judgments at each prefix, including the empty file.
+Every judgment ends with CRLF and a whitespace-only line. Two identical
+rows at revision 9 both survive. The first item closes on the first row
+and reopens on the fifth, when another batch wins a time tie. The second
+item stays open. Each read must preserve the source and return rows in
+append order.
+
+Appending a judgment for the first item at time 150 gives revision 10.
+Locking the batch at 500 copies the second item's judgment from time 300
+and its UTF-8 note, at revision 5. The last append, highest revision and
+closing judgment therefore describe different selection rules.
+
+A separate legacy file carries two lock rows with times 600 then 400.
+Both a new judgment and a second lock must fail with time 600. An empty
+batch must refuse a lock. All three refusals leave the bytes unchanged.
+These cases establish old-reader behavior only. Import policy must still
+account for inconsistent input before activation.
+
 ## Evidence still required before switching writers
 
 - Import a frozen synthetic snapshot into fresh local history. Bind retries to

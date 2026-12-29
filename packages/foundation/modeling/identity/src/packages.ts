@@ -121,7 +121,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "repo-gate-vitest",
   "text",
   "corpus-restore",
-  "practice-service"
+  "practice-service",
+  "review-domain"
 )
 
 /**
@@ -1228,3 +1229,20 @@ export const $CorpusRestoreId: Identity.IdentityComposer<"@beep/corpus-restore">
  */
 export const $PracticeServiceId: Identity.IdentityComposer<"@beep/practice-service"> =
   /*#__PURE__*/ $I.create("practice-service")
+
+/**
+ * Identity composer for `@beep/review-domain`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $ReviewDomainId } from "@beep/identity/packages"
+ *
+ * const id = $ReviewDomainId.make("ReviewDomain")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ */
+export const $ReviewDomainId: Identity.IdentityComposer<"@beep/review-domain"> =
+  /*#__PURE__*/ $I.create("review-domain")
