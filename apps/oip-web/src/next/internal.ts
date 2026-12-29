@@ -15,7 +15,7 @@ import * as S from "effect/Schema";
  * ```ts
  * import * as S from "effect/Schema"
  * import * as SchemaIssue from "effect/SchemaIssue"
- * import { schemaIssueToError } from "@beep/repo-configs/next/internal"
+ * import { schemaIssueToError } from "@/next/internal"
  * const error = schemaIssueToError(new SchemaIssue.InvalidValue())
  * console.log(error instanceof S.SchemaError)
  * ```
@@ -35,7 +35,7 @@ export const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]
  * **Example** (Test function callability)
  *
  * ```ts
- * import { isFunctionValue } from "@beep/repo-configs/next/internal"
+ * import { isFunctionValue } from "@/next/internal"
  * console.log(isFunctionValue(() => undefined))
  * console.log(isFunctionValue("not a function"))
  * ```

@@ -503,7 +503,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/infra-ci-runners",
       "@beep/lint-rules",
       "@beep/npm-spec",
-      "@beep/public-site",
       "@beep/schema",
       "@beep/shared-domain",
       "@beep/tsconfig",

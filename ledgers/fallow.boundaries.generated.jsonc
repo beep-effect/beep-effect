@@ -300,12 +300,6 @@
         ]
       },
       {
-        "name": "@beep/public-site",
-        "patterns": [
-          "packages/foundation/modeling/public-site/src/**"
-        ]
-      },
-      {
         "name": "@beep/repo-cli",
         "patterns": [
           "packages/tooling/tool/cli/src/**"
@@ -580,11 +574,11 @@
         "from": "@beep/beep-effect-web",
         "allow": [
           "@beep/beep-effect-web",
-          "@beep/public-site"
+          "@beep/identity"
         ],
         "allowTypeOnly": [
           "@beep/beep-effect-web",
-          "@beep/public-site"
+          "@beep/identity"
         ]
       },
       {
@@ -1309,7 +1303,6 @@
           "@beep/hubspot",
           "@beep/identity",
           "@beep/oip-web",
-          "@beep/repo-configs",
           "@beep/repo-utils",
           "@beep/sanity",
           "@beep/schema",
@@ -1323,7 +1316,6 @@
           "@beep/hubspot",
           "@beep/identity",
           "@beep/oip-web",
-          "@beep/repo-configs",
           "@beep/repo-utils",
           "@beep/sanity",
           "@beep/schema",
@@ -1467,17 +1459,6 @@
         ]
       },
       {
-        "from": "@beep/public-site",
-        "allow": [
-          "@beep/identity",
-          "@beep/public-site"
-        ],
-        "allowTypeOnly": [
-          "@beep/identity",
-          "@beep/public-site"
-        ]
-      },
-      {
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
@@ -1615,18 +1596,14 @@
           "@beep/identity",
           "@beep/jsonc",
           "@beep/repo-configs",
-          "@beep/schema",
           "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/jsonc",
           "@beep/repo-configs",
-          "@beep/schema",
           "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ]
       },
