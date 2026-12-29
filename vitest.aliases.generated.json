@@ -796,5 +796,11 @@
   ],
   "@beep/review-domain/*": [
     "./packages/review/domain/src/*"
+  ],
+  "@beep/review-host": [
+    "./packages/review/host/src/index.ts"
+  ],
+  "@beep/review-host/*": [
+    "./packages/review/host/src/*"
   ]
 }

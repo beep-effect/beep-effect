@@ -136,6 +136,9 @@
       "path": "packages/review/domain"
     },
     {
+      "path": "packages/review/host"
+    },
+    {
       "path": "packages/shared/domain"
     },
     {

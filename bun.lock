@@ -869,6 +869,20 @@
         "bun-types": "catalog:",
       },
     },
+    "packages/review/host": {
+      "name": "@beep/review-host",
+      "version": "0.0.0",
+      "dependencies": {
+        "@alchemy.run/domain": "catalog:",
+        "@beep/review-domain": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/shared/domain": {
       "name": "@beep/shared-domain",
       "version": "0.0.2",
@@ -1696,6 +1710,8 @@
     "@beep/repo-workspaces": ["@beep/repo-workspaces@workspace:packages/tooling/library/repo-workspaces"],
 
     "@beep/review-domain": ["@beep/review-domain@workspace:packages/review/domain"],
+
+    "@beep/review-host": ["@beep/review-host@workspace:packages/review/host"],
 
     "@beep/runtime-env": ["@beep/runtime-env@workspace:packages/foundation/capability/runtime-env"],
 

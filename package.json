@@ -322,7 +322,8 @@
     "apps/beep-effect-web",
     "packages/drivers/sqlite",
     "apps/practice-service",
-    "packages/review/domain"
+    "packages/review/domain",
+    "packages/review/host"
   ],
   "trustedDependencies": [
     "lefthook",
