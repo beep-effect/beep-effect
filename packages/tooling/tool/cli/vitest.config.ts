@@ -86,7 +86,6 @@ const isolatedSuites = [
   "test/lint-tsconfig-overlay.test.ts",
   "test/package-verify.test.ts",
   "test/process-identity.test.ts",
-  "test/proof-job.test.ts",
   "test/purge-security.test.ts",
   "test/quality-checkout-move.test.ts",
   "test/quality-command-dispatch.test.ts",
@@ -99,18 +98,9 @@ const isolatedSuites = [
   "test/worktree-command.test.ts",
   "test/worktree-remove-fence.test.ts",
   "test/worktree-remove-t3-root.test.ts",
-  "test/yeet-command-wiring.test.ts",
-  "test/yeet-final-check-journal.test.ts",
-  "test/yeet-inbox-porcelain.test.ts",
-  "test/yeet-sweep-retire.test.ts",
 ];
 
-// Yeet pins this on its proof lanes. Tests build temporary repositories that lack the pinned SHA, so
-// an inherited value fails their nested lanes. It must be unset, not empty: the reader falls back
-// with `??`. Workers inherit this process's environment, and a test that needs it sets its own.
 Reflect.deleteProperty(process.env, "BEEP_YEET_PROOF_BASE");
-// A Yeet proof step names its inner-lane report and wrapper id. An inherited value would send a test's
-// lane rows into the parent run's report and move the lane envelopes the tests read off stdout.
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH");
 Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID");
 

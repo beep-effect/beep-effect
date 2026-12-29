@@ -59,8 +59,7 @@ const refuseHeld = Effect.fn("Pr.refuseHeld")(function* (prNumber: number, holds
  * **Gotchas**
  *
  * `--allow-red` names a check that is not required. No flag merges over a red required
- * check or skips the review window. A stacked pull request, and one that needs the
- * check of `beep-reviewer`, merge through `beep yeet merge-gate`.
+ * check or skips the review window. Stacks and a required reviewer app hold the merge.
  *
  * **Example** (Read the command name)
  *

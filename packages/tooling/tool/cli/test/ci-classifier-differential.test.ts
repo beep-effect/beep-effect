@@ -7,8 +7,7 @@ import {
   CiOperationalPatterns,
   ciOperationalPatterns,
   classifyChangeProfile,
-  decideHeavyAdmission,
-  HeavyAdmissionEvent,
+  isHeavyDocsOnlyPath,
   plannedCiLanePartitions,
   routeLaneDecision,
 } from "@beep/repo-cli/commands/Ci";
@@ -64,7 +63,7 @@ const ProfilePathSet = S.Array(
   ])
 );
 const admissionForPaths = (changedPaths: ReadonlyArray<string>) =>
-  decideHeavyAdmission(HeavyAdmissionEvent.make({ changedPaths }));
+  A.isReadonlyArrayNonEmpty(changedPaths) && A.every(changedPaths, isHeavyDocsOnlyPath);
 const decodeString = S.decodeUnknownEffect(S.String);
 const decodeSteps = S.decodeUnknownEffect(
   S.Array(
@@ -143,7 +142,7 @@ it.prop(
   { entries: Arbitrary.schema(ProfilePathSet) },
   ({ entries }) => {
     const paths = A.map(entries, ([directory, file]) => `${directory}/${file}`);
-    expect(admissionForPaths(paths).docsOnly).toBe(classifyChangeProfile(ciOperationalPatterns, paths).docsOnly);
+    expect(admissionForPaths(paths)).toBe(classifyChangeProfile(ciOperationalPatterns, paths).docsOnly);
   }
 );
 
@@ -262,7 +261,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             )
           );
           const admission = admissionForPaths(paths);
-          const heavy = admission.verdict === "run";
+          const heavy = !admission;
           const coverage = planCoverageAffectedScope(owners, paths);
           const coveredPackages = Match.valueTags(coverage, {
             full: () => covered,
@@ -291,7 +290,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             ["security", profile.lanes.security],
           ] as const;
           const differences = [
-            ...disagreement("docs-only", { profile: profile.docsOnly, admission: admission.docsOnly }),
+            ...disagreement("docs-only", { profile: profile.docsOnly, admission }),
             ...disagreement("docs-policy", { route: route.get("docs-policy") === true, hosted: profile.docsOnly }),
             ...disagreement("lint-policy", {
               route: route.get("lint-policy") === true,

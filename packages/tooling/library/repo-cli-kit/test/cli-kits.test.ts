@@ -1,7 +1,7 @@
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { renderCliFailure, shouldRenderFailureCause } from "@beep/repo-cli-kit/cli/FailureRendering";
-import { csvValues, normalizedTokens, variadicStrings } from "@beep/repo-cli-kit/cli/Flags";
+import { csvValues, variadicStrings } from "@beep/repo-cli-kit/cli/Flags";
 import {
   bytesEqual,
   hashFileChunkBytes,
@@ -189,10 +189,6 @@ describe("cli/Flags coercions", () => {
   it("splits comma lists, trimming and dropping empties", () => {
     expect(csvValues(" a , b , , c ")).toStrictEqual(["a", "b", "c"]);
     expect(csvValues("")).toStrictEqual([]);
-  });
-
-  it("normalizes tokens to trimmed lowercase", () => {
-    expect(normalizedTokens(" Renovate , DEPENDABOT ")).toStrictEqual(["renovate", "dependabot"]);
   });
 
   it("keeps only string entries of a variadic argument array", () => {

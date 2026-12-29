@@ -2,8 +2,7 @@
  * Gate routing by compute profile (goal compute-profile-gate-routing, D6).
  *
  * One typed table says, for each gate family, whether it
- * may run locally or is hosted-only on each compute profile. The scheduler and
- * `yeet final-check`/`ready` read this table.
+ * may run locally or is hosted-only on each compute profile.
  *
  * @since 0.0.0
  */
@@ -24,7 +23,6 @@ const $I = $RepoCliId.create("internal/repo-run/GateRoute.schemas");
  *
  * **Details**
  *
- * The ids are the `yeet final-check` gate families.
  *
  * **Example** (Recognize a gate route id)
  *
@@ -244,8 +242,7 @@ const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForce
  *
  * **Details**
  *
- * Only `coverage` runs, one task at a time, and `yeet final-check` still
- * refuses it when its affected plan is not a selected set of packages.
+ * Only coverage has a serial route.
  *
  * **Example** (Read the fallow route)
  *
@@ -287,45 +284,6 @@ export const workerForcedRefusal = (gate: GateRouteId): O.Option<string> =>
     O.map((route) => route.reason)
   );
 
-/**
- * The reason `yeet final-check` records for a gate it skipped because the
- * gate is hosted-only on the resolved compute profile.
- *
- * **Details**
- *
- * `yeet ready` treats a skip carrying exactly this reason as deferred to
- * hosted CI and checks the gate's hosted context; any other reason is an
- * operator skip it only names.
- *
- * **Example** (Recognize a profile skip)
- *
- * ```ts
- * import { COMPUTE_PROFILE_WORKER_SKIP_REASON } from "@beep/repo-cli/test/RepoRun"
- *
- * console.log(COMPUTE_PROFILE_WORKER_SKIP_REASON) // "compute-profile=worker"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const COMPUTE_PROFILE_WORKER_SKIP_REASON = "compute-profile=worker" as const;
-
-/**
- * The pull request label `yeet open` adds on a `worker` host.
- *
- * **Example** (Read the label name)
- *
- * ```ts
- * import { COMPUTE_PROFILE_WORKER_LABEL } from "@beep/repo-cli/test/RepoRun"
- *
- * console.log(COMPUTE_PROFILE_WORKER_LABEL) // "compute-profile-worker"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const COMPUTE_PROFILE_WORKER_LABEL = "compute-profile-worker" as const;
-
 // Check-run names exactly as hosted CI reports them (verified 2026-11-08
 // against the check runs of origin/main 0c1b780e564 and merged PR heads).
 const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = [
@@ -343,10 +301,7 @@ const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = 
  *
  * **Details**
  *
- * `yeet ready` reads the latest run of this name on the pull request head to
- * accept a gate `yeet final-check` deferred with
- * {@link COMPUTE_PROFILE_WORKER_SKIP_REASON}. Every gate that is hosted-only
- * on `worker` has a row.
+ * Every hosted-only gate on a worker has a row.
  *
  * **Example** (Read the check gate's hosted context)
  *

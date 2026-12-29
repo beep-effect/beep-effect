@@ -609,7 +609,7 @@ export type AdmissionWeightSource = typeof AdmissionWeightSource.Type;
  *   originKey: "aaaabbbbcccc",
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet verify"
+ *   command: "bun run beep quality github-checks"
  * })
  * console.log(owner.branch) // "feat/x"
  * ```
@@ -991,7 +991,7 @@ export const admissionMemorySampleFields = {
  *   originKey: "aaaabbbbcccc",
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet verify",
+ *   command: "bun run beep quality github-checks",
  *   startedAt: "2026-08-27T14:00:00Z",
  *   admittedAtMillis: 0,
  *   heartbeatAtMillis: 0,
@@ -1156,7 +1156,7 @@ const admissionReapClaimFields = {
  *   originKey: "aaaabbbbcccc",
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet verify",
+ *   command: "bun run beep quality github-checks",
  *   startedAt: "2026-09-03T14:00:00Z",
  *   admittedAtMillis: 1,
  *   heartbeatAtMillis: 1,
@@ -1373,7 +1373,7 @@ export class AdmissionConfig extends S.Opaque<AdmissionConfig, { readonly brand:
  *   originKey: "aaaabbbbcccc",
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet verify"
+ *   command: "bun run beep quality github-checks"
  * })
  * console.log(request.priority) // "verify"
  * ```
@@ -1560,8 +1560,7 @@ export type AdmissionRouteOutcome = typeof AdmissionRouteOutcome.Type;
  * **Details**
  *
  * A worker never waits on admission: the scheduler bypasses the queue or
- * refuses a hosted-only gate, and `yeet final-check` decides each gate from
- * the routing table. This is the fact that decision leaves in the admission
+ * refuses a hosted-only gate. The scheduler records the route in the admission
  * journal, beside the attempt that made it. `forceLocal` decodes as `false`
  * and `gateRoute` as `None` when absent.
  *
@@ -1574,7 +1573,7 @@ export type AdmissionRouteOutcome = typeof AdmissionRouteOutcome.Type;
  * const route = AdmissionRoute.make({
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet final-check",
+ *   command: "bun run beep quality github-checks",
  *   computeProfile: "worker",
  *   gateRoute: O.some("check"),
  *   outcome: "refusal"
@@ -1610,7 +1609,7 @@ export class AdmissionRoute extends S.Opaque<AdmissionRoute, { readonly brand: u
  * **Details**
  *
  * The message names the gate, the probe ceiling, the admission envelope and
- * the push-first route (`bun run beep yeet open --body-file <md>`), where
+ * the push-first route (`bun run beep pr open --title <title> --body-file <md>`), where
  * hosted CI is the proof. Passing `forceLocal` runs the gate anyway.
  *
  * **Example** (Construct a refusal)

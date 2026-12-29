@@ -169,7 +169,13 @@ const AttemptJournalRetentionEvent = S.Union([
 
 type AttemptJournalRetentionEvent = typeof AttemptJournalRetentionEvent.Type;
 
-const SchedulerAttemptTerminated = S.TaggedStruct("attempt-terminated", {
+/**
+ * A termination recorded by the admission scheduler.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const SchedulerAttemptTerminated = S.TaggedStruct("attempt-terminated", {
   schemaVersion: S.tag("yeet-attempt-journal/v1"),
   attemptId: UUIDSchema,
   recordedAt: S.String,
@@ -415,7 +421,7 @@ const normalizeJournal = Effect.fn("AttemptTerminationJournal.normalize")(functi
 
 const repairTornJournal = (journalPath: string) => normalizeJournal(journalPath, false);
 
-const compactJournal = (journalPath: string, protectedAttemptIds: ReadonlyArray<UUID> = A.empty()) =>
+const compactJournal = (journalPath: string, protectedAttemptIds: ReadonlyArray<UUID>) =>
   normalizeJournal(journalPath, true, protectedAttemptIds);
 
 const appendLinesLocked = Effect.fnUntraced(function* (
@@ -759,59 +765,3 @@ export const appendSchedulerAttemptTerminated = Effect.fn("AttemptTerminationJou
     yield* appendEncodedAttemptJournalEvent(journalPath, line, "attempt-terminated");
   }
 );
-
-/**
- * Append a job death once under the existing attempt-journal lock.
- *
- * **Example** (Reference the locked finalizer writer)
- * ```ts
- * import { appendProofJobAttemptTerminated } from "@beep/repo-cli/test/RepoRun"
- * console.log(typeof appendProofJobAttemptTerminated) // "function"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const appendProofJobAttemptTerminated = Effect.fn("AttemptTerminationJournal.finalizeJob")(function* (
-  journalPath: string,
-  attemptId: UUID,
-  reason: YeetAttemptTerminationReason
-): Effect.fn.Return<
-  boolean,
-  QualitySchedulerError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | Digest.Digest
-> {
-  const fs = yield* FileSystem.FileSystem;
-  if (
-    !(yield* fs.exists(journalPath).pipe(Effect.mapError(QualitySchedulerError.new("Failed to inspect job journal."))))
-  )
-    return false;
-  const { acquired, lockPath, lockToken } = yield* acquireAttemptJournalLock(journalPath, LOCK_RETRY_ATTEMPTS);
-  if (!acquired) {
-    return yield* QualitySchedulerError.make({ message: "Attempt journal stayed busy during proof-job finalization." });
-  }
-  const appendLocked = Effect.fnUntraced(function* () {
-    yield* repairTornJournal(journalPath);
-    const text = yield* fs
-      .readFileString(journalPath)
-      .pipe(Effect.mapError(QualitySchedulerError.new("Failed to read job attempt journal.")));
-    const decodedJournalLines5 = yield* decodeJournalLines(A.filter(Str.split(text, "\n"), Str.isNonEmpty));
-    const events = knownJournalEvents(decodedJournalLines5);
-    if (A.contains(terminalAttemptIds(events), attemptId)) return false;
-    const started = A.findFirst(
-      A.filter(events, AttemptJournalRetentionEvent.guards["attempt-started"]),
-      (event) => event.attemptId === attemptId
-    );
-    if (O.isNone(started)) return false;
-    const line = yield* encodeSchedulerTermination({
-      ...started.value,
-      _tag: "attempt-terminated",
-      reason,
-      recordedAt: yield* DateTime.now.pipe(Effect.map(DateTime.formatIso)),
-    }).pipe(Effect.mapError(QualitySchedulerError.new("Failed to encode job death.")));
-    yield* appendLinesLocked(journalPath, [line]);
-    yield* compactJournal(journalPath, [attemptId]);
-    return true;
-  });
-  return yield* Effect.ensuring(appendLocked(), releaseJournalFileLock(lockPath, lockToken));
-});

@@ -1,23 +1,8 @@
 /**
- * Shared git subprocess helpers for the repo CLI, built on {@link runCaptured}.
+ * Shared git subprocess helpers for the repo CLI.
  *
- * The command groups each grew their own `git` wrappers: a bounded merged
- * capture (yeet, worktree), an unbounded stdout-only line reader (package
- * verify), NUL-delimited path parsing, changed-files collectors, branch
- * reads, and origin-branch refname validation. This module hosts them once.
- *
- * Because every group keeps its own tagged error type — and its own exit /
- * truncation message wording — the runners take a {@link GitCommandErrorAdapter}
- * rather than picking an error type. Spawn failures, nonzero exits, and (opt-in)
- * truncation each route through the adapter, so a call site migrates onto these
- * helpers without changing the error it surfaces.
- *
- * Two layers live here. The generic argv runners (`runGitOutput`, `runGitPathList`,
- * `runGitLines`, `runGitRawOutput`, `runGitFoldedStdout`) are repo-cli's bounded child-process owner for
- * arbitrary git argv. The typed readers (`resolveGitCommit`, `resolveGitMergeBase`,
- * `readGitRenames`, the `collect*Paths` trio, `currentBranch`'s
- * `abbrev-ref` mode and `ensureOriginMain`) each map to one `@beep/git` member and
- * run through the `Git` service; {@link adaptGitKitError} folds the kit's typed
+ * Typed readers use the Git service.
+ * {@link adaptGitKitError} folds the kit's typed
  * errors back through the caller's adapter so no call site changes shape
  * (repo-cli-gh-git-consolidation W1a, SPEC D-08).
  *
@@ -28,7 +13,7 @@
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { formatCommandLine, runFoldedStdout } from "@beep/repo-cli-kit/process/StepExec";
+import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
 import { isOptionLike } from "@beep/repo-utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -40,9 +25,6 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import type { GitCommandError, NameStatusEntry, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
 import type { GitInvocation } from "@beep/git/GitCommand";
-import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const $I = $RepoCliId.create("internal/repo-run/GitExec");
 
@@ -277,68 +259,6 @@ export const gitPathListFromNulOutput: (output: string) => ReadonlyArray<string>
   Str.split("\0"),
   sortedUniquePaths
 );
-
-/**
- * Runs a git command and folds its stdout while it streams instead of capturing it.
- *
- * **Details**
- *
- * For output that can exceed any capture bound but is only needed reduced, such as a digest of a
- * whole diff. stdout never enters a buffer, so no truncation is possible and `adapter.onTruncated`
- * is never consulted; stderr is bounded and used only for the nonzero-exit message.
- *
- * **Example** (Count diff bytes without capturing them)
- *
- * ```ts
- * import { runGitFoldedStdout } from "@beep/repo-cli/test/RepoRun"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- * import * as Stream from "effect/Stream"
- *
- * const size = runGitFoldedStdout(
- *   process.cwd(),
- *   ["diff", "HEAD~1", "HEAD"],
- *   {
- *     onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
- *     onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
- *     onTruncated: O.none()
- *   },
- *   (stdout) =>
- *     stdout.pipe(
- *       Stream.runFold(() => 0, (total: number, chunk: Uint8Array) => total + chunk.length),
- *       Effect.map(String)
- *     )
- * )
- *
- * console.log(Effect.isEffect(size)) // true
- * ```
- *
- * @param cwd - Working directory.
- * @param args - Git arguments, excluding the `git` executable.
- * @param adapter - Error adapter for the calling command group.
- * @param fold - Reduces the streamed stdout bytes to one value.
- * @returns The folded value on a zero exit.
- * @category execution
- * @since 0.0.0
- */
-export const runGitFoldedStdout = Effect.fn("GitExec.runGitFoldedStdout")(function* <E>(
-  cwd: string,
-  args: ReadonlyArray<string>,
-  adapter: GitCommandErrorAdapter<E>,
-  fold: RunFoldedStdoutOptions["fold"]
-): Effect.fn.Return<string, E, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const commandLine = formatCommandLine("git", args);
-  // owner: owner: GitExec's generic argv runners are repo-cli's bounded child-process owner for arbitrary git
-  // argv (module header).
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: owner, reason above
-  const folded = yield* runFoldedStdout({ command: "git", args, cwd, extendEnv: true, stdin: "ignore", fold }).pipe(
-    Effect.mapError(adapter.onSpawnFailure(commandLine))
-  );
-  if (folded.exitCode !== 0) {
-    return yield* Effect.fail(adapter.onNonZeroExit({ commandLine, exitCode: folded.exitCode, output: folded.stderr }));
-  }
-  return folded.value;
-});
 
 /**
  * Resolve a ref to a verified commit without allowing option reinterpretation.

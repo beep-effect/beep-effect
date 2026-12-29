@@ -659,9 +659,11 @@ describe("worktree output rendering", () => {
       });
       const detached = WorktreeRemovalReceipt.make({ ...attached, branch: O.none() });
       const encoded = yield* S.encodeEffect(WorktreeRemovalReceipt)(attached);
-      expect(
-        yield* S.decodeUnknownEffect(WorktreeRemovalReceipt)({ ...encoded, attemptJournals: { files: [] } })
-      ).toEqual(attached);
+      const legacy = yield* S.decodeUnknownEffect(WorktreeRemovalReceipt)({
+        ...encoded,
+        attemptJournals: { files: [] },
+      });
+      expect(legacy).toEqual(attached);
 
       expect(Effect.isEffect(renderWorktreeRemovalReceipt(false)(attached))).toBe(true);
       const collectRemovalReceiptLines12 = yield* collectRemovalReceiptLines(attached, false);
@@ -2011,7 +2013,8 @@ describe("worktree git operations", () => {
             path.join(restorePath, ".beep", "yeet", "runs", "old", "attempts.ndjson")
           );
           expect(originalJournal).toBe("torn\n");
-          expect(yield* fs.readLink(path.join(restorePath, ".beep", "yeet", "dangling"))).toBe("../../../missing");
+          const dangling = yield* fs.readLink(path.join(restorePath, ".beep", "yeet", "dangling"));
+          expect(dangling).toBe("../../../missing");
           const exists66 = yield* fs.exists(path.join(manifest.residueRoot, "beep-material", "fallow"));
           expect(exists66).toBe(false);
           const again = yield* Effect.flip(restoreBeepMaterial(manifest, restorePath));
