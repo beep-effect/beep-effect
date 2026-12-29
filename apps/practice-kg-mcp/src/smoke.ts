@@ -185,7 +185,7 @@ const makeCatalog = Effect.fn("PracticeKgSmoke.makeCatalog")(function* (database
  * **Example** (Build the fixture bundle)
  *
  * ```ts
- * import { makePracticeKgSmokeBundle } from "../../src/smoke.ts"
+ * import { makePracticeKgSmokeBundle } from "./smoke.ts"
  * import * as Effect from "effect/Effect";
  * const building = makePracticeKgSmokeBundle("/work/practice-kg-smoke", "smoke")
  * console.log(Effect.isEffect(building)) // true

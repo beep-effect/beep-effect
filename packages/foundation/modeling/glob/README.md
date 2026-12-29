@@ -139,7 +139,6 @@ Run these from `packages/foundation/modeling/glob`:
 bun run check              # tsrs over src and test
 bun run lint               # biome
 bun run test               # unit, property and compliance suites (minimatch oracle)
-bun run docgen             # JSDoc examples typecheck
 ```
 
 Before handing back a change, run `bun run beep quality package-verify @beep/glob` from the repository root.

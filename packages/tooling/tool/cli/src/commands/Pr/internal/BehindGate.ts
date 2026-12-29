@@ -47,7 +47,6 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
   "Heavy / Check",
   "Test Unit",
   "Heavy / Test Integration",
-  "Heavy / Docgen",
   "Codegen Drift",
   "Repo Sanity",
   "Commitlint",

@@ -87,14 +87,14 @@ export {
  */
 export { deletePackageCommand } from "./commands/DeletePackage/index.ts";
 /**
- * Human-first docgen command group.
+ * Commands for the examples in JSDoc comments.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export {
   /**
-   * Human-first docgen command group.
+   * Commands for the examples in JSDoc comments.
    *
    * @category cli-commands
    * @since 0.0.0

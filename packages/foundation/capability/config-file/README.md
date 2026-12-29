@@ -193,9 +193,8 @@ One install covers every format, and you still pay only for the parser you name.
 
 ## Named importers
 
-The capability gate for `foundation/capability` requires at least two importing packages:
+One package imports it since 2026-12-28, when the documentation generator, the second one, was deleted:
 
-- `@beep/repo-docgen`: `Configuration.ts` reads `package.json` and `docgen.json` through `ConfigFile.read` with `JsoncCodec` (it dropped `jsonc-parser`).
 - `@beep/repo-cli`: `ModelsManifestStore.load` reads the operator models manifest through `ConfigFile.read` with `YamlCodec`; the manifest writers keep the npm `yaml` stringifier and the atomic rename.
 
 ## Development
@@ -209,7 +208,6 @@ bun run check
 bun run lint
 bun run test
 bun run test:integration
-bun run docgen
 ```
 
 Tests live in `test/` and import package source through `@beep/config-file/<Module>` aliases; `test/helpers.ts` builds the `@beep/memfs` platforms, and the integration suite in `test/integration` runs on memfs too. `test/conformance/codec-corpus.test.ts` compares both codecs' parse results with `jsonc-parser` and `yaml` over frozen copies of repo config files in `test/fixtures/codec-corpus` (loaded through `test/support/codec-corpus.ts`). `KNOWLEDGE.md` carries the upstream design notes verbatim.

@@ -18,22 +18,6 @@ import type * as Ordering from "effect/Ordering";
 
 const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas");
 /**
- * Filename for package-local docgen configuration files.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { DOCGEN_CONFIG_FILENAME } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * console.log(typeof DOCGEN_CONFIG_FILENAME !== "undefined") // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const DOCGEN_CONFIG_FILENAME = "docgen.json" as const;
-
-/**
  * Filename of the package check overlay that mirrors the canonical `tsconfig.json` references.
  *
  * **Example** (Use tsconfig-sync schemas)
@@ -123,7 +107,7 @@ export const StringArray = S.Array(S.String).pipe(
  * ```ts
  * import type { StringArray } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
  *
- * const values: StringArray = ["docgen.json"]
+ * const values: StringArray = ["tsconfig.json"]
  * console.log(values.length) // 1
  * ```
  *
@@ -543,7 +527,6 @@ export const TsconfigSyncSection = LiteralKit([
   "root-syncpack",
   "package-references",
   "package-check-references",
-  "package-docgen",
   "root-vitest-aliases",
   "root-fallow-boundaries",
   "root-package-projection",
@@ -719,35 +702,6 @@ export class PackageCheckReferencesChange extends S.Opaque<
 ) {}
 
 /**
- * **Example** (Report docgen compiler paths that drifted)
- *
- * ```ts
- * import { DOCGEN_CONFIG_FILENAME, PackageDocgenChange } from "@beep/repo-cli/commands/TsconfigSync"
- *
- * const change = PackageDocgenChange.make({
- *   filePath: `packages/drivers/hubspot/${DOCGEN_CONFIG_FILENAME}`,
- *   summary: "update examplesCompilerOptions.paths for @beep/schema"
- * })
- *
- * console.log(change.section) // => "package-docgen"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PackageDocgenChange extends S.Opaque<PackageDocgenChange, { readonly brand: unique symbol }>()(
-  S.Struct({
-    filePath: S.String,
-    summary: S.String,
-    section: S.tag("package-docgen"),
-  }).pipe(
-    $I.annoteSchema("PackageDocgenChange", {
-      description: "Planned change entry for package docgen configs.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Report a missing vitest resolve alias)
  *
  * ```ts
@@ -764,7 +718,6 @@ export class PackageDocgenChange extends S.Opaque<PackageDocgenChange, { readonl
  *   "root-syncpack": () => "syncpack",
  *   "package-references": () => "references",
  *   "package-check-references": () => "references",
- *   "package-docgen": () => "docgen",
  *   "root-vitest-aliases": () => "vitest",
  *   "root-fallow-boundaries": () => "fallow",
  *   "root-package-projection": () => "projection"
@@ -872,7 +825,6 @@ export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
     () => RootSyncpackChange,
     () => PackageReferencesChange,
     () => PackageCheckReferencesChange,
-    () => PackageDocgenChange,
     () => RootVitestAliasesChange,
     () => RootFallowBoundariesChange,
     () => RootPackageProjectionChange,
@@ -1011,20 +963,20 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
  * **Example** (Order two writes to the same file by section)
  *
  * ```ts
- * import { byPlannedChangeSectionAscending, PackageDocgenPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ * import { byPlannedChangeSectionAscending, PackageCheckReferencesPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
  *
  * const references = PackageReferencesPlannedFileChange.make({
  *   filePath: "packages/drivers/hubspot/tsconfig.json",
  *   summary: "add reference ../../foundation/modeling/schema",
  *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
  * })
- * const docgen = PackageDocgenPlannedFileChange.make({
- *   filePath: "packages/drivers/hubspot/docgen.json",
- *   summary: "update examplesCompilerOptions.paths",
- *   content: "{ \"examplesCompilerOptions\": {} }\n"
+ * const checkReferences = PackageCheckReferencesPlannedFileChange.make({
+ *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
+ *   summary: "add reference ../../foundation/modeling/schema",
+ *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
  * })
  *
- * console.log(byPlannedChangeSectionAscending(docgen, references)) // => -1
+ * console.log(byPlannedChangeSectionAscending(checkReferences, references)) // => -1
  * ```
  *
  * @category models
@@ -1076,40 +1028,6 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
   }).pipe(
     $I.annoteSchema("PackageCheckReferencesPlannedFileChange", {
       description: "Planned file content change for package check and test overlay references.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Carry the rewritten docgen config)
- *
- * ```ts
- * import { PackageDocgenPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
- *
- * const planned = PackageDocgenPlannedFileChange.make({
- *   filePath: "packages/drivers/hubspot/docgen.json",
- *   summary: "update examplesCompilerOptions.paths for @beep/schema",
- *   content: "{ \"examplesCompilerOptions\": { \"paths\": {} } }\n"
- * })
- *
- * console.log(`${planned.section} -> ${planned.filePath}`) // => "package-docgen -> packages/drivers/hubspot/docgen.json"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PackageDocgenPlannedFileChange extends S.Opaque<
-  PackageDocgenPlannedFileChange,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    filePath: S.String,
-    summary: S.String,
-    section: S.tag("package-docgen"),
-    content: S.String,
-  }).pipe(
-    $I.annoteSchema("PackageDocgenPlannedFileChange", {
-      description: "Planned file content change for package docgen configs.",
     })
   )
 ) {}
@@ -1238,7 +1156,6 @@ export const PlannedFileChange = TsconfigSyncSection.mapMembers(
     () => RootSyncpackPlannedFileChange,
     () => PackageReferencesPlannedFileChange,
     () => PackageCheckReferencesPlannedFileChange,
-    () => PackageDocgenPlannedFileChange,
     () => RootVitestAliasesPlannedFileChange,
     () => RootFallowBoundariesPlannedFileChange,
     () => RootPackageProjectionPlannedFileChange,
@@ -1414,7 +1331,6 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
     ownerTsconfigPath: S.UndefinedOr(S.String),
     hasProjectTsconfig: S.Boolean,
     hasCheckTsconfig: S.Boolean,
-    hasDocgenConfig: S.Boolean,
     rootAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
     wildcardAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
     subpathAliasTargets: S.Record(S.String, S.String).pipe(S.UndefinedOr, S.optionalKey),
@@ -1441,7 +1357,7 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
  */
 export const JsonObject = S.Record(S.String, S.Unknown).pipe(
   $I.annoteSchema("JsonObject", {
-    description: "Generic JSON object document used for parsed docgen configs.",
+    description: "Generic JSON object document.",
   })
 );
 
@@ -1474,8 +1390,7 @@ export type JsonObject = typeof JsonObject.Type;
  *   relativeDir: "packages/schema",
  *   ownerTsconfigPath: undefined,
  *   hasProjectTsconfig: true,
- *   hasCheckTsconfig: true,
- *   hasDocgenConfig: true
+ *   hasCheckTsconfig: true
  * })
  * console.log(byWorkspaceRelativeDirAscending(descriptor, descriptor)) // 0
  * ```

@@ -45,7 +45,6 @@ export const FinalCheckGate = LiteralKit([
   "lint",
   "repo-sanity",
   "check",
-  "docgen",
   "doctest",
   "fallow",
   "coverage",

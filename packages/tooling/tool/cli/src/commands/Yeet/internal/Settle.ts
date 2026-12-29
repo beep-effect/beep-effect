@@ -203,11 +203,11 @@ export class YeetGatedContextFamily extends S.Opaque<YeetGatedContextFamily, { r
  *
  * const families = yeetGatedFamiliesFor(YeetRulesetRequiredContexts.make({
  *   base: "main",
- *   contexts: ["Heavy / Check", "Heavy / Docgen", "Lint"],
+ *   contexts: ["Heavy / Check", "Heavy / Doctest", "Lint"],
  *   rulesetIds: [1],
  *   readAt: "2026-09-16T00:00:00.000Z"
  * }))
- * console.log(families.length, families[0]?.members) // 1 [ "Heavy / Check", "Heavy / Docgen" ]
+ * console.log(families.length, families[0]?.members) // 1 [ "Heavy / Check", "Heavy / Doctest" ]
  * ```
  *
  * @param expected - The folded expected set.

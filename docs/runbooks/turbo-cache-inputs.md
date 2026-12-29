@@ -33,8 +33,8 @@ Transit nodes without executable scripts do not prove an executable cache miss.
 For a boundary change, test both directions: unrelated output writes must leave
 the hash stable, and consumed source/configuration changes must invalidate it.
 The CLI's native Turbo fixture tests cover every root task's declared direct
-input, artifact stability for the corrected boundaries, package test aliases/dependency propagation,
-and the docgen tool dependency graph. The fixtures initialize a committed Git
+input, artifact stability for the corrected boundaries, and package test aliases/dependency propagation.
+The fixtures initialize a committed Git
 repository so they exercise normal Git-ignore semantics.
 
 `REGEN_GOLDENS=1` requests mutation. The variable is hashed globally so a

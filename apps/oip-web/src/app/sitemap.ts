@@ -14,7 +14,7 @@ import type { MetadataRoute } from "next";
  * **Example** (Logging first sitemap entry)
  *
  * ```ts
- * import sitemap from "@beep/oip-web/app/sitemap"
+ * import sitemap from "@/app/sitemap"
  *
  * console.log(sitemap()[0]?.url)
  * ```

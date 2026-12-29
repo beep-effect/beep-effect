@@ -580,10 +580,10 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
       const root = yield* coverageWorkspace();
       const head = yield* git(root, ["rev-parse", "HEAD"]);
 
-      // docgen carries an operator skip: the operator, not the profile, routed it, so it has no row.
+      // doctest carries an operator skip: the operator, not the profile, routed it, so it has no row.
       const options = {
-        gates: ["coverage", "check", "docgen"],
-        skip: ["docgen=hosted CI proves it"],
+        gates: ["coverage", "check", "doctest"],
+        skip: ["doctest=hosted CI proves it"],
         forceLocal: true,
       };
       const planned = yield* finalCheck({ ...options, dryRun: true }, WORKER).pipe(
@@ -603,7 +603,7 @@ it.layer(JournalTestLayer, { timeout: "60 seconds" })("final-check attempt journ
       ]);
       expect(A.map(receipt.steps, (row) => [row.gate, row.status, row.reason])).toEqual([
         ["check", "skipped", "compute-profile=worker"],
-        ["docgen", "skipped", "hosted CI proves it"],
+        ["doctest", "skipped", "hosted CI proves it"],
         ["coverage", "passed", undefined],
       ]);
       const coverage = O.getOrThrow(A.findFirst(receipt.steps, (row) => row.gate === "coverage"));

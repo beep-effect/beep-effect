@@ -13,7 +13,7 @@ import type { MetadataRoute } from "next";
  * **Example** (Logging the manifest name)
  *
  * ```ts
- * import manifest from "@beep/oip-web/app/manifest"
+ * import manifest from "@/app/manifest"
  *
  * console.log(manifest().name)
  * ```

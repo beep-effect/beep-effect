@@ -62,7 +62,7 @@ map.html
 !explorations/*/ontology/docs/**
 # Root docs/ is tracked authored documentation; generated + private stay out
 !/docs/
-# Legacy root docgen aggregate paths; current aggregate output is /docs/generated/
+# Generated root docs of older checkouts
 /docs/agent-capability/
 /docs/agents/
 /docs/architecture-lab/
@@ -78,11 +78,6 @@ map.html
 /docs/workspace/
 /docs/generated/
 /docs/_internal/
-# Docgen analysis artifacts
-**/JSDOC_ANALYSIS.md
-**/JSDOC_ANALYSIS.json
-**/JSDOC_QUALITY.md
-**/JSDOC_QUALITY.json
 trace
 
 # Playwright

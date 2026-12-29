@@ -42,7 +42,7 @@ bun run beep quality package-verify @beep/repo-cli @beep/repo-cli-kit
 ```
 
 For a config-only edit, `--quick` limits package verification to lint and check.
-The default still runs the full package audit and docgen. Batching is sequential
+The default still runs the full package audit and the example type check. Batching is sequential
 and does not increase memory concurrency.
 
 To benchmark test references, save the original overlay beside the generated

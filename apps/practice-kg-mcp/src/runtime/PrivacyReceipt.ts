@@ -82,7 +82,7 @@ const PracticeKgTelemetryDirStatus = LiteralKit(["resolved", "unresolved"]).pipe
  * **Example** (A 7-day window)
  *
  * ```ts
- * import { PracticeKgReceiptWindow } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { PracticeKgReceiptWindow } from "./PrivacyReceipt.ts"
  *
  * console.log(PracticeKgReceiptWindow.make({ startMillis: 0, endMillis: 604_800_000 }).endMillis) // 604800000
  * ```
@@ -152,7 +152,7 @@ type PracticeKgReceiptSpool = typeof PracticeKgReceiptSpool.Type;
  * **Example** (Build an empty receipt)
  *
  * ```ts
- * import { PracticeKgPrivacyReceipt } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { PracticeKgPrivacyReceipt } from "./PrivacyReceipt.ts"
  * import * as HashMap from "effect/HashMap"
  *
  * const receipt = PracticeKgPrivacyReceipt.make({
@@ -360,7 +360,7 @@ const ledgerFrom = (entries: ReadonlyArray<readonly [string, number]>): RefusalL
  * **Example** (Summarize an empty survey)
  *
  * ```ts
- * import { PracticeKgReceiptWindow, summarizePracticeKgSpool } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { PracticeKgReceiptWindow, summarizePracticeKgSpool } from "./PrivacyReceipt.ts"
  * import { StrictSpoolSurvey } from "@beep/observability/strict"
  *
  * const summary = summarizePracticeKgSpool(
@@ -547,7 +547,7 @@ const spoolLine = (spool: PracticeKgReceiptSpool): string =>
  * **Example** (Render the heading)
  *
  * ```ts
- * import { PracticeKgPrivacyReceipt, renderPracticeKgPrivacyReceipt } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { PracticeKgPrivacyReceipt, renderPracticeKgPrivacyReceipt } from "./PrivacyReceipt.ts"
  * import * as HashMap from "effect/HashMap"
  *
  * const text = renderPracticeKgPrivacyReceipt(
@@ -625,7 +625,7 @@ export const renderPracticeKgPrivacyReceipt = (receipt: PracticeKgPrivacyReceipt
  * **Example** (Build the receipt)
  *
  * ```ts
- * import { runPracticeKgPrivacyReceipt } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { runPracticeKgPrivacyReceipt } from "./PrivacyReceipt.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(runPracticeKgPrivacyReceipt())) // true
@@ -693,7 +693,7 @@ export const runPracticeKgPrivacyReceipt = Effect.fn("PracticeKgPrivacyReceipt.r
  * **Example** (Print the receipt)
  *
  * ```ts
- * import { printPracticeKgPrivacyReceipt, runPracticeKgPrivacyReceipt } from "../../src/runtime/PrivacyReceipt.ts"
+ * import { printPracticeKgPrivacyReceipt, runPracticeKgPrivacyReceipt } from "./PrivacyReceipt.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(printPracticeKgPrivacyReceipt(runPracticeKgPrivacyReceipt()))) // true

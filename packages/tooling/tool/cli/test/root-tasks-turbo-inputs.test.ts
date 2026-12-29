@@ -143,7 +143,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "fallow:fix-preview:advisory": ".fallow/plugins/c3-probe.ts",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
   "lint:package-test-typecheck": "standards/test-typecheck.blindspot-baseline.jsonc",
-  "config-sync:check": "packages/fixture/docgen.json",
+  "config-sync:check": "packages/fixture/tsconfig.json",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
@@ -398,7 +398,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         const baseline = yield* dryRun(root, binary, ids, false);
         const artifacts = [
           "packages/fixture/node_modules/dependency/package.json",
-          "packages/fixture/.beep/docgen/proof.json",
+          "packages/fixture/.beep/proof/proof.json",
           "packages/fixture/.turbo/run.json",
           "packages/fixture/dist/package.json",
           "packages/fixture/coverage/report.ts",

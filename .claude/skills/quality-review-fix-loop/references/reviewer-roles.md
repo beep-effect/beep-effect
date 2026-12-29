@@ -19,7 +19,7 @@ Every reviewer must:
 ## Roles
 
 1. Quality Gate Reviewer
-   - Checks the quality commands, failed lanes, warnings, docgen, generated
+   - Checks the quality commands, failed lanes, warnings, examples, generated
      config drift, package metadata, and repo sanity.
 
 2. Architecture Boundary Reviewer

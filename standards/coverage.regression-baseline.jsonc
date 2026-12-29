@@ -32,7 +32,6 @@
     "@beep/practice-kg-mcp": "New host-boundary tests establish a non-vacuous seed; packaging and database paths need follow-up coverage.",
     "@beep/repo-cli": "The large CLI surface and long-running suite require a dedicated coverage follow-up.",
     "@beep/repo-configs": "Configuration helper function coverage remains below the tier.",
-    "@beep/repo-docgen": "The large docgen surface remains below the tier.",
     "@beep/repo-utils": "The large utility surface needs additional focused function tests.",
     "@beep/sanity": "Driver error and request paths remain below the tier.",
     "@beep/test-utils": "Environment-sensitive helper coverage remains below the tier.",
@@ -10594,42 +10593,6 @@
             "functions": 24
           }
         },
-        "packages/tooling/tool/cli/src/commands/Docgen/Docgen.errors.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/Docgen.render.ts": {
-          "lines": 65.38,
-          "statements": 63.33,
-          "branches": 36.84,
-          "functions": 65.21,
-          "uncovered": {
-            "lines": 18,
-            "statements": 22,
-            "branches": 24,
-            "functions": 8
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/Docgen.schemas.ts": {
-          "lines": 93.75,
-          "statements": 93.75,
-          "branches": 100,
-          "functions": 83.33,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Docgen/Doctest.errors.ts": {
           "lines": 100,
           "statements": 100,
@@ -10678,18 +10641,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Aggregate.ts": {
-          "lines": 91.78,
-          "statements": 91.89,
-          "branches": 71.87,
-          "functions": 100,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 9,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Docgen/internal/Doctest.ts": {
           "lines": 92.07,
           "statements": 90,
@@ -10700,162 +10651,6 @@
             "statements": 37,
             "branches": 36,
             "functions": 23
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/JsDocAnalysis.ts": {
-          "lines": 87.8,
-          "statements": 85.22,
-          "branches": 60.71,
-          "functions": 88.67,
-          "uncovered": {
-            "lines": 20,
-            "statements": 26,
-            "branches": 33,
-            "functions": 6
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Local.ts": {
-          "lines": 76.47,
-          "statements": 77.19,
-          "branches": 57.14,
-          "functions": 76.23,
-          "uncovered": {
-            "lines": 76,
-            "statements": 78,
-            "branches": 51,
-            "functions": 24
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Operations.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Quality.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/RunDocgen.ts": {
-          "lines": 17.24,
-          "statements": 17.24,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 24,
-            "statements": 24,
-            "branches": 19,
-            "functions": 9
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Targets.ts": {
-          "lines": 77.14,
-          "statements": 72.97,
-          "branches": 62.5,
-          "functions": 75,
-          "uncovered": {
-            "lines": 8,
-            "statements": 10,
-            "branches": 9,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/Workspace.ts": {
-          "lines": 98.92,
-          "statements": 98.92,
-          "branches": 88.88,
-          "functions": 94.44,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 3,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.render.ts": {
-          "lines": 89.28,
-          "statements": 89.65,
-          "branches": 50,
-          "functions": 100,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 5,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.rubric.ts": {
-          "lines": 92.77,
-          "statements": 93.1,
-          "branches": 85.71,
-          "functions": 89.74,
-          "uncovered": {
-            "lines": 6,
-            "statements": 6,
-            "branches": 5,
-            "functions": 4
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.schemas.ts": {
-          "lines": 91.66,
-          "statements": 91.66,
-          "branches": 100,
-          "functions": 50,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.scope.ts": {
-          "lines": 82.14,
-          "statements": 83.33,
-          "branches": 68.75,
-          "functions": 100,
-          "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 5,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.service.ts": {
-          "lines": 96.92,
-          "statements": 95.65,
-          "branches": 86.36,
-          "functions": 90.9,
-          "uncovered": {
-            "lines": 2,
-            "statements": 3,
-            "branches": 3,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.subjects.ts": {
-          "lines": 90.32,
-          "statements": 90.7,
-          "branches": 77.41,
-          "functions": 89.69,
-          "uncovered": {
-            "lines": 27,
-            "statements": 29,
-            "branches": 42,
-            "functions": 10
           }
         },
         "packages/tooling/tool/cli/src/commands/Docs/Docs.command.ts": {
@@ -14874,165 +14669,6 @@
         }
       }
     },
-    "@beep/repo-docgen": {
-      "path": "packages/tooling/tool/docgen",
-      "lines": 63.21,
-      "statements": 63.4,
-      "branches": 61.6,
-      "functions": 61.67,
-      "uncovered": {
-        "lines": 369,
-        "statements": 385,
-        "branches": 96,
-        "functions": 128
-      },
-      "files": {
-        "packages/tooling/tool/docgen/src/CLI.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 34,
-            "statements": 35,
-            "branches": 0,
-            "functions": 8
-          }
-        },
-        "packages/tooling/tool/docgen/src/Checker.ts": {
-          "lines": 94.64,
-          "statements": 92.98,
-          "branches": 88.23,
-          "functions": 88,
-          "uncovered": {
-            "lines": 3,
-            "statements": 4,
-            "branches": 2,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/docgen/src/Configuration.ts": {
-          "lines": 81.17,
-          "statements": 83.83,
-          "branches": 64.28,
-          "functions": 79.41,
-          "uncovered": {
-            "lines": 16,
-            "statements": 16,
-            "branches": 5,
-            "functions": 7
-          }
-        },
-        "packages/tooling/tool/docgen/src/Core.ts": {
-          "lines": 26.01,
-          "statements": 25.65,
-          "branches": 22.03,
-          "functions": 14.94,
-          "uncovered": {
-            "lines": 219,
-            "statements": 226,
-            "branches": 46,
-            "functions": 74
-          }
-        },
-        "packages/tooling/tool/docgen/src/Domain.ts": {
-          "lines": 95,
-          "statements": 95,
-          "branches": 100,
-          "functions": 87.5,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 2
-          }
-        },
-        "packages/tooling/tool/docgen/src/Parser.ts": {
-          "lines": 90.66,
-          "statements": 90.9,
-          "branches": 81.11,
-          "functions": 92.85,
-          "uncovered": {
-            "lines": 24,
-            "statements": 24,
-            "branches": 17,
-            "functions": 6
-          }
-        },
-        "packages/tooling/tool/docgen/src/Printer.ts": {
-          "lines": 96.21,
-          "statements": 95.17,
-          "branches": 75.86,
-          "functions": 92.59,
-          "uncovered": {
-            "lines": 5,
-            "statements": 7,
-            "branches": 14,
-            "functions": 4
-          }
-        },
-        "packages/tooling/tool/docgen/src/ProofManifest.ts": {
-          "lines": 30.76,
-          "statements": 28.91,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 54,
-            "statements": 59,
-            "branches": 10,
-            "functions": 19
-          }
-        },
-        "packages/tooling/tool/docgen/src/Version.ts": {
-          "lines": 90,
-          "statements": 90,
-          "branches": 100,
-          "functions": 50,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 0,
-            "functions": 1
-          }
-        },
-        "packages/tooling/tool/docgen/src/bin.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 9,
-            "statements": 9,
-            "branches": 2,
-            "functions": 2
-          }
-        },
-        "packages/tooling/tool/docgen/src/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/docgen/src/internal/JsonFile.ts": {
-          "lines": 66.66,
-          "statements": 66.66,
-          "branches": 100,
-          "functions": 33.33,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 0,
-            "functions": 2
-          }
-        }
-      }
-    },
     "@beep/repo-tsconfig": {
       "path": "packages/tooling/library/repo-tsconfig",
       "lines": 100,
@@ -15047,18 +14683,6 @@
       },
       "files": {
         "packages/tooling/library/repo-tsconfig/src/TsconfigLoader.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-tsconfig/src/TsconfigValidator.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -15395,30 +15019,6 @@
             "statements": 7,
             "branches": 5,
             "functions": 6
-          }
-        },
-        "packages/tooling/library/repo-utils/src/schemas/DocgenConfig.ts": {
-          "lines": 86.84,
-          "statements": 85.36,
-          "branches": 50,
-          "functions": 85.71,
-          "uncovered": {
-            "lines": 5,
-            "statements": 6,
-            "branches": 3,
-            "functions": 3
-          }
-        },
-        "packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 73,
-            "statements": 79,
-            "branches": 40,
-            "functions": 21
           }
         },
         "packages/tooling/library/repo-utils/src/schemas/PackageJson.ts": {

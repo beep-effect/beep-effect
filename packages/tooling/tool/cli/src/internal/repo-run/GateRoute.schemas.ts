@@ -44,7 +44,6 @@ export const GateRouteId = LiteralKit([
   "lint",
   "repo-sanity",
   "check",
-  "docgen",
   "doctest",
   "fallow",
   "coverage",
@@ -118,7 +117,6 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
   lint: everywhereLocal,
   "repo-sanity": hostedOnlyOnWorker,
   check: hostedOnlyOnWorker,
-  docgen: hostedOnlyOnWorker,
   doctest: hostedOnlyOnWorker,
   fallow: hostedOnlyOnWorker,
   coverage: hostedOnlyOnWorker,
@@ -130,7 +128,7 @@ const gateRouteRecord: Record<GateRouteId, GateRouteModes> = {
  * **Details**
  *
  * On `worker`, `expectation-rewrite` and package-scoped `lint`
- * stay local; `cheap-gates`, `lint-policy`, `check`, `docgen`, `fallow`,
+ * stay local; `cheap-gates`, `lint-policy`, `check`, `fallow`,
  * `repo-sanity` and `coverage` are hosted-only. On `workstation` every
  * gate is local. The table is built from a total record, so a new
  * {@link GateRouteId} without a row fails to compile.
@@ -231,7 +229,6 @@ const workerForcedRouteEntries: ReadonlyArray<readonly [GateRouteId, WorkerForce
   ["lint-policy", forcedRefused(`it owns the test-file type check: ${testTypeCheckReason}`)],
   ["repo-sanity", forcedRefused(NO_MEASURED_BUDGET)],
   ["check", forcedRefused(testTypeCheckReason)],
-  ["docgen", forcedRefused(NO_MEASURED_BUDGET)],
   ["doctest", forcedRefused(NO_MEASURED_BUDGET)],
   [
     "fallow",
@@ -336,7 +333,6 @@ const gateHostedContextEntries: ReadonlyArray<readonly [GateRouteId, string]> = 
   ["repo-sanity", "Repo Sanity"],
   ["lint-policy", "Heavy / Lint Policy"],
   ["check", "Heavy / Check"],
-  ["docgen", "Heavy / Docgen"],
   ["doctest", "Heavy / Doctest"],
   ["fallow", "Fallow Advisory Envelopes"],
   ["coverage", "Heavy / Coverage Regression"],
@@ -370,13 +366,13 @@ export const gateHostedContextTable: HashMap.HashMap<GateRouteId, string> =
 /**
  * The hosted check run that proves one gate, when it has one.
  *
- * **Example** (Look up the docgen context)
+ * **Example** (Look up the doctest context)
  *
  * ```ts
  * import { gateHostedContextFor } from "@beep/repo-cli/test/RepoRun"
  * import * as O from "effect/Option"
  *
- * console.log(O.getOrNull(gateHostedContextFor("docgen"))) // "Heavy / Docgen"
+ * console.log(O.getOrNull(gateHostedContextFor("doctest"))) // "Heavy / Doctest"
  * console.log(O.isNone(gateHostedContextFor("lint"))) // true
  * ```
  *

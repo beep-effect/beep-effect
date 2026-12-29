@@ -24,7 +24,7 @@ const contactClientBaseUrl = (): string =>
  * **Example** (Making accepted response body)
  *
  * ```ts
- * import { ContactSubmissionAccepted } from "@beep/oip-web/contact"
+ * import { ContactSubmissionAccepted } from "@/contact"
  *
  * const response = ContactSubmissionAccepted.make({
  *   message: "Your note was received.",
@@ -52,7 +52,7 @@ export class ContactSubmissionAccepted extends S.Opaque<ContactSubmissionAccepte
  * **Example** (Making rejected response body)
  *
  * ```ts
- * import { ContactSubmissionRejected } from "@beep/oip-web/contact"
+ * import { ContactSubmissionRejected } from "@/contact"
  *
  * const response = ContactSubmissionRejected.make({
  *   message: "The submission could not be accepted.",
@@ -81,7 +81,7 @@ export class ContactSubmissionRejected extends S.Opaque<ContactSubmissionRejecte
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { ContactSubmissionPayload } from "@beep/oip-web/contact"
+ * import { ContactSubmissionPayload } from "@/contact"
  *
  * const payload: ContactSubmissionPayload = {
  *   email: "builder@example.com",
@@ -107,7 +107,7 @@ export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import type { ContactSubmissionPayload } from "@beep/oip-web/contact"
+ * import type { ContactSubmissionPayload } from "@/contact"
  *
  * const payload: ContactSubmissionPayload = {
  *   email: "builder@example.com",
@@ -130,7 +130,7 @@ export type ContactSubmissionPayload = typeof ContactSubmissionPayload.Type;
  * **Example** (Accessing contact group identifier)
  *
  * ```ts
- * import { OipHttpApi } from "@beep/oip-web/contact"
+ * import { OipHttpApi } from "@/contact"
  *
  * console.log(OipHttpApi.groups.contact.identifier)
  * ```
@@ -152,7 +152,7 @@ const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
  * **Example** (Logging public API identifier)
  *
  * ```ts
- * import { OipHttpApi } from "@beep/oip-web/contact"
+ * import { OipHttpApi } from "@/contact"
  *
  * console.log(OipHttpApi.identifier)
  * ```
@@ -168,7 +168,7 @@ export const OipHttpApi = HttpApi.make("OipHttpApi").add(OipContactHttpApiGroup)
  * **Example** (Creating contact submit mutation)
  *
  * ```ts
- * import { OipContactHttpApiClient } from "@beep/oip-web/contact"
+ * import { OipContactHttpApiClient } from "@/contact"
  *
  * const submit = OipContactHttpApiClient.mutation("contact", "submit")
  * console.log(submit)

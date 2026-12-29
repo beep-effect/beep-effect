@@ -20,7 +20,7 @@
  * **Example** (Basic component instantiation)
  *
  * ```tsx
- * import { ThemeModeToggle } from "@beep/oip-web/components/ThemeModeToggle"
+ * import { ThemeModeToggle } from "@/components/ThemeModeToggle"
  *
  * const toggle = <ThemeModeToggle />
  * console.log(toggle.type)

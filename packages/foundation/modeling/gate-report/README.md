@@ -62,7 +62,6 @@ bun run beep quality package-verify @beep/gate-report
 bun run check
 bun run lint
 bun run test
-bun run docgen
 ```
 
 Tests import package source through `@beep/gate-report/<Module>` aliases; `test/support/builders.ts` holds the shared report, event and projection builders. The console laws AC-L1 to AC-L3 are properties over inputs generated from the schemas' arbitraries (`test/ConsoleLaws.property.test.ts`).

@@ -219,8 +219,6 @@ const ExpectedGeneratedQualityScripts = {
   "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
   "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
   "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-  "beep:docgen": "bunx --bun --no-install docgen",
-  docgen: "bun run beep:docgen",
   "beep:lint": "biome check .",
   "beep:lint:fix": "biome check . --write",
   "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
@@ -630,7 +628,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const readJsonFile8 = yield* readJsonFile(path.join(rootDir, "packages", "example-domain", "package.json"));
             const generatedPackage = yield* decodePackageScripts(readJsonFile8);
             expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedQualityScripts);
-            expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
             expect(generatedPackage.scripts.codegen).toBeUndefined();
             const exists9 = yield* fs.exists(path.join(rootDir, "packages", "example-domain", "ai-context.md"));
             expect(exists9).toBe(false);
@@ -846,7 +843,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(generatedPackage.scripts).toEqual(ExpectedNextjsAppScripts);
             const bundlerTurbo = yield* readJsonFile(path.join(packageDir, "turbo.json"));
             expect(bundlerTurbo).toEqual(BundlerTurboConfig);
-            expect(generatedPackage.scripts.docgen).toBeUndefined();
             expect(generatedPackage.exports).toBeUndefined();
             expect(generatedPackage.files).toBeUndefined();
             expect(generatedPackage.publishConfig).toBeUndefined();
@@ -858,8 +854,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
 
             const exists16 = yield* fs.exists(path.join(packageDir, "src", "index.ts"));
             expect(exists16).toBe(false);
-            const exists17 = yield* fs.exists(path.join(packageDir, "docgen.json"));
-            expect(exists17).toBe(false);
             const exists18 = yield* fs.exists(path.join(packageDir, "src", "app", "page.tsx"));
             expect(exists18).toBe(true);
 
@@ -923,7 +917,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(generatedPackage.scripts.dev).toBe(
                 "portless vite-shell.beep sh -c 'vite --host 127.0.0.1 --port \"${PORT:-5173}\" --strictPort'"
               );
-              expect(generatedPackage.scripts.docgen).toBeUndefined();
               expect(generatedPackage.exports).toBeUndefined();
               expect(generatedPackage.files).toBeUndefined();
               expect(generatedPackage.publishConfig).toBeUndefined();
@@ -942,8 +935,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(exists29).toBe(true);
               const exists30 = yield* fs.exists(path.join(packageDir, "postcss.config.mjs"));
               expect(exists30).toBe(false);
-              const exists31 = yield* fs.exists(path.join(packageDir, "docgen.json"));
-              expect(exists31).toBe(false);
               const globalsCss = yield* fs.readFileString(path.join(packageDir, "src", "styles", "globals.css"));
               expect(globalsCss).toContain(":root");
               const appTsconfig = yield* readJsoncFile(path.join(packageDir, "tsconfig.json"));
@@ -1045,15 +1036,12 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "beep:check": DECLARATION_CHECK_COMMAND,
               "beep:test": "bunx --bun vitest run",
             });
-            expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
             expect(generatedPackage.exports).toMatchObject({
               ".": "./src/index.ts",
               "./package.json": "./package.json",
             });
             const exists36 = yield* fs.exists(path.join(packageDir, "src", "index.ts"));
             expect(exists36).toBe(true);
-            const exists37 = yield* fs.exists(path.join(packageDir, "docgen.json"));
-            expect(exists37).toBe(true);
             const readJsonFile38 = yield* readJsonFile(path.join(packageDir, "turbo.json"));
             expect(readJsonFile38).toEqual(NoEmitTurboConfig);
 
@@ -1105,7 +1093,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               kind: "modeling",
             });
             expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedQualityScripts);
-            expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
 
             const readJsoncFile42 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile42);
@@ -1199,7 +1186,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
                 family: "tooling",
                 kind: "library",
               });
-              expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
 
               const readJsoncFile49 = yield* readJsoncFile(path.join(rootDir, "tsconfig.packages.json"));
               const packageRefs = yield* decodeTsconfigReferences(readJsoncFile49);
@@ -1311,7 +1297,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(generatedPackage.publishConfig.exports["."]).toBe("./dist/index.js");
               expect(generatedPackage.publishConfig.exports["./*"]).toBe("./dist/*.js");
               expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedQualityScripts);
-              expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
 
               const readJsoncFile52 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
               const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile52);
@@ -1395,7 +1380,6 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(generatedPackage.bundleDependencies).toBeUndefined();
               expect(generatedPackage.devDependencies.effect).toBe("catalog:");
               expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedQualityScripts);
-              expect(generatedPackage.scripts.docgen).toBe("bun run beep:docgen");
 
               const ecosystemPackageDir = path.join(rootDir, "packages", "ecosystem", "portable-effect");
               const readJsoncFile55 = yield* readJsoncFile(path.join(ecosystemPackageDir, "tsconfig.json"));

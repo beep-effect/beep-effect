@@ -57,7 +57,6 @@
     "@beep/repo-cli",
     "@beep/repo-cli-kit",
     "@beep/repo-configs",
-    "@beep/repo-docgen",
     "@beep/repo-gate-record",
     "@beep/repo-gate-vitest",
     "@beep/repo-tsconfig",

@@ -126,8 +126,7 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
  * **Details**
  *
  * `githubCheckLaneWaves` gives the canonical local order: preflight, then heavy
- * (build, lint, check), then test, then documentation. The cheap policy gates
- * fail most often, and JSDoc and docgen are the slowest, rarely failing tail.
+ * (build, lint, check), then test. The cheap policy gates fail most often.
  *
  * A lane id names the command the lane runs and doubles as its step label, so
  * the `[beep-cli] <label>` log prefix, the lane-proof store key and the
@@ -184,9 +183,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * Effect rules run inside its patched tsrs typecheck, and test-file
  * typecheck belongs to `quality:lint-policy`. `lint:shadcn` has no lane here:
  * its one hosted owner is the Repo Sanity CiLane body, which
- * `yeet final-check` replays. Docgen runs bounded (`origin/main...HEAD` plus
- * dirty files) and escalates to the full proof when global docgen inputs
- * changed; the hosted Docgen lane keeps the full-repo proof. Doctest runs the
+ * `yeet final-check` replays. Doctest runs the
  * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
  * unchanged packages replay from the Turbo cache, so the doctest inputs
  * exclude every nested `node_modules`.
@@ -234,13 +231,6 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
       "heavy",
       ts2589QuarantineLane(ciLaneStep(repoRoot, "quality:check", "check"))
     )
-  ),
-  githubCheckLane(
-    "quality:docgen",
-    "pre-push",
-    "repo-quality",
-    "documentation",
-    ciLaneStep(repoRoot, "quality:docgen", "docgen")
   ),
   githubCheckLane(
     "quality:doctest",
@@ -524,8 +514,8 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  * **Details**
  *
  * Every lane belongs to the same preflight wave so the caller can collect all
- * failures without scheduling any heavyweight build, lint, check, test, or
- * docgen lane. Lanes that repeat a lint-policy step or a pre-push lane carry
+ * failures without scheduling any heavyweight build, lint, check, or test
+ * lane. Lanes that repeat a lint-policy step or a pre-push lane carry
  * that step's id, so one command has one name across tiers (TTC ruling 28).
  *
  * **Example** (Inspect cheap gates)

@@ -48,5 +48,5 @@ You are a schema-first developer for the beep-effect repo.
 
 Owning package `check` + tests, `bun run lint:oxlint` when a domain package
 changed,
-`bun run docgen:local` when exports changed. Report failures
+`bun run beep docgen doctest types --filter=<@beep/package>` when exports changed. Report failures
 verbatim.

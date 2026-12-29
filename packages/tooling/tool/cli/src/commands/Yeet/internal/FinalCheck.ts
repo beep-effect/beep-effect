@@ -286,7 +286,6 @@ const gateLane = {
   lint: "lint",
   "repo-sanity": "repo-sanity",
   check: "check",
-  docgen: "docgen",
   doctest: "doctest",
   fallow: "fallow",
   coverage: "coverage",
@@ -510,7 +509,6 @@ export const planFinalCheckSteps: {
           ]),
       lane("repo-sanity", "Repo Sanity", "repo-sanity"),
       lane("check", "Heavy / Check", "check"),
-      lane("docgen", "Heavy / Docgen", "docgen"),
       command(
         "doctest",
         "Heavy / Doctest (affected packages)",
@@ -570,7 +568,7 @@ const isFinalCheckGate = S.is(FinalCheckGate);
  * import { parseFinalCheckGates } from "@beep/repo-cli/test/Yeet"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(parseFinalCheckGates(["check,docgen"]))) // true
+ * console.log(Effect.isEffect(parseFinalCheckGates(["check,doctest"]))) // true
  * ```
  *
  * @param values - Raw `--gates` values, comma separated or repeated.
@@ -1116,15 +1114,7 @@ const runStep = Effect.fn("Yeet.runFinalCheckStep")(function* (planned: FinalChe
 
 // Composite sanity/cheap gates include live external checks, which cannot be reused.
 // Expectation rewrites remain an in-process replay and never enter this path.
-const reusableFinalCheckGate = FinalCheckGate.pick([
-  "lint-policy",
-  "lint",
-  "check",
-  "docgen",
-  "doctest",
-  "fallow",
-  "coverage",
-]);
+const reusableFinalCheckGate = FinalCheckGate.pick(["lint-policy", "lint", "check", "doctest", "fallow", "coverage"]);
 
 const finalCheckProofLane = (planned: FinalCheckPlannedStep) =>
   GithubCheckLaneSpec.make({

@@ -792,11 +792,6 @@ export const OXLINT_SOURCES: {
         filename: "packages/tooling/tool/cli/src/bin-main.ts",
         source: `process.stderr.write("still forbidden");`,
       },
-      {
-        count: 1,
-        filename: "packages/tooling/tool/docgen/src/bin.ts",
-        source: `process.stdout.write("still forbidden");`,
-      },
     ],
     valid: [
       {
@@ -815,11 +810,6 @@ export const OXLINT_SOURCES: {
         count: 0,
         filename: "packages/tooling/tool/cli/src/bin-main.ts",
         source: `process.stdout.write("tty reset"); process.exit(0);`,
-      },
-      {
-        count: 0,
-        filename: "packages/tooling/tool/docgen/src/bin.ts",
-        source: `process.exit(0);`,
       },
     ],
   },

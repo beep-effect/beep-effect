@@ -271,7 +271,6 @@ bun run beep quality package-verify @beep/markdown
 bun run check
 bun run lint
 bun run test
-bun run docgen
 ```
 
 Tests live in `test/` and import package source through `@beep/markdown/<Module>` aliases. The end-to-end conformance suites are in `test/e2e/`, the shared harness (corpus loader, test-only HTML writer, the commonmark.js oracle, the pathological cases) is in `test/support/`, and the corpora they read are the `data/conformance/` files. `scripts/generate-entities.ts` regenerates `src/internal/entityMap.ts` (`bun run generate:entities`), and `scripts/extract-gfm-corpora.py` regenerates the GFM corpora. `KNOWLEDGE.md` carries the upstream design notes verbatim.
@@ -293,7 +292,7 @@ Ported from upstream `@effected/markdown` (MIT, C. Spencer Beggs) through the ef
 - `MarkdownNodeKind`: a `LiteralKit` over all 34 node tags (25 core, 9 MDX).
 - `MarkdownDocument.headingSource`: a heading's content as written in the source.
 - `FrontmatterCodec.make`, `decodeResult` and `encodeResult`: upstream's `FrontmatterCodec` is an interface with `decode` and `encode` only.
-- `@beep/markdown/MarkdownFence` and `Code.unterminated`: fenced-code source spans and the unterminated-fence verdict (repo PR R6), the one fence extractor behind docgen and the repo-cli Markdown laws.
+- `@beep/markdown/MarkdownFence` and `Code.unterminated`: fenced-code source spans and the unterminated-fence verdict (repo PR R6), the one fence extractor behind the documentation-example check and the repo-cli Markdown laws.
 
 ### Deviations
 

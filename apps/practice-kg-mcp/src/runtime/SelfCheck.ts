@@ -42,7 +42,7 @@ const refuse = (error: PracticeKgHostError) =>
  * **Example** (Check a bundle folder)
  *
  * ```ts
- * import { runPracticeKgMcpSelfCheck } from "../../src/runtime/SelfCheck.ts"
+ * import { runPracticeKgMcpSelfCheck } from "./SelfCheck.ts"
  * import * as Effect from "effect/Effect";
  * const check = runPracticeKgMcpSelfCheck("/bundle")
  * console.log(Effect.isEffect(check)) // true
@@ -73,7 +73,7 @@ export const runPracticeKgMcpSelfCheck = Effect.fn("PracticeKgSelfCheck.runMcp")
  * **Example** (Print a self-check line)
  *
  * ```ts
- * import { printPracticeKgSelfCheck, runPracticeKgMcpSelfCheck } from "../../src/runtime/SelfCheck.ts"
+ * import { printPracticeKgSelfCheck, runPracticeKgMcpSelfCheck } from "./SelfCheck.ts"
  * import * as Effect from "effect/Effect";
  * const printing = printPracticeKgSelfCheck(runPracticeKgMcpSelfCheck("/bundle"))
  * console.log(Effect.isEffect(printing)) // true

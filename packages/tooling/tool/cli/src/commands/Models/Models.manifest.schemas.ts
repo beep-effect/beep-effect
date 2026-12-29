@@ -639,8 +639,7 @@ export type LocatorRender = typeof LocatorRender.Type;
  * list that the model-id lint keys on, which is what lets CI flag a retired id
  * in prose without refetching the catalog. `xml-escaped-json-attribute`
  * exists for the JetBrains rollout files, whose attribute holds a
- * `&quot;`-escaped JSON array. `ts-literal` names an exported symbol in source
- * and is the one locator whose edits can move a docgen ratchet.
+ * `&quot;`-escaped JSON array. `ts-literal` names an exported symbol in source.
  * `line-value` reads literal-delimited values only on lines with a declared
  * prefix; it inventories existing doctrine, examples, and command templates
  * before generated-block adoption. Distinct matches remain visible together

@@ -825,7 +825,7 @@ const qualityRangeEnv = (base: string, head: string): Record<string, string | un
 
 const devQualityAffectedArgs = ["--affected", "--summarize"] as const;
 
-type DevQualityStepOptions = { readonly base: string; readonly head: string; readonly surface: boolean };
+type DevQualityStepOptions = { readonly base: string; readonly head: string };
 
 /**
  * Build the balanced local development quality steps for a repository.
@@ -840,8 +840,7 @@ type DevQualityStepOptions = { readonly base: string; readonly head: string; rea
  *   "/repo",
  *   devQualityStepsForTesting({
  *     base: "origin/main",
- *     head: "HEAD",
- *     surface: false
+ *     head: "HEAD"
  *   }),
  *   A.map((step) => step.label)
  * )
@@ -849,7 +848,7 @@ type DevQualityStepOptions = { readonly base: string; readonly head: string; rea
  * ```
  *
  * @param repoRoot - Repository root used as the subprocess working directory.
- * @param options - Git range and surface-check options for the dev quality lane.
+ * @param options - Git range options for the dev quality lane.
  * @returns Planned quality task steps for the requested development profile.
  * @category testing
  * @since 0.0.0
@@ -859,7 +858,7 @@ export const devQualityStepsForTesting: {
   (repoRoot: string, options: DevQualityStepOptions): ReadonlyArray<QualityTaskStep>;
 } = dual(2, (repoRoot: string, options: DevQualityStepOptions): ReadonlyArray<QualityTaskStep> => {
   const env = qualityRangeEnv(options.base, options.head);
-  const baseSteps = [
+  return [
     QualityTaskStep.make({
       label: "dev:lint",
       command: "bun",
@@ -882,25 +881,11 @@ export const devQualityStepsForTesting: {
       env,
     }),
   ];
-
-  if (!options.surface) {
-    return baseSteps;
-  }
-
-  return [
-    ...baseSteps,
-    QualityTaskStep.make({
-      label: "dev:docgen-local",
-      command: "bun",
-      args: ["run", "docgen:local", "--", "--base", options.base, "--head", options.head, "--parallel=3"],
-      cwd: repoRoot,
-    }),
-  ];
 });
 
 const runDevQuality = Effect.fn("QualityScriptCommands.runDevQuality")(function* (
   repoRoot: string,
-  options: { readonly base: string; readonly head: string; readonly surface: boolean }
+  options: { readonly base: string; readonly head: string }
 ): Effect.fn.Return<
   void,
   QualityTaskConfigurationError | QualityTaskGroupFailed,
@@ -908,40 +893,6 @@ const runDevQuality = Effect.fn("QualityScriptCommands.runDevQuality")(function*
 > {
   yield* runQualityTaskStreamingStepGroup("quality:dev", devQualityStepsForTesting(repoRoot, options));
 });
-
-/**
- * Build the docgen command arguments for the review-fix proof lane.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { reviewFixDocgenLocalArgsForTesting } from "@beep/repo-cli/test/Quality"
- *
- * console.log(reviewFixDocgenLocalArgsForTesting("origin/main", "HEAD"))
- * ```
- *
- * @param base - Git base ref for changed package discovery.
- * @param head - Git head ref for changed package discovery.
- * @returns Arguments passed to `bun run`.
- * @category testing
- * @since 0.0.0
- */
-export const reviewFixDocgenLocalArgsForTesting: {
-  (base: string, head: string): ReadonlyArray<string>;
-  (head: string): (base: string) => ReadonlyArray<string>;
-} = dual(
-  2,
-  (base: string, head: string): ReadonlyArray<string> => [
-    "docgen:local",
-    "--",
-    "--base",
-    base,
-    "--head",
-    head,
-    "--parallel=3",
-    "--full",
-  ]
-);
 
 const runReviewFix = Effect.fn("QualityScriptCommands.runReviewFix")(function* (
   repoRoot: string,
@@ -956,9 +907,6 @@ const runReviewFix = Effect.fn("QualityScriptCommands.runReviewFix")(function* (
   yield* runBunWithEnv(repoRoot, "review-fix:check", ["check", "--", "--affected", "--summarize"], env);
   yield* runBunWithEnv(repoRoot, "review-fix:lint", ["lint", "--", "--affected", "--summarize"], env);
   yield* runBunWithEnv(repoRoot, "review-fix:test", ["test", "--", "--unit", "--affected", "--summarize"], env);
-
-  yield* Console.log("[github-checks] review-fix: local docgen");
-  yield* runBun(repoRoot, "review-fix:docgen-local", reviewFixDocgenLocalArgsForTesting(base, head));
 });
 
 const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function* (
@@ -2027,40 +1975,6 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
   }
 );
 
-/**
- * Run the repo-wide JSDoc quality gate.
- *
- * **Example** (Run a quality command)
- *
- * ```ts
- * import { runJSDocQuality } from "@beep/repo-cli/commands/Quality/Quality.command"
- *
- * const program = runJSDocQuality()
- * console.log(program) // example value
- * ```
- *
- * @category use-cases
- * @since 0.0.0
- */
-export const runJSDocQuality = Effect.fn("QualityScriptCommands.runJSDocQuality")(function* (): Effect.fn.Return<
-  void,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | FileSystem.FileSystem | ChildProcessSpawner.ChildProcessSpawner
-> {
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-
-  yield* runBun(repoRoot, "quality:jsdoc-quality", [
-    "beep",
-    "--",
-    "docgen",
-    "quality",
-    "--all",
-    "--check",
-    "--packet-limit",
-    "0",
-  ]);
-});
-
 const runQualityProgram = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<void, E, R> =>
   effect.pipe(Effect.asVoid);
 
@@ -2107,16 +2021,12 @@ const devQualityCommand = Command.make(
       Flag.withDefault("HEAD"),
       Flag.withDescription("Head git ref for the local development quality range")
     ),
-    surface: Flag.Boolean("surface").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Also run affected docgen and repo-export checks for public surface edits")
-    ),
   },
-  ({ base, head, surface }) =>
+  ({ base, head }) =>
     runQualityProgram(
       findRepoRoot().pipe(
         QualityScriptCommandError.mapError("Failed to locate repository root."),
-        Effect.flatMap((repoRoot) => runDevQuality(repoRoot, { base, head, surface }))
+        Effect.flatMap((repoRoot) => runDevQuality(repoRoot, { base, head }))
       )
     )
 ).pipe(Command.withDescription("Run balanced affected local development quality checks"));
@@ -2162,10 +2072,6 @@ const jsdocModuleTagsCommand = Command.make("jsdoc-module-tags", {}, () =>
   runQualityProgram(runJSDocModuleTagsCheck())
 ).pipe(Command.withDescription("Check for the retired @module, @example and @remarks tags"));
 
-const jsdocQualityCommand = Command.make("jsdoc-quality", {}, () => runQualityProgram(runJSDocQuality())).pipe(
-  Command.withDescription("Fail when repo-wide JSDoc quality reports warnings or failures")
-);
-
 const turboConfigProofCommand = Command.make(
   "turbo-config-proof",
   {
@@ -2184,7 +2090,7 @@ const turboConfigProofCommand = Command.make(
     json: Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription("Print the proof report as JSON")),
     taskArgs: Argument.String("task").pipe(
       Argument.variadic,
-      Argument.withDescription("Optional Turbo tasks to prove; defaults to lint check test docgen")
+      Argument.withDescription("Optional Turbo tasks to prove; defaults to lint check test doctest")
     ),
   },
   ({ base, head, json, selector, taskArgs }) =>
@@ -2793,7 +2699,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
   printLines([
     "Quality commands:",
     "- bun run beep quality dev",
-    "- bun run beep quality dev --surface",
     "- bun run beep quality github-checks quality",
     "- bun run beep quality github-checks repo-sanity",
     "- bun run coverage (local default: --affected against the merge base; hosted Test Unit is the proof of record)",
@@ -2804,7 +2709,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality test-tsgo",
     "- bun run beep quality tsgo-smoke",
     "- bun run beep quality jsdoc-module-tags",
-    "- bun run beep quality jsdoc-quality",
     "- bun run beep quality turbo-config-proof --base origin/main --head HEAD",
     "- bun run beep quality profile detect",
     "- bun run beep quality package-verify @beep/repo-cli",
@@ -2822,7 +2726,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     tsgoSmokeCommand,
     checkProbeCommand,
     jsdocModuleTagsCommand,
-    jsdocQualityCommand,
+
     turboConfigProofCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,

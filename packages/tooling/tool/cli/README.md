@@ -67,8 +67,8 @@ bunx @beep/repo-cli create-package <name> --type=app --app-kind=runtime-proof
 ```
 
 `--type app` requires `--app-kind`. `nextjs` generates a framework
-app without a public `@beep/<app>` TypeScript package API: no `src/index.ts`,
-package exports or docgen. Use app-local `@/*`
+app without a public `@beep/<app>` TypeScript package API: no `src/index.ts`
+or package exports. Use app-local `@/*`
 imports for tests and internal modules. `runtime-proof` is the explicit
 exception for app workspaces that intentionally prove runtime package contracts;
 it keeps the package-like scaffold.
@@ -112,24 +112,18 @@ when a different bound is needed.
 
 Use `bun run beep lint policy` for the repo-wide policy gates without the
 aggregate Turbo lint lane. It runs the law, allowlist, schema/reflection,
-docgen, spelling, circularity, tagged-error, clone, and typos checks that must
+spelling, circularity, tagged-error, clone, and typos checks that must
 stay advisory-free locally and in CI.
 
-### `docgen quality`
+### `docgen doctest`
 
-Produce a report-only JSDoc quality review for exported symbols. The command
-does not block on advisory findings; use `--score codex` when you want bounded
-remediation packets for follow-up documentation work. Package-local runs write
-`JSDOC_QUALITY.md` or `JSDOC_QUALITY.json` by default; use `--output` for a
-scratch destination. Reports use schema v2 package status fields, so a
-time-bounded package can appear as `partial` without discarding the rest of the
-run. Codex packets are ranked and capped at 25 per run by default; use
-`--packet-limit` to widen the work queue or `--packet-limit 0` to suppress it.
+Check the TypeScript examples in JSDoc. `types` type-checks each one, `mark`
+marks the ones that can run, and `verify` reports the ones that cannot.
 
 ```bash
-bun run beep docgen quality -p packages/shared/domain -o /tmp/jsdoc-quality.md
-bun run beep docgen quality --changed-files --json
-bun run beep docgen quality --all --score codex --packet-limit 25 -o /tmp/jsdoc-quality.json
+bun run beep docgen doctest types --filter=@beep/schema
+bun run beep docgen doctest mark --write
+bun run beep docgen doctest verify
 ```
 
 ### `docs`

@@ -66,9 +66,8 @@ bun run audit:github quality
 
 Portable fallback when a repo has no all-up quality script: `bun run lint:fix`,
 `check`, `build`, `test`, `audit`, `lint`. In beep-effect,
-`bun run audit:github quality` covers build, check, lint, docgen
-generate/aggregate, test and repo sanity; ensure the local
-docgen lane is included for docs/export changes. Warnings and policy
+`bun run audit:github quality` covers build, check, lint, test and
+repo sanity; type-check the examples too when docs or exports change. Warnings and policy
 diagnostics are actionable — do not call the baseline green while relevant
 warnings remain.
 
