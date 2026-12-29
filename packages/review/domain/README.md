@@ -1,7 +1,17 @@
 # @beep/review-domain
 
-This workspace qualifies the pinned Alchemy engines before moving Review
-decisions out of the practice service. It exports no runtime API yet.
+The [Review model](src/Review.model.ts) hosts one [Batch](src/Batch/Batch.aggregate.ts)
+per sitting. RecordVerdict assigns an item revision. LockBatch copies the most
+recent judgment and adds a lock time. A tie goes to the later append. The
+revision comes from the highest revision for that item in the sitting, even
+when that row has an older timestamp. The host supplies times and must
+validate historical facts before importing them.
+
+[Batch tests](test/Batch.test.ts) exercise these decisions in memory. The
+practice service still owns writes. The proof fixture below tests a smaller
+model and does not establish the full model’s invariants.
+
+## Engine qualification
 
 Run `bun run beep:test` here. The [batch fixture](test/fixtures/Batch.aggregate.ts)
 tracks whether a verdict exists and whether the batch has been locked. A lock
