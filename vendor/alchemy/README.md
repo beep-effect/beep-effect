@@ -2,40 +2,40 @@
 
 <!-- pin:start: written by bun run beep vendor alchemy repin -->
 
-Commit [`a9196b9`](https://github.com/alchemy-run/alchemy/commit/a9196b9c6ea72b79412fd862af731549dbb72664), pinned on 2026-12-29.
+Commit [`d9b514b`](https://github.com/alchemy-run/alchemy/commit/d9b514bbb9ab855dd50f9bb2e0d8725e37f15667), pinned on 2026-12-29.
 
 Packages the Alchemy build does not publish come from the build of Distilled commit `7007a75`, the one `submodules/distilled` pins at that commit.
 
 | Package | Version | Licence | File | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `@alchemy.run/acme` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-acme-a9196b9.tgz` | `31bc77fdc49ac382` |
-| `@alchemy.run/aws` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-aws-a9196b9.tgz` | `416aee300ea93e5e` |
-| `@alchemy.run/cloudflare` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-a9196b9.tgz` | `f6805c4a469394b5` |
-| `@alchemy.run/cloudflare-runtime` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-runtime-a9196b9.tgz` | `5213b04cfe504226` |
-| `@alchemy.run/docker` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-docker-a9196b9.tgz` | `deda301b7791fb10` |
-| `@alchemy.run/domain` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-domain-a9196b9.tgz` | `bd1f24cb127ede98` |
-| `@alchemy.run/github` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-github-a9196b9.tgz` | `9adec0bbefee5f9e` |
-| `@alchemy.run/kubernetes` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-kubernetes-a9196b9.tgz` | `631b7f03943e0506` |
-| `@alchemy.run/node-utils` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-node-utils-a9196b9.tgz` | `d090ff44b61339a6` |
-| `@alchemy.run/sql` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-sql-a9196b9.tgz` | `48510882881de8ee` |
-| `@alchemy.run/symbolic` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-a9196b9.tgz` | `2e9eb396ca8385f0` |
-| `@alchemy.run/symbolic-darwin-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-arm64-a9196b9.tgz` | `f7ce6212b7729025` |
-| `@alchemy.run/symbolic-darwin-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-x64-a9196b9.tgz` | `44cdd230b8880ca9` |
-| `@alchemy.run/symbolic-linux-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-arm64-a9196b9.tgz` | `a446c19607a798b5` |
-| `@alchemy.run/symbolic-linux-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-x64-a9196b9.tgz` | `ba6de988bc2867f4` |
-| `@alchemy.run/symbolic-win32-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-win32-x64-a9196b9.tgz` | `a497ca93d201780c` |
-| `@alchemy.run/test` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-test-a9196b9.tgz` | `bf901311c4550a10` |
-| `@distilled.cloud/acme` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-acme-a9196b9.tgz` | `42dc1e0b55372058` |
-| `@distilled.cloud/anthropic` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-anthropic-a9196b9.tgz` | `4344c51a475a6b8e` |
-| `@distilled.cloud/aws` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-aws-a9196b9.tgz` | `e18fcf28cff7dfe4` |
-| `@distilled.cloud/aws4signer` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-aws4signer-a9196b9.tgz` | `cac1762ade44424e` |
-| `@distilled.cloud/cloudflare` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-cloudflare-a9196b9.tgz` | `8f20cde602e43378` |
-| `@distilled.cloud/core` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-core-a9196b9.tgz` | `615167f646cd6a17` |
-| `@distilled.cloud/github` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-github-a9196b9.tgz` | `c47fc06256826013` |
-| `@distilled.cloud/iceberg` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-iceberg-a9196b9.tgz` | `a5121766768eab6d` |
-| `@distilled.cloud/s3` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-s3-a9196b9.tgz` | `e63a3d6a5456934c` |
-| `@distilled.cloud/upload` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-upload-a9196b9.tgz` | `7753d998516420cd` |
-| `@distilled.cloud/vercel` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-vercel-a9196b9.tgz` | `1f049ae46d5bc0c2` |
-| `alchemy` | 2.0.0-beta.88 | Apache-2.0 | `alchemy-a9196b9.tgz` | `875e59a0b534900b` |
+| `@alchemy.run/acme` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-acme-d9b514b.tgz` | `973042fecce7af43` |
+| `@alchemy.run/aws` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-aws-d9b514b.tgz` | `3f362d9cfed0d967` |
+| `@alchemy.run/cloudflare` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-d9b514b.tgz` | `9925b71ee89588ee` |
+| `@alchemy.run/cloudflare-runtime` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-runtime-d9b514b.tgz` | `88466389c537d610` |
+| `@alchemy.run/docker` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-docker-d9b514b.tgz` | `b07c039916126f50` |
+| `@alchemy.run/domain` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-domain-d9b514b.tgz` | `281224e8bb7ad90c` |
+| `@alchemy.run/github` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-github-d9b514b.tgz` | `4e177a30f398c1b2` |
+| `@alchemy.run/kubernetes` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-kubernetes-d9b514b.tgz` | `260c397783a33a7d` |
+| `@alchemy.run/node-utils` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-node-utils-d9b514b.tgz` | `d090ff44b61339a6` |
+| `@alchemy.run/sql` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-sql-d9b514b.tgz` | `67a5f0e865ecdacb` |
+| `@alchemy.run/symbolic` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-d9b514b.tgz` | `a525ef60884efe37` |
+| `@alchemy.run/symbolic-darwin-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-arm64-d9b514b.tgz` | `5ebe7382ab948836` |
+| `@alchemy.run/symbolic-darwin-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-x64-d9b514b.tgz` | `eb841fd827e30174` |
+| `@alchemy.run/symbolic-linux-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-arm64-d9b514b.tgz` | `1d640bcfaec164d9` |
+| `@alchemy.run/symbolic-linux-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-x64-d9b514b.tgz` | `3feadbca365ebf34` |
+| `@alchemy.run/symbolic-win32-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-win32-x64-d9b514b.tgz` | `a18bb738d78b743f` |
+| `@alchemy.run/test` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-test-d9b514b.tgz` | `a269c7006f607f93` |
+| `@distilled.cloud/acme` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-acme-d9b514b.tgz` | `54367aa3b11792b6` |
+| `@distilled.cloud/anthropic` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-anthropic-d9b514b.tgz` | `53efc0c5be3c167c` |
+| `@distilled.cloud/aws` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-aws-d9b514b.tgz` | `d5d9cb7b497c4ed7` |
+| `@distilled.cloud/aws4signer` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-aws4signer-d9b514b.tgz` | `9d5ea23f9dcd6764` |
+| `@distilled.cloud/cloudflare` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-cloudflare-d9b514b.tgz` | `ab41b8bb859b1c3c` |
+| `@distilled.cloud/core` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-core-d9b514b.tgz` | `615167f646cd6a17` |
+| `@distilled.cloud/github` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-github-d9b514b.tgz` | `68d47211572521b1` |
+| `@distilled.cloud/iceberg` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-iceberg-d9b514b.tgz` | `f0e174dc4505689f` |
+| `@distilled.cloud/s3` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-s3-d9b514b.tgz` | `515810fd8406a3ff` |
+| `@distilled.cloud/upload` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-upload-d9b514b.tgz` | `7753d998516420cd` |
+| `@distilled.cloud/vercel` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-vercel-d9b514b.tgz` | `9c69892325231ae3` |
+| `alchemy` | 2.0.0-beta.88 | Apache-2.0 | `alchemy-d9b514b.tgz` | `8f1dc8999e67754e` |
 
 <!-- pin:end -->

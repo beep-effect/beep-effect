@@ -3,7 +3,7 @@ title: "@alchemy.run/aws is patched so deleting a role keeps its permissions bou
 date: 2026-12-29
 reversal: Take the entries under governs out of their files, delete the patch file, run bun install and bun run config-sync, then delete this file.
 governs:
-  - package.json#patchedDependencies.@alchemy.run/aws@vendor/alchemy/alchemy.run-aws-a9196b9.tgz
+  - package.json#patchedDependencies.@alchemy.run/aws@vendor/alchemy/alchemy.run-aws-d9b514b.tgz
 enforcedBy:
   - packages/tooling/infra/ci-runners/test/RoleDeleteKeepsBoundary.test.ts#deletes a role and leaves its permissions boundary for DeleteRole to remove
   - packages/tooling/infra/ci-runners/test/DeployRolePolicy.test.ts#never names the deploy role's own managed policies, and never removes a boundary

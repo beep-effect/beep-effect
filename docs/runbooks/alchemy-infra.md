@@ -56,7 +56,7 @@ role a deploy assumes needs `kms:DescribeKey`, `kms:GenerateDataKey`,
 `kms:Decrypt` and `kms:Encrypt` on the key (inline policy `alchemy-state-kms`).
 Every plan also reads the store-format object `__alchemy_store__.json` at the
 bucket root; a role scoped to its own prefix reads it through the inline policy
-`alchemy-state-store-format`. On the vendored a9196b9 build the first state
+`alchemy-state-store-format`. On the vendored build the first state
 write against a record below 2 rewrites it to `{"format":2}`, and once it
 reads 2 runs only read it (see
 [Store format and rollback](#store-format-and-rollback)). Every first deploy on
@@ -860,7 +860,7 @@ started.
 
 ### Store format and rollback
 
-The a9196b9 build keeps state in store format 2 and stamps the bucket's
+The vendored build keeps state in store format 2 and stamps the bucket's
 `__alchemy_store__.json` before its first state write; 2.0.0-beta.88 reads
 only format 1 and refuses the store from then on. `alchemy plan`,
 `alchemy deploy --dry-run` and the CI runners `plan-check.ts plan` step run
