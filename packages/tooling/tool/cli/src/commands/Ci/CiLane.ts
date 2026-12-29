@@ -12,7 +12,6 @@
  */
 
 import * as NodeOS from "node:os";
-import { Git } from "@beep/git/Git";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import { $RepoCliId } from "@beep/identity/packages";
 import {
@@ -92,6 +91,7 @@ import { PropertySweepSlice, PropertySweepSliceRequest, planPropertySweepSlice }
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
 import { DOCS_POLICY_ROOT_TASKS } from "./DocsPolicy.ts";
 import { oncePerKey } from "./RoutePlanRegistry.service.ts";
+import type { Git } from "@beep/git/Git";
 import type { FsUtils } from "@beep/repo-utils";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -2519,9 +2519,7 @@ export const ciLaneCommand = Command.make(
       Flag.withDescription("Run the turbo-backed lane in CI's --affected pull-request shape")
     ),
     base: Flag.String("base").pipe(
-      Flag.withDescription(
-        `Base git ref for affected/fallow/commitlint shapes (default ${CI_LANE_DEFAULT_BASE})`
-      ),
+      Flag.withDescription(`Base git ref for affected/fallow/commitlint shapes (default ${CI_LANE_DEFAULT_BASE})`),
       Flag.optional
     ),
     eventBase: Flag.Boolean("event-base").pipe(

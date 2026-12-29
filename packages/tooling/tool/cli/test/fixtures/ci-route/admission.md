@@ -1,10 +1,10 @@
 # CI classifier admission
 
-The pinned corpus covers 8,321 heads and has 39 disagreement groups. Packet inputs live in
+The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inputs live in
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `2505c54f24e84be27e1b22b0bc58d02d84ac5cc4b79bcf79b67576dcc22ad18d`
+Corpus admission SHA-256: `9be2f8a8b9cb93d36aa58fd2d614308e8c2310e68491c8e8dd6baf2cfdcd2125`
 
 ## Documentation-only heads
 
@@ -23,3 +23,8 @@ The ontology loader and CLI now read package fixtures covered by default inputs.
 retirement check has no remaining consumer.
 The root policy and Fallow tasks no longer load the archived codemod plugin. These changes
 leave cache flags, qualification scope, profile and epoch unchanged.
+
+## Test shards
+
+The documentation generator is gone and its tests ran in `unit-g`. The 30 heads that needed that
+shard only for it now skip it.

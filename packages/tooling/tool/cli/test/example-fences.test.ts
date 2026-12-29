@@ -68,13 +68,12 @@ describe("exampleFences", () => {
     expect(A.map(fencesOf(source), (fence) => fence.inPlace)).toEqual([true, false, false]);
   });
 
-  it.each([
-    "a\n\n```ts\nconst a = 1",
-    "a\n\n~~~ts\nconst a = 1",
-    "```ts\nconst a = 1\n~~~\nconst b = 2",
-  ])("fails on a fence that is never closed: %j", (markdown) => {
-    assertFailure(codeOf(markdown), NEVER_CLOSED);
-  });
+  it.each(["a\n\n```ts\nconst a = 1", "a\n\n~~~ts\nconst a = 1", "```ts\nconst a = 1\n~~~\nconst b = 2"])(
+    "fails on a fence that is never closed: %j",
+    (markdown) => {
+      assertFailure(codeOf(markdown), NEVER_CLOSED);
+    }
+  );
 
   it("keeps a marker run inside a body line in the body", () => {
     assertSuccess(codeOf('```ts\nconst f = extract("~~~ts\\n1\\n~~~")\n```'), ['const f = extract("~~~ts\\n1\\n~~~")']);

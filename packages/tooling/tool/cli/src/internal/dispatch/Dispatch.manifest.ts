@@ -104,10 +104,9 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "decisions", description: "Package code decisions under <package>/decisions/ (check, for)" },
     []
   )(() => import("../../commands/Decisions/index.ts").then((module) => module.decisionsCommand)),
-  groupRoute(
-    { name: "docgen", description: "Read, mark and type-check the examples in JSDoc comments" },
-    ["fs-utils"]
-  )(() => import("../../commands/Docgen/index.ts").then((module) => module.docgenCommand)),
+  groupRoute({ name: "docgen", description: "Read, mark and type-check the examples in JSDoc comments" }, ["fs-utils"])(
+    () => import("../../commands/Docgen/index.ts").then((module) => module.docgenCommand)
+  ),
   groupRoute({ name: "docs", description: "Check the repository's live documents" }, ["fs-utils", "command-tree"])(() =>
     import("../../commands/Docs/index.ts").then((module) => module.docsCommand)
   ),

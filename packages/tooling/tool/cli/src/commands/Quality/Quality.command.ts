@@ -2732,7 +2732,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     checkCensusCommand,
     checkProbeCommand,
     jsdocModuleTagsCommand,
-    
+
     turboConfigProofCommand,
     qualityProfileCommand,
     qualitySchedulerCommand,

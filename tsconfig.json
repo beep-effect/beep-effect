@@ -66,9 +66,7 @@
         "./packages/foundation/capability/observability/src/index.ts"
       ],
       "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
-      "@beep/chalk/*": [
-        "./packages/foundation/capability/chalk/src/*"
-      ],
+      "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
       "@beep/md": ["./packages/foundation/modeling/md/src/index.ts"],
       "@beep/law-practice-domain": [
         "./packages/law-practice/domain/src/index.ts"

@@ -1114,14 +1114,7 @@ const runStep = Effect.fn("Yeet.runFinalCheckStep")(function* (planned: FinalChe
 
 // Composite sanity/cheap gates include live external checks, which cannot be reused.
 // Expectation rewrites remain an in-process replay and never enter this path.
-const reusableFinalCheckGate = FinalCheckGate.pick([
-  "lint-policy",
-  "lint",
-  "check",
-  "doctest",
-  "fallow",
-  "coverage",
-]);
+const reusableFinalCheckGate = FinalCheckGate.pick(["lint-policy", "lint", "check", "doctest", "fallow", "coverage"]);
 
 const finalCheckProofLane = (planned: FinalCheckPlannedStep) =>
   GithubCheckLaneSpec.make({
