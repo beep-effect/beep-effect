@@ -7,6 +7,7 @@ import {
   copyLocalFiles,
   defaultWorktreeBranch,
   mergedPullRequestsForBranch,
+  prepareWorktree,
   renderWorktreeRemovalReceipt,
   resolveWorktreeContext,
   restoreBeepMaterial,
@@ -14,7 +15,6 @@ import {
   WorktreeArchivePlan,
   WorktreeCommandError,
   WorktreeDirtyError,
-  WorktreeDoctorEntry,
   WorktreeExistsError,
   WorktreeInvokerExemption,
   WorktreeMergedPullRequestProbe,
@@ -31,8 +31,6 @@ import {
   WorktreeUnpushedInspection,
   worktreeArchivePlan,
   worktreeCommand,
-  worktreeDoctorEntryLines,
-  worktreeDoctorReportForContext,
   worktreeListEntriesFromGit,
   worktreeResidueReason,
 } from "@beep/repo-cli/commands/Worktree";
@@ -437,6 +435,13 @@ describe("worktreeListEntriesFromGit", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps a branch name that is already short", () => {
+    const entries = worktreeListEntriesFromGit([
+      WorktreeEntry.make({ path: "/repo", branch: "main", detached: false, bare: false, prunable: false }),
+    ]);
+    expect(entries[0]?.branch).toBe("main");
+  });
+
   it("rejects traversal and control characters in removal names", () => {
     for (const name of ["../outside", "/outside", "..", ".", "a/b", "a\\b", "a\nb", "a\rb", "a\0b"]) {
       expect(isWorktreeRemovalName(name)).toBe(false);
@@ -644,65 +649,6 @@ describe("worktree error factories", () => {
 });
 
 describe("worktree output rendering", () => {
-  it("formats clean and fully annotated doctor entries", () => {
-    expect(
-      worktreeDoctorEntryLines(
-        WorktreeDoctorEntry.make({
-          path: "/repo-worktrees/clean",
-          branch: "feat/clean",
-          detached: false,
-          locked: false,
-          prunable: false,
-          clean: true,
-          unpushed: false,
-          changeCount: 0,
-          hasEnv: true,
-          hasNodeModules: true,
-        })
-      )
-    ).toEqual(["- /repo-worktrees/clean", "    branch: feat/clean  status: clean  unpushed: no"]);
-    expect(
-      worktreeDoctorEntryLines(
-        WorktreeDoctorEntry.make({
-          path: "/repo-worktrees/dirty",
-          branch: "feat/dirty",
-          detached: false,
-          locked: true,
-          prunable: true,
-          clean: false,
-          unpushed: true,
-          changeCount: 4,
-          hasEnv: false,
-          hasNodeModules: false,
-        })
-      )
-    ).toEqual([
-      "- /repo-worktrees/dirty",
-      "    branch: feat/dirty  status: dirty (4)  unpushed: yes  notes: locked, prunable, missing .env, missing node_modules",
-    ]);
-  });
-
-  it("distinguishes detached and unknown doctor branches", () => {
-    const base = {
-      path: "/repo-worktrees/detached",
-      branch: null,
-      locked: false,
-      prunable: false,
-      clean: true,
-      unpushed: false,
-      changeCount: 0,
-      hasEnv: true,
-      hasNodeModules: true,
-    };
-
-    expect(worktreeDoctorEntryLines(WorktreeDoctorEntry.make({ ...base, detached: true }))[1]).toContain(
-      "branch: (detached)"
-    );
-    expect(worktreeDoctorEntryLines(WorktreeDoctorEntry.make({ ...base, detached: false }))[1]).toContain(
-      "branch: (unknown)"
-    );
-  });
-
   it.effect("renders legacy attached and detached removal receipts", () =>
     Effect.gen(function* () {
       const attached = WorktreeRemovalReceipt.make({
@@ -1042,27 +988,68 @@ describe("worktree git operations", () => {
   });
 
   it.layer(testLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("adapts Git spawn failures and non-zero exits", () =>
+    it.effect("clears only merge.regenerate from shared local config and leaves absent settings alone", () =>
+      withScratchRepo((repoRoot) =>
+        Effect.gen(function* () {
+          const context = yield* resolveWorktreeContext(repoRoot);
+          const target = yield* addWorktree(context, "prepare", "feat/prepare");
+          yield* runGit(repoRoot, ["config", "--local", "merge.other.driver", "keep"]);
+          const readConfig = runGitText(repoRoot, ["config", "--local", "--list"]);
+          const before = yield* readConfig;
+          for (const key of ["name", "driver", "recursive"]) {
+            yield* runGit(repoRoot, ["config", "--local", `merge.regenerate.${key}`, "legacy"]);
+          }
+          yield* prepareWorktree(target);
+          const cleaned = yield* readConfig;
+          expect(cleaned).toBe(before);
+          yield* prepareWorktree(target);
+          const unchanged = yield* readConfig;
+          expect(unchanged).toBe(before);
+        })
+      )
+    );
+
+    it.effect("refuses a changed HEAD and keeps both the checkout and its branch", () =>
+      withScratchRepo((repoRoot) =>
+        Effect.gen(function* () {
+          const context = yield* resolveWorktreeContext(repoRoot);
+          const targetPath = yield* addWorktree(context, "unauthorized", "feat/unauthorized");
+          const removal = yield* WorktreeRemovalService;
+          const refusal = yield* removal
+            .remove(
+              WorktreeRemovalRequest.make({
+                name: "unauthorized",
+                targetPath,
+                mainCheckout: repoRoot,
+                branch: O.some("feat/unauthorized"),
+                archive: true,
+                deleteBranch: true,
+                expectedHead: O.some(Str.repeat(40)("a")),
+              })
+            )
+            .pipe(Effect.flip);
+          expect(refusal.message).toContain("is not the authorized");
+          const fs = yield* FileSystem.FileSystem;
+          const preserved = yield* fs.exists(targetPath);
+          expect(preserved).toBe(true);
+          yield* runGit(repoRoot, ["show-ref", "--verify", "--quiet", "refs/heads/feat/unauthorized"]);
+        })
+      )
+    );
+
+    it.effect("adapts non-zero Git exits", () =>
       withScratchRepo((repoRoot) =>
         Effect.gen(function* () {
           const context = yield* resolveWorktreeContext(repoRoot);
           const nonZero = yield* addWorktree(context, "no-base", "feat/no-base", "refs/heads/does-not-exist").pipe(
             Effect.flip
           );
-          const spawnFailure = yield* worktreeDoctorReportForContext({
-            ...context,
-            currentRoot: `${repoRoot}/does-not-exist`,
-          }).pipe(Effect.flip);
-
           expect(nonZero).toMatchObject({
             _tag: "WorktreeCommandError",
             message: "Failed to resolve the worktree base. (exit 128).",
             command: expect.stringContaining("rev-parse --verify --end-of-options refs/heads/does-not-exist"),
             exitCode: 128,
           });
-          expect(spawnFailure.message).toBe("Failed to compute prunable worktrees.");
-          expect(spawnFailure.command).toBe("git worktree prune --dry-run");
-          expect(spawnFailure.exitCode).toBeUndefined();
         })
       )
     );
@@ -1193,7 +1180,7 @@ describe("worktree git operations", () => {
   });
 
   it.layer(testLayer, { timeout: "30 seconds" })((it) => {
-    it.effect("adds a worktree, copies local files, and reports it via doctor", () =>
+    it.effect("adds a registered worktree and copies local files", () =>
       withScratchRepo((repoRoot) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
@@ -1217,13 +1204,9 @@ describe("worktree git operations", () => {
           expect(exists36).toBe(true);
 
           const refreshed = yield* resolveWorktreeContext(repoRoot);
-          const report = yield* worktreeDoctorReportForContext(refreshed);
-          expect(report.worktreesRoot).toBe(context.worktreesRoot);
-          const demoEntry = O.getOrThrow(A.findFirst(report.entries, (entry) => entry.path === targetPath));
+          expect(refreshed.worktreesRoot).toBe(context.worktreesRoot);
+          const demoEntry = O.getOrThrow(A.findFirst(refreshed.entries, (entry) => entry.path === targetPath));
           expect(demoEntry.branch).toBe("feat/demo");
-          expect(demoEntry.unpushed).toBe(false);
-          expect(demoEntry.hasEnv).toBe(true);
-          expect(demoEntry.hasNodeModules).toBe(false);
         })
       )
     );
@@ -1351,6 +1334,11 @@ describe("worktree git operations", () => {
             expect(error.message).toContain("Choose a path outside");
           }
 
+          const noRoot = yield* removeArchivedLane(context, name, targetPath, {
+            HOME: "",
+            BEEP_WORKTREE_RESIDUE_ROOT: "",
+          }).pipe(Effect.flip);
+          expect(noRoot.message).toContain("HOME is required");
           const exists43 = yield* fs.exists(targetPath);
           expect(exists43).toBe(true);
           const resultGitText44 = yield* runGitText(repoRoot, [
@@ -1560,13 +1548,6 @@ describe("worktree git operations", () => {
           yield* fs.writeFileString(path.join(targetPath, "README.md"), "# working tree change\n");
           yield* fs.makeDirectory(path.join(targetPath, "notes"));
           yield* fs.writeFileString(path.join(targetPath, "notes", "recovery.txt"), "recover me\n");
-
-          const doctorBeforeRemoval = yield* resolveWorktreeContext(repoRoot).pipe(
-            Effect.flatMap(worktreeDoctorReportForContext)
-          );
-          const archiveDoctorEntry = A.findFirst(doctorBeforeRemoval.entries, (entry) => entry.path === targetPath);
-          expect(O.getOrThrow(archiveDoctorEntry).unpushed).toBe(true);
-          expect(O.getOrThrow(archiveDoctorEntry).clean).toBe(false);
 
           const residueBase = path.join(context.worktreesRoot, "test-residue");
           const configProvider = ConfigProvider.fromEnv({
@@ -1845,7 +1826,6 @@ describe("worktree git operations", () => {
             assertTrue(isFailure);
             if (!isFailure) return;
             const message = Cause.pretty(failed.cause);
-            // Reap/retire render the primary failure message rather than Cause.pretty.
             const primary = yield* failed.cause.pipe(Effect.failCause, Effect.result);
             if (Result.isFailure(primary) && rollbackFails) {
               expect(primary.failure.message).toContain("b.txt");
@@ -2080,6 +2060,10 @@ describe("worktree git operations", () => {
 
           // Copied (cap of 1 byte): the relative link is kept verbatim, not rewritten as an absolute path.
           const copiedLane = yield* seed("material-copy-kinds", false);
+          const nested = path.join(copiedLane, ".beep", "nested");
+          yield* fs.makeDirectory(nested);
+          yield* fs.writeFileString(path.join(nested, "data"), "content");
+          yield* fs.symlink("data", path.join(nested, "link"));
           const copied = O.getOrThrow(
             (yield* removeArchivedLane(context, "material-copy-kinds", copiedLane, {
               BEEP_WORKTREE_MATERIAL_RENAME_CAP_BYTES: "1",
@@ -2087,6 +2071,8 @@ describe("worktree git operations", () => {
           );
           const readLink71 = yield* fs.readLink(path.join(copied.residueRoot, "beep-material", "cache"));
           expect(readLink71).toBe("../shared-cache");
+          const nestedLink = yield* fs.readLink(path.join(copied.residueRoot, "beep-material", "nested", "link"));
+          expect(nestedLink).toBe("data");
 
           // A special file cannot be copied, so a copy-mode retirement refuses and the lane stays in place.
           const fifoLane = yield* seed("material-copy-fifo", true);
@@ -2232,13 +2218,6 @@ describe("worktree git operations", () => {
                 })
               )
               .pipe(Effect.provideService(ConfigProvider.ConfigProvider, configProvider));
-          const doctorUnpushed = (targetPath: string) =>
-            resolveWorktreeContext(repoRoot).pipe(
-              Effect.flatMap(worktreeDoctorReportForContext),
-              Effect.map(
-                (report) => O.getOrThrow(A.findFirst(report.entries, (entry) => entry.path === targetPath)).unpushed
-              )
-            );
           // GitHub deletes the head branch after the merge; the next `git fetch --prune`
           // drops the remote-tracking ref while branch configuration keeps naming it.
           const pruneUpstream = Effect.fn(function* (targetPath: string, branch: string) {
@@ -2257,11 +2236,7 @@ describe("worktree git operations", () => {
           const mergedBranch = defaultWorktreeBranch("merged-lane");
           const mergedPath = yield* addWorktree(context, "merged-lane", mergedBranch);
           yield* runGit(mergedPath, ["push", "--set-upstream", "origin", mergedBranch]);
-          const doctorUnpushed85 = yield* doctorUnpushed(mergedPath);
-          expect(doctorUnpushed85).toBe(false);
           yield* pruneUpstream(mergedPath, mergedBranch);
-          const doctorUnpushed86 = yield* doctorUnpushed(mergedPath);
-          expect(doctorUnpushed86).toBe(false);
 
           const mergedReceipt = yield* removeArchived("merged-lane", mergedPath);
 
@@ -2292,8 +2267,6 @@ describe("worktree git operations", () => {
           yield* runGit(unpushedPath, ["commit", "-am", "unpushed lane commit"]);
           const unpushedHead = yield* runGitText(unpushedPath, ["rev-parse", "HEAD"]);
           yield* pruneUpstream(unpushedPath, unpushedBranch);
-          const doctorUnpushed88 = yield* doctorUnpushed(unpushedPath);
-          expect(doctorUnpushed88).toBe(true);
 
           const unpushedReceipt = yield* removeArchived("unpushed-lane", unpushedPath);
           const manifest = O.getOrThrow(unpushedReceipt.manifest);
@@ -2377,10 +2350,6 @@ describe("worktree git operations", () => {
           );
           const receipt = yield* Effect.gen(function* () {
             const removalService = yield* WorktreeRemovalService;
-            const hasUnpushedCommits93 = yield* removalService.hasUnpushedCommits(targetPath, O.some(branch));
-            expect(hasUnpushedCommits93).toBe(true);
-            const got94 = yield* Ref.get(probeCalls);
-            expect(got94).toBe(0);
             return yield* removalService.remove(
               WorktreeRemovalRequest.make({
                 name: "squash-merged-lane",

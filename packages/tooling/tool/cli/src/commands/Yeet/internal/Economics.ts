@@ -408,13 +408,9 @@ const fleetCandidates = Effect.fnUntraced(function* (
   return A.flatten(nested);
 });
 
-// The fleet's candidates: the configured roots list shared with `worktree fleet`
-// (`BEEP_FLEET_ROOTS`, then `roots.json`) when set, else the derived projects root.
 const fleetScopeCandidates = Effect.fnUntraced(function* (repoRoot: string, projectsRoot: string) {
   const clone = yield* readCheckoutClone(repoRoot);
   const repository = yield* readCloneFleetRepository(O.getOrElse(clone, () => repoRoot));
-  // A report never fails over its scope: an undecodable roots.json warns and falls back to the derived root,
-  // where `worktree fleet` refuses it outright.
   const configured = yield* readConfiguredFleetRoots(repository).pipe(
     Effect.catchTag("WorktreeCommandError", (error) =>
       Effect.as(
@@ -431,8 +427,6 @@ const fleetScopeCandidates = Effect.fnUntraced(function* (repoRoot: string, proj
     (root) => fleetCandidates(root.path, root.namePrefix === undefined ? constTrue : Str.startsWith(root.namePrefix)),
     { concurrency: 1 }
   );
-  // Configured roots may hold other repositories: admit only candidates whose owning clone shares our origin,
-  // the rule the fleet mirror applies. Without a readable origin of our own, nothing else is admitted.
   const ownOrigin = yield* readCloneFleetOrigin(O.getOrElse(clone, () => repoRoot));
   const sharesOrigin = Effect.fnUntraced(function* (candidate: string) {
     const candidateClone = yield* readCheckoutClone(candidate);

@@ -1,8 +1,8 @@
 /**
  * Sibling git-worktree management command.
  *
- * Automates the workflow documented in `standards/git-worktrees.md`: creating,
- * removing, and inspecting Git-native sibling worktrees rooted at the canonical
+ * Automates the workflow documented in `standards/git-worktrees.md`: creating
+ * and removing Git-native sibling worktrees rooted at the canonical
  * `<main-checkout>-worktrees` directory.
  *
  * @packageDocumentation
@@ -13,13 +13,11 @@ import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
 import { reportCommandError } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { findRepoRoot } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as A from "@beep/utils/Array";
 import * as O from "@beep/utils/Option";
 import * as Str from "@beep/utils/Str";
-import * as Bool from "effect/Boolean";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
@@ -36,9 +34,7 @@ import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
 import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
 import { recordSweepDone } from "../Session/SessionLedger.service.ts";
 import { renderAttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.ts";
-import { worktreeFleetCommand } from "./Fleet.command.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
-import { worktreeReapCommand } from "./Reap.command.ts";
 import { WORKTREES_ROOT_SUFFIX } from "./Worktree.constants.ts";
 import { WorktreeCommandError, WorktreeExistsError } from "./Worktree.errors.ts";
 import {
@@ -52,8 +48,8 @@ import {
 } from "./Worktree.schemas.ts";
 import {
   branchDeleteCommand,
-  installRegenerateMergeDriver,
   listRepositoryWorktrees,
+  prepareWorktree,
   restoreBeepMaterial,
   WorktreeRemovalService,
   WorktreeRemovalServiceLive,
@@ -277,117 +273,7 @@ export class WorktreeCopyOutcome extends S.Opaque<WorktreeCopyOutcome, { readonl
   )
 ) {}
 
-/**
- * **Details**
- *
- * `branch` is `null` for a detached checkout. `hasEnv` and `hasNodeModules`
- * report whether bootstrap survived, so a `clean` worktree can still be
- * unusable. `unpushed` reports whether `HEAD` has commits absent from
- * `origin/main` or the branch's configured upstream.
- *
- * **Example** (Construct a healthy bootstrapped row)
- *
- * ```ts
- * import { WorktreeDoctorEntry } from "@beep/repo-cli/commands/Worktree"
- *
- * const entry = WorktreeDoctorEntry.make({
- *   path: "/repo-worktrees/feature-x",
- *   branch: "feat/feature-x",
- *   detached: false,
- *   locked: false,
- *   prunable: false,
- *   clean: true,
- *   changeCount: 0,
- *   hasEnv: true,
- *   hasNodeModules: true,
- * })
- * console.log(entry.clean) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class WorktreeDoctorEntry extends S.Opaque<WorktreeDoctorEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    path: S.String,
-    branch: S.NullOr(S.String),
-    detached: S.Boolean,
-    locked: S.Boolean,
-    prunable: S.Boolean,
-    clean: S.Boolean,
-    unpushed: S.Boolean.pipe(
-      S.withConstructorDefault(Effect.succeed(false)),
-      S.withDecodingDefaultKey(Effect.succeed(false))
-    ),
-    changeCount: S.Finite,
-    hasEnv: S.Boolean,
-    hasNodeModules: S.Boolean,
-  }).pipe(
-    $I.annoteSchema("WorktreeDoctorEntry", {
-      description: "Per-worktree diagnostic row emitted by worktree doctor.",
-    })
-  )
-) {}
-
-/**
- * **Details**
- *
- * `entries` covers only worktrees under the worktrees root; checkouts living
- * elsewhere are excluded. `pruneDryRun` carries the lines that
- * `git worktree prune --dry-run` would act on, so stale metadata is visible
- * without mutating it.
- *
- * **Example** (Construct a report for a fleet with no managed worktrees)
- *
- * ```ts
- * import { WorktreeDoctorReport } from "@beep/repo-cli/commands/Worktree"
- *
- * const report = WorktreeDoctorReport.make({
- *   mainCheckout: "/repo",
- *   worktreesRoot: "/repo-worktrees",
- *   entries: [],
- *   pruneDryRun: [],
- * })
- * console.log(report.entries.length) // 0
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class WorktreeDoctorReport extends S.Opaque<WorktreeDoctorReport, { readonly brand: unique symbol }>()(
-  S.Struct({
-    mainCheckout: S.String,
-    worktreesRoot: S.String,
-    entries: S.Array(WorktreeDoctorEntry),
-    pruneDryRun: S.Array(S.String),
-  }).pipe(
-    $I.annoteSchema("WorktreeDoctorReport", {
-      description: "Read-only report produced by worktree doctor.",
-    })
-  )
-) {}
-
-const isUnderWorktreesRoot = (path: Path.Path, worktreesRoot: string, candidate: string): boolean =>
-  isWithinRoot(path, worktreesRoot, candidate);
-
 const ORIGIN_MAIN_REFSPEC = "+main:refs/remotes/origin/main";
-
-const pruneDryRunOutput = Effect.fn("Worktree.pruneDryRunOutput")(function* (
-  cwd: string
-): Effect.fn.Return<string, WorktreeCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  const args = ["worktree", "prune", "--dry-run"];
-  const command = A.join(["git", ...args], " ");
-  const failMessage = "Failed to compute prunable worktrees.";
-  // KEEP (D-20): the doctor prints git's own "Removing worktrees/<id>: <reason>" prose verbatim, which git
-  // writes to stderr; `WorktreeEntry.prunable` keeps the fact but drops the reason by design, so this read
-  // stays a merged capture.
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-20), reason above
-  const capture = yield* runRepoCommandCapture("git", args, cwd).pipe(
-    Effect.mapError(WorktreeCommandError.new(failMessage, { command }))
-  );
-  yield* failOnNonZeroExit(command, failMessage, capture.exitCode);
-  return capture.output;
-});
 
 const failOnNonZeroExit = Effect.fn("Worktree.failOnNonZeroExit")(function* (
   commandText: string,
@@ -616,99 +502,6 @@ export const copyLocalFiles = Effect.fn("Worktree.copyLocalFiles")(function* (
   return outcomes;
 });
 
-const inspectWorktreeEntry = Effect.fn("Worktree.inspectWorktreeEntry")(function* (
-  entry: WorktreeListEntry
-): Effect.fn.Return<
-  WorktreeDoctorEntry,
-  WorktreeCommandError,
-  | FileSystem.FileSystem
-  | Path.Path
-  | SecureRandom.SecureRandom
-  | ChildProcessSpawner.ChildProcessSpawner
-  | Git
-  | WorktreeRemovalService
-> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const removalService = yield* WorktreeRemovalService;
-  const git = yield* Git;
-  const changes = yield* git
-    .status(entry.path)
-    .pipe(
-      Effect.mapError(
-        adaptGitKitError(GitCommand.status(), worktreeGitErrorAdapter(`Failed to inspect ${entry.path}.`))
-      )
-    );
-  const unpushed = yield* removalService.hasUnpushedCommits(entry.path, O.fromNullishOr(entry.branch));
-  const hasEnv = yield* fs.exists(path.join(entry.path, ".env")).pipe(Effect.orElseSucceed(() => false));
-  const hasNodeModules = yield* fs
-    .exists(path.join(entry.path, "node_modules"))
-    .pipe(Effect.orElseSucceed(() => false));
-  return WorktreeDoctorEntry.make({
-    path: entry.path,
-    branch: entry.branch,
-    detached: entry.detached,
-    locked: entry.locked,
-    prunable: entry.prunable,
-    clean: changes.length === 0,
-    unpushed,
-    changeCount: changes.length,
-    hasEnv,
-    hasNodeModules,
-  });
-});
-
-/**
- * Build the read-only `worktree doctor` report for a resolved context.
- *
- * **Details**
- *
- * Inspects only worktrees under the worktrees root: branch, clean/dirty status,
- * presence of bootstrap files, and prunable metadata. Nothing is mutated —
- * pruning is reported as a dry run.
- *
- * **Example** (Report on a resolved layout)
- *
- * ```ts
- * import { worktreeDoctorReportForContext, WorktreeContext } from "@beep/repo-cli/commands/Worktree"
- * import * as Effect from "effect/Effect";
- * const context = WorktreeContext.make({
- *   currentRoot: "/repo",
- *   mainCheckout: "/repo",
- *   worktreesRoot: "/repo-worktrees",
- *   entries: [],
- * })
- * console.log(Effect.isEffect(worktreeDoctorReportForContext(context))) // true
- * ```
- *
- * @category use-cases
- * @since 0.0.0
- */
-export const worktreeDoctorReportForContext = Effect.fn("Worktree.worktreeDoctorReportForContext")(function* (
-  context: WorktreeContext
-): Effect.fn.Return<
-  WorktreeDoctorReport,
-  WorktreeCommandError,
-  | FileSystem.FileSystem
-  | Path.Path
-  | SecureRandom.SecureRandom
-  | ChildProcessSpawner.ChildProcessSpawner
-  | Git
-  | WorktreeRemovalService
-> {
-  const path = yield* Path.Path;
-  const pruneOutput = yield* pruneDryRunOutput(context.currentRoot);
-  const pruneDryRun = A.filter(Str.split(pruneOutput, "\n"), Str.isNonEmpty);
-  const managed = A.filter(context.entries, (entry) => isUnderWorktreesRoot(path, context.worktreesRoot, entry.path));
-  const entries = yield* Effect.forEach(managed, inspectWorktreeEntry, { concurrency: 1 });
-  return WorktreeDoctorReport.make({
-    mainCheckout: context.mainCheckout,
-    worktreesRoot: context.worktreesRoot,
-    entries,
-    pruneDryRun,
-  });
-});
-
 const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(function* (
   name: string,
   branch: string,
@@ -744,98 +537,6 @@ const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(functi
   );
   for (const reference of references) yield* Console.log(`  reference: ${reference}`);
   yield* Console.log(`  next: cd ${targetPath}`);
-});
-
-const doctorNote = (enabled: boolean, note: string): O.Option<string> =>
-  Bool.match(enabled, {
-    onFalse: () => O.none(),
-    onTrue: () => O.some(note),
-  });
-
-const doctorNotes = (entry: WorktreeDoctorEntry): ReadonlyArray<string> =>
-  A.getSomes([
-    doctorNote(entry.locked, "locked"),
-    doctorNote(entry.prunable, "prunable"),
-    doctorNote(!entry.hasEnv, "missing .env"),
-    doctorNote(!entry.hasNodeModules, "missing node_modules"),
-  ]);
-
-const doctorBranchLabel = (entry: WorktreeDoctorEntry): string =>
-  O.getOrElse(O.fromNullishOr(entry.branch), () =>
-    Bool.match(entry.detached, {
-      onFalse: () => "(unknown)",
-      onTrue: () => "(detached)",
-    })
-  );
-
-/**
- * Format one worktree doctor entry as its two human-readable output lines.
- *
- * **Details**
- *
- * Detached and unknown branches receive distinct labels. Dirty and unpushed
- * state is rendered independently, while lock, prune, and missing-bootstrap
- * notes are appended only when present.
- *
- * **Example** (Format a clean attached worktree)
- *
- * ```ts
- * import { WorktreeDoctorEntry, worktreeDoctorEntryLines } from "@beep/repo-cli/commands/Worktree"
- *
- * const lines = worktreeDoctorEntryLines(WorktreeDoctorEntry.make({
- *   path: "/repo-worktrees/feature-x",
- *   branch: "feat/feature-x",
- *   detached: false,
- *   locked: false,
- *   prunable: false,
- *   clean: true,
- *   unpushed: false,
- *   changeCount: 0,
- *   hasEnv: true,
- *   hasNodeModules: true,
- * }))
- * console.log(lines[0]) // "- /repo-worktrees/feature-x"
- * ```
- *
- * @param entry - Inspected worktree state to format.
- * @returns The path line followed by the branch, status, and notes line.
- * @category formatting
- * @since 0.0.0
- */
-export const worktreeDoctorEntryLines = (entry: WorktreeDoctorEntry): ReadonlyArray<string> => {
-  const branchLabel = doctorBranchLabel(entry);
-  const statusLabel = Bool.match(entry.clean, {
-    onFalse: () => `dirty (${entry.changeCount})`,
-    onTrue: () => "clean",
-  });
-  const unpushedLabel = Bool.match(entry.unpushed, { onFalse: () => "no", onTrue: () => "yes" });
-  const notesSuffix = A.match(doctorNotes(entry), {
-    onEmpty: () => "",
-    onNonEmpty: (notes) => `  notes: ${A.join(notes, ", ")}`,
-  });
-  return [
-    `- ${entry.path}`,
-    `    branch: ${branchLabel}  status: ${statusLabel}  unpushed: ${unpushedLabel}${notesSuffix}`,
-  ];
-};
-
-const renderDoctorReport = Effect.fn("Worktree.renderDoctorReport")(function* (report: WorktreeDoctorReport) {
-  yield* Console.log(`Main checkout:  ${report.mainCheckout}`);
-  yield* Console.log(`Worktrees root: ${report.worktreesRoot}`);
-  if (report.entries.length === 0) {
-    yield* Console.log("No managed worktrees found under the worktrees root.");
-  }
-  for (const entry of report.entries) {
-    for (const line of worktreeDoctorEntryLines(entry)) {
-      yield* Console.log(line);
-    }
-  }
-  if (report.pruneDryRun.length > 0) {
-    yield* Console.log("Prunable metadata (git worktree prune --dry-run):");
-    for (const line of report.pruneDryRun) {
-      yield* Console.log(`  ${line}`);
-    }
-  }
 });
 
 /**
@@ -898,7 +599,7 @@ const runWorktreeNew = Effect.fn("Worktree.runWorktreeNew")(function* (options: 
       )
     );
   yield* runStreamingStep("bun", ["install"], targetPath, "Failed to run bun install in the new worktree.");
-  yield* installRegenerateMergeDriver(targetPath);
+  yield* prepareWorktree(targetPath);
   const copies = yield* copyLocalFiles(context.mainCheckout, targetPath);
   const references = yield* linkReferences(context.currentRoot, targetPath);
   yield* renderCreationSummary(options.name, branch, targetPath, copies, references);
@@ -1135,39 +836,6 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
   });
 });
 
-const runWorktreeDoctor = Effect.fn("Worktree.runWorktreeDoctor")(function* (): Effect.fn.Return<
-  void,
-  WorktreeCommandError,
-  | FileSystem.FileSystem
-  | Path.Path
-  | SecureRandom.SecureRandom
-  | ChildProcessSpawner.ChildProcessSpawner
-  | Git
-  | WorktreeRemovalService
-> {
-  const context = yield* resolveWorktreeContext();
-  const report = yield* worktreeDoctorReportForContext(context);
-  yield* renderDoctorReport(report);
-  const git = yield* Git;
-  const config = yield* git
-    .configList(context.currentRoot, { scope: "local" })
-    .pipe(
-      Effect.mapError(
-        adaptGitKitError(
-          GitCommand.configList(undefined, "local"),
-          worktreeGitErrorAdapter("Cannot inspect local merge-driver config.")
-        )
-      )
-    );
-  const driver = A.findFirst(config, (entry) => Str.Equivalence(entry.key, "merge.regenerate.driver"));
-  yield* Console.log(
-    O.match(driver, {
-      onNone: () => "  merge.regenerate: missing (run bun run beep worktree prepare)",
-      onSome: (entry) => `  ${entry.key}=${entry.value}`,
-    })
-  );
-});
-
 const worktreeNewCommand = Command.make(
   "new",
   {
@@ -1272,26 +940,13 @@ const worktreeRestoreMaterialCommand = Command.make(
   })
 ).pipe(Command.withDescription("Restore archived .beep material after validating every entry against its manifest"));
 
-const worktreeDoctorCommand = Command.make(
-  "doctor",
-  {},
-  Effect.fn(function* () {
-    yield* runWorktreeDoctor().pipe(Effect.catchTag("WorktreeCommandError", reportCommandError("worktree doctor")));
-  })
-).pipe(
-  Command.withDescription(
-    "Inspect managed worktrees: branch, clean/dirty and unpushed status, bootstrap files, and prunable metadata"
-  ),
-  Command.provide(WorktreeRemovalServiceLive)
-);
-
 /**
  * Worktree command group.
  *
  * **Details**
  *
  * Bare `worktree` prints the subcommand menu; the work lives in the `new`,
- * `remove`, `restore-material`, `doctor`, `reap`, and `fleet` subcommands.
+ * `remove`, `restore-material`, and `prepare` subcommands.
  *
  * **Example** (Build the CLI program for the group)
  *
@@ -1311,12 +966,10 @@ export const worktreeCommand = Command.make("worktree", {}, () =>
     A.join(
       [
         "Worktree commands:",
+        "- bun run beep worktree prepare",
         "- bun run beep worktree new <name> [--branch <branch>]",
         "- bun run beep worktree remove <name> [--archive] [--delete-branch]",
         "- bun run beep worktree restore-material <archive> <restore-path>",
-        "- bun run beep worktree doctor",
-        "- bun run beep worktree reap [--apply] [--json] [--idle-hours <hours>]",
-        "- bun run beep worktree fleet [--json]",
       ],
       "\n"
     )
@@ -1329,15 +982,11 @@ export const worktreeCommand = Command.make("worktree", {}, () =>
       {},
       Effect.fn("Worktree.prepare")(function* () {
         const foundRepoRoot = yield* findRepoRoot();
-        yield* installRegenerateMergeDriver(foundRepoRoot);
-        yield* Console.log("Installed merge.regenerate in clone-local Git config.");
+        yield* prepareWorktree(foundRepoRoot);
       })
-    ).pipe(Command.withDescription("Install the local fail-closed projection merge driver")),
+    ).pipe(Command.withDescription("Clear legacy merge.regenerate settings from the local Git config")),
     worktreeNewCommand,
     worktreeRemoveCommand,
     worktreeRestoreMaterialCommand,
-    worktreeDoctorCommand,
-    worktreeReapCommand,
-    worktreeFleetCommand,
   ])
 );

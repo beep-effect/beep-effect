@@ -1,14 +1,6 @@
 /**
  * Schema-first models for the per-repository fleet discovery roots.
  *
- * The fleet mirror and the attempt journal reader ask "where is
- * the fleet?". The answer is one ordered list of discovery roots, read from
- * `BEEP_FLEET_ROOTS` or `~/.local/state/beep/fleet/<repo-key>/roots.json`, and
- * derived from the invoking checkout when neither is set.
- *
- * Module graph: a leaf. It imports no command module, so the Worktree schema
- * leaf can reference {@link FleetRootEntry} without a cycle.
- *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -94,27 +86,20 @@ export class FleetRootsDocument extends S.Opaque<FleetRootsDocument, { readonly 
 /**
  * Where a resolved roots list came from.
  *
- * **Details**
- *
- * `option` is a caller-supplied list (`FleetScanOptions.roots`), `env` is
- * `BEEP_FLEET_ROOTS`, `file` is `roots.json`, and `derived` is the single root
- * computed from the invoking checkout (or `FleetScanOptions.fleetRoot`) when
- * none of those is set.
- *
- * **Example** (Recognize the derived source)
+ * **Example** (Recognize the file source)
  *
  * ```ts
  * import { FleetRootsSource } from "@beep/repo-cli/test/Worktree"
  *
- * console.log(FleetRootsSource.Enum.derived) // "derived"
+ * console.log(FleetRootsSource.Enum.file) // "file"
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export const FleetRootsSource = LiteralKit(["option", "env", "file", "derived"]).pipe(
+export const FleetRootsSource = LiteralKit(["env", "file"]).pipe(
   $I.annoteSchema("FleetRootsSource", {
-    description: "Origin of a resolved fleet roots list: caller option, BEEP_FLEET_ROOTS, roots.json, or derived.",
+    description: "Origin of a resolved fleet roots list: BEEP_FLEET_ROOTS or roots.json.",
   })
 );
 

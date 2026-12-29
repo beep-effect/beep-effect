@@ -284,16 +284,6 @@ jobs:
             bun run beep ci lane repo-sanity --docs-only
           fi
 
-      - name: Verify regenerate merge-driver bootstrap
-        if: env.BEEP_CI_LANE_ID == 'codegen' && steps.lane-gate.outputs.should_run == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          bun run beep worktree prepare
-          configured="$(git config --local --get merge.regenerate.driver)"
-          [[ "$configured" == *"beep git merge-driver regenerate"* ]]
-          [[ "$(git check-attr merge -- tsconfig.json)" == "tsconfig.json: merge: regenerate" ]]
-
       - name: Run verification lane
         if: steps.lane-gate.outputs.should_run == 'true'
         run: |

@@ -419,7 +419,7 @@ it.layer(LiveSource, { timeout: "30 seconds" })("yeet economics scope", (layerIt
     })
   );
 
-  layerIt.effect("reads the configured fleet roots list, the same one worktree fleet reads", () =>
+  layerIt.effect("reads the configured fleet roots list", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -430,7 +430,6 @@ it.layer(LiveSource, { timeout: "30 seconds" })("yeet economics scope", (layerIt
       yield* writeJournal(checkout("other-repo"), "run-other", green53);
       yield* writeJournal(checkout("beep/seats/main"), "run-seat", green53);
       yield* writeJournal(checkout("beep/lanes/x"), "run-lane", green53);
-      // A foreign repository under an unfiltered root is skipped by origin, as the fleet mirror skips it.
       yield* writeJournal(checkout("beep/seats/other"), "run-foreign", green53);
       const writeOrigin = Effect.fn("writeOrigin")(function* (relative: string, url: string) {
         yield* fs.makeDirectory(path.join(checkout(relative), ".git"), { recursive: true });

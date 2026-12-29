@@ -147,7 +147,7 @@ export {
   fallowCommand,
 } from "./commands/Fallow/index.ts";
 /**
- * Repository Git integration command group (projection merge driver).
+ * Repository Git push guard.
  *
  * @category cli-commands
  * @since 0.0.0

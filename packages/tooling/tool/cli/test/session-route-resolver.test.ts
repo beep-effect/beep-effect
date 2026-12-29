@@ -5,7 +5,6 @@ import { GithubHeadroomSpec } from "@beep/palantiri/GithubHeadroom";
 import { HostPressureSpec } from "@beep/palantiri/HostPressure";
 import { LaneRedsSpec } from "@beep/palantiri/LaneReds";
 import { sessionCommand } from "@beep/repo-cli";
-import { parseProcStatStartTime } from "@beep/repo-cli/commands/Worktree";
 import {
   layerSessionRouteProbeLive,
   localT3EnvironmentId,
@@ -14,6 +13,7 @@ import {
   t3HomeDirectory,
 } from "@beep/repo-cli/test/Accounts";
 import { HotParcelId } from "@beep/repo-cli/test/Palantiri";
+import { parseAdmissionProcStatStartTime } from "@beep/repo-cli/test/RepoRun";
 import {
   CheckoutRepository,
   ClaudePeerRoute,
@@ -238,7 +238,7 @@ const liveIndexEntry = (pid: number, procStart: string, sessionId: string, name:
 const ownStart = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const stat = yield* fs.readFileString(`/proc/${process.pid}/stat`);
-  return O.getOrThrow(parseProcStatStartTime(stat));
+  return O.getOrThrow(parseAdmissionProcStatStartTime(stat));
 });
 
 const resolveWith = Effect.fn("SessionRouteResolverTest.resolveWith")(function* (input: {

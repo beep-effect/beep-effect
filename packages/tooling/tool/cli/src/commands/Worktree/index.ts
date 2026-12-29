@@ -8,35 +8,6 @@
  * @category cli-commands
  * @since 0.0.0
  */
-export * from "./Fleet.command.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Fleet.service.ts";
-/**
- * Public worktree-reap subcommand export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Reap.command.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Reap.schemas.ts";
-/**
- * Public worktree-reap workflow export.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./Reap.service.ts";
-/**
- * @category cli-commands
- * @since 0.0.0
- */
 export * from "./Worktree.command.ts";
 /**
  * @category cli-commands
@@ -58,4 +29,3 @@ export * from "./Worktree.schemas.ts";
  * @since 0.0.0
  */
 export * from "./Worktree.service.ts";
-export { installRegenerateMergeDriver } from "./Worktree.service.ts";

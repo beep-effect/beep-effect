@@ -1,13 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
-# Pure projections resolve through the repository-installed regenerate driver.
-# CI independently proves every generator; an absent or failing driver leaves
-# the merge conflicted instead of silently choosing a side.
-standards/fallow.boundaries.generated.jsonc merge=regenerate
-tsconfig.json merge=regenerate
-tsconfig.packages.json merge=regenerate
-
 # Friction ledgers are append-only, so a union merge keeps every lane's receipt.
 # goals/*/SPEC.md is not union-merged: its tables edit and delete rows, and a union merge
 # cannot express a deletion (it resurrects removed rows and keeps both sides of an edited one).
