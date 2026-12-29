@@ -7659,9 +7659,10 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
               const isRoot = suffix === "";
               const rootMissing = isRoot && unavailableRoot;
               // The changing limit is evaluated only when the file is read.
-              const limit = Effect.sync(
-                () =>
-                  `${(isRoot && tightRoot ? 20 : suffix === "/shared/caller" ? (fault === "loose-caller" ? 64 : 32) : liveAncestorGib) * GIB}`
+              const limit = Effect.sync(() =>
+                fault === "unlimited"
+                  ? "max"
+                  : `${(isRoot && tightRoot ? 20 : suffix === "/shared/caller" ? (fault === "loose-caller" ? 64 : 32) : liveAncestorGib) * GIB}`
               );
               const current = Effect.sync(() => (fault === "current" ? "malformed" : "0"));
               const directory = `/sys/fs/cgroup${suffix}`;
@@ -7748,6 +7749,8 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
         expect(reading21).toBe(10);
         const reading22 = yield* capacity("/execution/peer", 80, 32, false, O.some("/execution"));
         expect(reading22).toBe(4);
+        const withoutLimits = yield* capacity("/execution/peer", 80, 32, false, O.some("/execution"), "unlimited");
+        expect(withoutLimits).toBe(10);
         const reading23 = yield* capacity("/elsewhere", 80, 128, false, O.some("/bad/../path"));
         expect(reading23).toBe(4);
         const reading24 = yield* capacity("/elsewhere", 80, 128, false, O.none(), "mount");
