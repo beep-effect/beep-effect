@@ -36,3 +36,16 @@ accidentally pick the obsolete path. Check dynamic paths and manifests too.
 Before removing a package, search for consumers outside TypeScript, including
 workflow filters, command entry points and scripts that open files by path.
 Keep a test of every surviving behavior. See [testing](testing.md).
+
+## Business slices
+
+Use `bun run beep create-package review-domain --family context --dry-run`
+to preview a domain package. Omit `--dry-run` to create it. The last segment
+names the layer. Choose `contract`, `domain`, `host`, `web` or `local` and
+create only the layers with callers.
+
+For example, `case-review-host` becomes `@beep/case-review-host` under
+`packages/case-review/host`. The generator writes `beep.family` as `context`,
+`beep.context` as `case-review` and `beep.layer` as `host`. Omit `--kind`,
+`--parent-dir` and `--dir-name`. Fallow checks the name and all three fields
+against the directory before it generates dependency rules.

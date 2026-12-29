@@ -43,6 +43,7 @@ import { LiteralKit } from "@beep/schema"
 import { A, Str, Text, thunkFalse } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { ContextLayout } from "../ContextLayout.ts"
 import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts"
 import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts"
 import { FileGenerationPlanInput, PlannedFile, createFileGenerationPlanService } from "./FileGenerationPlanService.ts"
@@ -109,7 +110,7 @@ export const resolveCreatePackageTemplateDir = Effect.fn(function* (
 
 const VALID_TYPES = ["library", "tool", "app"] as const
 const VALID_APP_KINDS = ["nextjs", "vite", "service", "runtime-proof"] as const
-const VALID_FAMILIES = ["drivers", "ecosystem", "foundation", "tooling"] as const
+const VALID_FAMILIES = ["context", "drivers", "ecosystem", "foundation", "tooling"] as const
 const VALID_FOUNDATION_KINDS = ["primitive", "modeling", "capability", "ui-system"] as const
 const VALID_TOOLING_KINDS = ["library", "tool", "policy-pack", "test-kit", "infra"] as const
 const PACKAGE_NAME_PATTERN = /^[a-z_][a-z0-9._-]*$/
@@ -266,6 +267,24 @@ const decodeToolingKindEffect = (input: unknown) =>
 const PackageKind = S.Union([FoundationKind, ToolingKind])
 type PackageKind = typeof PackageKind.Type
 
+type ScaffoldMetadata = BeepPackageMetadata | typeof ContextLayout.Metadata.Type
+
+const resolveSlice = Effect.fn("CreatePackage.resolveSlice")(function* (
+  family: O.Option<PackageFamily>,
+  name: string,
+  type: PackageType,
+  kind: string,
+  directory: string
+) {
+  if (!O.exists(family, PackageFamily.is.context)) return O.none<typeof ContextLayout.Metadata.Type>()
+  if (Str.isNonEmpty(kind) || Str.isNonEmpty(directory) || type !== "library") {
+    return yield* DomainError.make({
+      message: "--family context derives a library directory from the package name. Omit --kind, --type and --dir-name."
+    })
+  }
+  return yield* Effect.asSome(ContextLayout.fromName(name))
+})
+
 class BeepPackageMetadata extends S.Opaque<BeepPackageMetadata, { readonly brand: unique symbol }>()(
   S.Struct({
     family: PackageFamily,
@@ -276,6 +295,11 @@ class BeepPackageMetadata extends S.Opaque<BeepPackageMetadata, { readonly brand
     })
   )
 ) {}
+const ecosystemOnly = (metadata: O.Option<ScaffoldMetadata>) =>
+  metadata.pipe(
+    O.filter(S.is(BeepPackageMetadata)),
+    O.filter((value) => packageFamilyEquivalence(value.family, "ecosystem"))
+  )
 
 const ParentDir = S.String.check(S.isPattern(PARENT_DIR_PATTERN)).pipe(
   S.brand("ParentDir"),
@@ -770,7 +794,9 @@ export const createPackageCommand = Command.make(
       Flag.withDefault("")
     ),
     family: Flag.String("family").pipe(
-      Flag.withDescription("Optional canonical package family. Supports: drivers, ecosystem, foundation, or tooling"),
+      Flag.withDescription(
+        "Optional canonical package family. Supports: context, drivers, ecosystem, foundation, or tooling"
+      ),
       Flag.withDefault("")
     ),
     kind: Flag.String("kind").pipe(
@@ -940,7 +966,11 @@ export const createPackageCommand = Command.make(
       })
     }
 
-    const dirName = Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name
+    const slice = yield* resolveSlice(packageFamily, name, packageType, kindOption, dirNameOverride)
+    const dirName = O.match(slice, {
+      onSome: ({ layer }) => layer,
+      onNone: () => (Str.isNonEmpty(dirNameOverride) ? dirNameOverride : name)
+    })
     if (Str.isNonEmpty(dirNameOverride) && !S.is(PackageName)(dirName)) {
       return yield* DomainError.make({
         message: `Invalid dir name "${dirName}". Must start with a lowercase letter or underscore, contain only [a-z0-9._-].`
@@ -956,6 +986,7 @@ export const createPackageCommand = Command.make(
 
     const defaultParentDir = pipe(
       [
+        O.map(slice, ({ context }) => `packages/${context}`),
         pipe(
           foundationKind,
           O.map((kind) => `packages/foundation/${kind}`)
@@ -978,6 +1009,7 @@ export const createPackageCommand = Command.make(
       })
     }
     const packagePath = `${parentDir}/${dirName}`
+    yield* ContextLayout.check(packagePath, `@beep/${name}`, O.getOrUndefined(slice))
 
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
@@ -1076,18 +1108,17 @@ export const createPackageCommand = Command.make(
       })
     )
 
-    const packageMetadata = O.isSome(packageFamily)
-      ? O.some<BeepPackageMetadata>(
-          BeepPackageMetadata.make({
-            family: packageFamily.value,
-            ...(O.isSome(packageKind) ? { kind: packageKind.value } : {})
-          })
-        )
-      : O.none<BeepPackageMetadata>()
-    const ecosystemMetadata = pipe(
-      packageMetadata,
-      O.filter((metadata) => packageFamilyEquivalence(metadata.family, "ecosystem"))
-    )
+    const packageMetadata: O.Option<ScaffoldMetadata> = O.isSome(slice)
+      ? slice
+      : O.isSome(packageFamily)
+        ? O.some<BeepPackageMetadata>(
+            BeepPackageMetadata.make({
+              family: packageFamily.value,
+              ...(O.isSome(packageKind) ? { kind: packageKind.value } : {})
+            })
+          )
+        : O.none<BeepPackageMetadata>()
+    const ecosystemMetadata = ecosystemOnly(packageMetadata)
     let ecosystemEffectPeerVersion = O.none<string>()
     if (O.isSome(ecosystemMetadata)) {
       const { packageJson: rootPackageJson } = yield* readRootPackageJsonDocument(repoRoot)
@@ -1313,10 +1344,6 @@ const VITE_APP_DEV_DEPENDENCIES = {
   vite: "catalog:"
 }
 
-// One app kind's package.json manifest builder. Named so the four builders
-// share a single declared type: without it their differing object-literal
-// return types form a union that `appManifestBuilderFor` cannot widen under
-// `exactOptionalPropertyTypes`.
 type AppManifestBuilder = (ctx: AppManifestContext) => unknown
 
 const nextjsAppManifest: AppManifestBuilder = ({ baseManifest, portlessLabel }: AppManifestContext) => ({
@@ -1363,9 +1390,6 @@ const appManifestBuilderFor = (kind: AppKind): O.Option<AppManifestBuilder> =>
     Match.when("nextjs", () => O.some(nextjsAppManifest)),
     Match.when("vite", () => O.some(viteAppManifest)),
     Match.when("service", () => O.some(serviceAppManifest)),
-    // Bare `O.none` infers `None<unknown>` here, which the compiler rejects
-    // under `exactOptionalPropertyTypes`; the explicit type argument pins it
-    // while keeping the direct helper reference.
     Match.when("runtime-proof", O.none<AppManifestBuilder>),
     Match.exhaustive
   )
@@ -1392,7 +1416,7 @@ const generatePackageJson: (
   type: PackageType,
   description: string,
   packagePath: string,
-  packageMetadata: O.Option<BeepPackageMetadata>,
+  packageMetadata: O.Option<ScaffoldMetadata>,
   appKind: O.Option<AppKind>,
   portlessLabel: string,
   ecosystemEffectPeerVersion: O.Option<string>
@@ -1418,10 +1442,7 @@ const generatePackageJson: (
       return yield* encodeManifestJson(appManifest.value)
     }
 
-    const ecosystemMetadata = pipe(
-      packageMetadata,
-      O.filter((metadata) => packageFamilyEquivalence(metadata.family, "ecosystem"))
-    )
+    const ecosystemMetadata = ecosystemOnly(packageMetadata)
     const kind = Match.value(type).pipe(
       Match.when(
         () => O.isSome(ecosystemMetadata),
