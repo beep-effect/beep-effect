@@ -5915,7 +5915,7 @@
             "functions": 0
           }
         },
-        "apps/oip-web/src/components/ThemeModeToggle.tsx": {
+        "apps/oip-web/src/components/ThemeModeToggle.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
