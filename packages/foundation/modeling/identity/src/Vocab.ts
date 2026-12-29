@@ -30,7 +30,6 @@
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type VocabShape = Readonly<
   Record<
@@ -58,7 +57,6 @@ type TermOf<V extends VocabShape, Prefix extends keyof V & string> = V[Prefix]["
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Curie<V extends VocabShape> = {
   readonly [Prefix in keyof V & string]: `${Prefix}:${TermOf<V, Prefix>}`
@@ -78,7 +76,6 @@ export type Curie<V extends VocabShape> = {
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Expand<C extends string, V extends VocabShape> = C extends `${infer Prefix}:${infer Term}`
   ? Prefix extends keyof V & string

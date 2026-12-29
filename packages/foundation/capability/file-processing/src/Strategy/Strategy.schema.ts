@@ -24,7 +24,6 @@ const $I = $FileProcessingId.create("Strategy")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FileProcessingEngineFamily = LiteralKit(["auto", "libpff"]).pipe(
   $I.annoteSchema("FileProcessingEngineFamily", {
@@ -43,7 +42,6 @@ export const FileProcessingEngineFamily = LiteralKit(["auto", "libpff"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FileProcessingEngineFamily = typeof FileProcessingEngineFamily.Type
 
@@ -57,7 +55,6 @@ export type FileProcessingEngineFamily = typeof FileProcessingEngineFamily.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FileFormatFamily = LiteralKit([
   "doc",
@@ -93,7 +90,6 @@ export const FileFormatFamily = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FileFormatFamily = typeof FileFormatFamily.Type
 
@@ -110,7 +106,6 @@ export type FileFormatFamily = typeof FileFormatFamily.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StrategyPreference extends S.Opaque<StrategyPreference, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -69,15 +69,13 @@ const neutralize = (line: string): string => {
  * console.log(safe === "note\n\u200b::add-mask::secret\nprefix ##\u200b[error]x") // true
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class CommandNeutralizer {
   private constructor() {}
 
   /**
-   * Split `text` at the runner's line breaks and neutralize each line.
+   * Split `text` at the runner's line breaks and return one neutralized entry per line in order.
    *
    * **Example** (Neutralize lines separated by carriage returns)
    *
@@ -89,10 +87,7 @@ export class CommandNeutralizer {
    * console.log(lines[1] === "\u200b::error::x") // true
    * ```
    *
-   * @param text - text that is data, not a command
-   * @returns one entry per line, in order
    * @category utilities
-   * @since 0.0.0
    */
   static lines(text: string): ReadonlyArray<string> {
     return pipe(text, Str.split(LINE_BREAK), A.map(neutralize))
@@ -115,9 +110,7 @@ export class CommandNeutralizer {
    * console.log(CommandNeutralizer.text(safe) === safe) // true
    * ```
    *
-   * @param text - text that is data, not a command
    * @category utilities
-   * @since 0.0.0
    */
   static text(text: string): string {
     return pipe(CommandNeutralizer.lines(text), A.join("\n"))

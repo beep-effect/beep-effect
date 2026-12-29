@@ -33,6 +33,5 @@
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const IdentityAuthority = "https://beep-effect.com/ns/" as const

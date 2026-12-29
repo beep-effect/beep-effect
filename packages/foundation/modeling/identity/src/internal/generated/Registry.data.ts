@@ -11,7 +11,6 @@ import { IdentityAuthority } from "../../Authority.ts";
  * Every registry namespace: its IRI and its live term locals, keyed by prefix.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryVocab = {
   annotation: {
@@ -736,7 +735,6 @@ export const RegistryVocab = {
  * Every bound code identity: the CURIE and IRI of the term it is bound to.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryBindings = {
   "@beep/test-runner/Vitest/PositiveTimeoutMillis": { curie: "vitest:PositiveTimeoutMillis", iri: `${IdentityAuthority}vitest/PositiveTimeoutMillis` },
@@ -754,7 +752,6 @@ export const RegistryBindings = {
  * Every deprecated term IRI: the release that deprecated it and its replacement, when one exists.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryDeprecations = {
   "https://beep-effect.com/ns/annotation/Chunk": { since: "6.0.0" },

@@ -38,7 +38,6 @@ const withLiteralKitHelpers =
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const colorSupportLevelValues = [0, 1, 2, 3] as const
 
@@ -55,7 +54,6 @@ export const colorSupportLevelValues = [0, 1, 2, 3] as const
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const modifierNameValues = [
   "reset",
@@ -82,7 +80,6 @@ export const modifierNameValues = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const foregroundColorNameValues = [
   "black",
@@ -118,7 +115,6 @@ export const foregroundColorNameValues = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const backgroundColorNameValues = [
   "bgBlack",
@@ -154,7 +150,6 @@ export const backgroundColorNameValues = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const colorNameValues = [...foregroundColorNameValues, ...backgroundColorNameValues] as const
 
@@ -171,7 +166,6 @@ export const colorNameValues = [...foregroundColorNameValues, ...backgroundColor
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const styleNameValues = [...modifierNameValues, ...colorNameValues] as const
 
@@ -179,7 +173,6 @@ export const styleNameValues = [...modifierNameValues, ...colorNameValues] as co
  * ANSI color model names used by dynamic Chalk builders.
  *
  * @category constants
- * @since 0.0.0
  */
 export const colorModelNameValues = ["rgb", "hex", "ansi256"] as const
 
@@ -187,7 +180,6 @@ export const colorModelNameValues = ["rgb", "hex", "ansi256"] as const
  * ANSI render levels used by terminal capability detection.
  *
  * @category constants
- * @since 0.0.0
  */
 export const ansiRenderLevelValues = ["ansi", "ansi256", "ansi16m"] as const
 
@@ -195,7 +187,6 @@ export const ansiRenderLevelValues = ["ansi", "ansi256", "ansi16m"] as const
  * ANSI style channels for foreground and background color tables.
  *
  * @category constants
- * @since 0.0.0
  */
 export const styleChannelValues = ["color", "bgColor"] as const
 
@@ -213,7 +204,6 @@ export const styleChannelValues = ["color", "bgColor"] as const
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 const ColorSupportLevelKit = LiteralKit(colorSupportLevelValues)
 
@@ -236,7 +226,6 @@ export const ColorSupportLevel = S.Literals(colorSupportLevelValues).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorSupportLevel = typeof ColorSupportLevel.Type
 
@@ -251,7 +240,6 @@ export type ColorSupportLevel = typeof ColorSupportLevel.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ColorSupport extends S.Opaque<ColorSupport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -278,7 +266,6 @@ export class ColorSupport extends S.Opaque<ColorSupport, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ColorInfo = S.Union([ColorSupport, S.Literal(false)]).pipe(
   $I.annoteSchema("ColorInfo", {
@@ -297,7 +284,6 @@ export const ColorInfo = S.Union([ColorSupport, S.Literal(false)]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorInfo = typeof ColorInfo.Type
 
@@ -312,7 +298,6 @@ export type ColorInfo = typeof ColorInfo.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ChalkOptions extends S.Opaque<ChalkOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -338,7 +323,6 @@ export class ChalkOptions extends S.Opaque<ChalkOptions, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 const ModifierNameKit = LiteralKit(modifierNameValues)
 
@@ -360,7 +344,6 @@ export const ModifierName = S.Literals(modifierNameValues).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ModifierName = typeof ModifierName.Type
 
@@ -378,7 +361,6 @@ export type ModifierName = typeof ModifierName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 const ForegroundColorNameKit = LiteralKit(foregroundColorNameValues)
 
@@ -400,7 +382,6 @@ export const ForegroundColorName = S.Literals(foregroundColorNameValues).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ForegroundColorName = typeof ForegroundColorName.Type
 
@@ -418,7 +399,6 @@ export type ForegroundColorName = typeof ForegroundColorName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 const BackgroundColorNameKit = LiteralKit(backgroundColorNameValues)
 
@@ -440,7 +420,6 @@ export const BackgroundColorName = S.Literals(backgroundColorNameValues).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type BackgroundColorName = typeof BackgroundColorName.Type
 
@@ -458,7 +437,6 @@ export type BackgroundColorName = typeof BackgroundColorName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 const ColorNameKit = LiteralKit(colorNameValues)
 
@@ -480,7 +458,6 @@ export const ColorName = S.Literals(colorNameValues).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColorName = typeof ColorName.Type
 
@@ -488,7 +465,6 @@ export type ColorName = typeof ColorName.Type
  * Schema for all supported Chalk style names.
  *
  * @category models
- * @since 0.0.0
  */
 const StyleNameKit = LiteralKit(styleNameValues)
 
@@ -501,7 +477,6 @@ export const StyleName = S.Literals(styleNameValues).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type StyleName = typeof StyleName.Type
 
@@ -509,7 +484,6 @@ export type StyleName = typeof StyleName.Type
  * Color model names accepted by dynamic color builders.
  *
  * @category models
- * @since 0.0.0
  */
 const ColorModelNameKit = LiteralKit(colorModelNameValues)
 
@@ -522,7 +496,6 @@ export const ColorModelName = S.Literals(colorModelNameValues).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ColorModelName = typeof ColorModelName.Type
 
@@ -530,7 +503,6 @@ export type ColorModelName = typeof ColorModelName.Type
  * ANSI render levels selected from color-support detection.
  *
  * @category models
- * @since 0.0.0
  */
 const AnsiRenderLevelKit = LiteralKit(ansiRenderLevelValues)
 
@@ -543,7 +515,6 @@ export const AnsiRenderLevel = S.Literals(ansiRenderLevelValues).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type AnsiRenderLevel = typeof AnsiRenderLevel.Type
 
@@ -551,7 +522,6 @@ export type AnsiRenderLevel = typeof AnsiRenderLevel.Type
  * Foreground/background style channel selector.
  *
  * @category models
- * @since 0.0.0
  */
 const StyleChannelKit = LiteralKit(styleChannelValues)
 
@@ -564,6 +534,5 @@ export const StyleChannel = S.Literals(styleChannelValues).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type StyleChannel = typeof StyleChannel.Type

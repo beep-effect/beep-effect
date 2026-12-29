@@ -9,7 +9,7 @@ pass compatibility checks.
 | Establish the architecture rules | in-progress | Paired fixtures for a Review command, event and aggregate, plus Intake host and domain imports. Check unreadable inputs and generator parity. |
 | Reconcile enforcement | pending | Law and standards coverage, temporary finding counts, safe edit measurements, CI selection tests and documented repairs. |
 | Migrate GitHub Commands | complete | [Caller replay and isolated declarations](research/github-commands.md) cover all 11 baseline files, escaping, identity, exact exports and rejection of obsolete imports. |
-| Migrate remaining shared code | pending | Account for 571 baseline registry consumers. Compare identity snapshots, schema examples, emitted types and actual consumers. |
+| Migrate remaining shared code | in-progress | [Eight foundation packages](research/foundation-declaration-tags.md) retain their emitted types. Account for 571 baseline registry consumers. Compare identity snapshots, schema examples and actual consumers. |
 | Vendor Alchemy | in-progress | [Offline install and consumer checks](research/alchemy-consumers.md) cover the 29 archives and synthetic Review proofs. Repeat the [pin checks](decisions/2026-12-29-vendor-alchemy.md) with the full Review model. |
 | Qualify Alchemy and implement Review | in-progress | [Storage inventory and file replay](research/practice-storage.md). Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
 | Migrate Matters and Intake | pending | Preserve access, attribution and refusals. Translate foreign contracts in hosts. Verify both practice apps. |

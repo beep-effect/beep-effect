@@ -50,7 +50,6 @@ const ColorSupportLevelInputChecks = S.makeFilterGroup(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ColorSupportLevelInput = S.Int.check(ColorSupportLevelInputChecks).pipe(
   $I.annoteSchema("ColorSupportLevelInput", {
@@ -81,7 +80,6 @@ class ChalkConstructorOptionsModel extends S.Opaque<ChalkConstructorOptionsModel
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare abstract class ChalkInstanceSurface {
   ansi256(index: number): this
@@ -153,7 +151,6 @@ export declare abstract class ChalkInstanceSurface {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ChalkConstructorOptions = ChalkConstructorOptionsModel
 
@@ -175,7 +172,6 @@ export const ChalkConstructorOptions = ChalkConstructorOptionsModel
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded
 
@@ -192,7 +188,6 @@ export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ChalkConstructorBase = new () => object
 
@@ -213,7 +208,6 @@ type ChalkConstructorFor<Base extends ChalkConstructorBase> = new (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ChalkCreator = (options?: ChalkConstructorOptions) => object
 
@@ -231,7 +225,6 @@ export type ChalkCreator = (options?: ChalkConstructorOptions) => object
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeChalkConstructor: {
   <Base extends ChalkConstructorBase>(ConstructorBase: Base, create: ChalkCreator): ChalkConstructorFor<Base>
