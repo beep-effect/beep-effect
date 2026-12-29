@@ -34,7 +34,6 @@ import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
-import { ghEnvToken } from "../../internal/github/GithubIdentityLabel.ts";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts";
@@ -493,6 +492,14 @@ const threeAttemptsFiveThenFifteenSecondsApart = Schedule.max([
 ]);
 const singleAttempt = Schedule.recurs(0);
 
+const ghEnvToken = Effect.gen(function* () {
+  const ghToken = yield* configStringOption("GH_TOKEN");
+  const githubToken = yield* configStringOption("GITHUB_TOKEN");
+  return O.map(
+    O.orElse(O.filter(ghToken, Str.isNonEmpty), () => O.filter(githubToken, Str.isNonEmpty)),
+    Redacted.make
+  );
+});
 const tokenHeaderThroughGitConfigEnv = Effect.map(
   ghEnvToken,
   O.match({

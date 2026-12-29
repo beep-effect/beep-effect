@@ -38,33 +38,6 @@ unreadable or more than 15 minutes old, the check job takes both reads itself.
   - secret `FLEET_WATCH_APP_PRIVATE_KEY`.
 - The gap job uses the `fleet-watch-gap` environment, which holds no variable and no secret.
 
-## Registration (two clicks and one install)
-
-`packages/tooling/policy-pack/repo-configs/data/github-apps/beep-fleet-watch.manifest.json`
-holds the manifest. `--dry-run` prints it unchanged.
-
-1. Run `bun run beep github app mint beep-fleet-watch`. Before it listens, the launcher checks
-   access to `BEEP_SECRETS` through the workstation's PATH `op` shim.
-2. Open `http://localhost:8787` in the agent's Chrome profile as `kriegcloud`. If a sign-in
-   prompt appears, paste the 1Password password and one-time code with `op-clip`. Click
-   **Create beep-fleet-watch in beep-effect**.
-3. On GitHub's page, click **Create GitHub App for beep-effect**. GitHub redirects to the
-   loopback callback. The callback converts the manifest and pipes the item into
-   1Password. The terminal then prints the App's slug and `app_id`. The private key never
-   reaches the page, the terminal, argv or a file.
-4. Install the App. On its settings page
-   (`https://github.com/organizations/beep-effect/settings/apps/<slug>`):
-   1. Click **Install App** in the left sidebar.
-   2. Click **Install** beside `beep-effect`.
-   3. Choose **Only select repositories**, pick `beep-effect/beep-effect`, and click
-      **Install**.
-5. Press Ctrl-C to stop the launcher.
-
-Never use GitHub's "Generate a private key" button: it downloads a PEM. If conversion
-succeeds but storage fails, do not reload the callback, because the code is single-use.
-Revoke the new App's generated key, delete the uninstalled registration, and register
-again.
-
 ## Wiring the environment
 
 - `@beep/infra-github` declares the `fleet-watch` environment, with deployment branch policy

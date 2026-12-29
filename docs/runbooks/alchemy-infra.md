@@ -207,8 +207,8 @@ GITHUB_TOKEN="$(gh auth token)" INFRA_GITHUB_LIVE_PREVIEW=plan-only \
 The first plan shows the `main` ruleset as `adopted` and every other object as
 `create`: `GitHub.Repository`, `Environment`, `Variable` and `Label` have no adoption
 probe in beta.86 or beta.87, and their reconcile observes the live object by name and updates it in
-place (the stack tests prove a first deploy issues no POST). Ownership, secrets and the
-beep-reviewer switch: `packages/tooling/infra/github/README.md`.
+place (the stack tests prove a first deploy issues no POST). See
+`packages/tooling/infra/github/README.md` for ownership and secrets.
 
 ### The prod create guard
 
@@ -252,8 +252,7 @@ comparison and post-deploy guard stay strict.
 
 - The stack does not own the `beep-reviewer` check. It reads the live one from a capture
   of the ruleset taken right before the plan (`INFRA_GITHUB_LIVE_RULESET`) and writes it
-  back unchanged, so `beep reviewer ruleset release|require --apply` stays the only
-  switch, armed or not.
+  back unchanged.
 - Before the deploy writes anything, `ruleset-guard.ts` (tested `src/RulesetGuard.ts`)
   compares the body the stack will write with that capture over every field the PUT
   writes: required checks (contexts and integration ids, in order), the strict up-to-date
@@ -266,7 +265,7 @@ comparison and post-deploy guard stay strict.
   from its default (required reviewers, an enabled dismissal restriction,
   `do_not_enforce_on_create`) refuses the deploy in both modes instead of being skipped.
 
-- The capture can go stale between the plan and the write: a `release` or `require`
+- The capture can go stale between the plan and the write: a ruleset edit
   landing in that gap would be overwritten. The `GitHub.Ruleset` provider is wrapped
   (`src/RulesetWriteGuard.ts`): inside its update path, one API round-trip before the
   PUT, it re-reads ruleset 10240248, compares it with the capture over the same strictly
@@ -275,16 +274,9 @@ comparison and post-deploy guard stay strict.
 - The post-deploy check (`ruleset-guard.ts <after> --reviewer-from <before>`) compares the
   ruleset read after the deploy with the body the deploy wrote, whose `beep-reviewer`
   check came from the before capture. It fails when the ruleset differs from what the
-  deploy wrote, which means the ruleset moved after the write and nothing was undone;
-  confirm the switch position. The write guard closes the capture-to-PUT window except
-  for its single GET-to-PUT round-trip: a switch flipped inside that round-trip is
-  overwritten and not detected.
-
-Do not flip the reviewer switch (`beep reviewer ruleset release|require --apply`) while a
-`Deploy infra-github` run is in progress; this practice is what covers the one round-trip
-the write guard leaves open. After any `Deploy infra-github` run that overlapped a switch, read the ruleset
-(`gh api repos/beep-effect/beep-effect/rulesets/10240248`) and re-run
-`beep reviewer ruleset release|require --apply` if `beep-reviewer` is not in the intended state. The pre-deploy check runs
+  deploy wrote. Inspect the live binding if the check fails.
+Avoid editing the ruleset during deployment. A change between the final read and write
+can be overwritten. The pre-deploy check runs
 before the deploy step, so a refusal there writes nothing. A refusal inside the deploy
 (`RulesetChangedSinceCapture`, `RulesetTargetIsNotTheCapture`, `ProdChangeRefused` at a create
 path) stops only that resource's request: writes other resources completed earlier in the same
@@ -306,30 +298,12 @@ Without `--diff-only` the deploy refuses every difference except the two removal
 ### One-time setup before arming
 
 The deploy workflow stays disarmed until the orchestrator says otherwise. Arming needs
-the App below and the reviewer-switch CLI change merged. Record the live settings
+the App below. Record the live settings
 changes in the package's `decisions/` and coordinate ruleset changes with the orchestrator.
 Keep the production release gate in force.
 
-1. Mint the App from its checked-in manifest. The web registration uses `kriegcloud`:
-
-   ```sh
-   bun run beep github app mint beep-infra-github --dry-run   # review the manifest
-   bun run beep github app mint beep-infra-github
-   ```
-
-   The launcher checks access to `BEEP_SECRETS` through PATH `op` or the explicit
-   `--op-cli <command>` override before listening. The workstation service account
-   writes the credentials from the callback via stdin. If GitHub prompts for
-   sign-in, paste the password and one-time code from 1Password using `op-clip`.
-
-   If the callback reports that the App was registered but storing it failed, do not
-   reload the page (the code is single-use). Revoke the new App's generated private key,
-   delete the uninstalled registration, then run the launcher again. Deleting an
-   organization App needs GitHub sudo mode (a passkey prompt) at
-   `https://github.com/organizations/beep-effect/settings/apps/<slug>/advanced`.
-
-   Confirm the registration page lists exactly: Administration, Environments, Variables
-   and Issues read and write, Metadata read-only, no webhook. The launcher stores
+1. Confirm the `beep-infra-github` registration lists Administration, Environments, Variables
+   and Issues read and write, Metadata read-only, no webhook. Verify the fields
    `app_id`, `client_id`, `slug` and `private_key` in the 1Password item
    `beep-infra-github GitHub App` (vault `BEEP_SECRETS`).
 2. Install the App on `beep-effect/beep-effect` only, and record the installation id in
@@ -400,8 +374,7 @@ gh api repos/beep-effect/beep-effect/rulesets/10240248 > ~/.local/state/beep/inf
 ```
 
 After the run is green, compare the two captures with `updated_at` and the `beep-reviewer`
-entry left out. The reviewer switch (`beep reviewer ruleset release|require --apply`) may
-legitimately move between the captures, so its position is read separately:
+entry left out. Check the live entry separately.
 
 ```sh
 cd ~/.local/state/beep/infra-github
@@ -410,14 +383,12 @@ strip='del(.updated_at) | .rules |= map(if .type == "required_status_checks"
   then .parameters.required_status_checks |= map(select(.context != "beep-reviewer")) else . end)'
 diff <(jq -S "$strip" ruleset-10240248.before.json) <(jq -S "$strip" ruleset-10240248.after.json)
 jq -c '[.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
-  | select(.context == "beep-reviewer")]' ruleset-10240248.after.json   # the switch position now
+  | select(.context == "beep-reviewer")]' ruleset-10240248.after.json   # current binding
 ```
 
-The diff must be empty, and the switch must be where the last `beep reviewer ruleset` command
-put it. Any other difference (a check, a bypass actor, a rule parameter) is a failed deploy:
+The diff must be empty. Any unexpected difference is a failed deploy.
 disarm (`gh variable set INFRA_GITHUB_DEPLOY_ARMED --body false`), then re-apply the capture
-with the `beep-reviewer` entry taken from a fresh live read, so a switch made in between is
-kept and not reverted:
+with the `beep-reviewer` entry taken from a fresh live read to preserve the current binding.
 
 ```sh
 cd ~/.local/state/beep/infra-github

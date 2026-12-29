@@ -118,10 +118,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Git/index.ts").then((module) => module.gitCommand)),
   groupRoute(
-    { name: "github", description: "GitHub integration commands" },
-    []
-  )(() => import("../../commands/Github/index.ts").then((module) => module.githubCommand)),
-  groupRoute(
     { name: "goals", description: "Whether a goal is finished on main" },
     []
   )(() => import("../../commands/Goals/index.ts").then((module) => module.goalsCommand)),
@@ -153,10 +149,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "quality", description: "Repository operational quality commands" }, ["fs-utils"])(() =>
     import("../../commands/Quality/index.ts").then((module) => module.qualityCommand)
   ),
-  groupRoute(
-    { name: "reviewer" },
-    []
-  )(() => import("../../commands/Reviewer/index.ts").then((module) => module.reviewerCommand)),
   groupRoute(
     { name: "runners", description: "CI runner image operations" },
     []

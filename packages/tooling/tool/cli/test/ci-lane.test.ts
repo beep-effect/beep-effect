@@ -369,7 +369,7 @@ describe("CI lane descriptors", () => {
     expect(missing).toEqual([]);
   });
 
-  it.effect("matches captured workflow checks apart from the optional external reviewer App check", () =>
+  it.effect("matches captured workflow checks", () =>
     Effect.gen(function* () {
       const snapshot = yield* Effect.tryPromise({
         try: () => Bun.file(branchProtectionContextSnapshotUrl).text(),
@@ -382,11 +382,10 @@ describe("CI lane descriptors", () => {
         A.dedupe,
         A.sort(Order.String)
       );
-      // The reviewer App owns this optional context outside the workflow lane inventory (D41).
       expect(requiredContexts).toEqual(
         pipe(
           withChecksBehindGate(snapshot.requiredStatusChecks),
-          A.filter((context) => context !== "beep-reviewer" && context !== GATE_CHECK),
+          A.filter((context) => context !== GATE_CHECK),
           A.sort(Order.String)
         )
       );

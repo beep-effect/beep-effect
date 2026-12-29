@@ -72,7 +72,6 @@ const isolatedSuites = [
   "test/gate-query.test.ts",
   "test/gate-task-path.test.ts",
   "test/git-push-guard-hook-entry.test.ts",
-  "test/github-app-mint-serve.test.ts",
   "test/holds-lint.test.ts",
   "test/identity-registration-removal.test.ts",
   "test/identity-registry-generator.test.ts",

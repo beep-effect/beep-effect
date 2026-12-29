@@ -22,13 +22,11 @@ import { Git } from "@beep/git/Git";
 import { GitHubApp } from "@beep/github/GitHubApp";
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo, RepoRef } from "@beep/github/Repo";
-import { credentialFingerprint } from "@beep/github/Resilience";
 import { $RepoCliId } from "@beep/identity/packages";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import { dual, pipe } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -40,13 +38,9 @@ import * as Runtime from "effect/Runtime";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GithubAppId, GithubInstallationId, GithubPrivateKeyRef, GithubTokenRef } from "./GithubIdentity.fields.ts";
-import { resolveGithubIdentityLabel } from "./GithubIdentityLabel.ts";
-import { ConfiguredGithubIdentity } from "./GithubLedger.schemas.ts";
 import type { CommandFailedError, CommandOutputError } from "@beep/commands/Run";
 import type { GitHubClientOptions } from "@beep/github/GitHubClient";
-import type { CredentialFingerprint } from "@beep/github/Resilience";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { GithubIdentityLabel } from "./GithubLedger.schemas.ts";
 
 const $I = $RepoCliId.create("internal/github/GithubIdentity");
 
@@ -310,52 +304,6 @@ export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.
 );
 
 /**
- * The budget label of the client {@link layerGithubClientFor} built, when a
- * GitHub budget ledger was present to label it.
- *
- * **Details**
- *
- * A reference, so the client layer's output stays `GitHubClient` and no caller
- * signature changes. The rate-limit sampler reads it to find
- * the bucket the client draws on.
- *
- * **Example** (Read the default)
- *
- * ```ts
- * import { GithubBudgetIdentity } from "@beep/repo-cli/test/SharedInternals"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- *
- * console.log(O.isNone(Effect.runSync(Effect.service(GithubBudgetIdentity)))) // true
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export const GithubBudgetIdentity: Context.Reference<O.Option<GithubIdentityLabel>> = Context.Reference(
-  $I`GithubBudgetIdentity`,
-  { defaultValue: O.none<GithubIdentityLabel> }
-);
-
-/**
- * Physical token fingerprint carried alongside the client's canonical identity.
- *
- * **Example** (Read the default)
- *
- * ```ts
- * import { GithubBudgetCredential } from "@beep/repo-cli/test/SharedInternals"
- * import * as Effect from "effect/Effect"
- * console.log(Effect.runSync(GithubBudgetCredential)._tag) // "None"
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export const GithubBudgetCredential = Context.Reference<O.Option<CredentialFingerprint>>($I`GithubBudgetCredential`, {
-  defaultValue: O.none,
-});
-
-/**
  * The identity to speak as and the working directory for its `gh`/`op` child processes.
  *
  * @category models
@@ -426,22 +374,6 @@ export const layerGithubClientFor: {
           onNone: () => options,
           onSome: (fetch) => ({ fetch, ...options }),
         });
-        // With a ledger in context, the client carries its bucket owner's label; without one nothing is resolved.
-        const labelled = (label: O.Option<GithubIdentityLabel>, credential: O.Option<CredentialFingerprint>) => ({
-          transport: O.match(label, { onNone: () => base, onSome: (budgetLabel) => ({ ...base, budgetLabel }) }),
-          identityLayer: Layer.merge(
-            Layer.succeed(GithubBudgetIdentity, label),
-            Layer.succeed(GithubBudgetCredential, credential)
-          ),
-        });
-        const labelInput = {
-          kind: identity.kind,
-          tokenRef: identity.tokenRef,
-          appId: identity.appId,
-          installationId: identity.installationId,
-          cwd,
-          transport: base,
-        };
         if (identity.kind === "github-app") {
           const appId = yield* Effect.fromOption(identity.appId, () => identityError("app-config", "missing app id"));
           const installationId = yield* Effect.fromOption(identity.installationId, () =>
@@ -451,9 +383,7 @@ export const layerGithubClientFor: {
             identityError("app-config", "missing private key reference")
           );
           const privateKey = yield* readOpReference(keyRef, cwd, "the GitHub App private key");
-          const appLabel = yield* resolveGithubIdentityLabel({ ...labelInput, token: O.none() });
-          const { transport, identityLayer } = labelled(appLabel, O.none());
-          return GitHubApp.clientLayer({ appId, privateKey, installationId }, transport).pipe(
+          return GitHubApp.clientLayer({ appId, privateKey, installationId }, base).pipe(
             Layer.catchTag("GitHubAppError", (error) =>
               Layer.effect(
                 GitHubClient,
@@ -461,8 +391,7 @@ export const layerGithubClientFor: {
                   identityError("app-token-failed", `could not mint a GitHub App installation token: ${error.message}`)
                 )
               )
-            ),
-            Layer.merge(identityLayer)
+            )
           );
         }
         const token =
@@ -476,94 +405,9 @@ export const layerGithubClientFor: {
               // `Run.text` through `readSecretOutput`; `@beep/github` takes only a token.
               // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-05), reason above
               yield* readSecretOutput("gh", ["auth", "token"], cwd, "token-unavailable", "a gh login token");
-        const tokenLabel = yield* resolveGithubIdentityLabel({ ...labelInput, token: O.some(token) });
-        const fingerprint = yield* credentialFingerprint(token);
-        const { transport, identityLayer } = labelled(tokenLabel, O.some(fingerprint));
-        return GitHubClient.layerFromToken({ ...transport, token }).pipe(Layer.merge(identityLayer));
+        return GitHubClient.layerFromToken({ ...base, token });
       })
-    ).pipe(Layer.provide(Digest.layerWebCrypto))
-);
-
-/**
- * Convert a configured identity to the selected-identity shape the client seam takes.
- *
- * **Example** (Convert a gh entry)
- *
- * ```ts
- * import { ConfiguredGithubIdentity, toGithubIdentity } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(toGithubIdentity(ConfiguredGithubIdentity.cases.GhCli.make({})).kind) // "gh-cli"
- * ```
- *
- * @param entry - A configured identity.
- * @returns The equivalent selected identity.
- * @category constructors
- * @since 0.0.0
- */
-export const toGithubIdentity = (entry: ConfiguredGithubIdentity): GithubIdentity =>
-  ConfiguredGithubIdentity.match(entry, {
-    GhCli: () => GH_LOGIN_IDENTITY,
-    OpRef: ({ tokenRef }) =>
-      GithubIdentity.make({
-        kind: "op-ref",
-        tokenRef: O.some(tokenRef),
-        appId: O.none(),
-        installationId: O.none(),
-        privateKeyRef: O.none(),
-      }),
-    GithubApp: ({ appId, installationId, privateKeyRef }) =>
-      GithubIdentity.make({
-        kind: "github-app",
-        tokenRef: O.none(),
-        appId: O.some(appId),
-        installationId: O.some(installationId),
-        privateKeyRef: O.some(privateKeyRef),
-      }),
-  });
-
-/**
- * Convert a selected identity to its configured form. An `op-ref` needs a
- * login, which a selected identity does not carry, so it converts only when
- * one is given; an incomplete App converts to none.
- *
- * **Example** (Convert the gh identity)
- *
- * ```ts
- * import { GithubIdentity, fromGithubIdentity } from "@beep/repo-cli/test/SharedInternals"
- * import * as O from "effect/Option"
- *
- * const identity = GithubIdentity.make({ kind: "gh-cli", tokenRef: O.none(), appId: O.none(), installationId: O.none(), privateKeyRef: O.none() })
- * console.log(O.map(fromGithubIdentity(identity, O.none()), (entry) => entry._tag)) // { _id: "Option", _tag: "Some", value: "GhCli" }
- * ```
- *
- * @param identity - A selected identity.
- * @param login - The login an `op-ref` token belongs to, when known.
- * @returns The configured form, or none.
- * @category constructors
- * @since 0.0.0
- */
-export const fromGithubIdentity: {
-  (login: O.Option<string>): (identity: GithubIdentity) => O.Option<ConfiguredGithubIdentity>;
-  (identity: GithubIdentity, login: O.Option<string>): O.Option<ConfiguredGithubIdentity>;
-} = dual(
-  2,
-  (identity: GithubIdentity, login: O.Option<string>): O.Option<ConfiguredGithubIdentity> =>
-    GithubIdentityKind.match(identity.kind, {
-      "gh-cli": () => ConfiguredGithubIdentity.cases.GhCli.makeOption({}),
-      "op-ref": () =>
-        O.flatMap(O.all({ tokenRef: identity.tokenRef, login }), (fields) =>
-          ConfiguredGithubIdentity.cases.OpRef.makeOption(fields)
-        ),
-      "github-app": () =>
-        O.flatMap(
-          O.all({
-            appId: identity.appId,
-            installationId: identity.installationId,
-            privateKeyRef: identity.privateKeyRef,
-          }),
-          (fields) => ConfiguredGithubIdentity.cases.GithubApp.makeOption(fields)
-        ),
-    })
+    )
 );
 
 const remotePattern =

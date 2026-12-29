@@ -255,8 +255,7 @@ export class PullRequestRule extends S.Opaque<PullRequestRule, { readonly brand:
 /**
  * The default-branch ruleset (`main`, live id 10240248), adopted in place.
  * `checks` lists every required check except `beep-reviewer`: the stack does
- * not own that check, it carries the live one through unchanged, so
- * `beep reviewer ruleset release|require` stays the only switch.
+ * not own that check and carries the live one through unchanged.
  *
  * **Example** (Count the owned checks)
  *
@@ -529,9 +528,7 @@ export const reviewerContext = "beep-reviewer";
  * **Details**
  *
  * The ruleset is written as a whole body, so a check left out of it is
- * removed. Carrying the live entry keeps whatever the last
- * `beep reviewer ruleset release|require --apply` set; it is appended last
- * because that is where the command puts it.
+ * removed. The stack appends the live entry last to preserve its binding.
  *
  * **Example** (Carry a live reviewer check)
  *

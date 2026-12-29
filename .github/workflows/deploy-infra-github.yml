@@ -2,9 +2,7 @@ name: Deploy infra-github
 
 # Deploys the `prod` stage of the InfraGithub Alchemy stack in
 # packages/tooling/infra/github: the beep-effect/beep-effect repository
-# settings, the `main` ruleset (its live beep-reviewer check carried through
-# unchanged), the deploy environments, their variables, repository variables
-# and labels. State lives
+# settings, the `main` ruleset, deploy environments, variables and labels. State lives
 # in the repo's shared AWS S3 state store; its stage lease plus this
 # concurrency group serialize every prod deploy and never cancel one mid-apply.
 #
@@ -84,9 +82,8 @@ jobs:
           aws-region: us-east-1
 
       # One capture of ruleset 10240248 (the required merge checks) feeds
-      # the plan, the guard and the deploy: the stack carries its live
-      # beep-reviewer check through unchanged, and the guard compares every
-      # other guarded field against it.
+      # the plan, guard and deploy. The guard compares the planned ruleset
+      # with the live capture before deployment.
       - name: Capture the live main ruleset
         shell: bash
         env:
@@ -124,12 +121,8 @@ jobs:
           INFRA_GITHUB_LIVE_RULESET: ${{ runner.temp }}/ruleset-10240248.before.json
         run: bunx alchemy deploy --stage prod --yes --env-file /dev/null
 
-      # The ruleset read can lag the write, so poll: a fresh capture must equal
-      # the body the deploy wrote (beep-reviewer check taken from the before
-      # capture). A difference means the ruleset moved after the write, so the
-      # deploy undid nothing; confirm the switch position. A switch flipped
-      # inside the write guard's single GET-to-PUT round-trip is overwritten
-      # and not detected here. Fails with the last diff after 120 seconds.
+      # Allow up to 120 seconds for the live ruleset to match the write.
+      # A concurrent edit between the final GET and PUT can be overwritten.
       - name: Check the main ruleset after deploy
         working-directory: packages/tooling/infra/github
         shell: bash

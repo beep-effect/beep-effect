@@ -1,13 +1,5 @@
 /**
- * Field schemas shared by a selected GitHub identity and a configured one.
- *
- * **Details**
- *
- * `GithubIdentity` (the selected identity) and `ConfiguredGithubIdentity`
- * (an entry of `identities.json`) carry the same reference fields. Both use
- * these schemas, so a pasted raw token fails to decode in either. The module
- * is a leaf: it imports neither identity module, which keeps the two free of
- * an import cycle.
+ * Reference fields for the GitHub identity selected by the CLI.
  *
  * @internal
  * @packageDocumentation

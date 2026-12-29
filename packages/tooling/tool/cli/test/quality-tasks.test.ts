@@ -9479,7 +9479,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("origin/main refresh under Gi
     Effect.gen(function* () {
       const spawner = originMainGitScript({ shallow: true, ref: true, fetchFailures: 0 });
       yield* originMainInActions(
-        { GH_TOKEN: originMainToken },
+        { GH_TOKEN: originMainToken, GITHUB_TOKEN: "ignored" },
         ensureOriginMainForTesting("/repo").pipe(provideSpawner(spawner))
       );
       const fetches = originMainFetchesOf(spawner);
@@ -9530,7 +9530,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("origin/main fetch retry afte
       const spawner = originMainGitScript({ shallow: false, ref: false, fetchFailures: 1 });
       const running = yield* Effect.forkChild(
         originMainInActions(
-          { GITHUB_TOKEN: originMainToken },
+          { GH_TOKEN: "", GITHUB_TOKEN: originMainToken },
           ensureOriginMainForTesting("/repo").pipe(provideSpawner(spawner))
         )
       );

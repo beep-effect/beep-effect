@@ -10,7 +10,6 @@ import { DomainError } from "@beep/repo-utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
-import { attributeGhSpawn } from "./GhSpawnSink.ts";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -32,7 +31,7 @@ const runRepoCommand = (
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > => {
   const commandText = A.join([command, ...args], " ");
-  const run = runCaptured({
+  return runCaptured({
     command,
     args,
     cwd,
@@ -44,8 +43,6 @@ const runRepoCommand = (
     trim: true,
     ...(tee ? { tee: true } : {}),
   }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${commandText}.`)));
-  // Every gh child reported here is attributed to the GitHub budget ledger; the sink is a no-op until the root binds it.
-  return command === "gh" ? attributeGhSpawn(args, run) : run;
 };
 
 const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
@@ -167,7 +164,7 @@ export const runRepoCommandCaptureSplit = Effect.fn("RepoRun.runRepoCommandCaptu
   DomainError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const run = runCapturedStreams({
+  const { exitCode, stdout, stderr, truncated } = yield* runCapturedStreams({
     command,
     args,
     cwd,
@@ -177,8 +174,6 @@ export const runRepoCommandCaptureSplit = Effect.fn("RepoRun.runRepoCommandCaptu
     bound: repoRunOutputBound,
     trim: true,
   }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${A.join([command, ...args], " ")}.`)));
-  // Attributed to the GitHub budget ledger exactly as the merged capture's gh children are.
-  const { exitCode, stdout, stderr, truncated } = yield* command === "gh" ? attributeGhSpawn(args, run) : run;
   return {
     exitCode,
     output: exitCode === 0 ? stdout : splitOutputText(stdout, stderr),

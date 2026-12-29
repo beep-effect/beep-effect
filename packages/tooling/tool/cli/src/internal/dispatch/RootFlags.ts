@@ -1,6 +1,5 @@
 /**
- * Root flag names shared by the dispatcher and the GitHub ledger's command
- * labeller. A leaf, so the labeller does not import the dispatch manifest.
+ * Root flags that take a value before the command name.
  *
  * @internal
  * @packageDocumentation

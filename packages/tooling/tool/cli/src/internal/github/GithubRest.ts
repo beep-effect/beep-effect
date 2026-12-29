@@ -6,7 +6,7 @@
  * GitHub REST has its own 5,000-request hourly budget that the workstation
  * almost never exhausts, while GraphQL (which `gh pr view|edit|ready|merge|checks`
  * all use under the hood) runs dry several times a day. {@link GithubRest}
- * reads pull requests, checks, rules, timelines, workflow runs and rate limits and requests a squash merge.
+ * reads pull requests, checks, rules, timelines and workflow runs and requests a squash merge.
  *
  * Each method decodes the REST payload through a wire schema and returns a
  * repo-owned record, so callers never see octokit types.
@@ -451,31 +451,6 @@ export const GithubAsyncMergeOutcome = S.TaggedUnion({
 export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type;
 
 /**
- * **Details**
- *
- *
- * @category models
- * @since 0.0.0
- */
-export class GithubRateLimitBucket extends S.Opaque<GithubRateLimitBucket, { readonly brand: unique symbol }>()(
-  S.Struct({ limit: S.Int, remaining: S.Int, resetAt: S.DateTimeUtc }).pipe(
-    $I.annoteSchema("GithubRateLimitBucket", { description: "One REST rate-limit bucket." })
-  )
-) {}
-
-/**
- * The REST `core` and `graphql` rate-limit buckets.
- *
- * @category models
- * @since 0.0.0
- */
-export class GithubRateLimitRecord extends S.Opaque<GithubRateLimitRecord, { readonly brand: unique symbol }>()(
-  S.Struct({ core: GithubRateLimitBucket, graphql: GithubRateLimitBucket }).pipe(
-    $I.annoteSchema("GithubRateLimitRecord", { description: "REST rate-limit buckets." })
-  )
-) {}
-
-/**
  * Repository activity kinds reported by GitHub REST.
  *
  * **Example** (GithubRefActivityType evidence)
@@ -567,16 +542,6 @@ const RefActivityWire = S.Struct({
   timestamp: S.DateTimeUtcFromString,
 });
 
-const BucketWire = S.Struct({ limit: S.Int, remaining: S.Int, reset: S.Int });
-const RateLimitWire = S.Struct({ resources: S.Struct({ core: BucketWire, graphql: BucketWire }) });
-
-const toBucket = (wire: typeof BucketWire.Type): GithubRateLimitBucket =>
-  GithubRateLimitBucket.make({
-    limit: wire.limit,
-    remaining: wire.remaining,
-    resetAt: DateTime.makeUnsafe(wire.reset * 1000),
-  });
-
 const RulesetRuleWire = S.Struct({
   type: S.String,
   parameters: S.optionalKey(
@@ -650,8 +615,6 @@ export interface GithubRestShape {
   readonly pullRequest: (number: number) => Effect.Effect<GithubPullRequestRecord, GitHubError>;
   /** The repository-relative paths the pull request changes, with the old path of a renamed file (all pages). */
   readonly pullRequestFiles: (number: number) => Effect.Effect<ReadonlyArray<string>, GitHubError>;
-  /** The REST rate-limit buckets. */
-  readonly rateLimit: Effect.Effect<GithubRateLimitRecord, GitHubError>;
   /** Newest ref activity first, bounded to three pages of 100. */
   readonly refActivity: (headRef: string) => Effect.Effect<ReadonlyArray<GithubRefActivityRecord>, GitHubError>;
   /**
@@ -968,15 +931,6 @@ const makeGithubRest = Effect.gen(function* () {
       )
     );
 
-  const rateLimit = client.requestDecoded("GET /rate_limit", {}, RateLimitWire).pipe(
-    Effect.map((wire) =>
-      GithubRateLimitRecord.make({
-        core: toBucket(wire.resources.core),
-        graphql: toBucket(wire.resources.graphql),
-      })
-    )
-  );
-
   return GithubRest.of({
     asyncMergeResult,
     checkRuns,
@@ -984,7 +938,6 @@ const makeGithubRest = Effect.gen(function* () {
     openPullRequests,
     pullRequest,
     pullRequestFiles,
-    rateLimit,
     refActivity,
     requestAsyncMerge,
     reviewTimeline,
