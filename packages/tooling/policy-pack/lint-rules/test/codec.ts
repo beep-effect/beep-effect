@@ -1,12 +1,3 @@
-/**
- * Shared JSON codecs for the rule harnesses.
- *
- * Both the Biome (`harness.ts`) and oxlint (`oxlint-harness.ts`) harnesses write a JSON config
- * file and decode a JSON report through `effect/Schema` rather than `JSON.parse`/`JSON.stringify`.
- * The config encoder is identical across harnesses, and the report decoder differs only by the
- * report schema — both live here so neither harness re-implements the codec boilerplate.
- */
-
 import * as Effect from "effect/Effect";
 import { dual, flow } from "effect/Function";
 import * as O from "effect/Option";

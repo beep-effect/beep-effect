@@ -226,7 +226,6 @@ const makeClient = Effect.fn("CiGovernance.makeClient")(function* (root: string)
     Layer.buildWithScope(layerCiGithub(root), scope).pipe(Effect.provideContext(capture))
   );
   const request = Effect.fn("CiGovernance.request")(function* (args: ReadonlyArray<string>) {
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: reads gh exit code, error line and --include headers (D-19)
     const result = yield* runRepoCommandCaptureSplit("gh", ["api", ...args], root).pipe(
       Effect.provide(capture),
       CiCommandError.mapError("GitHub policy request failed; state is unknown.")

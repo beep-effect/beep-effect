@@ -1345,7 +1345,6 @@
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
         "@beep/utils": "workspace:^",
-        "@biomejs/biome": "catalog:",
         "@effect/platform-node": "catalog:",
         "@microsoft/tsdoc": "catalog:",
         "@microsoft/tsdoc-config": "catalog:",

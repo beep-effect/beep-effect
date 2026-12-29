@@ -371,6 +371,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         ["packages/x/tsconfig.check.json", O.some("packages/x"), "cfg:tsconfig"],
         ["biome.jsonc", O.some(""), "cfg:biome"],
         [".oxlintrc.docs.json", O.some(""), "cfg:biome"],
+        ["oxlint.config.ts", O.some(""), "cfg:biome"],
         [
           "packages/tooling/policy-pack/lint-rules/src/rule.ts",
           O.some("packages/tooling/policy-pack/lint-rules"),

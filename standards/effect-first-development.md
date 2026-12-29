@@ -335,11 +335,6 @@ export class YouTubeMapper extends Context.Service<YouTubeMapper, {
   expression trips TS2310 on the pipe form, apply the helper directly:
   `$I.annoteKey("Parent.key", {...})(S.suspend(() => Node))`.
 - Annotation descriptions should encode intent, not repeat the symbol name.
-- Biome enforces the composer forms in every package's `lint` task through two
-  `@beep/lint-rules` GritQL rules: `prefer-identity-annote-pipe` rejects
-  `.annotate($I.annote(...))` and `.annotateKey($I.annote(...))`, and
-  `no-hand-built-identity-annotation` rejects `identifier:` values built from
-  `` $I`Name` `` or `$I.make("Name")`.
 
 Example:
 
@@ -1351,8 +1346,6 @@ const UnknownToString = S.Unknown.pipe(
   `S.optionalKey(S.UndefinedOr(X))` (written `X.pipe(S.UndefinedOr, S.optionalKey)`),
   with the producer recorded where the field is declared. Construction sites that hold a possibly-undefined value
   use `O.getSomesStruct({ k: O.fromUndefinedOr(v) })` (EF-2).
-- Enforced by the Biome GritQL rule `prefer-exact-optional-key`
-  (`@beep/lint-rules`).
 
 Example:
 

@@ -4,7 +4,7 @@
  * **Details**
  *
  * The rule reports every comment {@link classifyComments} calls banned. One
- * override in `.oxlintrc.json` lists the packages that still hold old comments.
+ * override in `oxlint.config.ts` lists the packages that still hold old comments.
  * Oxlint drops a finding inside the range a disable directive covers, the
  * directive's own line included, so a directive that turns this rule off is
  * reported as an empty range at the start of the file, which no directive

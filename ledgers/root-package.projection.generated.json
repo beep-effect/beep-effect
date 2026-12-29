@@ -98,7 +98,6 @@
     "lint:jsdoc": "oxlint . --config .oxlintrc.docs.json --max-warnings=0",
     "lint:oxlint": "oxlint --quiet --disable-nested-config",
     "lint:shadcn": "oxlint --disable-nested-config --deny-warnings -c .oxlintrc.shadcn.json apps packages",
-    "lint:deprecated-imports": "biome lint apps packages --only=suspicious/noDeprecatedImports --error-on-warnings --reporter=summary",
     "nuke": "docker compose down && docker system prune -a -f && docker volume prune -a -f",
     "op": "op run --env-file=.env --",
     "pkg:verify": "beep-cli quality package-verify",

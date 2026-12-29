@@ -3188,8 +3188,7 @@ const raisedFileRowJudgements = (
     A.filter((metric) => rowRaised(metric, base, proposed, epsilon)),
     A.map((metric) =>
       fileMetricRegressed(metric, proposed, actual, epsilon)
-        ? // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
-          O.some(
+        ? O.some(
             CoverageRaisedRowFailure.make({
               packageName,
               packagePath,
@@ -3219,8 +3218,7 @@ const raisedPackageRowJudgements = (
     A.filter((metric) => rowRaised(metric, base, proposed, epsilon)),
     A.map((metric) =>
       metricRegressed(metric, proposed, actual, epsilon)
-        ? // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
-          O.some(
+        ? O.some(
             CoverageRaisedRowFailure.make({
               packageName,
               packagePath: proposed.path,
@@ -3251,8 +3249,7 @@ const raisedVanishedFileRowJudgements = (
     A.filter((metric) => rowRaised(metric, base, proposed, epsilon)),
     A.map((metric) =>
       proposed[metric] > ZERO_PERCENTAGE
-        ? // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
-          O.some(
+        ? O.some(
             CoverageRaisedRowFailure.make({
               packageName,
               packagePath,
@@ -3432,8 +3429,7 @@ const coveragePackageRowRemoval = (
   proposedPackage: O.Option<CoveragePackageBaseline>
 ): O.Option<CoveragePackageRowRemovedFailure> =>
   O.isSome(context.baselines.proposed) && O.isSome(measured) && O.isNone(proposedPackage)
-    ? // biome-ignore lint/plugin/prefer-schema-make-option: Fail closed: None reads as a pass here, so a refused input must throw
-      O.some(
+    ? O.some(
         CoveragePackageRowRemovedFailure.make({
           packageName: context.packageName,
           packagePath: context.basePath,

@@ -5,7 +5,6 @@ import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Jsonc from "effect/encoding/Jsonc";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -28,11 +27,6 @@ const RootOxlintConfig = S.Struct({
   rules: CommentRuleSeverity,
   overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: CommentRuleSeverity.pipe(S.optionalKey) })),
 });
-const decodeRootOxlintConfig = (text: string) =>
-  Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
-    Effect.flatMap(S.decodeUnknownEffect(RootOxlintConfig))
-  );
-
 const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"];
 
 const PATHS_WITH_OLD_COMMENTS = [
@@ -328,9 +322,8 @@ describe("root oxlint config", () => {
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
     it.effect("relaxes the comment rule for no path beyond those that still hold old comments", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const source = yield* fs.readFileString(rootConfigPath);
-        const config = yield* decodeRootOxlintConfig(source);
+        const source = yield* Effect.promise(() => import(rootConfigPath));
+        const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default);
         const relaxed = A.flatMap(config.overrides, (override) =>
           P.isUndefined(override.rules?.["beep/no-comments"]) ? [] : override.files
         );
@@ -368,7 +361,8 @@ describe("root oxlint config", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) => {
     it.effect("refuses plain vitest, fast-check and manual runtimes in tests and nowhere else", () =>
       Effect.gen(function* () {
-        const imports = 'import { describe, vi } from "vitest";\nimport fc from "fast-check";';
+        const imports =
+          'import { describe, vi } from "vitest";\nexport {describe, vi}; import fc from "fast-check"; export {fc};';
         const runtime = 'import * as Effect from "effect/Effect";\nEffect.runSync(Effect.void);';
         const rows = yield* lintWithRootConfig([
           ["pkg/test/planted.test.ts", `${imports}\n${runtime}`],
@@ -378,7 +372,7 @@ describe("root oxlint config", () => {
           ["pkg/src/planted.spec.mjs", imports],
           [
             "pkg/test/allowed.test.ts",
-            'import { it } from "@effect/vitest";\nimport * as fc from "effect/testing/FastCheck";\nimport { vi } from "vitest";',
+            'import { it } from "@effect/vitest";\nimport * as fc from "effect/testing/FastCheck";\nimport { vi } from "vitest"; export {it, fc, vi};',
           ],
         ]);
         expect(rows).toEqual([
@@ -399,25 +393,26 @@ describe("root oxlint config", () => {
       Effect.gen(function* () {
         const barrels = A.join(
           [
-            'import { Effect } from "effect";',
-            'import * as Http from "effect/http";',
-            'import type { Rpc } from "effect/rpc";',
+            'import { Effect } from "effect"; export {Effect};',
+            'import * as Http from "effect/http"; export {Http};',
+            'import type { Rpc } from "effect/rpc"; export type {Rpc};',
             'export * from "effect/schema";',
-            'import Root = require("effect");',
+            'import Root = require("effect"); export {Root};',
             'export const load = () => import("effect");',
             'export type Program = import("effect").Effect.Effect<void>;',
             'export const legacy = require("effect");',
-            'import * as Testing from "effect/ui/html/testing";',
+            'import * as Testing from "effect/ui/html/testing"; export {Testing};',
             'export type Html = import("effect/ui/html").Html;',
           ],
           "\n"
         );
-        const modules = 'import * as Effect from "effect/Effect";\nimport * as Client from "effect/http/HttpClient";';
+        const modules =
+          'import * as Effect from "effect/Effect";\nimport * as Client from "effect/http/HttpClient"; export {Effect, Client};';
         const rows = yield* lintWithRootConfig([
           ["packages/x/src/planted.ts", barrels],
           ["packages/x/src/allowed.ts", modules],
-          ["packages/x/test/planted.test.ts", 'import { Effect } from "effect";'],
-          ["apps/x/test/planted.test.ts", 'import { Effect } from "effect";'],
+          ["packages/x/test/planted.test.ts", 'import { Effect } from "effect"; export {Effect};'],
+          ["apps/x/test/planted.test.ts", 'import { Effect } from "effect"; export {Effect};'],
         ]);
         expect(rows).toEqual([
           "apps/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
@@ -441,18 +436,18 @@ describe("root oxlint config", () => {
         const rows = yield* lintWithRootConfig([
           [
             "packages/x/test/planted.test.ts",
-            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";\nimport { d } from "./support/../../src/d.ts";\nimport { e } from "./fixtures/../../src";',
+            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";\nimport { d } from "./support/../../src/d.ts";\nimport { e } from "./fixtures/../../src"; export {a,b,c,d,e};',
           ],
           ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
           [
             "packages/x/test/allowed.test.ts",
-            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";\nimport { c } from "./fixtures/app/src/main.ts";\nimport { d } from "./src/fixture.ts";',
+            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";\nimport { c } from "./fixtures/app/src/main.ts";\nimport { d } from "./src/fixture.ts"; export {a,b,c,d};',
           ],
           [
             "packages/x/test/support/allowed.ts",
             'export { a } from "../fixtures/src/example.ts";\nexport { b } from "../../fixtures/app/src/main.ts";\nexport { c } from "./../fixtures/src/example.ts";',
           ],
-          ["packages/x/src/a.ts", 'import { b } from "../src/b.ts";'],
+          ["packages/x/src/a.ts", 'import { b } from "../src/b.ts"; export {b};'],
         ]);
         expect(rows).toEqual([
           "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",

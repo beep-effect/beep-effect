@@ -126,7 +126,6 @@ const directInputs: Readonly<Record<string, string>> = {
   "lint:decisions": "packages/fixture/decisions/2026-01-01-c3-probe.md",
   "lint:holds": "decisions/2026-01-01-c3-probe.md",
   "lint:oxlint": "scripts/c3-probe.ts",
-  "lint:deprecated-imports": "packages/fixture/src/c3-probe.ts",
   "lint:shadcn": ".oxlintrc.shadcn.json",
   "lint:jsdoc-module-tags": "tooling/c3-probe.hbs",
   "lint:judge-rubric": "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md",
@@ -428,7 +427,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           "//#fallow:health:advisory",
           "//#fallow:health:check",
           "//#fallow:security:advisory",
-          "//#lint:deprecated-imports",
           "//#lint:identity-registry",
           "//#lint:jsdoc-module-tags",
         ];

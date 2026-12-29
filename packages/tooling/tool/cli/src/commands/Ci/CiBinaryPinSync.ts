@@ -478,8 +478,7 @@ export const withHooksPath =
   (hooks: string) =>
   (command: ChildProcess.Command): ChildProcess.Command =>
     ChildProcess.isStandardCommand(command) && command.command === "git"
-      ? // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-23), reason above
-        ChildProcess.make("git", ["-c", `core.hooksPath=${hooks}`, ...command.args], command.options)
+      ? ChildProcess.make("git", ["-c", `core.hooksPath=${hooks}`, ...command.args], command.options)
       : command;
 
 const withoutRepoHooks = <A, E, R>(effect: Effect.Effect<A, E, R>) =>

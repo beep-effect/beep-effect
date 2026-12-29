@@ -233,7 +233,6 @@ export const readFailedJobLog = Effect.fn("Ci.readFailedJobLog")(function* (
   never,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Repo | GitHubClient
 > {
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: gh selects the failed steps from the run archive
   const primary = yield* runRepoCommandCaptureSplit(
     "gh",
     ["run", "view", "--job", `${jobDatabaseId}`, "--log-failed"],

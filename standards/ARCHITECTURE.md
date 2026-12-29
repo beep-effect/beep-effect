@@ -631,7 +631,7 @@ evidence. The inventory is rendered from data and a check fails on drift (D8).
 
 `bun run beep create-package` is the bootstrap for every package. The shell it
 emits is the package skeleton law, and every package with tests type-checks its
-test tree. A syntactic check is a Biome GritQL rule; a check
+test tree. A syntactic check is an oxlint rule. A check
 that needs the import graph, the file system or generation lives in the repo
 CLI.
 

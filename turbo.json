@@ -160,8 +160,6 @@
         "!.beep/**",
         "!.fallow/**",
         "$TURBO_ROOT$/biome.jsonc",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/rules/**",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/configs/**",
         "!$TURBO_ROOT$/tsconfig*.json",
         "!.beep/**",
         "!.fallow/**"
@@ -395,7 +393,7 @@
       "cache": false,
       "outputs": [],
       "inputs": [
-        ".oxlintrc.json",
+        "oxlint.config.ts",
         ".oxlintrc.docs.json",
         ".gitignore",
         "**/.gitignore",
@@ -406,26 +404,6 @@
         ".claude/**/*.{ts,tsx,js,jsx,mjs,cjs}",
         "!**/node_modules/**",
         "!.claude/worktrees/**"
-      ]
-    },
-    "//#lint:deprecated-imports": {
-      "cache": true,
-      "outputs": [],
-      "inputs": [
-        "biome.jsonc",
-        "bun.lock",
-        "apps/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
-        "packages/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
-        "apps/**/package.json",
-        "packages/**/package.json",
-        "!**/node_modules/**",
-        "!**/dist/**",
-        "!**/build/**",
-        "!**/.next/**",
-        "!**/.turbo/**",
-        "!**/coverage/**",
-        "!.claude/worktrees/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#lint:shadcn": {

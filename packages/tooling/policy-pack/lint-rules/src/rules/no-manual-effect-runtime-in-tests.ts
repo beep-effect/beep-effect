@@ -62,7 +62,7 @@ const EFFECT_ROOT_SOURCE = "effect";
  * files migrate. To regenerate, empty this map and tally from the repo root:
  *
  * ```sh
- * bunx oxlint --config .oxlintrc.json --format unix packages apps infra \
+ * bunx oxlint --config oxlint.config.ts --format unix packages apps infra \
  *   | rg "no-manual-effect-runtime-in-tests" | cut -d: -f1 | sort | uniq -c
  * ```
  *

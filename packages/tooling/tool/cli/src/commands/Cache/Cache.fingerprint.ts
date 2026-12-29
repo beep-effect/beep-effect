@@ -194,7 +194,6 @@ const hashBytes = S.decodeEffect(Sha256HexFromBytes);
  * @since 0.0.0
  */
 export const collectCacheGitExclusions = Effect.fn("CacheFingerprint.gitExclusions")(function* (root: string) {
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: scrubbed env (D-19); an inherited GIT_DIR misdirects it
   const commonDirectory = yield* captureVersion(root, "git", [
     "rev-parse",
     "--path-format=absolute",
@@ -216,7 +215,6 @@ const captureCacheTrackedDiscovery = Effect.fn("CacheFingerprint.captureTrackedD
   const searchPath = yield* configStringOption("PATH").pipe(
     Effect.flatMap(Effect.fromOption(() => CacheCommandError.new(`${subject} requires PATH.`)))
   );
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: raw NUL-framed stdout, scrubbed env; the kit parses (D-22)
   const result = yield* runCaptured({
     command: "git",
     args,

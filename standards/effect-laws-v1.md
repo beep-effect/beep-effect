@@ -40,11 +40,11 @@ These laws have a rule. The others are judged in review.
 
 | Law | Rule | Where it runs |
 | --- | --- | --- |
-| 2 | `no-restricted-imports` and `beep/no-effect-barrel-reference` in `.oxlintrc.json` | `bun run lint:oxlint` |
-| 6, 7 | `no-restricted-globals` and `no-restricted-properties` in `.oxlintrc.json`, for production source | `bun run lint:oxlint` |
+| 2 | `no-restricted-imports` and `beep/no-effect-barrel-reference` in `oxlint.config.ts` | `bun run lint:oxlint` |
+| 6, 7 | `no-restricted-globals` and `no-restricted-properties` in `oxlint.config.ts`, for production source | `bun run lint:oxlint` |
 | 6, 8, 9, 22 | the Effect diagnostics in `tsconfig.base.json` | `bun run check` |
-| 15 | `.oxlintrc.docs.json`; `beep/no-comments` in `.oxlintrc.json` for prose comments | `bun run lint:jsdoc`, `bun run lint:oxlint` |
-| 22 | `beep/no-direct-effect-gen-return` in `.oxlintrc.json` | `bun run lint:oxlint` |
+| 15 | `.oxlintrc.docs.json`; `beep/no-comments` in `oxlint.config.ts` for prose comments | `bun run lint:jsdoc`, `bun run lint:oxlint` |
+| 22 | `beep/no-direct-effect-gen-return` in `oxlint.config.ts` | `bun run lint:oxlint` |
 | 23 | `.fallowrc.jsonc` `health` | `bun run beep quality fallow health --check` |
 
 An exception is one directive at its line with a reason: `// oxlint-disable-next-line <rule> -- <reason>`. There is no exception registry.

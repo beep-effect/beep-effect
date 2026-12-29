@@ -263,19 +263,7 @@
     "./packages/foundation/ui-system/ui/src/themes/theme-provider.tsx"
   ],
   "@beep/lint-rules": [
-    "./packages/tooling/policy-pack/lint-rules/src/index.ts"
-  ],
-  "@beep/lint-rules/core": [
-    "./packages/tooling/policy-pack/lint-rules/configs/core.jsonc"
-  ],
-  "@beep/lint-rules/recommended": [
-    "./packages/tooling/policy-pack/lint-rules/configs/core.jsonc"
-  ],
-  "@beep/lint-rules/schema": [
-    "./packages/tooling/policy-pack/lint-rules/configs/schema.jsonc"
-  ],
-  "@beep/lint-rules/services": [
-    "./packages/tooling/policy-pack/lint-rules/configs/services.jsonc"
+    "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
   ],
   "@beep/lint-rules/oxlint": [
     "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
