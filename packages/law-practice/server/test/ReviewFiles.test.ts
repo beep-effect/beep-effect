@@ -23,6 +23,7 @@ import * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as P4Digest from "effect/crypto/Digest"
+import * as TestClock from "effect/testing/TestClock"
 
 import {
   AnswerRow,
@@ -35,7 +36,13 @@ import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-serv
 import { ReviewItemLine } from "@beep/law-practice-server/internal/ReviewItemLine"
 import { AnswerLog, AnswerLogError } from "@beep/law-practice-use-cases/QuestionQueue"
 import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
-import { VerdictLog, VerdictLogError } from "@beep/law-practice-use-cases/ReviewQueue"
+import {
+  RecordVerdictInput,
+  ReviewQueue,
+  ReviewQueueLive,
+  VerdictLog,
+  VerdictLogError
+} from "@beep/law-practice-use-cases/ReviewQueue"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
@@ -67,6 +74,20 @@ const lineCount = Effect.fnUntraced(function* (file: string) {
 })
 
 const parseJson = S.decodeUnknownEffect(S.fromJsonString(S.Unknown))
+const decodeVerdict = S.decodeEffect(S.fromJsonString(VerdictRow))
+
+const queueIn = (dataDirectory: string) =>
+  ReviewQueueLive.pipe(
+    Layer.provide(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
+    Layer.build,
+    Effect.map((services) => Context.get(services, ReviewQueue))
+  )
+
+const tiedVerdicts = [
+  '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","note":"first","revision":1,"recordedAt":300}',
+  '{"itemId":"kg-answer:1","batchId":"A","verdict":"wrong","revision":2,"recordedAt":200}',
+  '{"itemId":"kg-answer:1","batchId":"B","verdict":"partly","revision":1,"recordedAt":300}'
+]
 
 const ANSWERS_WRITTEN_BY_AN_EARLIER_RELEASE = [
   '{"state":"decided","itemId":"question:1","revision":1,"recordedAt":1760400000000,"note":"Synthetic note","optionId":"keep-date"}',
@@ -91,6 +112,67 @@ const parsedLinesOf = Effect.fnUntraced(function* (file: string) {
 
 describe("@beep/law-practice-server ReviewFiles", () => {
   it.layer(Platform, { timeout: "10 seconds" })("over a temporary data directory", (it) => {
+    it.effect("preserves cross-batch tie order through a lock, a restart and a later judgment", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const directory = yield* temporaryDirectory
+          const file = path.join(directory, "verdicts.jsonl")
+          const original = `${A.join(tiedVerdicts, "\r\n")}\r\n`
+          yield* fs.writeFileString(file, original)
+          const candidate = item("kg-answer:1", "Synthetic finding")
+          const judgment = (batchId: string) =>
+            RecordVerdictInput.make({ itemId: candidate.itemId, batchId, verdict: "right" })
+          yield* TestClock.setTime(400)
+          const lock = yield* oneRun(Effect.flatMap(queueIn(directory), (queue) => queue.lockBatch("A")))
+          expect(lock).toStrictEqual(
+            VerdictRow.make({
+              itemId: candidate.itemId,
+              batchId: "A",
+              verdict: "right",
+              note: O.some("first"),
+              revision: 3,
+              recordedAt: DateTime.makeUnsafe(300),
+              lockedAt: O.some(DateTime.makeUnsafe(400))
+            })
+          )
+          yield* TestClock.setTime(500)
+          const appended = yield* Effect.gen(function* () {
+            const queue = yield* queueIn(directory)
+            const open = yield* queue.openItems([candidate])
+            expect(open).toStrictEqual([candidate])
+            const refused = yield* Effect.flip(queue.recordVerdict(judgment("A")))
+            expect(refused).toMatchObject({
+              _tag: "VerdictBatchLockedError",
+              batchId: "A",
+              lockedAt: DateTime.makeUnsafe(400)
+            })
+            return yield* queue.recordVerdict(judgment("B"))
+          }).pipe(oneRun)
+          expect(appended).toStrictEqual(
+            VerdictRow.make({
+              itemId: candidate.itemId,
+              batchId: "B",
+              verdict: "right",
+              revision: 2,
+              recordedAt: DateTime.makeUnsafe(500)
+            })
+          )
+          yield* Effect.gen(function* () {
+            const queue = yield* queueIn(directory)
+            const open = yield* queue.openItems([candidate])
+            expect(open).toStrictEqual([])
+            const rows = yield* queue.readLog
+            const initial = yield* Effect.forEach(tiedVerdicts, (line) => decodeVerdict(line), { concurrency: 1 })
+            expect(rows).toStrictEqual([...initial, lock, appended])
+          }).pipe(oneRun)
+          const contents = yield* fs.readFileString(file)
+          expect(Str.startsWith(original)(contents)).toBe(true)
+        })
+      )
+    )
+
     it.effect("reports filesystem failures through each store and permits recovery", () =>
       oneRun(
         Effect.gen(function* () {
