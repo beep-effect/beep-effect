@@ -901,15 +901,13 @@
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/jsonc",
-          "@beep/schema",
-          "@beep/utils"
+          "@beep/schema"
         ],
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/jsonc",
-          "@beep/schema",
-          "@beep/utils"
+          "@beep/schema"
         ]
       },
       {
