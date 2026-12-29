@@ -27,3 +27,16 @@ root imports failed, and the conformance declaration could not find its
 test peer. Both projects compiled after the corrections. The checks cover
 type resolution only. They do not establish JavaScript packaging or runtime
 behavior outside the workspace.
+
+## Driver and tooling roots
+
+A separate project imported OCCT, PDF Tools, USPTO, Codegen Kit, MCPB Kit
+and Repo Configs from their package roots with only emitted declarations
+and the publish export maps present. All six imports failed with TS2307
+when the maps targeted `./dist/index.ts`. All six resolved with the package
+generator's `./dist/index.js` target. This probe used `skipLibCheck` to
+isolate root resolution. It did not check transitive declaration types.
+
+The workspace discovery integration test checks string-valued publish
+roots under `./dist/` for source targets ending in `.ts` or `.tsx`.
+It excludes declaration files and does not inspect conditional export maps.

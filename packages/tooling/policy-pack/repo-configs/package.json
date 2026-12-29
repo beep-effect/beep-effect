@@ -30,7 +30,7 @@
   "publishConfig": {
     "exports": {
       "./package.json": "./package.json",
-      ".": "./dist/index.ts",
+      ".": "./dist/index.js",
       "./cache": "./dist/cache/index.js",
       "./cache/*": null,
       "./*": "./dist/*.js",
