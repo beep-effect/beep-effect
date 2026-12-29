@@ -69,7 +69,7 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  *
  * **Details**
  *
- * The skill tree and its lock and the generated Biome identity config sit
+ * The skill tree and its lock and the formatter config sit
  * outside every workspace package, so before these rows a
  * change to any of them fell through to the "no current workspace owner"
  * fallback and ran the full Test Unit matrix. Each row is
@@ -103,7 +103,7 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
-  ["biome.identity.jsonc", "biome.identity.jsonc", "@beep/repo-cli"],
+  [".oxfmtrc.json", ".oxfmtrc.json", "@beep/repo-cli"],
 ];
 
 /**
@@ -133,7 +133,6 @@ const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, s
   [".claude/hooks/circuit-breaker.sh", "@beep/repo-cli"],
   [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
   [".claude/hooks/sequence-break-notifier.sh", "@beep/repo-cli"],
-  ["biome.jsonc", "@beep/lint-rules"],
   ["oxlint.config.ts", "@beep/lint-rules"],
   ["package.json", "@beep/repo-cli"],
   ["turbo.json", "@beep/repo-cli"],

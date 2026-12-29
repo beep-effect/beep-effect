@@ -630,7 +630,6 @@ export const normalizeCommentText: {
 const DIRECTIVE_PATTERNS: ReadonlyArray<RegExp> = [
   /^@ts-expect-error\b/,
   /^@ts-(?:check|nocheck)$/,
-  /^biome-ignore(?:-all|-start|-end)?\s+\S/,
   /^fallow-ignore-(?:next-line|file)\s+\S/,
   /^@vitest-environment(?:-options)?\s+\S/,
   /^(?:istanbul|v8|c8) ignore\b/,

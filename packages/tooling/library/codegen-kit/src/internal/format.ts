@@ -20,7 +20,7 @@ export const makeFormatter = Effect.fn("CodegenKit.makeFormatter")(function* () 
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const biome = path.join(import.meta.dirname, "..", "..", "..", "..", "..", "..", "node_modules", ".bin", "biome");
+  const oxfmt = path.join(import.meta.dirname, "..", "..", "..", "..", "..", "..", "node_modules", ".bin", "oxfmt");
   const repositoryRoot = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..", "..");
 
   const content = Effect.fn("CodegenKit.formatContent")(function* (source: string, outputPath: string) {
@@ -28,16 +28,8 @@ export const makeFormatter = Effect.fn("CodegenKit.makeFormatter")(function* () 
       Effect.gen(function* () {
         const handle = yield* spawner.spawn(
           ChildProcess.make(
-            biome,
-            [
-              "check",
-              "--write",
-              "--vcs-use-ignore-file=false",
-              "--config-path",
-              repositoryRoot,
-              "--stdin-file-path",
-              outputPath,
-            ],
+            oxfmt,
+            ["--no-ignore=vcs", "--config", path.join(repositoryRoot, ".oxfmtrc.json"), "--stdin-filepath", outputPath],
             {
               stdin: Stream.make(source).pipe(Stream.encodeText),
               stdout: "pipe",
@@ -49,15 +41,15 @@ export const makeFormatter = Effect.fn("CodegenKit.makeFormatter")(function* () 
           concurrency: 2,
         });
       })
-    ).pipe(Effect.mapError((cause) => formatFailure(`Biome could not format ${outputPath}`, cause)));
+    ).pipe(Effect.mapError((cause) => formatFailure(`Oxfmt could not format ${outputPath}`, cause)));
     if (exitCode !== 0) {
       return yield* formatFailure(
-        `Biome failed for ${outputPath} with exit code ${exitCode}`,
-        `Biome exit code ${exitCode}`
+        `Oxfmt failed for ${outputPath} with exit code ${exitCode}`,
+        `Oxfmt exit code ${exitCode}`
       );
     }
     if (Str.isEmpty(formatted)) {
-      return yield* formatFailure(`Biome returned empty output for ${outputPath}`, "Biome returned empty output");
+      return yield* formatFailure(`Oxfmt returned empty output for ${outputPath}`, "Oxfmt returned empty output");
     }
     return formatted;
   });

@@ -45,12 +45,11 @@ const MANIFEST = `{
   "workspaces": ["packages/*"],
   "config": { "effectSource": { "version": "4.2.2", "commit": "${COMMIT}" } },
   "catalog": {
-    "@biomejs/biome": "^2.5.0",
     "@effect/platform-bun": "4.2.2",
     "@effect/tsgo": "0.80.0",
     "effect": "4.2.2",
     "tsrs": "^7.1.0",
-    "turbo": "^2.11.17"
+    "turbo": "^2.11.16"
   }
 }
 `;
@@ -59,10 +58,8 @@ const AGREEING: Files = {
   ".bun-version": "1.5.0\n",
   ".nvmrc": "24.22.1\n",
   ".bun-linux-x64.sha256": `${CHECKSUM}  bun-linux-x64.zip\n`,
-  "bun.lock": '{\n  "packages": {\n    "@biomejs/biome": ["@biomejs/biome@2.5.6", "", {}],\n  }\n}\n',
+  "bun.lock": '{\n  "packages": {\n    "turbo": ["turbo@2.11.17", "", {}],\n  }\n}\n',
   "package.json": MANIFEST,
-  "biome.jsonc":
-    '{\n  // "$schema": "https://biomejs.dev/schemas/1.0.0/schema.json"\n  "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json"\n}\n',
   "turbo.json": '{ "$schema": "https://v2-11-17.turborepo.dev/schema.json" }\n',
   "apps/web/vercel.json": '{ "installCommand": "npx bun@1.5.0 install" }\n',
   "docker-compose.yml": "services:\n  cache:\n    image: redis:8.12.2\n",
@@ -183,11 +180,6 @@ const PLANTED = [
     says: "scripts/cloud/bootstrap.sh:1 the fallback Node version, from .nvmrc: found 20.0.0, expected 24.22.1",
   },
   {
-    place: "a Biome schema",
-    files: changedIn("biome.jsonc", "2.5.6", "2.5.1"),
-    says: "biome.jsonc:3 $schema, from the installed @biomejs/biome: found https://biomejs.dev/schemas/2.5.1/schema.json, expected https://biomejs.dev/schemas/2.5.6/schema.json",
-  },
-  {
     place: "a Turbo schema",
     files: changedIn("turbo.json", "2-11-17", "2-10-0"),
     says: "turbo.json:1 $schema, from the installed turbo: found https://v2-10-0.turborepo.dev/schema.json, expected https://v2-11-17.turborepo.dev/schema.json",
@@ -236,12 +228,12 @@ const UNWRITABLE = [
     says: "check.yml:7 node-version, from .nvmrc or coverageNodeVersion: found >-, expected 24.22.1",
   },
   {
-    place: "a root Biome configuration without $schema",
+    place: "a root Turbo configuration without $schema",
     files: {
-      "biome.jsonc": "{}\n",
-      "packages/other/biome.jsonc": '{ "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json" }\n',
+      "turbo.json": "{}\n",
+      "packages/other/turbo.json": '{ "$schema": "https://v2-11-17.turborepo.dev/schema.json" }\n',
     },
-    says: "biome.jsonc:1 $schema, from the installed @biomejs/biome: found nothing, expected a version",
+    says: "turbo.json:1 $schema, from the installed turbo: found nothing, expected a version",
   },
   {
     place: "a malformed checksum",
@@ -375,13 +367,13 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     );
 
     it.effect(
-      "rewrites the Biome schema below a comment with an emoji",
+      "rewrites the Turbo schema below a comment with an emoji",
       Effect.fnUntraced(function* () {
         const agreeing =
-          '{\n  /* \u{1F680} */ // \u{1F680}\n  "$schema": "https://biomejs.dev/schemas/2.5.6/schema.json"\n}\n';
-        yield* repository({ "biome.jsonc": Str.replace("2.5.6", "2.5.1")(agreeing) });
+          '{\n  /* \u{1F680} */ // \u{1F680}\n  "$schema": "https://v2-11-17.turborepo.dev/schema.json"\n}\n';
+        yield* repository({ "turbo.json": Str.replace("2-11-17", "2-10-0")(agreeing) });
         yield* expectPass(["--skip-network", "--write"]);
-        yield* expectFile("biome.jsonc", agreeing);
+        yield* expectFile("turbo.json", agreeing);
       })
     );
 
@@ -392,7 +384,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
         const fs = yield* FileSystem.FileSystem;
         yield* fs.remove("bun.lock");
         const refused = yield* expectRefusal(["--skip-network"]);
-        expect(refused).toContain("expected https://biomejs.dev/schemas/2.5.0/schema.json");
+        expect(refused).toContain("expected https://v2-11-16.turborepo.dev/schema.json");
       })
     );
 

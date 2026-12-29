@@ -234,7 +234,7 @@ type PathFacts = {
 };
 
 const ROOT_TOOLCHAIN_PINS = [".bun-version", ".nvmrc", "mise.toml", ".tool-versions"];
-const LINT_CONFIG_NAMES = ["biome.json", "biome.jsonc", "oxlint.config.ts"];
+const LINT_CONFIG_NAMES = [".oxfmtrc.json", "oxlint.config.ts"];
 const TEST_FILE_SUFFIXES = [".test.ts", ".test.tsx", ".spec.ts"];
 const MARKDOWN_EXTENSIONS = [".md", ".mdx"];
 const PACKET_ROOTS = ["goals/", "explorations/", "docs/_internal/"];
@@ -280,7 +280,7 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
   ["cfg:workflow", isUnder(".github/workflows/")],
   ["cfg:turbo", (facts) => facts.name === "turbo.json"],
   ["cfg:tsconfig", (facts) => Str.startsWith("tsconfig")(facts.name) && Str.endsWith(".json")(facts.name)],
-  ["cfg:biome", (facts) => A.contains(LINT_CONFIG_NAMES, facts.name) || Str.startsWith(".oxlintrc")(facts.name)],
+  ["cfg:lint", (facts) => A.contains(LINT_CONFIG_NAMES, facts.name) || Str.startsWith(".oxlintrc")(facts.name)],
   ["cfg:lint-rules", isUnder("packages/tooling/policy-pack/lint-rules/")],
   [
     "cfg:vitest",
@@ -315,7 +315,7 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
  *
  * The first matching rule wins, in this order: root `bun.lock`, root
  * toolchain pins, `.env*`, `.github/workflows/**`, `turbo.json`,
- * `tsconfig*.json`, Biome and oxlint configs, the lint-rules package,
+ * `tsconfig*.json`, Oxfmt and oxlint configs, the lint-rules package,
  * Vite/Vitest configs, generated files, stories, packet markdown, other packet
  * files, JSON baselines, tests, other markdown, sources under the
  * owner's `src/`, and media.

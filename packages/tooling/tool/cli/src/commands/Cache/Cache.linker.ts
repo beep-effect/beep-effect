@@ -150,7 +150,7 @@ const decodeLinkerExecutables = S.decodeUnknownEffect(CacheRuntimeLinkerSnapshot
  * import * as Effect from "effect/Effect"
  * const inspect = collectCacheRuntimeLinker("/repo", {
  *   bun: "/tools/bun", node: "/tools/node", turbo: "/tools/turbo",
- *   biome: "/tools/biome", bash: "/usr/bin/bash", sh: "/usr/bin/sh",
+ *   bash: "/usr/bin/bash", sh: "/usr/bin/sh",
  * })
  * console.assert(Effect.isEffect(inspect))
  * ```

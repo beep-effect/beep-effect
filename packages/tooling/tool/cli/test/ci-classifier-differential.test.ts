@@ -298,7 +298,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
               hosted: !profile.docsOnly,
               jsdocHook: hookRuns.get("jsdoc") === true,
             }),
-            ...disagreement("lint", { route: route.get("lint") === true, biomeHook: hookRuns.get("biome") === true }),
+            ...disagreement("lint", { route: route.get("lint") === true, oxfmtHook: hookRuns.get("oxfmt") === true }),
             ...disagreement("coverage", { route: route.get("coverage") === true, scope: coverage._tag !== "noop" }),
             ...A.flatMap(workflowLanes, ([lane, profile, matches]) =>
               disagreement(lane, {

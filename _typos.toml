@@ -35,10 +35,6 @@ Definely = "Definely"
 # Intentional misspelling in identity Vocab negative test (asserts typo'd predicate is rejected)
 Clas = "Clas"
 
-# Biome rule names
-Inferrable = "Inferrable"
-noInferrableTypes = "noInferrableTypes"
-
 # Domain terms
 exat = "exat"
 pxat = "pxat"

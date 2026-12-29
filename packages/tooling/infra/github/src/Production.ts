@@ -109,7 +109,6 @@ export const productionConfig: StackConfig = StackConfig.make({
     deleteBranchOnMerge: true,
     topics: [
       "base-ui",
-      "biomejs",
       "docker-compose",
       "domain-driven-design",
       "drizzle-orm",

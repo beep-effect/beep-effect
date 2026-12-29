@@ -44,7 +44,7 @@ export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly
  * ```ts
  * import { CodegenFormatError } from "@beep/codegen-kit"
  *
- * const error = CodegenFormatError.make({ message: "biome failed", cause: new Error("exit 1") })
+ * const error = CodegenFormatError.make({ message: "oxfmt failed", cause: new Error("exit 1") })
  * console.log(error._tag)
  * ```
  *
@@ -57,7 +57,7 @@ export class CodegenFormatError extends S.TaggedError<CodegenFormatError, { read
   "CodegenFormatError",
   FailureFields,
   $I.annoteError<CodegenFormatError>("CodegenFormatError", {
-    description: "The pinned Biome formatter failed for a generated artifact.",
+    description: "The pinned Oxfmt formatter failed for a generated artifact.",
   })
 ) {}
 

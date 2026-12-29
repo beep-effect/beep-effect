@@ -99,7 +99,7 @@ const makeService = Effect.fn("CodegenKit.make")(function* () {
  *
  * **Details**
  *
- * `checkModules` checks already-rendered TypeScript with the repository's Biome
+ * `checkModules` checks already-rendered TypeScript with the repository's Oxfmt
  * configuration. Formatting uses stdin and never rewrites a generated target;
  * missing and stale modules are reported together.
  *

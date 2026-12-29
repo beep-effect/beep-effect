@@ -2,7 +2,7 @@
 
 `@beep/codegen-kit` checks that committed generated TypeScript modules still match what their generator renders.
 
-A package generator renders its modules in memory and passes them to `CodegenKit.checkModules`. The check formats each module with the repository's Biome configuration, compares it with the committed file, and writes nothing to that file. When a module is missing or changed, it prints a unified diff for each one and fails once with `CodegenDriftError`, which lists a report for every module.
+A package generator renders its modules in memory and passes them to `CodegenKit.checkModules`. The check formats each module with the repository's Oxfmt configuration, compares it with the committed file, and writes nothing to that file. When a module is missing or changed, it prints a unified diff for each one and fails once with `CodegenDriftError`, which lists a report for every module.
 
 ## Use
 
@@ -25,7 +25,7 @@ export const program = check.pipe(Effect.provide(CodegenKit.layer().pipe(Layer.p
 ## Failures
 
 - `CodegenDriftError`: at least one module is missing or changed.
-- `CodegenFormatError`: Biome or `diff` failed.
+- `CodegenFormatError`: Oxfmt or `diff` failed.
 - `CodegenReadError`: a committed module could not be read.
 
 ## Development
@@ -45,6 +45,6 @@ MIT
 ## Contributor boundaries
 
 - A check never writes to the generated file or creates its directory.
-- Format with the repository's Biome configuration, so a check agrees with the committed format.
+- Format with the repository's Oxfmt configuration, so a check agrees with the committed format.
 - Report every missing and changed module in one failure.
-- Use `ChildProcessSpawner` with `node_modules/.bin/biome`; do not add runtime formatter downloads.
+- Use `ChildProcessSpawner` with `node_modules/.bin/oxfmt`; do not add runtime formatter downloads.

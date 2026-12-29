@@ -220,11 +220,11 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         const fixtureReadAt1 = yield* fixtureReadAt("root-catalog");
         const changeSet = yield* classifyChangedPaths(argument, fixtureReadAt1);
         expect(rows(changeSet)).toEqual([
-          ["package.json", "pkg:catalog", "@fixture/root", "catalog @biomejs/biome 2.5.6 -> 9.9.9"],
+          ["package.json", "pkg:catalog", "@fixture/root", "catalog oxfmt 0.84.0 -> 9.9.9"],
         ]);
         expect(A.some(changeSet.atoms, (atom) => atom.kind === "unknown")).toBe(false);
         const expectation = expect(changeSet.atoms[0]?.digest);
-        const sha2562 = yield* sha256("pkg:catalog\u0000package.json\u0000catalog @biomejs/biome 2.5.6 -> 9.9.9");
+        const sha2562 = yield* sha256("pkg:catalog\u0000package.json\u0000catalog oxfmt 0.84.0 -> 9.9.9");
         expectation.toBe(sha2562);
       })
     );
@@ -369,9 +369,9 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         [".github/workflows/check.yml", O.some(""), "cfg:workflow"],
         ["packages/x/turbo.json", O.some("packages/x"), "cfg:turbo"],
         ["packages/x/tsconfig.check.json", O.some("packages/x"), "cfg:tsconfig"],
-        ["biome.jsonc", O.some(""), "cfg:biome"],
-        [".oxlintrc.docs.json", O.some(""), "cfg:biome"],
-        ["oxlint.config.ts", O.some(""), "cfg:biome"],
+        [".oxfmtrc.json", O.some(""), "cfg:lint"],
+        [".oxlintrc.docs.json", O.some(""), "cfg:lint"],
+        ["oxlint.config.ts", O.some(""), "cfg:lint"],
         [
           "packages/tooling/policy-pack/lint-rules/src/rule.ts",
           O.some("packages/tooling/policy-pack/lint-rules"),

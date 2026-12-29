@@ -68,8 +68,6 @@ describe("comment grammar", () => {
     "// @ts-expect-error the fixture is untyped",
     "// @ts-nocheck",
     "// @ts-check",
-    "// biome-ignore lint/style: fixture",
-    "// biome-ignore-all lint/style: fixture",
     "// fallow-ignore-next-line unused-export",
     "// fallow-ignore-file unused-export",
     "// @vitest-environment jsdom",

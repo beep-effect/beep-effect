@@ -1,7 +1,6 @@
 import type { RcFile } from "syncpack";
 
 const heldDependencies = [
-  "@biomejs/biome",
   "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@oxlint/plugins",

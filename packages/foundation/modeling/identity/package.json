@@ -19,11 +19,10 @@
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "biome check . > /dev/null 2>&1",
-    "beep:lint:fix": "biome check . --write",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
     "beep:test": "bunx vitest run",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    "beep:lint:verbose": "biome check ."
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
     "effect": "catalog:"

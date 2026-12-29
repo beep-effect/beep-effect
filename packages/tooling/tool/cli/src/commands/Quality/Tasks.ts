@@ -189,8 +189,8 @@ export {
 } from "./Quality.errors.ts";
 
 const CHANGED_PATH_DIFF_FILTER = A.join(["A", "C", "M", "R", "T", "U", "X", "B"], "");
-const LOCAL_BIOME_BIN = "./node_modules/.bin/biome";
-const BIOME_FIX_CHANGED_ARGS = ["check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched"] as const;
+const LOCAL_OXFMT_BIN = "./node_modules/.bin/oxfmt";
+const OXFMT_FIX_CHANGED_ARGS = ["--write", "--no-error-on-unmatched-pattern"] as const;
 const LINT_FIX_AGGREGATE_ARGS = ["--full", "--repo"] as const;
 // decision: ci-turbo-concurrency-four
 const CI_TURBO_CONCURRENCY = 4;
@@ -1482,8 +1482,8 @@ const collectExistingWorkingTreeChangedFiles = Effect.fn("QualityTasks.collectEx
 const lintFixChangedStep = (repoRoot: string, files: ReadonlyArray<string>) =>
   QualityTaskStep.make({
     label: "lint:fix:changed",
-    command: LOCAL_BIOME_BIN,
-    args: insertEndOfOptions(BIOME_FIX_CHANGED_ARGS, files),
+    command: LOCAL_OXFMT_BIN,
+    args: insertEndOfOptions(OXFMT_FIX_CHANGED_ARGS, files),
     cwd: repoRoot,
   });
 
@@ -5029,7 +5029,7 @@ export const collectCoverageChangedFilesForTesting = collectChangedFiles;
  * ```
  *
  * @param repoRoot - Repository root directory.
- * @param files - Changed files to pass to Biome.
+ * @param files - Changed files to pass to Oxfmt.
  * @category utilities
  * @since 0.0.0
  */

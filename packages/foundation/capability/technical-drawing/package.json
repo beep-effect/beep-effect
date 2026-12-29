@@ -27,14 +27,14 @@
     "test:integration": "bun run beep:test:integration",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:scripts",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
     "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
     "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
     "beep:check:scripts": "tsrs -p tsconfig.scripts.json --noEmit",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
     "check:scripts": "bun run beep:check:scripts",
-    "generate": "bun run scripts/generate-label-glyphs.ts && biome check --write src/internal/LabelGlyphs.ts",
+    "generate": "bun run scripts/generate-label-glyphs.ts && oxfmt src/internal/LabelGlyphs.ts",
     "generate:check": "bun run scripts/generate-label-glyphs.ts --check"
   },
   "exports": {

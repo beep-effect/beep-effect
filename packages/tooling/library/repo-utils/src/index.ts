@@ -5,7 +5,6 @@
  * @category utilities
  * @since 0.0.0
  */
-// biome-ignore-all assist/source/organizeImports: each re-export keeps its own documentation block. Owner: @beep/repo-utils. Exit: the blocks go.
 
 /**
  * @category errors

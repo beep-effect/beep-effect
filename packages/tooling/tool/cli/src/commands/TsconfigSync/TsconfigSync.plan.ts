@@ -8,8 +8,7 @@
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { collectTsConfigPaths, DomainError, topologicalSort } from "@beep/repo-utils";
-import { renderBiomeJson } from "@beep/repo-utils/schemas/BiomeJson";
+import { collectTsConfigPaths, DomainError, jsonStringifyPretty, topologicalSort } from "@beep/repo-utils";
 import {
   buildCanonicalAliasTargets,
   deriveWildcardAliasTargetFromExport,
@@ -488,7 +487,7 @@ const planRootPackageProjectionSync = Effect.fn("TsconfigSync.planRootPackagePro
     A.map((key) => [key, manifest[key]] as const),
     R.fromEntries
   );
-  const content = yield* renderBiomeJson(filePath, projection);
+  const content = `${yield* jsonStringifyPretty(projection)}\n`;
   if (yield* fs.exists(filePath)) {
     const currentContent = yield* readFileString(filePath);
     if (Str.equivalence(currentContent, content)) {
@@ -541,7 +540,7 @@ const planRootVitestAliasSync = Effect.fn(function* (rootDir: string, plannedRoo
   return PlannedFileChange.cases["root-vitest-aliases"].makeOption({
     filePath,
     summary: summaryCounts(R.keys(currentPaths), R.keys(expectedPaths), "aliases"),
-    content: yield* renderBiomeJson(filePath, expectedPaths),
+    content: `${yield* jsonStringifyPretty(expectedPaths)}\n`,
   });
 });
 

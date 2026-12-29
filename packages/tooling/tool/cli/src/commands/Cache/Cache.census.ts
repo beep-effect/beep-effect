@@ -17,13 +17,11 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
-import * as Glob from "effect/Glob";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -304,94 +302,6 @@ export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(funct
   return A.appendAll(A.appendAll(selected, ["--dry=json", "--cache=local:"]), forwardedArgs);
 });
 
-const maxEnvPatternLength = 65_536;
-const isTurboEnvExclusion = Str.startsWith("!");
-
-/**
- * Whether some Turbo `env` or `passThroughEnv` entry forwards `BIOME_CONFIG_PATH`.
- *
- * **Details**
- *
- * Entries are glob patterns under the dot dialect. A `#` prefix stays a literal character, since
- * Turbo has no comment entries. A `!`-prefixed entry is a
- * Turbo exclusion: it forwards nothing, and it never subtracts a positive match
- * either, because the identity-profile gate rejects a positive declaration
- * conservatively even when a later negative would exclude the profile (the
- * previous matcher read the `!` as a literal, which matched no env name, so the
- * set of forwarding entries is unchanged). An entry the glob compiler rejects
- * fails with `CacheCommandError`: a configuration failure, not a defect.
- *
- * **Example** (A Turbo exclusion forwards nothing)
- *
- * ```ts
- * import { forwardsBiomeConfigPath } from "@beep/repo-cli/test/Cache"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.runSync(forwardsBiomeConfigPath(["!BIOME_CONFIG_PATH"]))) // false
- * console.log(Effect.runSync(forwardsBiomeConfigPath(["BIOME_*"]))) // true
- * ```
- *
- * @param entries - Turbo `env` or `passThroughEnv` entries.
- * @returns Whether a positive entry matches `BIOME_CONFIG_PATH`.
- * @category queries
- * @since 0.0.0
- */
-export const forwardsBiomeConfigPath = Effect.fn("Cache.forwardsBiomeConfigPath")(function* (
-  entries: ReadonlyArray<string>
-) {
-  const positive = A.filter(entries, P.not(isTurboEnvExclusion));
-  if (A.some(positive, (entry) => entry.length > maxEnvPatternLength)) {
-    return yield* CacheCommandError.new("Turbo env entry is not a glob pattern within the length limit.");
-  }
-  return A.some(positive, (entry) => Glob.match(Glob.make(entry, { dot: true }), "BIOME_CONFIG_PATH"));
-});
-
-const validateIdentityProfileScope = Effect.fn("Cache.validateIdentityProfileScope")(function* (
-  root: string,
-  rows: ReadonlyArray<CacheCensusWorkspace>,
-  nodes: ReadonlyArray<CacheCensusNode>,
-  dry: typeof TurboRuntimePlan.Type
-) {
-  const paths = yield* Path.Path;
-  const identity = yield* A.findFirst(nodes, (node) => node.id === "@beep/identity#lint").pipe(
-    Effect.fromOption(() => CacheCommandError.new("Governed identity task is absent."))
-  );
-  if (
-    !A.contains(identity.configuration.passThroughEnv, "BIOME_CONFIG_PATH") ||
-    (yield* forwardsBiomeConfigPath(identity.configuration.env))
-  ) {
-    return yield* CacheCommandError.new(
-      "Identity lint profile routing must use passThroughEnv, with profile bytes hashed as inputs."
-    );
-  }
-  const workspace = yield* A.findFirst(rows, (row) => row.name === identity.workspace).pipe(
-    Effect.fromOption(() => CacheCommandError.new("Governed identity workspace is absent."))
-  );
-  const native = yield* A.findFirst(dry.tasks, (task) => task.taskId === identity.id).pipe(
-    Effect.fromOption(() => CacheCommandError.new("Governed identity native task is absent."))
-  );
-  const profileInput = Str.replaceAll(
-    "\\",
-    "/"
-  )(paths.relative(paths.resolve(root, workspace.directory), paths.resolve(root, "biome.identity.jsonc")));
-  if (!R.has(native.inputs, profileInput)) {
-    return yield* CacheCommandError.new("Native identity task inputs omit the generated lint profile bytes.");
-  }
-  const global = dry.globalCacheInputs.environmentVariables.specified;
-  const outsideProfile = [
-    ...global.env,
-    ...O.getOrElse(global.passThroughEnv, A.empty<string>),
-    ...A.flatMap(nodes, (node) =>
-      node.id !== "@beep/identity#lint" && O.isSome(node.command)
-        ? [...node.configuration.env, ...node.configuration.passThroughEnv]
-        : []
-    ),
-  ];
-  if (yield* forwardsBiomeConfigPath(outsideProfile)) {
-    return yield* CacheCommandError.new("Identity lint profile must not be forwarded globally or to another task.");
-  }
-});
-
 /**
  * Select tasks through the exact native client and verify their manifest commands.
  *
@@ -399,11 +309,7 @@ const validateIdentityProfileScope = Effect.fn("Cache.validateIdentityProfileSco
  * No tasks execute and no toolchain profile is required. Transit nodes retain
  * their absent command, so callers can distinguish them from executable tasks.
  * Governed executable cache tasks require the native plan to report strict
- * environment mode. Identity lint profile selection also requires strict mode
- * with caching disabled, and rejects global or cross-task profile forwarding.
- * Positive matching declarations are rejected conservatively even if a later
- * negative pattern would exclude the profile. This neither calculates an
- * identity nor grants reuse. A caller-selected executable must already be verified;
+ * environment mode. This neither calculates an identity nor grants reuse. A caller-selected executable must already be verified;
  * native launcher inference is disabled so it cannot delegate to an installed client.
  *
  * **Example** (Select a package and its task dependencies)
@@ -456,26 +362,15 @@ export const collectCacheTaskSelection = Effect.fn("Cache.collectTaskSelection")
     ),
   ];
   const nodes = yield* joinCacheCensusPlan(rows, dry);
-  const needsProfile = A.some(
-    nodes,
-    (node) =>
-      node.id === "@beep/identity#lint" &&
-      O.isSome(node.command) &&
-      A.contains([...node.configuration.env, ...node.configuration.passThroughEnv], "BIOME_CONFIG_PATH")
-  );
-  if (needsProfile) {
-    yield* validateIdentityProfileScope(root, rows, nodes, dry);
-  }
   if (
     dry.envMode !== "strict" &&
-    (needsProfile ||
       A.some(
         nodes,
         (node) =>
           O.isSome(node.command) &&
           node.configuration.cache &&
           A.contains(node.configuration.env, "BEEP_CACHE_TOOLCHAIN_DIGEST")
-      ))
+      )
   ) {
     return yield* CacheCommandError.new("Governed cache execution requires strict Turbo environment mode.");
   }

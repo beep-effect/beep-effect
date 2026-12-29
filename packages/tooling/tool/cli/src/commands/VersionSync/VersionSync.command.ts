@@ -142,6 +142,6 @@ export const versionSyncCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Compare and rewrite the Bun, Node, Biome, Turbo, Effect and tsrs versions written in more than one place"
+    "Compare and rewrite the Bun, Node, Turbo, Effect and tsrs versions written in more than one place"
   )
 );

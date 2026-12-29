@@ -74,7 +74,7 @@ describe("coverage owners for root tooling inputs", () => {
       [".claude/skills/orchestrate/HANDOFF.template.md", CLAUDE_READERS],
       [".claude/skills/effect-first-development/SKILL.md", CLAUDE_READERS],
       ["skills-lock.json", REPO_CLI],
-      ["biome.identity.jsonc", REPO_CLI],
+      [".oxfmtrc.json", REPO_CLI],
     ] as const)("selects exactly the scanned readers for %s", (file, readers) => {
       expect(planCoverageAffectedScope(owners, [file])).toEqual(selected(readers));
     });
@@ -89,7 +89,7 @@ describe("coverage owners for root tooling inputs", () => {
       ".claude/settings.json",
       ".claude/skills-archive/explore/SKILL.md",
       "skills-lock.json.bak",
-      "biome.identity.jsonc.orig",
+      ".oxfmtrc.json.orig",
       "beep-effect.iml",
     ])("keeps the unmapped look-alike %s on the full fallback", (file) => {
       expect(planCoverageAffectedScope(owners, [file])).toEqual({
@@ -138,7 +138,7 @@ describe("coverage owners for root tooling inputs", () => {
       expect(coverageSourceReadsPath(source("a.ts", 'const domain = "skills";'), ".claude/skills")).toBe(true);
     });
 
-    it("reads the lock and the Biome identity config by whole segment", () => {
+    it("reads the lock and the formatter config by whole segment", () => {
       expect(
         coverageSourceReadsPath(source("a.ts", 'path.join(repoRoot, "skills-lock.json")'), "skills-lock.json")
       ).toBe(true);
@@ -147,9 +147,9 @@ describe("coverage owners for root tooling inputs", () => {
       ).toBe(false);
       expect(coverageSourceReadsPath(source("a.ts", 'const tag = "skills-lock/v2";'), "skills-lock.json")).toBe(false);
       expect(
-        coverageSourceReadsPath(source("a.ts", 'path.resolve(root, "biome.identity.jsonc")'), "biome.identity.jsonc")
+        coverageSourceReadsPath(source("a.ts", 'path.resolve(root, ".oxfmtrc.json")'), ".oxfmtrc.json")
       ).toBe(true);
-      expect(coverageSourceReadsPath(source("a.ts", 'path.resolve(root, "biome.jsonc")'), "biome.identity.jsonc")).toBe(
+      expect(coverageSourceReadsPath(source("a.ts", 'path.resolve(root, ".oxlintrc.json")'), ".oxfmtrc.json")).toBe(
         false
       );
     });

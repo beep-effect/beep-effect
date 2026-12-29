@@ -1126,7 +1126,7 @@ describe("CI lane partitions", () => {
 
 describe("partitioned CI lane execution", () => {
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
-    it.effect("proves and executes a full lint partition with exact package tasks", () =>
+    it.effect("proves the lint partition and runs the repository formatter once", () =>
       Effect.gen(function* () {
         const selectedPackages = yield* liveTaskPackages("lint");
         const firstPackage = firstOf(partitionPackages("lint-a"));
@@ -1181,12 +1181,7 @@ describe("partitioned CI lane execution", () => {
             expect(selection).toContain("turbo run lint");
             expect(selection).toContain("--only --dry-run=json");
             expect(selection).not.toContain("--affected");
-            expect(execution).toContain(`cache execute -- run ${firstPackage}#lint`);
-            expect(execution).toContain("--no-env-file");
-            expect(execution).toContain("--only --concurrency=2");
-            expect(execution).toContain(`--filter=${firstPackage}`);
-            expect(execution).toContain("--force --summarize");
-            expect(execution).not.toContain("--affected");
+            expect(execution).toBe("run format:check");
 
             const logLines3 = yield* TestConsole.logLines;
             const output = A.join(A.filter(logLines3, P.isString), "\n");
@@ -1201,6 +1196,21 @@ describe("partitioned CI lane execution", () => {
   });
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("runs one repository check across both lint shards even when no package changed", () =>
+      Effect.gen(function* () {
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, ({ commandLogPath }) =>
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            for (const partition of ["lint-a", "lint-b"] as const) {
+              yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, affected: true, partition }));
+            }
+            const commands = Str.split(yield* fs.readFileString(commandLogPath), "\n");
+            expect(A.filter(commands, Str.includes("format:check"))).toEqual(["run format:check"]);
+          })
+        );
+      })
+    );
+
     it.effect("rejects partial unscoped selections but allows affected selections", () =>
       Effect.gen(function* () {
         const selectedPackage = firstOf(partitionPackages("lint-a"));
@@ -1567,34 +1577,11 @@ describe("ciLaneStepsForTesting", () => {
     });
   });
 
-  it("builds the PR-shape package lint graph with TURBO_SCM_BASE", () => {
-    const steps = ciLaneStepsForTesting(REPO_ROOT, "lint", prShapeOptions);
-    expect(A.length(steps)).toBe(1);
-    const step = firstOf(steps);
-    expect(step.command).toBe("bunx");
-    expect([...step.args]).toEqual([
-      "turbo",
-      "run",
-      "lint",
-      ...expectedTurboCacheArgs(["--concurrency=2", "--affected", "--summarize"]),
-      "--concurrency=2",
-      "--affected",
-      "--summarize",
-    ]);
-    expect(step.env).toEqual({ TURBO_SCM_BASE: "origin/main" });
-  });
-
-  it("builds the push-shape lint lane with the hosted-runner turbo cap", () => {
-    const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint", baseOptions));
-    expect([...step.args]).toEqual([
-      "turbo",
-      "run",
-      "lint",
-      ...expectedTurboCacheArgs(["--concurrency=2"]),
-      "--concurrency=2",
-    ]);
-    expect(step.env).toBeUndefined();
-  });
+  it.each([prShapeOptions, baseOptions])("checks the whole repository on pull requests and pushes", (options) => {
+    expect(ciLaneStepsForTesting(REPO_ROOT, "lint", options)).toMatchObject([
+      { command: "bun", args: ["run", "format:check"], cwd: REPO_ROOT }
+    ])
+  })
 
   it("splits the test lanes into CI's unit and integration shapes", () => {
     const unit = firstOf(ciLaneStepsForTesting(REPO_ROOT, "test-unit", prShapeOptions));

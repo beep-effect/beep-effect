@@ -171,6 +171,7 @@ const config: OxlintConfig = {
     "explorations/**",
   ],
   rules: {
+    "sort-imports": ["error", { ignoreDeclarationSort: true, ignoreCase: false }],
     "beep/no-comments": "error",
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
@@ -263,6 +264,7 @@ const config: OxlintConfig = {
     ...restricted(),
   },
   overrides: [
+    { files: ["**/fixtures/**", "**/__golden__/**", "**/__snapshots__/**", "**/generated/**", "**/*.generated.*", "**/*.gen.*"], rules: { "sort-imports": "off" } },
     { files: ["**/*.{js,jsx,mjs,cjs}"], rules: { "no-redeclare": "error" } },
     {
       files: ["packages/tooling/tool/cli/src/commands/Git/internal/InertCommand.ts"],

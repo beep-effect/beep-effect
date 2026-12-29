@@ -29,8 +29,8 @@
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
     "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
     "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
     "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"

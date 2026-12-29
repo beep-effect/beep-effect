@@ -54,7 +54,7 @@ root (`ciCodeShapedPathPatterns`):
   (npm, Composer, Maven, Gradle, NuGet, pip, Poetry, RubyGems, Cargo, Go, pub, Swift, Bazel,
   OpenTofu and others). Dependency review and OSV read them.
 - Tool configuration that repo-wide globs read: `tsconfig*.json`,
-  `.gitignore`, `.gitattributes`, Biome, Turbo, `components.json` and
+  `.gitignore`, `.gitattributes`, Turbo, `components.json` and
   oxlintrc files.
 
 A mixed PR with product code or CI configuration keeps full verification, and

@@ -518,7 +518,7 @@ describe("package scripts policy", () => {
           const codec = O.getOrThrow(R.get(codecs, "tool"));
           const actual = yield* codec.decode(scripts);
           const expected = yield* codec.encode(policy.expected("tool", actual, noEvidence));
-          expect(expected["beep:lint"]).toBe("biome check .");
+          expect(expected["beep:lint"]).toBe("oxfmt --check .");
         }
       })
     );

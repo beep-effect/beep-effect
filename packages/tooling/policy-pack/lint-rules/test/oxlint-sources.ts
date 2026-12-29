@@ -3,7 +3,7 @@
  *
  * Each oxlint rule carries a list of `invalid` cases (each expected to produce `count`
  * findings) and `valid` cases (expected to be silent). Sources are inline strings — not
- * on-disk fixtures — so the intentional violations never get linted/parsed by Biome, tsc,
+ * on-disk fixtures — so the intentional violations never get linted/parsed by Oxfmt, tsc,
  * or the repo's own lint lanes; the harness writes each to a temp file before running oxlint.
  *
  * A case may set `filename` when the rule's behavior depends on the path: the
@@ -905,10 +905,6 @@ export const OXLINT_SOURCES: {
       { count: 0, source: lines(`/**`, ` * Module.`, ` *`, ` * @packageDocumentation`, ` */`, `export const x = 1;`) },
       { count: 0, source: lines(`/// <reference lib="dom" />`, `export const x = 1;`) },
       { count: 0, source: lines(`// SPDX-License-Identifier: MIT`, `export const x = 1;`) },
-      {
-        count: 0,
-        source: lines(`// biome-ignore lint/suspicious/noExplicitAny: fixture input`, `export const x: any = 1;`),
-      },
       { count: 0, source: lines(`// @ts-expect-error string is not a number`, `export const x: number = "a";`) },
       { count: 0, source: lines(`// oxlint-disable-next-line no-console -- fixture output`, `export const x = 1;`) },
       { count: 0, source: lines(`// oxlint-disable-next-line no-console-- temporary output`, `export const x = 1;`) },

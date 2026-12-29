@@ -755,32 +755,32 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
   );
 });
 
-const BiomeFileIncludes = S.Struct({ files: S.Struct({ includes: S.Array(S.String) }) });
+const OxfmtFileIncludes = S.Struct({ ignorePatterns: S.Array(S.String) });
 
-const excludedByBiome = (includes: ReadonlyArray<string>) => (target: string) => {
+const excludedByOxfmt = (includes: ReadonlyArray<string>) => (target: string) => {
   const segments = Str.split("/")(target);
   return A.some(A.range(1, segments.length), (depth) =>
-    A.contains(includes, `!${A.join(A.take(segments, depth), "/")}`)
+    A.contains(includes, `${A.join(A.take(segments, depth), "/")}/**`)
   );
 };
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in this repository", (it) => {
-  it.effect("keeps every vendored skill folder out of biome so formatting never changes its locked files", () =>
+  it.effect("keeps every vendored skill folder out of oxfmt so formatting never changes its locked files", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const readFileString23 = yield* fs.readFileString(path.join(repoRoot, "skills-lock.json"));
       const lock = yield* decodeSkillsLockDocumentJson(readFileString23);
-      const decodeBiome = decodeJsoncText(BiomeFileIncludes);
-      const readFileString7 = yield* fs.readFileString(path.join(repoRoot, "biome.jsonc"));
-      const biome = yield* decodeBiome(readFileString7);
+      const decodeOxfmt = decodeJsoncText(OxfmtFileIncludes);
+      const readFileString7 = yield* fs.readFileString(path.join(repoRoot, ".oxfmtrc.json"));
+      const oxfmt = yield* decodeOxfmt(readFileString7);
       const vendoredTargets = A.flatMap(R.toEntries(lock.skills), ([name, entry]) =>
         entry._tag === "vendored" ? [`.claude/skills/${name}`, `.agents/skills/${name}`] : A.empty<string>()
       );
 
       expect(A.isArrayNonEmpty(vendoredTargets)).toBe(true);
-      expect(A.filter(vendoredTargets, (target) => !excludedByBiome(biome.files.includes)(target))).toEqual([]);
+      expect(A.filter(vendoredTargets, (target) => !excludedByOxfmt(oxfmt.ignorePatterns)(target))).toEqual([]);
     })
   );
 

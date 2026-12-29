@@ -77,7 +77,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         zFutureField: { enabled: true },
         scripts: { check: "echo check" },
         name: "fixture",
-        catalog: { biome: "1" },
+        catalog: { oxfmt: "1" },
       };
       yield* writeJson(root, "package.json", manifest);
       const planned = yield* TsconfigSyncPlan.planRootPackageProjectionSync(root);
@@ -88,7 +88,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
       yield* writeFile(root, projectionFile, change.content);
       const planned0 = yield* TsconfigSyncPlan.planRootPackageProjectionSync(root);
       assertNone(planned0);
-      yield* writeJson(root, "package.json", { ...manifest, catalog: { biome: "2" } });
+      yield* writeJson(root, "package.json", { ...manifest, catalog: { oxfmt: "2" } });
       const planned1 = yield* TsconfigSyncPlan.planRootPackageProjectionSync(root);
       assertNone(planned1);
       yield* writeJson(root, "package.json", { ...manifest, scripts: { check: "echo changed" } });

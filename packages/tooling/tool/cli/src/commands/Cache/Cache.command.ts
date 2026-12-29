@@ -1,5 +1,5 @@
 /**
- * Turbo cache runtime execution, lint profile, remote-read setup and R2 fleet commands.
+ * Turbo cache runtime execution, remote-read setup and R2 fleet commands.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -20,7 +20,6 @@ import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import { CacheCommandError } from "./Cache.errors.ts";
-import { verifyCacheIdentityLintProfile, writeCacheIdentityLintProfile } from "./Cache.profile.ts";
 import { cacheR2Command } from "./Cache.r2.command.ts";
 import { runCacheRuntimeTasks } from "./Cache.runtime.ts";
 import { CacheRemoteReadsRequest } from "./Cache.schemas.ts";
@@ -33,19 +32,6 @@ const renderCacheFailure = <A, R>(effect: Effect.Effect<A, CacheCommandError, R>
       Console.error(error.message).pipe(Effect.andThen(failWithReportedExit(error.message)))
     )
   );
-
-const cacheProfileCommand = Command.make(
-  "profile",
-  { write: Flag.Boolean("write").pipe(Flag.withDefault(false)) },
-  ({ write }) =>
-    Effect.gen(function* () {
-      if (write) yield* writeCacheIdentityLintProfile(process.cwd());
-      else yield* verifyCacheIdentityLintProfile(process.cwd());
-      yield* Console.log(
-        write ? "Identity lint candidate profile written." : "Identity lint candidate profile is current."
-      );
-    }).pipe(renderCacheFailure)
-).pipe(Command.withDescription("Check generated identity lint profile freshness, or regenerate with --write"));
 
 const cacheExecuteCommand = Command.make(
   "execute",
@@ -208,10 +194,10 @@ const cacheRemoteReadsCommand = Command.make(
 ).pipe(Command.withDescription("Back up and configure the reference-only workstation remote-read dotenv quad"));
 
 const cacheCommandDefinition = Command.make("cache", {}, () =>
-  Console.log("cache commands: remote-reads, execute, profile, r2")
+  Console.log("cache commands: remote-reads, execute, r2")
 ).pipe(
-  Command.withDescription("Turbo cache task execution, lint profile, remote-read and R2 operations"),
-  Command.withSubcommands([cacheRemoteReadsCommand, cacheExecuteCommand, cacheProfileCommand, cacheR2Command])
+  Command.withDescription("Turbo cache task execution, remote-read and R2 operations"),
+  Command.withSubcommands([cacheRemoteReadsCommand, cacheExecuteCommand, cacheR2Command])
 );
 
 /**

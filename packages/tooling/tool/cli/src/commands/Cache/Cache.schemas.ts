@@ -143,7 +143,7 @@ export type CacheSigningPosture = typeof CacheSigningPosture.Type;
  *
  * ```ts
  * import { CacheCensusWorkspace } from "@beep/repo-cli/commands/Cache"
- * const workspace = CacheCensusWorkspace.make({ name: "@beep/identity", directory: "packages/foundation/modeling/identity", scripts: { lint: "bun run beep:lint", "beep:lint": "biome check ." } })
+ * const workspace = CacheCensusWorkspace.make({ name: "@beep/identity", directory: "packages/foundation/modeling/identity", scripts: { lint: "bun run beep:lint", "beep:lint": "oxfmt --check ." } })
  * console.assert(workspace.scripts.lint === "bun run beep:lint")
  * ```
  *
@@ -370,9 +370,9 @@ export type CacheLinkerResolution = typeof CacheLinkerResolution.Type;
  * @category schemas
  * @since 0.0.0
  */
-export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "biome", "bash", "sh"]).pipe(
+export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "bash", "sh"]).pipe(
   $I.annoteSchema("CacheRuntimeExecutable", {
-    description: "Native runtimes, selected cache client, lint engine and script shells requiring linkage evidence.",
+    description: "Native runtimes, selected cache client and script shells requiring linkage evidence.",
   })
 );
 /**
@@ -468,7 +468,6 @@ export class CacheToolchainSnapshot extends S.Opaque<CacheToolchainSnapshot, { r
     bun: CacheExecutablePin,
     node: CacheExecutablePin,
     turbo: CacheExecutablePin,
-    biome: CacheExecutablePin,
     installedDependencies: S.OptionFromOptionalKey(CacheDependencyTree).pipe(
       S.withConstructorDefault(Effect.succeedNone)
     ),

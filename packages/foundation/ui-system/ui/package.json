@@ -17,8 +17,8 @@
     "test:property": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
     "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:lint": "biome check src/",
-    "beep:lint:fix": "biome check src/ --write",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
     "beep:test": "bunx --bun vitest run",
     "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit"
   },

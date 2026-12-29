@@ -15,7 +15,6 @@ import * as Effect from "effect/Effect";
 import { flow, pipe } from "effect/Function";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
-import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -23,7 +22,6 @@ import * as Tuple from "effect/Tuple";
 import { collectCacheTaskSelection, resolveCacheTurboBinary } from "./Cache.census.ts";
 import { CacheCommandError } from "./Cache.errors.ts";
 import { collectCacheToolchain, hashCacheToolchain, readCacheSignatureRequired } from "./Cache.fingerprint.ts";
-import { verifyCacheIdentityLintProfile } from "./Cache.profile.ts";
 import { assertCacheRuntimeKeyUnspecified } from "./Cache.runtime.step.ts";
 import { CacheSigningPosture, CacheSigningRequest } from "./Cache.schemas.ts";
 
@@ -156,9 +154,6 @@ const runtimeSigningPlan = Effect.fn("Cache.runtimeSigningPlan")(function* (
  * **Details**
  * Invoke inside the final resolved child environment. Selection includes task
  * dependencies. Disabled caching does not require a supported toolchain profile.
- * Identity lint that passes through `BIOME_CONFIG_PATH` requires a fresh generated
- * profile even with caching disabled. Its fixed selection rejects caller input;
- * native task selection checks strict mode and prevents cross-task forwarding.
  * The calculated key is applied only at the native spawn and cannot be replaced
  * by caller input.
  *
@@ -187,20 +182,6 @@ export const runCacheRuntimeTasks = Effect.fn("Cache.runRuntimeTasks")(function*
   }
   const [nativeArgs, signingEnvironment] = yield* runtimeSigningPlan(root, args, ambient);
   const nodes = yield* collectCacheTaskSelection(root, nativeArgs);
-  const needsProfile = A.some(
-    nodes,
-    (node) =>
-      node.id === "@beep/identity#lint" &&
-      O.isSome(node.command) &&
-      A.contains(node.configuration.passThroughEnv, "BIOME_CONFIG_PATH")
-  );
-  if (needsProfile) {
-    if (ambient.BIOME_CONFIG_PATH !== undefined)
-      return yield* CacheCommandError.new(
-        "Identity lint profile selection is governed; caller overrides are not accepted."
-      );
-    yield* verifyCacheIdentityLintProfile(root);
-  }
   const turbo = yield* resolveCacheTurboBinary(root);
   const needsKey = A.some(
     nodes,
@@ -209,10 +190,7 @@ export const runCacheRuntimeTasks = Effect.fn("Cache.runRuntimeTasks")(function*
       node.configuration.cache &&
       A.contains(node.configuration.env, "BEEP_CACHE_TOOLCHAIN_DIGEST")
   );
-  const path = yield* Path.Path;
-  let environment: Record<string, string | undefined> = needsProfile
-    ? { BIOME_CONFIG_PATH: path.resolve(root, "biome.identity.jsonc") }
-    : {};
+  let environment: Record<string, string | undefined> = {};
   if (needsKey) {
     environment = { ...environment, BEEP_CACHE_TOOLCHAIN_DIGEST: yield* runtimeToolchainDigest(root, turbo) };
   }

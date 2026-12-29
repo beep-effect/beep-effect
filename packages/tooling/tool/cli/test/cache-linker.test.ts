@@ -109,7 +109,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("runtime startup 
         bun: "/usr/bin/bash",
         node: "/usr/bin/bash",
         turbo: "/usr/bin/bash",
-        biome: "/usr/bin/bash",
         bash: "/usr/bin/bash",
         sh: "/usr/bin/bash",
       });

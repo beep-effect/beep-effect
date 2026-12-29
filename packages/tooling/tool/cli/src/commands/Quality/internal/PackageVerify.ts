@@ -84,7 +84,7 @@ export type PackageVerifyStepName = typeof PackageVerifyStepName.Type;
  * const workspace = PackageVerifyWorkspace.make({
  *   name: "@beep/demo",
  *   dir: "/repo/packages/demo",
- *   scripts: { "beep:lint": "biome check ." }
+ *   scripts: { "beep:lint": "oxfmt --check ." }
  * })
  * console.log(workspace.name)
  * ```

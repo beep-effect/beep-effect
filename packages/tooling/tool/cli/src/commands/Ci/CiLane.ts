@@ -1431,21 +1431,6 @@ const turboRootLaneStep = (
     options.affected ? { TURBO_SCM_BASE: options.base } : undefined
   );
 
-const turboTaskLaneStep = (
-  repoRoot: string,
-  laneId: CiLaneId,
-  task: string,
-  prefixArgs: ReadonlyArray<string>,
-  options: CiLaneRunOptions
-): QualityTaskStep =>
-  QualityTaskStep.make({
-    label: `ci:${laneId}`,
-    command: "bunx",
-    args: directTurboArgs([task], [...prefixArgs, ...turboShapeArgs(options)]),
-    cwd: repoRoot,
-    ...(options.affected ? { env: { TURBO_SCM_BASE: options.base } } : {}),
-  });
-
 const LONGEST_DOCTEST_PACKAGE_NAME = "@beep/repo-cli";
 
 const doctestLaneStep = (repoRoot: string, label: string, packageFilter: string): QualityTaskStep =>
@@ -1599,7 +1584,7 @@ export const ciLaneStepsForTesting: {
       coverage: () => [turboRootLaneStep(repoRoot, "coverage", "coverage", ["--concurrency=3"], options)],
       doctest: () => doctestLaneSteps(repoRoot),
       fallow: () => fallowRunPhaseSteps(repoRoot, options),
-      lint: () => [turboTaskLaneStep(repoRoot, "lint", "lint", [HOSTED_16GB_TURBO_CONCURRENCY_ARG], options)],
+      lint: () => [bunRunStep(repoRoot, "format:check", ["format:check"])],
       "lint-policy": () => [
         bunRunStep(repoRoot, "ci:lint-policy", [
           "beep",
@@ -2078,6 +2063,12 @@ const runCiPartitionExecution = Effect.fn("CiLane.runCiPartitionExecution")(func
 ) {
   const { laneId, partition } = request;
   const shard = O.fromUndefinedOr(proof.shard);
+  if (laneId === "lint") {
+    const format = partition === "lint-a" ? O.some(bunRunStep(repoRoot, "format:check", ["format:check"])) : O.none()
+    if (options.dryRun) return yield* logPartitionDryRun(laneId, partition, format)
+    if (O.isSome(format)) yield* runQualityTaskStreamingStepGroup("ci:lint", [format.value])
+    return
+  }
   const runnable = isIntegrationRestPartition(laneId, shard) || A.isReadonlyArrayNonEmpty(proof.packages);
   const step = runnable
     ? O.some(partitionExecutionStep(repoRoot, laneId, partition, proof.packages, options, shard))

@@ -322,15 +322,12 @@ export const collectCacheTrackedSourceIndex = Effect.fn("CacheFingerprint.tracke
 export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(function* (root: string) {
   if ((yield* HostProcessPlatform) !== "linux" || (yield* HostProcessArchitecture) !== "x64")
     return yield* CacheCommandError.new("The cache runtime requires Linux x64.");
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const libc = yield* captureVersion(root, "getconf", ["GNU_LIBC_VERSION"]);
   const kernel = yield* captureVersion(root, "uname", ["-sr"]);
   const nodePath = yield* captureVersion(root, "node", ["-p", "process.execPath"]);
   const bunPath = yield* captureVersion(root, "bun", ["-p", "process.execPath"]);
   const turboPath = yield* resolveCacheTurboBinary(root);
-  const biomePath = path.join(root, "node_modules/@biomejs/cli-linux-x64/biome");
-  if (!(yield* fs.exists(biomePath))) return yield* CacheCommandError.new("The glibc Biome binary is not installed.");
   const bun = yield* fingerprintExecutable(root, bunPath);
   const declared = yield* readContainedFileBytesNoFollow(root, ".bun-version", S.Natural.make(128));
   const declaration = yield* declared.contents.pipe(
@@ -345,7 +342,8 @@ export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(fun
       ".nvmrc",
       "bun.lock",
       "node_modules/turbo/bin/turbo",
-      "node_modules/@biomejs/biome/bin/biome",
+      "node_modules/oxfmt/bin/oxfmt",
+      "node_modules/@oxfmt/binding-linux-x64-gnu/oxfmt.linux-x64-gnu.node",
       "/usr/bin/bash",
       "/usr/bin/sh",
       "/usr/bin/ldd",
@@ -369,13 +367,11 @@ export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(fun
     bun,
     node: yield* fingerprintExecutable(root, nodePath),
     turbo: yield* fingerprintExecutable(root, turboPath),
-    biome: yield* fingerprintExecutable(root, biomePath),
     runtimeLinker: yield* Effect.asSome(
       collectCacheRuntimeLinker(root, {
         bun: bunPath,
         node: nodePath,
         turbo: turboPath,
-        biome: biomePath,
         bash: "/usr/bin/bash",
         sh: "/usr/bin/sh",
       })

@@ -54,7 +54,7 @@ const demoWorkspace = PackageVerifyWorkspace.make({
   dir: "/repo/packages/demo",
   scripts: {
     "beep:check": "tsgo -p tsconfig.check.json",
-    "beep:lint": "biome check .",
+    "beep:lint": "oxfmt --check .",
   },
 });
 

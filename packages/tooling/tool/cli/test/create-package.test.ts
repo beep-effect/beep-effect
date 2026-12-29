@@ -219,8 +219,8 @@ const ExpectedGeneratedQualityScripts = {
   "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
   "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
   "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-  "beep:lint": "biome check .",
-  "beep:lint:fix": "biome check . --write",
+  "beep:lint": "oxfmt --check .",
+  "beep:lint:fix": "oxfmt --write .",
   "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
   "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
   build: "bun run beep:build",
@@ -238,8 +238,8 @@ const ExpectedNextjsAppScripts = {
   dev: "portless marketing-web.beep next dev --turbopack",
   "beep:build": "next build --turbopack",
   "beep:check": DECLARATION_CHECK_COMMAND,
-  "beep:lint": "biome check .",
-  "beep:lint:fix": "biome check . --write",
+  "beep:lint": "oxfmt --check .",
+  "beep:lint:fix": "oxfmt --write .",
   "beep:test": "bunx --bun vitest run",
   build: "bun run beep:build",
   check: "beep-cli gate run check",
@@ -403,12 +403,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     readonly rootDir: string;
   };
 
-  const TestRootBiomeConfig = {
-    formatter: { enabled: true, lineWidth: 120, indentStyle: "space", indentWidth: 2 },
-    json: {
-      formatter: { indentStyle: "space", indentWidth: 2, trailingCommas: "none", lineWidth: 80 },
-      parser: { allowComments: true },
-    },
+  const TestRootFormatterConfig = { printWidth: 120, semi: false, trailingComma: "none",
   } as const;
 
   const bootstrapRootConfig = Effect.fn(function* (rootDir: string, options: RootConfigOptions) {
@@ -435,7 +430,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
     yield* writeJsonFile(path.join(rootDir, "tsconfig.packages.json"), {
       references: A.map(options.references, (referencePath) => ({ path: referencePath })),
     });
-    yield* writeJsonFile(path.join(rootDir, "biome.json"), TestRootBiomeConfig);
+    yield* writeJsonFile(path.join(rootDir, ".oxfmtrc.json"), TestRootFormatterConfig);
     yield* writeSyncpackConfig(path.join(rootDir, "syncpack.config.ts"), options.syncpackSources);
   });
 

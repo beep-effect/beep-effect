@@ -151,7 +151,7 @@ const SYNTHETIC_BASENAMES = [
   "tsconfig.json",
   "package.json",
   ".gitignore",
-  "biome.json",
+  ".oxfmtrc.json",
   "turbo.json",
   "components.json",
   "probe.ts",

@@ -1,0 +1,183 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "semi": false,
+  "singleQuote": false,
+  "trailingComma": "none",
+  "sortImports": {
+    "ignoreCase": false,
+    "newlinesBetween": true,
+    "internalPattern": [
+      "@/"
+    ],
+    "customGroups": [
+      {
+        "groupName": "type-effect",
+        "selector": "type",
+        "elementNamePattern": [
+          "effect",
+          "effect/**",
+          "@effect/**"
+        ]
+      },
+      {
+        "groupName": "effect",
+        "elementNamePattern": [
+          "effect",
+          "effect/**",
+          "@effect/**"
+        ]
+      },
+      {
+        "groupName": "type-beep",
+        "selector": "type",
+        "elementNamePattern": [
+          "@beep/**"
+        ]
+      },
+      {
+        "groupName": "beep",
+        "elementNamePattern": [
+          "@beep/**"
+        ]
+      },
+      {
+        "groupName": "platform",
+        "elementNamePattern": [
+          "cloudflare:*",
+          "bun:*"
+        ]
+      }
+    ],
+    "groups": [
+      [
+        "type-builtin",
+        "value-builtin",
+        "platform"
+      ],
+      [
+        "type-effect",
+        "effect"
+      ],
+      [
+        "type-external",
+        "value-external"
+      ],
+      [
+        "type-beep",
+        "beep"
+      ],
+      [
+        "type-internal",
+        "value-internal"
+      ],
+      [
+        "type-parent",
+        "value-parent",
+        "type-sibling",
+        "value-sibling",
+        "type-index",
+        "value-index"
+      ],
+      "unknown",
+      [
+        "side_effect_style",
+        "side_effect"
+      ]
+    ]
+  },
+  "sortPackageJson": {
+    "sortScripts": true
+  },
+  "sortTailwindcss": {
+    "stylesheet": "packages/foundation/ui-system/ui/src/styles/globals.css",
+    "functions": [
+      "cn",
+      "cva"
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "packages/foundation/ui-system/ui/src/components/**"
+      ],
+      "options": {
+        "sortTailwindcss": false
+      }
+    },
+    {
+      "files": [
+        "packages/**/domain/src/**/*.rules.ts",
+        "packages/**/domain/src/**/*.transition.ts"
+      ],
+      "options": {
+        "experimentalOperatorPosition": "start"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    ".beep/**",
+    "**/.beep/**",
+    ".agents/**",
+    ".repos/**",
+    ".codex/**",
+    ".claude/worktrees/**",
+    ".claude/skills/better-ui/**",
+    ".claude/skills/extract-taste/**",
+    ".claude/skills/grill-me/**",
+    ".claude/skills/improve/**",
+    ".claude/skills/interface-design/**",
+    ".claude/skills/portless/**",
+    ".claude/skills/shadcn/**",
+    ".claude/skills/teach/**",
+    ".claude/skills/turborepo/**",
+    ".claude/skills/ui-sdk/**",
+    "skills-lock.json",
+    ".grok/**",
+    "specs/**",
+    "**/.tsup/**",
+    "**/.turbo/**",
+    "**/public/**",
+    "**/build/**",
+    "**/.next/**",
+    ".tsbuildinfo",
+    "**/__snapshots__/**",
+    "/package.json",
+    "**/vendor/**",
+    "**/certificates/**",
+    "**/generated/**",
+    "**/node_modules/**",
+    "**/out/**",
+    "**/*.gen.*",
+    "**/.cache/**",
+    "**/bun.lock",
+    "**/dist/**",
+    "ledgers/fallow.boundaries.generated.jsonc",
+    "ledgers/fallow.dead-code.regression-baseline.jsonc",
+    "**/fixtures/f1/documents/**",
+    ".claude/hooks/**",
+    ".semgrep/**",
+    ".claude/settings.json",
+    "**/*.md",
+    "**/*.mdx",
+    "**/*.markdown",
+    "**/*.yaml",
+    "**/*.yml",
+    "**/*.toml",
+    "**/*.html",
+    "**/*.hbs",
+    "**/fixtures/**",
+    "**/__golden__/**",
+    "**/*.golden.json",
+    "**/*.generated.*",
+    "goals/**",
+    "explorations/**",
+    "ledgers/coverage.regression-baseline.jsonc",
+    "ledgers/fallow.health.regression-baseline.jsonc",
+    "ledgers/test-typecheck.blindspot-baseline.jsonc",
+    "packages/foundation/modeling/identity/registry/**",
+    "/tsconfig.json",
+    "/tsconfig.packages.json"
+  ],
+  "embeddedLanguageFormatting": "off"
+}

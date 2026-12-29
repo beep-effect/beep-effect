@@ -3507,17 +3507,14 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
     );
 
-    it("applies Biome formatting and import order in the changed-file lint fix fast path", () => {
+    it("applies Oxfmt formatting and import order in the changed-file lint fix fast path", () => {
       const step = lintFixChangedStepForTesting("/repo", ["packages/example/src/index.ts"]);
 
       expect(step).toMatchObject({
         label: "lint:fix:changed",
-        command: "./node_modules/.bin/biome",
+        command: "./node_modules/.bin/oxfmt",
         args: [
-          "check",
-          "--write",
-          "--files-ignore-unknown=true",
-          "--no-errors-on-unmatched",
+          "--write", "--no-error-on-unmatched-pattern",
           "--",
           "packages/example/src/index.ts",
         ],
@@ -3525,7 +3522,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       });
     });
 
-    it("lets Biome own changed-file matching in the lint fix fast path", () => {
+    it("lets Oxfmt own changed-file matching in the lint fix fast path", () => {
       const step = lintFixChangedStepForTesting("/repo", [
         ".claude/skills/yeet/SKILL.md",
         "packages/example/src/index.ts",
@@ -3533,10 +3530,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ]);
 
       expect(step.args).toEqual([
-        "check",
-        "--write",
-        "--files-ignore-unknown=true",
-        "--no-errors-on-unmatched",
+        "--write", "--no-error-on-unmatched-pattern",
         "--",
         ".claude/skills/yeet/SKILL.md",
         "packages/example/src/index.ts",

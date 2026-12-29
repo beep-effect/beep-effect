@@ -200,7 +200,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "version-sync",
       description:
-        "Compare and rewrite the Bun, Node, Biome, Turbo, Effect and tsrs versions written in more than one place",
+        "Compare and rewrite the Bun, Node, Turbo, Effect and tsrs versions written in more than one place",
     },
     ["fs-utils"]
   )(() => import("../../commands/VersionSync/index.ts").then((module) => module.versionSyncCommand)),

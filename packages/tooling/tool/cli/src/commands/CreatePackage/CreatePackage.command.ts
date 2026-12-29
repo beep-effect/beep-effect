@@ -682,7 +682,7 @@ const formatGeneratedPackage = Effect.fn("CreatePackage.formatGeneratedPackage")
   repoRoot: string,
   outputDir: string
 ) {
-  const args = ["biome", "check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched", outputDir];
+  const args = ["oxfmt", "--write", outputDir];
   const exitCode = yield* runToExit({
     command: "bunx",
     args,
@@ -691,7 +691,7 @@ const formatGeneratedPackage = Effect.fn("CreatePackage.formatGeneratedPackage")
   }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn bunx ${A.join(args, " ")}.`)));
 
   yield* Console.log(
-    `[create-package] biome format pass over ${outputDir} exited ${exitCode}; if nonzero, run "bun run beep:lint:fix" in the package.`
+    `[create-package] oxfmt format pass over ${outputDir} exited ${exitCode}; if nonzero, run "bun run beep:lint:fix" in the package.`
   );
   return exitCode === 0;
 });
@@ -729,7 +729,7 @@ const refreshBunLockfile = Effect.fn("CreatePackage.refreshBunLockfile")(functio
  *   `check` off their own build.
  * - Each generated manifest declares only the dependencies its emitted files import, plus
  *   `bun-types`, which `tsconfig.test.json` lists.
- * - The written tree is biome-formatted, so the package passes its own `beep:lint` with no hand
+ * - The written tree is oxfmt-formatted, so the package passes its own `beep:lint` with no hand
  *   edits. The pass is advisory: its exit code is printed and a nonzero one never fails the
  *   scaffold.
  *

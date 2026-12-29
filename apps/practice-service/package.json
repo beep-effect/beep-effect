@@ -22,8 +22,8 @@
     "test": "bun run beep:test",
     "beep:build": "tsrs -p tsconfig.check.json",
     "beep:check": "tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
     "beep:test": "bunx --bun vitest run",
     "dev": "portless practice-service.beep sh -c 'bun --watch src/bin.ts serve'",
     "start": "bun src/bin.ts serve"

@@ -334,12 +334,12 @@ const collapseScalarArrays = (text: string): string => {
 };
 
 /**
- * Render a JSON value the way the repository's Biome JSON formatter lays it out.
+ * Render a JSON value in the registry’s canonical layout.
  *
  * **Details**
  *
- * The value is pretty-printed with one member per line, which Biome keeps for
- * objects. Biome puts an array of scalars on one line when it fits the
+ * The value is pretty-printed with one member per line for
+ * objects. The registry keeps an array of scalars on one line when it fits the
  * 80-column JSON line width, so such arrays are collapsed here too. The
  * output ends with a newline. The pending array state keeps its opening line
  * ending in [ and its scalar member lines until the closing line arrives.
@@ -357,7 +357,7 @@ const collapseScalarArrays = (text: string): string => {
  * ```
  *
  * @param value - The JSON-compatible value to render.
- * @returns The value as Biome-formatted JSON text ending in a newline.
+ * @returns The value as registry JSON text ending in a newline.
  * @category formatting
  * @since 0.0.0
  */

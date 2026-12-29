@@ -34,7 +34,7 @@ const decodeFallowFiles = S.decodeEffect(S.fromJsonString(FallowFiles));
 const filePath = (file: (typeof FallowFiles.Type)["files"][number]): string => (P.isString(file) ? file : file.path);
 const PLUGIN_CONFIG_FILES = [
   "turbo.json",
-  "biome.jsonc",
+  ".oxfmtrc.json",
   "oxlint.config.ts",
   "lefthook.yml",
   "mise.toml",

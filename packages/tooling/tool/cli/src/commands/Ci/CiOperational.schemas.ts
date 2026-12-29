@@ -213,7 +213,7 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * `explorations/`) hold scripts and tool configuration as well as prose, and hosted
  * lanes read those files anywhere in the tree: SAST scans changed JavaScript and TypeScript,
  * dependency review and OSV read manifests and lockfiles, and the tsconfig sync,
- * oxlint, tsgo, Biome, Turbo and shadcn tasks glob their configuration repo-wide
+ * oxlint, tsgo, Turbo and shadcn tasks glob their configuration repo-wide
  * (every `tsconfig*.json` and `.gitignore`, for example). The docs-policy completeness test in
  * `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` checks every root Turbo task against
  * the docs-classified tree, so a new reader of a docs-classified shape fails the suite instead of
@@ -236,7 +236,7 @@ export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   JS_TS_SOURCES,
   DEPENDENCY_MANIFESTS,
   // Tool configuration that repo-wide globs read.
-  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|biome[^/]*\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$",
+  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|\\.oxfmtrc\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$",
 ];
 
 // Every relevance lane also runs when its own gate can change: the lane bodies, the pattern data

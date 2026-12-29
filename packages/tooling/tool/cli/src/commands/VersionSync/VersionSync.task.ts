@@ -30,7 +30,6 @@ const PATHSPEC = [
   "docker-compose.yml",
   ".bun-linux-x64.sha256",
   "*turbo.json",
-  "*biome*.json*",
 ];
 
 const ROOT_MANIFEST = /^package\.json$/u;
@@ -121,15 +120,7 @@ const nodeRules = (node: string): ReadonlyArray<PlaceRule> => [
   },
 ];
 
-const schemaRules = (biome: string, turbo: string): ReadonlyArray<PlaceRule> => [
-  {
-    files: /(?:^|\/)biome(?:\.[\w-]+)?\.jsonc?$/u,
-    what: "$schema, from the installed @biomejs/biome",
-    pattern: /"\$schema"\s*:\s*"([^"]+)/gu,
-    expected: () => `https://biomejs.dev/schemas/${biome}/schema.json`,
-    required: "biome.jsonc",
-    writable: constTrue,
-  },
+const schemaRules = (turbo: string): ReadonlyArray<PlaceRule> => [
   {
     files: /(?:^|\/)turbo\.json$/u,
     what: "$schema, from the installed turbo",
@@ -273,13 +264,12 @@ export const checkVersions = Effect.fn("VersionSync.checkVersions")(function* (r
   const tsgo = yield* installedVersion("", catalog, "@effect/tsgo");
   const supported = yield* patchableTsrs(root, tsgo, skipNetwork);
   const checksum = yield* online(bunChecksum(bun));
-  const biome = yield* installedVersion(lockfile, catalog, "@biomejs/biome");
   const turbo = yield* installedVersion(lockfile, catalog, "turbo");
   const commit = EXACT.test(effect) ? yield* online(effectCommit(effect)) : O.none<string>();
   const rules = [
     ...bunRules(bun, checksum),
     ...nodeRules(node),
-    ...schemaRules(biome, turbo),
+    ...schemaRules(turbo),
     ...effectRules(effect, commit),
     ...O.toArray(O.map(supported, tsrsRule)),
     imageRule,

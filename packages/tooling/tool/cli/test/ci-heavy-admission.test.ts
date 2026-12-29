@@ -132,7 +132,7 @@ describe("documentation paths for the heavy lanes", () => {
       ["docs/examples/bun.lock", false],
       ["explorations/x/requirements.txt", false],
       ["goals/x/research/.gitignore", false],
-      ["goals/x/biome.jsonc", false],
+      ["goals/x/.oxfmtrc.json", false],
       ["goals/x/research/verify.sh", true],
       ["goals/x/research/tool.py", true],
       ["goals/x/research/tool", true],

@@ -54,7 +54,7 @@ export const CHANGE_ATOM_KIND_VALUES = [
   "pkg:manifest-other",
   "cfg:turbo",
   "cfg:tsconfig",
-  "cfg:biome",
+  "cfg:lint",
   "cfg:lint-rules",
   "cfg:vitest",
   "cfg:workflow",
@@ -114,7 +114,7 @@ export type ChangeAtomKind = typeof ChangeAtomKind.Type;
  * const atom = ChangeAtom.make({
  *   kind: "pkg:catalog",
  *   path: "package.json",
- *   detail: O.some("catalog @biomejs/biome 2.5.6 -> 9.9.9"),
+ *   detail: O.some("catalog oxfmt 0.84.0 -> 9.9.9"),
  *   digest: "0f0f",
  * })
  * O.isNone(atom.pkg) // => true

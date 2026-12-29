@@ -239,7 +239,7 @@ export class TaskScriptRule extends S.Opaque<TaskScriptRule, { readonly brand: u
  *
  * ```ts
  * import { ImplScriptDefault } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "biome check ." }).value)
+ * console.log(ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "oxfmt --check ." }).value)
  * ```
  *
  * @category models
@@ -1381,8 +1381,8 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:check",
     value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
   }),
-  ImplScriptDefault.make({ kind: "library", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "library", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "library", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "library", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:test",
@@ -1404,8 +1404,8 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:check",
     value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
   }),
-  ImplScriptDefault.make({ kind: "tool", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "tool", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "tool", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "tool", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "tool",
     name: "beep:test",
@@ -1423,8 +1423,8 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:check",
     value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
   }),
-  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:test",
@@ -1446,8 +1446,8 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:check",
     value: "tsrs -p tsconfig.check.json",
   }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "app", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({ kind: "app", name: "beep:test", value: "bunx --bun vitest run" }),
   ImplScriptDefault.make({
     kind: "app",

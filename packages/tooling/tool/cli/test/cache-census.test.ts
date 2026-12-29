@@ -10,26 +10,24 @@ import {
   CacheToolchainSnapshot,
   hashCacheToolchain,
 } from "@beep/repo-cli/commands/Cache";
-import { forwardsBiomeConfigPath, joinCacheCensusPlan } from "@beep/repo-cli/test/Cache";
+import { joinCacheCensusPlan } from "@beep/repo-cli/test/Cache";
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
 import { NodeCrypto } from "@effect/platform-node";
-import { describe, expect } from "@effect/vitest";
-import { assertDefined, assertFalse, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import { expect } from "@effect/vitest";
+import { assertDefined, assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as R from "effect/Record";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 const workspace = CacheCensusWorkspace.make({
   name: "@beep/fixture",
   directory: "packages/fixture",
-  scripts: { lint: "biome check .", empty: " " },
+  scripts: { lint: "oxfmt --check .", empty: " " },
 });
 const configuration = CacheTaskConfiguration.make({
   cache: true,
@@ -62,7 +60,6 @@ const toolchain = CacheToolchainSnapshot.make({
   bun: CacheExecutablePin.make({ ...tool, version: "1.4.1" }),
   node: tool,
   turbo: tool,
-  biome: tool,
   sources: [],
 });
 it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census", (it) => {
@@ -70,7 +67,7 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census",
     "keeps absent and blank scripts as graph-only nodes despite cache defaults",
     Effect.fnUntraced(function* () {
       const rows = yield* joinCacheCensusPlan([workspace], {
-        tasks: [node("lint", "biome check ."), node("transit", "<NONEXISTENT>"), node("empty", " ")],
+        tasks: [node("lint", "oxfmt --check ."), node("transit", "<NONEXISTENT>"), node("empty", " ")],
       });
       expect(A.length(rows)).toBe(3);
       expect(A.length(A.filter(rows, (row) => O.isSome(row.command)))).toBe(1);
@@ -91,7 +88,7 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census",
         taskId: "//#lint:holds",
         package: "//",
       };
-      const lint = { ...node("lint", "biome check ."), dependencies: [rootTask.taskId] };
+      const lint = { ...node("lint", "oxfmt --check ."), dependencies: [rootTask.taskId] };
       const rows = yield* joinCacheCensusPlan([rootWorkspace, workspace], { tasks: [rootTask, lint] });
       expect(rows[0]?.workspace).toBe("//");
       {
@@ -113,12 +110,12 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census",
   it.effect(
     "fails closed on phantom workspaces, duplicate identities and changed commands",
     Effect.fnUntraced(function* () {
-      const lint = node("lint", "biome check .");
+      const lint = node("lint", "oxfmt --check .");
       const badCases = [
         { tasks: [{ ...lint, package: "@beep/absent" }] },
         { tasks: [lint, lint] },
         { tasks: [{ ...lint, taskId: "@beep/another#lint" }] },
-        { tasks: [{ ...lint, command: "biome check . --write" }] },
+        { tasks: [{ ...lint, command: "oxfmt --write ." }] },
       ];
       for (const plan of badCases) {
         const pipe4 = yield* joinCacheCensusPlan([workspace], plan).pipe(Effect.isFailure);
@@ -130,7 +127,7 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("executable cache census",
   it.effect(
     "binds expanded input contents deterministically and preserves child config overrides",
     Effect.fnUntraced(function* () {
-      const lint = node("lint", "biome check .");
+      const lint = node("lint", "oxfmt --check .");
       const baseline = yield* joinCacheCensusPlan([workspace], { tasks: [lint] });
       const permuted = yield* joinCacheCensusPlan([workspace], {
         tasks: [{ ...lint, inputs: { "src/b.ts": "input-b", "src/a.ts": "input-a" } }],
@@ -227,7 +224,6 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("runtime toolchain fingerp
         executables: {
           bun: dynamic,
           node: dynamic,
-          biome: dynamic,
           bash: dynamic,
           sh: dynamic,
           turbo: CacheLinkerResolution.cases.Static.make({}),
@@ -312,37 +308,6 @@ it.layer(NodeCrypto.layer, { timeout: "30 seconds" })("runtime toolchain fingerp
         })
       );
       expect(absent).not.toBe(client);
-    })
-  );
-});
-describe("Turbo env forwarding", () => {
-  it.effect(
-    "reads a `!`-prefixed Turbo exclusion as forwarding nothing and a positive glob as forwarding",
-    Effect.fnUntraced(function* () {
-      // The old compiler read the `!` as a literal character (matching no env name); the kit is told the
-      // same through `nonegate`, and the exclusion is skipped before compiling, so neither spelling counts.
-      const forwardsBiomeConfigPath15 = yield* forwardsBiomeConfigPath(["!BIOME_CONFIG_PATH"]);
-      assertFalse(forwardsBiomeConfigPath15);
-      const forwardsBiomeConfigPath16 = yield* forwardsBiomeConfigPath(["!BIOME_*", "BEEP_*"]);
-      assertFalse(forwardsBiomeConfigPath16);
-      const forwardsBiomeConfigPath17 = yield* forwardsBiomeConfigPath([]);
-      assertFalse(forwardsBiomeConfigPath17);
-      const forwardsBiomeConfigPath18 = yield* forwardsBiomeConfigPath(["BIOME_*"]);
-      assertTrue(forwardsBiomeConfigPath18);
-      const forwardsBiomeConfigPath19 = yield* forwardsBiomeConfigPath(["!BIOME_CONFIG_PATH", "BIOME_CONFIG_PATH"]);
-      assertTrue(forwardsBiomeConfigPath19);
-    })
-  );
-
-  it.effect(
-    "fails typed when an entry trips the glob compiler's guards",
-    Effect.fnUntraced(function* () {
-      const result = yield* forwardsBiomeConfigPath([pipe("a", Str.repeat(65_537))]).pipe(Effect.result);
-      result.pipe(Result.isFailure, assertTrue);
-      if (Result.isFailure(result)) {
-        expect(result.failure._tag).toBe("CacheCommandError");
-        expect(result.failure.message).toContain("is not a glob pattern");
-      }
     })
   );
 });
