@@ -536,11 +536,6 @@
   "@beep/memfs/internal/*": [
     "./packages/tooling/test-kit/memfs/src/internal/*"
   ],
-  "@beep/toml": ["./packages/foundation/modeling/toml/src/index.ts"],
-  "@beep/toml/*": ["./packages/foundation/modeling/toml/src/*"],
-  "@beep/toml/internal/*": [
-    "./packages/foundation/modeling/toml/src/internal/*"
-  ],
   "@beep/yaml": ["./packages/foundation/modeling/yaml/src/index.ts"],
   "@beep/yaml/*": ["./packages/foundation/modeling/yaml/src/*"],
   "@beep/yaml/internal/*": [
@@ -569,15 +564,6 @@
   "@beep/markdown/*": ["./packages/foundation/modeling/markdown/src/*"],
   "@beep/markdown/internal/*": [
     "./packages/foundation/modeling/markdown/src/internal/*"
-  ],
-  "@beep/github-reporting": [
-    "./packages/foundation/modeling/github-reporting/src/index.ts"
-  ],
-  "@beep/github-reporting/*": [
-    "./packages/foundation/modeling/github-reporting/src/*"
-  ],
-  "@beep/github-reporting/internal/*": [
-    "./packages/foundation/modeling/github-reporting/src/internal/*"
   ],
   "@beep/md/internal/*": ["./packages/foundation/modeling/md/src/internal/*"],
   "@beep/repo-tsconfig": [

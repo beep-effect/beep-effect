@@ -12,8 +12,6 @@
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { GlobSet } from "@beep/glob/GlobSet";
-import { ImporterDependency } from "@beep/lockfiles/ImporterDependency";
-import { Lockfile } from "@beep/lockfiles/Lockfile";
 import {
   isCheckoutSubjectPruned,
   loadCheckoutInventoryWith,
@@ -26,6 +24,7 @@ import { A, Str } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashMap from "effect/HashMap";
@@ -37,6 +36,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import {
   CatalogUsageFinding,
@@ -48,7 +48,6 @@ import {
 } from "./CatalogUsage.schemas.ts";
 import { CatalogUsageSource } from "./CatalogUsage.service.ts";
 import { CatalogUsageError } from "./Quality.errors.ts";
-import type { LockfileImporter } from "@beep/lockfiles/LockfileImporter";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -412,40 +411,37 @@ const readManifest = Effect.fn("CatalogUsage.readManifest")(function* (repoRoot:
   return { manifest, name: O.fromUndefinedOr(named.name) } as const;
 });
 
+const BunLock = S.Struct({
+  workspaces: S.Record(S.String, S.Struct(Struct.omit(CatalogUsageManifest.fields, ["file"]))).pipe(
+    S.withDecodingDefaultKey(Effect.succeed({}))
+  ),
+  packages: S.Record(
+    S.NonEmptyString,
+    S.TupleWithRest(S.Tuple([S.String.check(S.isPattern(/^@?[^@]+@.+$/u))]), [S.Unknown])
+  ),
+});
+
 const readLockfile = Effect.fn("CatalogUsage.readLockfile")(function* (repoRoot: string) {
   return yield* readText(repoRoot, "bun.lock").pipe(
-    Effect.flatMap(Lockfile.parse({ format: "bun" })),
+    Effect.flatMap((text) =>
+      Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(Effect.mapError((error) => error.message))
+    ),
+    Effect.flatMap(S.decodeUnknownEffect(BunLock)),
     CatalogUsageError.mapError("Failed to parse bun.lock.", "bun.lock")
   );
 });
 
-const lockfilePackageNames = (lockfile: Lockfile): ReadonlyArray<string> =>
-  A.dedupe(A.flatMap(lockfile.packages, (pkg) => [pkg.installName, pkg.name]));
-
-const encodeImporterDependency = S.encodeEffect(ImporterDependency);
-
-const prunedImporterManifest = Effect.fn("CatalogUsage.prunedImporterManifest")(function* (
-  directory: string,
-  importer: LockfileImporter
-) {
-  const dependencies = yield* Effect.forEach(
-    importer.dependencies,
-    (dependency) =>
-      Effect.map(encodeImporterDependency(dependency), (encoded) => [encoded.name, encoded.specifier] as const),
-    { concurrency: 1 }
+const lockfilePackageNames = (lockfile: typeof BunLock.Type): ReadonlyArray<string> =>
+  A.dedupe(
+    A.flatMap(R.toEntries(lockfile.packages), ([key, [resolution]]) => [
+      Str.replace(/^.*?((?:@[^/]+\/)?[^/]+)$/u, "$1")(key),
+      Str.replace(/^(@?[^@]+)@.*$/u, "$1")(resolution),
+    ])
   );
-  return CatalogUsageManifest.make({
-    file: `bun.lock#${directory}`,
-    dependencies: R.fromEntries(dependencies),
-    devDependencies: R.empty(),
-    peerDependencies: R.empty(),
-    optionalDependencies: R.empty(),
-  });
-});
 
 const prunedLockfileManifests = Effect.fn("CatalogUsage.prunedLockfileManifests")(function* (
   repoRoot: string,
-  lockfile: Lockfile,
+  lockfile: typeof BunLock.Type,
   workspaces: HashMap.HashMap<string, string>
 ) {
   const inventory = yield* loadCheckoutInventoryWith(repoRoot, productLeaves, workspaces).pipe(
@@ -456,14 +452,13 @@ const prunedLockfileManifests = Effect.fn("CatalogUsage.prunedLockfileManifests"
       ? Result.succeed(entry.path)
       : Result.failVoid
   );
-  const records = A.getSomes(
+  return A.getSomes(
     A.map(A.dedupe([...HashMap.values(inventory.prunedWorkspaces), ...owned]), (directory) =>
-      O.map(lockfile.importer(directory), (importer) => [directory, importer] as const)
+      O.map(R.get(lockfile.workspaces, directory), (importer) =>
+        CatalogUsageManifest.make({ file: `bun.lock#${directory}`, ...importer })
+      )
     )
   );
-  return yield* Effect.forEach(records, ([directory, importer]) => prunedImporterManifest(directory, importer), {
-    concurrency: 1,
-  }).pipe(CatalogUsageError.mapError("Failed to read a pruned workspace's bun.lock record.", "bun.lock"));
 });
 
 const collectTemplateFiles = Effect.fn("CatalogUsage.collectTemplateFiles")(function* (repoRoot: string) {

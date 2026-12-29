@@ -56,8 +56,6 @@ const decodeEffectManifest = S.decodeUnknownEffect(EffectManifest);
 
 const decodeConfig = S.decodeUnknownEffect(BiomeConfig);
 
-const NESTED_CONFIGS = ["packages/foundation/modeling/toml/biome.jsonc"];
-
 const OPEN_PARSER_MODULES = [
   "effect/encoding/Csv",
   "effect/encoding/Jsonc",
@@ -71,11 +69,7 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   readonly config: string;
   readonly includes: ReadonlyArray<string>;
   readonly allowed: ReadonlyArray<string>;
-}> = [
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/toml/test/**"], allowed: ["smol-toml"] },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
-  { config: "packages/foundation/modeling/toml/biome.jsonc", includes: ["test/**"], allowed: ["smol-toml"] },
-];
+}> = [{ config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] }];
 
 const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (relative: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -140,10 +134,7 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
         expect(table.level).toBe("error");
         expect(R.has(table.options.paths, "uuid")).toBe(true);
         expect(A.some(table.options.patterns, (pattern) => A.contains(pattern.group, "uuid/**"))).toBe(true);
-        const nested = yield* Effect.forEach(NESTED_CONFIGS, readConfig, { concurrency: "unbounded" });
-        const overrides = A.flatMap(A.zip(["biome.jsonc", ...NESTED_CONFIGS], [root, ...nested]), ([config, decoded]) =>
-          overrideTables(config, decoded)
-        );
+        const overrides = overrideTables("biome.jsonc", root);
         expect(A.map(overrides, ({ config, includes }) => ({ config, includes }))).toEqual(
           A.map(EXPECTED_ALLOWLISTS, ({ config, includes }) => ({ config, includes }))
         );

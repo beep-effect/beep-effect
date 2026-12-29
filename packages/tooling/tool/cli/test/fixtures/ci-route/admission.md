@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `10e4faa1e604a5f2eb74756dac860c068503eaf018e27485b87684e841b4e28e`
+Corpus admission SHA-256: `d576a22f78f7b3cc0a46b3ac62418afb446ef57a4139d65c53f6999bfd4ae33a`
 
 ## Documentation-only heads
 
@@ -45,6 +45,12 @@ Deleting the parcel package removes a unit shard member and the owner of its old
 The CLI also drops its edges to Chalk, managed sections, MCP and observability. The historical
 path sets therefore select different dependent tests. The CLI shards move from 1,427 to 1,428
 disagreements each. Integration and security rows are unchanged.
+
+## TOML package ownership
+
+Head c4562ef4ec31 includes the former TOML date-time source. Its path no longer has a workspace
+owner, so the test plan now includes the law-practice shard as the route already did. This removes
+one disagreement from that shard. All other groups are unchanged.
 
 ## Retired foundation packages
 

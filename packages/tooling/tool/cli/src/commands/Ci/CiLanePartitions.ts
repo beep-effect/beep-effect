@@ -406,7 +406,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-a",
     lane: "test-unit",
     weightSeconds: 270,
-    startFirst: ["@beep/yaml", "@beep/cli-kit", "@beep/toml"],
+    startFirst: ["@beep/yaml", "@beep/cli-kit"],
     packages: [
       "@beep/cli-kit",
       "@beep/codegen-kit",
@@ -414,7 +414,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/pglite",
       "@beep/repo-gate-vitest",
       "@beep/repo-utils",
-      "@beep/toml",
       "@beep/walker",
       "@beep/yaml",
     ],
@@ -522,7 +521,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/beep-effect-web",
       "@beep/corpus-restore",
-      "@beep/github-reporting",
       "@beep/hubspot",
       "@beep/infra-github",
       "@beep/repo-cli-kit",

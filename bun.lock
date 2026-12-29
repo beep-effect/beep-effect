@@ -671,26 +671,6 @@
         "bun-types": "catalog:",
       },
     },
-    "packages/foundation/modeling/github-reporting": {
-      "name": "@beep/github-reporting",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/markdown": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@beep/test-utils": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "micromark": "catalog:",
-        "micromark-extension-gfm": "catalog:",
-      },
-    },
     "packages/foundation/modeling/glob": {
       "name": "@beep/glob",
       "version": "0.0.0",
@@ -956,7 +936,7 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-        "spdx-expression-parse": "5.0.0",
+        "spdx-expression-parse": "catalog:",
       },
     },
     "packages/foundation/modeling/text": {
@@ -975,24 +955,6 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/toml": {
-      "name": "@beep/toml",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "@beep/schema": "workspace:^",
-        "@beep/utils": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-        "smol-toml": "^1.9.1",
-        "vitest": "catalog:",
       },
     },
     "packages/foundation/modeling/tsconfig": {
@@ -1265,7 +1227,6 @@
       "dependencies": {
         "@beep/identity": "workspace:^",
         "@beep/schema": "workspace:^",
-        "@beep/toml": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
       },
@@ -1387,7 +1348,6 @@
         "@beep/repo-workspaces": "workspace:^",
         "@beep/runtime-env": "workspace:^",
         "@beep/schema": "workspace:^",
-        "@beep/toml": "workspace:^",
         "@beep/utils": "workspace:^",
         "@beep/walker": "workspace:^",
         "@beep/yaml": "workspace:^",
@@ -1671,12 +1631,10 @@
         "@beep/github": "workspace:^",
         "@beep/github-actions": "workspace:^",
         "@beep/github-commands": "workspace:^",
-        "@beep/github-reporting": "workspace:^",
         "@beep/glob": "workspace:^",
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
         "@beep/jsonl": "workspace:^",
-        "@beep/lockfiles": "workspace:^",
         "@beep/m365": "workspace:^",
         "@beep/markdown": "workspace:^",
         "@beep/md": "workspace:^",
@@ -1694,7 +1652,6 @@
         "@beep/schema": "workspace:^",
         "@beep/semver": "workspace:^",
         "@beep/skill-contract": "workspace:^",
-        "@beep/spdx": "workspace:^",
         "@beep/technical-drawing": "workspace:^",
         "@beep/tsconfig": "workspace:^",
         "@beep/utils": "workspace:^",
@@ -1715,6 +1672,7 @@
         "mdast-util-gfm": "catalog:",
         "micromark-extension-gfm": "catalog:",
         "oxc-parser": "catalog:",
+        "spdx-expression-parse": "catalog:",
         "ts-morph": "catalog:",
         "tsrs": "catalog:",
         "vitest": "catalog:",
@@ -1726,6 +1684,7 @@
         "@commitlint/is-ignored": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
+        "@types/spdx-expression-parse": "catalog:",
         "ast-v8-to-istanbul": "catalog:",
         "fflate": "catalog:",
         "pdf-lib": "catalog:",
@@ -1855,6 +1814,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/spdx-expression-parse": "4.0.0",
     "@types/validate-npm-package-name": "4.0.2",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vercel/analytics": "^2.0.1",
@@ -1898,6 +1858,7 @@
     "replicad-opencascadejs": "^1.2.1",
     "serwist": "^9.6.0",
     "sharp": "^0.35.6",
+    "spdx-expression-parse": "5.0.0",
     "string-width": "9.0.0",
     "syncpack": "15.6.0",
     "tailwind-merge": "^3.7.3",
@@ -2027,8 +1988,6 @@
 
     "@beep/github-commands": ["@beep/github-commands@workspace:packages/foundation/modeling/github-commands"],
 
-    "@beep/github-reporting": ["@beep/github-reporting@workspace:packages/foundation/modeling/github-reporting"],
-
     "@beep/glob": ["@beep/glob@workspace:packages/foundation/modeling/glob"],
 
     "@beep/html": ["@beep/html@workspace:packages/foundation/modeling/html"],
@@ -2138,8 +2097,6 @@
     "@beep/test-utils": ["@beep/test-utils@workspace:packages/tooling/test-kit/test-utils"],
 
     "@beep/text": ["@beep/text@workspace:packages/foundation/modeling/text"],
-
-    "@beep/toml": ["@beep/toml@workspace:packages/foundation/modeling/toml"],
 
     "@beep/tsconfig": ["@beep/tsconfig@workspace:packages/foundation/modeling/tsconfig"],
 
@@ -2876,6 +2833,8 @@
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
 
     "@types/react-transition-group": ["@types/react-transition-group@4.4.12", "", { "peerDependencies": { "@types/react": "*" } }, "sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w=="],
+
+    "@types/spdx-expression-parse": ["@types/spdx-expression-parse@4.0.0", "", {}, "sha512-odQzy87phelGS4inXOzjmusx4hoCVD0IbxUANxHzVkmTzMRTNnUPoq1urIl7S1qf09KcDWKLFIftPmLtgbsAHA=="],
 
     "@types/trusted-types": ["@types/trusted-types@2.0.7", "", {}, "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="],
 
@@ -3630,8 +3589,6 @@
     "sharp": ["sharp@0.35.6", "", { "dependencies": { "@img/colour": "^1.1.0", "detect-libc": "^2.1.2", "semver": "^7.8.6" }, "optionalDependencies": { "@img/sharp-darwin-arm64": "0.35.6", "@img/sharp-darwin-x64": "0.35.6", "@img/sharp-freebsd-wasm32": "0.35.6", "@img/sharp-libvips-darwin-arm64": "1.3.5", "@img/sharp-libvips-darwin-x64": "1.3.5", "@img/sharp-libvips-linux-arm": "1.3.5", "@img/sharp-libvips-linux-arm64": "1.3.5", "@img/sharp-libvips-linux-ppc64": "1.3.5", "@img/sharp-libvips-linux-riscv64": "1.3.5", "@img/sharp-libvips-linux-s390x": "1.3.5", "@img/sharp-libvips-linux-x64": "1.3.5", "@img/sharp-libvips-linuxmusl-arm64": "1.3.5", "@img/sharp-libvips-linuxmusl-x64": "1.3.5", "@img/sharp-linux-arm": "0.35.6", "@img/sharp-linux-arm64": "0.35.6", "@img/sharp-linux-ppc64": "0.35.6", "@img/sharp-linux-riscv64": "0.35.6", "@img/sharp-linux-s390x": "0.35.6", "@img/sharp-linux-x64": "0.35.6", "@img/sharp-linuxmusl-arm64": "0.35.6", "@img/sharp-linuxmusl-x64": "0.35.6", "@img/sharp-webcontainers-wasm32": "0.35.6", "@img/sharp-win32-arm64": "0.35.6", "@img/sharp-win32-ia32": "0.35.6", "@img/sharp-win32-x64": "0.35.6" }, "peerDependencies": { "@types/node": "*" }, "optionalPeers": ["@types/node"] }, "sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA=="],
 
     "sirv": ["sirv@2.0.4", "", { "dependencies": { "@polka/url": "^1.0.0-next.24", "mrmime": "^2.0.0", "totalist": "^3.0.0" } }, "sha512-94Bdh3cC2PKrbgSOUqTiGPWVZeSiXfKOVZNJniWoqrWrRkB1CJzBU3NEbiTsPcYy1lDsANA/THzS+9WBiy5nfQ=="],
-
-    "smol-toml": ["smol-toml@1.9.1", "", {}, "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ=="],
 
     "source-map": ["source-map@0.7.6", "", {}, "sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ=="],
 

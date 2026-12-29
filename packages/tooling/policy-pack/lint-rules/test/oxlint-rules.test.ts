@@ -47,7 +47,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/capability/technical-drawing/**",
   "packages/foundation/capability/walker/**",
   "packages/foundation/modeling/github-commands/**",
-  "packages/foundation/modeling/github-reporting/**",
   "packages/foundation/modeling/glob/**",
   "packages/foundation/modeling/html/**",
   "packages/foundation/modeling/identity/**",

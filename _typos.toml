@@ -108,7 +108,6 @@ extend-exclude = [
   # Vendored conformance suites promoted from the effected kit: byte-faithful
   # upstream text (yaml-test-suite, toml-test).
   "packages/foundation/modeling/yaml/test/fixtures/yaml-test-suite/**",
-  "packages/foundation/modeling/toml/test/fixtures/toml-test/**",
   # Vendored data lists promoted from the effected kit: byte-faithful upstream
   # text (the SPDX license and exception lists).
   "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",

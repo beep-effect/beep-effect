@@ -62,9 +62,8 @@ export type MarkdownParseErrorCode = typeof MarkdownParseErrorCode.Type;
  * **Details**
  *
  * The five-field positional core (`code`/`offset`/`length`/`line`/`character`)
- * is structurally identical to `@beep/toml`'s `TomlDiagnostic` (and, by
- * the same cross-package contract, `@beep/jsonc`'s parse-error detail
- * shape and `@beep/yaml`'s `YamlDiagnostic`); `message` is this
+ * matches `@beep/jsonc`'s parse-error detail
+ * shape and `@beep/yaml`'s `YamlDiagnostic`. The `message` field is this
  * package's additive extra. `line`/`character` here are zero-based to match
  * that contract — a different numbering from the one-based `line`/`column`
  * unist `Point`s carried on `MarkdownNode` positions, which is a deliberate,

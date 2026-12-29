@@ -42,9 +42,6 @@
       "path": "../../../foundation/modeling/schema/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/toml/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/utils/tsconfig.json"
     },
     {
