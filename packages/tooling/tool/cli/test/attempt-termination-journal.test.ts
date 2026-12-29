@@ -1,5 +1,3 @@
-import {flow} from "effect/Function";
-import * as Result from "effect/Result";
 import {
   acquireJournalFileLock,
   appendEncodedAttemptJournalEvent,
@@ -14,14 +12,16 @@ import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { flow } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
-const encode = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)),Result.getOrThrow);
+const encode = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
 const schemaVersion = "yeet-attempt-journal/v1";
 const startedAt = "1969-12-01T00:00:00.000Z";
 const attemptId = (n: number) => `00000000-0000-4000-8000-${Str.padStart(12, "0")(String(n))}`;

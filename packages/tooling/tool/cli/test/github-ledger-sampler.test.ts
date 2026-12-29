@@ -817,5 +817,12 @@ it.effect("samples the configured identity with the default host", () =>
     const sampler = yield* makeGithubRateLimitSampler().pipe(Effect.provideService(GithubBudgetLedger, ledger));
     const results = yield* sampler.sampleAll("manual");
     expect(tags(results)).toEqual(["Sampled"]);
-  }).pipe(withLayer(Layer.merge(stubRegistry([{entry:GH_CLI,label:alice,client:tokenClient(rateLimitFetch().fetch)}]).layer, layerGithubLedgerStoreMemory)))
+  }).pipe(
+    withLayer(
+      Layer.merge(
+        stubRegistry([{ entry: GH_CLI, label: alice, client: tokenClient(rateLimitFetch().fetch) }]).layer,
+        layerGithubLedgerStoreMemory
+      )
+    )
+  )
 );
