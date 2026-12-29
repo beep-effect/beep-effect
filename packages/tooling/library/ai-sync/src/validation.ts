@@ -126,7 +126,6 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
   "Bash(gh run list:*)",
   "Bash(gh run view:*)",
   "Bash(bun run beep quality dev:*)",
-  "Bash(bun run docgen:local:*)",
   "Bash(bunx turbo ls:*)",
   "Bash(bunx --bun vitest run:*)",
   "Bash(git add:*)",
@@ -142,14 +141,12 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
   "Bash(git stash list:*)",
   "Bash(git update-ref refs/archive/:*)",
   "Bash(bun run beep worktree new:*)",
-  "Bash(bun run beep worktree doctor:*)",
   "Bash(bun run beep worktree remove:*)",
   "Bash(bun run beep goals:*)",
   "Bash(bun run beep lint:*)",
   "Bash(bun run beep laws:*)",
   "Bash(bun run beep research install-timers:*)",
-  "Bash(bun run beep refs plan:*)",
-  "Bash(bun run beep refs install-timer --refresh:*)",
+  "Bash(machine-tools refs plan:*)",
   "Bash(systemctl --user list-timers:*)",
   "Bash(rm -rf .beep/fallow)",
   "Bash(bunx commitlint:*)",
@@ -161,7 +158,7 @@ const ApprovedClaudeRepoBashPermission = LiteralKit([
 ]).pipe(
   $I.annoteSchema("ApprovedClaudeRepoBashPermission", {
     description:
-      "Exact 50-value Bash grant domain approved for this repository, including named read-only GitHub queries, the Beep commands that push a branch and open, list or answer a pull request, and archive refs under refs/archive/; no command that merges, and worktree removal only through the Beep CLI.",
+      "Exact 47-value Bash grant domain approved for this repository, including named read-only GitHub queries, the Beep commands that push a branch and open, list or answer a pull request, and archive refs under refs/archive/; no command that merges, and worktree removal only through the Beep CLI.",
   })
 );
 
@@ -185,12 +182,11 @@ const RequiredClaudeRepoDenyPermission = LiteralKit([
   "Bash(gh repo delete:*)",
   "Edit(**/docs/_internal/**)",
   "Edit(**/.claude/settings.json)",
-  "Bash(bun run beep refs refresh:*)",
-  "Bash(bun run beep refs install-timer)",
+  "Bash(machine-tools refs refresh:*)",
 ]).pipe(
   $I.annoteSchema("RequiredClaudeRepoDenyPermission", {
     description:
-      "Exact 19-value Claude deny domain required to block history rewrites, forced worktree removal, working-tree destruction, direct stash deletion and popping, admin merges, repository deletion, protected-file edits, and the operator-only reference refresh and timer installation commands.",
+      "Exact 18-value Claude deny domain required to block history rewrites, forced worktree removal, working-tree destruction, direct stash deletion and popping, admin merges, repository deletion, protected-file edits, and the operator-only reference refresh.",
   })
 );
 
