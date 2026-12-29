@@ -110,8 +110,6 @@ extend-exclude = [
   "packages/foundation/modeling/yaml/test/fixtures/yaml-test-suite/**",
   # Vendored data lists promoted from the effected kit: byte-faithful upstream
   # text (the SPDX license and exception lists).
-  "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",
-  "packages/foundation/modeling/spdx/src/internal/licenseMeta.ts",
   # The HTML5 named-character-reference table generated for @beep/markdown (entity names).
   "packages/foundation/modeling/markdown/src/internal/entityMap.ts",
   # Exploration capture files are verbatim, append-only human dumps

@@ -240,12 +240,6 @@
         ]
       },
       {
-        "name": "@beep/npm-spec",
-        "patterns": [
-          "packages/foundation/modeling/npm-spec/src/**"
-        ]
-      },
-      {
         "name": "@beep/observability",
         "patterns": [
           "packages/foundation/capability/observability/src/**"
@@ -261,12 +255,6 @@
         "name": "@beep/oip-web",
         "patterns": [
           "apps/oip-web/src/**"
-        ]
-      },
-      {
-        "name": "@beep/package-json",
-        "patterns": [
-          "packages/foundation/modeling/package-json/src/**"
         ]
       },
       {
@@ -372,12 +360,6 @@
         ]
       },
       {
-        "name": "@beep/semver",
-        "patterns": [
-          "packages/foundation/modeling/semver/src/**"
-        ]
-      },
-      {
         "name": "@beep/shared-domain",
         "patterns": [
           "packages/shared/domain/src/**"
@@ -387,12 +369,6 @@
         "name": "@beep/skill-contract",
         "patterns": [
           "packages/foundation/modeling/skill-contract/src/**"
-        ]
-      },
-      {
-        "name": "@beep/spdx",
-        "patterns": [
-          "packages/foundation/modeling/spdx/src/**"
         ]
       },
       {
@@ -1215,29 +1191,11 @@
         ]
       },
       {
-        "from": "@beep/npm-spec",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/semver"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/npm-spec",
-          "@beep/schema",
-          "@beep/semver"
-        ]
-      },
-      {
         "from": "@beep/observability",
         "allow": [
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1247,7 +1205,6 @@
           "@beep/identity",
           "@beep/memfs",
           "@beep/observability",
-          "@beep/package-json",
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1302,31 +1259,6 @@
           "@beep/test-utils",
           "@beep/ui",
           "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/package-json",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
-          "@beep/semver",
-          "@beep/spdx",
-          "@beep/test-utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/npm-spec",
-          "@beep/package-json",
-          "@beep/semver",
-          "@beep/spdx",
-          "@beep/test-utils"
         ]
       },
       {
@@ -1783,21 +1715,6 @@
         ]
       },
       {
-        "from": "@beep/semver",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/semver"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/semver"
-        ]
-      },
-      {
         "from": "@beep/shared-domain",
         "allow": [
           "@beep/identity",
@@ -1827,19 +1744,6 @@
           "@beep/skill-contract",
           "@beep/test-runner",
           "@beep/test-utils"
-        ]
-      },
-      {
-        "from": "@beep/spdx",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/spdx"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/spdx"
         ]
       },
       {

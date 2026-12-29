@@ -115,25 +115,13 @@
       "path": "packages/foundation/modeling/markdown"
     },
     {
-      "path": "packages/foundation/modeling/npm-spec"
-    },
-    {
-      "path": "packages/foundation/modeling/package-json"
-    },
-    {
       "path": "packages/foundation/modeling/public-site"
     },
     {
       "path": "packages/foundation/modeling/schema"
     },
     {
-      "path": "packages/foundation/modeling/semver"
-    },
-    {
       "path": "packages/foundation/modeling/skill-contract"
-    },
-    {
-      "path": "packages/foundation/modeling/spdx"
     },
     {
       "path": "packages/foundation/modeling/text"
