@@ -29,7 +29,7 @@ A job that is not a deploy is killed after [seven minutes](../../packages/toolin
 `check.yml` calls `heavy.yml@main`, under the runner group's trusted-workflow restriction. A PR changing `heavy.yml` proves the previous main version. Every such PR requires a post-merge Heavy probe before its workflow change is accepted:
 
 1. Record the exact merge SHA and the Check main-push run for that SHA.
-2. Read its jobs and require all seven `Heavy / *` matrix lanes to execute successfully. A docs-only skip does not qualify.
+2. Require successful Heavy Check, Doctest and Build jobs and a skipped Heavy Lint Policy job. The hosted Laws job must succeed on the same code run.
 3. Record writer environment attachment only on Turbo lanes and the trusted-push cache mode from their logs. Save the short-lived Turbo summary artifacts as evidence.
 4. If the run is stuck, use `ci held-group` and route remediation to the orchestrator. If it fails, attribute the failure and repair it once on main. The lane remains unqualified until a successful probe.
 

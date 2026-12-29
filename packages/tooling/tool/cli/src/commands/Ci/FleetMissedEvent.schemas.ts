@@ -406,7 +406,7 @@ export class FleetRunsPage extends S.Opaque<FleetRunsPage, { readonly brand: uni
  * const job = FleetJob.make({
  *   id: 137354449472,
  *   runId: 45066910700,
- *   name: "Heavy / Lint Policy",
+ *   name: "Heavy / Build",
  *   status: "queued",
  *   labels: ["beep-fleet-heavy"],
  *   createdAt: 0,

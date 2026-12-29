@@ -205,6 +205,30 @@ const CommandSupport = Layer.mergeAll(
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), { timeout: "60 seconds" })(
   "ci failures",
   (it) => {
+    it.effect("names Laws when the hosted lint-policy job fails", () => {
+      const transport = restRoutes(
+        runRoutes({
+          jobs: { total_count: 1, jobs: [{ ...erroredLaneJob, name: "Laws" }] },
+          artifacts: [artifact(1, `task-outcomes-${RUN}-2-laws-lint-policy`)],
+          zips: {
+            "1": feedZip({
+              recordJson: v2Json({ job: "Laws", reports: [testEntry] }),
+              files: {
+                [testEntry.record]: gateRecordJson(
+                  gateReport({ gate: "test", subject: "@beep/repo-cli", messages: ["expected 2 to be 3"] })
+                ),
+                [testEntry.log]: "raw\n",
+              },
+            }),
+          },
+        })
+      );
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-laws-");
+        assertInclude(A.join(lines, "\n"), "== job Laws");
+      }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
+    });
+
     it.effect("prints reports for a reported job, the bounded region for the others, and records the run", () => {
       const transport = restRoutes(
         runRoutes({

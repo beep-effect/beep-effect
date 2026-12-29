@@ -303,8 +303,8 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   }),
   CiLaneDescriptor.make({
     id: "lint-policy",
-    workflow: "heavy",
-    contextName: "Heavy / Lint Policy",
+    workflow: "check",
+    contextName: "Laws",
     required: true,
     laneClass: "cli-runnable",
     replay: "exact",
@@ -330,7 +330,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS, which Heavy / Lint Policy runs for code pull requests and main pushes.",
+      "Runs on docs_only pull requests only (route-soundness-repair ROUT-02, D8): the packet and Markdown root tasks in DOCS_POLICY_ROOT_TASKS, which Laws runs for code pull requests and main pushes.",
   }),
   CiLaneDescriptor.make({
     id: "check",

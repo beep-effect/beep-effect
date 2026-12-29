@@ -464,6 +464,7 @@ const gateWorkflowJobs = {
   "check.yml": [
     "verify",
     "docs-policy",
+    "laws",
     "codegen",
     "lint-shard",
     "test-plan",

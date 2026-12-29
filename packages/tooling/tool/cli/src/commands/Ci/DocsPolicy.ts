@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * A docs_only pull request (`beep ci change-profile`) never starts Heavy / Lint Policy, which runs
+ * A docs_only pull request (`beep ci change-profile`) never starts Laws, which runs
  * the packet and Markdown policy for code PRs and main pushes. The Docs Policy job
  * (check.yml `docs-policy`, route-soundness-repair ROUT-02, exploration ruling D8) runs these tasks
  * on those pull requests instead. Repo Sanity's documentation path keeps the public-repo home path
@@ -92,7 +92,7 @@ const fallowTasks = [
 ] as const;
 
 const MANIFEST_REASON =
-  "Reads package manifests, tsconfig files, version pins and code, which are all code-route files; Heavy / Lint Policy or Repo Sanity's code path runs it.";
+  "Reads package manifests, tsconfig files, version pins and code, which are all code-route files; Laws or Repo Sanity's code path runs it.";
 
 const manifestTasks = [
   "config-sync:check",

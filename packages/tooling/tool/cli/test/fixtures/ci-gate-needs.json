@@ -55,8 +55,12 @@
       "heavy": {
         "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     }
   },
@@ -116,8 +120,12 @@
       "heavy": {
         "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     },
     "52436501843": {
@@ -175,8 +183,12 @@
       "heavy": {
         "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     },
     "52431759050": {
@@ -234,8 +246,12 @@
       "heavy": {
         "result": "failure",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"failure\", \"build\": \"success\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"failure\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     },
     "52423011354": {
@@ -291,10 +307,14 @@
         "result": "skipped"
       },
       "heavy": {
-        "result": "failure",
+        "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"failure\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "failure",
+        "outputs": {}
       }
     },
     "52032543837": {
@@ -352,8 +372,12 @@
       "heavy": {
         "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     },
     "51988603286": {
@@ -409,10 +433,14 @@
         "result": "skipped"
       },
       "heavy": {
-        "result": "failure",
+        "result": "success",
         "outputs": {
-          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"failure\"}"
+          "lane_results": "{\"check\": \"success\", \"doctest\": \"success\", \"build\": \"success\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "failure",
+        "outputs": {}
       }
     },
     "51987788935": {
@@ -472,6 +500,10 @@
         "outputs": {
           "lane_results": "{\"check\": \"skipped\", \"doctest\": \"skipped\", \"build\": \"skipped\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     },
     "51986657597": {
@@ -529,8 +561,12 @@
       "heavy": {
         "result": "failure",
         "outputs": {
-          "lane_results": "{\"check\": \"failure\", \"doctest\": \"success\", \"build\": \"failure\", \"lint-policy\": \"success\"}"
+          "lane_results": "{\"check\": \"failure\", \"doctest\": \"success\", \"build\": \"failure\", \"lint-policy\": \"skipped\"}"
         }
+      },
+      "laws": {
+        "result": "success",
+        "outputs": {}
       }
     },
     "51986045029": {
@@ -590,6 +626,10 @@
         "outputs": {
           "lane_results": ""
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     },
     "51961190595": {
@@ -649,6 +689,10 @@
         "outputs": {
           "lane_results": ""
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     },
     "51959829456": {
@@ -708,6 +752,10 @@
         "outputs": {
           "lane_results": ""
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     },
     "51909577717": {
@@ -767,6 +815,10 @@
         "outputs": {
           "lane_results": ""
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     },
     "51900289214": {
@@ -826,6 +878,10 @@
         "outputs": {
           "lane_results": ""
         }
+      },
+      "laws": {
+        "result": "skipped",
+        "outputs": {}
       }
     }
   }

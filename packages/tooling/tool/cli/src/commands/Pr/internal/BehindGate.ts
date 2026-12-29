@@ -54,7 +54,7 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
   "Commitlint",
   "SAST",
   "Heavy / Doctest",
-  "Heavy / Lint Policy",
+  "Laws",
   "Heavy / Build",
   "Heavy / Coverage Regression",
   "Property Laws",

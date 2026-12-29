@@ -263,7 +263,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             )
           );
           const admission = admissionForPaths(paths);
-          const heavy = !admission;
           const coverage = planCoverageAffectedScope(owners, paths);
           const coveredPackages = Match.valueTags(coverage, {
             full: () => covered,
@@ -296,7 +295,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             ...disagreement("docs-policy", { route: route.get("docs-policy") === true, hosted: profile.docsOnly }),
             ...disagreement("lint-policy", {
               route: route.get("lint-policy") === true,
-              heavy,
+              hosted: !profile.docsOnly,
               jsdocHook: hookRuns.get("jsdoc") === true,
             }),
             ...disagreement("lint", { route: route.get("lint") === true, biomeHook: hookRuns.get("biome") === true }),

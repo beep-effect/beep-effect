@@ -735,10 +735,12 @@ it.effect(
         outputs,
       });
       assert.strictEqual(R.get(results, "heavy").pipe(O.getOrThrow), started);
+      assert.strictEqual(R.get(results, "laws").pipe(O.getOrThrow), outputs === docsOutputs ? "skipped" : "success");
       assert.strictEqual(!event.draft && !event.fork, started === "success");
     }
     const push = { ...thisRepository, "github.event_name": "push", "github.event.pull_request.draft": "" };
     const pushed = simulateJobs(workflow, { forced: {}, github: push, outputs: codeOutputs });
+    assert.strictEqual(R.get(pushed, "laws").pipe(O.getOrThrow), "success");
     assert.strictEqual(R.get(pushed, "heavy").pipe(O.getOrThrow), "success");
   })
 );
