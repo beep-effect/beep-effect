@@ -98,8 +98,8 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
         expect(overrides).toHaveLength(3);
         for (const override of overrides) {
           const scoped = override.rules["no-restricted-imports"]?.[1];
-          expect(scoped?.paths, override.files.join()).toEqual(expect.arrayContaining([...table.paths]));
-          expect(scoped?.patterns, override.files.join()).toEqual(expect.arrayContaining([...table.patterns]));
+          expect(scoped?.paths, A.join(override.files, ",")).toEqual(expect.arrayContaining([...table.paths]));
+          expect(scoped?.patterns, A.join(override.files, ",")).toEqual(expect.arrayContaining([...table.patterns]));
         }
       })
     );
