@@ -514,6 +514,7 @@ describe("inline suppression enforcement", () => {
     const source = A.join(lines, "\n")
     const { program, comments } = parseSync(filename, source)
     const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
+      text: source,
       lines,
       getAllComments: () => comments,
       getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
@@ -564,6 +565,12 @@ describe("inline suppression enforcement", () => {
       })
     )
   )
+
+  it("finds coverage ranges in raw lines without treating quoted single-node hints as directives", () => {
+    const range = A.join(['const sample = "v8 ignore', 'start"'], " ")
+    expect(findings("pkg/src/range.ts", [range, "run()", "/* v8 ignore stop */"])).toBe(1)
+    expect(findings("pkg/src/node.ts", ['const sample = "/* istanbul ignore next */"'])).toBe(0)
+  })
 
   it("detects paired directives even when they cover every report location", () => {
     expect(

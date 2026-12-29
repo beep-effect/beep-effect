@@ -39,8 +39,21 @@ export default defineRule({
             onSome: (comment) => comment.end
           })
         )
+        const coverageComment =
+          /^\s*\*?\s*(?:(?:istanbul|[cv]8|node:coverage)\s+ignore\s+(?:file|if|else|next(?![^\S\r\n]+\d+\b))|node:coverage\s+disable)\b/u
+        const coverageRange = /(?:istanbul|[cv]8|node:coverage)[^\S\r\n]+ignore[^\S\r\n]+(?:start|next[^\S\r\n]+\d+)\b/u
+        // hazard: The coverage provider reads range markers from raw source lines, including string literals.
+        if (coverageRange.test(sourceCode.text)) {
+          A.forEach(sourceCode.lines, (text, index) => {
+            if (!coverageRange.test(text)) return
+            context.report({
+              loc: { start, end: start },
+              message: `Remove the coverage range on line ${index + 1}. Even quoted markers can hide executable lines.`
+            })
+          })
+        }
         for (const comment of comments) {
-          if (!silences.test(comment.value)) continue
+          if (!silences.test(comment.value) && !coverageComment.test(comment.value)) continue
           const line = sourceCode.getLocFromIndex(comment.start).line
           context.report({
             loc: { start, end: start },

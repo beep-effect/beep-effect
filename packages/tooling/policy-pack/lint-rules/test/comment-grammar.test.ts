@@ -74,7 +74,7 @@ describe("comment grammar", () => {
     "// fallow-ignore-file unused-export",
     "// @vitest-environment jsdom",
     "/* istanbul ignore next */",
-    "/* v8 ignore start */",
+    A.join(["/* v8 ignore", "start */"], " "),
     "// node:coverage ignore next",
     "/*#__PURE__*/",
     "/* @__NO_SIDE_EFFECTS__ */",

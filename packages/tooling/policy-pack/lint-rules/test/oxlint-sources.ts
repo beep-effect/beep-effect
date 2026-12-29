@@ -1226,6 +1226,14 @@ export const OXLINT_SOURCES: {
   },
   "no-inline-suppression": {
     invalid: [
+      { count: 1, source: lines("/* istanbul ignore file */", "export const x = 1") },
+      { count: 1, source: lines("/** v8 ignore next @preserve */", "export const x = 1") },
+      { count: 1, source: lines("/* c8 ignore if */", "if (flag) run()") },
+      { count: 1, source: lines("/* istanbul ignore else */", "if (flag) run()") },
+      { count: 1, source: lines("// node:coverage disable", "run()", "// node:coverage enable") },
+      { count: 1, source: lines(A.join(["// node:coverage ignore", "next 2"], " "), "run()") },
+      { count: 1, source: lines(A.join(['const x = "v8 ignore', 'start"'], " "), "run()") },
+      { count: 1, source: lines(A.join(["/* c8 ignore", "start */"], " "), "run()", "/* c8 ignore stop */") },
       { count: 1, source: lines("// oxlint-disable-next-line no-console -- reason", "console.log(1)") },
       { count: 1, source: lines("/* eslint-disable */", "export const x = 1") },
       { count: 1, source: lines("// @ts-nocheck", "export const x = 1") },
@@ -1238,6 +1246,8 @@ export const OXLINT_SOURCES: {
     ],
     valid: [
       { count: 0, source: lines('const example = "// @ts-ignore"') },
+      { count: 0, source: lines('const sample = "/* istanbul ignore next */"') },
+      { count: 0, source: lines("// v8 ignore nextValue", "run()") },
       { count: 0, source: lines("// @ts-check", "export const x = 1") }
     ]
   },
