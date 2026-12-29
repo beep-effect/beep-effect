@@ -1,4 +1,3 @@
-import { sanitizeSensitiveText } from "@beep/observability";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
@@ -38,7 +37,7 @@ const collectCompilerOutput = Stream.runFold(
   (output: string, chunk: string) => Str.slice(0, compilerOutputLimit)(output + chunk)
 );
 const safeCompilerDiagnostic = (output: string): string =>
-  pipe(output, Str.replaceAll(repoRoot, "<repo>"), sanitizeSensitiveText, Str.truncate(compilerOutputLimit));
+  pipe(output, Str.replaceAll(repoRoot, "<repo>"), Str.truncate(compilerOutputLimit));
 const runTypecheck = Effect.fn("BoundaryTest.runTypecheck")(function* (tscPath: string, tsconfigPath: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const child = yield* spawner.spawn(
@@ -74,16 +73,17 @@ describe("Boundary", () => {
         const packageJson = yield* readText("package.json").pipe(Effect.flatMap(decodePackageJson));
 
         expect(packageJson.exports).toMatchObject({
-          ".": "./src/index.ts",
+          "./catalog": "./src/catalog/index.ts",
           "./server": "./src/server/index.ts",
         });
+        expect(Object.hasOwn(packageJson.exports, ".")).toBe(false);
         expect(packageJson.exports).not.toHaveProperty("./*");
       }),
     { timeout: 60_000 }
   );
 
   it.effect(
-    "checks the root entrypoint in a program without Node or Bun types",
+    "checks the catalog entrypoint in a program without Node or Bun types",
     () =>
       Effect.gen(function* () {
         const browserTsconfig = yield* readText("test/fixtures/tsconfig.browser.json").pipe(
@@ -97,12 +97,12 @@ describe("Boundary", () => {
   );
 
   it.effect(
-    "keeps the root entrypoint free from server-only imports",
+    "keeps the catalog entrypoint free from server-only imports",
     () =>
       Effect.gen(function* () {
-        const indexSource = yield* readText("src/index.ts");
+        const indexSource = yield* readText("src/catalog/index.ts");
 
-        expect(indexSource).not.toContain("./server");
+        expect(indexSource).not.toContain("../server");
       }),
     { timeout: 60_000 }
   );
