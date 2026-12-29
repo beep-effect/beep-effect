@@ -11,13 +11,13 @@ These files are research. Nothing reads them and no check depends on them. They 
 | Reference | [Inventory Import](https://github.com/beep-effect/inventory-import) | `c80f6a18b95` | The 111 laws, 41 standards and 67 file kinds, read from the tables in its `docs/map.md` |
 | Baseline | beep-effect | `f5b5c814efa` (#4041) | The 65 workspaces the root manifest matched when the goal started |
 | At #4046 | beep-effect | `ca2f27623f5` | Main through #4046, while #4047 was still open. Column `status_at_4046` is judged here |
-| Main | beep-effect | `1552dabc6c4` | Main through #4054. Every other column is judged here |
+| Main | beep-effect | `e8b293c1f9b` | Main through #4061. Every other column is judged here |
 
-`main` matched the baseline's 65 workspaces at both later commits. Two pull requests were open when the delta was judged, #4055 (slice package layouts) and #4056 (slice dependency boundaries). They are not judged here and no row depends on them. Both change `fallow:boundaries`, which 52 rows cite, and #4056 moves lines of `docs/architecture.md`, which 21 rows cite by line.
+`main` matched the baseline's 65 workspaces at both later commits. Three pull requests were open when the delta was judged: #4062, which vendors Alchemy from kept archives, #4063, which removes the inherited suppressions, and #4064, which removes the IRI coverage exclusions and refuses inline coverage skips. None of them is judged here and no row depends on any of them. #4062 changes the root `package.json`, `tsconfig.json`, `syncpack.config.ts`, `CiLane.ts` and 70 other files, and 21 rows cite one of them in `evidence`. #4063 changes 38 files, among them every file that holds an inherited entry, `no-inline-suppression.ts` and `oxlint-sources.ts`, and 49 rows cite one of them. #4064 changes 6 files, among them `Iri.ts`, `no-inline-suppression.ts` and `oxlint-sources.ts`, and 28 rows cite one of them. Those citations need checking again when each merges.
 
 ## Main through #4046 and what came after
 
-The first pass judged every row at `ca2f27623f5`, main through #4046. #4047 was still open then, and rows that depended on it were marked `in-flight`. Eight pull requests then merged. Each was read in full and every row it touches was judged again at `1552dabc6c4`, then checked by a second reader.
+The first pass judged every row at `ca2f27623f5`, main through #4046. #4047 was still open then, and rows that depended on it were marked `in-flight`. Fifteen pull requests then merged, #4047 to #4061. Each was read in full and every row it touches was judged again at `e8b293c1f9b`. A second reader checked the rows judged for #4047 to #4054. The rows judged for #4055, #4056 and #4058 to #4061 were read once, against the source at `e8b293c1f9b`.
 
 | PR | Merge | What changed | Effect on the inventory |
 | --- | --- | --- | --- |
@@ -29,6 +29,13 @@ The first pass judged every row at `ca2f27623f5`, main through #4046. #4047 was 
 | #4052 | `fef28a36bbd` | `beep/model-role-exports` now reads every domain and contract source file. A Command outside a `.command` file is refused. So is an Event outside an `.event` or `.command` file, unless a domain `.view` or `.stream` file declares a View or Stream beside it, and an Aggregate or Decision outside a domain `.aggregate` or `.decision` file. | `.aggregate.ts`, `.decision.ts`, `.view.ts` and `.stream.ts` move from `gap` to `partial`. `oxlint:beep/model-role-exports` records `pr-4052`. `block-files`, `.command.ts`, `.event.ts`, `.handlers.ts` and four workspaces were judged again. The rule still refuses no file at main, because no domain or contract source imports `@alchemy.run/domain`. |
 | #4053 | `9be72169a33` | Adds `oxlint:beep/model-role-imports`. Slice source must import a `.command` module's `Command` and an `.event` module's `Event` through a namespace import. Domain tests must do the same for `decide` and `evolve`. | One new check. `block-files`, `.command.ts`, `.event.ts` and three workspaces cite it. No status changes, and it refuses no file at main. `@beep/lint-rules` now has 21 source files, and `apps/beep-effect-web` lists 13 beep rules off for generated files. |
 | #4054 | `1552dabc6c4` | Extends `oxlint:beep/model-role-imports`. A namespace import of a `.command` or `.event` module whose stem is PascalCase, a type-only one included, must be named for the stem. The reference law reads only named picks, so this goes beyond it. It also adds a friction receipt to the goal's `OPPORTUNITIES.md`. | `model-role-imports` now records `pr-4054` as a later change. `block-files`, `.command.ts`, `.event.ts` and `@beep/lint-rules` describe the namespace rule, and `.command.ts` and `.event.ts` cite its new fixtures. #4054 inserts 7 fixture lines into `oxlint-sources.ts`, so the 57 citations of lines past 51 moved by 1 or 7 lines; each cited line reads the same at both commits. No status changes, and it refuses no file at main. |
+| #4055 | `05838e313fc` | Adds business slice package layouts. `create-package --family context` derives `packages/<slice>/<layer>`, the name `@beep/<slice>-<layer>` and the manifest `beep` block from a name such as `review-domain`, for the layers contract, domain, host, local and web. Every create, and `beep fallow boundaries` for every workspace, refuses a manifest under such a path whose name or `beep` block disagrees with it, and a context claim anywhere else. `packages/shared/domain` and `packages/law-practice/domain` need no `beep` block while they keep their names. | `generator:create-package` and `fallow:boundaries` record `pr-4055`. `new-packages.md` cites the slice family and gains a passing example; its failing example is now a foundation package whose directory differs from its name, which is still accepted. `boundaries`, `@beep/law-practice-domain` and `@beep/shared-domain` describe the name and metadata check, and `@beep/law-practice-server` notes that `server` is not a slice layer. Line moves in `CreatePackage.command.ts` and `create-package.test.ts` moved their citations. No status changes. |
+| #4056 | `9dd787079fa` | Grows Fallow's slice-layer role rules from 4 to 12, after the layer table of `docs/architecture.md`. The foreign-only rules compare slices, and `packages/shared/domain` is exempt as a target. Rewrites the slice section of that document: a layer table (`:118-124`) replaces the graph rewrite layout, the sentence on public subpaths and internals goes, and the Domain endings become command, event, aggregate, decision, rejection and value. | `fallow:boundaries` records `pr-4056`. `boundaries`, `imports.md` and the domain, server, drivers and practice-service workspace rows describe the new rules. The 10 kind citations of rewritten lines were judged again: `.handler.ts` is now unused because no row lists it, `.aggregate.ts` and `.decision.ts` are now the same because the Domain row lists them, and `.port.ts`, `.schema.ts`, `.rules.ts` and `.memory.ts` note what the Domain row dropped. `internals.md` takes `effect-imports.md` as its counterpart. No status changes. |
+| #4057 | `2feeed8b019` | Adds this inventory. | It changes no check. |
+| #4058 | `04d6bb8708f` | Rewrites `oxlint:beep/model-file-folder` into the reference's owner registry for the five slice layers. Every source file of a domain, contract, web, host or local slice package except an `index.ts` barrel must carry one kind its layer owns, `.tsx` only for component and screen, with commands, events, ids and values in their folders, the renamed `.store`, `.gateway` and `.hooks` endings refused, kind-free camelCase files under `internal/` (web may hold only `internal/identity.ts`) and a host entry at `src/bin.main.ts`. Moves the four ids of `packages/shared/domain` into `.id.ts` files under `src/values/` and closes its `./*` export. | `model-file-folder` records `pr-4058`. The 56 kinds without a check become `partial`, since the rule keeps each ending out of the slice layers its reference layers exclude but reads no other package. `module-folders` becomes `partial` for the web `values/` folder. `.id.ts` now counts 4 files and takes `MatterScope.model.ts:77` as its failing example. `block-files`, `component-names`, `atom-names`, `pattern-keys`, `internals`, `boundaries`, the three doc-law examples, `@beep/shared-domain`, `@beep/law-practice-domain` and `@beep/lint-rules` describe the registry. Citations of rewritten lines in `model-file-folder.ts`, `oxlint-sources.ts` and the shared ids moved. |
+| #4059 | `a270f17b19a` | Orders foundation and drivers in `fallow:boundaries`. A foundation package may depend only on foundation packages, and a drivers package only on foundation and drivers packages. Only runtime, peer and optional dependencies are read, so test tooling stays allowed. | `fallow:boundaries` records `pr-4059`. The `boundaries` failing example, a foundation package importing `@beep/git`, is now refused, so a tooling import of `@beep/git`, which still passes, replaces it. `@beep/anthropic`, `@beep/shared-domain`, `@beep/alchemy-vercel` and `@beep/test-runner` describe the family rule. Fallow citations moved by 1 or 2 lines. No status changes. |
+| #4060 | `1b65f9b131b` | Extends `oxlint:beep/model-role-exports` to what an `.aggregate.ts` or `.decision.ts` file holds: one Aggregate or Decision, a Rejection only beside it, no `Context.Service` port and none of 13 incompatible blocks such as View, Query and Model. | `model-role-exports` records `pr-4060`. `.aggregate.ts`, `.decision.ts`, `.port.ts`, `.rejection.ts`, `.view.ts`, `.stream.ts`, `.handlers.ts` and `block-files` describe the new refusals and cite their fixtures. No status changes. |
+| #4061 | `e8b293c1f9b` | Adds `oxlint:beep/no-inline-suppression`. Oxlint and ESLint disables of any form, `@ts-ignore` and `@ts-nocheck` are refused at error in TS and JS files, tests, UI code and the 31 legacy warn paths included. 18 inherited entries in 12 files pass, each one rule on one target line, and generated files are off. `@ts-expect-error` stays allowed. The documentation standard states the ban. | New check `oxlint:beep/no-inline-suppression`, which 60 rows now list. `silenced`, `collections`, `deprecated-apis`, the documentation and deprecated-apis standards and 32 workspaces depend on it: their gaps leave only fallow-ignore and the other non-lint forms to the comment grammar, and seven workspaces record their disables as inherited entries. No status changes. `oxlint.config.ts` citations moved by 1 or 2 lines and `documentation.md` citations by 7. |
 
 Three columns keep the two revisions apart:
 
@@ -41,19 +48,76 @@ Rows whose status changed after #4046:
 | Table | Row | At #4046 | At main | Because of |
 | --- | --- | --- | --- | --- |
 | laws | `internals` | gap | partial | test-harness:github-commands-public-leaves |
-| kinds | `.aggregate.ts` | gap | partial | oxlint:beep/model-role-exports |
-| kinds | `.decision.ts` | gap | partial | oxlint:beep/model-role-exports |
-| kinds | `.view.ts` | gap | partial | oxlint:beep/model-role-exports |
-| kinds | `.stream.ts` | gap | partial | oxlint:beep/model-role-exports |
-| kinds | `.port.ts` | in-flight | partial | oxlint:beep/model-role-exports |
+| laws | `module-folders` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.schema.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.read.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.payload.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.catalog.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.contract.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.rejection.ts` | gap | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.state.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.transition.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.union.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.sealed.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.rules.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.aggregate.ts` | gap | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.decision.ts` | gap | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.reference.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.context.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.model.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.middleware.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.api.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.view.ts` | gap | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.query.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.stream.ts` | gap | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.projection.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.policy.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.saga.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.rewrite.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.compaction.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.external.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.port.ts` | in-flight | partial | oxlint:beep/model-file-folder, oxlint:beep/model-role-exports |
+| kinds | `.ports.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.handler.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.handlers.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.memory.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.adapter.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.http.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.test-layer.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.host.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.cron.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.singleton.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.cli.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.toolkit.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.mcp.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.route.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.config.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.screen.tsx` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.atoms.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.runtime.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.form.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.service.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.errors.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.layer.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.main.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.stack.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.data.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.vocab.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.metrics.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.component.tsx` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.hook.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.browser.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.check.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.task.ts` | gap | partial | oxlint:beep/model-file-folder |
+| kinds | `.fixture.ts` | gap | partial | oxlint:beep/model-file-folder |
 
-13 more rows cite a check that landed or changed after #4046 without changing status: `block-files`, `comment-paths`, `hazards`, `identity`, `provenance`, `docs/standards/documentation.md`, `docs/standards/internals.md`, `.command.ts`, `.event.ts`, `packages/foundation/modeling/github-commands`, `packages/law-practice/domain`, `packages/shared/domain`, `packages/tooling/policy-pack/lint-rules`.
+56 more rows cite a check that landed or changed after #4046 without changing status: `block-files`, `boundaries`, `collections`, `comment-paths`, `deprecated-apis`, `hazards`, `identity`, `provenance`, `silenced`, `docs/standards/deprecated-apis.md`, `docs/standards/documentation.md`, `docs/standards/imports.md`, `docs/standards/internals.md`, `docs/standards/new-packages.md`, `.id.ts`, `.value.ts`, `.command.ts`, `.event.ts`, `apps/beep-effect-web`, `apps/oip-web`, `apps/practice-kg-mcp`, `apps/practice-service`, `packages/drivers/anthropic`, `packages/drivers/commands`, `packages/drivers/duckdb`, `packages/drivers/git`, `packages/drivers/github`, `packages/drivers/github-actions`, `packages/drivers/hubspot`, `packages/drivers/libpff`, `packages/drivers/m365`, `packages/drivers/m365-mcp`, `packages/drivers/occt`, `packages/drivers/pdf-tools`, `packages/drivers/pglite`, `packages/drivers/sanity`, `packages/drivers/sqlite`, `packages/drivers/uspto`, `packages/foundation/capability/chalk`, `packages/foundation/capability/cli-kit`, `packages/foundation/capability/file-processing`, `packages/foundation/capability/observability`, `packages/foundation/capability/xdg`, `packages/foundation/modeling/github-commands`, `packages/foundation/modeling/jsonc`, `packages/foundation/modeling/jsonl`, `packages/foundation/modeling/skill-contract`, `packages/foundation/modeling/text`, `packages/foundation/ui-system/ui`, `packages/law-practice/domain`, `packages/law-practice/server`, `packages/shared/domain`, `packages/tooling/library/alchemy-vercel`, `packages/tooling/policy-pack/lint-rules`, `packages/tooling/test-kit/test-runner`, `packages/tooling/tool/cli`.
 
 ## Files
 
 | File | Rows | Key |
 | --- | --- | --- |
-| [checks.tsv](checks.tsv) | 214 | `check_id`, written `<surface>:<name>` |
+| [checks.tsv](checks.tsv) | 215 | `check_id`, written `<surface>:<name>` |
 | [laws.tsv](laws.tsv) | 111 | reference law name |
 | [standards.tsv](standards.tsv) | 41 | reference standard path |
 | [kinds.tsv](kinds.tsv) | 67 | reference file ending |
@@ -144,9 +208,9 @@ Status at main:
 
 | Table | Rows | enforced | partial | gap | omitted |
 | --- | --- | --- | --- | --- | --- |
-| laws | 111 | 5 | 48 | 57 | 1 |
+| laws | 111 | 5 | 49 | 56 | 1 |
 | standards | 41 | 1 | 25 | 9 | 6 |
-| kinds | 67 | 0 | 9 | 56 | 2 |
+| kinds | 67 | 0 | 65 | 0 | 2 |
 | workspaces | 65 | 0 | 65 | 0 | 0 |
 
 Status at `ca2f27623f5`:
@@ -172,7 +236,7 @@ Open rows by plan step (`P1`, `P2` and `P3` counts):
 | Migrate UI and sites | 17 P2 | 5 P2 | 6 P2 | — |
 | Prove completion | — | 5 P3 | 11 P3 | — |
 
-checks.tsv holds 214 checks: 46 cli, 41 ci, 29 oxlint, 27 oxlint-config, 21 test-harness, 15 compiler, 14 hook, 11 tool, 9 fallow, 1 generator. 120 are cited by at least one row. The rest enforce repository mechanics that no reference row names, such as CI routing, lane wiring and merge gates.
+checks.tsv holds 215 checks: 46 cli, 41 ci, 30 oxlint, 27 oxlint-config, 21 test-harness, 15 compiler, 14 hook, 11 tool, 9 fallow, 1 generator. 121 are cited by at least one row. The rest enforce repository mechanics that no reference row names, such as CI routing, lane wiring and merge gates.
 
 ### Enforced rows
 
@@ -181,7 +245,7 @@ checks.tsv holds 214 checks: 46 cli, 41 ci, 29 oxlint, 27 oxlint-config, 21 test
 - laws `private-paths`: `cli:laws private-home-paths`, `tool:gitleaks`, `ci:secrets`, `hook:pre-commit-gitleaks`, `ci:repo-sanity`
 - laws `sort-imports`: `oxlint-config:sort-imports`
 - laws `type-imports`: `oxlint-config:import/consistent-type-specifier-style`, `oxlint-config:typescript/consistent-type-imports`, `compiler:module-syntax`
-- standards `docs/standards/deprecated-apis.md`: `oxlint-config:deprecated-apis/no-deprecated`, `compiler:effect-diagnostics`
+- standards `docs/standards/deprecated-apis.md`: `oxlint-config:deprecated-apis/no-deprecated`, `compiler:effect-diagnostics`, `oxlint:beep/no-inline-suppression`
 
 ### Omissions
 
@@ -192,17 +256,20 @@ checks.tsv holds 214 checks: 46 cli, 41 ci, 29 oxlint, 27 oxlint-config, 21 test
 - standards `docs/standards/review-screen.md`: Beep has no review screen. The attorney's queue is served over MCP on 127.0.0.1 and read in Claude Code (apps/practice-service/README.md:7), so the 1440x900, word-count and one-filled-button rules have no surface.
 - standards `docs/standards/sign-in.md`: Beep has no accounts or sign-in. Both sites are public, practice-service is one firm's local service whose hub admits tailnet logins with a bearer token (README:116-117), and there is no Better Auth or D1. Hub access is covered under security.
 - standards `docs/standards/tables.md`: The ref (reach own) governs Drizzle tables on D1, Better Auth tables and Alchemy-applied migrations. Beep has none: its DuckDB graph is rebuildable and made by raw DDL under a decision that rejects migrations, and gate history is a tooling SQLite store (GateHistorySqlite.ts:172).
-- kinds `.table.ts`: A Drizzle integration Beep does not use: no drizzle-orm dependency, and law-practice server decision bundle-kg-store-raw-ddl-not-migrations rejects drizzle-kit for raw DDL (PracticeKg.correspondents.ts:917). Review history is local. The ref tables standard has reach own.
-- kinds `.relations.ts`: Drizzle relations of a context's tables. Beep has no drizzle-orm dependency, decision bundle-kg-store-raw-ddl-not-migrations (law-practice server) chooses raw DDL over drizzle-kit, and Review history is local. The ref tables standard has reach own.
+- kinds `.table.ts`: A Drizzle integration Beep does not use: no drizzle-orm dependency, and law-practice server decision bundle-kg-store-raw-ddl-not-migrations rejects drizzle-kit for raw DDL (PracticeKg.correspondents.ts:917). Review history is local. The ref tables standard has reach own. Since #4058 model-file-folder still registers the ending for host slice packages (model-file-folder.ts:71).
+- kinds `.relations.ts`: Drizzle relations of a context's tables. Beep has no drizzle-orm dependency, decision bundle-kg-store-raw-ddl-not-migrations (law-practice server) chooses raw DDL over drizzle-kit, and Review history is local. The ref tables standard has reach own. Since #4058 model-file-folder still registers the ending for host slice packages (model-file-folder.ts:72).
 
 ## Findings about Beep's checks
 
 These came out of the check catalog. Each one is recorded on the matching checks.tsv row, and each was confirmed at main.
 
-- `lint:oxlint` is `oxlint --quiet --disable-nested-config` (`package.json:221`). `--quiet` drops warnings and nothing denies them, so rules set to `warn` never report in CI. That covers `beep/namespace-node-imports`, `beep/no-global-process-runtime` and the `beep/no-comments` downgrade on 31 legacy paths (`oxlint.config.ts:387`). Those paths are effectively not checked for comments.
+- `lint:oxlint` is `oxlint --quiet --disable-nested-config` (`package.json:221`). `--quiet` drops warnings and nothing denies them, so rules set to `warn` never report in CI. That covers `beep/namespace-node-imports`, `beep/no-global-process-runtime` and the `beep/no-comments` downgrade on 31 legacy paths (`oxlint.config.ts:388`). Those paths are effectively not checked for comments.
 - The test ceiling for that downgrade, `PATHS_WITH_OLD_COMMENTS` in `packages/tooling/policy-pack/lint-rules/test/oxlint-rules.test.ts`, has 34 entries. Three name packages that no longer exist, so the ratchet has slack.
 - The documentation rules that require content cover only `packages/tooling/*/*/src/**/*.ts` (`.oxlintrc.docs.json:42`). Elsewhere only `beep/tsdoc-syntax` runs. `beep-docs/check-tag-names` accepts `@example` and `@remarks` (`packages/tooling/policy-pack/lint-rules/src/rules/docs.ts:622`, `:693`). The ban on those tags is enforced by `lint:jsdoc-module-tags` instead.
-- `beep/model-file-folder` (#4046), `beep/model-role-exports` (#4047, widened by #4052) and `beep/model-role-imports` (#4053, extended by #4054) refuse nothing today. No `*.command.ts`, `*.event.ts`, `*.id.ts` or `*.value.ts` exists under any `domain` or `contract` source tree, none of the 39 domain or contract source files imports `@alchemy.run/domain`, and none of the 47 files `model-role-imports` reads imports a `.command` or `.event` module. The three rules guard files that are still to come.
+- `beep/model-file-folder` (#4046, rewritten by #4058), `beep/model-role-exports` (#4047, widened by #4052 and #4060) and `beep/model-role-imports` (#4053, extended by #4054) refuse nothing today. Since #4058 `model-file-folder` reads every source file of the five slice layers, which at main are the 39 files of `packages/shared/domain` and `packages/law-practice/domain` (4 `.id.ts`, 15 `.model.ts`, 20 `index.ts`), and accepts all of them. No `*.command.ts`, `*.event.ts` or `*.value.ts` exists, none of the 39 files imports `@alchemy.run/domain`, and none of the 47 files `model-role-imports` reads imports a `.command` or `.event` module. The three rules guard files that are still to come.
+- `docs/architecture.md:139` lists `schema`, `errors` and `rules` among the Host endings, but `model-file-folder` refuses all three in a host slice package, following the reference registry. The `.schema.ts`, `.rules.ts` and `.errors.ts` rows record the conflict; one of the two has to change before the first host slice lands.
+- `oxlint-sources.ts:213` keeps the host file `packages/review/host/src/Run.command.ts` as a valid `model-role-exports` fixture, while `model-file-folder` refuses a host `.command.ts` (`oxlint-sources.ts:366`). Each rule's fixtures pass on their own, but the two disagree on what a host may hold.
+- `ledgers/fallow.health.regression-baseline.jsonc:98` still names `packages/shared/domain/src/entity/EntityId.ts`, which #4058 moved to `src/values/EntityIdValue.id.ts`. The entry no longer matches a file.
 - The hosted job named Lint runs only `bun run format:check`, and only on shard `lint-a` (`packages/tooling/tool/cli/src/commands/Ci/CiLane.ts:2051`). oxlint runs in Laws and Repo Sanity.
 - `ledgers/branch-protection-contexts.json` requires only Gate, Secret Scanning and Security. Every other hosted job blocks only through Gate.
 - The five Fallow `--advisory` lanes block only when their envelope is invalid. `ledgers/fallow.boundaries.generated.jsonc:1468` sets `boundary-violation` to `warn` while `.fallowrc.jsonc:222` sets `error`. The judgment that blocks is `beep fallow boundaries --check` in Repo Sanity.
@@ -218,7 +285,7 @@ These came out of the check catalog. Each one is recorded on the matching checks
 
 The mapping raised these questions. Each one changes a row's status, debt or plan step. None is answered here. The recommended option comes first.
 
-1. **Tooling family order** (`boundaries`). The reference lets tooling depend only on foundation and lets nothing depend on tooling. Beep has 29 runtime edges that rule refuses: 18 from tooling to tooling, 10 from tooling to drivers and 1 from an app to `@beep/mcpb-kit`. The two readers disagreed. One recommends adapting the table: tooling may use foundation, drivers and other tooling, with the app edge as one named exception. The other recommends adopting the reference rule: merge libraries that have a single consumer into the repo CLI, and move test-runner, codegen-kit, mcpb-kit and the Alchemy adapters to foundation. Leaving tooling out of family order was rejected by both.
+1. **Tooling family order** (`boundaries`). The reference lets tooling depend only on foundation and lets nothing depend on tooling. Beep has 29 runtime edges that rule refuses: 18 from tooling to tooling, 10 from tooling to drivers and 1 from an app to `@beep/mcpb-kit`. The two readers disagreed. One recommends adapting the table: tooling may use foundation, drivers and other tooling, with the app edge as one named exception. The other recommends adopting the reference rule: merge libraries that have a single consumer into the repo CLI, and move test-runner, codegen-kit, mcpb-kit and the Alchemy adapters to foundation. Leaving tooling out of family order was rejected by both. #4059 orders only foundation and drivers, so the question still stands for tooling and apps.
 2. **How tests reach their own `internal/`** (`internals`). `AGENTS.md` requires `@beep` aliases. The reference requires relative paths. 150 test files import package internals by alias at main. Recommended: keep the alias rule, close all 21 open `internal` export keys and refuse reads of another package's internals.
 3. **Schema checks that a lint-rules decision rejected** (`defaults`, `opaque-structs`). `packages/tooling/policy-pack/lint-rules/decisions/2026-12-25-oxlint-rules-replace-the-schema-and-test-style-checkers.md` says bare exported structs, default wrappers and default option objects are no longer refused, and it rejected porting those checks. Recommended: a superseding decision that adopts the two laws with shrinking counts.
 4. **Test assertion laws** (`test-asserts` and the test half of `waits`). The same decision rejects porting them. Recommended: adopt `test-asserts` with the reference's safe autofix and a shrinking count (67 places in 29 test files), plus the rule against `Effect.sleep` in tests (14 places), and record a decision that narrows the rejection.
@@ -226,18 +293,18 @@ The mapping raised these questions. Each one changes a row's status, debt or pla
 6. **English-only sites** (`locale-format`, `plural-helpers`, `schema-messages`). Recommended: record a decision that both sites serve English readers only. The three laws then become `omitted` and cite it. The alternative is a locale kit and message catalogs under Migrate UI and sites.
 7. **Script exceptions** (`commands-only`). Beep tracks 27 shell, `.mjs` and `.cjs` files, including agent hooks, and `AGENTS.md` requires `scripts/cloud/bootstrap.sh`. Recommended: name `scripts/cloud/bootstrap.sh` and `.cursor/install.sh` as the only exceptions and port every agent hook to a `bun run beep` command.
 8. **Docket intake without a key** (`without-a-key`). Recommended: keep entering deadlines by hand as the path without a key and add a composed-app test that intake degrades cleanly when the key is missing or refused. A second provider would need a decision to spend.
-9. **File kinds under `internal/`** (kind rows). Recommended: adopt the reference rule that non-UI files under `internal/` need no kind ending. The debt counts in kinds.tsv assume it.
-10. **Names of packages outside slices** (`package-names`). Recommended: keep `@beep/<name>` for foundation, drivers and apps, and add a manifest `beep` block with family and layer or kind that a check compares with the path, as the reference does.
+9. **File kinds under `internal/`** (kind rows). Recommended: adopt the reference rule that non-UI files under `internal/` need no kind ending. The debt counts in kinds.tsv assume it. #4058 already applies it to the five slice layers: their non-web `internal/` files are camelCase with no kind, and web `internal/` holds only `identity.ts`. Extend it to the other families when the kind check reaches them.
+10. **Names of packages outside slices** (`package-names`). Recommended: keep `@beep/<name>` for foundation, drivers and apps, and add a manifest `beep` block with family and layer or kind that a check compares with the path, as the reference does. Since #4055 such a check exists only under `packages/<slice>/<layer>`.
 11. **Packages with no consumers** (chalk, uspto, observability). Recommended: keep chalk and uspto until a retirement decision is recorded. For observability, which only one test support file imports, the reader recommends retiring it in Migrate remaining shared code. Retiring a package deletes it, so each needs a decision.
-12. **Where `packages/shared/domain` goes**. Recommended: split it by meaning, entity and user ids to the kernel, the matter id to the matters contract and the claim lifecycle to the review domain, as the cross-slice imports decision implies.
+12. **Where `packages/shared/domain` goes**. Recommended: split it by meaning, entity and user ids to the kernel, the matter id to the matters contract and the claim lifecycle to the review domain, as the cross-slice imports decision implies. Since #4056 it is the one domain every slice layer may declare.
 13. **Framework-named files**. TanStack `router.tsx` and `routes/__root.tsx`, and Next `page.tsx` and `layout.tsx`, have no kind ending. They need a named kind or a recorded exemption.
-14. **The use-cases layer**. `@beep/law-practice-use-cases` has no counterpart among the reference layers. The family and layer table must name it, or Migrate Matters and Intake must retire it.
+14. **The use-cases layer**. `@beep/law-practice-use-cases` has no counterpart among the reference layers. Beep's own layer table (`docs/architecture.md:118-124`, #4056) does not name it either, so no slice rule reaches it. The family and layer table must name it, or Migrate Matters and Intake must retire it.
 15. **A vendored patch**. The turbo-cache `r2-pilot` workspace carries a patch to upstream Rust source, and CI runs its adapter. No row covers it. The vendoring decisions may require it to be checked or moved.
 
 ## Limits
 
 - Successors in workspaces.tsv are proposals drawn from the reference and the goal's decisions. None of them is decided.
-- Passing and failing examples were read and confirmed by a second reader. No check was run against them.
+- Passing and failing examples were read and confirmed by a second reader, except those changed for #4055, #4056 and #4058 to #4061, which were read once. No check was run against them, apart from the two `create-package --dry-run` examples of `new-packages.md`.
 - Debt counts come from `git grep` and file listings at main. Several are approximations that the row's `debt` cell marks as such. A real check will give slightly different numbers.
 - Workspace counts are taken at main. The baseline workspace set is the same.
 - Reference reach and layers are read from the reference's own tables, not re-derived from its source.
@@ -253,7 +320,7 @@ set -eu
 REF=c80f6a18b95a928b3956ee294b7ff24621d25cdf
 BASE=f5b5c814efa432ef73f7f63fca1dff1943928b13
 ANCHOR=ca2f27623f5afdd482a4a8a7a59634870b57eec0
-MAIN=1552dabc6c4c4e59f8a5db0116ea5e9bf931e826
+MAIN=e8b293c1f9be011925c7adfbffa17ee492e0b434
 INV=${INV:-goals/engineering-alignment/research/inventory}
 T=$(mktemp -d)
 fail=0
@@ -294,7 +361,7 @@ awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) c[$i]=i; next} {s=$c["source"]; sub(/;.*/,"
 while IFS="$(printf '\t')" read -r id landed changed src; do
   case "$landed" in
     4046-or-earlier) git cat-file -e "$ANCHOR:$src" 2>/dev/null || bad "$id landed by #4046 but $src is missing there" ;;
-    pr-4047|pr-4048|pr-4049|pr-4050|pr-4051|pr-4052|pr-4053|pr-4054)
+    pr-4047|pr-4048|pr-4049|pr-4050|pr-4051|pr-4052|pr-4053|pr-4054|pr-4055|pr-4056|pr-4057|pr-4058|pr-4059|pr-4060|pr-4061)
       git cat-file -e "$MAIN:$src" 2>/dev/null || bad "$id source $src missing at main"
       git log --format=%s "$ANCHOR..$MAIN" -- "$src" | grep -q "(#${landed#pr-})\$" || bad "$id says $landed but that PR did not touch $src" ;;
     *) bad "$id has landed value $landed" ;;
@@ -368,19 +435,19 @@ rm -rf "$T"
 [ "$fail" -eq 0 ] && echo "inventory valid" || { echo "inventory invalid"; exit 1; }
 ```
 
-Output at `1552dabc6c4`:
+Output at `e8b293c1f9b`:
 
 ```text
 laws: 111 rows, 111 reference keys
 standards: 41 rows, 41 reference keys
 kinds: 67 rows, 67 reference keys
 workspaces: 65 rows, 65 reference keys
-paths: 1052 distinct evidence, source and test paths checked
-laws beep_status: enforced=5 partial=48 gap=57 omitted=1
+paths: 1055 distinct evidence, source and test paths checked
+laws beep_status: enforced=5 partial=49 gap=56 omitted=1
 laws status_at_4046: enforced=5 partial=47 gap=58 omitted=1
 standards beep_status: enforced=1 partial=25 gap=9 omitted=6
 standards status_at_4046: enforced=1 partial=25 gap=9 omitted=6
-kinds beep_status: partial=9 gap=56 omitted=2
+kinds beep_status: partial=65 omitted=2
 kinds status_at_4046: partial=4 in-flight=1 gap=60 omitted=2
 workspaces beep_status: partial=65
 workspaces status_at_4046: partial=65
