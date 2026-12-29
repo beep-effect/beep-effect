@@ -1,11 +1,22 @@
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as O from "effect/Option"
+import * as R from "effect/Result"
 
 import * as Domain from "@alchemy.run/domain"
 
-import { Judgment, Review, ReviewMemory } from "@beep/review-domain"
+import {
+  BatchLocked,
+  Judgment,
+  RecordVerdict,
+  Review,
+  ReviewBatch,
+  ReviewMemory,
+  VerdictRecorded,
+  planVerdictImport
+} from "@beep/review-domain"
 import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
 import { PositionedVerdict, VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
 
@@ -67,6 +78,52 @@ it.layer(VerdictRowsMemory)("Verdict replay", (it) => {
       yield* rows.applyBatch([later])
       const latest = yield* rows.latest
       expect(HashMap.get(latest, "x")).toEqual(O.some(later))
+    })
+  )
+})
+
+const original = VerdictRecorded.make({ judgment: judgment("X", 200, "right"), revision: 8 })
+const middle = VerdictRecorded.make({ judgment: judgment("Y", 200, "wrong"), revision: 4 })
+const last = VerdictRecorded.make({ judgment: judgment("X", 200, "withdrawn"), revision: 2 })
+const closing = BatchLocked.make({ judgment: middle.judgment, revision: 5, lockedAt: 300 })
+const history = [original, original, middle, last, closing]
+
+it.effect("rejects a late inconsistent fact with global and sitting ordinals before import", () =>
+  Effect.sync(() => {
+    const plan = planVerdictImport([...history, middle])
+    expect(R.getFailure(plan)).toEqual(
+      O.some({ ordinal: 6, batchId: "Y", problem: { _tag: "VerdictAfterLock", ordinal: 3 } })
+    )
+    expect(planVerdictImport([])).toEqual(R.succeed([]))
+  })
+)
+
+it.layer(ReviewMemory)("Historical reads", (it) => {
+  it.effect("imports interleaved sittings, retries the same plan and continues the original revision series", () =>
+    Effect.gen(function* () {
+      const client = yield* ReviewBatch
+      const api = yield* ReviewApi.clientInProcess
+      const plan = R.getOrThrow(planVerdictImport(history))
+      expect(A.map(plan, (step) => step.expectedVersion)).toEqual([0, 1, 0, 2, 1])
+      expect(A.map(plan, (step) => step.event)).toEqual(history)
+      const items = [item("x")]
+      for (const [index, step] of A.appendAll(plan, plan).entries()) {
+        const target = ReviewBatch.ref(step.event.judgment.batchId)
+        const receipt = yield* client.import(target, [step.event], {
+          commandId: `fixture-import-${step.ordinal}`,
+          expectedVersion: step.expectedVersion
+        })
+        expect(receipt.events).toEqual([step.event])
+        expect(receipt.version).toBe(step.expectedVersion + 1)
+        const open = yield* api.OpenItems({ items }, { atLeast: { stream: receipt.stream, version: receipt.version } })
+        expect(open).toEqual(index < 3 ? [] : items)
+      }
+      const refused = yield* Effect.flip(client.send(RecordVerdict.make({ judgment: judgment("Y", 201, "right") })))
+      expect(refused).toMatchObject({ _tag: "BatchAlreadyLocked", batchId: "Y", lockedAt: 300 })
+      const next = yield* client.send(RecordVerdict.make({ judgment: judgment("X", 201, "right") }))
+      expect(next.events).toEqual([VerdictRecorded.make({ judgment: judgment("X", 201, "right"), revision: 9 })])
+      const closed = yield* api.OpenItems({ items }, { atLeast: { stream: next.stream, version: next.version } })
+      expect(closed).toEqual([])
     })
   )
 })
