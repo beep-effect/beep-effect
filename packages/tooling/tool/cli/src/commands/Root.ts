@@ -10,7 +10,6 @@ import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
-import { deletePackageCommand } from "./DeletePackage/index.ts";
 import { docgenCommand } from "./Docgen/index.ts";
 import { docsCommand } from "./Docs/index.ts";
 import { drawingsCommand } from "./Drawings/index.ts";
@@ -80,7 +79,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     qualityCommand,
     runnersCommand,
     createPackageCommand,
-    deletePackageCommand,
     purgeCommand,
     prCommand,
     pushCommand,

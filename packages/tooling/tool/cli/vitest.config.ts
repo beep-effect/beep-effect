@@ -65,7 +65,6 @@ const isolatedSuites = [
   "test/coverage-artifacts.test.ts",
   "test/create-package.test.ts",
   "test/decisions-command.test.ts",
-  "test/delete-package.test.ts",
   "test/doctest-command.test.ts",
   "test/doctest-types.test.ts",
   "test/effect-idioms-command.test.ts",

@@ -4,7 +4,7 @@
  * **Details**
  *
  * Create-package consults the registry to refuse retired-name reuse without
- * `--reuse-retired-name`; delete-package refuses a live package it already names.
+ * `--reuse-retired-name`.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -58,13 +58,6 @@ export {
   createPackageCommand,
 } from "./commands/CreatePackage/index.ts";
 /**
- * Complete package deletion and registration-residue doctor command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { deletePackageCommand } from "./commands/DeletePackage/index.ts";
-/**
  * Commands for the examples in JSDoc comments.
  *
  * @category cli-commands

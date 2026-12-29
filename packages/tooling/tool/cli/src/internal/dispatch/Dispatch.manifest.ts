@@ -154,13 +154,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     ["fs-utils", "ts-morph"]
   )(() => import("../../commands/CreatePackage/index.ts").then((module) => module.createPackageCommand)),
   groupRoute(
-    {
-      name: "delete-package",
-      description: "Delete a leaf workspace package or doctor a deleted package for registration residue",
-    },
-    ["fs-utils", "ts-morph"]
-  )(() => import("../../commands/DeletePackage/index.ts").then((module) => module.deletePackageCommand)),
-  groupRoute(
     { name: "purge", description: "Remove root and workspace build artifacts" },
     []
   )(() => import("../../commands/Purge/index.ts").then((module) => module.purgeCommand)),
