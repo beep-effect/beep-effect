@@ -1,13 +1,17 @@
 import * as A from "effect/Array"
 import * as O from "effect/Option"
+import * as Str from "effect/String"
 
 import { defineRule } from "@oxlint/plugins"
+
+const effectDirective =
+  /@effect-diagnostics(?:-next-line)?\s+[a-zA-Z*]+:(?:off|error|warning|message|suggestion|skip-file)\b/giu
 
 const silences =
   /^\s*(?:[*/]+\s*)?(?:fallow-ignore\b|(?:oxlint|eslint)-disable\b|@ts-(?:ignore|nocheck|expect-error)\b)/imu
 
 /**
- * Refuse inline lint, Fallow, coverage and TypeScript suppressions in owned code.
+ * Refuse inline lint, Fallow, coverage, Effect and TypeScript suppressions in owned code.
  *
  * **Example** (Locate the suppression rule)
  *
@@ -40,6 +44,14 @@ export default defineRule({
             onSome: (comment) => comment.end
           })
         )
+        // hazard: The Effect compiler also reads diagnostic settings inside quoted source text.
+        for (const directive of Str.matchAll(effectDirective)(sourceCode.text)) {
+          const line = sourceCode.getLocFromIndex(O.getOrThrow(O.fromUndefinedOr(directive.index))).line
+          context.report({
+            loc: { start, end: start },
+            message: `Remove the Effect diagnostic directive on line ${line}. Quoted directives also change compiler checks.`
+          })
+        }
         const coverageComment =
           /^\s*\*?\s*(?:(?:istanbul|[cv]8|node:coverage)\s+ignore\s+(?:file|if|else|next(?![^\S\r\n]+\d+\b))|node:coverage\s+disable)\b/u
         const coverageRange = /(?:istanbul|[cv]8|node:coverage)[^\S\r\n]+ignore[^\S\r\n]+(?:start|next[^\S\r\n]+\d+)\b/u

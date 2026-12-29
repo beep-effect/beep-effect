@@ -1227,6 +1227,13 @@ export const OXLINT_SOURCES: {
   },
   "no-inline-suppression": {
     invalid: [
+      { count: 1, source: lines(A.join(["// @effect-", "diagnostics *:skip-file"], ""), "run()") },
+      { count: 1, source: lines(A.join(["// @effect-", "diagnostics-next-line floatingEffect:Off"], ""), "run()") },
+      {
+        count: 1,
+        source: lines(A.join(['const text = "// @effect-', 'diagnostics nodeBuiltinImport:skip-file"'], ""))
+      },
+      { count: 1, source: lines("/* @effect-diagnostics", "floatingEffect:warning */", "run()") },
       { count: 1, source: lines("// fallow-ignore-file unused-file", "export const x = 1") },
       { count: 1, source: lines("// fallow-ignore-next-line complexity -- reason", "function run() {}") },
       { count: 1, source: lines("/* istanbul ignore file */", "export const x = 1") },
@@ -1248,6 +1255,7 @@ export const OXLINT_SOURCES: {
       { count: 1, source: lines("export const x = 1 // oxlint-disable-line no-console") }
     ],
     valid: [
+      { count: 0, source: lines('const text = "@effect-diagnostics describes the directive"') },
       { count: 0, source: lines('const example = "// fallow-ignore-file unused-file"') },
       { count: 0, source: lines('const example = "// @ts-ignore"') },
       { count: 0, source: lines('const sample = "/* istanbul ignore next */"') },

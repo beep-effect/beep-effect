@@ -566,6 +566,14 @@ describe("inline suppression enforcement", () => {
     )
   )
 
+  it("reports each raw Effect setting even in strings and across lines", () => {
+    const setting = A.join(["@effect-", "diagnostics"], "")
+    const file = "pkg/src/diagnostics.ts"
+    expect(findings(file, [`const text = "// ${setting} nodeBuiltinImport:skip-file"`])).toBe(1)
+    expect(findings(file, [`/* ${setting}`, "floatingEffect:warning */", `// ${setting}-next-line *:OFF`])).toBe(2)
+    expect(findings(file, [`// ${setting} explains settings`])).toBe(0)
+  })
+
   it("finds coverage ranges in raw lines without treating quoted single-node hints as directives", () => {
     const range = A.join(['const sample = "v8 ignore', 'start"'], " ")
     expect(findings("pkg/src/range.ts", [range, "run()", "/* v8 ignore stop */"])).toBe(1)
