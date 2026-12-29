@@ -191,7 +191,6 @@ scenario("a live beep-reviewer check survives a deploy, present or absent", (sta
 
     expect(fake.ruleset(10_240_248).bypass_actors, "bypass actors survive both deploys").toEqual([
       { actor_type: "RepositoryRole", actor_id: 5, bypass_mode: "always" },
-      { actor_type: "Integration", actor_id: 5_309_624, bypass_mode: "always" },
     ]);
   })
 );

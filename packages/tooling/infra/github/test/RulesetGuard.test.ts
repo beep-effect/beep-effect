@@ -146,7 +146,7 @@ describe("the ruleset 10240248 guard", () => {
         strict_required_status_checks_policy: true,
       }));
       yield* expectDrift(strict, ["strictRequiredStatusChecksPolicy"]);
-      yield* expectDrift({ ...liveMain, bypass_actors: A.take(liveMain.bypass_actors, 1) }, ["bypassActors"]);
+      yield* expectDrift({ ...liveMain, bypass_actors: [] }, ["bypassActors"]);
       const squashOnly = editRule("pull_request", (parameters) => ({
         ...parameters,
         allowed_merge_methods: ["squash"],
