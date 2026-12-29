@@ -1,7 +1,7 @@
 ---
 title: Nothing limits the type-check work of a package any more
 date: 2026-12-28
-reversal: Plan the two `quality check-census` steps in CiLane.ts again, as in the parent of the commit that adds this file, then write a new baseline.
+reversal: "Restore the `CheckCensus*` files, their `quality check-census` command and the two lane steps from the parent of the commit that adds this file, then write a new baseline."
 governs:
   - src/commands/Ci/CiLane.ts#CI_LANE_DESCRIPTORS
 enforcedBy:
@@ -15,4 +15,4 @@ Nothing refuses these any more:
 - a change that makes `@beep/schema`, `@beep/repo-cli` or `@beep/law-practice-domain` much slower to type-check; the length of the Heavy / Check job is what shows it;
 - a large `LiteralKit` that pays for `toTaggedUnion` without using it.
 
-Hosted lanes run from a pinned build of this package, which still plans both steps until its pin moves past this change. The command, its baseline and its fixtures stay until then.
+The same command could compare, by hand, the errors of a package's build program and its check program. No lane ran it. The "check once" block of `test/build-turbo-outputs.test.ts` still refuses a check config that differs from the build it relies on.
