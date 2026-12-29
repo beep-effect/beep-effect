@@ -100,20 +100,6 @@ export const recordingFetch = (reply: (path: string) => ScriptedReply) => {
   return { fetch, calls, count: () => calls.length };
 };
 
-/** GitHub's rate-limit headers for a scripted reply. */
-export const rateLimitHeaders = (options: {
-  readonly remaining: number;
-  readonly used: number;
-  readonly resource: string;
-  readonly reset?: number;
-}): Record<string, string> => ({
-  "x-ratelimit-limit": "5000",
-  "x-ratelimit-remaining": `${options.remaining}`,
-  "x-ratelimit-used": `${options.used}`,
-  "x-ratelimit-reset": `${options.reset ?? 1_800_000_000}`,
-  "x-ratelimit-resource": options.resource,
-});
-
 /**
  * Provide a layer to an effect by building it in a scope, so a test can
  * swap layers per case without `Effect.provide`.

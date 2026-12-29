@@ -19,7 +19,6 @@ import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
 import { fallowCommand } from "./Fallow/index.ts";
 import { gateCommand } from "./Gate/index.ts";
 import { gitCommand } from "./Git/index.ts";
-import { githubCommand } from "./Github/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
@@ -29,7 +28,6 @@ import { orchestratorCommand } from "./Orchestrator/index.ts";
 import { prCommand, pushCommand } from "./Pr/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
 import { qualityCommand } from "./Quality/index.ts";
-import { reviewerCommand } from "./Reviewer/index.ts";
 import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
@@ -76,7 +74,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     drawingsCommand,
     fallowCommand,
     gitCommand,
-    githubCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
     holdsCommand,
     identityCommand,
@@ -85,7 +82,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     lawsCommand,
     orchestratorCommand,
     qualityCommand,
-    reviewerCommand,
     runnersCommand,
     createPackageCommand,
     deletePackageCommand,

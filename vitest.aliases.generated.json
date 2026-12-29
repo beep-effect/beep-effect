@@ -401,9 +401,6 @@
   "@beep/law-practice-use-cases/ReviewQueue": [
     "./packages/law-practice/use-cases/src/ReviewQueue/index.ts"
   ],
-  "@beep/repo-cli/commands/Reviewer": [
-    "./packages/tooling/tool/cli/src/commands/Reviewer/index.ts"
-  ],
   "@beep/lint-rules/oxlint-docs": [
     "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
   ],
@@ -575,9 +572,6 @@
   "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
   "@beep/repo-cli/commands/Git": [
     "./packages/tooling/tool/cli/src/commands/Git/index.ts"
-  ],
-  "@beep/repo-cli/commands/Github": [
-    "./packages/tooling/tool/cli/src/commands/Github/index.ts"
   ],
   "@beep/repo-cli/commands/Toolchain": [
     "./packages/tooling/tool/cli/src/commands/Toolchain/index.ts"

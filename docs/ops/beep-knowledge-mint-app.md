@@ -21,30 +21,6 @@ The name comes from the workflow it was registered for, which is gone.
   not the numeric `app_id`) and `KNOWLEDGE_MINT_APP_SLUG`; secret
   `KNOWLEDGE_MINT_APP_PRIVATE_KEY`.
 
-## Registration (human only)
-
-`packages/tooling/policy-pack/repo-configs/data/github-apps/beep-knowledge-mint.manifest.json`
-holds the manifest, and `bun run beep github app mint beep-knowledge-mint` serves it on
-`http://localhost:8787`, bound to loopback. `--dry-run` prints the manifest unchanged.
-
-- The form POSTs the manifest to the organization's App registration page with a random
-  `state`.
-- The one-use callback exchanges the code with `POST /app-manifests/{code}/conversions`
-  and pipes the item template into `<writer> item create --vault BEEP_SECRETS -` through
-  `bash -o pipefail -c "cat | ..."`. Bun's child stdin is a socket on Linux, and the
-  1Password CLI only recognizes a real pipe as template input.
-- The key never reaches argv, a file, the page, or the terminal. Responses disable
-  caching and referrer propagation.
-
-The workstation's PATH `op` shim writes the item through the service account.
-Before listening, the launcher checks access to `BEEP_SECRETS` through that writer
-or the explicit `--op-cli <command>` override. The callback reports a failed write.
-Never use GitHub's "Generate a private key" button because it downloads a PEM.
-
-If conversion succeeds but storage fails, do not reload the callback; the code is
-single-use. Revoke the new App's generated key, delete that uninstalled registration,
-and register again.
-
 ## Provisioned 2026-10-14
 
 App `beep-knowledge-mint`, app_id 5321422, installation 171500598 (selected:

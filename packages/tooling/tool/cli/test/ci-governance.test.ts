@@ -7,7 +7,6 @@ import {
   HeldRun,
   heldGroupRunIds,
   prSizeLabelDiff,
-  reviewerAppIntegrationMatches,
   setupActionSavesNoCache,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
@@ -145,16 +144,6 @@ describe("CI governance policy", () => {
       ]);
     })
   );
-  it("accepts an absent reviewer context and requires a present one to be pinned to the expected GitHub App", () => {
-    const pinned = { context: "beep-reviewer", integration_id: 5321138 };
-    expect(reviewerAppIntegrationMatches([pinned])).toBe(true);
-    expect(reviewerAppIntegrationMatches([])).toBe(true);
-    expect(reviewerAppIntegrationMatches([{ context: "beep-reviewer" }])).toBe(false);
-    expect(reviewerAppIntegrationMatches([{ context: "beep-reviewer", integration_id: null }])).toBe(false);
-    expect(reviewerAppIntegrationMatches([{ context: "beep-reviewer", integration_id: 1 }])).toBe(false);
-    expect(reviewerAppIntegrationMatches([pinned, pinned])).toBe(false);
-    expect(reviewerAppIntegrationMatches([{ context: "Security", integration_id: 5321138 }])).toBe(true);
-  });
   it.effect("detects the old waiting main run and pending successor", () =>
     Effect.sync(() => {
       const old = { id: 1, status: "waiting", created_at: "2026-10-09T12:00:00Z", head_branch: "main" };
@@ -233,28 +222,6 @@ const governancePlatform = Layer.merge(NodeServices.layer, Git.layerTest());
 it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
   "governance over the live GitHub client",
   (it) => {
-    it.effect("refuses a reviewer bound to another App even when live matches the PR base", () =>
-      withFakeGithub(() => ({
-        id: 10240248,
-        name: "main",
-        enforcement: "active",
-        rules: [
-          {
-            type: "required_status_checks",
-            parameters: { required_status_checks: [{ context: "beep-reviewer", integration_id: 15368 }] },
-          },
-        ],
-      }))(() =>
-        Effect.gen(function* () {
-          const failure = yield* runGovernance(["ruleset", "--check"]).pipe(Effect.flip);
-          expect(String(failure)).toContain("beep-reviewer must be pinned");
-        }).pipe(
-          Effect.provideService(Git, Git.makeTest({ show: () => Effect.succeedSome('{"requiredStatusChecks":[]}') })),
-          withPrBase
-        )
-      )
-    );
-
     it.effect("reports the additions and removals when only the PR base matches live", () =>
       withFakeGithub(governanceAnswers)(() =>
         Effect.gen(function* () {
@@ -274,7 +241,7 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
               show: (_cwd, ref, path) => {
                 expect(ref).toBe("base-sha");
                 expect(path).toBe("standards/branch-protection-contexts.json");
-                return Effect.succeedSome('{"requiredStatusChecks":["beep-reviewer","Drifted"]}');
+                return Effect.succeedSome('{"requiredStatusChecks":["Drifted"]}');
               },
             })
           ),

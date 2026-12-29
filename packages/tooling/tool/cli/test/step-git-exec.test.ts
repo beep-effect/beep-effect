@@ -1,3 +1,4 @@
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git, GitCommandError, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import {
@@ -15,6 +16,7 @@ import {
   readGitRenames,
   resolveGitCommit,
   resolveGitMergeBase,
+  runRepoCommandCapture,
   safeOriginBranchFromBase,
   sortedUniquePaths,
 } from "@beep/repo-cli/test/RepoRun";
@@ -30,6 +32,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
+import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { GitCommandErrorAdapter } from "@beep/repo-cli/test/RepoRun";
 
 // `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
@@ -271,3 +274,13 @@ layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout:
     );
   }
 );
+
+layer(NodeCrypto.layer, { timeout: "30 seconds" })((it) => {
+  it.effect("returns the gh child exit code and trimmed output", () =>
+    Effect.gen(function* () {
+      const spawner = ScriptedSpawner.make(() => ({ stdout: "ok\n" }));
+      const result = yield* runRepoCommandCapture("gh", ["pr", "view"], ".").pipe(provideSpawner(spawner));
+      expect([result.exitCode, result.output]).toEqual([0, "ok"]);
+    })
+  );
+});

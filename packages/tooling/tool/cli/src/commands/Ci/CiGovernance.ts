@@ -85,8 +85,8 @@ class WorkflowDocument extends S.Opaque<WorkflowDocument, { readonly brand: uniq
   )
 ) {}
 class RequiredContext extends S.Opaque<RequiredContext, { readonly brand: unique symbol }>()(
-  S.Struct({ context: S.String, integration_id: S.Finite.pipe(S.NullOr, S.optionalKey) }).pipe(
-    $I.annoteSchema("RequiredContext", { description: "A required status context and its producing integration." })
+  S.Struct({ context: S.String }).pipe(
+    $I.annoteSchema("RequiredContext", { description: "A required status context." })
   )
 ) {}
 class RulesetRule extends S.Opaque<RulesetRule, { readonly brand: unique symbol }>()(
@@ -612,40 +612,6 @@ const requiredContexts = (ruleset: Ruleset): ReadonlyArray<string> =>
     A.dedupe,
     A.sort(Order.String)
   );
-const REVIEWER_APP = { context: "beep-reviewer", integrationId: 5321138 } as const;
-/**
- * Verify that an optional reviewer context, when required, is pinned to its GitHub App producer.
- *
- * **Details**
- * The reviewer is advisory while the ruleset omits it, so an absent context passes.
- * The reviewer App publishes its check outside the CI workflow lane inventory;
- * `beep reviewer ruleset require|release` switches the requirement on and off.
- *
- * **Example** (Accept the reviewer App or its absence and reject an unpinned context)
- *
- * ```ts
- * import { reviewerAppIntegrationMatches } from "@beep/repo-cli/commands/Ci"
- *
- * reviewerAppIntegrationMatches([{ context: "beep-reviewer", integration_id: 5321138 }]) // => true
- * reviewerAppIntegrationMatches([]) // => true
- * reviewerAppIntegrationMatches([{ context: "beep-reviewer" }]) // => false
- * ```
- *
- * @param entries - Required status checks returned by the live GitHub ruleset.
- * @returns Whether the reviewer context is absent or required exactly once by the expected App integration.
- * @category predicates
- * @since 0.0.0
- */
-export const reviewerAppIntegrationMatches = (
-  entries: ReadonlyArray<{ readonly context: string; readonly integration_id?: number | null }>
-): boolean => {
-  const reviewerEntries = A.filter(entries, (entry) => entry.context === REVIEWER_APP.context);
-  return (
-    A.isReadonlyArrayEmpty(reviewerEntries) ||
-    (A.length(reviewerEntries) === 1 &&
-      O.exists(A.head(reviewerEntries), (entry) => entry.integration_id === REVIEWER_APP.integrationId))
-  );
-};
 const expectedContexts = () =>
   pipe(
     CI_LANE_DESCRIPTORS,
@@ -654,8 +620,6 @@ const expectedContexts = () =>
     A.dedupe,
     A.sort(Order.String)
   );
-const withoutReviewer = (contexts: ReadonlyArray<string>) =>
-  A.filter(contexts, (context) => context !== REVIEWER_APP.context);
 const withClient = Effect.fn("CiGovernance.withClient")(function* <V, E, R>(
   effect: Effect.Effect<V, E, R | GithubPolicyClient>
 ) {
@@ -675,7 +639,7 @@ const matchesBaseSnapshot = Effect.fn("CiGovernance.matchesBaseSnapshot")(
     const git = yield* Git;
     const text = yield* git.show(root, base.value, snapshotPath);
     return O.exists(O.flatMap(text, decodeBaseSnapshot), ({ requiredStatusChecks }) =>
-      Equal.equals(actual, pipe(requiredStatusChecks, withoutReviewer, A.dedupe, A.sort(Order.String)))
+      Equal.equals(actual, pipe(requiredStatusChecks, A.dedupe, A.sort(Order.String)))
     );
   },
   Effect.orElseSucceed(() => false)
@@ -711,11 +675,7 @@ const ciRulesetCommand = Command.make(
         const ruleset = yield* client
           .read("repos/{owner}/{repo}/rulesets/10240248")
           .pipe(Effect.flatMap(decodeRulesetJson));
-        if (!reviewerAppIntegrationMatches(requiredContextEntries(ruleset)))
-          return yield* CiCommandError.make({
-            message: `Ruleset drift: ${REVIEWER_APP.context} must be pinned to GitHub App integration ${REVIEWER_APP.integrationId}.`,
-          });
-        const message = yield* rulesetMessage(withoutReviewer(requiredContexts(ruleset)), check && !capture);
+        const message = yield* rulesetMessage(requiredContexts(ruleset), check && !capture);
         if (capture) {
           const now = yield* DateTime.now;
           const text = yield* encodeSnapshotJson({

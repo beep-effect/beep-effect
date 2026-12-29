@@ -1,8 +1,11 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
+import { requireMergeReservation } from "@beep/repo-cli/commands/Pr/internal/MergeReservation";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Order from "effect/Order";
+import * as PlatformError from "effect/PlatformError";
 import * as Str from "effect/String";
 import { NodeTestLayer } from "./support/CommandTest.ts";
 import {
@@ -225,6 +228,7 @@ const CHANGED_SINCE: ReadonlyArray<{ readonly what: string; readonly answers: Pr
 
 const HELPER_REFUSES: ReadonlyArray<{ readonly when: string; readonly scene: PrScene }> = [
   { when: "says that another session reserved the merge", scene: { reservations: { exit: 73 } } },
+  { when: "exits with an error", scene: { reservations: { exit: 2 } } },
   { when: "is missing", scene: { reservations: ScriptedSpawner.notFound("python3") } },
 ];
 
@@ -272,6 +276,24 @@ const MESSAGES: ReadonlyArray<{
 ];
 
 it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
+  it.effect("holds when the reservation marker cannot be read", () =>
+    Effect.gen(function* () {
+      const failure = yield* requireMergeReservation(7, HEAD).pipe(
+        Effect.provideService(
+          FileSystem.FileSystem,
+          FileSystem.makeNoop({
+            exists: () =>
+              Effect.fail(
+                PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "exists" })
+              ),
+          })
+        ),
+        Effect.flip
+      );
+      expect(failure.message).toContain("Merge reservation held");
+    })
+  );
+
   it.effect("merges the named commit with the title and the number", () =>
     Effect.gen(function* () {
       const run = yield* runPr(NAMED);

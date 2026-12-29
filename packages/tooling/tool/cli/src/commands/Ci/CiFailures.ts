@@ -18,8 +18,7 @@
  * `--log-failed` returned, or the whole job log. Logs past the run's
  * {@link CiRunLogCharsMax} are not saved; their jobs still print. A log whose failing step
  * cannot be bounded prints one line with the saved path. Every GitHub request
- * is REST through `GitHubClient`, so the budget ledger records it; none is
- * GraphQL. For a pull request, each workflow's newest failed or unfinished run
+ * uses REST through `GitHubClient`. For a pull request, each workflow's newest failed or unfinished run
  * on the head is read, even past a newer green one: a later label's run passes
  * by skipping the lanes an earlier run reported red.
  *

@@ -13,8 +13,7 @@
  * further. For the hit run, each requested job's artifact is listed by its
  * exact name and downloaded: two requests per job. A hit at the merge base
  * for one job is three REST requests, an ancestor hit four, and no request is
- * GraphQL. Every request goes through `GitHubClient`, so the budget ledger
- * records it.
+ * GraphQL. Every request goes through `GitHubClient`.
  *
  * @packageDocumentation
  * @since 0.0.0

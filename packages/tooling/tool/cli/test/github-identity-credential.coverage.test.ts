@@ -2,9 +2,6 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
 import {
-  ConfiguredGithubIdentity,
-  fromGithubIdentity,
-  GithubBudgetCredential,
   GithubClientRequest,
   GithubIdentity,
   GithubTransportFetch,
@@ -12,10 +9,9 @@ import {
   layerGithubRepoFor,
   repoSlugFromRemote,
   selectGithubIdentity,
-  toGithubIdentity,
 } from "@beep/repo-cli/test/SharedInternals";
 import { describe, expect, it } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
+import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
@@ -25,7 +21,7 @@ import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Stream from "effect/Stream";
-import { recordingFetch, scriptedSpawner, withLayer } from "./support/GithubLedgerFakes.ts";
+import { recordingFetch, scriptedSpawner, withLayer } from "./support/GithubIdentityFakes.ts";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 
 const key = await crypto.subtle.generateKey(
@@ -43,12 +39,13 @@ const gh = GithubIdentity.make({
   installationId: O.none(),
   privateKeyRef: O.none(),
 });
-const appEntry = ConfiguredGithubIdentity.cases.GithubApp.make({
-  appId: "1",
-  installationId: 2,
-  privateKeyRef: "op://v/key/pem",
+const app = GithubIdentity.make({
+  kind: "github-app",
+  tokenRef: O.none(),
+  appId: O.some("1"),
+  installationId: O.some(2),
+  privateKeyRef: O.some("op://v/key/pem"),
 });
-const app = toGithubIdentity(appEntry);
 const env = (values: Readonly<Record<string, string>>) =>
   Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(values));
 const selected = (values: Readonly<Record<string, string>>) => selectGithubIdentity(O.none()).pipe(env(values));
@@ -98,26 +95,18 @@ describe("GitHub credential context boundaries", () => {
     })
   );
 
-  it("round trips identity configuration and parses repository remotes", () => {
-    assertSome(fromGithubIdentity(app, O.none()), appEntry);
-    assertNone(fromGithubIdentity({ ...app, appId: O.none() }, O.none()));
-    assertSome(fromGithubIdentity(gh, O.none()), ConfiguredGithubIdentity.cases.GhCli.make({}));
-    const op = toGithubIdentity(ConfiguredGithubIdentity.cases.OpRef.make({ tokenRef: "op://v/i/t", login: "alice" }));
-    assertNone(fromGithubIdentity(op, O.none()));
-    const configured = fromGithubIdentity(op, O.some("alice"));
-    configured.pipe(O.isSome, assertTrue);
+  it("parses repository remotes", () => {
     assertSome(repoSlugFromRemote("git@github.com:owner/repo.git"), "owner/repo");
     assertNone(repoSlugFromRemote("local"));
   });
 
-  it.effect("keeps installation token rotation out of the physical credential context", () =>
+  it.effect("builds an installation client and rejects missing credentials", () =>
     Effect.gen(function* () {
       const fetch = recordingFetch(() => ({
         status: 201,
         body: '{"token":"ghs_fixture","expires_at":"2099-01-01T00:00:00Z","permissions":{}}',
       }));
       const context = yield* build(app, { "op read --no-newline op://v/key/pem": { stdout: pem } }, fetch.fetch);
-      assertNone(Context.get(context, GithubBudgetCredential));
       expect(typeof Context.get(context, GitHubClient).request).toBe("function");
       const failed = yield* Effect.flip(build(app, { "op read --no-newline op://v/key/pem": { stdout: "invalid" } }));
       expect(failed.reason).toBe("app-token-failed");
@@ -194,4 +183,20 @@ it.effect("redacts credential output failures that have no exit status", () =>
     );
     expect(failed.message).toBe("gh did not return a gh login token (exit none)");
   })
+);
+
+it.effect("uses the gh login token without making a preliminary request", () =>
+  Effect.gen(function* () {
+    const fetch = recordingFetch(() => ({ status: 200, body: "{}" }));
+    const { spawner, spawned } = scriptedSpawner({ "gh auth token": { stdout: "fixture" } });
+    const client = yield* Layer.build(layerGithubClientFor(GithubClientRequest.make({ identity: gh, cwd: "." }))).pipe(
+      Effect.map(Context.get(GitHubClient)),
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      Effect.provideService(GithubTransportFetch, O.some(fetch.fetch))
+    );
+    expect(spawned).toEqual(["gh auth token"]);
+    expect(fetch.calls).toHaveLength(0);
+    yield* client.request("GET /repos/{owner}/{repo}", { owner: "o", repo: "r" });
+    expect(fetch.calls).toEqual([{ path: "/repos/o/r", authorization: "token fixture" }]);
+  }).pipe(Effect.scoped)
 );

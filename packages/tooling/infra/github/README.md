@@ -1,7 +1,7 @@
 # @beep/infra-github
 
 The `InfraGithub` Alchemy stack: the `beep-effect/beep-effect` repository settings, its
-`main` ruleset (with the beep-reviewer advisory switch), the deploy environments and their
+`main` ruleset, the deploy environments and their
 variables, repository variables and labels. Runbook: `docs/runbooks/alchemy-infra.md`.
 
 Status: built and planned read-only against the live repository. Not deployed; the deploy
@@ -110,33 +110,22 @@ that is one secret, `fleet-watch/FLEET_WATCH_APP_PRIVATE_KEY`, from the
 The workflow's own `GITHUB_TOKEN` cannot administer rulesets, environments or variables, and
 no installed App has those permissions (`beep-ci-fleet-controller` has administration but is
 the runner fleet's identity). Accepted (2026-11-13): a dedicated App
-`beep-infra-github`, minted by `bun run beep github app mint beep-infra-github` from the
-manifest checked in under the repo-configs policy data (`github-apps/beep-infra-github.manifest.json`),
+`beep-infra-github`,
 installed on `beep-effect/beep-effect` only, with repository permissions
 `administration` (settings, rulesets), `environments`, `actions_variables` and `issues`
 (labels) at write and `metadata` at read; no secrets permission while no secret is managed.
-The mint is the operator's; the steps are in the runbook's InfraGithub section. Its id is the
+The App id is the
 `infra-github-prod` environment variable `INFRA_GITHUB_APP_ID` and its key the environment
 secret `INFRA_GITHUB_APP_PRIVATE_KEY`; the workflow mints a one-hour installation token with
 `actions/create-github-app-token`. `@alchemy.run/github` beta.86 also ships `GitHub.fromApp`,
 which could mint in-process instead.
 
-### The beep-reviewer switch
+### Live ruleset checks
 
-The stack does not own the `beep-reviewer` check (window-5 requirement, option (b)): the
-deploy reads the live ruleset and writes its `beep-reviewer` entry back exactly as it is,
-App binding included, so `beep reviewer ruleset release|require --apply` stays the only
-switch, armed or not. The ruleset is written as a whole body, so leaving the check out of it
-(option (a)) would remove it; carrying it is what the resource model supports. Tests prove a
-live check survives a deploy present and absent. Because the body is built from a capture,
-`src/RulesetWriteGuard.ts` wraps the `GitHub.Ruleset` provider: immediately before the PUT
-it re-reads the live ruleset and refuses its PUT if it no longer equals the capture. The
-refusal stops that PUT only: writes other resources completed earlier in the same deploy stand. This closes the capture-to-PUT window except for the single GET-to-PUT round-trip: a
-switch flipped inside that round-trip is overwritten and not detected. Tests cover the equal
-case and the check flipped either way. The post-deploy check (`--reviewer-from`) fails when the
-ruleset differs from what the deploy wrote, which means it moved after the write and nothing was
-undone. The remaining round-trip is covered by practice: the switch is not flipped while a
-`Deploy infra-github` run is in progress (runbook, InfraGithub section).
+The stack preserves the live `beep-reviewer` entry and its App binding when present.
+Before writing the whole ruleset, `src/RulesetWriteGuard.ts` reads it again and refuses
+the write if the capture is stale. Avoid changing the ruleset during deployment because
+a change between the final read and write can still be overwritten.
 
 ### The ruleset 10240248 guard
 

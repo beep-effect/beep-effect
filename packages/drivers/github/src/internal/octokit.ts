@@ -21,11 +21,8 @@ import { Octokit } from "@octokit/core";
 import { composePaginateRest } from "@octokit/plugin-paginate-rest";
 import * as A from "effect/Array";
 import * as Clock from "effect/Clock";
-import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { constVoid, dual, flow } from "effect/Function";
+import { constVoid, dual } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
@@ -34,18 +31,9 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GitHubError, readRateLimitHeaders } from "../GitHubError.ts";
 import { GitHubGraphQLError } from "../GraphQL.ts";
-import {
-  credentialFingerprint,
-  RateLimitCredential,
-  RateLimitObservation,
-  RateLimitOutcome,
-  RateLimitSink,
-  RateLimitSnapshot,
-  RetryPolicy,
-} from "../Resilience.ts";
-import { headerNumber, headerString } from "./headers.ts";
+import { RateLimitSnapshot, RetryPolicy } from "../Resilience.ts";
 import type { OctokitResponse } from "@octokit/types";
-import type { GitHubRateLimitResource, RateLimitRequestKind, RetryableFailure } from "../Resilience.ts";
+import type { GitHubRateLimitResource, RetryableFailure } from "../Resilience.ts";
 import type { PageSource } from "./paginate.ts";
 
 const $I = $GithubId.create("internal/octokit");
@@ -147,25 +135,6 @@ export class TransportOptions extends S.Opaque<TransportOptions, { readonly bran
     /** Appended to octokit's own user agent. */
     userAgent: S.optionalKey(S.String).pipe(
       $I.annoteKey("TransportOptions.userAgent", { description: "Appended to octokit's own user agent." })
-    ),
-    /**
-     * An opaque, non-secret label naming whose rate-limit budget this client
-     * spends. Passed verbatim on every observation; never parsed, composed or
-     * sent in a header.
-     */
-    budgetLabel: S.optionalKey(S.String).pipe(
-      $I.annoteKey("TransportOptions.budgetLabel", {
-        description: "An opaque, non-secret label naming whose rate-limit budget this client spends.",
-      })
-    ),
-    /**
-     * The kind of credential the token is. Absent means derived: a non-empty
-     * token is `token`, no token or an empty one is `unauthenticated`.
-     */
-    credential: S.optionalKey(RateLimitCredential).pipe(
-      $I.annoteKey("TransportOptions.credential", {
-        description: "The kind of credential the token is; derived from the token when absent.",
-      })
     ),
   }).pipe(
     $I.annoteSchema("TransportOptions", {
@@ -298,38 +267,21 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
 ): Effect.fn.Return<Transport> {
   const octokit = makeOctokit(options);
   const snapshot = yield* Ref.make(O.none<RateLimitSnapshot>());
-  const sink = yield* RateLimitSink;
   const policy = options.retry;
-  const budgetLabel = O.fromUndefinedOr(options.budgetLabel);
-  const credential = options.credential ?? credentialOfToken(options.token);
-  const observed = sink !== Context.get(Context.empty(), RateLimitSink);
-
-  const fingerprint =
-    observed && credential === "token" && !O.exists(budgetLabel, Str.startsWith("app:")) && options.token !== undefined
-      ? yield* credentialFingerprint(options.token).pipe(Effect.asSome)
-      : O.none();
 
   const record = Effect.fnUntraced(function* (
     headers: Readonly<Record<string, unknown>> | undefined,
-    meta: RecordMeta
+    resource: GitHubRateLimitResource
   ): Effect.fn.Return<void> {
     const parsed = O.flatMap(readRateLimitHeaders(headers), (raw) =>
-      S.decodeOption(RateLimitSnapshot)({ resource: DEFAULT_RESOURCE[meta.kind], ...raw })
+      S.decodeOption(RateLimitSnapshot)({ resource, ...raw })
     );
     if (O.isNone(parsed)) return;
     yield* Ref.set(snapshot, parsed);
-    const at = yield* DateTime.now;
-    yield* sink
-      .record(RateLimitObservation.make({ snapshot: parsed.value, budgetLabel, credential, fingerprint, at, ...meta }))
-      .pipe(
-        Effect.timeoutOption(SINK_TIMEOUT),
-        Effect.asVoid,
-        Effect.catchCause((cause) => Effect.logDebug("github.rateLimitSink", cause))
-      );
   });
 
   const attempt = <A, E>(
-    observed: ObservedCall,
+    resource: GitHubRateLimitResource,
     call: (signal: AbortSignal) => Promise<A>,
     classify: (error: unknown, nowMillis: number) => E
   ): Effect.Effect<A, E> =>
@@ -339,7 +291,7 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
           const now = yield* Clock.currentTimeMillis;
           const failure = classify(error, now);
           const headers = readThrownHeaders(error);
-          yield* record(headers, { ...observed, status: thrownStatus(error), outcome: outcomeOf(error, headers) });
+          yield* record(headers, resource);
           return yield* Effect.fail(failure);
         })
       )
@@ -372,10 +324,10 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
         operation,
         writeSafetyOfRoute(route),
         attempt(
-          { operation, kind: "rest" },
+          "unknown",
           (signal) => octokit.request<A>({ ...octokitRouteOptions(route), ...withRequestOptions(params, { signal }) }),
           (error, now) => GitHubError.fromOctokit(operation, error, now)
-        ).pipe(Effect.tap((response) => record(response.headers, restSuccess(operation, response.status))))
+        ).pipe(Effect.tap((response) => record(response.headers, "unknown")))
       )
   );
 
@@ -408,7 +360,7 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
                 operation,
                 WriteSafety.Enum.idempotent,
                 attempt(
-                  { operation, kind: "rest" },
+                  "unknown",
                   (signal) => {
                     currentSignal = signal;
                     return iterator.next();
@@ -421,9 +373,7 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
                       return Effect.succeedNone;
                     }
                     const response = result.value;
-                    return record(response.headers, restSuccess(operation, response.status)).pipe(
-                      Effect.as(O.some(response.data))
-                    );
+                    return record(response.headers, "unknown").pipe(Effect.as(O.some(response.data)));
                   })
                 )
               )
@@ -443,7 +393,7 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
         operation,
         writeSafetyOfDocument(document),
         attempt(
-          { operation, kind: "graphql" },
+          "graphql",
           (signal) => {
             let seen: Record<string, string> | undefined;
             const base = callerFetchOf(variables) ?? options.fetch ?? globalThis.fetch;
@@ -458,9 +408,7 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
           },
           (error, now) => GitHubGraphQLError.fromThrowable(operation, error, now)
         ).pipe(
-          Effect.tap((result) =>
-            record(result.headers, { operation, kind: "graphql", status: 200, outcome: RateLimitOutcome.Enum.ok })
-          ),
+          Effect.tap((result) => record(result.headers, "graphql")),
           Effect.map((result) => result.data)
         )
       )
@@ -468,97 +416,6 @@ export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
 
   return { request, pageSource, graphql, rateLimit: Ref.get(snapshot) };
 });
-
-const SINK_TIMEOUT = Duration.millis(250);
-
-const DEFAULT_RESOURCE: Readonly<Record<RateLimitRequestKind, GitHubRateLimitResource>> = {
-  rest: "unknown",
-  graphql: "graphql",
-};
-
-interface ObservedCall {
-  readonly kind: RateLimitRequestKind;
-  readonly operation: string;
-}
-
-interface RecordMeta extends ObservedCall {
-  readonly outcome: RateLimitOutcome;
-  readonly status: number;
-}
-
-const credentialOfToken = (token: Redacted.Redacted<string> | undefined): RateLimitCredential =>
-  O.exists(O.fromUndefinedOr(token), flow(Redacted.value, Str.isNonEmpty))
-    ? RateLimitCredential.Enum.token
-    : RateLimitCredential.Enum.unauthenticated;
-
-const restSuccess = (operation: string, status: number): RecordMeta => ({
-  operation,
-  kind: "rest",
-  status,
-  outcome: status === 304 ? RateLimitOutcome.Enum["not-modified"] : RateLimitOutcome.Enum.ok,
-});
-
-const thrownGraphqlEntries = (error: unknown): ReadonlyArray<Readonly<Record<string, unknown>>> =>
-  P.isObject(error) && A.isArray(error.errors) ? A.filter(error.errors, P.isObject) : [];
-
-const thrownStatus = (error: unknown): number => {
-  if (P.isObject(error) && P.isNumber(error.status)) return error.status;
-  return A.isReadonlyArrayNonEmpty(thrownGraphqlEntries(error)) ? 200 : 0;
-};
-
-const thrownMessages = (error: unknown): ReadonlyArray<string> => {
-  if (!P.isObject(error)) return [];
-  const response = error.response;
-  const data = P.isObject(response) ? response.data : undefined;
-  return A.filter(
-    [
-      error.message,
-      P.isObject(data) ? data.message : undefined,
-      ...A.map(thrownGraphqlEntries(error), (entry) => entry.message),
-    ],
-    P.isString
-  );
-};
-
-const SECONDARY_RATE_LIMIT = /\bsecondary rate\b/iu;
-
-interface ThrownFacts {
-  readonly graphqlErrors: boolean;
-  readonly graphqlTypes: ReadonlyArray<unknown>;
-  readonly remaining: number | undefined;
-  readonly retryAfter: boolean;
-  readonly secondaryMessage: boolean;
-  readonly status: number;
-}
-
-const isLimitStatus = (status: number): boolean => status === 403 || status === 429;
-
-const OUTCOME_RULES: ReadonlyArray<readonly [(facts: ThrownFacts) => boolean, RateLimitOutcome]> = [
-  [(facts) => isLimitStatus(facts.status) && facts.remaining === 0, "rate-limited"],
-  [(facts) => facts.status === 429 || (facts.status === 403 && facts.retryAfter), "secondary-limited"],
-  [(facts) => (facts.status === 403 || facts.graphqlErrors) && facts.secondaryMessage, "secondary-limited"],
-  [(facts) => A.contains(facts.graphqlTypes, "RATE_LIMITED"), "rate-limited"],
-  [(facts) => facts.status === 304, "not-modified"],
-];
-
-const outcomeOf = (error: unknown, headers: Readonly<Record<string, unknown>> | undefined): RateLimitOutcome => {
-  const entries = thrownGraphqlEntries(error);
-  const facts: ThrownFacts = {
-    status: thrownStatus(error),
-    remaining: headerNumber(headers, "x-ratelimit-remaining"),
-    retryAfter: headerString(headers, "retry-after") !== undefined,
-    graphqlTypes: A.map(entries, (entry) => entry.type),
-    graphqlErrors: A.isReadonlyArrayNonEmpty(entries),
-    secondaryMessage: A.some(thrownMessages(error), (message) => SECONDARY_RATE_LIMIT.test(message)),
-  };
-  return O.getOrElse(
-    O.map(
-      A.findFirst(OUTCOME_RULES, ([applies]) => applies(facts)),
-      ([, outcome]) => outcome
-    ),
-    () => RateLimitOutcome.Enum.error
-  );
-};
 
 const WriteSafety = LiteralKit(["idempotent", "non-idempotent"]);
 type WriteSafety = typeof WriteSafety.Type;
@@ -578,7 +435,7 @@ const writeSafetyOfDocument = (document: string): WriteSafety =>
   MUTATION_OPERATION.test(document) ? WriteSafety.Enum["non-idempotent"] : WriteSafety.Enum.idempotent;
 
 const octokitRouteOptions = (route: string) => {
-  const [methodOrUrl = "", url] = Str.split(route, " ");
+  const [methodOrUrl, url] = Str.split(route, " ");
   const normalized = Str.toUpperCase(methodOrUrl);
   return url !== undefined && Str.isNonEmpty(url)
     ? { method: S.is(RequestMethod)(normalized) ? normalized : methodOrUrl, url }
