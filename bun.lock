@@ -859,6 +859,7 @@
       "name": "@beep/review-contract",
       "version": "0.0.0",
       "dependencies": {
+        "@beep/schema": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -873,6 +874,7 @@
       "dependencies": {
         "@alchemy.run/domain": "catalog:",
         "@beep/review-contract": "workspace:^",
+        "@beep/schema": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {

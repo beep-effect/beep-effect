@@ -1292,21 +1292,25 @@
       {
         "from": "@beep/review-contract",
         "allow": [
-          "@beep/review-contract"
+          "@beep/review-contract",
+          "@beep/schema"
         ],
         "allowTypeOnly": [
-          "@beep/review-contract"
+          "@beep/review-contract",
+          "@beep/schema"
         ]
       },
       {
         "from": "@beep/review-domain",
         "allow": [
           "@beep/review-contract",
-          "@beep/review-domain"
+          "@beep/review-domain",
+          "@beep/schema"
         ],
         "allowTypeOnly": [
           "@beep/review-contract",
-          "@beep/review-domain"
+          "@beep/review-domain",
+          "@beep/schema"
         ]
       },
       {

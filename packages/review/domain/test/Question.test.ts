@@ -1,0 +1,120 @@
+import { expect, it } from "@effect/vitest"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import * as Domain from "@alchemy.run/domain"
+
+import { RecordAnswer } from "@beep/review-contract"
+import { AnswerQuestion, AnswerRecorded, Question, Review, ReviewMemory } from "@beep/review-domain"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+class Digest extends Domain.Api("Digest", {
+  model: Review,
+  commands: [],
+  queries: ["QuestionsDue"],
+  streams: [],
+  views: []
+}) {}
+
+const options = ["keep", "move"]
+const question = { itemId: "q", options }
+const command = (answer: typeof RecordAnswer.Type, recordedAt: number) =>
+  AnswerQuestion.make({ answer, question, recordedAt })
+const choice = (itemId: string, optionId: string) => RecordAnswer.cases.decided.make({ itemId, optionId })
+const reminder = RecordAnswer.cases["keep-reminding"].make({ itemId: "q" })
+const day = S.decodeUnknownEffect(LocalDateFromString)
+
+it.effect("refuses mismatched items and choices without consuming a revision", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const missing = yield* Effect.flip(client.send(command(choice("other", "keep"), 100)))
+    expect(missing._tag).toBe("QuestionNotFound")
+    const unknown = yield* Effect.flip(client.send(command(choice("q", "other"), 100)))
+    expect(unknown._tag).toBe("UnknownQuestionOption")
+    const accepted = yield* client.send(command(reminder, 100))
+    expect(accepted.events).toEqual([AnswerRecorded.make({ answer: reminder, recordedAt: 100, revision: 1 })])
+  })
+)
+it.effect("preserves ties, time inversions and the maximum revision after import", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const ref = Question.ref("q")
+    const decision = choice("q", "keep")
+    const first = AnswerRecorded.make({ answer: reminder, recordedAt: 100, revision: 12 })
+    const tied = AnswerRecorded.make({ answer: decision, recordedAt: 100, revision: 3 })
+    yield* client.import(ref, [first, tied], { commandId: "history" })
+    const backdated = yield* client.send(command(reminder, 50))
+    expect(backdated.events).toMatchObject([{ revision: 13 }])
+    const state = yield* client.get(ref)
+    expect(state.latest).toEqual(O.some({ answer: decision, recordedAt: 100, revision: 3 }))
+    const last = yield* client.send(command(reminder, 100))
+    expect(last.events).toMatchObject([{ revision: 14 }])
+    const current = yield* client.get(ref)
+    expect(current.latest).toEqual(O.some({ answer: reminder, recordedAt: 100, revision: 14 }))
+  })
+)
+it.effect("reads pending answers by return day and keeps repeated candidates in display order", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const digest = yield* Effect.provide(Digest.clientInProcess, services)
+    const itemIds = ["z", "q", "a", "q"]
+    const today = yield* day("2028-02-29")
+    const before = yield* day("2028-02-28")
+    const pending = RecordAnswer.cases["pending-on-client"].make({ itemId: "q", resurfaceOn: today })
+    yield* client.send(command(pending, 200))
+    const hidden = yield* digest.QuestionsDue({ today: before, itemIds })
+    expect(hidden).toEqual(["z", "a"])
+    const due = yield* digest.QuestionsDue({ today, itemIds })
+    expect(due).toEqual(itemIds)
+    yield* client.send(command(RecordAnswer.cases.withdrawn.make({ itemId: "q" }), 201))
+    const withdrawn = yield* digest.QuestionsDue({ today, itemIds })
+    expect(withdrawn).toEqual(["z", "a"])
+  })
+)
+it.effect("refuses an answer past the last safe revision", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const last = AnswerRecorded.make({ answer: reminder, recordedAt: 100, revision: 9007199254740991 })
+    yield* client.import(Question.ref("q"), [last], { commandId: "maximum" })
+    const failure = yield* Effect.flip(client.send(command(reminder, 101)))
+    expect(failure._tag).toBe("AnswerRevisionExhausted")
+  })
+)
+
+it.effect("concurrent answers receive distinct revisions within one question", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const responses = yield* Effect.all(
+      [client.send(command(reminder, 200)), client.send(command(choice("q", "move"), 100))],
+      { concurrency: 2 }
+    )
+    expect(responses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ events: [expect.objectContaining({ revision: 1 })] }),
+        expect.objectContaining({ events: [expect.objectContaining({ revision: 2 })] })
+      ])
+    )
+    const state = yield* client.get(Question.ref("q"))
+    expect(state.maximum).toBe(2)
+    expect(state.latest).toMatchObject(O.some({ answer: reminder }))
+  })
+)
+
+it.effect("rejects invalid choice sets before deciding", () =>
+  Effect.gen(function* () {
+    const decode = S.decodeUnknownEffect(AnswerQuestion)
+    const input = { _tag: "AnswerQuestion", answer: { state: "keep-reminding", itemId: "q" }, recordedAt: 10 }
+    yield* decode({ ...input, question })
+    for (const choices of [["one"], ["one", "one"], ["a", "b", "c", "d", "e", "f"]]) {
+      yield* Effect.flip(decode({ ...input, question: { itemId: "q", options: choices } }))
+    }
+  })
+)

@@ -75,3 +75,18 @@ so the source reader can load them without registering tests again.
 
 These fixtures use synthetic IDs. They omit verdict payloads, item revisions,
 history, access and persistence. The existing practice service still owns writes.
+
+## Question answers
+
+The host resolves the authorized question and its distinct option IDs and supplies
+the recording time. Only the [answer payload](../contract/src/Question/RecordAnswer.payload.ts)
+comes from the caller. Keep the internal command off public endpoints.
+
+[Question](src/Question/Question.aggregate.ts) allocates revisions per question.
+For display, the latest timestamp wins and a later append breaks ties. The
+[digest query](src/Question/QuestionsDue.query.ts) reads each supplied ID once,
+preserving caller order and duplicates. It makes no cross-question snapshot
+guarantee. Withdrawal removes a question from the digest. A pending question
+returns on its specified calendar day.
+
+These in-memory decisions do not write calendars or replace the answer log.
