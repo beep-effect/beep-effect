@@ -44,7 +44,7 @@ The npm releases lag upstream main: the Lambda permissions boundary and the func
 
 Domain and Symbolic share that build. Keep all five platform archives so the native engine matches the model reader on each supported host.
 
-`bun run beep vendor alchemy check` proves the archives, overrides, catalog, lock and README agree, and Repo Sanity runs it on every pull request; `repin <sha>` moves all of them together. `deps:update` holds the names.
+`bun run beep vendor alchemy check` proves the archives, overrides, catalog, lock and README agree, and Repo Sanity runs it on every pull request; `repin <sha>` moves all of them together. `deps:update` holds the names, and every `/deps-update` run repins them to upstream main in its own commit.
 
 The pin writes state store format 2, which beta.88 refuses, so after its first deploy a rollback needs a build that reads format 2. The runbook's store format section names the grants the merge needs, the last resort and its risk.
 

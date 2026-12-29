@@ -27,3 +27,7 @@ patch carries its version, so `governs` changes with each bump of a patched
 package.
 
 Nothing probes a hold on a timer. Read the files at each `deps:update`.
+
+The Alchemy names are held from syncpack only. Every `/deps-update` run moves
+them with `bun run beep vendor alchemy repin main`
+([runbook](alchemy-infra.md#vendored-builds-of-one-upstream-commit)).

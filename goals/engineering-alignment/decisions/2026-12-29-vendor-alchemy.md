@@ -24,4 +24,5 @@ in fixtures. Verify a clean frozen install with the build registry unavailable.
 Run infrastructure tests, patch tests and the model proofs and bounded searches
 against the installed candidate. Treat a repin as affecting every model.
 Keep the previous pin until the candidate passes. Ordinary installs never
-advance the pin.
+advance the pin. Every `/deps-update` run repins to upstream main (Benjamin,
+2026-12-29).
