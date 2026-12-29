@@ -891,7 +891,7 @@
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
-        "spdx-expression-parse": "5.0.0",
+        "spdx-expression-parse": "catalog:",
       },
     },
     "packages/foundation/modeling/text": {
@@ -1590,7 +1590,6 @@
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
         "@beep/jsonl": "workspace:^",
-        "@beep/lockfiles": "workspace:^",
         "@beep/m365": "workspace:^",
         "@beep/markdown": "workspace:^",
         "@beep/occt": "workspace:^",

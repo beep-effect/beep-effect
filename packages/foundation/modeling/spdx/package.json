@@ -66,6 +66,6 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:",
-    "spdx-expression-parse": "5.0.0"
+    "spdx-expression-parse": "catalog:"
   }
 }
