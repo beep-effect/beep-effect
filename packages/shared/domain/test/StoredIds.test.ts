@@ -5,8 +5,11 @@ import * as S from "effect/Schema"
 
 import { EntityIdValue } from "@beep/shared-domain/entity/EntityId"
 import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic"
+import { CandidateClaimId as CandidateLeaf } from "@beep/shared-domain/identity/Epistemic/CandidateClaimId"
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
+import { MatterId as MatterLeaf } from "@beep/shared-domain/identity/LawPractice/MatterId"
 import { UserId } from "@beep/shared-domain/identity/Shared"
+import { UserId as UserLeaf } from "@beep/shared-domain/identity/Shared/UserId"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
@@ -38,6 +41,12 @@ const recorded = [
 ]
 
 describe("stored ids keep the values recorded from the EntityId factory codec", () => {
+  it("resolves the original deep imports to the same schema objects as the namespaces", () => {
+    expect(CandidateLeaf).toBe(CandidateClaimId)
+    expect(MatterLeaf).toBe(MatterId)
+    expect(UserLeaf).toBe(UserId)
+  })
+
   for (const { description, identifier, schema, title } of recorded) {
     const decode = S.decodeUnknownResult(schema)
     const encode = S.encodeUnknownResult(schema)

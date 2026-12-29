@@ -21,26 +21,42 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./entity/EntityId": "./src/entity/EntityId.ts",
+    "./entity/EntityId": "./src/values/EntityIdValue.id.ts",
     "./identity/Epistemic": "./src/identity/Epistemic/index.ts",
     "./identity/LawPractice": "./src/identity/LawPractice/index.ts",
     "./identity/Shared": "./src/identity/Shared/index.ts",
     "./values/ClaimLifecycle": "./src/values/ClaimLifecycle/index.ts",
-    "./*": "./src/*.ts",
     "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./identity/Epistemic/CandidateClaimId": "./src/values/CandidateClaimId.id.ts",
+    "./identity/Epistemic/index": "./src/identity/Epistemic/index.ts",
+    "./identity/LawPractice/MatterId": "./src/values/MatterId.id.ts",
+    "./identity/LawPractice/index": "./src/identity/LawPractice/index.ts",
+    "./identity/Shared/UserId": "./src/values/UserId.id.ts",
+    "./identity/Shared/index": "./src/identity/Shared/index.ts",
+    "./index": "./src/index.ts",
+    "./values/ClaimLifecycle/ClaimLifecycle.model": "./src/values/ClaimLifecycle/ClaimLifecycle.model.ts",
+    "./values/ClaimLifecycle/index": "./src/values/ClaimLifecycle/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./entity/EntityId": "./dist/entity/EntityId.js",
+      "./entity/EntityId": "./dist/values/EntityIdValue.id.js",
       "./identity/Epistemic": "./dist/identity/Epistemic/index.js",
       "./identity/LawPractice": "./dist/identity/LawPractice/index.js",
       "./identity/Shared": "./dist/identity/Shared/index.js",
       "./values/ClaimLifecycle": "./dist/values/ClaimLifecycle/index.js",
-      "./*": "./dist/*.js",
       "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./identity/Epistemic/CandidateClaimId": "./dist/values/CandidateClaimId.id.js",
+      "./identity/Epistemic/index": "./dist/identity/Epistemic/index.js",
+      "./identity/LawPractice/MatterId": "./dist/values/MatterId.id.js",
+      "./identity/LawPractice/index": "./dist/identity/LawPractice/index.js",
+      "./identity/Shared/UserId": "./dist/values/UserId.id.js",
+      "./identity/Shared/index": "./dist/identity/Shared/index.js",
+      "./index": "./dist/index.js",
+      "./values/ClaimLifecycle/ClaimLifecycle.model": "./dist/values/ClaimLifecycle/ClaimLifecycle.model.js",
+      "./values/ClaimLifecycle/index": "./dist/values/ClaimLifecycle/index.js"
     },
     "access": "public",
     "provenance": true

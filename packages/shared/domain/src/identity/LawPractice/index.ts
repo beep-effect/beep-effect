@@ -10,4 +10,4 @@
  * @category entity-ids
  * @since 0.0.0
  */
-export * from "./MatterId.ts"
+export * from "../../values/MatterId.id.ts"

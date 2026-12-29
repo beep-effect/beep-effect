@@ -19,7 +19,7 @@
  * @category entity-ids
  * @since 0.0.0
  */
-export * as EntityId from "./entity/EntityId.ts"
+export * as EntityId from "./values/EntityIdValue.id.ts"
 /**
  * Epistemic entity-id registry namespace.
  *
