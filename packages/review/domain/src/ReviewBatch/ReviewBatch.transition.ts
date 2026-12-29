@@ -22,6 +22,36 @@ const Problem = S.TaggedUnion({
 
 type Reconciliation = R.Result<typeof ReviewBatchState.State.Type, typeof Problem.Type>
 
+const reconcileLock = (
+  state: typeof ReviewBatchState.State.Type,
+  event: BatchLocked.Event,
+  ordinal: number
+): Reconciliation => {
+  if (O.isSome(state.lockedAt)) return R.fail(Problem.cases.RepeatedLock.make({ ordinal }))
+  if (O.isNone(state.closing)) return R.fail(Problem.cases.EmptyLock.make({ ordinal }))
+  if (!sameJudgment(state.closing.value, event.judgment)) return R.fail(Problem.cases.ChangedJudgment.make({ ordinal }))
+  if (
+    !O.contains(
+      ReviewBatchState.nextRevision({ revisions: state.revisions, itemId: event.judgment.itemId }),
+      event.revision
+    )
+  )
+    return R.fail(Problem.cases.WrongLockRevision.make({ ordinal }))
+  return R.succeed(BatchLocked.evolve(state, event))
+}
+
+const reconcileEvent = (
+  batchId: string,
+  state: typeof ReviewBatchState.State.Type,
+  event: typeof ReviewBatchEvent.Type,
+  ordinal: number
+): Reconciliation => {
+  if (event.judgment.batchId !== batchId) return R.fail(Problem.cases.WrongBatch.make({ ordinal }))
+  if (event._tag === "BatchLocked") return reconcileLock(state, event, ordinal)
+  if (O.isSome(state.lockedAt)) return R.fail(Problem.cases.VerdictAfterLock.make({ ordinal }))
+  return R.succeed(VerdictRecorded.evolve(state, event))
+}
+
 /**
  * Reconcile a complete sitting before importing its facts.
  *
@@ -59,19 +89,9 @@ export const reconcileBatch: {
     let ordinal = 0
     for (const event of events) {
       ordinal++
-      if (event.judgment.batchId !== batchId) return R.fail(Problem.cases.WrongBatch.make({ ordinal }))
-      if (event._tag === "VerdictRecorded") {
-        if (O.isSome(state.lockedAt)) return R.fail(Problem.cases.VerdictAfterLock.make({ ordinal }))
-        state = VerdictRecorded.evolve(state, event)
-        continue
-      }
-      if (O.isSome(state.lockedAt)) return R.fail(Problem.cases.RepeatedLock.make({ ordinal }))
-      if (O.isNone(state.closing)) return R.fail(Problem.cases.EmptyLock.make({ ordinal }))
-      if (!sameJudgment(state.closing.value, event.judgment))
-        return R.fail(Problem.cases.ChangedJudgment.make({ ordinal }))
-      if (event.revision !== ReviewBatchState.nextRevision(state, event.judgment.itemId))
-        return R.fail(Problem.cases.WrongLockRevision.make({ ordinal }))
-      state = BatchLocked.evolve(state, event)
+      const next = reconcileEvent(batchId, state, event, ordinal)
+      if (R.isFailure(next)) return next
+      state = next.success
     }
     return R.succeed(state)
   }

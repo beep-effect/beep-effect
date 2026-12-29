@@ -1,6 +1,7 @@
 export { ReviewBatch } from "./ReviewBatch/ReviewBatch.aggregate.ts"
 export { BatchEmpty } from "./ReviewBatch/BatchEmpty.rejection.ts"
 export { BatchAlreadyLocked } from "./ReviewBatch/BatchAlreadyLocked.rejection.ts"
+export { RevisionExhausted } from "./ReviewBatch/RevisionExhausted.rejection.ts"
 export { Command as LockBatch } from "./ReviewBatch/commands/LockBatch.command.ts"
 export { Command as RecordVerdict } from "./ReviewBatch/commands/RecordVerdict.command.ts"
 export { Event as BatchLocked } from "./ReviewBatch/events/BatchLocked.event.ts"

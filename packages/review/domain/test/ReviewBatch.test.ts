@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -9,6 +10,7 @@ import * as S from "effect/Schema"
 
 import * as Domain from "@alchemy.run/domain"
 import * as Explore from "@alchemy.run/domain/Explore"
+import * as Prove from "@alchemy.run/domain/Prove"
 
 import {
   BatchLocked,
@@ -20,6 +22,7 @@ import {
   VerdictRecorded,
   reconcileBatch
 } from "@beep/review-domain"
+import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBatch.state"
 
 const host = Review.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))
 const makeClient = Layer.build(host).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
@@ -124,14 +127,27 @@ it.effect("accepts both UTC millisecond limits and refuses fractions and impossi
 
 it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
   it.effect(
-    "reaches every verdict and lock outcome through three commands",
+    "proves lock safety independently of the pure revision operations",
+    () =>
+      Effect.gen(function* () {
+        const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
+        const proof = yield* Prove.report(ReviewBatch, { source, opaque: [nextRevision, advance] })
+        expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
+        expect(A.map(proof.invariants, (rule) => rule.name)).toEqual(["LockRequiresJudgment"])
+        expect(A.map(proof.transitions, (rule) => rule.name)).toEqual(["NoWritesAfterLock"])
+      }),
+    60000
+  )
+  it.effect(
+    "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
     () =>
       Effect.gen(function* () {
         const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
         const report = yield* Explore.check(ReviewBatch, { source, depth: 3, budget: 1000 })
         expect(report.complete).toBe(3)
-        expect(report.outcomes).toHaveLength(5)
-        for (const outcome of report.outcomes) expect(outcome.story, outcome.tag).toBeDefined()
+        expect(report.outcomes).toHaveLength(7)
+        for (const outcome of report.outcomes)
+          expect(outcome.story === undefined, outcome.tag).toBe(outcome.tag === "RevisionExhausted")
         expect(report.invariants).toHaveLength(2)
         for (const rule of report.invariants) expect(rule.states).toBeGreaterThan(0)
         expect(report.undecided).toEqual([])
@@ -141,3 +157,38 @@ it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
     60000
   )
 })
+
+it.effect("refuses a revision beyond the legacy range without closing the batch or blocking another item", () =>
+  Effect.gen(function* () {
+    const client = yield* makeClient
+    const batch = ReviewBatch.ref("A")
+    const maximum = VerdictRecorded.make({ judgment: first.judgment, revision: 9007199254740991 })
+    yield* client.import(batch, [maximum], { commandId: "limit" })
+    const before = yield* client.get(batch)
+    const refused = yield* Effect.flip(client.send(record("x", 500)))
+    const lockRefused = yield* Effect.flip(client.send(lock))
+    for (const error of [refused, lockRefused])
+      expect(error).toMatchObject({ _tag: "RevisionExhausted", batchId: "A", itemId: "x" })
+    const after = yield* client.get(batch)
+    expect(after).toEqual(before)
+    const other = yield* client.send(record("y", 600))
+    expect(other.events).toEqual([VerdictRecorded.make({ judgment: judgment("y", 600), revision: 1 })])
+  })
+)
+
+it.effect("one maximum per item survives larger histories without mutating earlier revisions", () =>
+  Effect.sync(() => {
+    const items = A.makeBy(128, (i) => ({ itemId: String(i), revision: i + 2 }))
+    for (const item of items) {
+      const selected = judgment(item.itemId, 300)
+      const lower = advance({ revisions: items, row: { judgment: selected, revision: 1 } })
+      const higher = advance({ revisions: lower, row: { judgment: selected, revision: item.revision + 1 } })
+      expect(higher).toHaveLength(items.length)
+      expect(nextRevision({ revisions: items, itemId: item.itemId })).toEqual(O.some(item.revision + 1))
+      expect(nextRevision({ revisions: lower, itemId: item.itemId })).toEqual(O.some(item.revision + 1))
+      expect(nextRevision({ revisions: higher, itemId: item.itemId })).toEqual(O.some(item.revision + 2))
+      const retained = (entry: typeof item) => entry.itemId !== item.itemId
+      expect(A.filter(higher, retained)).toEqual(A.filter(items, retained))
+    }
+  })
+)

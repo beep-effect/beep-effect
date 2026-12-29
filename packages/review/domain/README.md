@@ -19,9 +19,17 @@ model and does not establish the full model’s invariants.
 
 The model uses integer UTC epoch milliseconds within the JavaScript date
 range. Convert legacy UTC values at the host boundary. The bounded search
-exercises all five command outcomes through three commands. Symbolic proof
-still bounds the revision list to two items, so arbitrary batch sizes remain
-unproved.
+exercises the five outcomes reachable from an empty sitting in three commands.
+The two RevisionExhausted paths require a larger history. Tests import the
+largest safe revision and check both refusals and subsequent writes to another item.
+
+The lock proof runs on ReviewBatch itself. Alchemy treats nextRevision and
+advance as pure, schema-preserving functions of revision data. Neither receives
+the batch lock or closing state. Under those assumptions the lock invariant
+and transition hold independently of list length. The proof does not establish
+revision arithmetic. Exploration executes both helpers directly, and a separate
+test checks updates at every position in a 128-item history. Without abstraction
+the pinned prover checks revision lists only through two entries.
 
 ## Engine qualification
 
