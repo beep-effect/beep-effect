@@ -29,7 +29,7 @@
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.ts",
+      ".": "./dist/index.js",
       "./client": "./dist/client.js",
       "./test/*": "./dist/test/*.test-kit.js",
       "./*": "./dist/*.js",
@@ -70,6 +70,14 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
+  },
+  "peerDependencies": {
+    "@effect/vitest": "^4.2.2"
+  },
+  "peerDependenciesMeta": {
+    "@effect/vitest": {
+      "optional": true
+    }
   },
   "beep": {
     "family": "foundation",
