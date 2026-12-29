@@ -238,6 +238,18 @@ describe("Configuration", () => {
     )
   );
 
+  it.layer(makeTestLayer({ examplesCompilerOptions: { rootDirs: ["./generated", "."] } }), {
+    timeout: "30 seconds",
+  })((it) =>
+    it.effect(
+      "keeps the configured example roots and adds the source folder once",
+      Effect.fnUntraced(function* () {
+        const config = yield* Configuration.load(makeLoadArgs());
+        expect(config.examplesCompilerOptions.rootDirs).toEqual(["./generated", ".", "../../src"]);
+      })
+    )
+  );
+
   it.layer(makeTestLayer({ projectHomepage: 1 }), { timeout: "30 seconds" })((it) =>
     it.effect(
       "raises a typed error when docgen.json is invalid",

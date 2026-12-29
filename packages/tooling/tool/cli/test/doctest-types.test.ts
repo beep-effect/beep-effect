@@ -85,6 +85,22 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
     })
   );
 
+  it.effect("names an imported source file by its path in the repository", () =>
+    Effect.gen(function* () {
+      const root = yield* exampleRepo({
+        "packages/one/src/Faulty.ts": 'export const faulty: number = "1";\n',
+        "packages/one/src/Sound.ts": documented(
+          ['import { faulty } from "./Faulty.ts"', "console.log(faulty)"],
+          "sound"
+        ),
+      });
+
+      const report = yield* checkExampleTypes(root, O.none());
+
+      expect(report.faults).toMatchObject([{ file: "packages/one/src/Faulty.ts", line: 1, code: "TS2322" }]);
+    })
+  );
+
   it.effect("checks one named package and refuses a name no workspace has", () =>
     Effect.gen(function* () {
       const root = yield* exampleRepo({
@@ -157,8 +173,9 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
   );
 
   it("keeps a fault the compiler reports outside every example, with its continuation lines", () => {
-    expect(exampleTypeFaults("../a.ts(3,1): error TS2769: No overload.\n  The last one failed.\n", [])).toEqual([
-      { file: "../a.ts", line: 3, code: "TS2769", message: "No overload. The last one failed." },
+    const output = "../a.ts(3,1): error TS2769: No overload.\n  The last one failed.\n";
+    expect(exampleTypeFaults(output, [], (file) => `located ${file}`)).toEqual([
+      { file: "located ../a.ts", line: 3, code: "TS2769", message: "No overload. The last one failed." },
     ]);
   });
 });

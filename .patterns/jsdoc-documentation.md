@@ -347,7 +347,7 @@ Type-only fences still compile through docgen and are reported as vacuous by
 `bun run beep docgen doctest verify`. Do not add a tautological runtime assertion
 to make a type-only fence appear executable.
 
-Every Example in `packages/` must compile: `bun run beep docgen doctest types`.
+Every Example in `packages/` must compile, except a fence marked `skip-type-checking`: `bun run beep docgen doctest types`.
 For pure new and touched Examples, run `bun run beep docgen doctest verify` and
 use `bun run beep docgen doctest mark --write` to apply the canonical marker and
 safe assertion rewrites. A package's first runnable Example also needs a doctest

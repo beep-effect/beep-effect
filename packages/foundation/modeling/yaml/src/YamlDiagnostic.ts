@@ -371,7 +371,7 @@ export class YamlDiagnostic extends S.Opaque<YamlDiagnostic, { readonly brand: u
    *
    * ```ts
    * import { YamlDiagnostic } from "@beep/yaml/YamlDiagnostic"
-   * import { RawDiagnostic } from "./internal/diagnostics.ts"
+   * import { RawDiagnostic } from "@beep/yaml/internal/diagnostics"
    *
    * const diagnostics = YamlDiagnostic.fromRawBatch([
    *   RawDiagnostic.make({ code: "DuplicateKey", message: "Repeated key", offset: 2, length: 1 })

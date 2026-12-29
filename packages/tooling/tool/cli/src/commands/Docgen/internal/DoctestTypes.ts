@@ -98,14 +98,26 @@ const decodeCompilerFault = S.decodeUnknownOption(
 /**
  * Reads the compiler's plain output and moves each fault to its line in the documented source file.
  *
+ * **Details**
+ *
+ * An example can import a source file that has a fault of its own. `locate` turns the path the
+ * compiler prints for such a file into the path to report.
+ *
  * @internal
  * @category testing
  * @since 0.0.0
  */
 export const exampleTypeFaults: {
-  (examples: ReadonlyArray<ExampleFile>): (output: string) => ReadonlyArray<ExampleTypeFault>;
-  (output: string, examples: ReadonlyArray<ExampleFile>): ReadonlyArray<ExampleTypeFault>;
-} = dual(2, (output: string, examples: ReadonlyArray<ExampleFile>) => {
+  (
+    examples: ReadonlyArray<ExampleFile>,
+    locate: (compilerPath: string) => string
+  ): (output: string) => ReadonlyArray<ExampleTypeFault>;
+  (
+    output: string,
+    examples: ReadonlyArray<ExampleFile>,
+    locate: (compilerPath: string) => string
+  ): ReadonlyArray<ExampleTypeFault>;
+} = dual(3, (output: string, examples: ReadonlyArray<ExampleFile>, locate: (compilerPath: string) => string) => {
   const byPath = HashMap.fromIterable(A.map(examples, (example) => [example.path, example] as const));
   return pipe(
     output,
@@ -114,7 +126,7 @@ export const exampleTypeFaults: {
     A.flatMap((line) => A.fromOption(decodeCompilerFault(COMPILER_FAULT.exec(line)))),
     A.map(([, path, line, code, message]) =>
       O.match(HashMap.get(byPath, path), {
-        onNone: () => ExampleTypeFault.make({ file: path, line, code, message }),
+        onNone: () => ExampleTypeFault.make({ file: locate(path), line, code, message }),
         onSome: ({ sourceFile, codeStartLine }) =>
           ExampleTypeFault.make({ file: sourceFile, line: codeStartLine + line - 1, code, message }),
       })
@@ -165,7 +177,9 @@ const compileExamples = Effect.fn("Doctest.compileExamples")(
       cwd: root,
       bound: COMPILER_OUTPUT_BOUND,
     });
-    const faults = exampleTypeFaults(compiled.output, examples);
+    const faults = exampleTypeFaults(compiled.output, examples, (compilerPath) =>
+      path.relative(repoRoot, path.resolve(root, compilerPath))
+    );
     if (compiled.exitCode !== 0 && A.isReadonlyArrayEmpty(faults)) {
       return yield* DoctestAnalysisError.make({
         message: `The compiler failed on the examples of ${packageRoot}: ${Str.slice(0, 2000)(compiled.output)}`,

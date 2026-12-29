@@ -743,13 +743,16 @@ export const load = Effect.fn("load")(function* (args: LoadArgs) {
   const configuredExampleTypes: ReadonlyArray<string> = isStringArray(resolvedExamplesCompilerOptions.types)
     ? resolvedExamplesCompilerOptions.types
     : A.empty<string>();
+  const configuredRootDirs: ReadonlyArray<string> = isStringArray(resolvedExamplesCompilerOptions.rootDirs)
+    ? resolvedExamplesCompilerOptions.rootDirs
+    : A.empty<string>();
   const exampleTypes: ReadonlyArray<string> = pipe(configuredExampleTypes, A.append("node"), A.append("bun"), A.dedupe);
   const examplesCompilerOptions = {
     ...resolvedExamplesCompilerOptions,
     allowImportingTsExtensions: true,
     noUnusedLocals: false,
     noUnusedParameters: false,
-    rootDirs: [path.relative(path.join(outDir, "examples"), srcDir), "."],
+    rootDirs: A.dedupe([...configuredRootDirs, path.relative(path.join(outDir, "examples"), srcDir), "."]),
     types: exampleTypes,
   };
 
