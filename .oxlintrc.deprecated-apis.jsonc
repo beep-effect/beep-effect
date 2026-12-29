@@ -56,8 +56,8 @@
     {
       "files": [
         "packages/tooling/library/repo-workspaces/src/WorkspaceDiscovery.ts",
-        "packages/tooling/test-kit/memfs/src/internal/volume.ts",
-        "packages/tooling/test-kit/memfs/test/internal/volume.coverage.test.ts",
+        "packages/tooling/test-kit/test-runner/src/internal/volume.ts",
+        "packages/tooling/test-kit/test-runner/test/internal/volume.coverage.test.ts",
         "packages/tooling/tool/cli/src/commands/SchemaIdioms/SchemaIdiomHints.ts",
         "packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts"
       ],
