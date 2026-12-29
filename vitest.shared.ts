@@ -3,7 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
-import { parseFcSeed } from "@beep/fc-runs/FastCheckRuns";
+import { parseFcSeed } from "@beep/test-runner/FastCheckRuns";
 import { A, P, Str, Struct } from "@beep/utils";
 import * as Doctest from "@effect/doctest/Plugin";
 import * as Config from "effect/Config";
@@ -233,8 +233,8 @@ export const packageTestTimeout = (focusedMs: number): number =>
   vitestDoctestActive ? vitestDoctestTestTimeoutMs : vitestCoverageRunActive || fcDeepSweepActive ? 300_000 : focusedMs;
 
 const propertySelectionModule = fcDeepSweepActive
-  ? O.some(await Effect.runPromise(Effect.promise(() => import("@beep/fc-runs/PropertySelection"))))
-  : O.none<typeof import("@beep/fc-runs/PropertySelection")>();
+  ? O.some(await Effect.runPromise(Effect.promise(() => import("@beep/test-runner/PropertySelection"))))
+  : O.none<typeof import("@beep/test-runner/PropertySelection")>();
 const testFilePattern = /\.test\.tsx?$/;
 const scanSkippedDirectories: ReadonlyArray<string> = ["node_modules", ".context", "fixtures"];
 const listTestFiles = (directory: string): ReadonlyArray<string> => {
@@ -271,7 +271,7 @@ type PropertySweepSelection = {
 };
 const selectPropertySweep = (
   packageRoot: string,
-  Selection: typeof import("@beep/fc-runs/PropertySelection")
+  Selection: typeof import("@beep/test-runner/PropertySelection")
 ): PropertySweepSelection => {
   const sources = MutableHashMap.empty<string, O.Option<string>>();
   const readSource = (file: string): O.Option<string> =>

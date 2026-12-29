@@ -1,6 +1,6 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { testTsgoPrograms } from "@beep/repo-cli/test/Quality";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";

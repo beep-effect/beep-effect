@@ -96,7 +96,7 @@
     "ws",
     "@types/ws",
     "@beep/repo-utils",
-    "@beep/test-utils",
+    "@beep/test-runner",
     // @beep/ui: MUI's runtime styling engine; required peers of @mui/material even
     // without direct imports.
     "@emotion/react",

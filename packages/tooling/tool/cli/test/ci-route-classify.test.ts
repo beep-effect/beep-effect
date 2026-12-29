@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import { Git, GitCommandError, NameStatusEntry } from "@beep/git/Git";
 import { ChangeClassifier, ClassifyInput, RouteError } from "@beep/repo-cli/commands/Ci";
 import {
@@ -11,6 +10,7 @@ import {
   pathAtomKind,
 } from "@beep/repo-cli/commands/Ci/RouteClassify";
 import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome } from "@effect/vitest/utils";
@@ -371,6 +371,7 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         ["packages/x/tsconfig.check.json", O.some("packages/x"), "cfg:tsconfig"],
         ["biome.jsonc", O.some(""), "cfg:biome"],
         [".oxlintrc.docs.json", O.some(""), "cfg:biome"],
+        ["oxlint.config.ts", O.some(""), "cfg:biome"],
         [
           "packages/tooling/policy-pack/lint-rules/src/rule.ts",
           O.some("packages/tooling/policy-pack/lint-rules"),

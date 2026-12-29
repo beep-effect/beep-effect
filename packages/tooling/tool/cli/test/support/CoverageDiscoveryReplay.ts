@@ -81,7 +81,6 @@ const replayedCoverageDiscovery = Layer.effect(
       return yield* completedProcess(command, { stdout, exit });
     });
 
-    // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: decorates the real spawner and replays only exact repeats of a real discovery run
     return ChildProcessSpawner.make((command) =>
       ChildProcess.isStandardCommand(command) &&
       command.options.cwd !== undefined &&

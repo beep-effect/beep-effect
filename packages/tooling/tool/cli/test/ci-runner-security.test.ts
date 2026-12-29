@@ -323,7 +323,6 @@ const spawningIn =
       Effect.provideService(
         effect,
         ChildProcessSpawner.ChildProcessSpawner,
-        // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: runs the real git in the fixture repository, which a scripted completion cannot do
         ChildProcessSpawner.make((command) => spawner.spawn(ChildProcess.setCwd(command, cwd)))
       )
     );
@@ -983,7 +982,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           Effect.provideService(FileSystem.FileSystem, observedFileSystem),
           Effect.provideService(
             ChildProcessSpawner.ChildProcessSpawner,
-            // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double: holds the real lane open until a periodic sample has failed, which a scripted completion cannot do
             ChildProcessSpawner.make((command) =>
               failOnePeriodicSample.pipe(Effect.orDie, Effect.andThen(spawner.spawn(command)))
             )

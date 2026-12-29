@@ -1,9 +1,9 @@
-import { fcRuns } from "@beep/fc-runs";
 import { $RepoCliId } from "@beep/identity/packages";
 import { TsconfigSyncPlan } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
-import { atRegistration } from "@beep/test-utils/Registration";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { atRegistration } from "@beep/test-runner/Registration";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { assertNone, assertTrue } from "@effect/vitest/utils";

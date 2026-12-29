@@ -11,11 +11,7 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node"]
+    "types": ["node", "bun"]
   },
-  "references": [
-    {
-      "path": "../fc-runs/tsconfig.json"
-    }
-  ]
+  "references": []
 }

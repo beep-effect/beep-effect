@@ -1,6 +1,6 @@
 import { CliLogger } from "@beep/cli-kit/CliLogger";
 import { Fmt } from "@beep/cli-kit/Fmt";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Console from "effect/Console";

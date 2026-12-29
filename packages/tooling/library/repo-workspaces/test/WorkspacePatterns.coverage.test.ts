@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from "@beep/memfs";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";

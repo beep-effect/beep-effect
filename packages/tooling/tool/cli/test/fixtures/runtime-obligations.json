@@ -13,7 +13,6 @@
     "@beep/commands",
     "@beep/corpus-restore",
     "@beep/duckdb",
-    "@beep/fc-runs",
     "@beep/file-processing",
     "@beep/gate-report",
     "@beep/git",
@@ -56,14 +55,12 @@
     "@beep/skill-contract",
     "@beep/technical-drawing",
     "@beep/test-runner",
-    "@beep/test-throw",
-    "@beep/test-utils",
     "@beep/text",
     "@beep/ui",
     "@beep/uspto",
     "@beep/utils",
     "@beep/xdg"
   ],
-  "node": ["@beep/identity", "@beep/memfs"],
+  "node": ["@beep/identity"],
   "node (eligible to replace Bun replay)": ["@beep/types"]
 }

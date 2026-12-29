@@ -1,12 +1,6 @@
 /**
  * Vitest-spawns-oxlint rule harness.
  *
- * The oxlint rules in `src/rules/*.ts` are stateful/path-aware oxlint JS plugins, not
- * GritQL rules, so the Biome harness in `harness.ts` cannot exercise them. `@oxlint/plugins`
- * exposes only `defineRule`/`definePlugin` (no in-process rule-tester like ESLint's
- * `RuleTester`), so this harness spawns the oxlint CLI as a subprocess — the same shape as
- * the Biome harness.
- *
  * One invocation lints many fixtures, because starting oxlint and loading the plugin takes
  * about a second and linting a fixture takes none. It writes a throwaway oxlint config that
  * loads the `@beep/lint-rules` plugin with every native category off, and gives each fixture
@@ -43,7 +37,7 @@ const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.m
  * @category testing
  * @since 0.0.0
  */
-export const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../.oxlintrc.json", import.meta.url));
+export const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../oxlint.config.ts", import.meta.url));
 
 const docsPluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/docs.index.ts", import.meta.url));
 
@@ -272,7 +266,7 @@ export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function
 }, Effect.scoped);
 
 /**
- * Lint planted files with the repository's own `.oxlintrc.json`, overrides and severities included.
+ * Lint planted files with the repository's own `oxlint.config.ts`, overrides and severities included.
  *
  * @param files - Each file's path under a throwaway root, and its source.
  * @returns The sorted `<path>:<line> <rule> <severity>` rows oxlint reported.

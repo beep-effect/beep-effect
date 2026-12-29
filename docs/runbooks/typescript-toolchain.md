@@ -467,7 +467,7 @@ On 2026-11-05, isolated fixtures were checked with both installed compilers:
 Only `preferNamespaceImport` was enabled in the fixture profile, with
 `namespaceImportPackages: ["effect"]` and Effect errors included in the exit
 code. The same fixtures were checked with the import law of that day, a scanner
-that also read JSDoc and Markdown. The oxlint rules in `.oxlintrc.json` have since
+that also read JSDoc and Markdown. The oxlint rules in `oxlint.config.ts` have since
 replaced it for code.
 
 | Fixture | Compiler diagnostic | Existing import law |

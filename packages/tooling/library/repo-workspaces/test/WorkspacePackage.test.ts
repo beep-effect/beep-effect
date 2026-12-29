@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { PublishConfig, WorkspacePackage } from "@beep/repo-workspaces";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

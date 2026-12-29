@@ -508,7 +508,6 @@ const tokenHeaderThroughGitConfigEnv = Effect.map(
 const isShallowClone = (repoRoot: string) =>
   collectSuccessfulOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "git:shallow",
       command: "git",
@@ -520,7 +519,6 @@ const isShallowClone = (repoRoot: string) =>
 const resolvedOriginMainSha = (repoRoot: string) =>
   collectOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "git:origin-main",
       command: "git",
@@ -542,7 +540,6 @@ const fetchOriginMain = Effect.fn("QualityScriptCommands.fetchOriginMain")(funct
   const gitFetch = (label: string, args: ReadonlyArray<string>) =>
     runStep(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-      // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
       QualityTaskStep.make({ label, command: "git", args, cwd: repoRoot, ...auth })
     ).pipe(Effect.retry({ schedule: attempts }));
   if (shallow) {
@@ -841,7 +838,6 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
 > {
   const mergeBase = yield* collectSuccessfulOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
     QualityTaskStep.make({
       label: "secrets:merge-base",
       command: "git",
@@ -1839,7 +1835,6 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
     const { fs, path, repoRoot } = yield* qualityFileContext();
     const result = yield* collectOutput(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-      // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
       QualityTaskStep.make({
         label: "lint:jsdoc-module-tags:git-ls-files",
         command: "git",

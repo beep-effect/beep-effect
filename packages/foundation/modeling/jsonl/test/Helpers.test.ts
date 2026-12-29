@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { utf8Length } from "@beep/jsonl/internal/utf8";
 import { ByteCount, LineSlice } from "@beep/jsonl/LineSlice";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as S from "effect/Schema";
 

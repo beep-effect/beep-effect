@@ -7,7 +7,7 @@ import {
   RunnerFileUnavailableError,
   RunnerFileWriteError,
 } from "@beep/github-actions/ActionOutputs";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { UnstubbedMemberError } from "@beep/utils/TestDouble";
 import { assert, it } from "@effect/vitest";
 import { assertExitFailure } from "@effect/vitest/utils";

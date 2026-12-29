@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { detectWrapper as detectWrapperOption, WrapperInfo } from "@beep/runtime-env/internal/osc8/wrappers";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";

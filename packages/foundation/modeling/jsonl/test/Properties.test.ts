@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs";
 import { ByteCount, Line, LineSlice, MalformedLine, ParsedLine } from "@beep/jsonl";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";

@@ -8,7 +8,7 @@ import {
   DuckDbRows,
 } from "@beep/duckdb";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";

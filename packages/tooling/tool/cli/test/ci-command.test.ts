@@ -8,7 +8,7 @@ import {
   ciLaneCommand,
 } from "@beep/repo-cli/commands/Ci";
 import { FsUtilsLive } from "@beep/repo-utils";
-import { provideScopedLayer } from "@beep/test-utils";
+import { provideScopedLayer } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";

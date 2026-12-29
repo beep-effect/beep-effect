@@ -10,7 +10,7 @@ import {
 } from "@beep/hubspot";
 import { HubSpotErrorOptions } from "@beep/hubspot/HubSpot.errors";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertInstanceOf, assertSome } from "@effect/vitest/utils";

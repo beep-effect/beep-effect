@@ -1,10 +1,10 @@
-import { fcRuns } from "@beep/fc-runs";
 import { $RepoCliId } from "@beep/identity/packages";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import { workspaceDirectories } from "@beep/repo-cli/test/SharedInternals";
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";

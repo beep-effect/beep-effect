@@ -16,9 +16,10 @@
  * strict reader runs, and a non-empty `pnpm-workspace.yaml` `packages` list
  * takes precedence over `workspaces`.
  */
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
+
 import { discoverWorkspacePackages } from "@beep/repo-cli/test/Quality";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import { describe } from "@effect/vitest";
 import { assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";

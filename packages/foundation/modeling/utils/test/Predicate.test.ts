@@ -1,5 +1,5 @@
 import { it } from "@beep/test-runner";
-import { throwInTest } from "@beep/test-throw";
+import { throwInTest } from "@beep/test-runner/throwInTest";
 import { P } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 

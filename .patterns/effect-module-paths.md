@@ -65,7 +65,7 @@ copies).
 
 ## Per-module enforcement
 
-The root `.oxlintrc.json` refuses the root barrel and every folder barrel.
+The root `oxlint.config.ts` refuses the root barrel and every folder barrel.
 `no-restricted-imports` covers imports and re-exports, and
 `beep/no-effect-barrel-reference` covers type references, dynamic imports and
 `require`. `effect-import-deny-table.test.ts` compares the pattern with the

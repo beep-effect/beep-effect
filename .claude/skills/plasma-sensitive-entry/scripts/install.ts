@@ -2,9 +2,9 @@
 /** Preserve existing instructions and refuse competing global discovery installs. */
 import * as Fs from "node:fs";
 import * as Os from "node:os";
-import * as Path from "effect/Path";
-import * as Effect from "effect/Effect";
 import * as BunServices from "@effect/platform-bun/BunServices";
+import * as Effect from "effect/Effect";
+import * as Path from "effect/Path";
 
 export const START = "<!-- plasma-sensitive-entry:begin -->";
 export const END = "<!-- plasma-sensitive-entry:end -->";
@@ -44,14 +44,14 @@ export const install = Effect.fn("Plasma.install")(function* (home: string, sour
       const info = stat(target);
       if (info && (!info.isSymbolicLink() || Fs.realpathSync(target) !== source)) return false;
     }
-    const starts = original.split(START).length - 1,
-      ends = original.split(END).length - 1;
+    const starts = original.split(START).length - 1;
+    const ends = original.split(END).length - 1;
     if (starts !== ends || starts > 1 || (starts && original.indexOf(END) < original.indexOf(START))) return false;
     const updated = starts
       ? original.slice(0, original.indexOf(START)) +
         RULE.replace(/\n$/, "") +
         original.slice(original.indexOf(END) + END.length)
-      : original.replace(/\n+$/, "") + "\n\n" + RULE;
+      : `${original.replace(/\n+$/, "")}\n\n${RULE}`;
     for (const target of targets) {
       Fs.mkdirSync(path.dirname(target), { recursive: true });
       if (!stat(target)) Fs.symlinkSync(source, target, "dir");

@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import {
   LiteralKit,
   LiteralKitEmptySubsetError,
@@ -9,6 +8,7 @@ import {
 } from "@beep/schema/LiteralKit";
 import * as SchemaUtils from "@beep/schema/SchemaUtils/index";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertInstanceOf, deepStrictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

@@ -1,5 +1,4 @@
 import { Git } from "@beep/git/Git";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { layerYeetHeadMoveClassifierTest, YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove";
 import { YeetHeadMoveChanged, YeetHeadMoveUnchanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas";
 import {
@@ -15,6 +14,7 @@ import {
   yeetReviewWindowElapsed,
 } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow";
 import { GithubPullRequestRecord, GithubRest } from "@beep/repo-cli/test/SharedInternals";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertFalse, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";

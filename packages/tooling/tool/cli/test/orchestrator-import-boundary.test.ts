@@ -1,4 +1,4 @@
-import * as ImportGraph from "@beep/test-utils/ImportGraph";
+import * as ImportGraph from "@beep/test-runner/ImportGraph";
 import { expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";

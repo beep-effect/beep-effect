@@ -1,5 +1,4 @@
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, vi } from "@effect/vitest";
 import * as A from "effect/Array";

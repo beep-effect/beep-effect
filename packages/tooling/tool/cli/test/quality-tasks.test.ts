@@ -173,7 +173,7 @@ import { DomainError, findRepoRoot } from "@beep/repo-utils";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { Percentage } from "@beep/schema/Percentage";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, Str } from "@beep/utils";
 import { NodeChildProcessSpawner } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -3219,11 +3219,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(labelled(changed, label).args).toContain("--summarize");
         expect(labelled(changed, label).args).toContain("--continue=dependencies-successful");
       }
-      expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual([
-        "lint:package-scripts",
-        "lint:deprecated-imports",
-        "lint:judge-rubric",
-      ]);
+      expect(taskNames(labelled(full, "lint:policy:cheap"))).toEqual(["lint:package-scripts", "lint:judge-rubric"]);
       expect(taskNames(labelled(full, "lint:policy:medium"))).toEqual([
         "lint:circular",
         "lint:holds",
@@ -3318,7 +3314,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           A.dedupe
         );
         const additions = [
-          "lint:deprecated-imports",
           "lint:private-home-paths",
           "lint:no-tracked-python",
           "lint:decisions",
@@ -3512,7 +3507,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
     );
 
-    it("applies Biome lint fixes in the changed-file lint fix fast path", () => {
+    it("applies Biome formatting and import order in the changed-file lint fix fast path", () => {
       const step = lintFixChangedStepForTesting("/repo", ["packages/example/src/index.ts"]);
 
       expect(step).toMatchObject({
@@ -6704,7 +6699,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(planCoverageAffectedScope(owners, ["packages/a/package.json"])).toMatchObject({ _tag: "full" });
       expect(planCoverageAffectedScope(owners, ["packages/b/package.json"])).toMatchObject({ _tag: "full" });
       expect(
-        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-utils/src/TestClock.ts"])
+        planCoverageAffectedScope(owners, ["packages/tooling/test-kit/test-runner/src/TestClock.ts"])
       ).toMatchObject({
         _tag: "full",
       });
@@ -6826,7 +6821,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/repo-utils",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/test-utils",
+          "@beep/test-runner",
         ],
         10
       );

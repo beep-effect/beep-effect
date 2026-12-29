@@ -15,8 +15,7 @@ import {
   PracticeKgSelfCheckReport,
 } from "@beep/law-practice-server/PracticeKgHost";
 import { connectStdio, withStdioServer } from "@beep/mcp-kit/test/Conformance";
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import * as BunServices from "@effect/platform-bun/BunServices";

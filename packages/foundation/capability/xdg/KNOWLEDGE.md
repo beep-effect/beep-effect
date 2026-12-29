@@ -7,7 +7,7 @@ decisions live in README.md → Port notes and Provenance, not here.
 Upstream paths and commands below describe the upstream checkout, not this package.
 In this repo `@effected/xdg` is `@beep/xdg` at `packages/foundation/capability/xdg`:
 upstream `packages/xdg/src/<Module>.ts` maps to `src/<Module>.ts`, and upstream
-`__test__/` maps to `test/`. Other names: `@effected/memfs` is `@beep/memfs`, a
+`__test__/` maps to `test/`. Other names: `@effected/memfs` is `@beep/test-runner/MemoryFileSystem`, a
 devDependency. Two upstream facts below changed in the promotion. `CurrentPlatform` is now `currentPlatform` over
 `@beep/utils/HostProcess` `HostProcessPlatform`, so `Layer.succeed(CurrentPlatform, "win32")`
 becomes `Effect.provideService(HostProcessPlatform, "win32")`. And only absolute values count: empty,

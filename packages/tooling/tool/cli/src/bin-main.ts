@@ -120,7 +120,6 @@ const currentGitOrigin = (): string =>
   Result.getOrElse(
     Result.map(
       Result.try(() =>
-        // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: read while the runtime layers assemble, before Git.layer exists
         Bun.spawnSync({ cmd: ["git", "remote", "get-url", "origin"], stdout: "pipe", stderr: "ignore" })
       ),
       (result) => (result.success ? Str.trim(result.stdout.toString()) : "")

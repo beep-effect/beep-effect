@@ -2,8 +2,7 @@ import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/Creat
 import { removeRetiredPackageName } from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry";
 import { TSMorphServiceLive } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";

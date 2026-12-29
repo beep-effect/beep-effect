@@ -1,6 +1,7 @@
 // Ported from upstream jsonl/__test__/LineProperty.test.ts (MIT).
-import { fcRuns } from "@beep/fc-runs";
+
 import { Line } from "@beep/jsonl";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertDefined, assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import { GateRecord } from "@beep/gate-report/GateRecord";
 import { GateReport, Totals } from "@beep/gate-report/GateReport";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@beep/repo-cli/commands/Ci";
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { it } from "@effect/vitest";
 import { assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";

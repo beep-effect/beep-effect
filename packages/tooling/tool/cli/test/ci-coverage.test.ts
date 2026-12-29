@@ -26,7 +26,7 @@ import {
   workspaceCoverageScopeOwners,
 } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive } from "@beep/repo-utils";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { afterEach, beforeEach, expect, it } from "@effect/vitest";
@@ -386,7 +386,7 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
 
   it.effect("gives a package that outlasts its bin more workers and every other package one", () =>
     Effect.gen(function* () {
-      const long = owner("@beep/test-utils", "packages/long");
+      const long = owner("@beep/test-runner", "packages/long");
       const short = owner("@beep/text", "packages/short");
       const { root } = yield* fixture([long, short]);
       const proof = CiLanePartitionProof.make({
@@ -400,10 +400,10 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
         label: "unit",
         command: "bunx",
         cwd: root,
-        args: ["turbo", "run", "@beep/test-utils#test", "@beep/text#test"],
+        args: ["turbo", "run", "@beep/test-runner#test", "@beep/text#test"],
       });
       yield* runCiCoveragePartition(root, options(), plan([long, short]), proof, step);
-      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/test-utils:0", [
+      expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/test-runner:0", [
         expect.objectContaining({ args: expect.arrayContaining(["--maxWorkers=2"]) }),
       ]);
       expect(mocks.run).toHaveBeenCalledWith("ci:test:@beep/text:0", [

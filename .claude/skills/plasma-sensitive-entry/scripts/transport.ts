@@ -1,6 +1,7 @@
 /** Linux FIFO transport for authorized adapters; values never cross argv or env. */
-import * as Fs from "node:fs";
+
 import { spawn } from "node:child_process";
+import * as Fs from "node:fs";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { privatePipe } from "./prompt.ts";

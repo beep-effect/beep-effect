@@ -63,7 +63,11 @@
     "doctest": {
       "cache": true,
       "outputs": [],
-      "dependsOn": ["^transit", "@beep/fc-runs#transit", "@beep/utils#transit"],
+      "dependsOn": [
+        "^transit",
+        "@beep/test-runner#transit",
+        "@beep/utils#transit"
+      ],
       "env": ["BEEP_VITEST_DOCTEST"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
@@ -160,8 +164,6 @@
         "!.beep/**",
         "!.fallow/**",
         "$TURBO_ROOT$/biome.jsonc",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/rules/**",
-        "$TURBO_ROOT$/packages/tooling/policy-pack/lint-rules/configs/**",
         "!$TURBO_ROOT$/tsconfig*.json",
         "!.beep/**",
         "!.fallow/**"
@@ -199,7 +201,7 @@
     "test": {
       "dependsOn": [
         "^transit",
-        "@beep/fc-runs#transit",
+        "@beep/test-runner#transit",
         "@beep/utils#transit",
         "@beep/repo-gate-vitest#transit"
       ],
@@ -246,7 +248,11 @@
       "outputs": [".turbo/package-test-typecheck-result.json"]
     },
     "test:property": {
-      "dependsOn": ["^transit", "@beep/fc-runs#transit", "@beep/utils#transit"],
+      "dependsOn": [
+        "^transit",
+        "@beep/test-runner#transit",
+        "@beep/utils#transit"
+      ],
       "env": ["BEEP_FC_NUM_RUNS", "BEEP_FC_SEED"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
@@ -258,7 +264,7 @@
         "$TURBO_ROOT$/vitest.setup.ts",
         "$TURBO_ROOT$/vitest.aliases.generated.json",
         "$TURBO_ROOT$/vitest.property-runner.ts",
-        "$TURBO_ROOT$/packages/tooling/test-kit/fc-runs/src/PropertySelection.ts",
+        "$TURBO_ROOT$/packages/tooling/test-kit/test-runner/src/PropertySelection.ts",
         "!.beep/**",
         "!.fallow/**",
         ".env",
@@ -386,14 +392,14 @@
         "!**/.beep/**/package.json",
         "!**/.next/**/package.json",
         "!.claude/worktrees/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#lint:oxlint": {
       "cache": false,
       "outputs": [],
       "inputs": [
-        ".oxlintrc.json",
+        "oxlint.config.ts",
         ".oxlintrc.docs.json",
         ".gitignore",
         "**/.gitignore",
@@ -404,26 +410,6 @@
         ".claude/**/*.{ts,tsx,js,jsx,mjs,cjs}",
         "!**/node_modules/**",
         "!.claude/worktrees/**"
-      ]
-    },
-    "//#lint:deprecated-imports": {
-      "cache": true,
-      "outputs": [],
-      "inputs": [
-        "biome.jsonc",
-        "bun.lock",
-        "apps/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
-        "packages/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
-        "apps/**/package.json",
-        "packages/**/package.json",
-        "!**/node_modules/**",
-        "!**/dist/**",
-        "!**/build/**",
-        "!**/.next/**",
-        "!**/.turbo/**",
-        "!**/coverage/**",
-        "!.claude/worktrees/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#lint:shadcn": {
@@ -456,7 +442,7 @@
         "!**/dist/**",
         "!**/coverage/**",
         "!**/.next/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**",
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**",
         "!{apps,packages,tooling}/**/docs/modules/**"
       ]
     },
@@ -566,7 +552,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#fallow:health:advisory": {
@@ -600,7 +586,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#fallow:boundaries:advisory": {
@@ -634,7 +620,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#fallow:flags:advisory": {
@@ -668,7 +654,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#fallow:security:advisory": {
@@ -702,7 +688,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#fallow:fix-preview:advisory": {
@@ -736,7 +722,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#lint:tsconfig-overlay": {
@@ -871,7 +857,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#config-sync:check": {
@@ -1003,7 +989,7 @@
         "!**/coverage/**",
         "!**/.next/**",
         "!{apps,packages}/**/docs/**",
-        "!packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation/.runtime-*/**"
+        "!packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
       ]
     },
     "//#lint:decisions": {

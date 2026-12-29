@@ -1,8 +1,8 @@
 // Ported from vitest-agent 1cf1ab94 packages/sdk/__test__/RunReportFile.test.ts (MIT).
 
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord";
 import { IsoInstant } from "@beep/gate-report/Scalars";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

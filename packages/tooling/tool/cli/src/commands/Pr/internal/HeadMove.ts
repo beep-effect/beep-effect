@@ -96,7 +96,6 @@ const foldGit = Effect.fn("Yeet.headMoveFoldGit")(function* (
   fold: RunFoldedStdoutOptions["fold"],
   env?: RunFoldedStdoutOptions["env"]
 ) {
-  // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-22): the kit buffers decoded text and takes no environment per call
   const result = yield* runFoldedStdout({
     command: "git",
     args,

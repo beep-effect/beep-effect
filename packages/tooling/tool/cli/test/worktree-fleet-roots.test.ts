@@ -12,7 +12,7 @@ import {
   readConfiguredFleetRoots,
 } from "@beep/repo-cli/test/Worktree";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, O } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";

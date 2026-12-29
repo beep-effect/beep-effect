@@ -1,4 +1,4 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
@@ -37,9 +37,9 @@ describe("WorkspaceDiscovery property floor", () => {
   roundTrip("WorkspaceInfo", WorkspaceInfo);
 });
 
-import { MemoryFileSystem } from "@beep/memfs";
 import { WorkspaceDiscovery } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";

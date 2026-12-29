@@ -16,8 +16,7 @@ import {
   processTableWithLineage,
   procProcessTable,
 } from "@beep/repo-cli/test/RepoRun";
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";

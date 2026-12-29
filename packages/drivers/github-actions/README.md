@@ -90,7 +90,7 @@ bunx vitest run         # Node
 - The live and recording `addPath` reject CR or LF with `InvalidOutputNameError` before anything is written. (test/ActionOutputs.test.ts)
 - `heredocBlock` takes an optional `lineEnding`; `ActionOutputs` uses CRLF on Windows and LF elsewhere and leaves payload bytes unchanged. (test/runnerFile.test.ts, test/ActionOutputs.test.ts)
 - `RunnerContext` and `RecordedOutput` are branded `S.Opaque` schemas with an `Encoded` companion.
-- The reachability and ambient-read suites read `src` through a raw-glob walker over `@beep/test-utils/ImportGraph`, so they touch no filesystem and run under Bun.
+- The reachability and ambient-read suites read `src` through a raw-glob walker over `@beep/test-runner/ImportGraph`, so they touch no filesystem and run under Bun.
 
 ## License
 

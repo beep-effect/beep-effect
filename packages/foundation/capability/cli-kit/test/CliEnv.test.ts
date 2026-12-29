@@ -1,8 +1,8 @@
 import { CliEnv, CliInteractive, CliLinks, CliRuntime, CliTheme } from "@beep/cli-kit";
 import { TestTerminal } from "@beep/cli-kit/testing";
-import { MemoryFileSystem } from "@beep/memfs";
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env";
 import { AudienceShape } from "@beep/runtime-env/Audience";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure, assertExitSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";

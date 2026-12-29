@@ -1,44 +1,10 @@
-import { RULE_NAMES, RULES } from "@beep/lint-rules";
 import { it } from "@beep/test-runner";
-import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import { assertFailure } from "@effect/vitest/utils";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as O from "effect/Option";
 import * as Str from "effect/String";
 import { LinterProcessError, validateLinterProcess } from "./codec.ts";
-import { runRule } from "./harness.ts";
-import { SOURCES } from "./sources.ts";
-
-describe("GritQL rules", () => {
-  for (const rule of RULE_NAMES) {
-    const { invalid, invalidCount, valid, messageIncludes } = SOURCES[rule];
-    const advisorySeverityFromRegistry = RULES[rule].severity === "error" ? "error" : "warning";
-
-    describe(rule, () => {
-      it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
-        it.effect("flags the invalid source", () =>
-          Effect.gen(function* () {
-            const { diagnostics } = yield* runRule(rule, invalid);
-            expect(diagnostics.length).toBe(invalidCount);
-            expect(A.every(diagnostics, (d) => Str.includes(messageIncludes)(d.message))).toBe(true);
-            expect(A.every(diagnostics, (d) => d.severity === advisorySeverityFromRegistry)).toBe(true);
-          })
-        )
-      );
-
-      it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
-        it.effect("ignores the valid source", () =>
-          Effect.gen(function* () {
-            const { diagnostics } = yield* runRule(rule, valid);
-            expect(diagnostics.length).toBe(0);
-          })
-        )
-      );
-    });
-  }
-});
 
 describe("native linter process outcomes", () => {
   for (const exitCode of [0, 1]) {

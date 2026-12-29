@@ -1,7 +1,7 @@
 import { CliTheme } from "@beep/cli-kit/CliTheme";
 import { Fmt } from "@beep/cli-kit/Fmt";
 import { Status } from "@beep/cli-kit/Status";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";

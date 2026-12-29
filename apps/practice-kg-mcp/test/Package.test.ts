@@ -1,8 +1,7 @@
 import * as NodeURL from "node:url";
 import { PracticeKgToolkit } from "@beep/law-practice-server";
 import * as Kit from "@beep/mcpb-kit";
-import { it } from "@beep/test-runner";
-import { provideScopedLayer } from "@beep/test-utils";
+import { it, provideScopedLayer } from "@beep/test-runner";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { expect, vi } from "@effect/vitest";
 import * as A from "effect/Array";

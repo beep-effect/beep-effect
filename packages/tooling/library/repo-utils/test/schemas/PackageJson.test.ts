@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   decodePackageJsonEffect,
   encodePackageJsonCanonicalPrettyEffect,
@@ -8,6 +7,7 @@ import {
 } from "@beep/repo-utils";
 import { PackageJson } from "@beep/repo-utils/schemas/PackageJson";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertSome, assertTrue } from "@effect/vitest/utils";

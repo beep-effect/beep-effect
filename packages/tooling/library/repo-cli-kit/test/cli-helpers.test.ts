@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { renderTruncatedLines, writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo";
 import { asArrayBufferView, concatBytes } from "@beep/repo-cli-kit/cli/Bytes";
 import {
@@ -20,6 +19,7 @@ import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec";
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { mentionsToken } from "@beep/repo-cli-kit/WholeToken";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";

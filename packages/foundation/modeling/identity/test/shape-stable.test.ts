@@ -76,7 +76,6 @@ const currentPackagesRuntimeNamedImports = [
   "$RepoUtilsId",
   "$SchemaId",
   "$SharedDomainId",
-  "$TestUtilsId",
   "$TextId",
   "$UtilsId",
 ] as const;
@@ -92,7 +91,6 @@ const expectedPackageComposerIdentities = {
   $RepoCliId: "@beep/repo-cli",
   $RepoConfigsId: "@beep/repo-configs",
   $RepoUtilsId: "@beep/repo-utils",
-  $TestUtilsId: "@beep/test-utils",
   $SharedDomainId: "@beep/shared-domain",
   $ObservabilityId: "@beep/observability",
   $ChalkId: "@beep/chalk",

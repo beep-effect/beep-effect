@@ -66,7 +66,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@beep/memfs": "workspace:^",
+    "@beep/test-runner": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

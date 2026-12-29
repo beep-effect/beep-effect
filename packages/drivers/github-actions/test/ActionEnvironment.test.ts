@@ -1,6 +1,6 @@
 import * as NodeProcess from "node:process";
 import { ActionEnvironment } from "@beep/github-actions";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Context from "effect/Context";

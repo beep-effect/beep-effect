@@ -65,7 +65,6 @@ const TemplateListFailureLayer = CatalogUsageSourceLive.pipe(
       Effect.gen(function* () {
         const real = yield* ChildProcessSpawner.ChildProcessSpawner;
         // Own double: decorates the real platform spawner, failing only the generator-template listing.
-        // biome-ignore lint/plugin/no-unrecorded-spawner-double: Own double, reason above
         return ChildProcessSpawner.make((command) =>
           ChildProcess.isStandardCommand(command) &&
           command.command === "git" &&

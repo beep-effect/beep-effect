@@ -1,4 +1,4 @@
-import * as ImportGraph from "@beep/test-utils/ImportGraph";
+import * as ImportGraph from "@beep/test-runner/ImportGraph";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";

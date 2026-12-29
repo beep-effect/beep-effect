@@ -139,7 +139,6 @@
     "@beep/ai-sync": "workspace:^",
     "@beep/cli-kit": "workspace:^",
     "@beep/commands": "workspace:^",
-    "@beep/fc-runs": "workspace:^",
     "@beep/file-processing": "workspace:^",
     "@beep/gate-report": "workspace:^",
     "@beep/git": "workspace:^",
@@ -162,6 +161,7 @@
     "@beep/schema": "workspace:^",
     "@beep/skill-contract": "workspace:^",
     "@beep/technical-drawing": "workspace:^",
+    "@beep/test-runner": "workspace:^",
     "@beep/utils": "workspace:^",
     "@beep/xdg": "workspace:^",
     "@effect/doctest": "catalog:",
@@ -184,9 +184,6 @@
     "vitest": "catalog:"
   },
   "devDependencies": {
-    "@beep/memfs": "workspace:^",
-    "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@commitlint/is-ignored": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",

@@ -20,7 +20,7 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeStream from "node:stream";
-import { parseFcSeed } from "@beep/fc-runs/FastCheckRuns";
+import { parseFcSeed } from "@beep/test-runner/FastCheckRuns";
 import { A, O, P, R } from "@beep/utils";
 import { addEqualityTesters } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";

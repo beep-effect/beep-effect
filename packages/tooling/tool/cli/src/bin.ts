@@ -59,7 +59,6 @@ if (rawArgv.length === 2 && rawArgv[0] === "lint" && rawArgv[1] === "--fix") {
   const [A, Str] = await Promise.all([import("effect/Array"), import("effect/String")]);
   const CHANGED_PATH_DIFF_FILTER = "ACMRTUXB";
   const runGit = (args: ReadonlyArray<string>) =>
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: runs before any Effect runtime exists; a failed read falls through to the full CLI
     Bun.spawnSync({
       cmd: ["git", ...args],
       stderr: "ignore",

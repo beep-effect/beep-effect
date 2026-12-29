@@ -3,10 +3,10 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.oxlintrc.json"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/oxlint.config.ts"]
     },
     "coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.oxlintrc.json"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/oxlint.config.ts"]
     }
   }
 }

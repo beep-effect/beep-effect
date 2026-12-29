@@ -1,17 +1,17 @@
 #!/usr/bin/env bun
+import { dlopen, FFIType } from "bun:ffi";
+import * as Crypto from "node:crypto";
 /** Update the fleet through its canonical routes, serializing all touch-gated steps. */
 import * as Fs from "node:fs";
 import * as Os from "node:os";
-import * as Crypto from "node:crypto";
-import { dlopen, FFIType } from "bun:ffi";
+import * as BunHttpClient from "@effect/platform-bun/BunHttpClient";
+import * as BunServices from "@effect/platform-bun/BunServices";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Stream from "effect/Stream";
-import * as S from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import * as BunHttpClient from "@effect/platform-bun/BunHttpClient";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as S from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { quote } from "../../auth-environments/scripts/auth_env.ts";
 import { runAdapter } from "../../plasma-sensitive-entry/scripts/transport.ts";
 import * as Config from "./config.ts";
@@ -24,19 +24,19 @@ const aliases: Readonly<Record<string, string>> = Config.ALIASES;
 const onlyOn: Readonly<Record<string, readonly string[]>> = Config.ONLY_ON;
 const pacman: Readonly<Record<string, string>> = Config.PACMAN;
 const debNames: Readonly<Record<string, readonly string[]>> = Config.DEB_NAMES;
-const home = Os.homedir(),
-  bin = `${home}/.local/bin`;
-const state = `${home}/.local/state/beep/update-harnesses`,
-  cache = `${home}/.cache/beep/update-harnesses`;
-const t3opt = `${home}/.local/opt/t3code`,
-  kimiDir = `${home}/.local/opt/kimi-code`;
-const kimiAppimage = `${kimiDir}/KimiCode-linux-x86_64.AppImage`,
-  kimiInstalled = `${kimiDir}/latest-linux-installed.yml`;
+const home = Os.homedir();
+const bin = `${home}/.local/bin`;
+const state = `${home}/.local/state/beep/update-harnesses`;
+const cache = `${home}/.cache/beep/update-harnesses`;
+const t3opt = `${home}/.local/opt/t3code`;
+const kimiDir = `${home}/.local/opt/kimi-code`;
+const kimiAppimage = `${kimiDir}/KimiCode-linux-x86_64.AppImage`;
+const kimiInstalled = `${kimiDir}/latest-linux-installed.yml`;
 const kimiFeed = "https://code.kimi.com/kimi-code/desktop/latest-linux.yml";
 const hostScript = new URL("harness_host.sh", import.meta.url).pathname;
 const keepalive = ["-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"];
-const apparmorPath = "/etc/apparmor.d/beep-cursor-sandbox",
-  hub = "dankstation";
+const apparmorPath = "/etc/apparmor.d/beep-cursor-sandbox";
+const hub = "dankstation";
 const Row = S.Struct({
   host: S.String,
   harness: S.String,
@@ -100,13 +100,13 @@ export function rowsFromRecords(
   records: readonly string[][],
   mode: string
 ): { rows: Row[]; pins?: Pins } {
-  const rows: Row[] = [],
-    notes: Record<string, string[]> = {};
+  const rows: Row[] = [];
+  const notes: Record<string, string[]> = {};
   let pins: Pins | undefined;
   for (const rec of records) {
     if (rec[0] === "@@INSTALL" && rec.length >= 7 && mode === "status") {
-      const active = rec[2] ?? "",
-        writable = rec[4];
+      const active = rec[2] ?? "";
+      const writable = rec[4];
       const note =
         ({ "1": "active", "0": "shadowed", stale: "under an unused node version" }[active] ?? active) +
         (writable !== "1" ? ", not writable by this account" : "");
@@ -154,9 +154,9 @@ export function markT3Published(rows: Row[], published: string) {
 export function parseElectronFeed(text: string): Feed | undefined {
   const version = /^version:\s*['"]?([^'"\s]+)/m.exec(text)?.[1];
   for (const block of text.split(/^\s*-\s+(?=url:)/m).slice(1)) {
-    const url = /url:\s*(\S+)/.exec(block)?.[1],
-      sha512 = /sha512:\s*(\S+)/.exec(block)?.[1],
-      size = /size:\s*(\d+)/.exec(block)?.[1];
+    const url = /url:\s*(\S+)/.exec(block)?.[1];
+    const sha512 = /sha512:\s*(\S+)/.exec(block)?.[1];
+    const size = /size:\s*(\d+)/.exec(block)?.[1];
     if (url?.endsWith(".AppImage"))
       return version && sha512 ? { version, url, sha512, size: size ? Number(size) : null } : undefined;
   }
@@ -220,12 +220,10 @@ export function render(rows: readonly Row[]) {
   return table
     .map(
       (r) =>
-        r
+        `${r
           .slice(0, 5)
           .map((c, i) => c.padEnd(widths[i] ?? 0))
-          .join("  ") +
-        "  " +
-        r[5]
+          .join("  ")}  ${r[5]}`
     )
     .join("\n");
 }
@@ -277,7 +275,7 @@ class Run {
     this.log(`[${host}] ${message}`);
   }
   log(text: string) {
-    Fs.writeSync(this.logFd, text.endsWith("\n") ? text : text + "\n");
+    Fs.writeSync(this.logFd, text.endsWith("\n") ? text : `${text}\n`);
   }
   add(...rows: Row[]) {
     this.rows.push(...rows);
@@ -419,7 +417,7 @@ const agentPhase = Effect.fn("Harness.agentPhase")(function* (
     ? yield* run.sh(
         [
           ...muxArgv(host),
-          (noMigrate ? "HARNESS_JUNIE_MIGRATE=0 " : "") + "bash -s -- " + shellJoin([run.args.mode, ...harnesses]),
+          `${noMigrate ? "HARNESS_JUNIE_MIGRATE=0 " : ""}bash -s -- ${shellJoin([run.args.mode, ...harnesses])}`,
         ],
         7200,
         Fs.readFileSync(hostScript)
@@ -453,8 +451,8 @@ const hubT3 = Effect.fn("Harness.hubT3")(function* (run: Run) {
     return;
   }
   run.say(hub, "t3code: fork sync + build + publish (can take up to 90 min)");
-  const result = yield* run.sh(["systemctl", "--user", "start", "t3code-source-update.service"], 95 * 60),
-    after = readText(`${t3opt}/source-version`);
+  const result = yield* run.sh(["systemctl", "--user", "start", "t3code-source-update.service"], 95 * 60);
+  const after = readText(`${t3opt}/source-version`);
   const [status, note] =
     result.status === 124
       ? ["pending", "sync still running; workers pull it within 30 min"]
@@ -490,15 +488,15 @@ const kimiDesktop = Effect.fn("Harness.kimiDesktop")(function* (run: Run) {
     run.add(row(hub, "kimi-desktop", "failed", installed, "-", "-", "-", `feed: ${loaded.failure}`));
     return;
   }
-  const feedText = loaded.success.toString("utf8"),
-    feed = parseElectronFeed(feedText);
+  const feedText = loaded.success.toString("utf8");
+  const feed = parseElectronFeed(feedText);
   if (!feed) {
     run.add(
       row(hub, "kimi-desktop", "failed", installed, "-", "-", "-", "feed: feed has no version or AppImage checksum")
     );
     return;
   }
-  let result = row(hub, "kimi-desktop", "current", installed, feed.version, "appimage-feed", kimiAppimage);
+  const result = row(hub, "kimi-desktop", "current", installed, feed.version, "appimage-feed", kimiAppimage);
   if (feed.version === installed) {
     run.add(result);
     return;
@@ -661,8 +659,8 @@ const pushDebs = Effect.fn("Harness.pushDebs")(function* (run: Run, host: string
   );
 });
 const grokBotDebs = Effect.fn("Harness.grokBotDebs")(function* (run: Run, harnesses: readonly string[]) {
-  const host = "grok-bot",
-    wanted = harnesses.filter((h) => h in debNames);
+  const host = "grok-bot";
+  const wanted = harnesses.filter((h) => h in debNames);
   if (!wanted.length) return;
   const present = yield* dpkgVersions(run, host, [...new Set(wanted.flatMap((h) => debNames[h] ?? []))].toSorted());
   if (!present) {
@@ -688,8 +686,8 @@ const grokBotDebs = Effect.fn("Harness.grokBotDebs")(function* (run: Run, harnes
         ...pkgs,
       ]);
   }
-  const after = (yield* dpkgVersions(run, host, pkgs)) ?? {},
-    ok = result.output.includes("@@ADMIN apt-ok");
+  const after = (yield* dpkgVersions(run, host, pkgs)) ?? {};
+  const ok = result.output.includes("@@ADMIN apt-ok");
   for (const [h, pkg] of Object.entries(byHarness)) {
     if (!pkg) continue;
     if (ok)
@@ -720,8 +718,8 @@ const apparmorFix = Effect.fn("Harness.apparmorFix")(function* (run: Run, host: 
     run.add({ ...base, status: "skipped", note: "pins drifted; this host has no admin route here" });
     return;
   }
-  const current = (yield* run.sh([...muxArgv(host), `cat ${apparmorPath}`], 60)).output.toString(),
-    updated = repinProfile(current, rec.sdk, rec.cli);
+  const current = (yield* run.sh([...muxArgv(host), `cat ${apparmorPath}`], 60)).output.toString();
+  const updated = repinProfile(current, rec.sdk, rec.cli);
   if (!current || updated === current) {
     run.add({ ...base, status: "skipped", note: "could not compute new pins (helper missing?)" });
     return;
@@ -743,9 +741,9 @@ const apparmorFix = Effect.fn("Harness.apparmorFix")(function* (run: Run, host: 
   });
 });
 const execute = Effect.fn("Harness.execute")(function* (run: Run, matrix: Readonly<Record<string, string[]>>) {
-  const pins: Record<string, Pins> = {},
-    local = matrix[hub] ?? [],
-    reachable: string[] = [];
+  const pins: Record<string, Pins> = {};
+  const local = matrix[hub] ?? [];
+  const reachable: string[] = [];
   const hubT3Fiber = local.includes("t3code")
     ? yield* Effect.forkChild(guarded(run, hub, ["t3code"], hubT3(run)))
     : undefined;
@@ -809,24 +807,24 @@ const execute = Effect.fn("Harness.execute")(function* (run: Run, matrix: Readon
 });
 const libc = dlopen("libc.so.6", { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
 const main = Effect.gen(function* () {
-  const argv = process.argv.slice(2),
-    mode = argv.shift();
+  const argv = process.argv.slice(2);
+  const mode = argv.shift();
   if (mode !== "plan" && mode !== "status" && mode !== "update") {
     console.error(
       "usage: update_harnesses.ts {plan,status,update} [--host H] [--harness X] [--system-upgrade] [--no-junie-migrate]"
     );
     return 2;
   }
-  const hosts: string[] = [],
-    harnesses: string[] = [];
-  let systemUpgrade = false,
-    noJunieMigrate = false;
+  const hosts: string[] = [];
+  const harnesses: string[] = [];
+  let systemUpgrade = false;
+  let noJunieMigrate = false;
   while (argv.length) {
     const arg = argv.shift();
     if (arg === "--host" || arg === "--harness") {
-      const name = argv.shift() ?? "",
-        known = arg === "--host" ? Object.keys(HOSTS) : HARNESSES,
-        key = canonical(name, known);
+      const name = argv.shift() ?? "";
+      const known = arg === "--host" ? Object.keys(HOSTS) : HARNESSES;
+      const key = canonical(name, known);
       if (!key) {
         console.error(`unknown name '${name}'; expected one of ${known.join(", ")}`);
         return 1;

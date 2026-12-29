@@ -3084,7 +3084,7 @@ const deprecatedApisTurboStep = (
 ): QualityTaskStep => policyLintTurboStep(repoRoot, "lint:deprecated-apis", ["lint:deprecated-apis"], base, plan);
 
 // decision: policy-cheap-tasks-partition
-const policyCheapTasks = ["lint:package-scripts", "lint:deprecated-imports", "lint:judge-rubric"];
+const policyCheapTasks = ["lint:package-scripts", "lint:judge-rubric"];
 const policyMediumTasks = ["lint:circular", "lint:holds", "lint:tsconfig-overlay", "lint:package-test-typecheck"];
 // Index-only membership changes cannot drive native affected selection until
 // the complete discovery boundary is qualified, even with result caching off.

@@ -34,7 +34,7 @@ import {
   Workstation,
 } from "@beep/observability/catalog";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe } from "@effect/vitest";
 import {
   assertFailure,

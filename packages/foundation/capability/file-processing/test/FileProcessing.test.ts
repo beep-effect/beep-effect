@@ -10,7 +10,7 @@ import { ExportArchiveOperation } from "@beep/file-processing/Operation";
 import { isPathWithinRoot } from "@beep/file-processing/PathSafety";
 import { Sha256PrefixedDigest } from "@beep/schema/Sha256";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
