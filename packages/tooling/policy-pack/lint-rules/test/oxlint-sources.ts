@@ -53,6 +53,16 @@ export const OXLINT_SOURCES: {
   "direction-classes": {
     invalid: [
       {
+        filename: "apps/site/src/Alignment.tsx",
+        source: 'const view = <p className={alignment === "text-left" ? "text-right" : "text-end"} />',
+        count: 1
+      },
+      {
+        filename: "apps/site/src/Concatenation.tsx",
+        source: 'const view = <p className={"pl-2 " + extra} />',
+        count: 1
+      },
+      {
         filename: "apps/site/src/Destructured.tsx",
         source: 'const [face] = ["text-left"]; const view = <span className={face} />',
         count: 1
@@ -90,6 +100,17 @@ export const OXLINT_SOURCES: {
       }
     ],
     valid: [
+      {
+        filename: "apps/site/src/Compare.tsx",
+        source: 'const view = <p className={alignment === "text-left" ? "text-start" : "text-end"} />',
+        count: 0
+      },
+      {
+        filename: "apps/site/src/CompareAlias.tsx",
+        source:
+          'const marker = "text-right"; const view = cn(marker !== alignment && "text-start", `pl-2` == value && "ps-2")',
+        count: 0
+      },
       {
         filename: "apps/site/src/Labels.tsx",
         source: 'const { label } = { label: "text-right" }; const view = <span title={label} />',

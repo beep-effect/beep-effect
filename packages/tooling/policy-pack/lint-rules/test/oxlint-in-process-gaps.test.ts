@@ -175,6 +175,8 @@ describe("oxlint rules in process", () => {
     check(call(identifier("cn")), '"float-left [margin-right:1rem] pl-brand"')
     check(variable, "`[&:focus]:-mr-2 ${active} lg:left-[length:var(--x)]!`")
     expect(reports).toHaveLength(7)
+    check({ type: "BinaryExpression", operator: "===" }, '"text-left"')
+    check({ type: "BinaryExpression", operator: "+" }, '"text-right"')
     check(identifier("title"), '"left-2"')
     check(attr, '"left-2"', "apps/site/src/Page.test.tsx")
     check(attr, '"right-0"', "packages/site/domain/src/Page.ts")

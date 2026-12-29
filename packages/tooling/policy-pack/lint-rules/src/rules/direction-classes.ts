@@ -70,6 +70,7 @@ export default defineRule({
       return {}
     const hasAncestor = (node: ESTree.Node, matches: (parent: ESTree.Node) => boolean) => {
       for (let parent = node.parent; parent !== null; parent = parent.parent) {
+        if (parent.type === "BinaryExpression" && parent.operator !== "+") return false
         if (matches(parent)) return true
       }
       return false
