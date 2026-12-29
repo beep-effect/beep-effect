@@ -155,6 +155,33 @@ describe("oxlint rules in process", () => {
   }
 
   it("checks UI component and screen names and local props", () => checkProgram("component-names"))
+  it("checks literal utilities in class expressions and templates including reused class maps", () => {
+    const attr = { type: "JSXAttribute", name: { type: "JSXIdentifier", name: "className" } }
+    const classes = { type: "Property", key: identifier("variants") }
+    const variable = { type: "VariableDeclarator", id: identifier("faces") }
+    const reference = identifier("faces")
+    const reports: Array<unknown> = []
+    const check = (ancestors: ReadonlyArray<unknown>, source: string, filename = "apps/site/src/Page.tsx") => {
+      const rule = createRule("direction-classes", filename, reports, singleQuoted, importingModule, {
+        getAncestors: (node: unknown) => (node === reference ? [attr] : ancestors),
+        getDeclaredVariables: () => [{ references: [{ isRead: () => true, identifier: reference }] }]
+      })
+      new Visitor({
+        Literal: (node) => rule.Literal?.(node as never),
+        TemplateElement: (node) => rule.TemplateElement?.(node as never)
+      }).visit(parseSync("fixture.tsx", source).program)
+    }
+    check([attr], '"right-2"; 1')
+    check([classes], '"hover:!rounded-tr-lg text-end"')
+    check([call(identifier("cn"))], '"float-left [margin-right:1rem] pl-brand"')
+    check([variable], "`[&:focus]:-mr-2 ${active} lg:left-[length:var(--x)]!`")
+    expect(reports).toHaveLength(7)
+    check([identifier("title")], '"left-2"')
+    check([attr], '"left-2"', "apps/site/src/Page.test.tsx")
+    check([attr], '"right-0"', "packages/site/domain/src/Page.ts")
+    expect(reports).toHaveLength(7)
+  })
+
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
   it("checks file kinds and folders across slice layers", () => checkProgram("model-file-folder"))

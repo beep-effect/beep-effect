@@ -83,7 +83,7 @@ export function BackToTop() {
   return (
     <button
       aria-label="Back to top"
-      className={`group border-oip-gold/55 bg-oip-soil-deep text-oip-gold hover:border-oip-gold hover:bg-oip-gold hover:text-oip-soil focus-visible:ring-oip-gold fixed right-6 bottom-6 z-40 inline-flex size-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-sm transition-all duration-300 ease-out focus-visible:ring-3 focus-visible:outline-none ${
+      className={`group border-oip-gold/55 bg-oip-soil-deep text-oip-gold hover:border-oip-gold hover:bg-oip-gold hover:text-oip-soil focus-visible:ring-oip-gold fixed end-6 bottom-6 z-40 inline-flex size-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-sm transition-all duration-300 ease-out focus-visible:ring-3 focus-visible:outline-none ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
       hidden={!visible}
