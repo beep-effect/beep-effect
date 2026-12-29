@@ -552,7 +552,7 @@ const requiredContexts = (ruleset: Ruleset): ReadonlyArray<string> =>
     A.dedupe,
     A.sort(Order.String)
   );
-const expectedContexts = () =>
+const expectedRulesetContexts = () =>
   pipe(
     CI_LANE_DESCRIPTORS,
     A.filter((lane) => lane.required),
@@ -592,7 +592,7 @@ const rulesetMessage = Effect.fn("CiGovernance.rulesetMessage")(function* (
   actual: ReadonlyArray<string>,
   allowBase: boolean
 ) {
-  const expected = expectedContexts();
+  const expected = expectedRulesetContexts();
   if (Equal.equals(actual, expected)) return "ruleset: declared contexts match live GitHub settings";
   if (allowBase && (yield* matchesBaseSnapshot(actual))) {
     const added = A.join(A.difference(expected, actual), ", ");
