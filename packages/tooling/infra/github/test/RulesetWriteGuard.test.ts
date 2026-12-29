@@ -45,6 +45,9 @@ const setReviewerLive = (fake: FakeRepository, present: boolean) => {
   })
 }
 
+const setEnforcementLive = (fake: FakeRepository, enforcement: string) =>
+  MutableHashMap.set(fake.rulesets, MAIN, { ...fake.ruleset(MAIN), enforcement })
+
 const writesToMain = (fake: FakeRepository) =>
   A.filter(fake.writes(), (call) => Str.endsWith(`/rulesets/${MAIN}`)(call.path))
 
@@ -79,14 +82,27 @@ const refusalTag = <A, E>(exit: Exit.Exit<A, E>) =>
   })
 
 scenario(
-  "the write goes through when the live ruleset still equals the capture",
-  () => undefined,
+  "the write goes through when the live ruleset still equals the capture and differs from the declaration",
+  (fake) => setEnforcementLive(fake, "evaluate"),
   () => undefined,
   (stack, fake, carried) =>
     Effect.gen(function* () {
       const exit = yield* deploy(stack, carried)
       expect(refusalTag(exit)).toBe("success")
       expect(A.map(writesToMain(fake), (call) => call.method)).toEqual(["PUT"])
+      expect(fake.ruleset(MAIN).enforcement).toBe("active")
+    })
+)
+
+scenario(
+  "a live ruleset that equals both the capture and the declaration converges with no PUT",
+  () => undefined,
+  () => undefined,
+  (stack, fake, carried) =>
+    Effect.gen(function* () {
+      const exit = yield* deploy(stack, carried)
+      expect(refusalTag(exit)).toBe("success")
+      expect(writesToMain(fake)).toEqual([])
     })
 )
 

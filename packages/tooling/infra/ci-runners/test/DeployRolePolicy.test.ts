@@ -440,6 +440,28 @@ describe("CiRunners deploy role policy", () => {
       })
   )
 
+  it.effect(
+    "lets the role read and stamp the state store's format record at the bucket root, and no other root object",
+    () =>
+      Effect.sync(() => {
+        const formatRecord = "arn:aws:s3:::alchemy-state-832907639880-us-east-1-an/__alchemy_store__.json"
+        expect(
+          A.map(
+            A.filter(v2.Statement, (statement) => statement.Sid === "StateFormat"),
+            (statement) => [actionsOf(statement), resourcesOf(statement)]
+          ),
+          "Alchemy writes {format: 2} to this object before its first state write in a store still at format 1"
+        ).toStrictEqual([[["s3:GetObject", "s3:PutObject"], [formatRecord]]])
+        const rootObjects = A.filter(
+          A.flatMap(v2.Statement, resourcesOf),
+          (resource) =>
+            Str.startsWith("arn:aws:s3:::alchemy-state-832907639880-us-east-1-an/")(resource) &&
+            !Str.startsWith("arn:aws:s3:::alchemy-state-832907639880-us-east-1-an/CiRunners/")(resource)
+        )
+        expect(rootObjects).toStrictEqual([formatRecord])
+      })
+  )
+
   it.effect("grants the bucket reads Alchemy's reconcile makes on the prod binaries bucket only", () =>
     Effect.sync(() => {
       const binaries = A.filter(v2.Statement, (statement) => statement.Sid === "S3Binaries")

@@ -1,0 +1,37 @@
+diff --git a/lib/IAM/Role.js b/lib/IAM/Role.js
+index 91e4090b733f32063e0385327359dc71edcacd61..2bc60624bd0b68c3125ee9ad6e4954e38af57797 100644
+--- a/lib/IAM/Role.js
++++ b/lib/IAM/Role.js
+@@ -472,11 +472,8 @@ export const RoleProvider = () => Provider.effect(Role, Effect.gen(function* ()
+             };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-            yield* iam
+-                .deleteRolePermissionsBoundary({
+-                RoleName: output.roleName,
+-            })
+-                .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
++            // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++            // deployer allowed to remove it could uncap a role it also writes policies on.
+             yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(Stream.mapEffect((policyName) => iam
+                 .deleteRolePolicy({
+                 RoleName: output.roleName,
+diff --git a/src/IAM/Role.ts b/src/IAM/Role.ts
+index e5e2d8b240b2788c552aa44d55d9b36c15447748..2cb85e62c96871be1339b5742dd7b4c467e1fc69 100644
+--- a/src/IAM/Role.ts
++++ b/src/IAM/Role.ts
+@@ -703,12 +703,8 @@ export const RoleProvider = () =>
+           };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-          yield* iam
+-            .deleteRolePermissionsBoundary({
+-              RoleName: output.roleName,
+-            })
+-            .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
+-
++          // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++          // deployer allowed to remove it could uncap a role it also writes policies on.
+           yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(
+             Stream.mapEffect((policyName) =>
+               iam

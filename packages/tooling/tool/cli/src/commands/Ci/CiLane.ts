@@ -1636,8 +1636,9 @@ export const ciLaneStepsForTesting: {
         "--config",
         "vitest.repo-scans.config.ts"
       ])
+      const vendorAlchemy = bunRunStep(repoRoot, "lint:vendor-alchemy", ["beep", "vendor", "alchemy", "check"])
       if (options.docsOnly) {
-        return [homePaths, repoScans, ...skillsLock]
+        return [homePaths, repoScans, vendorAlchemy, ...skillsLock]
       }
       return [
         bunRunStep(repoRoot, "ci:repo-sanity:workflow-lint", ["beep", "ci", "workflow-lint"]),
@@ -1648,6 +1649,7 @@ export const ciLaneStepsForTesting: {
         rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
         rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
         bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
+        vendorAlchemy,
         rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
         ...skillsLock
       ]

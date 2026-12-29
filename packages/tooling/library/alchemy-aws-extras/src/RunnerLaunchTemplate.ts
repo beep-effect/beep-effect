@@ -9,8 +9,10 @@
 
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
 import * as P from "effect/Predicate"
 import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Base64 from "effect/encoding/Base64"
@@ -750,7 +752,7 @@ export const toLaunchTemplateData = (props: RunnerLaunchTemplateProps.Encoded): 
     InstanceType: O.fromUndefinedOr(props.instanceType),
     EbsOptimized: O.fromUndefinedOr(props.ebsOptimized),
     InstanceInitiatedShutdownBehavior: O.fromUndefinedOr(props.instanceInitiatedShutdownBehavior),
-    UserData: O.map(O.fromUndefinedOr(props.userData), Base64.encode),
+    UserData: O.map(O.fromUndefinedOr(props.userData), flow(Base64.encode, Redacted.make)),
     BlockDeviceMappings: O.map(O.fromUndefinedOr(props.blockDeviceMappings), A.map(toBlockDevice)),
     InstanceMarketOptions: O.map(O.fromUndefinedOr(props.instanceMarketOptions), toMarketOptions),
     MetadataOptions: O.map(O.fromUndefinedOr(props.metadataOptions), toMetadataOptions),

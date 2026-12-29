@@ -55,11 +55,19 @@ then fails with "State store KMS key 'alias/alchemy-state' not found". Each
 role a deploy assumes needs `kms:DescribeKey`, `kms:GenerateDataKey`,
 `kms:Decrypt` and `kms:Encrypt` on the key (inline policy `alchemy-state-kms`).
 Every plan also reads the store-format object `__alchemy_store__.json` at the
-bucket root, so a role scoped to its own prefix needs `s3:GetObject` on that
-one object (inline policy `alchemy-state-store-format`). The CI runners role
-carries both as `StateKey` and `StateFormat` in its policy as code, which
-spans three managed policies. The key is a bootstrap singleton: no stack
-declares it, and it stays for as long as the pinned Alchemy version needs it.
+bucket root; a role scoped to its own prefix reads it through the inline policy
+`alchemy-state-store-format`. On the vendored a9196b9 build the first state
+write against a record below 2 rewrites it to `{"format":2}`, and once it
+reads 2 runs only read it (see
+[Store format and rollback](#store-format-and-rollback)). Every first deploy on
+the pin writes state, because it backfills `refs` on every row. A scoped role
+that makes that first write needs `s3:PutObject` on the object too; without
+it the deploy fails with AccessDenied at its first state write, before it
+changes any resource except one whose create or replacement it resumes from a
+`creating` or `replacing` row. The CI runners role carries the state key grant as `StateKey` and both
+object actions as `StateFormat` in its policy as code, which spans three
+managed policies. The key is a bootstrap singleton: no stack declares it, and
+it stays for as long as the pinned Alchemy version needs it.
 
 `export-credentials` runs the profile's `credential_process` (aws-vault) and
 prints shell exports; `eval` keeps the values out of logs. Never `aws login`,
@@ -597,7 +605,8 @@ Pre-deploy gate and checked deploy. The workflow's plan step runs
 `plan-check.ts plan --stage prod --out <file>`: it plans, refuses a replace,
 delete or orphan of any resource, a binding replace, unbind or delete, a
 resource outside the stack or a stack action (`src/PlanCheck.ts`, tested in
-`test/PlanCheck.test.ts`), and saves the checked plan. The deploy step runs
+`test/PlanCheck.test.ts`), and saves the checked plan. It plans read-only, so
+it takes no stage lease and writes nothing to the store. The deploy step runs
 `plan-check.ts deploy --stage prod --checked <file>`: it plans again, checks
 again, and applies that same plan only when it equals the saved one; any
 added, removed or changed resource, binding, property digest or action stops
@@ -775,13 +784,16 @@ run without `CI=true`.
 
 ## Pins and patches
 
-`alchemy`, `@alchemy.run/*` and `@distilled.cloud/*` are root catalog entries
-pinned to exact versions; a bump is its own PR with `alchemy plan` no-op on
-every stack. An upstream fix merged but unreleased rides as a bun
-`patchedDependencies` patch on the pinned version and is dropped in the bump
-that ships it. Current, in `patches/`: the `@alchemy.run/aws` patch keeps the
-permissions boundary on a role until `DeleteRole` and adds a boundary property
-for Lambda function roles.
+`alchemy`, `@alchemy.run/*` and `@distilled.cloud/*` come from the vendored
+builds below, held out of `bun run deps:update`; a repin is its own PR with
+`alchemy plan` no-op on every stack. An upstream fix not yet on the pinned
+commit rides as a bun `patchedDependencies` patch keyed by the kept file and
+is dropped in the repin that ships it. A repin moves the key to the new file
+but edits no decision, so the governing decision's `governs` line is renamed
+by hand (below). Current, in `patches/`:
+`alchemy-aws-role-delete-keeps-boundary.patch` keeps the permissions boundary
+on a role until `DeleteRole`
+(`decisions/2026-12-29-alchemy-aws-role-delete-keeps-boundary.md`).
 
 ### Vendored builds of one upstream commit
 
@@ -803,10 +815,48 @@ A repin starts from a clean tree. It takes the packages the manifests
 already ask for and verifies every download against the digest in its
 address. It writes the archives, the wiring, the `bun.lock` hashes and
 the README, then runs the check. On any failure it puts every file back.
+It edits nothing under `decisions/` or `ledgers/`: rename each moved patch
+key in the `governs` line of its decision, run `bun run config-sync` to
+rewrite the root package projection, then run `bun run lint:holds`,
+`bun run lint:decisions` and `bun run config-sync:check`. Repo Sanity runs
+the check on every pull request.
 The repin commits nothing. The pull request carries the commit's
 qualification: `check --install`, the infra and patch tests, and the
 model proofs. A repin affects every model. The tool's choices are in
 `packages/tooling/tool/cli/decisions/2026-12-29-vendor-alchemy-*.md`.
+
+### Store format and rollback
+
+The a9196b9 build keeps state in store format 2 and stamps the bucket's
+`__alchemy_store__.json` before its first state write; 2.0.0-beta.88 reads
+only format 1 and refuses the store from then on. `alchemy plan`,
+`alchemy deploy --dry-run` and the CI runners `plan-check.ts plan` step run
+read-only and never stamp it.
+
+- The merge of a pin that raises the format is its first deploy: its
+  `bun.lock` change starts every armed deploy workflow, in no fixed order.
+  Before that pull request merges, add `s3:PutObject` on the object to
+  `alchemy-state-store-format` of `beep-alchemy-cost-controls-deploy`,
+  `beep-alchemy-infra-github-deploy` and `beep-alchemy-oip-web-deploy`, and
+  apply the `ci-runners-deploy-<n>` versions to
+  `beep-alchemy-ci-runners-deploy` (Deploy role policy, above). Confirm each
+  with `aws iam simulate-principal-policy` and keep `owner-merge-hold` until
+  then. The whole-bucket role `beep-alchemy-state-rw` already has the write.
+- That write lets a scoped role overwrite a record every stack reads: a higher
+  format refuses the store for all of them, and `{"format":1}` lets beta.88
+  write again. The alternative is one operator stamp of `{"format":2}`, with
+  the scoped roles and `StateFormat` left at `s3:GetObject`. beta.88 refuses
+  the store from that moment, so stamp right before the merge while no deploy
+  runs, and set the record back to `{"format":1}` if the merge does not
+  happen.
+- Once `main` deploys on the pin, a branch still on beta.88 fails to plan
+  against the shared store; it merges `main`.
+- After that deploy, move only to a build at or after upstream `babeee99ba`,
+  which introduced format 2 and is in no npm release yet; never back to
+  beta.88. The last resort is a copy of the bucket, then the record set back
+  to `{"format":1}`. beta.88 then rewrites records without the `refs`
+  format 2 keeps, so a later `drift --repair` can recreate a resource from
+  the ids of resources that no longer exist.
 
 ## Adding an infra package
 

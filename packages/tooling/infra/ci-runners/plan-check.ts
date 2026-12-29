@@ -32,6 +32,7 @@ import * as Digest from "effect/crypto/Digest"
 import * as SecureRandom from "effect/crypto/SecureRandom"
 
 import * as Alchemist from "alchemy/Alchemist"
+import type { StateAccessMode } from "alchemy/State"
 
 import type { CheckedPlan, PlanDigestMismatch, PlanDrift } from "./src/CheckedDeploy.ts"
 import {
@@ -135,8 +136,9 @@ const planStage = Effect.fn("CiRunners.planStage")(function* (input: {
   readonly excluded: ReadonlyArray<string>
   readonly salt: string
   readonly expectation: PlanExpectation
+  readonly stateAccess: StateAccessMode
 }) {
-  const { stage: stageName, excluded, salt, expectation } = input
+  const { stage: stageName, excluded, salt, expectation, stateAccess } = input
   // A key that passes the loader's format checks but cannot sign would deploy a fleet that never launches.
   const credentials = yield* stageCredentials(stageName)
   if (credentials !== placeholderCredentials) yield* requireSigningAppKey(credentials)
@@ -146,6 +148,7 @@ const planStage = Effect.fn("CiRunners.planStage")(function* (input: {
     stage: stageName,
     operation: "deploy",
     envFile: "/dev/null",
+    stateAccess,
     ...(A.isReadonlyArrayNonEmpty(excluded) ? { exclude: excluded } : {})
   })
   // The clean tree the bundles are built from: Alchemy keeps the bundle hash out of the plan.
@@ -182,7 +185,7 @@ const plan = Command.make(
   { stage, exclude, expect, out: Flag.String("out").pipe(Flag.withDescription("Where to save the checked plan")) },
   Effect.fn("CiRunners.planCheckPlan")(function* ({ stage: stageName, exclude: excluded, expect: expectation, out }) {
     const salt = yield* newSecretSalt
-    const { checked } = yield* planStage({ stage: stageName, excluded, salt, expectation })
+    const { checked } = yield* planStage({ stage: stageName, excluded, salt, expectation, stateAccess: "read-only" })
     const fs = yield* FileSystem.FileSystem
     const text = yield* S.encodeEffect(CheckedPlanJson)(checked)
     yield* fs.writeFileString(out, text)
@@ -220,7 +223,8 @@ const deploy = Command.make(
       stage: stageName,
       excluded,
       salt: checked.secretSalt,
-      expectation
+      expectation,
+      stateAccess: "read-write"
     })
     yield* requirePlanDigest(current, expectDigest).pipe(Effect.catchTag("PlanDigestMismatch", refuseDigest))
     const output = yield* applyIfUnchanged(checked, current, Alchemist.apply(snapshot)).pipe(

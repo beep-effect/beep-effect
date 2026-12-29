@@ -12,6 +12,7 @@ import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as HttpClient from "effect/http/HttpClient"
@@ -398,6 +399,6 @@ export const fakeProviders = (fake: FakeRepository) =>
         GitHub.SecretProvider()
       )
     ),
-    Layer.provideMerge(GitHub.fromToken("fake-token-for-tests")),
+    Layer.provideMerge(GitHub.fromToken(Redacted.make("fake-token-for-tests"))),
     Layer.provideMerge(fakeHttpClient(fake))
   )

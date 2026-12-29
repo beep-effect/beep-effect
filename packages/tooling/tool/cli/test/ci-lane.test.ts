@@ -1722,7 +1722,7 @@ describe("ciLaneStepsForTesting", () => {
     expect(A.every(steps, (step) => step.env === undefined)).toBe(true)
   })
 
-  it("runs boundary laws, repo-wide scans and the skills lock on a documentation-only diff", () => {
+  it("runs boundary laws, repo-wide scans, the Alchemy vendor pin and the skills lock on a documentation-only diff", () => {
     const steps = ciLaneStepsForTesting(
       REPO_ROOT,
       "repo-sanity",
@@ -1731,11 +1731,13 @@ describe("ciLaneStepsForTesting", () => {
     expect(A.map(steps, (step) => step.label)).toEqual([
       "lint:private-home-paths",
       "ci:repo-sanity:repo-scans",
+      "lint:vendor-alchemy",
       "ci:repo-sanity:skills-lock"
     ])
     expect(A.map(steps, (step) => [...step.args])).toEqual([
       ["run", "beep", "laws", "private-home-paths", "--check"],
       ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
+      ["run", "beep", "vendor", "alchemy", "check"],
       // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
       ["run", "beep", "skills", "check"]
     ])
@@ -1805,7 +1807,7 @@ describe("ciLaneStepsForTesting", () => {
     })
   })
 
-  it("always checks workflow policy, catalog usage, home paths, decision pointers, coverage owners, shadcn lint and the repo-wide scans", () => {
+  it("always checks workflow policy, catalog usage, home paths, decision pointers, coverage owners, the Alchemy vendor pin, shadcn lint and the repo-wide scans", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", baseOptions)
     expect(A.map(steps, (step) => step.label)).toEqual([
       "ci:repo-sanity:workflow-lint",
@@ -1816,6 +1818,7 @@ describe("ciLaneStepsForTesting", () => {
       "lint:oxlint",
       "lint:decisions",
       "lint:coverage-owners",
+      "lint:vendor-alchemy",
       "ci:repo-sanity:shadcn",
       "ci:repo-sanity:skills-lock"
     ])
@@ -1844,6 +1847,14 @@ describe("ciLaneStepsForTesting", () => {
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "lint", "coverage-owners"],
+      cwd: REPO_ROOT
+    })
+    expect(
+      O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:vendor-alchemy")),
+      "a cold frozen install fails on a kept archive whose bun.lock hash went stale, so every pull request checks the pin"
+    ).toMatchObject({
+      command: "bun",
+      args: ["run", "beep", "vendor", "alchemy", "check"],
       cwd: REPO_ROOT
     })
 
