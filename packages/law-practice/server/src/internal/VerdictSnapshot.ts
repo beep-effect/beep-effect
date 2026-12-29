@@ -158,6 +158,6 @@ export const prepareVerdictExport = Effect.fn("ReviewFiles.prepareVerdictExport"
   const prefix = A.flatMap(snapshot.frames, (frame) => (frame._tag === "Verdict" ? [frame.row] : []))
   const rows = A.map(entries, (entry) => entry.row)
   if (!sameRows(prefix, A.take(rows, prefix.length))) return Export.cases.PrefixMismatch.make({})
-  const suffix = yield* Effect.forEach(A.drop(rows, prefix.length), encodeVerdict, { concurrency: 1 })
+  const suffix = yield* Effect.forEach(A.drop(rows, prefix.length), (row) => encodeVerdict(row), { concurrency: 1 })
   return Export.cases.Prepared.make({ bytes: Bytes.concat([frozen, new TextEncoder().encode(Line.frame(suffix))]) })
 })

@@ -50,6 +50,22 @@ const reopen = (dataDirectory: string) =>
   )
 
 it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", (it) => {
+  it.effect("returns the exact backup when there are no later writes", () =>
+    Effect.gen(function* () {
+      for (const bytes of [new Uint8Array(), new TextEncoder().encode(" \r\n"), backup]) {
+        const snapshot = yield* inspectVerdictSnapshot(identity, bytes)
+        assertTrue(snapshot._tag === "Decoded")
+        const original = A.flatMap(snapshot.frames, (frame) => (frame._tag === "Verdict" ? [frame.row] : []))
+        const output = yield* prepareVerdictExport(identity, bytes, {
+          source: snapshot.source,
+          committed: original.length,
+          entries: numbered(original)
+        })
+        assertTrue(output._tag === "Prepared")
+        expect(A.fromIterable(output.bytes)).toEqual(A.fromIterable(bytes))
+      }
+    })
+  )
   it.effect("preserves frozen bytes and appends new facts in global order across batches", () =>
     oneRun(
       Effect.gen(function* () {
