@@ -10,7 +10,7 @@ import * as Order from "effect/Order";
 import * as Str from "effect/String";
 
 const LANES = [
-  { lane: "build", contextName: "Heavy / Build", workflow: "heavy", required: false },
+  { lane: "build", contextName: "Heavy / Build", workflow: "heavy", required: true },
   { lane: "check", contextName: "Heavy / Check", workflow: "heavy", required: true },
   { lane: "codegen", contextName: "Codegen Drift", workflow: "check", required: true },
   { lane: "commitlint", contextName: "Commitlint", workflow: "check", required: true },
@@ -18,14 +18,14 @@ const LANES = [
     lane: "coverage",
     contextName: "Heavy / Coverage Regression",
     workflow: "check",
-    required: false,
+    required: true,
   },
-  { lane: "docs-policy", contextName: "Docs Policy", workflow: "check", required: false },
+  { lane: "docs-policy", contextName: "Docs Policy", workflow: "check", required: true },
   { lane: "doctest", contextName: "Heavy / Doctest", workflow: "heavy", required: true },
-  { lane: "fallow", contextName: "Fallow Advisory Envelopes", workflow: "check", required: false },
+  { lane: "fallow", contextName: "Fallow Advisory Envelopes", workflow: "check", required: true },
   { lane: "lint", contextName: "Lint", workflow: "check", required: true },
-  { lane: "lint-policy", contextName: "Heavy / Lint Policy", workflow: "heavy", required: false },
-  { lane: "property", contextName: "Property Laws", workflow: "check", required: false },
+  { lane: "lint-policy", contextName: "Heavy / Lint Policy", workflow: "heavy", required: true },
+  { lane: "property", contextName: "Property Laws", workflow: "check", required: true },
   { lane: "repo-sanity", contextName: "Repo Sanity", workflow: "check", required: true },
   { lane: "sast", contextName: "SAST", workflow: "check", required: true },
   { lane: "secrets", contextName: "Secret Scanning", workflow: "check", required: true },

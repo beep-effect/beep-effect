@@ -321,9 +321,6 @@ const RecordedGithub = Layer.effect(
       read: Effect.fn("RecordedGithub.read")(() =>
         Effect.fail(CiCommandError.make({ message: "read is not used by dependency review" }))
       ),
-      write: Effect.fn("RecordedGithub.write")(() =>
-        Effect.fail(CiCommandError.make({ message: "write is not used by dependency review" }))
-      ),
       request: respond,
     });
   })

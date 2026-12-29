@@ -14,7 +14,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { gh } from "./Gh.ts";
-import { BEHIND_GATE } from "./internal/BehindGate.ts";
+import { GATE_CHECK, withChecksBehindGate } from "./internal/BehindGate.ts";
 import { joinBlocks, withFooterOf } from "./internal/BodyFooter.ts";
 import { numberArgument, readPullRequest } from "./internal/PullRequest.ts";
 import { readReviewThreads } from "./internal/ReviewThreads.ts";
@@ -36,11 +36,15 @@ const readChecks = Effect.fnUntraced(function* (cwd: string, number: number, onl
 
 const readRedRequiredChecks = Effect.fn("Pr.readRedRequiredChecks")(function* (cwd: string, number: number) {
   const marked = yield* readChecks(cwd, number, ["--required"]);
-  const required = [...BEHIND_GATE, ...A.map(marked, (check) => check.name)];
   const checks = yield* readChecks(cwd, number, []);
+  const required = withChecksBehindGate(
+    [GATE_CHECK, ...A.map(marked, (check) => check.name)],
+    A.map(checks, (check) => check.name)
+  );
   const red = A.filter(
     checks,
-    ({ bucket, name }) => (bucket === "fail" || bucket === "cancel") && name !== "Gate" && A.contains(required, name)
+    ({ bucket, name }) =>
+      (bucket === "fail" || bucket === "cancel") && name !== GATE_CHECK && A.contains(required, name)
   );
   return A.dedupe(A.map(red, (check) => check.name));
 });

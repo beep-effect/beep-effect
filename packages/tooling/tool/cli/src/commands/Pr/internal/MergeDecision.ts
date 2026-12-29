@@ -7,7 +7,7 @@
  * The decision is a pure function of a {@link MergeGateRead}, so it can be
  * tested from recorded GitHub payloads. Every unknown fails closed: an
  * unreadable ruleset, a thread count that did not come back, an unknown review
- * window, a commitlint run that gave no verdict, and, in strict mode, a
+ * window, a commitlint run that gave no verdict, and a
  * required context with no check run.
  *
  * The read also lists the head's workflow runs, because the base ruleset reads
@@ -16,34 +16,7 @@
  * 2026-11-12). The gate drops a required context's runs there before it takes
  * the newest run per name, so red, pending and green are judged on the run
  * GitHub reads; an optional check, which the ruleset does not read, keeps its
- * newest run over every suite, so a red in a replaced suite still holds in
- * strict mode and is recorded in relaxed mode. A
- * required check left with no counted run is judged by its newest hidden copy
- * (`SuiteShadow.ts`), never dropped: a red copy is a red, held in strict mode
- * and sent through the own-red check in relaxed mode like a live one; a green
- * copy reads as "expected", so strict mode holds it as `required-shadowed` and
- * `--relaxed` records it with an attribution and requests the rules bypass;
- * a copy or replacing run still going is pending.
- *
- * **Gotchas**
- *
- * A non-required red or pending check (Heavy / Coverage Regression, a
- * rate-limited Vercel deploy) is never tolerated by name alone. The caller
- * passes `--tolerate "<check>=<attribution>"` after reading the run, and the
- * attribution is echoed in the merge line so the hand-off log carries it.
- *
- * `--relaxed` is the S11 merge (operator ruling 2026-10-09, AGENTS.md
- * "Mergeable"): no pending check holds and no inherited red holds, required
- * ones included, but the structural, ruleset, window and thread holds stay,
- * and a head on which not one required context has run still holds. Since
- * 2026-11-02 a red the PR introduced holds as `own-red`: the same required
- * check is a completed success on the merge-base commit or on the base tip
- * (`compare/base...head`, then each commit's check runs) and nothing
- * attributes it (`--tolerate`, the body's "Inherited reds (S11)" section
- * stamped with this head, the `unblocks-main` label).
- * Every check that was not green is recorded with its
- * attribution in the merge line and in a PR comment, and the merged head's
- * leftover workflow runs are cancelled.
+ * newest run across suites.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -53,11 +26,9 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import { identity } from "effect/Function";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
@@ -68,7 +39,6 @@ import { renderSquashCommitlintVerdict, SquashCommitlintReport } from "./SquashC
 import {
   gateCountsCheck,
   HeadWorkflowSuitesField,
-  hiddenRequiredAttribution,
   hiddenRequiredChecksOf,
   renderHiddenRequiredChecks,
   SHADOWED_REQUIRED_REMEDY,
@@ -79,18 +49,16 @@ import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from 
 const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
 
 /**
- * A check the orchestrator tolerates red or pending, with the attribution that
- * justifies it: non-required checks only, unless the gate is `--relaxed` (S11),
- * where it attributes required checks too.
+ * A check the orchestrator tolerates red or pending, with the reason.
  *
- * **Example** (Tolerate an inherited coverage red)
+ * **Example** (Tolerate a rate-limited preview)
  *
  * ```ts
  * import { MergeGateTolerance } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
  *
  * const tolerance = MergeGateTolerance.make({
- *   check: "Heavy / Coverage Regression",
- *   attribution: "inherited: red on main since 2c1cb448ba, fix in #1477",
+ *   check: "Vercel - preview",
+ *   attribution: "deployment rate limited",
  * })
  * console.log(tolerance.check)
  * ```
@@ -101,15 +69,14 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
 export class MergeGateTolerance extends S.Opaque<MergeGateTolerance, { readonly brand: unique symbol }>()(
   S.Struct({ check: S.NonEmptyString, attribution: S.NonEmptyString }).pipe(
     $I.annoteSchema("MergeGateTolerance", {
-      description:
-        "A check tolerated red or pending with its attribution: non-required only, unless the gate is relaxed (S11).",
+      description: "A check tolerated red or pending with its attribution: only for non-required checks.",
     })
   )
 ) {}
 
 /**
  * Build a parser for one `"<check>=<attribution>"` flag value: split on the
- * first `=`, trim both sides, refuse an empty side. `--tolerate` and
+ * first `=`, trim both sides, refuse an empty side. `--allow-red` and
  * `pr ready --inherited` share this form.
  *
  * **Example** (Parse an attributed check into a tolerance)
@@ -141,7 +108,7 @@ export const parseAttributedCheck =
     );
 
 /**
- * Parse one `--tolerate "<check>=<attribution>"` argument.
+ * Parse one `--allow-red "<check>=<attribution>"` argument.
  *
  * **Example** (Parse a tolerance)
  *
@@ -149,11 +116,11 @@ export const parseAttributedCheck =
  * import { parseMergeGateTolerance } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
  * import * as O from "effect/Option"
  *
- * console.log(O.isSome(parseMergeGateTolerance("Heavy / Coverage Regression=inherited from main"))) // true
- * console.log(O.isNone(parseMergeGateTolerance("Heavy / Coverage Regression"))) // true
+ * console.log(O.isSome(parseMergeGateTolerance("Vercel - preview=inherited from main"))) // true
+ * console.log(O.isNone(parseMergeGateTolerance("Vercel - preview"))) // true
  * ```
  *
- * @param value - One `--tolerate` argument.
+ * @param value - One `--allow-red` argument.
  * @returns The tolerance, or none when the form is wrong.
  * @category models
  * @since 0.0.0
@@ -161,109 +128,8 @@ export const parseAttributedCheck =
 export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGateTolerance.make(fields));
 
 /**
- * Whether a check that did not hold an S11 merge was red, still pending, or
- * shadowed: green only in a check suite a newer run of the same workflow and
- * event replaced, so the base ruleset reads it as expected.
- *
- * **Example** (Narrow a state)
- *
- * ```ts
- * import { MergeGateCheckState } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * console.log(MergeGateCheckState.is.red("red")) // true
- * console.log(MergeGateCheckState.is.shadowed("shadowed")) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const MergeGateCheckState = LiteralKit(["red", "pending", "shadowed"]).pipe(
-  $I.annoteSchema("MergeGateCheckState", {
-    description: "Whether a check that was not green at an S11 merge was red, still pending, or shadowed.",
-  })
-);
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type MergeGateCheckState = typeof MergeGateCheckState.Type;
-
-/**
- * **Details**
- *
- * `required` is membership in the base ruleset's contexts; `attribution` is
- * the matching `--tolerate` text, else the evidence the gate has (the base
- * runs for a red, the newest hidden copy and the run that replaced its suite
- * for a shadowed or pending hidden check), else
- * {@link MERGE_GATE_S11_DEFAULT_ATTRIBUTION}.
- *
- * **Example** (A required red recorded at merge)
- *
- * ```ts
- * import { MergeGateCheckAtMerge } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * const entry = MergeGateCheckAtMerge.make({
- *   check: "Lint",
- *   state: "red",
- *   required: true,
- *   attribution: "inherited: red on main since 2c1cb448ba, fix in #1477",
- * })
- * console.log(entry.state) // "red"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class MergeGateCheckAtMerge extends S.Opaque<MergeGateCheckAtMerge, { readonly brand: unique symbol }>()(
-  S.Struct({
-    check: S.NonEmptyString,
-    state: MergeGateCheckState,
-    required: S.Boolean,
-    attribution: S.NonEmptyString,
-  }).pipe(
-    $I.annoteSchema("MergeGateCheckAtMerge", {
-      description: "One check that was not green when an S11 merge went through, with its attribution.",
-    })
-  )
-) {}
-
-/**
- * The attribution an S11 merge records for a check no `--tolerate` named.
- *
- * **Example** (Read the default attribution)
- *
- * ```ts
- * import { MERGE_GATE_S11_DEFAULT_ATTRIBUTION } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * console.log(MERGE_GATE_S11_DEFAULT_ATTRIBUTION.startsWith("S11:")) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const MERGE_GATE_S11_DEFAULT_ATTRIBUTION = "S11: unattributed at merge; the same-day fix PR burns it down";
-
-/**
- * The label that marks a pull request as the one fix for a red `main`: under
- * S11 every red on it is inherited by definition, so the gate merges over them.
- *
- * **Example** (Read the label)
- *
- * ```ts
- * import { MERGE_GATE_UNBLOCKS_MAIN_LABEL } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * console.log(MERGE_GATE_UNBLOCKS_MAIN_LABEL) // "unblocks-main"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const MERGE_GATE_UNBLOCKS_MAIN_LABEL = "unblocks-main";
-
-/**
  * The label an owner puts on a pull request it will merge itself: the gate
- * holds it as `owner-hold` in both modes, and the gate table never offers it.
+ * holds it as `owner-hold`, and the gate table never offers it.
  *
  * **Example** (Read the label)
  *
@@ -279,69 +145,6 @@ export const MERGE_GATE_UNBLOCKS_MAIN_LABEL = "unblocks-main";
 export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold";
 
 /**
- * The check runs on one commit of the pull request's base branch, reduced to
- * the latest per name by the gate.
- *
- * **Example** (A green base)
- *
- * ```ts
- * import { MergeGateBaseRuns } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import { MergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
- *
- * const base = MergeGateBaseRuns.make({
- *   sha: "2c1cb448ba0000000000000000000000000000ab",
- *   checkRuns: [MergeGateCheckRun.make({ id: 1, name: "Lint", status: "completed", conclusion: "success" })],
- * })
- * console.log(base.checkRuns.length) // 1
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class MergeGateBaseRuns extends S.Opaque<MergeGateBaseRuns, { readonly brand: unique symbol }>()(
-  S.Struct({ sha: S.NonEmptyString, checkRuns: S.Array(MergeGateCheckRun) }).pipe(
-    $I.annoteSchema("MergeGateBaseRuns", {
-      description: "The check runs on one base-branch commit, half of the inherited-red evidence.",
-    })
-  )
-) {}
-
-/**
- * The evidence that tells a red the PR inherited from one it introduced: the
- * check runs on the merge-base commit and on the base branch tip.
- *
- * **Details**
- *
- * Both come from one `compare/<base>...<head>` read (`merge_base_commit` and
- * `base_commit`). Hosted CI tests `refs/pull/N/merge`, the head on the base
- * tip at run time, so neither commit alone is what CI saw: a `main` red at
- * the merge-base that was fixed later would excuse a red the PR now causes, and
- * a `main` red introduced after the merge-base would read as the PR's own. A
- * red is inherited only when the check is not a completed success on both
- * commits; green on either makes it the PR's own. When the PR is up to date
- * with its base the two are the same commit.
- *
- * **Example** (An up-to-date PR)
- *
- * ```ts
- * import { MergeGateBaseEvidence, MergeGateBaseRuns } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * const base = MergeGateBaseRuns.make({ sha: "2c1cb448ba0000000000000000000000000000ab", checkRuns: [] })
- * console.log(MergeGateBaseEvidence.make({ mergeBase: base, baseTip: base }).baseTip.sha === base.sha) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class MergeGateBaseEvidence extends S.Opaque<MergeGateBaseEvidence, { readonly brand: unique symbol }>()(
-  S.Struct({ mergeBase: MergeGateBaseRuns, baseTip: MergeGateBaseRuns }).pipe(
-    $I.annoteSchema("MergeGateBaseEvidence", {
-      description: "Check runs on the merge-base commit and the base tip: the inherited-red evidence.",
-    })
-  )
-) {}
-
-/**
  * Everything the gate decides on, read once from GitHub at a point in time.
  *
  * **Details**
@@ -350,13 +153,7 @@ export class MergeGateBaseEvidence extends S.Opaque<MergeGateBaseEvidence, { rea
  * `unresolvedThreads` is `None` when the GraphQL thread read failed or was
  * truncated; `window` is `unknown` when the review-window reads failed;
  * `squashCommitlint` carries an `unavailable` verdict when commitlint could not
- * judge the predicted squash message; `baseRuns` is `None` when the merge-base
- * commit, the base tip or their check runs could not be read. Each unknown
- * holds the gate rather than reading as "nothing to worry about". `labels` are
- * the PR's label names and `attributedChecks` the check names its body
- * attributes in the "Inherited reds (S11)" section, counted only when that
- * section is stamped with this head; both feed the relaxed gate's
- * inherited-versus-own distinction. `workflowSuites` are the head's workflow
+ * judge the squash message. `workflowSuites` lists workflow
  * runs with their check suites, from which the gate finds required checks a
  * newer run of the same workflow and event shadows; it defaults to none
  * listed, which shadows nothing.
@@ -376,10 +173,8 @@ export class MergeGateBaseEvidence extends S.Opaque<MergeGateBaseEvidence, { rea
  *   draft: false,
  *   mergeableState: "clean",
  *   labels: [],
- *   attributedChecks: [],
  *   requiredContexts: O.some(["Lint"]),
  *   checkRuns: [],
- *   baseRuns: O.none(),
  *   window: { _tag: "elapsed", anchor: "ready-for-review", anchoredAt: "2026-10-06T08:00:52Z", windowMs: 1200000 },
  *   unresolvedThreads: O.some(0),
  *   squashCommitlint: {
@@ -402,10 +197,8 @@ export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: uni
     draft: S.Boolean,
     mergeableState: S.String,
     labels: S.Array(S.String),
-    attributedChecks: S.Array(S.NonEmptyString),
     requiredContexts: S.NonEmptyString.pipe(S.Array, S.Option),
     checkRuns: S.Array(MergeGateCheckRun),
-    baseRuns: S.Option(MergeGateBaseEvidence),
     window: YeetReviewWindow,
     unresolvedThreads: S.Option(S.Finite),
     squashCommitlint: SquashCommitlintReport,
@@ -442,8 +235,6 @@ export const MergeGateHoldReason = LiteralKit([
   "required-pending",
   "required-red",
   "required-shadowed",
-  "own-red",
-  "base-runs-unknown",
   "pending",
   "red",
   "review-window-unknown",
@@ -456,7 +247,6 @@ export const MergeGateHoldReason = LiteralKit([
   "stack-unknown",
   "stack-too-deep",
   "stack-below-top",
-  "stack-relaxed",
   "stack-out-of-date",
 ]).pipe($I.annoteSchema("MergeGateHoldReason", { description: "An unmet merge-gate criterion." }));
 
@@ -490,11 +280,6 @@ export class MergeGateHold extends S.Opaque<MergeGateHold, { readonly brand: uni
 /**
  * The gate is met: merge at this head with this linted squash title and body.
  *
- * **Details**
- *
- * `atMerge` lists every check that was not green when a `relaxed` (S11) gate
- * was met, required first and then by name; it is empty when not relaxed.
- *
  * **Example** (A met gate)
  *
  * ```ts
@@ -507,8 +292,6 @@ export class MergeGateHold extends S.Opaque<MergeGateHold, { readonly brand: uni
  *   commitMessage: "The exact linted body.",
  *   windowAgeSeconds: 1260,
  *   tolerated: [],
- *   relaxed: false,
- *   atMerge: [],
  * })
  * console.log(met._tag) // "merge"
  * ```
@@ -524,8 +307,6 @@ export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: u
     commitMessage: S.String,
     windowAgeSeconds: S.Finite,
     tolerated: S.Array(MergeGateTolerance),
-    relaxed: S.Boolean,
-    atMerge: S.Array(MergeGateCheckAtMerge),
   }).pipe($I.annoteSchema("MergeGateMerge", { description: "The merge gate is met at a pinned head." }))
 ) {}
 
@@ -554,14 +335,7 @@ export const MergeGateDecision = S.Union([MergeGateHold, MergeGateMerge]).pipe(
 export type MergeGateDecision = typeof MergeGateDecision.Type;
 
 /**
- * What the caller asserts about the merge: the head it saw, the time, the
- * attributed tolerances, and whether the review window is overridden.
- *
- * **Details**
- *
- * The window itself (20 minutes by default, `BEEP_YEET_REVIEW_WINDOW`) is
- * read by `readYeetReviewWindow`. The command does not offer the legacy
- * window or required-check overrides.
+ * What the caller asserts about the merge: the head it saw, the time and optional check tolerances.
  *
  * **Example** (State the caller's assertions)
  *
@@ -572,10 +346,8 @@ export type MergeGateDecision = typeof MergeGateDecision.Type;
  *   wantSha: "abc",
  *   now: DateTime.makeUnsafe(0),
  *   tolerate: [],
- *   forceWindow: false,
- *   relaxed: false,
  * })
- * console.log(options.forceWindow) // false
+ * console.log(options.wantSha) // abc
  * ```
  *
  * @category models
@@ -586,8 +358,6 @@ export class MergeGateOptions extends S.Opaque<MergeGateOptions, { readonly bran
     wantSha: S.NonEmptyString,
     now: S.DateTimeUtcFromString,
     tolerate: S.Array(MergeGateTolerance),
-    forceWindow: S.Boolean,
-    relaxed: S.Boolean,
   }).pipe($I.annoteSchema("MergeGateOptions", { description: "What the caller asserts when it asks the gate." }))
 ) {}
 
@@ -681,8 +451,6 @@ const structuralHolds = ({ read, options }: MergeGateInput): ReadonlyArray<O.Opt
   holdWhen(read.mergeableState === "dirty", read.prNumber, "conflicting", "conflicts with the base; owner merges main"),
 ];
 
-// The squash message GitHub will write is commitlint input on main; a failing
-// or missing verdict holds in both modes, like the structural refusals.
 const squashCommitlintHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
   holdWhen(
     read.squashCommitlint.verdict._tag !== "pass",
@@ -701,7 +469,6 @@ const runsHold = (
 const isPending = (run: MergeGateCheckRun): boolean => run.status !== "completed";
 const isRed = ({ conclusion, name }: MergeGateCheckRun): boolean =>
   name === GATE_CHECK ? conclusion !== "success" : !mergeGateGoodConclusion(conclusion);
-const isGreen = (run: MergeGateCheckRun): boolean => !isPending(run) && !isRed(run);
 const isFinishedRed = (run: MergeGateCheckRun): boolean => !isPending(run) && isRed(run);
 
 // The check runs the gate counts: a required context's only in a suite the
@@ -727,24 +494,6 @@ const hiddenIn = (
 
 const isHidden = (hidden: ReadonlyArray<HiddenRequiredCheck>, context: string): boolean =>
   A.some(hidden, (entry) => entry.context === context);
-
-// A hidden red is judged like a live one: its newest hidden copy stands in as
-// the context's run, so the own-red check, the base evidence and the S11
-// record all read it, and nothing records it as shadowed or pending.
-const withHiddenReds = (
-  read: MergeGateRead,
-  live: HashMap.HashMap<string, MergeGateCheckRun>,
-  hidden: ReadonlyArray<HiddenRequiredCheck>
-): HashMap.HashMap<string, MergeGateCheckRun> => {
-  // Every hidden copy is one of the read's own check runs, so select them directly; a copy
-  // reports its own context, so the run's name is the context it judges.
-  const redCopies = HashSet.fromIterable(A.map(hiddenIn(hidden, "red"), (entry) => entry.copy.id));
-  return A.reduce(
-    A.filter(read.checkRuns, (run) => HashSet.has(redCopies, run.id)),
-    live,
-    (judged, run) => HashMap.set(judged, run.name, run)
-  );
-};
 
 // A hidden red holds as a red; a passing copy whose replacing run finished
 // needs a person; a copy or replacing run still going may yet report it.
@@ -777,8 +526,6 @@ const hiddenHolds = (
   ];
 };
 
-// The ruleset is how the gate tells required from optional, so an unreadable
-// or empty one holds in both modes, relaxed included.
 const requiredContextsStep = (read: MergeGateRead): Result.Result<ReadonlyArray<string>, MergeGateHold> =>
   O.match(read.requiredContexts, {
     onNone: () =>
@@ -797,11 +544,6 @@ const requiredContextsStep = (read: MergeGateRead): Result.Result<ReadonlyArray<
           ),
   });
 
-// Required contexts must be registered, complete and green in a suite the
-// ruleset reads (`latest` holds only such runs for them), and a hidden one
-// holds by its newest hidden copy; every other check's newest run on the head,
-// whatever suite it sits in, must be complete and green too unless the caller
-// attributed it with --tolerate.
 const checksHolds = (
   { read, options }: MergeGateInput,
   latest: HashMap.HashMap<string, MergeGateCheckRun>,
@@ -834,210 +576,12 @@ const checksHolds = (
   ];
 };
 
-// S11 merges over failing jobs, never without CI evidence: when not one
-// required context has registered a run on the head (CI never fired, as on an
-// informally stacked PR), relaxed mode holds like strict mode does. A context
-// whose only runs sit in a replaced suite did run, so it counts as evidence.
-const relaxedEvidenceHold = (
-  { read }: MergeGateInput,
-  latest: HashMap.HashMap<string, MergeGateCheckRun>,
-  contexts: ReadonlyArray<string>,
-  hidden: ReadonlyArray<HiddenRequiredCheck>
-): O.Option<MergeGateHold> =>
-  holdWhen(
-    !A.some(contexts, (context) => HashMap.has(latest, context)) && A.isReadonlyArrayEmpty(hidden),
-    read.prNumber,
-    "required-pending",
-    `no required context has run on the head (${A.join(contexts, ", ")}); S11 merges over failing jobs, never without CI evidence`
-  );
-
-const isUnblocksMain = (read: MergeGateRead): boolean => A.contains(read.labels, MERGE_GATE_UNBLOCKS_MAIN_LABEL);
-
-// A red the PR attributes: --tolerate names it, or the body's "Inherited reds
-// (S11)" section (written by `pr ready --inherited`) does.
-const isAttributed = ({ read, options }: MergeGateInput, check: string): boolean =>
-  A.contains(read.attributedChecks, check) || A.some(options.tolerate, (tolerance) => tolerance.check === check);
-
-const latestBaseRun = (base: MergeGateBaseRuns, check: string): O.Option<MergeGateCheckRun> =>
-  HashMap.get(mergeGateLatestRunPerName(base.checkRuns), check);
-
-const describeBaseRun = (run: MergeGateCheckRun): string =>
-  `run ${run.id} ${isPending(run) ? run.status : (run.conclusion ?? "without conclusion")}`;
-
-const sha10 = Str.slice(0, 10);
-
-// The two base commits, once when the PR is up to date with its base.
-const evidenceCommits = (evidence: MergeGateBaseEvidence): ReadonlyArray<readonly [string, MergeGateBaseRuns]> =>
-  evidence.mergeBase.sha === evidence.baseTip.sha
-    ? [["merge-base", evidence.mergeBase]]
-    : [
-        ["merge-base", evidence.mergeBase],
-        ["base tip", evidence.baseTip],
-      ];
-
-// The first base commit on which the check completed green: proof the PR owns the red.
-const greenBaseRun = (
-  evidence: MergeGateBaseEvidence,
-  check: string
-): O.Option<readonly [string, MergeGateBaseRuns, MergeGateCheckRun]> =>
-  A.findFirst(
-    A.getSomes(
-      A.map(evidenceCommits(evidence), ([label, base]) =>
-        O.map(latestBaseRun(base, check), (run) => [label, base, run] as const)
-      )
-    ),
-    ([, , run]) => isGreen(run)
-  );
-
-// S11 as amended 2026-11-02: a relaxed merge still holds on a red required
-// check the PR introduced. A red is inherited when the same check is not a
-// completed success on the merge-base commit nor on the base tip (red, pending
-// or absent on both), when the PR attributes it, or when the PR carries the
-// unblocks-main label; every other red is the PR's own and holds as `own-red`.
-// An unattributed red with no readable base holds too: an unknown base never
-// proves a red inherited.
-const ownRedHold = (
-  input: MergeGateInput,
-  latest: HashMap.HashMap<string, MergeGateCheckRun>,
-  contexts: ReadonlyArray<string>
-): O.Option<MergeGateHold> => {
-  const { read } = input;
-  if (isUnblocksMain(read)) return O.none();
-  const required = HashSet.fromIterable(contexts);
-  const unattributedReds = latest.pipe(
-    HashMap.values,
-    A.fromIterable,
-    A.filter((run) => HashSet.has(required, run.name) && isFinishedRed(run) && !isAttributed(input, run.name))
-  );
-  if (!A.isReadonlyArrayNonEmpty(unattributedReds)) return O.none();
-  return O.match(read.baseRuns, {
-    onNone: () =>
-      O.some(
-        hold(
-          read.prNumber,
-          "base-runs-unknown",
-          `base check runs unreadable for ${names(unattributedReds)}; an unknown base never proves a red inherited`
-        )
-      ),
-    onSome: (evidence) => {
-      const own = A.getSomes(
-        A.map(unattributedReds, (run) =>
-          O.map(
-            greenBaseRun(evidence, run.name),
-            ([label, base, baseRun]) => `${run.name} (base run ${baseRun.id} green at ${label} ${sha10(base.sha)})`
-          )
-        )
-      );
-      return holdWhen(A.isReadonlyArrayNonEmpty(own), read.prNumber, "own-red", A.join(own, ", "));
-    },
-  });
-};
-
-// Describe the check on each base commit, for the attribution of an inherited red.
-const baseEvidenceText = (evidence: MergeGateBaseEvidence, check: string): string =>
-  A.join(
-    A.map(evidenceCommits(evidence), ([label, base]) =>
-      O.match(latestBaseRun(base, check), {
-        onNone: () => `no run on ${label} ${sha10(base.sha)}`,
-        onSome: (run) => `${describeBaseRun(run)} on ${label} ${sha10(base.sha)}`,
-      })
-    ),
-    "; "
-  );
-
-// The attribution a relaxed merge records for a red no --tolerate named: the
-// label, the body record, or the merge-base evidence, else the S11 default.
-const inheritedAttribution = (read: MergeGateRead, check: string): O.Option<string> =>
-  isUnblocksMain(read)
-    ? O.some(`inherited: ${MERGE_GATE_UNBLOCKS_MAIN_LABEL} PR, the fix for a red main`)
-    : A.contains(read.attributedChecks, check)
-      ? O.some('inherited: attributed in the PR body ("Inherited reds (S11)")')
-      : read.baseRuns.pipe(
-          O.filter((evidence) => O.isNone(greenBaseRun(evidence, check))),
-          O.filter((evidence) => A.some(evidenceCommits(evidence), ([, base]) => O.isSome(latestBaseRun(base, check)))),
-          O.map((evidence) => `inherited: ${baseEvidenceText(evidence, check)}`)
-        );
-
-const atMergeOrder = Order.combine(
-  Order.mapInput(Order.flip(Order.Boolean), (entry: MergeGateCheckAtMerge) => entry.required),
-  Order.mapInput(Order.String, (entry: MergeGateCheckAtMerge) => entry.check)
-);
-
-const toleranceAttribution = (options: MergeGateOptions, check: string): O.Option<string> =>
-  A.findFirst(options.tolerate, (tolerance) => tolerance.check === check).pipe(
-    O.map((tolerance) => tolerance.attribution)
-  );
-
-// A hidden required check that is not red (a red is in `latest`): shadowed
-// when its passing copy's replacing run finished, else pending. --tolerate
-// attributes it, else its newest hidden copy and the run that replaced it do.
-const hiddenAtMerge = (
-  options: MergeGateOptions,
-  hidden: ReadonlyArray<HiddenRequiredCheck>
-): ReadonlyArray<MergeGateCheckAtMerge> =>
-  A.map(
-    A.filter(hidden, (entry) => entry.state !== "red"),
-    (entry) =>
-      MergeGateCheckAtMerge.make({
-        check: entry.context,
-        state: entry.state,
-        required: true,
-        attribution: O.getOrElse(toleranceAttribution(options, entry.context), () => hiddenRequiredAttribution(entry)),
-      })
-  );
-
-// S11: no inherited check holds, so record every one that is not green. An
-// unregistered required context and a run still going are pending; a completed
-// run with a bad conclusion is red, a hidden red included (`latest` holds its
-// newest hidden copy), and so is an optional check's newest run in a replaced
-// suite; any other hidden required check is shadowed or pending.
-// --tolerate supplies the attribution for required and optional checks alike;
-// a red without one carries the evidence that made it inherited when the gate
-// has any.
-const checksAtMerge = (
-  { read, options }: MergeGateInput,
-  latest: HashMap.HashMap<string, MergeGateCheckRun>,
-  contexts: ReadonlyArray<string>,
-  hidden: ReadonlyArray<HiddenRequiredCheck>
-): ReadonlyArray<MergeGateCheckAtMerge> => {
-  const required = HashSet.fromIterable(contexts);
-  const atMerge = (check: string, state: MergeGateCheckState) =>
-    MergeGateCheckAtMerge.make({
-      check,
-      state,
-      required: HashSet.has(required, check),
-      attribution: toleranceAttribution(options, check).pipe(
-        O.orElse(() => (state === "red" ? inheritedAttribution(read, check) : O.none())),
-        O.getOrElse(() => MERGE_GATE_S11_DEFAULT_ATTRIBUTION)
-      ),
-    });
-  const unregistered = A.filter(
-    A.dedupe(contexts),
-    (context) => !HashMap.has(latest, context) && !isHidden(hidden, context)
-  );
-  const notGreen = latest.pipe(
-    HashMap.values,
-    A.fromIterable,
-    A.filter((run) => isPending(run) || isRed(run))
-  );
-  return A.sort(
-    [
-      ...A.map(unregistered, (context) => atMerge(context, "pending")),
-      ...A.map(notGreen, (run) => atMerge(run.name, isPending(run) ? "pending" : "red")),
-      ...hiddenAtMerge(options, hidden),
-    ],
-    atMergeOrder
-  );
-};
-
-// An unknown window always holds; an open one holds unless the caller forced
-// it. Otherwise the step yields how long the window has run, for the merge line.
 const windowStep = ({ read, options }: MergeGateInput): Result.Result<number, MergeGateHold> => {
   const window = read.window;
   if (window._tag === "unknown") {
     return Result.fail(hold(read.prNumber, "review-window-unknown", renderYeetReviewWindow(window)));
   }
-  if (!options.forceWindow && window._tag === "open") {
+  if (window._tag === "open") {
     return Result.fail(hold(read.prNumber, "review-window-open", renderYeetReviewWindow(window)));
   }
   return Result.succeed(
@@ -1062,29 +606,28 @@ const threadsHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
   });
 
 const judge = (input: MergeGateInput) => {
-  const { read, options } = input;
-  const contexts = Result.map(requiredContextsStep(read), options.relaxed ? withChecksBehindGate : identity);
+  const { read } = input;
+  const contexts = Result.map(requiredContextsStep(read), (names) =>
+    withChecksBehindGate(
+      names,
+      A.map(read.checkRuns, (run) => run.name)
+    )
+  );
   const ruleset = Result.getOrElse(contexts, A.empty<string>);
   const live = mergeGateLatestRunPerName(countedRuns(read, ruleset));
   const hidden = hiddenOf(read, ruleset);
-  // The live runs plus each hidden red's newest copy: what relaxed mode and the S11 record judge.
-  const judged = withHiddenReds(read, live, hidden);
   const window = windowStep(input);
   const holds = A.getSomes([
     ...structuralHolds(input),
     squashCommitlintHold(read),
-    // The ruleset holds in both modes; relaxed mode only needs one required run.
     ...Result.match(contexts, {
       onFailure: (held): ReadonlyArray<O.Option<MergeGateHold>> => [O.some(held)],
-      onSuccess: (required): ReadonlyArray<O.Option<MergeGateHold>> =>
-        options.relaxed
-          ? [O.orElse(relaxedEvidenceHold(input, judged, required, hidden), () => ownRedHold(input, judged, required))]
-          : checksHolds(input, live, required, hidden),
+      onSuccess: (required) => checksHolds(input, live, required, hidden),
     }),
     Result.getFailure(window),
     threadsHold(read),
   ]);
-  return { contexts, hidden, holds, judged, window };
+  return { holds, live, window };
 };
 
 /**
@@ -1110,10 +653,8 @@ const judge = (input: MergeGateInput) => {
  *   draft: true,
  *   mergeableState: "clean",
  *   labels: [],
- *   attributedChecks: [],
  *   requiredContexts: O.some(["Lint"]),
  *   checkRuns: [{ id: 1, name: "Lint", status: "completed", conclusion: "success" }],
- *   baseRuns: O.none(),
  *   window: { _tag: "unknown", reason: "not read" },
  *   unresolvedThreads: O.some(0),
  *   squashCommitlint: {
@@ -1124,7 +665,7 @@ const judge = (input: MergeGateInput) => {
  * })
  * const holds = mergeGateHolds({
  *   read,
- *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [], forceWindow: false, relaxed: false },
+ *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] },
  * })
  * holds.map((hold) => hold.reason) // => ["draft", "review-window-unknown"]
  * ```
@@ -1145,12 +686,7 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * ruleset reads: its run in a check suite a newer run of the same workflow and
  * event replaced is dropped before the newest run per name is taken, so a live
  * red stays red however green an older suite's copy is. An optional check is
- * judged on its newest run over every suite, as before #3133, so its red in a
- * replaced suite still holds or is recorded. A required context left with no such run is
- * judged by its newest hidden copy, never dropped: a completed red is a red in
- * both modes (strict `required-red`, relaxed the own-red check below), a green
- * copy whose replacing run finished is shadowed, and a copy or replacing run
- * still going is pending.
+ * judged on its newest run over every suite, as before #3133, so its red in a replaced suite still holds.
  *
  * Criteria in order, first failure wins: head unchanged since the caller
  * looked; not draft; not labelled `owner-merge-hold`; not conflicting; the predicted squash commit message
@@ -1160,25 +696,9 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * replacing run finished, `required-pending` otherwise); every other
  * check complete and
  * green unless tolerated with an attribution; review window known and
- * elapsed unless forced; thread count known and zero. The order puts
+ * elapsed; thread count known and zero. The order puts
  * the cheap structural refusals first and the two judgment calls (window,
  * threads) last, matching the hand-run gate.
- *
- * With `relaxed` (S11) a required `Gate` is judged together with each check
- * behind it, so a red `Gate` on the base excuses only the checks that are red
- * there. An attribution for one of these checks does not cover `Gate`.
- * A pending check never holds, and a red one holds only
- * when the PR introduced it: a required red whose check is a completed success
- * on the merge-base commit or on the base tip, that neither `--tolerate` nor
- * the PR body (on this head) attributes, on a PR without the `unblocks-main`
- * label (`own-red`, amendment of 2026-11-02). An unattributed red with no readable merge-base runs holds
- * as `base-runs-unknown`. A hidden red goes through the same check on its
- * newest hidden copy and is attributed only as inherited, never as shadowed.
- * Every other check that is not green is recorded in
- * `atMerge` instead, a shadowed or pending hidden required context included,
- * with its hidden copy as the attribution. Relaxed mode still holds when not one required context
- * has registered a run on the head (no CI evidence). Every other criterion,
- * the ruleset included, holds exactly as it does without it.
  *
  * **Example** (A draft never merges)
  *
@@ -1195,10 +715,8 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  *   draft: true,
  *   mergeableState: "clean",
  *   labels: [],
- *   attributedChecks: [],
  *   requiredContexts: O.some([]),
  *   checkRuns: [],
- *   baseRuns: O.none(),
  *   window: { _tag: "unknown", reason: "not read" },
  *   unresolvedThreads: O.some(0),
  *   squashCommitlint: {
@@ -1209,7 +727,7 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * })
  * const decision = decideMergeGate({
  *   read,
- *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [], forceWindow: false, relaxed: true },
+ *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] },
  * })
  * console.log(decision._tag) // "hold"
  * ```
@@ -1221,7 +739,7 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  */
 export const decideMergeGate = (input: MergeGateInput): MergeGateDecision => {
   const { read, options } = input;
-  const { contexts, hidden, holds, judged, window } = judge(input);
+  const { holds, live, window } = judge(input);
   return O.getOrElse(
     A.head(holds),
     (): MergeGateDecision =>
@@ -1232,17 +750,12 @@ export const decideMergeGate = (input: MergeGateInput): MergeGateDecision => {
         commitMessage: read.squashCommitlint.message.body,
         // Every hold above is None here, so the ruleset and window steps succeeded.
         windowAgeSeconds: Result.getOrThrow(window),
-        tolerated: A.filter(options.tolerate, (tolerance) => HashMap.has(judged, tolerance.check)),
-        relaxed: options.relaxed,
-        atMerge: options.relaxed ? checksAtMerge(input, judged, Result.getOrThrow(contexts), hidden) : [],
+        tolerated: A.filter(options.tolerate, (tolerance) => HashMap.has(live, tolerance.check)),
       })
   );
 };
 
-const attributedList = (
-  label: string,
-  entries: ReadonlyArray<MergeGateTolerance | MergeGateCheckAtMerge>
-): O.Option<string> =>
+const attributedList = (label: string, entries: ReadonlyArray<MergeGateTolerance>): O.Option<string> =>
   A.isReadonlyArrayNonEmpty(entries)
     ? O.some(
         `${label}: ${A.join(
@@ -1252,39 +765,6 @@ const attributedList = (
       )
     : O.none();
 
-/**
- * The non-empty "reds at merge", "pending at merge" and "shadowed at merge" lists, in that order.
- *
- * **Example** (One pending check)
- *
- * ```ts import.meta.vitest name="One pending check"
- * import { atMergeLists, MergeGateCheckAtMerge } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- *
- * const pending = MergeGateCheckAtMerge.make({ check: "Lint", state: "pending", required: true, attribution: "flake" })
- * atMergeLists([pending]) // => ["pending at merge: Lint [flake]"]
- * ```
- *
- * @param atMerge - Every check that was not green at a relaxed merge.
- * @returns One line of text per state that has a check.
- * @category formatting
- * @since 0.0.0
- */
-export const atMergeLists = (atMerge: ReadonlyArray<MergeGateCheckAtMerge>): ReadonlyArray<string> =>
-  A.getSomes([
-    attributedList(
-      "reds at merge",
-      A.filter(atMerge, (entry) => entry.state === "red")
-    ),
-    attributedList(
-      "pending at merge",
-      A.filter(atMerge, (entry) => entry.state === "pending")
-    ),
-    attributedList(
-      "shadowed at merge",
-      A.filter(atMerge, (entry) => entry.state === "shadowed")
-    ),
-  ]);
-
 const suffixed = (lists: ReadonlyArray<string>): string =>
   A.join(
     A.map(lists, (list) => ` ${list}`),
@@ -1293,18 +773,11 @@ const suffixed = (lists: ReadonlyArray<string>): string =>
 
 const renderMerge = (decision: MergeGateMerge): string => {
   const met = `at ${Str.slice(0, 10)(decision.headSha)} (window ${decision.windowAgeSeconds}s)`;
-  return decision.relaxed
-    ? `#${decision.prNumber} GATE-MET (S11) ${met}${suffixed(atMergeLists(decision.atMerge))}`
-    : `#${decision.prNumber} GATE-MET ${met}${suffixed(A.getSomes([attributedList("tolerated", decision.tolerated)]))}`;
+  return `#${decision.prNumber} GATE-MET ${met}${suffixed(A.getSomes([attributedList("tolerated", decision.tolerated)]))}`;
 };
 
 /**
  * Render a decision as the one line the hand-off log keeps.
- *
- * **Details**
- *
- * A relaxed (S11) merge renders as `GATE-MET (S11)` followed by the checks
- * that were red, then those still pending, each with its attribution.
  *
  * **Example** (Render a hold)
  *
