@@ -692,7 +692,7 @@ lifetime coverage and workload equivalence are stated.
 Seventeen completed jobs skipped verification, using 506 seconds of job time,
 plus their unmeasured boot/assignment time. Avoiding those launches remains a
 valid savings opportunity, but adding a planner as a prerequisite is held.
-Reusing the existing PR Size Label job does not eliminate the queue penalty:
+Reusing the former PR Size Label job would not have eliminated the queue penalty:
 it completed 7–361 seconds after run creation in the no-op sample, and up to
 359 seconds after an EC2 job had already started. An existing job still adds
 latency when it becomes a new dependency.
