@@ -468,12 +468,6 @@
         ]
       },
       {
-        "name": "@beep/toml",
-        "patterns": [
-          "packages/foundation/modeling/toml/src/**"
-        ]
-      },
-      {
         "name": "@beep/tsconfig",
         "patterns": [
           "packages/foundation/modeling/tsconfig/src/**"
@@ -538,7 +532,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -548,7 +541,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils"
         ]
       },
@@ -1734,7 +1726,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
@@ -1756,7 +1747,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
@@ -2122,23 +2112,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/toml",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/toml",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/toml",
-          "@beep/utils"
         ]
       },
       {

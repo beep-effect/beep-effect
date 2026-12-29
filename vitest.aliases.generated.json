@@ -548,11 +548,6 @@
   "@beep/memfs/internal/*": [
     "./packages/tooling/test-kit/memfs/src/internal/*"
   ],
-  "@beep/toml": ["./packages/foundation/modeling/toml/src/index.ts"],
-  "@beep/toml/*": ["./packages/foundation/modeling/toml/src/*"],
-  "@beep/toml/internal/*": [
-    "./packages/foundation/modeling/toml/src/internal/*"
-  ],
   "@beep/yaml": ["./packages/foundation/modeling/yaml/src/index.ts"],
   "@beep/yaml/*": ["./packages/foundation/modeling/yaml/src/*"],
   "@beep/yaml/internal/*": [

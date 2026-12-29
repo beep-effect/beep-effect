@@ -218,7 +218,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/test-runner": 1.5,
   "@beep/test-utils": 49.2,
   "@beep/text": 2.5,
-  "@beep/toml": 11.5,
   "@beep/tsconfig": 3.2,
   "@beep/types": 1.2,
   "@beep/ui": 5,

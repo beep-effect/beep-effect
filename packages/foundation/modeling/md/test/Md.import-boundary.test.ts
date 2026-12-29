@@ -58,7 +58,7 @@ const PUBLIC_ENTRIES = [
   "Md.safe.ts",
 ];
 
-const PARSER_PACKAGES = ["@beep/markdown", "@beep/yaml", "@beep/toml", "@beep/jsonc"];
+const PARSER_PACKAGES = ["@beep/markdown", "@beep/yaml", "@beep/jsonc"];
 
 const CANONICAL_JSON_FACADE_LOADING_NO_PARSER = "@beep/jsonc/JsoncFingerprint";
 

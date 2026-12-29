@@ -157,9 +157,6 @@
       "path": "packages/foundation/modeling/text"
     },
     {
-      "path": "packages/foundation/modeling/toml"
-    },
-    {
       "path": "packages/foundation/modeling/tsconfig"
     },
     {

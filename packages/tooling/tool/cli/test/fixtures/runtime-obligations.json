@@ -73,7 +73,6 @@
     "@beep/test-throw",
     "@beep/test-utils",
     "@beep/text",
-    "@beep/toml",
     "@beep/tsconfig",
     "@beep/ui",
     "@beep/uspto",

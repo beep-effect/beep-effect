@@ -112,7 +112,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "glob",
   "managed-section",
   "memfs",
-  "toml",
   "yaml",
   "npm-spec",
   "tsconfig",
@@ -1094,23 +1093,6 @@ export const $ManagedSectionId: Identity.IdentityComposer<"@beep/managed-section
  * @since 0.0.0
  */
 export const $MemfsId: Identity.IdentityComposer<"@beep/memfs"> = /*#__PURE__*/ $I.create("memfs");
-
-/**
- * Identity composer for `@beep/toml`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TomlId } from "@beep/identity/packages"
- *
- * const id = $TomlId.make("Toml")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TomlId: Identity.IdentityComposer<"@beep/toml"> = /*#__PURE__*/ $I.create("toml");
 
 /**
  * Identity composer for `@beep/yaml`.
