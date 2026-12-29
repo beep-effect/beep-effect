@@ -19,7 +19,6 @@ The root entrypoint is browser-safe and only exports the sensitive-text sanitize
 
 - Use `@beep/observability/server` for OTLP and devtools wiring.
 - Use `@beep/observability/catalog` to declare instruments and their attributes.
-- Use `@beep/observability/strict` for the shape-only telemetry gate and its encrypted spool.
 
 ## Current Consumers
 

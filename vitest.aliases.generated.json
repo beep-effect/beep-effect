@@ -425,9 +425,6 @@
   "@beep/law-practice-use-cases/ReviewItemStore": [
     "./packages/law-practice/use-cases/src/ReviewItemStore/index.ts"
   ],
-  "@beep/observability/strict": [
-    "./packages/foundation/capability/observability/src/strict/index.ts"
-  ],
   "@beep/law-practice-server/PracticeKgHost": [
     "./packages/law-practice/server/src/PracticeKgHost/index.ts"
   ],

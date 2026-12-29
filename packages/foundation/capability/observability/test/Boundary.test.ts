@@ -76,7 +76,6 @@ describe("Boundary", () => {
         expect(packageJson.exports).toMatchObject({
           ".": "./src/index.ts",
           "./server": "./src/server/index.ts",
-          "./strict": "./src/strict/index.ts",
         });
         expect(packageJson.exports).not.toHaveProperty("./*");
       }),
@@ -108,48 +107,15 @@ describe("Boundary", () => {
     { timeout: 60_000 }
   );
 
-  it.effect(
-    "keeps the strict entrypoint free from server, SDK and platform imports",
-    () =>
-      Effect.gen(function* () {
-        const strictSources = yield* Effect.forEach(
-          [
-            "src/strict/index.ts",
-            "src/strict/StrictGate.layer.ts",
-            "src/strict/StrictGate.schemas.ts",
-            "src/strict/StrictGate.service.ts",
-            "src/strict/StrictSpool.errors.ts",
-            "src/strict/StrictSpool.layer.ts",
-            "src/strict/StrictSpool.schemas.ts",
-            "src/strict/StrictSpool.service.ts",
-            "src/strict/StrictTier.behavior.ts",
-            "src/strict/StrictTier.schemas.ts",
-          ],
-          readText,
-          { concurrency: 1 }
-        );
-
-        for (const source of strictSources) {
-          expect(source).not.toContain("../server");
-          expect(source).not.toContain("@effect/opentelemetry");
-          expect(source).not.toContain("@opentelemetry/");
-          expect(source).not.toContain("@effect/platform-");
-          expect(source).not.toContain("node:");
-        }
-      }),
-    { timeout: 60_000 }
-  );
-
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "typechecks browser-safe, server-safe and strict-safe fixtures",
+      "typechecks browser-safe and server-safe fixtures",
       () => {
         const program = Effect.gen(function* () {
           const tscPath = joinPath(repoRoot, "node_modules/.bin/tsc");
           const fixtureTsconfigs = [
             joinPath(packageRoot, "test/fixtures/tsconfig.browser.json"),
             joinPath(packageRoot, "test/fixtures/tsconfig.server.json"),
-            joinPath(packageRoot, "test/fixtures/tsconfig.strict.json"),
           ];
 
           for (const tsconfigPath of fixtureTsconfigs) {

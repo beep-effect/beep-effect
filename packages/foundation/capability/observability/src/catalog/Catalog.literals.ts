@@ -4,7 +4,7 @@
  * **Details**
  *
  * Every value here is a {@link LiteralKit} so the catalog schemas, the repo
- * harvest command and the strict-tier gate share one spelling for tiers,
+ * harvest command share one spelling for tiers,
  * package families, signals and metric shapes.
  *
  * @packageDocumentation
