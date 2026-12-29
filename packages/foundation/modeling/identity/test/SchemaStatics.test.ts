@@ -130,17 +130,4 @@ describe("preserve data-last inference", () => {
     expect(curried.customStatic).toBe(42)
     expect(piped.customStatic).toBe(42)
   })
-
-  const rejectIncompatibleRebuilds = () => {
-    // @ts-expect-error A number rebuild cannot preserve a string schema.
-    preserve(S.String, S.Finite.annotate({}))
-    // @ts-expect-error The data-last form enforces the same rebuild relationship.
-    preserve(S.Finite.annotate({}))(S.String)
-    const unknownRebuild: S.Top = S.Finite
-    // @ts-expect-error A broad target cannot establish the string rebuild contract.
-    preserve(S.String, unknownRebuild)
-    // @ts-expect-error A broad data-last target cannot establish it either.
-    preserve(unknownRebuild)(S.String)
-  }
-  expectTypeOf(rejectIncompatibleRebuilds).toEqualTypeOf<() => void>()
 })

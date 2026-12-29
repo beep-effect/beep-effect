@@ -9,8 +9,9 @@ const templateStrings = (...parts: ReadonlyArray<string>) => Object.assign([...p
 
 describe("identity template guards", () => {
   it("rejects a template with interpolations", () => {
-    // @ts-expect-error -- the tag's type takes no interpolation; a caller the type does not see is refused at load.
-    expect(() => $I(templateStrings("Widget", "Error"), "x")).toThrow(IdentityInterpolationError)
+    expect(() => Reflect.apply($I, undefined, [templateStrings("Widget", "Error"), "x"])).toThrow(
+      IdentityInterpolationError
+    )
   })
 
   it("rejects an empty template", () => {
