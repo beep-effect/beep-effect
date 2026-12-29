@@ -27,7 +27,7 @@ const namesEffectBarrel = (source: MaybeNode): boolean =>
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-effect-barrel-reference"]?.meta.docs.description
+ * const description = plugin.rules["no-effect-barrel-reference"]?.meta?.docs?.description
  *
  * strictEqual(description, "Disallow effect barrels in import types and require calls")
  * ```

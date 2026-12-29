@@ -468,7 +468,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     replay: "exact",
     flags: [],
     notes:
-      "Always runs the full Turbo doctest fleet, as two Turbo runs side by side: @beep/repo-cli, the longest task, and every other package. The shared --base, --head, and --mode flags parse but have no doctest effect.",
+      "Type-checks every documentation example and runs the full Turbo doctest fleet beside it, as two Turbo runs: @beep/repo-cli, the longest task, and every other package. The shared --base, --head, and --mode flags parse but have no doctest effect.",
   }),
   CiLaneDescriptor.make({
     id: "codegen",
@@ -1559,7 +1559,9 @@ const doctestLaneStep = (repoRoot: string, label: string, packageFilter: string)
   });
 
 // decision: doctest-lane-starts-repo-cli-at-once
+// decision: every-documentation-example-is-type-checked
 const doctestLaneSteps = (repoRoot: string): ReadonlyArray<QualityTaskStep> => [
+  bunRunStep(repoRoot, "ci:doctest:types", ["beep", "docgen", "doctest", "types"]),
   doctestLaneStep(repoRoot, "ci:doctest:repo-cli", LONGEST_DOCTEST_PACKAGE_NAME),
   doctestLaneStep(repoRoot, "ci:doctest:other-packages", `!${LONGEST_DOCTEST_PACKAGE_NAME}`),
 ];

@@ -26,7 +26,7 @@ import type * as FileSystem from "effect/FileSystem";
  * ```ts
  * import { BunServices } from "@effect/platform-bun"
  * import * as Effect from "effect/Effect";
- * import { readManifestVersion } from "../../src/Version.ts"
+ * import { readManifestVersion } from "./Version.ts"
  *
  * const version = await Effect.runPromise(
  *   readManifestVersion("package.json").pipe(Effect.provide(BunServices.layer))
@@ -68,7 +68,7 @@ export const readManifestVersion = Effect.fn("Version.readManifestVersion")(func
  * ```ts
  * import { BunServices } from "@effect/platform-bun"
  * import * as Effect from "effect/Effect";
- * import { readModuleVersion } from "../../src/Version.ts"
+ * import { readModuleVersion } from "./Version.ts"
  *
  * const version = await Effect.runPromise(
  *   readModuleVersion().pipe(Effect.provide(BunServices.layer))

@@ -365,7 +365,7 @@ const parseTestLaneSelection = (args: ReadonlyArray<string>): TestLaneSelectionS
  * **Example** (Both lanes run when neither flag is passed)
  *
  * ```ts
- * import { parseTestLaneSelectionForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { parseTestLaneSelectionForTesting } from "./Tasks.ts"
  *
  * console.log(parseTestLaneSelectionForTesting(["--concurrency=2"]))
  * // { unit: true, integration: true, args: ["--concurrency=2"] }
@@ -412,7 +412,7 @@ const isTestFilePath = (arg: string): boolean => /\.[cm]?[jt]sx?$/u.test(arg);
  * **Example** (An option value is not a selector)
  *
  * ```ts
- * import { isFocusedTestSelectionForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { isFocusedTestSelectionForTesting } from "./Tasks.ts"
  *
  * console.log(isFocusedTestSelectionForTesting(["--", "quality-host-budget"])) // true
  * console.log(isFocusedTestSelectionForTesting(["--", "--config=vitest.config.ts"])) // false
@@ -776,8 +776,8 @@ const workspaceTaskArgs = Effect.fn("QualityTasks.workspaceTaskArgs")(function* 
  * ```ts
  * import { workspaceTaskFiltersForTesting } from "@beep/repo-cli/test/Quality"
  *
- * const result = workspaceTaskFiltersForTesting("@beep/repo-cli")
- * console.log(result) // rendered command output
+ * const filters = workspaceTaskFiltersForTesting("/repo", "lint")
+ * console.log(filters) // an Effect that reads the workspaces' lint owners
  * ```
  *
  * @category utilities
@@ -953,7 +953,7 @@ const coverageGraphClosure = (
  * **Example** (Resolve an exact package)
  *
  * ```ts
- * import { resolveCoverageSelector } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { resolveCoverageSelector } from "./Tasks.ts"
  *
  * const result = resolveCoverageSelector([], "missing")
  * console.log(result._tag) // "None"
@@ -1111,7 +1111,7 @@ const validateCoverageFileIdentityTaskOptions = Effect.fn("QualityTasks.validate
  * **Example** (Build the affected-scope effect)
  *
  * ```ts
- * import { resolveAffectedCoverageScope } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { resolveAffectedCoverageScope } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  * console.log(Effect.isEffect(resolveAffectedCoverageScope("/repo", "origin/main"))) // true
  * ```
@@ -1367,7 +1367,7 @@ export const resolveRootCoverageTaskOptionsForTesting = Effect.fn(
  *
  * **Example** (Inspect the shared plan contract)
  * ```ts
- * import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { CiCoverageArtifactPlan } from "./Tasks.ts"
  * import * as S from "effect/Schema"
  * console.log(S.is(CiCoverageArtifactPlan)({})) // false
  * ```
@@ -1387,7 +1387,7 @@ export class CiCoverageArtifactPlan extends S.Opaque<CiCoverageArtifactPlan, { r
  *
  * **Example** (Build a report planning effect)
  * ```ts
- * import { resolveCiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { resolveCiCoverageArtifactPlan } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  * console.log(Effect.isEffect(resolveCiCoverageArtifactPlan("/repo", [])))
  * ```
@@ -1902,7 +1902,7 @@ const withCheckGateLogs = Effect.fn("QualityTasks.withCheckGateLogs")(function* 
  * **Example** (Leave a green lane alone)
  *
  * ```ts
- * import { withCheckGateLogsForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { withCheckGateLogsForTesting } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(withCheckGateLogsForTesting("/repo", "Tasks: 1 successful"))) // true
@@ -2291,8 +2291,8 @@ const collectStreamingStepFailures = Effect.fn("QualityTasks.collectStreamingSte
  * **Example** (Name a lane without a digest)
  *
  * ```ts
- * import type { QualityTaskLaneInput } from "@beep/repo-cli/commands/Quality/Tasks"
- * import { QualityTaskStep } from "@beep/repo-cli/commands/Quality"
+ * import type { QualityTaskLaneInput } from "./Tasks.ts"
+ * import { QualityTaskStep } from "./Tasks.ts"
  * import * as O from "effect/Option"
  *
  * const input: QualityTaskLaneInput = [
@@ -2566,7 +2566,7 @@ const journalGithubCheckLaneOutcome = Effect.fnUntraced(function* (
  *
  * ```ts
  * import { githubCheckLanePlan } from "@beep/repo-cli/test/Quality"
- * import { githubCheckWaveSegments } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { githubCheckWaveSegments } from "./Tasks.ts"
  * import * as A from "effect/Array"
  *
  * const lane = (id: string) =>
@@ -2900,7 +2900,7 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  * **Example** (Run an empty battery)
  *
  * ```ts
- * import { runQualityTaskGithubCheckLaneWaves } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { runQualityTaskGithubCheckLaneWaves } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskGithubCheckLaneWaves("pre-push", [], "fail-fast"))) // true
  * ```
@@ -2945,7 +2945,7 @@ export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGit
  * **Example** (Run an empty named battery)
  *
  * ```ts
- * import { runQualityTaskStreamingLaneGroup } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { runQualityTaskStreamingLaneGroup } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(runQualityTaskStreamingLaneGroup("ci:local", []))) // true
@@ -3390,7 +3390,7 @@ const listRootDocsCacheKeyFiles = Effect.fnUntraced(function* (repoRoot: string,
  *
  * **Example** (Identify documentation inputs)
  * ```ts
- * import { rootDocsCacheKey } from "@beep/repo-cli/commands/Quality"
+ * import { rootDocsCacheKey } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  * console.log(Effect.isEffect(rootDocsCacheKey("/repo")))
  * ```
@@ -3665,7 +3665,7 @@ const runPolicyStages = Effect.fn("QualityTasks.runPolicyStages")(function* (
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { rootLintPolicyStepsForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { rootLintPolicyStepsForTesting } from "./Tasks.ts"
  *
  * console.log(rootLintPolicyStepsForTesting("/repo").map((step) => step.label))
  * ```
@@ -3871,7 +3871,7 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
  * **Example** (Use runRootLintPolicyTask)
  *
  * ```ts
- * import { runRootLintPolicyTask } from "@beep/repo-cli/commands/Quality"
+ * import { runRootLintPolicyTask } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = runRootLintPolicyTask(false)
@@ -4074,8 +4074,8 @@ const rootStepsFor = (
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { rootQualityStepsForTesting } from "@beep/repo-cli/commands/Quality"
- * import { QualityTaskInvocation } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { rootQualityStepsForTesting } from "./Tasks.ts"
+ * import { QualityTaskInvocation } from "@beep/repo-cli/commands/Quality"
  *
  * const steps = rootQualityStepsForTesting(
  *   "/repo",
@@ -4634,7 +4634,7 @@ const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
  * **Example** (Keep a caller's own flag)
  *
  * ```ts
- * import { withTurboSummaryForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { withTurboSummaryForTesting } from "./Tasks.ts"
  *
  * console.log(withTurboSummaryForTesting(["--affected", "--summarize"])) // ["--affected", "--summarize"]
  * console.log(withTurboSummaryForTesting(["--affected"])) // ["--affected", "--summarize"]
@@ -4693,7 +4693,7 @@ const settleQuarantine = Effect.fn("QualityTasks.settleQuarantine")(function* (
  *
  * ```ts
  * import { CapturedRun } from "@beep/repo-cli/commands/Gate"
- * import { QualityTaskStep, settleQuarantineForTesting } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { QualityTaskStep, settleQuarantineForTesting } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  *
  * const step = QualityTaskStep.make({ label: "check", command: "true", args: [], cwd: "/repo" })
@@ -4875,7 +4875,7 @@ type QualityTaskError =
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { parseQualityTaskInvocation } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { parseQualityTaskInvocation } from "./Tasks.ts"
  * import * as O from "effect/Option"
  * const invocation = parseQualityTaskInvocation(["lint", "--fix"])
  * const handled = O.isSome(invocation)
@@ -4967,7 +4967,7 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTask } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { runQualityTask } from "./Tasks.ts"
  * import { QualityTaskInvocation } from "@beep/repo-cli/commands/Quality"
  * const program = runQualityTask(QualityTaskInvocation.make({ task: "check", args: [], fix: false }))
  * ```
@@ -4987,7 +4987,7 @@ export const runQualityTask: (
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTaskIfRequested } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { runQualityTaskIfRequested } from "./Tasks.ts"
  * const program = runQualityTaskIfRequested(["build", "--affected"])
  * ```
  *
@@ -5014,7 +5014,7 @@ export const runQualityTaskIfRequested: (
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { collectStepOutput, QualityTaskStep } from "@beep/repo-cli/commands/Quality/Tasks"
+ * import { collectStepOutput, QualityTaskStep } from "./Tasks.ts"
  * const output = collectStepOutput(
  *   QualityTaskStep.make({
  *     label: "version",
@@ -5039,7 +5039,7 @@ export const collectStepOutput = (step: QualityTaskStep) =>
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTaskStepGroup } from "@beep/repo-cli/commands/Quality"
+ * import { runQualityTaskStepGroup } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskStepGroup("lint", [], 1))) // true
  * ```
@@ -5059,7 +5059,7 @@ export const runQualityTaskStepGroup = runStepGroup;
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTaskStreamingStepGroup } from "@beep/repo-cli/commands/Quality"
+ * import { runQualityTaskStreamingStepGroup } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskStreamingStepGroup("lint", []))) // true
  * ```
@@ -5088,7 +5088,7 @@ export const runQualityTaskStreamingStepGroup = runStreamingStepGroup;
  * **Example** (Run a buffered group)
  *
  * ```ts
- * import { runQualityTaskBufferedStepGroup } from "@beep/repo-cli/commands/Quality"
+ * import { runQualityTaskBufferedStepGroup } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskBufferedStepGroup("test", []))) // true
  * ```
@@ -5145,7 +5145,7 @@ export const collectQualityTaskLaneRunsForTesting = collectQualityTaskLaneRuns;
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTaskStepGroupForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { runQualityTaskStepGroupForTesting } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskStepGroupForTesting("lint", [], 1))) // true
  * ```
@@ -5165,7 +5165,7 @@ export const runQualityTaskStepGroupForTesting = runQualityTaskStepGroup;
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { runQualityTaskStreamingStepGroupForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { runQualityTaskStreamingStepGroupForTesting } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(runQualityTaskStreamingStepGroupForTesting("lint", []))) // true
  * ```
@@ -5192,8 +5192,8 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
  * **Example** (Declare without a ledger)
  *
  * ```ts
- * import { recordTurboLaneLedgerRowForTesting } from "@beep/repo-cli/commands/Quality"
- * import { QualityTaskStep } from "@beep/repo-cli/commands/Quality"
+ * import { recordTurboLaneLedgerRowForTesting } from "./Tasks.ts"
+ * import { QualityTaskStep } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option"
  *
@@ -5223,7 +5223,7 @@ export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow;
  * **Example** (A declared digest wins)
  *
  * ```ts
- * import { QualityTaskStep, resolveLaneInputDigestForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { QualityTaskStep, resolveLaneInputDigestForTesting } from "./Tasks.ts"
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option"
  *
@@ -5245,7 +5245,7 @@ export const resolveLaneInputDigestForTesting = resolveLaneInputDigest;
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { collectLintFixChangedFilesForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { collectLintFixChangedFilesForTesting } from "./Tasks.ts"
  *
  * const result = collectLintFixChangedFilesForTesting
  * console.log(result) // rendered command output
@@ -5272,7 +5272,7 @@ export const collectCoverageChangedFilesForTesting = collectChangedFiles;
  * **Example** (Run a quality task)
  *
  * ```ts
- * import { lintFixChangedStepForTesting } from "@beep/repo-cli/commands/Quality"
+ * import { lintFixChangedStepForTesting } from "./Tasks.ts"
  * console.log(lintFixChangedStepForTesting("/repo", ["src/example.ts"]))
  * ```
  *

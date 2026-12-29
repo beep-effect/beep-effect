@@ -53,7 +53,7 @@ const isStringLiteral = (node: ESTree.Expression): node is ESTree.StringLiteral 
  * ```ts
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * console.log(plugin.rules["no-js-extension-imports"]?.meta.fixable)
+ * console.log(plugin.rules["no-js-extension-imports"]?.meta?.fixable)
  * ```
  *
  * @category tools

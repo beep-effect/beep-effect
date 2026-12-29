@@ -930,6 +930,7 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    *
    * ```ts
    * import { PullRequest } from "@beep/github/PullRequest";
+   * import { Repo, RepoRef } from "@beep/github/Repo";
    * import * as Effect from "effect/Effect";
    * import { dual } from "effect/Function";
    * import * as P from "effect/Predicate";
@@ -956,6 +957,7 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    *
    * ```ts
    * import { PullRequest } from "@beep/github/PullRequest";
+   * import { Repo, RepoRef } from "@beep/github/Repo";
    * import * as Effect from "effect/Effect";
    * import { dual } from "effect/Function";
    *
@@ -967,7 +969,8 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    * const layer = PullRequest.layerTest({
    *   addLabels: dual(2, (_number: number, _labels: ReadonlyArray<string>) => Effect.void),
    * });
-   * console.log(Effect.runSync(Effect.provide(program, layer))) // labels added
+   * const inRepo = program.pipe(Repo.provide(RepoRef.make({ owner: "acme", repo: "app" })));
+   * console.log(Effect.runSync(Effect.provide(inRepo, layer))) // labels added
    * ```
    *
    * @category layers

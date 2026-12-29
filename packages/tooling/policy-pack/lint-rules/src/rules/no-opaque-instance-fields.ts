@@ -46,7 +46,7 @@ const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have i
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-opaque-instance-fields"]?.meta.docs.description
+ * const description = plugin.rules["no-opaque-instance-fields"]?.meta?.docs?.description
  *
  * strictEqual(description, "Disallow instance members in Schema.Opaque classes")
  * ```

@@ -2,7 +2,6 @@ import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { createInMemoryTsMorphProject } from "@beep/repo-cli-kit/tsmorph/index";
-import { extractFencedCodeBlockDetails } from "@beep/repo-docgen/Core";
 import { FsUtils, findRepoRoot, GlobOptions } from "@beep/repo-utils";
 import { doctestSourceMarker, isDoctestSourcePath } from "@beep/repo-utils/JSDoc/DoctestSource";
 import {
@@ -10,7 +9,6 @@ import {
   ownJSDocNodeName,
   ParseJSDocSectionsOptions,
   parseJSDocSections,
-  rawJSDocSpans,
 } from "@beep/repo-utils/JSDoc/JSDocSections";
 import { A, O, Str } from "@beep/utils";
 import { transform as transformDoctest } from "@effect/doctest/Transform";
@@ -42,7 +40,7 @@ import {
   TypeOnlyFence,
 } from "../Doctest.schemas.ts";
 import { DoctestFenceAnalyzer, DoctestFenceRewriter } from "../Doctest.service.ts";
-import type { RawJSDocSpan } from "@beep/repo-utils/JSDoc/JSDocSections";
+import { jsDocFences } from "./JsDocFences.ts";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts";
@@ -52,11 +50,6 @@ import type { DoctestFenceAnalyzerShape, DoctestFenceRewriterShape } from "../Do
 const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value);
 
 const sourceDigest = (source: string): string => `effect-hash:${Hash.string(source)}`;
-
-const lineAtOffset = (source: string, offset: number): number =>
-  Str.split(/\r?\n/)(Str.slice(0, offset)(source)).length;
-
-const unwrapJSDocStars: (comment: string) => string = Str.replace(/^[ \t]*\*(?!\/) ?/gm, "");
 
 const ownersByJSDocStart = (file: string, source: string): MutableHashMap.MutableHashMap<number, Node> => {
   const project = createInMemoryTsMorphProject();
@@ -498,57 +491,38 @@ const canonicalInfoString = (title: string): O.Option<string> =>
 
 type ScannedFence = ScannedDoctestFence;
 
-const warningHeadline: (warning: string) => string = flow(Str.split("\n"), A.headNonEmpty, Str.replace(/:$/, ""));
-
-const unreadableJSDoc = (file: string, line: number, warning: string): DoctestAnalysisError =>
-  DoctestAnalysisError.make({
-    message: `JSDoc Markdown could not be read, so its fences were not checked: ${warningHeadline(warning)}.`,
-    file,
-    line,
-  });
-
 const scanSourceFences = (
   file: string,
   source: string
 ): Result.Result<ReadonlyArray<ScannedFence>, DoctestAnalysisError> => {
   const owners = ownersByJSDocStart(file, source);
-  const spanFences = (span: RawJSDocSpan): Result.Result<ReadonlyArray<ScannedFence>, DoctestAnalysisError> => {
-    const unwrapped = unwrapJSDocStars(span.text);
-    const [details, warnings] = extractFencedCodeBlockDetails(unwrapped);
-    const firstLine = lineAtOffset(source, span.start);
-    const lineAt = (offset: number): number => firstLine + lineAtOffset(unwrapped, offset) - 1;
-    const exampleTitles = pipe(
-      parseJSDocSections(ParseJSDocSectionsOptions.make({ commentText: span.text })).sections,
-      A.filter((section) => section.name === "Example"),
-      A.map((section) => section.title)
-    );
-    const owner = MutableHashMap.get(owners, span.start);
-    const fences = (): ReadonlyArray<ScannedFence> =>
-      A.map(details, (detail, index) => {
-        const rawCode = Str.slice(detail.codeStart, detail.codeEnd)(unwrapped);
-        const trimmedCodeOffset = O.getOrElse(Str.indexOf(detail.code)(rawCode), () => 0);
-        const title = exampleTitles[index];
-        return ScannedDoctestFence.make({
+  return Result.map(
+    jsDocFences(file, source),
+    A.flatMap(({ span, fences }) => {
+      const exampleTitles = pipe(
+        parseJSDocSections(ParseJSDocSectionsOptions.make({ commentText: span.text })).sections,
+        A.filter((section) => section.name === "Example"),
+        A.map((section) => section.title)
+      );
+      const owner = MutableHashMap.get(owners, span.start);
+      return A.map(fences, ({ detail, codeStartLine, startLine, endLine }, index) =>
+        ScannedDoctestFence.make({
           code: detail.code,
-          codeStartLine: lineAt(detail.codeStart + trimmedCodeOffset),
+          codeStartLine,
           infoString: detail.infoString,
           location: FenceLocation.make({
             file,
-            startLine: lineAt(detail.fenceStart),
-            endLine: lineAt(detail.fenceEnd),
+            startLine,
+            endLine,
             ...O.getSomesStruct({
               enclosingSymbol: O.flatMap(owner, ownJSDocNodeName),
-              exampleTitle: O.fromUndefinedOr(title),
+              exampleTitle: O.fromUndefinedOr(exampleTitles[index]),
             }),
           }),
-        });
-      });
-    return A.match(warnings, {
-      onEmpty: () => Result.succeed(fences()),
-      onNonEmpty: ([warning]) => Result.fail(unreadableJSDoc(file, firstLine, warning)),
-    });
-  };
-  return Result.map(Result.all(A.map(rawJSDocSpans(source), spanFences)), A.flatten);
+        })
+      );
+    })
+  );
 };
 
 const markedImpureFindings = (

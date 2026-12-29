@@ -27,7 +27,7 @@ const $I = $LawPracticeServerId.create("PracticeKg.fts");
  * **Example** (Make text source spec)
  *
  * ```ts
- * import { GraphTextSourceSpec } from "../../src/PracticeKg.fts.ts"
+ * import { GraphTextSourceSpec } from "./PracticeKg.fts.ts"
  *
  * const spec = GraphTextSourceSpec.make({
  *   sourcesPath: "/corpus/staging/extract/sources.jsonl",
@@ -288,7 +288,7 @@ ORDER BY digest`;
  * import * as Effect from "effect/Effect";
  * import * as A from "effect/Array"
  * import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
- * import { buildDuckDb } from "../../src/PracticeKg.fts.ts"
+ * import { buildDuckDb } from "./PracticeKg.fts.ts"
  *
  * const staging = buildDuckDb(
  *   A.empty(),
@@ -393,7 +393,7 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
  * ```ts
  * import * as Effect from "effect/Effect"
  * import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
- * import { buildDuckDb, indexDuckDbDocuments } from "../../src/PracticeKg.fts.ts"
+ * import { buildDuckDb, indexDuckDbDocuments } from "./PracticeKg.fts.ts"
  *
  * const program = buildDuckDb([], [], [], [], 2_097_152).pipe(
  *   Effect.andThen(indexDuckDbDocuments([])),

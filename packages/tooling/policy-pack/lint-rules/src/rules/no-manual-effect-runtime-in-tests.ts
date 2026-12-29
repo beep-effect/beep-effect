@@ -164,7 +164,7 @@ const baselineFor = (repoPath: string): number => {
  * import { strictEqual } from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
- * const description = plugin.rules["no-manual-effect-runtime-in-tests"]?.meta.docs.description
+ * const description = plugin.rules["no-manual-effect-runtime-in-tests"]?.meta?.docs?.description
  *
  * strictEqual(description?.includes("@effect/vitest"), true)
  * ```

@@ -270,7 +270,7 @@ const retiredTags = [
   { pattern: /^\s*\* @module\b/u, remedy: "replace @module with @packageDocumentation", sourceOnly: false },
   {
     pattern: /^\s*(?:\/\*)?\* @example\b/u,
-    remedy: "replace @example with an **Example** (Title) section, which Doctest runs",
+    remedy: "replace @example with an **Example** (Title) section, so that Doctest can run it",
     sourceOnly: true,
   },
   {

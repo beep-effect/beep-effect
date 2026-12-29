@@ -170,7 +170,7 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
  * import * as BunServices from "@effect/platform-bun/BunServices"
  * import * as Effect from "effect/Effect";
  * import * as A from "effect/Array"
- * import { readEmailRows } from "../../src/PracticeKg.emails.ts"
+ * import { readEmailRows } from "./PracticeKg.emails.ts"
  *
  * const subjects = readEmailRows("/corpus/staging/extract/children").pipe(
  *   Effect.map(A.map((row) => `${row.archiveDigest} ${row.subject}`)),

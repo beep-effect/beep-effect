@@ -49,7 +49,7 @@ const literalKeyByType: Readonly<Record<string, (literal: LiteralValue) => strin
  * **Example** (Derive helper keys)
  *
  * ```ts
- * import { literalKey } from "@beep/schema/LiteralKit/internal/builders"
+ * import { literalKey } from "./builders.ts"
  *
  * console.log([literalKey("draft"), literalKey(200), literalKey(true), literalKey(BigInt(1))])
  * // ["draft", "number200", "true", "bigint1n"]
@@ -67,7 +67,7 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  * **Example** (Derive a tuple's keys)
  *
  * ```ts
- * import { deriveKeys } from "@beep/schema/LiteralKit/internal/builders"
+ * import { deriveKeys } from "./builders.ts"
  *
  * console.log(deriveKeys(["ok", 404])) // ["ok", "number404"]
  * ```
@@ -106,7 +106,7 @@ const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse:
  * **Example** (Dispatch through an untyped matcher)
  *
  * ```ts
- * import { makeMatch } from "@beep/schema/LiteralKit/internal/builders"
+ * import { makeMatch } from "./builders.ts"
  *
  * const match = makeMatch(["on", "off"])
  * console.log(match("on", { on: () => 1, off: () => 0 })) // 1
@@ -133,7 +133,7 @@ export const makeMatch = (literals: Literals): Dispatcher =>
  * **Example** (Fall back for unhandled members)
  *
  * ```ts
- * import { makeMatchOrElse } from "@beep/schema/LiteralKit/internal/builders"
+ * import { makeMatchOrElse } from "./builders.ts"
  *
  * const matchOrElse = makeMatchOrElse(["on", "off", "auto"])
  * console.log(matchOrElse("auto", { on: () => 1 }, () => -1)) // -1
@@ -159,7 +159,7 @@ export const makeMatchOrElse = (literals: Literals): Dispatcher =>
  * **Example** (Build an enum record)
  *
  * ```ts
- * import { deriveKeys, literalKitBuilders } from "@beep/schema/LiteralKit/internal/builders"
+ * import { deriveKeys, literalKitBuilders } from "./builders.ts"
  *
  * console.log(literalKitBuilders.enum(["ok", 404], deriveKeys(["ok", 404]))) // { ok: "ok", number404: 404 }
  * ```

@@ -166,6 +166,7 @@ describe("Configuration", () => {
                   allowImportingTsExtensions: true,
                   noUnusedLocals: false,
                   noUnusedParameters: false,
+                  rootDirs: ["../../src", "."],
                   types: ["node", "bun"],
                 },
               })
@@ -226,6 +227,7 @@ describe("Configuration", () => {
                   allowImportingTsExtensions: true,
                   noUnusedLocals: false,
                   noUnusedParameters: false,
+                  rootDirs: ["../../src", "."],
                   types: ["node", "bun"],
                 },
               })
@@ -233,6 +235,18 @@ describe("Configuration", () => {
           })
         )
       )
+    )
+  );
+
+  it.layer(makeTestLayer({ examplesCompilerOptions: { rootDirs: ["./generated", "."] } }), {
+    timeout: "30 seconds",
+  })((it) =>
+    it.effect(
+      "keeps the configured example roots and adds the source folder once",
+      Effect.fnUntraced(function* () {
+        const config = yield* Configuration.load(makeLoadArgs());
+        expect(config.examplesCompilerOptions.rootDirs).toEqual(["./generated", ".", "../../src"]);
+      })
     )
   );
 

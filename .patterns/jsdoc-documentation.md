@@ -79,8 +79,8 @@ enforces it.
 
 `bun run beep quality jsdoc-module-tags` fails when any
 `{packages,apps}/**/src/**/*.{ts,tsx}` file contains `@example` or `@remarks`.
-It reads whole files, generated ones included, because Doctest compiles only
-titled Example sections and would skip a legacy one without a word.
+It reads whole files, generated ones included, because `doctest mark` names an
+Example by its titled section, so one under a legacy tag can never be marked to run.
 
 ## Kind-split Example law
 
@@ -347,6 +347,7 @@ Type-only fences still compile through docgen and are reported as vacuous by
 `bun run beep docgen doctest verify`. Do not add a tautological runtime assertion
 to make a type-only fence appear executable.
 
+Every Example in `packages/` must compile, except a fence marked `skip-type-checking`: `bun run beep docgen doctest types`.
 For pure new and touched Examples, run `bun run beep docgen doctest verify` and
 use `bun run beep docgen doctest mark --write` to apply the canonical marker and
 safe assertion rewrites. A package's first runnable Example also needs a doctest

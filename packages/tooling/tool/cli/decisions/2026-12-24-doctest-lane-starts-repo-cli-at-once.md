@@ -6,7 +6,7 @@ governs:
   - src/commands/Ci/CiLane.ts#doctestLaneSteps
   - src/commands/Ci/CiLane.ts#runCiDoctestLane
 enforcedBy:
-  - test/ci-lane.test.ts#plans the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag
+  - test/ci-lane.test.ts#plans the example type check and the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag
   - test/ci-lane.test.ts#runs the complete documentation Vitest corpus without Git discovery
   - test/ci-lane.test.ts#still runs every other package and fails the lane
 ---

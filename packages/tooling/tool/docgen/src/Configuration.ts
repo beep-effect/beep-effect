@@ -514,7 +514,7 @@ export class DocgenPackageIdentity extends S.Opaque<DocgenPackageIdentity, { rea
  * ```ts
  * import { BunServices } from "@effect/platform-bun"
  * import * as Effect from "effect/Effect"
- * import { readPackageJson } from "../../src/Configuration.ts"
+ * import { readPackageJson } from "./Configuration.ts"
  *
  * const identity = await Effect.runPromise(
  *   readPackageJson("package.json").pipe(Effect.provide(BunServices.layer))
@@ -743,12 +743,16 @@ export const load = Effect.fn("load")(function* (args: LoadArgs) {
   const configuredExampleTypes: ReadonlyArray<string> = isStringArray(resolvedExamplesCompilerOptions.types)
     ? resolvedExamplesCompilerOptions.types
     : A.empty<string>();
+  const configuredRootDirs: ReadonlyArray<string> = isStringArray(resolvedExamplesCompilerOptions.rootDirs)
+    ? resolvedExamplesCompilerOptions.rootDirs
+    : A.empty<string>();
   const exampleTypes: ReadonlyArray<string> = pipe(configuredExampleTypes, A.append("node"), A.append("bun"), A.dedupe);
   const examplesCompilerOptions = {
     ...resolvedExamplesCompilerOptions,
     allowImportingTsExtensions: true,
     noUnusedLocals: false,
     noUnusedParameters: false,
+    rootDirs: A.dedupe([...configuredRootDirs, path.relative(path.join(outDir, "examples"), srcDir), "."]),
     types: exampleTypes,
   };
 

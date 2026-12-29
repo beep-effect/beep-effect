@@ -830,7 +830,11 @@ export class PackageJson extends PackageManifest.extend<PackageJson>($I`PackageJ
    *
    * ```ts
    * import { PackageJson } from "@beep/repo-utils/schemas/PackageJson"
-   * const effect = PackageJson.encodeStrictEffect(PackageJson.make({ name: "@beep/example" }))
+   * import * as Effect from "effect/Effect"
+   *
+   * const effect = PackageJson.decodeStrictEffect({ name: "@beep/example" }).pipe(
+   *   Effect.flatMap((manifest) => PackageJson.encodeStrictEffect(manifest))
+   * )
    * console.log(effect)
    * ```
    *

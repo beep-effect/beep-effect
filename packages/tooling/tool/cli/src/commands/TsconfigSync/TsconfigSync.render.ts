@@ -14,21 +14,6 @@ import { TsconfigSyncModeMatch } from "./TsconfigSync.schemas.ts";
 import type { TsconfigSyncChange, TsconfigSyncMode } from "./TsconfigSync.schemas.ts";
 
 const { relativeFromRoot } = TsconfigSyncPlan;
-/**
- * Render a tsconfig-sync change summary to the console.
- *
- * **Example** (Render tsconfig change summary)
- *
- * ```ts
- * import { renderChanges } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.render"
- *
- * const result = renderChanges([{ file: "tsconfig.json", section: "references", status: "changed" }])
- * console.log(result) // rendered command output
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const renderChanges = Effect.fn(function* (
   rootDir: string,
   mode: TsconfigSyncMode,
