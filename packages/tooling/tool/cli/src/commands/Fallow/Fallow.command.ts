@@ -49,6 +49,7 @@ const FallowBoundaryPackageRole = LiteralKit([
   "contract",
   "domain",
   "drivers",
+  "foundation",
   "host",
   "local",
   "web",
@@ -199,15 +200,22 @@ const classifyWorkspace = (
 ): Pick<FallowBoundaryWorkspaceEntry, "workspacePath" | "context" | "role"> => {
   const [root, context = "", layer] = Str.split(workspacePath, "/")
   if (root !== "packages" || context === "ecosystem") return { workspacePath, context, role: "other" }
-  const role: FallowBoundaryPackageRole = context === "drivers" ? "drivers" : isBoundaryRole(layer) ? layer : "other"
+  if (context === "foundation" || context === "drivers") return { workspacePath, context, role: context }
+  const role = isBoundaryRole(layer) && layer !== "foundation" && layer !== "drivers" ? layer : "other"
   return { workspacePath, context, role }
 }
 
 const doctrineRuleFor = (
   from: FallowBoundaryWorkspaceEntry,
   to: FallowBoundaryWorkspaceEntry
-): O.Option<FallowDoctrineRule> =>
-  A.findFirst(
+): O.Option<Pick<FallowDoctrineRule, "ruleId">> => {
+  if (from.role === "foundation" && to.role !== "foundation") {
+    return O.some({ ruleId: "doctrine:foundation-only-foundation" })
+  }
+  if (from.role === "drivers" && to.role !== "foundation" && to.role !== "drivers") {
+    return O.some({ ruleId: "doctrine:drivers-only-foundation-and-drivers" })
+  }
+  return A.findFirst(
     DOCTRINE_BOUNDARY_RULES,
     (rule) =>
       rule.fromRole === from.role &&
@@ -216,6 +224,7 @@ const doctrineRuleFor = (
       from.name !== to.name &&
       (rule.foreignOnly !== true || from.context !== to.context)
   )
+}
 
 const workspaceEntryByName = (
   entries: ReadonlyArray<FallowBoundaryWorkspaceEntry>
@@ -262,7 +271,7 @@ const findDoctrineManifestViolations = (
     workspaceEntries,
     A.flatMap((entry) =>
       pipe(
-        entry.declaredDependencies,
+        entry.role === "foundation" || entry.role === "drivers" ? entry.sourceDependencies : entry.declaredDependencies,
         A.map((dependencyName) =>
           pipe(
             HashMap.get(entriesByName, dependencyName),
