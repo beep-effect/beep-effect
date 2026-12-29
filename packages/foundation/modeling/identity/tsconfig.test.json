@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../../tsconfig.base.json",
+  "include": ["src", "test"],
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "incremental": false,
+    "noEmit": true,
+    "outDir": "dist-test",
+    "rootDir": ".",
+    "sourceMap": false,
+    "types": ["node"],
+    "paths": {
+      "@beep/identity/internal/generated/Registry.data": ["./src/internal/generated/Registry.data.ts"],
+      "@beep/identity/internal/schemaStatics": ["./src/internal/schemaStatics.ts"]
+    }
+  },
+  "references": [
+    {
+      "path": "../../primitive/types/tsconfig.json"
+    },
+    {
+      "path": "../../../tooling/test-kit/test-runner/tsconfig.json"
+    }
+  ]
+}

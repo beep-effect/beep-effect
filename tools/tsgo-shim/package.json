@@ -1,0 +1,13 @@
+{
+  "name": "@beep/tsgo-shim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Repo-local `tsgo` bin that runs the exact compiler artifact shipped by @effect/tsgo.",
+  "bin": {
+    "tsgo": "./tsgo.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "@effect/tsgo": "catalog:"
+  }
+}

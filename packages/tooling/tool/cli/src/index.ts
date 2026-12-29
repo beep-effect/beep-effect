@@ -1,0 +1,246 @@
+/**
+ * CLI tool for creating and managing packages in the beep-effect monorepo.
+ *
+ * ## Mental model
+ *
+ * - **Package creation** - Scaffold new packages following Effect patterns
+ * - **Code generation** - Generate barrel files and exports
+ * - **Topological sort** - Output packages in dependency order
+ *
+ * @packageDocumentation
+ * @category cli-commands
+ * @since 0.0.0
+ */
+
+/**
+ * Turbo cache command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Turbo cache command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  cacheCommand
+} from "./commands/Cache/index.ts"
+/**
+ * CI helper command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * CI helper command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  ciCommand
+} from "./commands/Ci/index.ts"
+/**
+ * Package scaffolding command for creating new workspace packages.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Package scaffolding command for creating new workspace packages.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  createPackageCommand
+} from "./commands/CreatePackage/index.ts"
+/**
+ * Commands for the examples in JSDoc comments.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Commands for the examples in JSDoc comments.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  docgenCommand
+} from "./commands/Docgen/index.ts"
+/**
+ * Command-first docs discovery command tree.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Command-first docs discovery command tree.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  docsCommand
+} from "./commands/Docs/index.ts"
+/**
+ * Design-figure drawings command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Design-figure drawings command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  drawingsCommand
+} from "./commands/Drawings/index.ts"
+/**
+ * Fallow quality-tooling command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Fallow quality-tooling command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  fallowCommand
+} from "./commands/Fallow/index.ts"
+/**
+ * Effect laws command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Effect laws command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  lawsCommand
+} from "./commands/Laws/index.ts"
+/**
+ * Lint policy command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Lint policy command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  lintCommand
+} from "./commands/Lint/index.ts"
+/**
+ * Purge command for removing root/workspace build artifacts.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Purge command for removing root/workspace build artifacts.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  purgeCommand
+} from "./commands/Purge/index.ts"
+/**
+ * Repository operational quality command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Repository operational quality command group.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  qualityCommand
+} from "./commands/Quality/index.ts"
+/**
+ * Root CLI command that composes subcommands.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Root CLI command that composes subcommands.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  rootCommand
+} from "./commands/Root.ts"
+/**
+ * Runner AMI command group.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export { runnersCommand } from "./commands/Runners/index.ts"
+/**
+ * Tsconfig sync command for workspace tsconfig references and root aliases.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Tsconfig sync command for workspace tsconfig references and root aliases.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  tsconfigSyncCommand
+} from "./commands/TsconfigSync/index.ts"
+/**
+ * Version sync command for detecting and fixing version drift.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Version sync command for detecting and fixing version drift.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  versionSyncCommand
+} from "./commands/VersionSync/index.ts"
+/**
+ * Sibling git-worktree management command.
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export {
+  /**
+   * Sibling git-worktree management command.
+   *
+   * @category cli-commands
+   * @since 0.0.0
+   */
+  worktreeCommand
+} from "./commands/Worktree/index.ts"

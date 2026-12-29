@@ -1,0 +1,172 @@
+coverage/
+*.tsbuildinfo
+# Machine-local tsrs scheduling history; never a build input or shared artifact.
+*.tsrs-cost-cache
+node_modules/
+.DS_Store
+tmp/
+dist/
+# @beep/mcpb-kit packaging output (apps/<app>/.mcpb), kept out of dist/ so build
+# caches never archive bundles.
+.mcpb/
+build/
+.envrc.local
+.playwright-mcp
+# Nested IDE dirs stay machine-local; the root .idea is tracked and curates
+# its own contents via the whitelist .idea/.gitignore
+**/.idea/
+!/.idea/
+# Environment and secrets - NEVER commit these
+.env
+.env.*
+!.env.example
+!.env.*.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+credentials.json
+secrets.json
+service-account*.json
+**/secrets/
+**/.secrets/
+.serena/
+.playwright-cli/
+.firecrawl/
+# Client
+stats.html
+map.html
+.env.tmp
+.aider*
+# Turborepo
+.turbo
+
+# Per-run documentation oxlint plugin bundle and the config that loads it
+# (commands/Quality/internal/DocsOxlintPlugin.ts rebuilds both every run)
+/.oxlintrc.docs.prebuilt.json
+/packages/tooling/policy-pack/lint-rules/.prebuilt/
+.vercel
+**/.next/
+**/next-env.d.ts
+**/docs
+!goals/**/docs/
+!goals/**/docs/**
+!explorations/*/ontology/docs/
+!explorations/*/ontology/docs/**
+# Root docs/ is tracked authored documentation; generated + private stay out
+!/docs/
+# Generated root docs of older checkouts
+/docs/agent-capability/
+/docs/agents/
+/docs/architecture-lab/
+/docs/architecture-lab-proof/
+/docs/drivers/
+/docs/foundation/
+/docs/infra/
+/docs/law-practice/
+/docs/oip-web/
+/docs/shared/
+/docs/tooling/
+/docs/workspace/
+/docs/generated/
+/docs/_internal/
+trace
+
+# Playwright
+e2e/.auth/
+playwright-report/
+test-results/
+
+# Lost Pixel
+.lostpixel/current/
+.lostpixel/difference/
+
+# Claude plugin state files (ralph-wiggum loop state)
+.claude/ralph-loop.local.md
+.claude/.hook-state.json
+.claude/scheduled_tasks.lock
+# Worktree-isolated agent sessions materialize transient checkouts here
+.claude/worktrees/
+
+# Local code-index cache only (MCP + Codex config are beep-sync managed/committed)
+.code-index/
+
+/outputs/agent-reliability/worktrees/
+/output/
+
+# lsmcp cache
+.lsmcp/cache
+.beep/*
+.fallow/
+**/.beep/*
+
+
+# subtrees
+.repos/*
+
+.claude/settings.local.json
+*.doctor-bak
+
+# secrets / credential exports (never commit; public repo)
+*cookies*.txt
+openai.com_cookies.txt
+# graph-3d-navigation reverse-engineering capture corpus: third-party reference
+# artifacts only (proprietary graph.infranodus.com JS/CSS bundle, scraped vendor
+# docs, copyrighted papers, their demo dataset). Reference-only working artifact —
+# never commit (public repo). The row stays because local copies stay.
+explorations/graph-3d-navigation/research/seed/
+
+# legal-ontology-landscape vendor corpus: third-party ontology files fetched to
+# local disk only. Never commit (public repo).
+explorations/legal-ontology-landscape/assets/vendor/
+
+# Agent-harness prompt scratch files must never be committed (public repo).
+/codex-task-*.txt
+
+# legacy codegraph local index (tool removed 2026-08-29; ignore kept so stale
+# machine-local indexes are never committed)
+.codegraph/
+
+# beep-ci-operational-ontology raw pre-packet capture: 34MB of raw session
+# transcripts, local session state, and logs (session/machine identifiers,
+# absolute home paths). Never commit (public repo).
+explorations/beep-ci-operational-ontology/prose/pre-packet-transcript/
+# beep-ci-operational-ontology: fleet journal snapshot payload (machine paths/pids in
+# verdict messages). Never commit (public repo).
+explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/*/
+explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/gh-runs-*.json
+
+# Caches of the graft code graph, retired from this repo on 2026-10-28 but still
+# installed on some hosts: `graft build` writes graft/ and a root .ignore that
+# re-admits it to ripgrep and typos. None of it may be staged.
+/graft/
+/.graft/
+/.ignore
+
+# Python bytecode (packet research scripts)
+**/__pycache__/
+*.pyc
+
+# Disposable Vitest subprocess fixtures; authored fixture templates remain tracked.
+/packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/
+
+# Workstation-local backup of Codex hook configuration.
+/.codex/hooks.json.hookpulse.bak
+
+# State written into the checkout by the GLOBAL Impeccable install (out of repo scope since
+# the repository copy was retired); never commit it.
+**/.impeccable/
+
+# Native fontconfig runtime artifacts created by tooling subprocesses.
+/packages/tooling/var/cache/fontconfig/
+
+# Alchemy local state and TanStack Start build cache
+.alchemy/
+.tanstack/

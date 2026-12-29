@@ -1,0 +1,123 @@
+[default.extend-words]
+# Exploration research cites Mata v. Avianca and the virtua.cloud domain.
+Mata = "Mata"
+virtua = "virtua"
+# @beep/commands quotes "raison d'etre".
+raison = "raison"
+optin = "optin" # Models manifest role muse.optin
+wdth = "wdth" # OpenType variable-font width axis tag (font-variation-settings)
+certifi = "certifi" # Python CA-bundle package in the #1882 dependency-review fixtures
+# Effect-TS vocabulary
+Struct = "Struct"
+Fnc = "Fnc"
+Ser = "Ser"
+Eff = "Eff"
+
+# Effect-TS API names (not typos)
+Somes = "Somes"
+annote = "annote"
+bimap = "bimap"
+# OCCT surface type name as replicad reports it (Face.geomType)
+CYLINDRE = "CYLINDRE"
+# PDF stream filter name (ISO 32000 FlateDecode) and pdf-lib's `flateStream`
+Flate = "Flate"
+flate = "flate"
+# GnuPG --with-colons record tag for a key fingerprint line (scripts/cloud/bootstrap.sh)
+fpr = "fpr"
+retriev = "retriev"
+Uncommited = "Uncommited"
+Overrideable = "Overrideable"
+libpff = "libpff"
+tika = "tika"
+Tika = "Tika"
+ALIS = "ALIS"
+Definely = "Definely"
+# Intentional misspelling in identity Vocab negative test (asserts typo'd predicate is rejected)
+Clas = "Clas"
+
+# Domain terms
+exat = "exat"
+pxat = "pxat"
+cose = "cose"
+Cose = "Cose"
+unparseable = "unparseable"
+sherif = "sherif"
+beep = "beep"
+monorepo = "monorepo"
+turborepo = "turborepo"
+bunfig = "bunfig"
+syncpack = "syncpack"
+lefthook = "lefthook"
+vitest = "vitest"
+dedup = "dedup"
+dtslint = "dtslint"
+tsbuildinfo = "tsbuildinfo"
+Compensacion = "Compensacion"
+IST = "IST"
+JOD = "JOD"
+Nam = "Nam"
+ND = "ND"
+Som = "Som"
+HPE = "HPE"
+BA = "BA"
+PN = "PN"
+AKS = "AKS"
+mis = "mis"
+
+# MIME/file-extension tokens and generated doc anchors.
+aas = "aas"
+anser = "anser"
+aso = "aso"
+caf = "caf"
+colorts = "colorts"
+commonspace = "commonspace"
+exstream = "exstream"
+fo = "fo"
+gam = "gam"
+iif = "iif"
+nervana = "nervana"
+odf = "odf"
+opf = "opf"
+recordare = "recordare"
+sycle = "sycle"
+ue = "ue"
+uper = "uper"
+vas = "vas"
+vor = "vor"
+
+# 3D / Three.js material API names (not typos)
+metalness = "metalness"
+
+[files]
+extend-exclude = [
+  # Exploration capture files are verbatim, append-only human dumps
+  # (explorations/README.md conventions) — never spell-gated.
+  "explorations/*/CAPTURE.md",
+  # Dependency patches: unified-diff context lines truncate mid-word by
+  # format design, which reads as a typo to the checker.
+  "patches/*.patch",
+  "bun.lock",
+  "*.snap",
+  ".repos/**",
+  # The host-installed graft CLI writes these caches and a root .ignore that
+  # re-admits graft/, so .gitignore alone does not keep typos out of them.
+  "graft/**",
+  ".graft/**",
+  "node_modules/**",
+  "build/**",
+  "tmp/**",
+  "dist/**",
+  "coverage/**",
+  ".next/**",
+  ".beep/**",
+  "explorations/**",
+  "outputs/agent-reliability/**",
+  "goals/**",
+  # schema-inventory/v1 rows cap upstream signatures and summaries at fixed
+  # lengths, so truncated identifiers are machine output, not authored prose.
+  "packages/tooling/tool/cli/test/fixtures/effect-schema-rc118/inventory/*.jsonl",
+  "**/internal/data/**",
+  # Bun patch files truncate identifiers at line-wrap boundaries (`effect_Schem`),
+  # which is not prose and trips the dictionary on context hunk headers.
+  "patches/**",
+]

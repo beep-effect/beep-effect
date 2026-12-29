@@ -1,0 +1,2272 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+    # The default types and `ready_for_review`: a draft runs no heavy lane, so
+    # the pull request needs a new run when it becomes ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Event facts only. The coverage lanes (Test Plan's unit plan, Test Unit,
+  # Coverage Regression) pass --event-base: the CLI diffs a pull request
+  # against the first parent of the checked-out merge commit once HEAD is
+  # proven to be it (GITHUB_SHA, two parents, the second the PR head), keeps
+  # pull_request.base.sha when the proof fails, and uses GITHUB_SHA on push.
+  # GITHUB_SHA and the payload are fixed across jobs and partial reruns, so
+  # producers and comparator resolve one base. Never bind coverage identity
+  # or affected scope to a freshly fetched moving ref.
+  # Classify the PR itself; HEAD remains the synthetic merge used for proof.
+  BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  # Classify once with the checksum-pinned binary before installing dependencies.
+  # Missing pinned diffs retain full verification; command failures block consumers.
+  change-profile:
+    name: Change Profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Per-lane `<lane>_relevant` outputs gate jobs before runner allocation. Every guard reads
+    # `!= 'false'`, so a pinned binary that predates a lane (empty output) still runs it.
+    outputs:
+      docs_only: ${{ steps.profile.outputs.docs_only }}
+      goals_only: ${{ steps.profile.outputs.goals_only }}
+      codegen_relevant: ${{ steps.profile.outputs.codegen_relevant }}
+      sast_relevant: ${{ steps.profile.outputs.sast_relevant }}
+      security_relevant: ${{ steps.profile.outputs.security_relevant }}
+    steps:
+      # When GitHub does not answer, Linux keeps trying to connect for 134
+      # seconds. With three retries it gives up after 20, and the checkout
+      # then tries again.
+      - &connect-limit
+        name: Give up on an unanswered connection after 20 seconds
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: sudo -n sysctl -w net.ipv4.tcp_syn_retries=3
+
+      - name: Checkout repository
+        id: checkout
+        # A checkout takes 10 seconds, but about one in 140 sat on a slow
+        # connection for minutes. Git drops a connection that stays under
+        # 1 MB/s for 20 seconds; the next step then checks out on a new one.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/fetch-beep-ci/action.yml
+            /packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json
+
+      - &checkout-again
+        name: Checkout repository again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Fetch beep CI binary
+        uses: ./.github/actions/fetch-beep-ci
+      - name: Classify pinned pull request diff
+        id: profile
+        shell: bash
+        run: beep ci change-profile
+
+  heavy:
+    name: Heavy
+    needs: [change-profile]
+    # A draft and a pull request from a fork run no heavy lane. The condition
+    # sits on this calling job, never inside heavy.yml: skipped here, no
+    # `Heavy / <lane>` check exists and the ruleset keeps the pull request
+    # blocked, while a lane skipped in there reports a check that GitHub counts
+    # as passed.
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    permissions:
+      contents: read
+      actions: read
+    uses: beep-effect/beep-effect/.github/workflows/heavy.yml@main
+    secrets: inherit
+    with:
+      lane_skips: lint-policy
+      # `false` skips every lane at job level, and each still reports its check.
+      admitted: ${{ needs.change-profile.outputs.docs_only != 'true' }}
+  # Repo Sanity starts for every diff and is the required gate for documentation
+  # too. A docs_only diff (prose, packet files) skips the lane body
+  # and runs only what such a diff can fail: the private home path law (the
+  # public repository must not record an absolute home path).
+  # Docs Policy runs the packet and Markdown policy on the same diffs.
+  verify:
+    name: Repo Sanity
+    # Admitted after the test shards. GitHub
+    # creates a job when its `needs` finish and hands out hosted runners roughly in creation order,
+    # and a full run asks for more jobs than the 60-job cap. Waiting on `test-plan` (what the test
+    # shards wait on) puts this lane and the other non-test lanes behind the shards that set the
+    # Test Unit and Test Integration verdicts. The lane does not depend on that job's result:
+    # `!cancelled()` keeps it running when Test Plan fails, and the explicit Change Profile check
+    # keeps it from running on an unknown change profile.
+    needs: [change-profile, test-plan]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: repo-sanity
+      BEEP_CI_LANE_NAME: Repo Sanity
+    steps: &verification-steps
+      - *connect-limit
+      - &checkout
+        name: Checkout repository
+        id: checkout
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Blobless partial clone (quality audit G12): full history for the
+          # range arithmetic, blobs only for HEAD's checkout. The Gitleaks step
+          # prefetches the blobs its `git log -p` range needs; everything else
+          # (1.4 GiB of blobs at HEAD vs 48 MiB blobless) stays on the server.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - *checkout-again
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        env:
+          DOCS_ONLY: ${{ needs.change-profile.outputs.docs_only }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Checkout removed its credentials, and an anonymous fetch can be
+          # throttled (403). GH_TOKEN is step-scoped: every command in this step
+          # sees it, and this step runs only git, jq and grep; never add repo code
+          # here. git receives the token through GIT_CONFIG_* entries on each
+          # fetch, never argv or .git/config. Three attempts, 5 s then 15 s.
+          authenticated_fetch() {
+            local attempt
+            for attempt in 1 2 3; do
+              if GIT_CONFIG_COUNT=1 \
+                GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+                GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+                git fetch "$@"; then
+                return 0
+              fi
+              case "$attempt" in 1) sleep 5 ;; 2) sleep 15 ;; esac
+            done
+            return 1
+          }
+          should_run=true
+          docs_path=false
+          skills_lock=true
+          # Job-level guards already skip Codegen on docs_only diffs and on a
+          # false `<lane>_relevant` output. Repo Sanity is the required gate
+          # for documentation diffs, so it keeps a short path.
+          if [[ "${{ env.BEEP_CI_LANE_ID }}" == "repo-sanity" && "$DOCS_ONLY" == "true" ]]; then
+            should_run=false
+            docs_path=true
+          fi
+          # Path gates for lanes whose inputs are a few roots. The expressions
+          # live in the change-profile pattern data (`lanes`), the same rows the
+          # pinned binary turns into `<lane>_relevant`; an absent row runs the
+          # lane. Renames list both sides (--no-renames), a superset.
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            case "${{ env.BEEP_CI_LANE_ID }}" in
+              codegen)
+                base_ref="origin/${GITHUB_BASE_REF:-main}"
+                if ! git rev-parse --verify "$base_ref" >/dev/null 2>&1; then
+                  authenticated_fetch --quiet --no-tags --depth=100 origin "${GITHUB_BASE_REF:-main}:refs/remotes/origin/${GITHUB_BASE_REF:-main}"
+                fi
+                pattern="$(jq -r --arg lane "${{ env.BEEP_CI_LANE_ID }}" '.lanes[$lane] // empty' \
+                  packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json)"
+                changed_files="$(git diff --name-only --no-renames "${base_ref}...HEAD")"
+                if [[ -n "$pattern" ]] && ! grep -Eq "$pattern" <<< "$changed_files"; then
+                  should_run=false
+                fi
+                ;;
+              repo-sanity)
+                # The skills lock step (`beep skills check`) of the lane
+                # body, on the documentation path too: skipped only when the pull
+                # request changes none of the `skills` row's paths. An absent row,
+                # an unreadable diff and every push keep it.
+                base_ref="origin/${GITHUB_BASE_REF:-main}"
+                pattern="$(jq -r '.skills // empty' \
+                  packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json)"
+                if [[ -n "$pattern" ]] && changed_files="$(git diff --name-only --no-renames "${base_ref}...HEAD")" \
+                  && ! grep -Eq "$pattern" <<< "$changed_files"; then
+                  skills_lock=false
+                fi
+                ;;
+            esac
+          fi
+
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+          echo "docs_path=$docs_path" >> "$GITHUB_OUTPUT"
+          echo "skills_lock=$skills_lock" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true' || steps.lane-gate.outputs.docs_path == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          # The documentation path reads tracked files: it frees no disk and
+          # exports no application secrets. The full lane keeps both.
+          free-disk: ${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}
+          free-disk-min-gib: "64"
+          app-secrets: ${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Check documentation sanity
+        if: steps.lane-gate.outputs.docs_path == 'true'
+        env:
+          SKILLS_LOCK: ${{ steps.lane-gate.outputs.skills_lock }}
+        run: |
+          set -euo pipefail
+          if [[ "$SKILLS_LOCK" == "false" ]]; then
+            bun run beep ci lane repo-sanity --docs-only --skip-skills-lock
+          else
+            bun run beep ci lane repo-sanity --docs-only
+          fi
+
+      - name: Run verification lane
+        if: steps.lane-gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          # Lane bodies live in the beep CLI. This case block carries only
+          # GitHub-context orchestration: the event-dependent shape flags
+          # each lane receives.
+          #
+          # Orphaned lane grandchildren (stuck bun wrappers, daemon sockets)
+          # inherit this step's stdio pipes, and the runner does not end a
+          # step until those pipes close — so a lane can print success, exit,
+          # and still wedge the job for its full timeout (seen on
+          # Docgen run 31797064763). Run each lane in its own session and reap
+          # the entire process group once the lane process finishes, success and
+          # failure alike.
+          run_lane() {
+            setsid bun run beep "$@" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          # Only the ids declared in this job's matrix have arms; the heavy
+          # lanes dispatch from heavy.yml.
+          case "${{ env.BEEP_CI_LANE_ID }}" in
+            codegen)
+              run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}"
+              ;;
+            repo-sanity)
+              if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then
+                run_lane ci lane repo-sanity --event-base --skip-skills-lock
+              else
+                run_lane ci lane repo-sanity --event-base
+              fi
+              ;;
+          esac
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: always() && (steps.lane-gate.outputs.should_run == 'true' || steps.lane-gate.outputs.docs_path == 'true')
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: ${{ env.BEEP_CI_LANE_NAME }}
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+
+      - name: Upload gate reports and task outcomes
+        if: always() && (steps.lane-gate.outputs.should_run == 'true' || steps.lane-gate.outputs.docs_path == 'true')
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true' && steps.lane-gate.outputs.docs_path != 'true'
+        run: echo "Skipping ${{ env.BEEP_CI_LANE_NAME }} for this change set."
+
+      - name: Warn when the intended runner image is stale
+        if: always() && env.BEEP_CI_LANE_ID == 'repo-sanity' && steps.lane-gate.outputs.should_run == 'true'
+        run: |
+          if ! bun run beep runners bake --check --manifest packages/tooling/infra/ci-runners/runner-image.json; then
+            echo "::warning::Runner image provenance is stale or invalid. See docs/runbooks/aws-cost-operations.md before the next attended image refresh."
+          fi
+
+  # Packet and Markdown policy for documentation-only pull requests. A docs_only diff
+  # never starts Laws, which runs the same tasks for code pull
+  # requests and main pushes. The task set and its justified exclusions live in
+  # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
+  # test derives the obligation from turbo.json inputs. The job waits only on
+  # Change Profile: a docs_only run allocates no test shards to queue behind.
+  # Not a required context; Repo Sanity keeps the home path law merge-blocking on the same diffs.
+  docs-policy:
+    name: Docs Policy
+    needs: [change-profile]
+    if: ${{ !cancelled() && needs.change-profile.outputs.docs_only == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: docs-policy
+      BEEP_CI_LANE_NAME: Docs Policy
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      # Tracked files and git history only: no disk cleanup, no application secrets.
+      - name: Setup monorepo CI
+        uses: ./.github/actions/setup-monorepo-ci
+
+      - name: Install typos
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: typos-cli@1.50.3
+
+      - name: Run docs policy lane
+        run: bun run beep ci lane docs-policy
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Docs Policy
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+
+      - name: Upload gate reports and task outcomes
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+  laws:
+    name: Laws
+    needs: [change-profile]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: lint-policy
+      BEEP_CI_LANE_NAME: Laws
+      BEEP_CI_LANE_USES_TURBO: "true"
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Fetch beep CI binary
+        uses: ./.github/actions/fetch-beep-ci
+
+      - name: Setup monorepo CI
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          free-disk: "true"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Install typos
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: typos-cli@1.50.3
+
+      - name: Run Laws
+        run: |
+          set -euo pipefail
+          run_lane() {
+            # The fetched CI binary measures host resources around the lane
+            # and preserves its exit status.
+            local -a lane_command=(beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@")
+            setsid "${lane_command[@]}" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=()
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+
+          shape_args+=(--summarize)
+
+          run_lane ci lane lint-policy "${shape_args[@]}"
+
+      - name: Append Turbo summary
+        if: always()
+        run: bun run beep ci append-turbo-summary --all
+
+      - name: Report gate records
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Laws
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+
+      - name: Upload gate reports and task outcomes
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  codegen:
+    name: Codegen Drift
+    needs: [change-profile, test-plan]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.codegen_relevant != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: codegen
+      BEEP_CI_LANE_NAME: Codegen Drift
+    steps: *verification-steps
+
+  lint-shard:
+    name: Lint (${{ matrix.partition }})
+    needs: [change-profile, test-plan]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [lint-a, lint-b]
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          should_run=true
+          docs_only="${{ needs.change-profile.outputs.docs_only }}"
+          if [[ "$docs_only" == "true" ]]; then
+            should_run=false
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          free-disk: "true"
+          free-disk-min-gib: "64"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Run Lint shard
+        if: steps.lane-gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          run_lane() {
+            setsid bun run beep "$@" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+          shape_args+=(--summarize)
+          run_lane ci lane lint --partition "${{ matrix.partition }}" "${shape_args[@]}"
+
+      - name: Append Turbo summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        run: bun run beep ci append-turbo-summary
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Lint (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Lint (${{ matrix.partition }}) for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  # Required-context aggregates (Lint, Test Unit, Heavy / Test Integration,
+  # Property Laws). Each is skipped at job level, before it requests a runner,
+  # only in a state whose verdict is already a pass, and GitHub reports a
+  # job-level skip as a passing required check (#3215):
+  # - documentation diff: Change Profile succeeded and reported `docs_only`, the
+  #   shard matrix was skipped (its own guard reads the same output) and, for
+  #   the planned lanes, Test Plan succeeded and planned nothing;
+  # - skip on success: Change Profile succeeded and reported a code diff, every
+  #   job the aggregate's script checks succeeded, and the shard matrix
+  #   concluded `success`, which GitHub reports only when every leg of the
+  #   matrix the plan expanded passed. The queue hop after the last shard goes.
+  # Every other state runs the aggregate and its script decides: a failed,
+  # cancelled or skipped shard matrix, a failed or skipped Change Profile, Test
+  # Plan, an unknown classification. `!cancelled()` makes the
+  # condition a status function, so GitHub evaluates it whatever the needs
+  # concluded instead of skipping the job on an implicit `success()`, and a
+  # cancelled run reports the aggregate `cancelled`, never `skipped`.
+  # ci-docs-job-admission.test.ts runs every combination of the needs results
+  # through the condition and the script; it fails if a shard that did not
+  # succeed could leave an aggregate skipped or the verdict could change.
+  lint:
+    name: Lint
+    timeout-minutes: 5
+    needs: [change-profile, lint-shard]
+    if: ${{ !cancelled() && !(needs.change-profile.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.lint-shard.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.lint-shard.result == 'success'))) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every Lint shard
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${{ needs.change-profile.result }}" == "success" ]]
+          case "${{ needs.change-profile.outputs.docs_only }}:${{ needs.lint-shard.result }}" in
+            true:skipped) echo "Documentation-only diff: Lint shards were not allocated." ;;
+            false:success) echo "Every Lint shard passed." ;;
+            *) echo "Unexpected classification or shard result"; exit 1 ;;
+          esac
+
+  # Plans the Test Unit and Test Integration partitions this run allocates.
+  # A push allocates every partition.
+  # A pull request allocates only the partitions with selected tasks: an
+  # unaffected partition used to hold a hosted runner through setup to run
+  # nothing, and one run's 47 shard jobs queued behind the organization's
+  # concurrent hosted-job limit. The plan is the selection every partition
+  # runs. Each allocated partition re-derives it and fails when the plan left
+  # out a partition with selected tasks, and Coverage Regression requires
+  # evidence from every partition with affected owners, so a partition that
+  # was not allocated is a stated skip and never a silent pass.
+  #
+  # Shard overflow: once the plan is published, `beep ci shard-overflow` may send planned Test Unit partitions to
+  # the self-hosted overflow pool. It routes only while the repository variable
+  # BEEP_SHARD_OVERFLOW is `on`, the event is a push or a same-repository pull
+  # request, the hosted queue predicts more than a ten-minute wait, and only
+  # into free overflow VMs. A skipped or failed routing step leaves the outputs
+  # below at "every partition hosted".
+  test-plan:
+    name: Test Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      # The routing step lists this repository's queued and running jobs.
+      actions: read
+    env:
+      # Every partition of each lane, in table order (CiLanePartitions.ts).
+      ALL_TEST_UNIT_PARTITIONS: '["repo-cli-1", "repo-cli-2", "repo-cli-3", "repo-cli-4", "repo-cli-5", "repo-cli-6", "repo-cli-7", "repo-cli-8", "repo-cli-9", "repo-cli-10", "repo-cli-11", "repo-cli-12", "repo-cli-13", "repo-cli-14", "law-practice", "unit-a", "unit-b", "unit-c", "unit-d", "unit-e", "unit-f", "unit-g", "unit-h"]'
+      ALL_TEST_INTEGRATION_PARTITIONS: '["int-rest"]'
+    outputs:
+      test_unit: ${{ steps.plan.outputs.test_unit }}
+      test_integration: ${{ steps.plan.outputs.test_integration }}
+      test_unit_hosted: ${{ steps.split.outputs.test_unit_hosted }}
+      test_unit_overflow: ${{ steps.split.outputs.test_unit_overflow }}
+    steps:
+      - *connect-limit
+      - name: Checkout repository
+        id: checkout
+        if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - *checkout-again
+
+      - name: Fetch beep CI binary
+        if: github.event_name == 'pull_request' || vars.BEEP_SHARD_OVERFLOW == 'on'
+        uses: ./.github/actions/fetch-beep-ci
+
+      # Classified here as well so the plan does not wait for Change Profile:
+      # a documentation-only diff plans nothing and installs nothing.
+      - name: Classify pinned pull request diff
+        id: profile
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: beep ci change-profile
+
+      - name: Setup monorepo CI
+        if: github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+
+      # Same shape arguments as the partitions below, so plan and partition
+      # read one selection.
+      - name: Plan Test Unit partitions
+        id: unit
+        if: github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
+        shell: bash
+        run: bun run beep ci lane test-unit --plan-partitions --affected --event-base
+
+      - name: Plan Test Integration partitions
+        id: integration
+        if: github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
+        shell: bash
+        run: bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"
+
+      - name: Publish partition plan
+        id: plan
+        shell: bash
+        env:
+          DOCS_ONLY: ${{ steps.profile.outputs.docs_only }}
+          PLANNED_TEST_UNIT: ${{ steps.unit.outputs.partitions }}
+          PLANNED_TEST_INTEGRATION: ${{ steps.integration.outputs.partitions }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            test_unit="$ALL_TEST_UNIT_PARTITIONS"
+            test_integration="$ALL_TEST_INTEGRATION_PARTITIONS"
+          elif [[ "$DOCS_ONLY" == "true" ]]; then
+            test_unit='[]'
+            test_integration='[]'
+          else
+            test_unit="$PLANNED_TEST_UNIT"
+            test_integration="$PLANNED_TEST_INTEGRATION"
+          fi
+          # A plan is a JSON array of this lane's partitions; anything else blocks the run.
+          publish() {
+            local name="$1" planned="$2" all="$3"
+            jq --exit-status --argjson all "$all" \
+              'type == "array" and (unique | length) == length and all(.[]; . as $id | any($all[]; . == $id))' \
+              <<<"$planned" > /dev/null
+            echo "${name}=$(jq --compact-output . <<<"$planned")" >> "$GITHUB_OUTPUT"
+            echo "${name}: $(jq --raw-output 'length' <<<"$planned") of $(jq --raw-output 'length' <<<"$all") partitions: $(jq --raw-output 'join(" ")' <<<"$planned")"
+          }
+          publish test_unit "$test_unit" "$ALL_TEST_UNIT_PARTITIONS"
+          publish test_integration "$test_integration" "$ALL_TEST_INTEGRATION_PARTITIONS"
+
+      - name: Read the isolated partner count for this Check attempt
+        id: partner-usage
+        if: >-
+          vars.BEEP_SHARD_OVERFLOW == 'on' && vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' &&
+          github.run_attempt == '1' && steps.plan.outputs.test_unit != '[]' &&
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Overflow usage for Check $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          runs="repos/{owner}/{repo}/actions/workflows/shard-overflow-usage.yml/runs"
+          for delay in 0 2 4 6 8 10 10; do
+            if (( delay > 0 )); then sleep "$delay"; fi
+            run_id="$(gh api "$runs?event=workflow_run&branch=main&per_page=100" |
+              jq -r --arg title "$title" '
+                [.workflow_runs[] | select(.display_title == $title and .event == "workflow_run" and
+                  .path == ".github/workflows/shard-overflow-usage.yml" and .head_branch == "main")] |
+                if length == 0 then empty
+                elif length != 1 or .[0].run_attempt != 1 then "unavailable"
+                elif .[0].status != "completed" then empty
+                elif .[0].conclusion == "success" then .[0].id
+                else "unavailable" end')"
+            if [[ -z "$run_id" ]]; then continue; fi
+            if [[ ! "$run_id" =~ ^[1-9][0-9]*$ ]]; then break; fi
+            count="$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/artifacts" |
+              jq -r 'select(.total_count == 1 and (.artifacts | length) == 1) |
+                .artifacts[0] | select(.expired == false) |
+                select((now - (.created_at | fromdateiso8601?)) | . >= 0 and . <= 120) |
+                .name | capture("^overflow-jobs-(?<count>0|[1-9][0-9]{0,4})$").count')"
+            if [[ "$count" =~ ^(0|[1-9][0-9]{0,4})$ ]]; then
+              echo "count=$count" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            break
+          done
+          echo "No fresh partner count for this attempt. Keeping the plan hosted."
+
+      # This repository reaches the group only through the pinned workflow.
+      - name: Route shard overflow
+        id: overflow
+        if: vars.BEEP_SHARD_OVERFLOW == 'on' && steps.plan.outputs.test_unit != '[]'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEEP_CI_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BEEP_SHARD_OVERFLOW: ${{ vars.BEEP_SHARD_OVERFLOW }}
+          BEEP_SHARD_OVERFLOW_WAIT_SECONDS: ${{ vars.BEEP_SHARD_OVERFLOW_WAIT_SECONDS }}
+          BEEP_SHARD_OVERFLOW_POOL_SIZE: ${{ vars.BEEP_SHARD_OVERFLOW_POOL_SIZE }}
+          PLANNED_TEST_UNIT: ${{ steps.plan.outputs.test_unit }}
+          PARTNER_JOBS: ${{ steps.partner-usage.outputs.count }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PARTNER_JOBS" =~ ^(0|[1-9][0-9]{0,4})$ ]] ||
+             ! beep ci shard-overflow --help | grep -F -- '--partner-jobs' >/dev/null; then
+            echo "Partner count or shared-pool binary unavailable. Keeping the plan hosted."
+            exit 0
+          fi
+          beep ci shard-overflow --partitions "$PLANNED_TEST_UNIT" --callee pinned --partner-jobs "$PARTNER_JOBS"
+
+      # The two Test Unit halves hold the plan exactly once, by construction:
+      # the routed split is published only when it partitions the plan, and
+      # anything else (overflow off, nothing routed, a routing step that failed
+      # or wrote half its outputs) publishes every partition hosted. A
+      # successful Test Plan therefore always carries an exact split, which the
+      # Test Unit aggregate's skip on success relies on.
+      - name: Settle the Test Unit split
+        id: split
+        shell: bash
+        env:
+          PLANNED_TEST_UNIT: ${{ steps.plan.outputs.test_unit }}
+          ROUTED_HOSTED: ${{ steps.overflow.outputs.test_unit_hosted }}
+          ROUTED_OVERFLOW: ${{ steps.overflow.outputs.test_unit_overflow }}
+        run: |
+          set -euo pipefail
+          hosted="$PLANNED_TEST_UNIT"
+          overflow='[]'
+          if jq --exit-status --null-input --argjson plan "$PLANNED_TEST_UNIT" --argjson hosted "${ROUTED_HOSTED:-null}" --argjson overflow "${ROUTED_OVERFLOW:-null}" \
+            '($hosted | type) == "array" and ($overflow | type) == "array" and ($hosted + $overflow | sort) == ($plan | sort) and ($hosted + $overflow | unique | length) == ($plan | length)' > /dev/null 2>&1; then
+            hosted="$ROUTED_HOSTED"
+            overflow="$ROUTED_OVERFLOW"
+          fi
+          echo "test_unit_hosted=$(jq --compact-output . <<<"$hosted")" >> "$GITHUB_OUTPUT"
+          echo "test_unit_overflow=$(jq --compact-output . <<<"$overflow")" >> "$GITHUB_OUTPUT"
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: always() && github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Test Plan
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+
+      - name: Upload gate reports and task outcomes
+        if: always() && github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+  # The hosted half of the plan. Every partition the overflow step did not
+  # route runs here; PLANNED_PARTITIONS stays the whole plan, so each shard's
+  # unplanned-partition check still sees every partition of the run.
+  test-unit-shard:
+    name: Test Unit (${{ matrix.partition }})
+    needs: [change-profile, test-plan]
+    if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_unit_hosted != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: ${{ fromJSON(needs.test-plan.outputs.test_unit_hosted) }}
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          should_run=true
+          docs_only="${{ needs.change-profile.outputs.docs_only }}"
+          if [[ "$docs_only" == "true" ]]; then
+            should_run=false
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          node-version: "22.23.4"
+          native-pdf-tools: ${{ startsWith(matrix.partition, 'repo-cli') }}
+          free-disk: "true"
+          free-disk-min-gib: "64"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Verify coverage runtime features
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preserve the existing coverage runtime: newer Node versions have a
+          # native escaped-key round-trip defect. Float16Array is scoped to test
+          # workers by vitest.shared.ts, never granted through job-wide NODE_OPTIONS.
+          node --js-float16array -p "'Node ' + process.versions.node + ', ' + Float16Array.name"
+
+      - name: Run Test Unit shard
+        id: unit-tests
+        if: steps.lane-gate.outputs.should_run == 'true'
+        env:
+          PARTITION: ${{ matrix.partition }}
+          PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit }}
+        run: |
+          set -euo pipefail
+          run_lane() {
+            setsid bun run beep "$@" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=(--event-base)
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected)
+          fi
+          shape_args+=(--summarize)
+          coverage_output=".beep/ci-coverage/$PARTITION"
+
+          # The timings read this run's Vitest reports, also after a red one. They are a
+          # measurement and never decide the job.
+          status=0
+          run_lane ci lane test-unit --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=$?
+          bun run beep ci unit-timings --partition "$PARTITION" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$PARTITION/$PARTITION.json" || echo "::warning::unit timings failed for $PARTITION"
+          exit "$status"
+
+      # A failed producer never seals coverage evidence. Preserve its raw test
+      # reports separately so bounded console output cannot hide later failures.
+      - name: Upload failed Unit test reports
+        if: failure() && steps.unit-tests.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          path: |
+            packages/**/coverage/**/unit-results.json
+            apps/**/coverage/**/unit-results.json
+            infra/coverage/**/unit-results.json
+            tools/**/coverage/**/unit-results.json
+            !**/node_modules/**
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload Unit coverage evidence
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          path: .beep/ci-coverage/${{ matrix.partition }}/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+      # Per-package and per-file timings. A measurement: the upload never decides the job.
+      - name: Upload Unit test timings
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.partition }}
+          path: .beep/ci-unit-timings/${{ matrix.partition }}/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Append Turbo summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        run: bun run beep ci append-turbo-summary
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Test Unit (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Test Unit (${{ matrix.partition }}) for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  # The overflow half of the plan: the same shard on a `beep-fleet-overflow`
+  # VM (runner group `beep-shard-overflow`), through shard-overflow.yml at main
+  # (as heavy.yml@main: the runner group admits that definition only, so a pull
+  # request cannot replace it), reported as `Test Unit (<partition>) / Overflow`.
+  # Empty unless Test Plan routed partitions, which it never does for a fork's
+  # pull request; the condition repeats that guard and shard-overflow.yml
+  # repeats it again at main. Every artifact a hosted shard uploads is uploaded
+  # under the same name.
+  test-unit-overflow:
+    name: Test Unit (${{ matrix.partition }})
+    needs: [change-profile, test-plan]
+    if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_unit_overflow != '[]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: ${{ fromJSON(needs.test-plan.outputs.test_unit_overflow) }}
+    uses: beep-effect/beep-effect/.github/workflows/shard-overflow.yml@main
+    secrets: inherit
+    with:
+      partition: ${{ matrix.partition }}
+      planned_partitions: ${{ needs.test-plan.outputs.test_unit }}
+      docs_only: ${{ needs.change-profile.outputs.docs_only }}
+
+  # Fails on any shard failure or cancellation and on a plan or classification
+  # failure. A skipped shard matrix passes only as a stated skip: a
+  # documentation-only diff, or a plan that selected no Test Unit partition.
+  # The hosted and overflow halves must together hold the plan exactly once,
+  # and each half passes or was never allocated. Skipped at job level (a
+  # passing required check) only when that verdict is already a pass: a
+  # documentation diff with both halves skipped, or a code diff whose every
+  # half either succeeded or held nothing and was skipped. Test Plan's
+  # "Settle the Test Unit split" step makes a successful Test Plan carry an
+  # exact split, so the halves cannot drop or repeat a partition.
+  test-unit:
+    name: Test Unit
+    timeout-minutes: 5
+    needs: [change-profile, test-plan, test-unit-shard, test-unit-overflow]
+    if: ${{ !cancelled() && !(needs.change-profile.result == 'success' && needs.test-plan.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.test-plan.outputs.test_unit == '[]' && needs.test-unit-shard.result == 'skipped' && needs.test-unit-overflow.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.test-plan.outputs.test_unit != '[]' && ((needs.test-plan.outputs.test_unit_hosted != '[]' && needs.test-unit-shard.result == 'success') || (needs.test-plan.outputs.test_unit_hosted == '[]' && needs.test-unit-shard.result == 'skipped')) && ((needs.test-plan.outputs.test_unit_overflow != '[]' && needs.test-unit-overflow.result == 'success') || (needs.test-plan.outputs.test_unit_overflow == '[]' && needs.test-unit-overflow.result == 'skipped'))))) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every planned Test Unit shard
+        shell: bash
+        env:
+          PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit }}
+          HOSTED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit_hosted }}
+          OVERFLOW_PARTITIONS: ${{ needs.test-plan.outputs.test_unit_overflow }}
+        run: |
+          set -euo pipefail
+          [[ "${{ needs.change-profile.result }}" == "success" ]]
+          [[ "${{ needs.test-plan.result }}" == "success" ]]
+          # An empty or non-array plan is a failed plan, never an empty one.
+          planned="$(jq --exit-status --raw-output 'if type == "array" then (if length == 0 then "none" else "some" end) else error("plan is not an array") end' <<<"$PLANNED_PARTITIONS")"
+          # The hosted and overflow halves hold every planned partition exactly once.
+          jq --exit-status --null-input --argjson plan "$PLANNED_PARTITIONS" --argjson hosted "$HOSTED_PARTITIONS" --argjson overflow "$OVERFLOW_PARTITIONS" \
+            '($hosted + $overflow | sort) == ($plan | sort) and ($hosted + $overflow | unique | length) == ($plan | length)' > /dev/null
+          # The hosted shards' result, as before overflow, unless Test Plan routed partitions: then
+          # the routed half must pass, and an empty hosted half was never allocated.
+          shards="${{ needs.test-unit-shard.result }}"
+          if [[ "$(jq --raw-output 'length' <<<"$OVERFLOW_PARTITIONS")" == "0" ]]; then
+            [[ "${{ needs.test-unit-overflow.result }}" == "skipped" ]] || shards=failure
+          elif [[ "${{ needs.test-unit-overflow.result }}" != "success" ]]; then
+            shards=failure
+          elif [[ "$(jq --raw-output 'length' <<<"$HOSTED_PARTITIONS")" == "0" && "$shards" == "skipped" ]]; then
+            shards=success
+          fi
+          case "${{ needs.change-profile.outputs.docs_only }}:${planned}:${shards}" in
+            true:*:skipped) echo "Documentation-only diff: Test Unit shards were not allocated." ;;
+            false:none:skipped) echo "The plan selected no Test Unit partition for this change set; Coverage Regression requires evidence from every partition with affected owners." ;;
+            false:some:success) echo "Every planned Test Unit shard passed: $(jq --raw-output 'join(" ")' <<<"$PLANNED_PARTITIONS")" ;;
+            *) echo "Unexpected classification, plan or shard result"; exit 1 ;;
+          esac
+
+  test-integration-shard:
+    name: Test Integration (${{ matrix.partition }})
+    needs: [change-profile, test-plan]
+    if: needs.change-profile.outputs.docs_only != 'true' && needs.test-plan.outputs.test_integration != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: ${{ fromJSON(needs.test-plan.outputs.test_integration) }}
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          should_run=true
+          docs_only="${{ needs.change-profile.outputs.docs_only }}"
+          if [[ "$docs_only" == "true" ]]; then
+            should_run=false
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          native-pdf-tools: ${{ matrix.partition == 'int-rest' }}
+          free-disk: "true"
+          free-disk-min-gib: "64"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      # Only the catch-all partition runs a `^build` graph; the sharded
+      # partitions run `--only` and fetch no dependency artifacts.
+      - name: Restore main Turbo build cache
+        if: steps.lane-gate.outputs.should_run == 'true' && github.event_name == 'pull_request' && matrix.partition == 'int-rest'
+        continue-on-error: true
+        uses: ./.github/actions/turbo-build-cache
+        with:
+          operation: restore
+
+      - name: Run Test Integration partition
+        if: steps.lane-gate.outputs.should_run == 'true'
+        env:
+          PARTITION: ${{ matrix.partition }}
+          PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_integration }}
+        run: |
+          set -euo pipefail
+          run_lane() {
+            setsid bun run beep "$@" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=()
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+          shape_args+=(--summarize)
+          run_lane ci lane test-integration --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}"
+
+      - name: Append Turbo summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        run: bun run beep ci append-turbo-summary
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Test Integration (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Test Integration (${{ matrix.partition }}) for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  # Reports the required context the heavy pool used to own. It fails on any
+  # partition failure, cancellation or skip, and on a plan or classification
+  # failure.
+  # The plan always allocates `int-rest`, so outside a documentation-only diff
+  # an empty plan is a failure, never a skip.
+  test-integration:
+    name: Heavy / Test Integration
+    timeout-minutes: 5
+    needs: [change-profile, test-plan, test-integration-shard]
+    if: ${{ !cancelled() && !(needs.change-profile.result == 'success' && needs.test-plan.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.test-plan.outputs.test_integration == '[]' && needs.test-integration-shard.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && contains(needs.test-plan.outputs.test_integration, '"int-rest"') && needs.test-integration-shard.result == 'success'))) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every planned Test Integration partition
+        shell: bash
+        env:
+          PLANNED_PARTITIONS: ${{ needs.test-plan.outputs.test_integration }}
+        run: |
+          set -euo pipefail
+          [[ "${{ needs.change-profile.result }}" == "success" ]]
+          [[ "${{ needs.test-plan.result }}" == "success" ]]
+          # An empty or non-array plan is a failed plan, never an empty one.
+          planned="$(jq --exit-status --raw-output 'if type == "array" then (if any(.[]; . == "int-rest") then "some" else "none" end) else error("plan is not an array") end' <<<"$PLANNED_PARTITIONS")"
+          case "${{ needs.change-profile.outputs.docs_only }}:${planned}:${{ needs.test-integration-shard.result }}" in
+            true:*:skipped) echo "Documentation-only diff: Test Integration partitions were not allocated." ;;
+            false:some:success) echo "Every planned Test Integration partition passed: $(jq --raw-output 'join(" ")' <<<"$PLANNED_PARTITIONS")" ;;
+            *) echo "Unexpected classification, plan or partition result"; exit 1 ;;
+          esac
+
+  coverage-regression:
+    name: Heavy / Coverage Regression
+    # The Test Unit halves are read directly: a Test Unit aggregate skipped on
+    # success (see the aggregates above) is a pass only beside a successful Test
+    # Plan whose hosted and overflow halves each succeeded or, holding nothing,
+    # were never allocated.
+    needs: [change-profile, test-plan, test-unit, test-unit-shard, test-unit-overflow]
+    if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Fetch beep CI binary
+        uses: ./.github/actions/fetch-beep-ci
+
+      - name: Determine comparison execution
+        id: lane-gate
+        shell: bash
+        env:
+          PLAN_RESULT: ${{ needs.test-plan.result }}
+          UNIT_RESULT: ${{ needs.test-unit.result }}
+          UNIT_SHARDS_RESULT: ${{ needs.test-unit-shard.result }}
+          UNIT_OVERFLOW_RESULT: ${{ needs.test-unit-overflow.result }}
+          HOSTED_PARTITIONS: ${{ needs.test-plan.outputs.test_unit_hosted }}
+          OVERFLOW_PARTITIONS: ${{ needs.test-plan.outputs.test_unit_overflow }}
+        run: |
+          set -euo pipefail
+          # The Test Unit verdict passed: the aggregate ran green, or it was skipped on success beside a
+          # successful Test Plan whose halves each succeeded or held nothing and were skipped, at least one
+          # of them run (this job never runs on a documentation diff).
+          unit_half() { [[ ( "$1" != "[]" && "$2" == "success" ) || ( "$1" == "[]" && "$2" == "skipped" ) ]]; }
+          [[ "$UNIT_RESULT" == "success" ]] || { [[ "$UNIT_RESULT" == "skipped" && "$PLAN_RESULT" == "success" && ( "$UNIT_SHARDS_RESULT" == "success" || "$UNIT_OVERFLOW_RESULT" == "success" ) ]] && unit_half "$HOSTED_PARTITIONS" "$UNIT_SHARDS_RESULT" && unit_half "$OVERFLOW_PARTITIONS" "$UNIT_OVERFLOW_RESULT"; } || exit 1
+          eval "$(beep ci change-profile)"
+          echo "should_run=$([[ "$docs_only" == "true" ]] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+
+      # The comparison only reads artifacts through the repo CLI: no Turbo,
+      # cache, secrets or lifecycle scripts. Node stays pinned to the
+      # producers' runtime because coverage discovery spawns a package's own
+      # test runtime.
+      - name: Setup Bun for coverage comparison
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-bun
+
+      - name: Setup Node.js for coverage comparison
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.23.4"
+
+      - name: Install dependencies for coverage comparison
+        if: steps.lane-gate.outputs.should_run == 'true'
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Download coverage evidence
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-coverage-${{ github.run_id }}-*
+          path: .beep/ci-coverage-inputs
+          merge-multiple: false
+
+      # The action gives each artifact its own named directory only when two or
+      # more match: a lone match (one planned Test Unit partition) is
+      # extracted straight into the path (download-artifact v8.0.2,
+      # src/download-artifact.ts). Move such files under the name the artifact
+      # was uploaded with, rebuilt from the manifest's own partition and identity,
+      # so the comparison below reads one layout. A manifest naming another run,
+      # an attempt not yet started or an unsafe partition is refused.
+      - name: Normalize coverage evidence layout
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          inputs=.beep/ci-coverage-inputs
+          # Several artifacts are already in named directories, and no artifact
+          # leaves no root manifest: the comparison then fails only when the plan
+          # expected a partition.
+          [[ -f "$inputs/manifest.json" ]] || exit 0
+          shopt -s dotglob nullglob
+          entries=("$inputs"/*)
+          for entry in "${entries[@]}"; do
+            if [[ -d "$entry" && "${entry##*/}" == unit-coverage-* ]]; then
+              echo "::error::Coverage evidence holds both a root manifest and the artifact directory ${entry##*/}."
+              exit 1
+            fi
+          done
+          name="$(jq -er --arg run "$GITHUB_RUN_ID" --argjson current "$GITHUB_RUN_ATTEMPT" '
+            if (.partitionId | type) == "string" and (.partitionId | test("^[a-z0-9]+(-[a-z0-9]+)*$"))
+              and .identity.runId == $run and (.identity.runAttempt | type) == "number"
+              and (.identity.runAttempt | floor) == .identity.runAttempt
+              and .identity.runAttempt >= 1 and .identity.runAttempt <= $current
+            then "unit-coverage-\($run)-\(.identity.runAttempt)-\(.partitionId)"
+            else error("The lone coverage artifact is not a partition manifest of this run") end
+          ' "$inputs/manifest.json")"
+          if [[ ! "$name" =~ ^unit-coverage-${GITHUB_RUN_ID}-[1-9][0-9]*-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Coverage artifact name ${name} is not a unit coverage artifact of run ${GITHUB_RUN_ID}."
+            exit 1
+          fi
+          mkdir "$inputs/$name"
+          mv -- "${entries[@]}" "$inputs/$name/"
+          echo "One coverage artifact was downloaded; its files now sit under $inputs/$name."
+
+      - name: Compare coverage evidence
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shape_args=(--event-base)
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected)
+          fi
+          bun run beep ci lane coverage --compare-only --coverage-input .beep/ci-coverage-inputs "${shape_args[@]}"
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Heavy / Coverage Regression
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Skip comparison
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Coverage comparison passes without work for this change set."
+
+  property-laws-shard:
+    # Schema property laws for affected packages at a 400-run floor. The
+    # nightly sweep (property-laws-nightly.yml) covers ALL suites at 1000+.
+    #
+    # Complementary Turbo filters: the slices cover each package exactly once without a table. As one job the
+    # lane ran 17 to 23 minutes cold: repo-cli's 12 to 15 minute task started
+    # about six minutes in, behind the other 85 packages.
+    #
+    # Five slices since 2026-12-24 (four from 2026-11-10), sized for a 3:30
+    # median on a cold cache with setup included. `repo-cli-1` and `repo-cli-2`
+    # are the two Vitest shards of @beep/repo-cli's sweep. The other packages
+    # cost 2,207 worker-seconds on Check run 51645436133, about 330 s of lane on
+    # one runner, so three slices split them evenly: `foundation` takes
+    # packages/foundation without its UI system (711), `drivers-tooling` takes
+    # that UI system, drivers, the other tooling packages and apps (716), and
+    # `rest` takes everything no other slice names (780).
+    #
+    # A test lane, so it is created with the other test shards: it waits on
+    # Test Plan, which they wait on.
+    name: Property Laws (${{ matrix.partition }})
+    needs: [change-profile, test-plan]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [repo-cli-1, repo-cli-2, foundation, drivers-tooling, rest]
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          should_run=true
+          docs_only="${{ needs.change-profile.outputs.docs_only }}"
+          if [[ "$docs_only" == "true" ]]; then
+            should_run=false
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          native-pdf-tools: "true"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Run property laws lane
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shape_args=()
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+
+          shape_args+=(--summarize)
+
+          case "${{ matrix.partition }}" in
+            repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;
+            repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;
+            foundation) shape_args+=(--filter "./packages/foundation/**,!./packages/foundation/ui-system/**") ;;
+            drivers-tooling) shape_args+=(--filter "./packages/foundation/ui-system/**,./packages/drivers/**,./packages/tooling/**,./apps/**,!@beep/repo-cli") ;;
+            rest) shape_args+=(--filter "!./packages/foundation/**,!./packages/drivers/**,!./packages/tooling/**,!./apps/**") ;;
+            *) echo "Unknown Property Laws partition"; exit 1 ;;
+          esac
+
+          bun run beep ci lane property "${shape_args[@]}"
+
+      - name: Append Turbo summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        run: bun run beep ci append-turbo-summary
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Property Laws (${{ matrix.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.partition }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Property Laws (${{ matrix.partition }}) for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  # Keeps the single `Property Laws` context over every slice and fails on any
+  # slice failure, cancellation or unexpected skip.
+  property-laws:
+    name: Property Laws
+    timeout-minutes: 5
+    needs: [change-profile, property-laws-shard]
+    if: ${{ !cancelled() && !(needs.change-profile.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.property-laws-shard.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.property-laws-shard.result == 'success'))) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every Property Laws slice
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${{ needs.change-profile.result }}" == "success" ]]
+          case "${{ needs.change-profile.outputs.docs_only }}:${{ needs.property-laws-shard.result }}" in
+            true:skipped) echo "Documentation-only diff: Property Laws slices were not allocated." ;;
+            false:success) echo "Every Property Laws slice passed." ;;
+            *) echo "Unexpected classification or slice result"; exit 1 ;;
+          esac
+
+  fallow-advisory:
+    name: Fallow Advisory Envelopes
+    needs: [change-profile, test-plan]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    steps:
+      - *connect-limit
+      - name: Checkout repository
+        id: checkout
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+
+      - *checkout-again
+
+      - name: Determine audit base
+        id: base
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Checkout removed its credentials, and an anonymous fetch can be
+          # throttled (403). GH_TOKEN is step-scoped: every command in this step
+          # sees it, and this step runs only git; never add repo code
+          # here. git receives the token through GIT_CONFIG_* entries on each
+          # fetch, never argv or .git/config. Three attempts, 5 s then 15 s.
+          authenticated_fetch() {
+            local attempt
+            for attempt in 1 2 3; do
+              if GIT_CONFIG_COUNT=1 \
+                GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+                GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+                git fetch "$@"; then
+                return 0
+              fi
+              case "$attempt" in 1) sleep 5 ;; 2) sleep 15 ;; esac
+            done
+            return 1
+          }
+
+          fetch_status=0
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            base_ref="origin/${GITHUB_BASE_REF:-main}"
+            authenticated_fetch --quiet --no-tags --depth=100 origin "${GITHUB_BASE_REF:-main}:refs/remotes/origin/${GITHUB_BASE_REF:-main}" || fetch_status=$?
+          elif [[ -n "${BEFORE_SHA:-}" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            base_ref="$BEFORE_SHA"
+            git rev-parse --verify "${base_ref}^{commit}" >/dev/null 2>&1 || authenticated_fetch --quiet --no-tags --depth=100 origin "$base_ref" || fetch_status=$?
+          else
+            base_ref="HEAD~1"
+          fi
+
+          echo "base_ref=$base_ref" >> "$GITHUB_OUTPUT"
+          echo "base_fetch_status=$fetch_status" >> "$GITHUB_OUTPUT"
+
+      # Fallow reads code only, so a docs-only diff skips the envelopes. A
+      # diff this depth-100 checkout cannot classify (failed base fetch, no
+      # merge base) keeps the full run.
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        env:
+          BASE_FETCH_STATUS: ${{ steps.base.outputs.base_fetch_status }}
+        run: |
+          set -euo pipefail
+          should_run=true
+          if [[ "$BASE_FETCH_STATUS" == "0" ]]; then
+            docs_only="${{ needs.change-profile.outputs.docs_only }}"
+            if [[ "${docs_only:-false}" == "true" ]]; then
+              should_run=false
+            fi
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      # This job only needs the monorepo toolchain plus Fallow, but the shared
+      # setup can still exhaust the default runner image, so the composite
+      # action clears the large preinstalled stacks before installing.
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          free-disk: "true"
+          free-disk-min-gib: "64"
+          turbo-remote-cache: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+
+      - name: Run Fallow envelopes
+        id: fallow
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          # Lane body (blocking audit/dead-code/health, advisory sweep, status.md
+          # accounting, envelope existence) lives in the beep CLI; envelope
+          # validation, the step summary, and artifact upload stay below.
+          bun run beep ci lane fallow --base "${{ steps.base.outputs.base_ref }}"
+
+      - name: Validate Fallow envelopes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for lane in audit dead-code health; do
+            test -s ".beep/fallow/${lane}.check.json"
+          done
+
+          for lane in boundaries flags security fix-preview; do
+            bun run beep quality fallow envelope-check ".beep/fallow/${lane}.advisory.json" \
+              --require schemaVersion,status,command,exitStatus,baseRef,rawOutputRef \
+              --expect-subcommand "$lane" \
+              --expect-report-path ".beep/fallow/${lane}.advisory.json" \
+              --require-raw-output
+          done
+
+          for lane in audit dead-code health; do
+            bun run beep quality fallow envelope-check ".beep/fallow/${lane}.check.json" \
+              --require schemaVersion,status,command,exitStatus,baseRef,rawOutputRef \
+              --expect-subcommand "$lane" \
+              --expect-report-path ".beep/fallow/${lane}.check.json" \
+              --require-raw-output
+          done
+
+      - name: Append Fallow summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        shell: bash
+        run: |
+          {
+            echo "### Fallow Envelopes"
+            echo
+            echo "- base ref: \`${{ steps.base.outputs.base_ref }}\`"
+            echo "- base fetch status: \`${{ steps.base.outputs.base_fetch_status }}\`"
+            echo
+            cat .beep/fallow/status.md 2>/dev/null || echo "- lane status: unavailable"
+            echo
+            jq -r '"- audit envelope status: `\(.status // "unknown")`\n- audit tool exit status: `\(.exitStatus // "unknown")`\n- audit finding count: `\(.report.findingCount // "unknown")`\n- audit introduced findings: `\(.findingAttributionSummary.introduced // "unknown")`\n- audit inherited-adjacent findings: `\(.findingAttributionSummary.inheritedAdjacent // "unknown")`"' .beep/fallow/audit.check.json 2>/dev/null || echo "- audit summary: unavailable"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Fallow envelopes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: fallow-envelopes-${{ github.event_name }}-${{ github.run_attempt }}
+          path: .beep/fallow/**
+          if-no-files-found: error
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Fallow Advisory Envelopes
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Fallow Advisory Envelopes for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  commitlint:
+    name: Commitlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Determine commit range
+        id: range
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          mode=range
+          from_ref=""
+          to_ref="HEAD"
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # Lint only the pull request's own commits. The checkout is the merge
+            # ref and `pull_request.base.sha` is frozen when the PR opens, so
+            # base.sha..HEAD also linted every commit the base branch gained
+            # since — including the bodies GitHub generates for squash merges.
+            to_ref="${PR_HEAD_SHA:?missing pull request head sha}"
+            base_branch="${PR_BASE_REF:-main}"
+            git rev-parse --verify "${to_ref}^{commit}" >/dev/null 2>&1 || git fetch --quiet --no-tags origin "$to_ref"
+            from_ref="$(git merge-base "refs/remotes/origin/${base_branch}" "$to_ref")"
+          elif [[ -n "${BEFORE_SHA:-}" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            from_ref="$BEFORE_SHA"
+            to_ref="${GITHUB_SHA:-HEAD}"
+            git rev-parse --verify "${from_ref}^{commit}" >/dev/null 2>&1 || git fetch --quiet --no-tags --depth=1 origin "$from_ref"
+            git rev-parse --verify "${to_ref}^{commit}" >/dev/null 2>&1 || git fetch --quiet --no-tags --depth=1 origin "$to_ref"
+          else
+            mode=last
+          fi
+
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "from_ref=$from_ref" >> "$GITHUB_OUTPUT"
+          echo "to_ref=$to_ref" >> "$GITHUB_OUTPUT"
+
+      # Tool-only install (quality audit K4). `commitlint.config.ts` is
+      # deliberately Effect-free and `@commitlint/load` resolves `extends`
+      # from the config file's own directory, so the job needs neither the
+      # Bun toolchain nor the monorepo `bun install` that `setup-monorepo-ci`
+      # performs. Exact pins are read from `bun.lock`, so a catalog bump in
+      # package.json moves this job with it. Node comes from `.nvmrc`
+      # (commitlint 21 needs Node >= 22.12).
+      #
+      # Fallback to the repo CLI if the tool-only path ever misbehaves:
+      # replace the three steps below with
+      #   - uses: ./.github/actions/setup-monorepo-ci
+      #     with: { use-node: "false" }
+      #   - run: bun run beep ci lane commitlint --from <from_ref> --to <to_ref>
+      #     (or `--last` when mode=last)
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pinned commitlint
+        id: tool
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pin() {
+            local version
+            version="$(sed -n "s|^ *\"$1\": \[\"$1@\([^\"]*\)\".*|\1|p" bun.lock | head -n 1)"
+            [[ -n "$version" ]] || { echo "::error::no locked version for $1 in bun.lock"; exit 1; }
+            printf '%s' "$version"
+          }
+          cli_version="$(pin @commitlint/cli)"
+          conventional_version="$(pin @commitlint/config-conventional)"
+
+          tool_dir="${RUNNER_TEMP}/commitlint-tool"
+          mkdir -p "$tool_dir"
+          # The config copy lives beside the tool install: resolve-extends walks
+          # node_modules upward from the config file, not from --cwd.
+          cp commitlint.config.ts "$tool_dir/"
+          printf '{"name":"commitlint-tool","private":true,"type":"module","dependencies":{"@commitlint/cli":"%s","@commitlint/config-conventional":"%s"}}\n' \
+            "$cli_version" "$conventional_version" > "$tool_dir/package.json"
+
+          node --version
+          SECONDS=0
+          npm install --prefix "$tool_dir" --no-audit --no-fund --no-package-lock --ignore-scripts
+          echo "installed @commitlint/cli@${cli_version} + @commitlint/config-conventional@${conventional_version} in ${SECONDS}s"
+          echo "tool_dir=$tool_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Run commitlint
+        shell: bash
+        env:
+          MODE: ${{ steps.range.outputs.mode }}
+          FROM_REF: ${{ steps.range.outputs.from_ref }}
+          TO_REF: ${{ steps.range.outputs.to_ref }}
+          TOOL_DIR: ${{ steps.tool.outputs.tool_dir }}
+        run: |
+          set -euo pipefail
+
+          commitlint=(node "$TOOL_DIR/node_modules/@commitlint/cli/cli.js" --cwd "$PWD" --config "$TOOL_DIR/commitlint.config.ts" --verbose)
+          if [[ "$MODE" == "range" ]]; then
+            "${commitlint[@]}" --from "$FROM_REF" --to "$TO_REF"
+          else
+            "${commitlint[@]}" --last
+          fi
+
+  secrets:
+    name: Secret Scanning
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Authenticate Docker Hub when configured
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          fi
+
+      - name: Gitleaks
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          log_opts="-1"
+          config_path=".gitleaks.toml"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            log_opts="origin/${GITHUB_BASE_REF:-main}..HEAD"
+
+            # The secret-scanning gate must NOT trust a PR-controlled scanner
+            # config: a PR could broaden the allowlist (or add .gitleaksignore
+            # fingerprints) in the SAME change to hide a planted secret and still
+            # pass the required check. For pull_request runs, scan with the base
+            # branch's already-reviewed config + ignore file instead of the PR's.
+            base_ref="origin/${GITHUB_BASE_REF:-main}"
+            if git cat-file -e "${base_ref}:.gitleaks.toml" 2>/dev/null; then
+              git show "${base_ref}:.gitleaks.toml" > .gitleaks.base.toml
+              config_path=".gitleaks.base.toml"
+            fi
+            # Pin .gitleaksignore to the base too (gitleaks auto-reads it from the
+            # source root): use the base version, or none if the base has none, so
+            # a PR cannot add suppression fingerprints to its own scan.
+            if git cat-file -e "${base_ref}:.gitleaksignore" 2>/dev/null; then
+              git show "${base_ref}:.gitleaksignore" > .gitleaksignore
+            else
+              rm -f .gitleaksignore
+            fi
+          elif [[ -n "${BEFORE_SHA:-}" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            log_opts="${BEFORE_SHA}..HEAD"
+          fi
+
+          # The checkout is blobless. Gitleaks runs plain `git log -p -U0 <log_opts>`
+          # inside the container, which needs both sides of every non-merge diff
+          # in the range (merges print no patch). Prefetch exactly those blobs in
+          # one batch on the runner, in the form git's own lazy fetch uses, then
+          # run the scanner with lazy fetching disabled: a gap fails the scan
+          # loudly instead of pulling blobs one round trip at a time.
+          if [[ "$log_opts" == "-1" ]]; then
+            commits="$(git rev-parse HEAD)"
+          else
+            commits="$(git rev-list --no-merges $log_opts)"
+          fi
+          # Empty commits print no diff-tree rows; the awk filters (not grep -v,
+          # which exits 1 on no input under pipefail) keep that range alive.
+          missing="$(printf '%s\n' "$commits" \
+            | xargs -r -n 1 git diff-tree -r --root --no-commit-id \
+            | awk '{ print $3; print $4 }' | awk '!/^0+$/' | sort -u \
+            | GIT_NO_LAZY_FETCH=1 git cat-file --batch-check \
+            | awk '$2 == "missing" { print $1 }')"
+          if [[ -n "$missing" ]]; then
+            echo "Prefetching $(printf '%s\n' "$missing" | wc -l) blobs for ${log_opts}"
+            printf '%s\n' "$missing" | git -c fetch.negotiationAlgorithm=noop fetch --quiet --no-tags \
+              --no-write-fetch-head --recurse-submodules=no --filter=blob:none --stdin origin
+          fi
+
+          # gitleaks counts a commit only when it yields a fragment: added lines
+          # in its own `git log -p -U0 <log_opts>` view (binaries, pure renames,
+          # empty and delete-only commits yield none; merges print no patch).
+          # Read that same view here, after the prefetch, so the expectation
+          # matches what the scanner sees, rename detection included.
+          expected_commits="$(git log -p -U0 --no-color --no-ext-diff --format='::commit:: %H' $log_opts \
+            | awk '/^::commit:: / { commit = $2; header = 0; next }
+                   /^diff --git / { header = 1; next }
+                   /^@@ / { header = 0; next }
+                   !header && /^\+/ && commit != "" { seen[commit] = 1 }
+                   END { n = 0; for (c in seen) n++; print n }')"
+          echo "${expected_commits} commit(s) in ${log_opts} add text lines"
+
+          # Global allowlists and targetRules require Gitleaks >= 8.25.0.
+          # Pin v8.30.1, matching the verified local scanner.
+          scan_log="$(mktemp)"
+          docker run --rm \
+            -e GIT_NO_LAZY_FETCH=1 \
+            -v "$PWD:/repo" \
+            -w /repo \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --config="/repo/${config_path}" --log-opts="$log_opts" --redact --no-banner --no-color \
+            2>&1 | tee "$scan_log"
+
+          # Gitleaks exits 0 with "0 commits scanned" when `git log` itself fails
+          # (it only logs "stderr is not empty"). Refuse that vacuous pass.
+          if grep -q 'stderr is not empty' "$scan_log"; then
+            echo "::error::git log failed inside the scanner; see the ERR line above"
+            exit 1
+          fi
+          if (( expected_commits > 0 )) && grep -Eq '(^|[^0-9])0 commits scanned' "$scan_log"; then
+            echo "::error::gitleaks scanned 0 commits but ${expected_commits} commit(s) in ${log_opts} add text lines"
+            exit 1
+          fi
+
+  security:
+    name: Security
+    # Runs when the diff touches what Security reads: dependency manifests and
+    # lockfiles, the OSV configuration, workflows and the hosted governance
+    # sources (`lanes.security` in CiOperational.patterns.json). On any other
+    # pull request its verdict is a function of main plus the live advisory
+    # database and GitHub settings, which every main push re-checks (a push
+    # always gets the full profile). A failed Change Profile leaves both
+    # outputs empty, so the job runs.
+    needs: [change-profile]
+    if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.security_relevant != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      # The hosted settings policy step below runs `bun run beep ci ...`.
+      - name: Setup Bun for hosted settings policy
+        uses: ./.github/actions/setup-bun
+
+      - name: Install dependencies for hosted settings policy
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: OSV vulnerability scan
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --lockfile=bun.lock
+            --config=osv-scanner.toml
+
+      # Manifest-aware replacement for actions/dependency-review-action v5.0.0,
+      # which has no manifest-path exclusion (#1882). It reads the same
+      # dependency-graph compare API with the job's read-only GITHUB_TOKEN,
+      # drops only manifests under the declared fixture policy
+      # (dependencyReviewFixturePolicy in the repo CLI), keeps the action's
+      # thresholds (high severity, runtime scope, AGPL-3.0/GPL-3.0 denied) and
+      # fails closed when the API cannot answer. Fork PRs run it the same way:
+      # `pull_request` gives them a read-only token and no secrets.
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bun run beep ci dependency-review --base "$BASE_SHA" --head "$HEAD_SHA"
+
+      # Exercise the documented read permission with GITHUB_TOKEN on PRs too,
+      # before relying on these governance reads after a main push.
+      - name: Check hosted settings policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun run beep ci ruleset --check
+          bun run beep ci held-group
+
+  sast:
+    name: SAST
+    # Semgrep scans only changed JavaScript and TypeScript, so the job runs when
+    # the diff touches those, its rules (.semgrep/) or its install inputs
+    # (`lanes.sast` in CiOperational.patterns.json). A failed Change Profile
+    # leaves both outputs empty, so the job runs.
+    needs: [change-profile]
+    if: ${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.sast_relevant != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      # The repo CLI only dispatches Docker Semgrep, so it needs Bun and a
+      # script-free install: no Node, lifecycle scripts, Turbo or secrets.
+      - name: Setup Bun for SAST dispatch
+        uses: ./.github/actions/setup-bun
+
+      - name: Install dependencies for SAST dispatch
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Authenticate Docker Hub when configured
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          fi
+
+      - name: Run SAST
+        run: |
+          # Semgrep runs the four registry packs (p/typescript, p/javascript,
+          # p/security-audit, p/secrets) plus the vendored, offline rules in
+          # .semgrep/first-party.yml, with --error so findings fail the lane.
+          # Config is byte-identical to the local replay (`beep ci lane sast`)
+          # — no SEMGREP_APP_TOKEN, which would only exist in CI and break that
+          # parity.
+          bun run beep ci lane sast
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: SAST
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+
+      - name: Upload gate reports and task outcomes
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-single
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+  # One verdict over the checks a merge needs. It reads the shard jobs, not the
+  # joins Lint, Property Laws, Test Unit and Test Integration: those are skipped when all is
+  # well. A job may be skipped only for a reason the plan states, and a missing,
+  # held or cancelled result is red. Drafts and forks run no heavy lanes and stay red.
+  gate:
+    name: Gate
+    needs:
+      - change-profile
+      - test-plan
+      - verify
+      - codegen
+      - lint-shard
+      - heavy
+      - laws
+      - test-unit-shard
+      - test-unit-overflow
+      - test-integration-shard
+      - commitlint
+      - sast
+      - docs-policy
+      - coverage-regression
+      - property-laws-shard
+      - fallow-advisory
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require every check a merge needs
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          HEAVY_LANES_RUN: ${{ github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          set -euo pipefail
+          report="$(jq --raw-output --arg heavy_lanes_run "$HEAVY_LANES_RUN" '
+            . as $needs
+            | def result($job): $needs[$job].result // "missing";
+              def output($job; $name): $needs[$job].outputs[$name] // "";
+              def parsed: try fromjson catch null;
+              def plan($name): output("test-plan"; $name) | parsed | if type == "array" then . else null end;
+              def row($name; $green; $found): {name: $name, green: $green, found: $found};
+              def job($name; $id; $may_skip):
+                result($id) as $found
+                | row($name; $found == "success" or ($found == "skipped" and $may_skip); $found);
+              def profiled($name; $id; $runs):
+                result($id) as $found
+                | row($name; $found == (if $runs then "success" else "skipped" end); $found);
+              def half($partitions; $found):
+                $found == (if $partitions == [] then "skipped" else "success" end);
+              def irrelevant($lane): output("change-profile"; $lane + "_relevant") == "false";
+              output("change-profile"; "docs_only") as $docs_only
+            | ($docs_only == "true") as $docs
+            | (result("test-plan") == "success") as $planned
+            | plan("test_unit") as $unit
+            | plan("test_unit_hosted") as $hosted
+            | plan("test_unit_overflow") as $overflow
+            | plan("test_integration") as $integration
+            | result("test-unit-shard") as $hosted_found
+            | result("test-unit-overflow") as $overflow_found
+            | result("test-integration-shard") as $integration_found
+            | result("heavy") as $heavy_found
+            | (output("heavy"; "lane_results") | parsed | if type == "object" then . else {} end) as $lanes
+            | def lane($name; $id):
+                ($lanes[$id] // "missing") as $found
+                | if $heavy_lanes_run != "true" then row($name; false; "not run for a draft or a fork")
+                  elif $docs then
+                    row($name;
+                      ($heavy_found == "success" or $heavy_found == "skipped") and all($lanes[]; . == "skipped");
+                      "documentation only, heavy " + $heavy_found)
+                  else row($name; $found == (if $id == "lint-policy" then "skipped" else "success" end); $found)
+                  end;
+              [
+                row("Change Profile";
+                  result("change-profile") == "success" and ($docs or $docs_only == "false");
+                  "\(result("change-profile")), docs_only \($docs_only | tojson)"),
+                job("Repo Sanity"; "verify"; false),
+                job("Codegen Drift"; "codegen"; $docs or irrelevant("codegen")),
+                job("Lint"; "lint-shard"; $docs),
+                job("Heavy"; "heavy"; $docs),
+                lane("Heavy / Check"; "check"),
+                lane("Heavy / Doctest"; "doctest"),
+                lane("Heavy / Lint Policy"; "lint-policy"),
+                profiled("Laws"; "laws"; $docs | not),
+                lane("Heavy / Build"; "build"),
+                profiled("Docs Policy"; "docs-policy"; $docs),
+                profiled("Heavy / Coverage Regression"; "coverage-regression"; $docs | not),
+                profiled("Property Laws"; "property-laws-shard"; $docs | not),
+                profiled("Fallow Advisory Envelopes"; "fallow-advisory"; $docs | not),
+                row("Test Unit";
+                  $planned and $unit != null and $hosted != null and $overflow != null
+                    and ($hosted + $overflow | sort) == ($unit | sort)
+                    and ($hosted + $overflow | unique | length) == ($unit | length)
+                    and half($overflow; $overflow_found)
+                    and (if $docs then $overflow == [] and $hosted_found == "skipped" else half($hosted; $hosted_found) end);
+                  "plan \(result("test-plan")) with \($unit | length), hosted \($hosted_found), overflow \($overflow_found)"),
+                row("Test Integration";
+                  $planned and $integration != null
+                    and (if $docs then $integration_found == "skipped"
+                      else any($integration[]; . == "int-rest") and $integration_found == "success" end);
+                  "plan \(result("test-plan")) with \($integration | length), shards \($integration_found)"),
+                job("Commitlint"; "commitlint"; false),
+                job("SAST"; "sast"; $docs or irrelevant("sast"))
+              ] as $rows
+            | ($rows[] | "\(if .green then "green" else "RED  " end) \(.name): \(.found)"),
+              (if all($rows[]; .green) then "Gate: green" else "Gate: red" end)' <<<"$NEEDS")"
+          printf '%s\n' "$report"
+          [[ "${report##*$'\n'}" == "Gate: green" ]]

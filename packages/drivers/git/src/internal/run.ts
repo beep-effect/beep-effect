@@ -1,0 +1,158 @@
+/**
+ * Scoped, concurrent, byte-bounded collection of one child process's output.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Effect from "effect/Effect"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+import * as Stream from "effect/Stream"
+import type * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { $GitId } from "@beep/identity/packages"
+
+const $I = $GitId.create("internal/run")
+
+const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
+
+/**
+ * Raised when one collected stream grows past its byte ceiling; the child
+ * has already been killed by the time it surfaces. The classifier maps it
+ * to `GitCommandError` of kind `"truncated"`.
+ *
+ * **Example** (Name the offending stream)
+ *
+ * ```ts import.meta.vitest name="Name the offending stream"
+ * import { OutputTooLarge } from "@beep/git/internal/run";
+ *
+ * const error = OutputTooLarge.make({ stream: "stdout", limit: 1024 });
+ * `${error.stream} > ${error.limit}` // => "stdout > 1024"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly brand: unique symbol }>(
+  $I`OutputTooLarge`
+)(
+  "OutputTooLarge",
+  {
+    stream: S.Literals(["stdout", "stderr"]).pipe(
+      $I.annoteKey("OutputTooLarge.stream", { description: "Which of the two collected streams outgrew the limit." })
+    ),
+    limit: S.Finite.pipe(
+      $I.annoteKey("OutputTooLarge.limit", { description: "The per-stream byte ceiling that was exceeded." })
+    )
+  },
+  $I.annoteError<OutputTooLarge>("OutputTooLarge", {
+    description: "A collected child-process stream grew past its byte ceiling."
+  })
+) {}
+
+const collectBounded = (
+  stream: Stream.Stream<Uint8Array, PlatformError.PlatformError>,
+  name: OutputTooLarge["stream"],
+  limit: number
+): Effect.Effect<string, PlatformError.PlatformError | OutputTooLarge> =>
+  stream.pipe(
+    Stream.mapAccumEffect(
+      () => 0,
+      (seen, chunk) => {
+        const total = seen + chunk.length
+        return total > limit
+          ? Effect.fail(OutputTooLarge.make({ stream: name, limit }))
+          : Effect.succeed<readonly [number, ReadonlyArray<Uint8Array>]>([total, [chunk]])
+      }
+    ),
+    Stream.decodeText,
+    Stream.mkString
+  )
+
+/**
+ * The stdout, stderr, and exit code of one completed run of a `Command`,
+ * collected separately (never interleaved).
+ *
+ * **Example** (Make a collected run)
+ *
+ * ```ts
+ * import { Collected } from "@beep/git/internal/run";
+ *
+ * const collected = Collected.make({ exitCode: 0, stderr: "", stdout: "ok\n" });
+ * console.log(collected.exitCode); // 0
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class Collected extends S.Opaque<Collected, { readonly brand: unique symbol }>()(
+  S.Struct({
+    exitCode: S.Finite.pipe($I.annoteKey("Collected.exitCode", { description: "The run's process exit code." })),
+    stderr: S.String.pipe($I.annoteKey("Collected.stderr", { description: "The run's decoded stderr text." })),
+    stdout: S.String.pipe($I.annoteKey("Collected.stdout", { description: "The run's decoded stdout text." }))
+  }).pipe(
+    $I.annoteSchema("Collected", {
+      description: "The stdout, stderr, and exit code of one completed run, collected separately."
+    })
+  )
+) {}
+
+/**
+ * Spawns `command` and collects its stdout, stderr, and exit code as a single
+ * triple, each stream bounded to `maxOutputBytes` (default 16 MiB).
+ *
+ * **Details**
+ *
+ * The ceiling is per stream and enforced on raw bytes as they arrive, never on
+ * a finished string whose memory would already be spent. The first stream to
+ * exceed it kills the child (so the other stream stops growing too) before
+ * the run fails with {@link OutputTooLarge}; nothing partial is returned. The
+ * kill is best-effort: the scope's release also signals the process group.
+ *
+ * **Gotchas**
+ *
+ * Collection is concurrent (`{ concurrency: "unbounded" }`) — this is
+ * load-bearing, not a style choice. Reading stdout, stderr, and exit code
+ * sequentially can deadlock the moment either pipe's OS buffer fills:
+ * upstream `git` blocks writing to a full pipe while nothing is draining it,
+ * and the sequential reader that would drain it is still waiting on the
+ * *other* stream to finish first. The bound does not change that: both
+ * streams keep draining concurrently right up to the byte that breaks it.
+ *
+ * **Example** (Construct a command-output collection effect)
+ *
+ * ```ts
+ * import { runCollected } from "@beep/git/internal/run"
+ * import * as Effect from "effect/Effect"
+ * import * as ChildProcess from "effect/process/ChildProcess";
+ * const program = runCollected(ChildProcess.make("git", ["--version"]), 64 * 1024)
+ *
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @category processes
+ * @since 0.0.0
+ */
+export const runCollected = Effect.fnUntraced(function* (
+  command: ChildProcess.Command,
+  maxOutputBytes: number = DEFAULT_MAX_OUTPUT_BYTES
+): Effect.fn.Return<
+  Collected,
+  PlatformError.PlatformError | OutputTooLarge,
+  ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+> {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const handle = yield* spawner.spawn(command)
+  const [stdout, stderr, exitCode] = yield* Effect.all(
+    [
+      collectBounded(handle.stdout, "stdout", maxOutputBytes),
+      collectBounded(handle.stderr, "stderr", maxOutputBytes),
+      handle.exitCode
+    ],
+    { concurrency: "unbounded" }
+  ).pipe(Effect.catchTag("OutputTooLarge", (error) => Effect.andThen(Effect.ignore(handle.kill()), Effect.fail(error))))
+  return Collected.make({ stdout, stderr, exitCode: Number(exitCode) })
+}, Effect.scoped)

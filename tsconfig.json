@@ -1,0 +1,636 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "references": [
+    {
+      "path": "tsconfig.packages.json"
+    }
+  ],
+  // Package check projects and tsconfig.configs.json own compiler gates. Keep
+  // these roots for strict Oxlint assignment and tsconfig-sync's alias paths,
+  // including fixtures and configuration files outside src-only emit projects.
+  "include": [
+    "**/vitest.*.ts",
+    "./apps/**/test/**/*.ts",
+    "./apps/**/test/**/*.tsx",
+    "./apps/**/test/**/*.json",
+    "./packages/**/test/**/*.ts",
+    "./packages/**/test/**/*.tsx",
+    "./packages/**/test/**/*.json",
+    "./syncpack.config.ts",
+    "./*.ts",
+    "./*.json"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/tmp/**",
+    "**/test/fixtures/**"
+  ],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.root.tsbuildinfo",
+    "rootDir": ".",
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": false,
+    "erasableSyntaxOnly": false,
+    "resolveJsonModule": true,
+    "types": ["node", "bun"],
+    "paths": {
+      "@beep/repo-cli": ["./packages/tooling/tool/cli/src/index.ts"],
+      "@beep/repo-utils": [
+        "./packages/tooling/library/repo-utils/src/index.ts"
+      ],
+      "@beep/repo-utils/*": ["./packages/tooling/library/repo-utils/src/*"],
+      "@beep/types": ["./packages/foundation/primitive/types/src/index.ts"],
+      "@beep/types/*": ["./packages/foundation/primitive/types/src/*"],
+      "@beep/utils": ["./packages/foundation/modeling/utils/src/index.ts"],
+      "@beep/utils/*": ["./packages/foundation/modeling/utils/src/*"],
+      "@beep/identity": [
+        "./packages/foundation/modeling/identity/src/index.ts"
+      ],
+      "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+      "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"],
+      "@beep/ui": ["./packages/foundation/ui-system/ui/src/index.ts"],
+      "@beep/repo-configs": [
+        "./packages/tooling/policy-pack/repo-configs/src/index.ts"
+      ],
+      "@beep/repo-configs/*": [
+        "./packages/tooling/policy-pack/repo-configs/src/*"
+      ],
+      "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
+      "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
+      "@beep/law-practice-domain": [
+        "./packages/law-practice/domain/src/index.ts"
+      ],
+      "@beep/identity/packages": [
+        "./packages/foundation/modeling/identity/src/packages.ts"
+      ],
+      "@beep/shared-domain": ["./packages/shared/domain/src/index.ts"],
+      "@beep/shared-domain/*": ["./packages/shared/domain/src/*"],
+      "@beep/ui/postcss.config": [
+        "./packages/foundation/ui-system/ui/postcss.config.mjs"
+      ],
+      "@beep/ui/styles/globals.css": [
+        "./packages/foundation/ui-system/ui/src/styles/globals.css"
+      ],
+      "@beep/ui/themes": [
+        "./packages/foundation/ui-system/ui/src/themes/index.ts"
+      ],
+      "@beep/shared-domain/entity/EntityId": [
+        "./packages/shared/domain/src/entity/EntityId.ts"
+      ],
+      "@beep/shared-domain/identity/Epistemic": [
+        "./packages/shared/domain/src/identity/Epistemic/index.ts"
+      ],
+      "@beep/shared-domain/identity/LawPractice": [
+        "./packages/shared/domain/src/identity/LawPractice/index.ts"
+      ],
+      "@beep/shared-domain/identity/Shared": [
+        "./packages/shared/domain/src/identity/Shared/index.ts"
+      ],
+      "@beep/duckdb": ["./packages/drivers/duckdb/src/index.ts"],
+      "@beep/anthropic": ["./packages/drivers/anthropic/src/index.ts"],
+      "@beep/ui/themes/theme-init-script": [
+        "./packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx"
+      ],
+      "@beep/hubspot": ["./packages/drivers/hubspot/src/index.ts"],
+      "@beep/hubspot/*": ["./packages/drivers/hubspot/src/*"],
+      "@beep/sanity": ["./packages/drivers/sanity/src/index.ts"],
+      "@beep/sanity/*": ["./packages/drivers/sanity/src/*"],
+      "@beep/repo-cli/commands/Ci": [
+        "./packages/tooling/tool/cli/src/commands/Ci/index.ts"
+      ],
+      "@beep/repo-cli/commands/CreatePackage": [
+        "./packages/tooling/tool/cli/src/commands/CreatePackage/index.ts"
+      ],
+      "@beep/repo-cli/commands/Docgen": [
+        "./packages/tooling/tool/cli/src/commands/Docgen/index.ts"
+      ],
+      "@beep/repo-cli/commands/Docs": [
+        "./packages/tooling/tool/cli/src/commands/Docs/index.ts"
+      ],
+      "@beep/repo-cli/commands/Laws": [
+        "./packages/tooling/tool/cli/src/commands/Laws/index.ts"
+      ],
+      "@beep/repo-cli/commands/Lint": [
+        "./packages/tooling/tool/cli/src/commands/Lint/index.ts"
+      ],
+      "@beep/repo-cli/commands/Purge": [
+        "./packages/tooling/tool/cli/src/commands/Purge/index.ts"
+      ],
+      "@beep/repo-cli/commands/Quality": [
+        "./packages/tooling/tool/cli/src/commands/Quality/index.ts"
+      ],
+      "@beep/repo-cli/commands/Root": [
+        "./packages/tooling/tool/cli/src/commands/Root.ts"
+      ],
+      "@beep/repo-cli/commands/TsconfigSync": [
+        "./packages/tooling/tool/cli/src/commands/TsconfigSync/index.ts"
+      ],
+      "@beep/repo-cli/commands/VersionSync": [
+        "./packages/tooling/tool/cli/src/commands/VersionSync/index.ts"
+      ],
+      "@beep/repo-cli/test/CreatePackage": [
+        "./packages/tooling/tool/cli/src/test/CreatePackage.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Docgen": [
+        "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Laws": [
+        "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Quality": [
+        "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
+      ],
+      "@beep/schema/FilePath": [
+        "./packages/foundation/modeling/schema/src/FilePath/index.ts"
+      ],
+      "@beep/schema/Fn": [
+        "./packages/foundation/modeling/schema/src/Fn/index.ts"
+      ],
+      "@beep/schema/LiteralKit": [
+        "./packages/foundation/modeling/schema/src/LiteralKit/index.ts"
+      ],
+      "@beep/schema/MappedLiteralKit": [
+        "./packages/foundation/modeling/schema/src/MappedLiteralKit/index.ts"
+      ],
+      "@beep/schema/Email": [
+        "./packages/foundation/modeling/schema/src/Email.ts"
+      ],
+      "@beep/schema/FileExtension": [
+        "./packages/foundation/modeling/schema/src/FileExtension.ts"
+      ],
+      "@beep/schema/FileName": [
+        "./packages/foundation/modeling/schema/src/FileName.ts"
+      ],
+      "@beep/schema/Html": [
+        "./packages/foundation/modeling/schema/src/Html.ts"
+      ],
+      "@beep/schema/LocalDate": [
+        "./packages/foundation/modeling/schema/src/LocalDate/index.ts"
+      ],
+      "@beep/schema/Markdown": [
+        "./packages/foundation/modeling/schema/src/Markdown.ts"
+      ],
+      "@beep/schema/MimeType": [
+        "./packages/foundation/modeling/schema/src/MimeType.ts"
+      ],
+      "@beep/schema/Percentage": [
+        "./packages/foundation/modeling/schema/src/Percentage.ts"
+      ],
+      "@beep/schema/PosixPath": [
+        "./packages/foundation/modeling/schema/src/PosixPath.ts"
+      ],
+      "@beep/schema/SchemaUtils": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/index.ts"
+      ],
+      "@beep/schema/Sha256": [
+        "./packages/foundation/modeling/schema/src/Sha256.ts"
+      ],
+      "@beep/schema/Slug": [
+        "./packages/foundation/modeling/schema/src/Slug.ts"
+      ],
+      "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
+      "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
+      "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
+      "@beep/schema/test/Markdown": [
+        "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
+      ],
+      "@beep/file-processing": [
+        "./packages/foundation/capability/file-processing/src/index.ts"
+      ],
+      "@beep/file-processing/Artifact": [
+        "./packages/foundation/capability/file-processing/src/Artifact/index.ts"
+      ],
+      "@beep/file-processing/Extraction": [
+        "./packages/foundation/capability/file-processing/src/Extraction/index.ts"
+      ],
+      "@beep/file-processing/Operation": [
+        "./packages/foundation/capability/file-processing/src/Operation/index.ts"
+      ],
+      "@beep/file-processing/Strategy": [
+        "./packages/foundation/capability/file-processing/src/Strategy/index.ts"
+      ],
+      "@beep/file-processing/*": [
+        "./packages/foundation/capability/file-processing/src/*"
+      ],
+      "@beep/libpff": ["./packages/drivers/libpff/src/index.ts"],
+      "@beep/libpff/*": [
+        "./packages/drivers/libpff/src/*"
+      ],
+      "@beep/repo-cli/commands/Fallow": [
+        "./packages/tooling/tool/cli/src/commands/Fallow/index.ts"
+      ],
+      "@beep/uspto": ["./packages/drivers/uspto/src/index.ts"],
+      "@beep/uspto/*": ["./packages/drivers/uspto/src/*"],
+      "@beep/file-processing/PathSafety": [
+        "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
+      ],
+      "@beep/law-practice-use-cases": [
+        "./packages/law-practice/use-cases/src/index.ts"
+      ],
+      "@beep/law-practice-use-cases/public": [
+        "./packages/law-practice/use-cases/src/public.ts"
+      ],
+      "@beep/law-practice-use-cases/server": [
+        "./packages/law-practice/use-cases/src/server.ts"
+      ],
+      "@beep/schema/UnitInterval": [
+        "./packages/foundation/modeling/schema/src/UnitInterval.ts"
+      ],
+      "@beep/shared-domain/values/ClaimLifecycle": [
+        "./packages/shared/domain/src/values/ClaimLifecycle/index.ts"
+      ],
+      "@beep/law-practice-server": [
+        "./packages/law-practice/server/src/index.ts"
+      ],
+      "@beep/pglite": ["./packages/drivers/pglite/src/index.ts"],
+      "@beep/pglite/*": ["./packages/drivers/pglite/src/*"],
+      "@beep/law-practice-use-cases/test": [
+        "./packages/law-practice/use-cases/src/test.ts"
+      ],
+      "@beep/m365": ["./packages/drivers/m365/src/index.ts"],
+      "@beep/m365/*": ["./packages/drivers/m365/src/*"],
+      "@beep/m365-mcp": ["./packages/drivers/m365-mcp/src/index.ts"],
+      "@beep/m365-mcp/*": ["./packages/drivers/m365-mcp/src/*"],
+      "@beep/ui/themes/theme-provider": [
+        "./packages/foundation/ui-system/ui/src/themes/theme-provider.tsx"
+      ],
+      "@beep/lint-rules": [
+        "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
+      ],
+      "@beep/lint-rules/oxlint": [
+        "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
+      ],
+      "@beep/repo-cli/commands/Skills": [
+        "./packages/tooling/tool/cli/src/commands/Skills/index.ts"
+      ],
+      "@beep/mcp-kit": [
+        "./packages/foundation/capability/mcp-kit/src/index.ts"
+      ],
+      "@beep/mcp-kit/*": ["./packages/foundation/capability/mcp-kit/src/*"],
+      "@beep/repo-cli/commands/Worktree": [
+        "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
+      ],
+      "@beep/schema/Port": [
+        "./packages/foundation/modeling/schema/src/Port.ts"
+      ],
+      "@beep/law-practice-domain/values": [
+        "./packages/law-practice/domain/src/values/index.ts"
+      ],
+      "@beep/repo-cli/commands/Goals": [
+        "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
+      ],
+      "@beep/chalk/internal/*": [
+        "./packages/foundation/capability/chalk/src/internal/*"
+      ],
+      "@beep/repo-cli/commands/*": [
+        "./packages/tooling/tool/cli/src/commands/*"
+      ],
+      "@beep/schema/SchemaUtils/*": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/*"
+      ],
+      "@beep/ui/components/*": [
+        "./packages/foundation/ui-system/ui/src/components/*"
+      ],
+      "@beep/ui/components/ui/*": [
+        "./packages/foundation/ui-system/ui/src/components/ui/*"
+      ],
+      "@beep/ui/lib/*": ["./packages/foundation/ui-system/ui/src/lib/*"],
+      "@beep/ui/themes/*": ["./packages/foundation/ui-system/ui/src/themes/*"],
+      "@beep/repo-cli/commands/Runners": [
+        "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
+      ],
+      "@beep/skill-contract": [
+        "./packages/foundation/modeling/skill-contract/src/index.ts"
+      ],
+      "@beep/skill-contract/*": [
+        "./packages/foundation/modeling/skill-contract/src/*"
+      ],
+      "@beep/codegen-kit": [
+        "./packages/tooling/library/codegen-kit/src/index.ts"
+      ],
+      "@beep/codegen-kit/*": ["./packages/tooling/library/codegen-kit/src/*"],
+      "@beep/repo-cli/commands/Cache": [
+        "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
+      ],
+      "@beep/schema/Conformance": [
+        "./packages/foundation/modeling/schema/src/Conformance/index.ts"
+      ],
+      "@beep/schema/SafeRemoteHost": [
+        "./packages/foundation/modeling/schema/src/SafeRemoteHost.ts"
+      ],
+      "@beep/repo-configs/cache": [
+        "./packages/tooling/policy-pack/repo-configs/src/cache/index.ts"
+      ],
+      "@beep/mcp-kit/client": [
+        "./packages/foundation/capability/mcp-kit/src/client.ts"
+      ],
+      "@beep/mcp-kit/test/Conformance": [
+        "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
+      ],
+      "@beep/test-runner": [
+        "./packages/tooling/test-kit/test-runner/src/index.ts"
+      ],
+      "@beep/test-runner/*": ["./packages/tooling/test-kit/test-runner/src/*"],
+      "@beep/test-runner/test/Vitest": [
+        "./packages/tooling/test-kit/test-runner/src/test/Vitest.test-kit.ts"
+      ],
+      "@beep/law-practice-domain/values/DocketDeadline": [
+        "./packages/law-practice/domain/src/values/DocketDeadline/index.ts"
+      ],
+      "@beep/law-practice-use-cases/DocketIntake": [
+        "./packages/law-practice/use-cases/src/DocketIntake/index.ts"
+      ],
+      "@beep/law-practice-server/DocketIntake": [
+        "./packages/law-practice/server/src/DocketIntake/index.ts"
+      ],
+      "@beep/occt": ["./packages/drivers/occt/src/index.ts"],
+      "@beep/occt/*": ["./packages/drivers/occt/src/*"],
+      "@beep/pdf-tools": ["./packages/drivers/pdf-tools/src/index.ts"],
+      "@beep/pdf-tools/*": ["./packages/drivers/pdf-tools/src/*"],
+      "@beep/repo-cli/commands/Drawings": [
+        "./packages/tooling/tool/cli/src/commands/Drawings/index.ts"
+      ],
+      "@beep/technical-drawing": [
+        "./packages/foundation/capability/technical-drawing/src/index.ts"
+      ],
+      "@beep/technical-drawing/*": [
+        "./packages/foundation/capability/technical-drawing/src/*"
+      ],
+      "@beep/law-practice-domain/values/ReviewItem": [
+        "./packages/law-practice/domain/src/values/ReviewItem/index.ts"
+      ],
+      "@beep/law-practice-domain/values/SourceRef": [
+        "./packages/law-practice/domain/src/values/SourceRef/index.ts"
+      ],
+      "@beep/law-practice-domain/values/VerdictRow": [
+        "./packages/law-practice/domain/src/values/VerdictRow/index.ts"
+      ],
+      "@beep/law-practice-use-cases/ReviewQueue": [
+        "./packages/law-practice/use-cases/src/ReviewQueue/index.ts"
+      ],
+      "@beep/lint-rules/oxlint-docs": [
+        "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
+      ],
+      "@beep/law-practice-domain/values/AnswerRow": [
+        "./packages/law-practice/domain/src/values/AnswerRow/index.ts"
+      ],
+      "@beep/law-practice-domain/values/Question": [
+        "./packages/law-practice/domain/src/values/Question/index.ts"
+      ],
+      "@beep/law-practice-server/NoticeMailbox": [
+        "./packages/law-practice/server/src/NoticeMailbox/index.ts"
+      ],
+      "@beep/law-practice-server/ReviewFiles": [
+        "./packages/law-practice/server/src/ReviewFiles/index.ts"
+      ],
+      "@beep/law-practice-use-cases/DailyNotice": [
+        "./packages/law-practice/use-cases/src/DailyNotice/index.ts"
+      ],
+      "@beep/law-practice-use-cases/QuestionQueue": [
+        "./packages/law-practice/use-cases/src/QuestionQueue/index.ts"
+      ],
+      "@beep/law-practice-use-cases/ReviewHub": [
+        "./packages/law-practice/use-cases/src/ReviewHub/index.ts"
+      ],
+      "@beep/law-practice-use-cases/ReviewItemStore": [
+        "./packages/law-practice/use-cases/src/ReviewItemStore/index.ts"
+      ],
+      "@beep/law-practice-server/PracticeKgHost": [
+        "./packages/law-practice/server/src/PracticeKgHost/index.ts"
+      ],
+      "@beep/mcpb-kit": ["./packages/tooling/library/mcpb-kit/src/index.ts"],
+      "@beep/mcpb-kit/*": ["./packages/tooling/library/mcpb-kit/src/*"],
+      "@beep/commands": ["./packages/drivers/commands/src/index.ts"],
+      "@beep/commands/*": ["./packages/drivers/commands/src/*"],
+      "@beep/commands/internal/*": [
+        "./packages/drivers/commands/src/internal/*"
+      ],
+      "@beep/github-commands": [
+        "./packages/foundation/modeling/github-commands/src/index.ts"
+      ],
+      "@beep/github-commands/*": [
+        "./packages/foundation/modeling/github-commands/src/*"
+      ],
+      "@beep/jsonc": ["./packages/foundation/modeling/jsonc/src/index.ts"],
+      "@beep/jsonc/*": ["./packages/foundation/modeling/jsonc/src/*"],
+      "@beep/jsonc/internal/*": [
+        "./packages/foundation/modeling/jsonc/src/internal/*"
+      ],
+      "@beep/jsonl": ["./packages/foundation/modeling/jsonl/src/index.ts"],
+      "@beep/jsonl/*": ["./packages/foundation/modeling/jsonl/src/*"],
+      "@beep/jsonl/internal/*": [
+        "./packages/foundation/modeling/jsonl/src/internal/*"
+      ],
+      "@beep/git": ["./packages/drivers/git/src/index.ts"],
+      "@beep/git/*": ["./packages/drivers/git/src/*"],
+      "@beep/git/internal/*": ["./packages/drivers/git/src/internal/*"],
+      "@beep/github": ["./packages/drivers/github/src/index.ts"],
+      "@beep/github/*": ["./packages/drivers/github/src/*"],
+      "@beep/github/internal/*": ["./packages/drivers/github/src/internal/*"],
+      "@beep/runtime-env": [
+        "./packages/foundation/capability/runtime-env/src/index.ts"
+      ],
+      "@beep/runtime-env/*": [
+        "./packages/foundation/capability/runtime-env/src/*"
+      ],
+      "@beep/runtime-env/internal/*": [
+        "./packages/foundation/capability/runtime-env/src/internal/*"
+      ],
+      "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
+      "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],
+      "@beep/cli-kit": [
+        "./packages/foundation/capability/cli-kit/src/index.ts"
+      ],
+      "@beep/cli-kit/*": ["./packages/foundation/capability/cli-kit/src/*"],
+      "@beep/cli-kit/internal/*": [
+        "./packages/foundation/capability/cli-kit/src/internal/*"
+      ],
+      "@beep/cli-kit/testing": [
+        "./packages/foundation/capability/cli-kit/src/testing.ts"
+      ],
+      "@beep/repo-workspaces": [
+        "./packages/tooling/library/repo-workspaces/src/index.ts"
+      ],
+      "@beep/repo-workspaces/*": [
+        "./packages/tooling/library/repo-workspaces/src/*"
+      ],
+      "@beep/repo-workspaces/internal/*": [
+        "./packages/tooling/library/repo-workspaces/src/internal/*"
+      ],
+      "@beep/github-actions": [
+        "./packages/drivers/github-actions/src/index.ts"
+      ],
+      "@beep/github-actions/*": ["./packages/drivers/github-actions/src/*"],
+      "@beep/github-actions/internal/*": [
+        "./packages/drivers/github-actions/src/internal/*"
+      ],
+      "@beep/schema/IeeeNumber": [
+        "./packages/foundation/modeling/schema/src/IeeeNumber.ts"
+      ],
+      "@beep/repo-cli/commands/Holds": [
+        "./packages/tooling/tool/cli/src/commands/Holds/index.ts"
+      ],
+      "@beep/repo-cli-kit": [
+        "./packages/tooling/library/repo-cli-kit/src/index.ts"
+      ],
+      "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
+      "@beep/repo-cli/commands/Git": [
+        "./packages/tooling/tool/cli/src/commands/Git/index.ts"
+      ],
+      "@beep/sqlite": ["./packages/drivers/sqlite/src/index.ts"],
+      "@beep/sqlite/*": ["./packages/drivers/sqlite/src/*"],
+      "@beep/alchemy-github-runners": [
+        "./packages/tooling/library/alchemy-github-runners/src/index.ts"
+      ],
+      "@beep/alchemy-github-runners/*": [
+        "./packages/tooling/library/alchemy-github-runners/src/*"
+      ],
+      "@beep/alchemy-github-runners/internal/*": [
+        "./packages/tooling/library/alchemy-github-runners/src/internal/*"
+      ],
+      "@beep/alchemy-aws-extras": [
+        "./packages/tooling/library/alchemy-aws-extras/src/index.ts"
+      ],
+      "@beep/alchemy-aws-extras/*": [
+        "./packages/tooling/library/alchemy-aws-extras/src/*"
+      ],
+      "@beep/alchemy-vercel": [
+        "./packages/tooling/library/alchemy-vercel/src/index.ts"
+      ],
+      "@beep/alchemy-vercel/*": [
+        "./packages/tooling/library/alchemy-vercel/src/*"
+      ],
+      "@beep/infra-turbo-cache": [
+        "./packages/tooling/infra/turbo-cache/src/index.ts"
+      ],
+      "@beep/infra-turbo-cache/*": [
+        "./packages/tooling/infra/turbo-cache/src/*"
+      ],
+      "@beep/infra-turbo-cache/internal/*": [
+        "./packages/tooling/infra/turbo-cache/src/internal/*"
+      ],
+      "@beep/infra-cost-controls": [
+        "./packages/tooling/infra/cost-controls/src/index.ts"
+      ],
+      "@beep/infra-cost-controls/*": [
+        "./packages/tooling/infra/cost-controls/src/*"
+      ],
+      "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
+      "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
+      "@beep/infra-ci-runners": [
+        "./packages/tooling/infra/ci-runners/src/index.ts"
+      ],
+      "@beep/infra-ci-runners/*": ["./packages/tooling/infra/ci-runners/src/*"],
+      "@beep/infra-ci-runners/internal/*": [
+        "./packages/tooling/infra/ci-runners/src/internal/*"
+      ],
+      "@beep/gate-report": [
+        "./packages/foundation/modeling/gate-report/src/index.ts"
+      ],
+      "@beep/gate-report/*": [
+        "./packages/foundation/modeling/gate-report/src/*"
+      ],
+      "@beep/repo-gate-record": [
+        "./packages/tooling/library/repo-gate-record/src/index.ts"
+      ],
+      "@beep/repo-gate-record/*": [
+        "./packages/tooling/library/repo-gate-record/src/*"
+      ],
+      "@beep/repo-gate-run": [
+        "./packages/tooling/library/repo-gate-run/src/index.ts"
+      ],
+      "@beep/repo-gate-run/*": [
+        "./packages/tooling/library/repo-gate-run/src/*"
+      ],
+      "@beep/repo-cli/commands/Gate": [
+        "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
+      ],
+      "@beep/repo-gate-vitest": [
+        "./packages/tooling/test-kit/repo-gate-vitest/src/index.ts"
+      ],
+      "@beep/repo-gate-vitest/*": [
+        "./packages/tooling/test-kit/repo-gate-vitest/src/*"
+      ],
+      "@beep/repo-gate-vitest/internal/*": [
+        "./packages/tooling/test-kit/repo-gate-vitest/src/internal/*"
+      ],
+      "@beep/schema/CanonicalHashSet": [
+        "./packages/foundation/modeling/schema/src/CanonicalHashSet.ts"
+      ],
+      "@beep/schema/ContentHash": [
+        "./packages/foundation/modeling/schema/src/ContentHash.ts"
+      ],
+      "@beep/schema/WellFormedText": [
+        "./packages/foundation/modeling/schema/src/WellFormedText.ts"
+      ],
+      "@beep/repo-cli/commands/Identity": [
+        "./packages/tooling/tool/cli/src/commands/Identity/index.ts"
+      ],
+      "@beep/text": ["./packages/foundation/modeling/text/src/index.ts"],
+      "@beep/text/*": ["./packages/foundation/modeling/text/src/*"],
+      "@beep/law-practice-domain/values/MatterScope": [
+        "./packages/law-practice/domain/src/values/MatterScope/index.ts"
+      ],
+      "@beep/law-practice-server/MatterAuthority": [
+        "./packages/law-practice/server/src/MatterAuthority/index.ts"
+      ],
+      "@beep/law-practice-use-cases/MatterWall": [
+        "./packages/law-practice/use-cases/src/MatterWall/index.ts"
+      ],
+      "@beep/lint-rules/comment-grammar": [
+        "./packages/tooling/policy-pack/lint-rules/src/rules/comment-grammar.ts"
+      ],
+      "@beep/repo-cli/commands/Decisions": [
+        "./packages/tooling/tool/cli/src/commands/Decisions/index.ts"
+      ],
+      "@beep/repo-cli/commands/SchemaIdioms": [
+        "./packages/tooling/tool/cli/src/commands/SchemaIdioms/index.ts"
+      ],
+      "@beep/repo-cli/commands/EffectIdioms": [
+        "./packages/tooling/tool/cli/src/commands/EffectIdioms/index.ts"
+      ],
+      "@beep/repo-cli/commands/IdiomHook": [
+        "./packages/tooling/tool/cli/src/commands/IdiomHook/index.ts"
+      ],
+      "@beep/repo-cli/commands/IdiomIndex": [
+        "./packages/tooling/tool/cli/src/commands/IdiomIndex/index.ts"
+      ],
+      "@beep/repo-cli/commands/IdiomHints": [
+        "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
+      ],
+      "@beep/xdg/internal/*": [
+        "./packages/foundation/capability/xdg/src/internal/*"
+      ],
+      "@beep/corpus-restore": [
+        "./packages/tooling/tool/corpus-restore/src/index.ts"
+      ],
+      "@beep/corpus-restore/*": [
+        "./packages/tooling/tool/corpus-restore/src/*"
+      ],
+      "@beep/corpus-restore/test/CorpusRestore": [
+        "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
+      ],
+      "@beep/test-runner/internal/errno": [
+        "./packages/tooling/test-kit/test-runner/src/internal/errno.ts"
+      ],
+      "@beep/test-runner/internal/faults": [
+        "./packages/tooling/test-kit/test-runner/src/internal/faults.ts"
+      ],
+      "@beep/test-runner/internal/ports": [
+        "./packages/tooling/test-kit/test-runner/src/internal/ports.ts"
+      ],
+      "@beep/test-runner/internal/seed": [
+        "./packages/tooling/test-kit/test-runner/src/internal/seed.ts"
+      ],
+      "@beep/test-runner/internal/view": [
+        "./packages/tooling/test-kit/test-runner/src/internal/view.ts"
+      ],
+      "@beep/test-runner/internal/volume": [
+        "./packages/tooling/test-kit/test-runner/src/internal/volume.ts"
+      ]
+    }
+  }
+}

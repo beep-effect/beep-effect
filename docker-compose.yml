@@ -1,0 +1,24 @@
+services:
+  redis:
+    image: redis:8.12.2
+    container_name: beep-redis
+    ports:
+      - "${REDIS_PORT:-6379}:${REDIS_PORT:-6379}"
+    volumes:
+      - redis_data:/data
+
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-4000}:3000"
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318"
+      - "127.0.0.1:${OTEL_HEALTH_PORT:-13133}:13133"
+    volumes:
+      - grafana_lgtm_data:/data
+      - ./docker/grafana/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./docker/grafana/datasources.yaml:/otel-lgtm/grafana-datasources.yaml:ro
+volumes:
+  grafana_lgtm_data:
+  redis_data:

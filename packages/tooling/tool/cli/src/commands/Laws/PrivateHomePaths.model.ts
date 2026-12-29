@@ -1,0 +1,405 @@
+/**
+ * Schemas and data for the private home path law.
+ *
+ * **Details**
+ *
+ * The repository is public, so a tracked text file must not record a real
+ * account's absolute home directory (`/home/<user>/`, `/Users/<user>/`,
+ * `C:\Users\<user>\`); recorded paths use the `~`-relative form instead. A home
+ * path passes only when its user is a placeholder from
+ * {@link PlaceholderHomeUser} or an app route segment from
+ * {@link HomeRouteSegment}, or when the file is a sealed archive listed in
+ * {@link privateHomePathExemptions} with its exact expected count.
+ *
+ * **Gotchas**
+ *
+ * The law, its data and its tests never spell a real account: exemption rows
+ * hold a count, not the matched text, and tests assemble rejected paths at
+ * runtime. A new placeholder name in a fixture needs a vocabulary entry here.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { PacketRoot } from "@beep/repo-cli-kit/CheckoutSubject"
+import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
+import { LiteralKit } from "@beep/schema"
+import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults"
+
+const $I = $RepoCliId.create("commands/Laws/PrivateHomePaths.model")
+
+/**
+ * **Details**
+ *
+ * `private-home-path` marks a home directory whose user is not a placeholder.
+ * `exemption-count-mismatch` marks every home path of an exempt archive whose
+ * count no longer equals the row's expected count, including a stale row whose
+ * file no longer records any.
+ *
+ * **Example** (Identify a private home path finding)
+ *
+ * ```ts
+ * import { PrivateHomePathRule } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * console.log(PrivateHomePathRule.is["private-home-path"]("private-home-path")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const PrivateHomePathRule = LiteralKit(["private-home-path", "exemption-count-mismatch"]).pipe(
+  $I.annoteSchema("PrivateHomePathRule", {
+    description: "Rule that produced a private home path finding."
+  })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type PrivateHomePathRule = typeof PrivateHomePathRule.Type
+
+/**
+ * **Details**
+ *
+ * Fixture, documentation and example users (`ada`, `alice`, `dev`, `example`,
+ * `fixture`, `u`, the non-ASCII `üser`), documentation placeholders (`USER`,
+ * `USERNAME`, `username`, `your-user`, `YOUR_USER`), the shared Windows and
+ * macOS profiles (`Public`, `Default`, `All` of `All Users`, `Shared`) and the
+ * well-known accounts of hosted runners, images, containers and VMs
+ * (`runner`, `RUNNER`, `runneradmin`, `ec2-user`, `ubuntu`, `pi`, `ci`,
+ * `git`, `node`, `nodejs`, `vscode`, `codespace`, `linuxbrew`, `user`, and
+ * `app`, the conventional container account of `WORKDIR /home/app`). These
+ * pass in every file. Matching is exact and case-sensitive.
+ *
+ * **Gotchas**
+ *
+ * Role words such as `me`, `op`, `operator`, `server`, `deploy` and `dev`
+ * stay global: tests and docs use them as stand-in users, and none is the
+ * login of a repo-owned host. Accounts of repo-owned fleet hosts are not
+ * listed here, so a document cannot map the fleet's account layout.
+ *
+ * **Example** (Check a placeholder user)
+ *
+ * ```ts
+ * import { PlaceholderHomeUser } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * console.log(PlaceholderHomeUser.is.ada("ada")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const PlaceholderHomeUser = LiteralKit([
+  "a",
+  "Ada",
+  "ada",
+  "alice",
+  "All",
+  "another",
+  "app",
+  "attorney",
+  "beep-private",
+  "bob",
+  "ci",
+  "codespace",
+  "consumer",
+  "Default",
+  "deploy",
+  "dev",
+  "docs",
+  "ec2-user",
+  "example",
+  "fixture",
+  "Fixtureuser",
+  "fleetowner",
+  "git",
+  "h",
+  "lawyer",
+  "linuxbrew",
+  "me",
+  "nobody",
+  "node",
+  "nodejs",
+  "op",
+  "operator",
+  "pi",
+  "private-owner",
+  "probe",
+  "Public",
+  "reviewer",
+  "RUNNER",
+  "runner",
+  "runner-layout",
+  "runneradmin",
+  "server",
+  "Shared",
+  "someone",
+  "synthetic",
+  "Test",
+  "test",
+  "test-operator",
+  "u",
+  "ubuntu",
+  "USER",
+  "user",
+  "USERNAME",
+  "username",
+  "vscode",
+  "x",
+  "you",
+  "your-user",
+  "YOUR_USER",
+  "üser"
+]).pipe(
+  $I.annoteSchema("PlaceholderHomeUser", {
+    description: "Home directory user name that tracked text may record: a placeholder or service account."
+  })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type PlaceholderHomeUser = typeof PlaceholderHomeUser.Type
+
+/**
+ * App route segments that follow a `/home` route and are never a login.
+ *
+ * **Details**
+ *
+ * Web apps commonly nest pages under a `/home` route
+ * (`router.push("/home/settings")`, `[Home](/home/dashboard)`). A home path
+ * whose user segment is one of these page names is a route, not a home
+ * directory, and passes in every file. Matching is exact and case-sensitive.
+ *
+ * **Gotchas**
+ *
+ * The list names pages, not people: a new route that the law reports gets an
+ * entry here, never a real account name.
+ *
+ * **Example** (Check a route segment)
+ *
+ * ```ts
+ * import { HomeRouteSegment } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * console.log(HomeRouteSegment.is.settings("settings")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const HomeRouteSegment = LiteralKit([
+  "about",
+  "account",
+  "activity",
+  "dashboard",
+  "explore",
+  "feed",
+  "index",
+  "login",
+  "logout",
+  "notifications",
+  "overview",
+  "profile",
+  "search",
+  "settings",
+  "signin",
+  "signup",
+  "welcome"
+]).pipe(
+  $I.annoteSchema("HomeRouteSegment", {
+    description: "App page name that follows a /home route; such a path is a route, not a home directory."
+  })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type HomeRouteSegment = typeof HomeRouteSegment.Type
+
+/**
+ * **Details**
+ *
+ * `count` is the exact number of non-placeholder home paths the file records.
+ * A different count, higher or lower, fails the law, so a new leak in the file
+ * or a stale row both surface. The row holds no matched text, so the law never
+ * spells the account it exempts.
+ *
+ * **Example** (Describe an exemption)
+ *
+ * ```ts
+ * import { PrivateHomePathExemption } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * const row = PrivateHomePathExemption.make({
+ *   file: "goals/x/history/evidence/capture.ts.txt",
+ *   count: 1,
+ *   reason: "byte-for-byte capture pinned by artifact-hashes.json",
+ * })
+ *
+ * console.log(row.count) // 1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption, { readonly brand: unique symbol }>()(
+  S.Struct({
+    file: S.String,
+    count: S.Int.check(S.isGreaterThan(0)),
+    reason: S.String
+  }).pipe(
+    $I.annoteSchema("PrivateHomePathExemption", {
+      description: "One sealed archive allowed to keep an exact number of recorded home paths, with the seal named."
+    })
+  )
+) {}
+
+/**
+ * Sealed archives whose recorded home paths stay.
+ *
+ * **Details**
+ *
+ * The list is empty: no tracked file needs a row. A row belongs here only when
+ * a digest that no repository command regenerates pins the file's bytes, such
+ * as a captured source or transcript listed in an artifact hash manifest.
+ * Editing such a file breaks its seal, so the row keeps the recorded paths and
+ * the law fails if the count changes.
+ *
+ * **Example** (Count the sealed archives)
+ *
+ * ```ts
+ * import { privateHomePathExemptions } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * console.log(privateHomePathExemptions.length) // 0
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = []
+
+/**
+ * **Example** (Construct a finding)
+ *
+ * ```ts
+ * import { PrivateHomePathFinding } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * const finding = PrivateHomePathFinding.make({
+ *   file: "docs/example.md",
+ *   line: 3,
+ *   column: 9,
+ *   match: "/home/<user>",
+ *   rule: "private-home-path",
+ *   suggestion: "record the path as ~/...",
+ * })
+ *
+ * console.log(finding.line) // 3
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { readonly brand: unique symbol }>()(
+  S.Struct({
+    file: S.String,
+    line: S.Int,
+    column: S.Int,
+    match: S.String,
+    rule: PrivateHomePathRule,
+    suggestion: S.String
+  }).pipe(
+    $I.annoteSchema("PrivateHomePathFinding", {
+      description: "One absolute home path that a git-tracked text file must not record, with its position."
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * `exemptions` defaults to {@link privateHomePathExemptions}; tests pass their
+ * own rows for a scratch repository. `prunablePackets` defaults to the product
+ * leaves' packets (`@beep/repo-cli-kit/ProductLeaves`): an exemption whose file
+ * is untracked is skipped only when its packet is one of them and its
+ * directory is gone, or when the checkout's prune declaration prunes or owns
+ * its subject.
+ *
+ * **Example** (Configure a strict scan)
+ *
+ * ```ts
+ * import { PrivateHomePathsOptions } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * const options = PrivateHomePathsOptions.make({ cwd: process.cwd(), strictCheck: true })
+ *
+ * console.log([options.strictCheck, options.exemptions.length]) // [ true, 0 ]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, { readonly brand: unique symbol }>()(
+  S.Struct({
+    cwd: S.String,
+    strictCheck: S.Boolean.pipe(
+      S.withConstructorDefault(Effect.succeed(false)),
+      S.withDecodingDefaultKey(Effect.succeed(false))
+    ),
+    exemptions: S.Array(PrivateHomePathExemption).pipe(
+      S.withConstructorDefault(Effect.succeed(privateHomePathExemptions)),
+      S.withDecodingDefaultKey(Effect.succeed(privateHomePathExemptions))
+    ),
+    prunablePackets: S.Array(PacketRoot).pipe(
+      S.withConstructorDefault(Effect.succeed(productLeaves.packets)),
+      S.withDecodingDefaultKey(Effect.succeed(productLeaves.packets))
+    )
+  }).pipe(
+    $I.annoteSchema("PrivateHomePathsOptions", {
+      description: "Runtime options for the private home path law."
+    })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * `skippedExemptions` lists the exemption files the run did not check because
+ * the checkout pruned their packet, a declared product-leaf packet (a fork or
+ * trimmed lane that removed it). An exemption whose packet is present, or not
+ * declared prunable, but whose file is gone is a stale row and stays a finding.
+ *
+ * **Example** (Construct a clean summary)
+ *
+ * ```ts
+ * import { PrivateHomePathsSummary } from "@beep/repo-cli/commands/Laws/PrivateHomePaths.model"
+ *
+ * const summary = PrivateHomePathsSummary.make({
+ *   scannedFiles: 10,
+ *   exemptFiles: 2,
+ *   strictFailure: false,
+ * })
+ *
+ * console.log(summary.findings.length) // 0
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PrivateHomePathsSummary extends S.Opaque<PrivateHomePathsSummary, { readonly brand: unique symbol }>()(
+  S.Struct({
+    scannedFiles: S.Int,
+    exemptFiles: S.Int,
+    strictFailure: S.Boolean,
+    findings: ArrayKeyDefaultEmpty(PrivateHomePathFinding),
+    skippedExemptions: ArrayKeyDefaultEmpty(S.String)
+  }).pipe(
+    $I.annoteSchema("PrivateHomePathsSummary", {
+      description: "Result of one private home path law run over the git-tracked text files."
+    })
+  )
+) {}

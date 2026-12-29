@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": ".cursor/hooks/deny-shell.sh",
+        "timeout": 5,
+        "failClosed": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://v2-11-17.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "lint": {
+      "cache": false,
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.oxfmtrc.json",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/packages/.gitignore",
+        "$TURBO_ROOT$/packages/foundation/.gitignore",
+        "$TURBO_ROOT$/packages/foundation/primitive/.gitignore",
+        "$TURBO_ROOT$/tsconfig*.json",
+        "!.beep/**",
+        "!.fallow/**"
+      ],
+      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"]
+    }
+  }
+}

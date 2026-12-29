@@ -1,0 +1,98 @@
+/**
+ * Utility functions for the UI component library.
+ *
+ * **Example** (Import cn utility)
+ *
+ * ```ts
+ * import { cn } from "@beep/ui/lib/utils"
+ *
+ * console.log(cn)
+ * ```
+ *
+ * @packageDocumentation
+ * @category utilities
+ * @since 0.0.0
+ */
+
+import type { ClassValue } from "clsx"
+import { clsx } from "clsx"
+import { extendTailwindMerge } from "tailwind-merge"
+
+// decision: register-theme-tokens-with-twmerge
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: ["3xs", "2xs", "xs-plus", "sm-plus", "oip-hero"],
+      radius: ["checkbox", "control", "control-sm", "ellipse", "inherit", "nested", "nested-sm"],
+      spacing: ["addon-button", "addon-kbd", "oip-hero-inset"],
+      shadow: ["sidebar-outline", "sidebar-outline-hover"],
+      leading: ["oip-hero"],
+      tracking: ["oip-wide", "oip-wider", "oip-widest"],
+      font: ["oip-body", "oip-display", "oip-mono"],
+      ease: ["in-expo", "out-quint", "out-strong"],
+      animate: ["progress-indeterminate"]
+    },
+    classGroups: {
+      "border-w": [{ border: ["indicator"] }],
+      "bg-image": [{ bg: ["oip-hero-scrim"] }],
+      gap: [{ gap: ["toggle-group"] }],
+      w: [{ w: ["sidebar-icon-floating"] }],
+      h: [{ h: ["switch"] }],
+      "max-w": [{ "max-w": ["full-gutter", "measure"] }],
+      "max-h": [{ "max-h": ["combobox-list", "drawer"] }],
+      "min-h": [{ "min-h": ["sidebar-inset"] }],
+      "min-w": [{ "min-w": ["combobox-popup"] }],
+      "grid-cols": [
+        {
+          "grid-cols": ["emoji", "fr-auto", "key-value", "oip-contact", "oip-hero", "workbench-lg", "workbench-xl"]
+        }
+      ],
+      "grid-rows": [{ "grid-rows": ["auto-auto"] }],
+      transition: [
+        {
+          transition: [
+            "color-shadow",
+            "inset",
+            "inset-x-width",
+            "margin-opacity",
+            "opacity-transform-width",
+            "size-padding",
+            "translate-scale-opacity",
+            "width"
+          ]
+        }
+      ],
+      "translate-x": [{ "translate-x": ["switch-thumb"] }]
+    }
+  }
+})
+
+/**
+ * Merge class names with the design system's theme scales registered in tailwind-merge.
+ *
+ * **Details**
+ *
+ * Later classes win within one Tailwind group, including the custom font sizes, radii,
+ * shadows, line heights and sizes the theme declares, so a consumer's `text-sm` replaces a
+ * component's `text-xs-plus` and a component's `text-xs-plus` survives a color class.
+ *
+ * **Gotchas**
+ *
+ * tailwind-merge knows only the scale names registered here: an unregistered `text-<name>`
+ * merges as a text color.
+ *
+ * **Example** (Custom font size survives a color class)
+ *
+ * ```ts
+ * import { cn } from "@beep/ui/lib/utils"
+ *
+ * console.log(cn("text-xs-plus", "text-muted-foreground")) // "text-xs-plus text-muted-foreground"
+ * console.log(cn("text-xs-plus", "text-sm")) // "text-sm"
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}

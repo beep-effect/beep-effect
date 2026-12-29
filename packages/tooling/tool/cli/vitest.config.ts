@@ -1,0 +1,177 @@
+import * as NodeOS from "node:os"
+import * as NodeURL from "node:url"
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Str from "effect/String"
+
+import { defineConfig, mergeConfig } from "vitest/config"
+import type { TestSpecification } from "vitest/node"
+import { BaseSequencer } from "vitest/node"
+
+import shared, {
+  boundVitestMaxWorkers,
+  fcDeepSweepActive,
+  packageTestTimeout,
+  propertySweepInclude,
+  vitestDoctestActive
+} from "../../../../vitest.shared.ts"
+import { repoScanSuites } from "./vitest.repo-scans.config.ts"
+import { makeTimedSequencer } from "./vitest.sequencer.ts"
+import timings from "./vitest.timings.json" with { type: "json" }
+
+const TimedSequencer = makeTimedSequencer(timings.fileMilliseconds)
+
+const slowestSweepSuites = ["test/verification-layer1-turbo.test.ts"]
+const isSlowestSweepSuite = (file: TestSpecification): boolean =>
+  A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId))
+
+// decision: property-sweep-shares-workers
+class SweepSequencer extends BaseSequencer {
+  override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    return Effect.promise(() => super.sort(files)).pipe(
+      Effect.map((sorted) => [
+        ...A.filter(sorted, isSlowestSweepSuite),
+        ...A.filter(sorted, (file) => !isSlowestSweepSuite(file))
+      ]),
+      Effect.runPromise
+    )
+  }
+}
+
+/**
+ * Suites that leak process-wide state into whatever runs next in the same worker, so they keep
+ * one fresh worker per file. Everything else shares workers (`isolate: false`).
+ *
+ * The list is a census, not a guess: `test/vitest-isolation-census.test.ts` scans every test file
+ * for the hazards below and fails when a match is missing here or an entry no longer matches.
+ * - process state: `process.chdir`, directly or through `temporaryWorkingDirectory`
+ *   or `withTempWorkingDirectory` from
+ *   `test/support/CommandTest.ts`; any `process.<name> =`
+ *   reassignment (`cwd`, `argv`, ...); `vi.spyOn(process, ...)`;
+ *   `Object.defineProperty(process | globalThis, ...)`
+ * - module mocks: `vi.mock`, `vi.doMock`
+ * - global and env stubs: `vi.stubGlobal`, `vi.stubEnv`, `globalThis.<name> =`
+ * - env writes: `process.env.<NAME> =`, `delete process.env.<NAME>`
+ */
+const isolatedSuites = [
+  "test/bin-ci-entry.test.ts",
+  "test/bun-runtime-version.test.ts",
+  "test/cache-runtime.test.ts",
+  "test/catalog-usage.test.ts",
+  "test/ci-binary-pin-sync.test.ts",
+  "test/ci-command.test.ts",
+  "test/ci-coverage-config.test.ts",
+  "test/ci-coverage-reporter.test.ts",
+  "test/ci-coverage.test.ts",
+  "test/ci-lane.test.ts",
+  "test/coverage-artifacts.test.ts",
+  "test/create-package.test.ts",
+  "test/decisions-command.test.ts",
+  "test/doctest-command.test.ts",
+  "test/doctest-types.test.ts",
+  "test/effect-idioms-command.test.ts",
+  "test/gate-query.test.ts",
+  "test/gate-task-path.test.ts",
+  "test/git-push-guard-hook-entry.test.ts",
+  "test/holds-lint.test.ts",
+  "test/identity-registration-removal.test.ts",
+  "test/identity-registry-generator.test.ts",
+  "test/identity-shard-edit.test.ts",
+  "test/idiom-hints-hook-entry.test.ts",
+  "test/laws-private-home-paths-command.test.ts",
+  "test/lint-command.test.ts",
+  "test/lint-coverage-owners.test.ts",
+  "test/lint-identity-registry.test.ts",
+  "test/lint-tsconfig-overlay.test.ts",
+  "test/package-verify.test.ts",
+  "test/purge-security.test.ts",
+  "test/quality-checkout-move.test.ts",
+  "test/quality-command-dispatch.test.ts",
+  "test/quality-tasks.test.ts",
+  "test/schema-idioms-command.test.ts",
+  "test/schema-topology.test.ts",
+  "test/skills-command.test.ts",
+  "test/tsconfig-sync.test.ts",
+  "test/version-sync.test.ts",
+  "test/worktree-command.test.ts",
+  "test/worktree-remove-fence.test.ts",
+  "test/worktree-remove-t3-root.test.ts"
+]
+
+Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH")
+Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID")
+
+// decision: property-sweep-shares-workers
+const isolatedSweepSuites = [...isolatedSuites, ...repoScanSuites]
+const sharedSweepSuites = A.filter(propertySweepInclude, (file) => !A.contains(isolatedSweepSuites, file))
+const sweepProjects = [
+  { extends: true, test: { name: "shared", exclude: isolatedSweepSuites, isolate: false } },
+  { extends: true, test: { name: "isolated", exclude: sharedSweepSuites, isolate: true } }
+]
+
+const config = mergeConfig(
+  shared,
+  defineConfig({
+    test: {
+      // Fixtures own cache enrollment. A root `bun run` also loads its dotenv into the parent,
+      // so disable host defaults and clear the inherited cache tuple before fixture setup.
+      env: {
+        BEEP_TURBO_HOST_CACHE_DISABLED: "true",
+        TURBO_API: "",
+        TURBO_TOKEN: "",
+        TURBO_TEAM: "",
+        TURBO_CACHE: "",
+        TURBO_REMOTE_CACHE_SIGNATURE_KEY: ""
+      },
+      exclude: ["test/fixtures/**"],
+      globalSetup: [NodeURL.fileURLToPath(new URL("./test/global-cleanup.ts", import.meta.url))],
+      // Files run in parallel workers; the tests inside one file stay sequential because several
+      // suites share fixtures or the working directory between their tests.
+      sequence: {
+        concurrent: false,
+        sequencer: fcDeepSweepActive ? SweepSequencer : TimedSequencer
+      },
+      testTimeout: packageTestTimeout(30_000),
+      // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
+      // default of one worker per core minus one was OOM-killed on a 64-core workstation inside a
+      // 32 GB cap, so cap it; 4-vCPU hosted runners keep their default of 3.
+      maxWorkers: boundVitestMaxWorkers(
+        Math.max(1, Math.min(fcDeepSweepActive ? 3 : 8, NodeOS.availableParallelism() - 1))
+      )
+    }
+  })
+)
+
+// decision: doctest-files-run-four-at-a-time
+const doctestFileWorkers = boundVitestMaxWorkers(Math.max(1, Math.min(4, NodeOS.availableParallelism() - 1)))
+
+// Projects that extend the root concatenate `include`, so the root include is cleared and each
+// project names its own files.
+const unitTest = {
+  include: [],
+  projects: [
+    {
+      extends: true,
+      test: {
+        name: "shared",
+        include: ["test/**/*.test.{ts,tsx}"],
+        exclude: [...isolatedSuites, ...repoScanSuites],
+        isolate: false
+      }
+    },
+    {
+      extends: true,
+      test: {
+        name: "isolated",
+        include: isolatedSuites,
+        // Even under coverage (vitest.shared.ts shares the graph there by default).
+        isolate: true
+      }
+    }
+  ]
+}
+
+export default vitestDoctestActive
+  ? mergeConfig(config, { test: { isolate: true, maxWorkers: doctestFileWorkers } })
+  : { ...config, test: { ...config.test, ...(fcDeepSweepActive ? { projects: sweepProjects } : unitTest) } }

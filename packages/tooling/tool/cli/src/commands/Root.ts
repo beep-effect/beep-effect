@@ -1,0 +1,92 @@
+/**
+ * Root CLI command definition.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+import * as Command from "effect/cli/Command"
+
+import { cacheCommand } from "./Cache/index.ts"
+import { ciCommand } from "./Ci/index.ts"
+import { createPackageCommand } from "./CreatePackage/index.ts"
+import { decisionsCommand } from "./Decisions/index.ts"
+import { docgenCommand } from "./Docgen/index.ts"
+import { docsCommand } from "./Docs/index.ts"
+import { drawingsCommand } from "./Drawings/index.ts"
+import { effectIdiomsCommand } from "./EffectIdioms/index.ts"
+import { fallowCommand } from "./Fallow/index.ts"
+import { gateCommand } from "./Gate/index.ts"
+import { goalsCommand } from "./Goals/index.ts"
+import { holdsCommand } from "./Holds/index.ts"
+import { identityCommand } from "./Identity/index.ts"
+import { lawsCommand } from "./Laws/index.ts"
+import { lintCommand } from "./Lint/index.ts"
+import { orchestratorCommand } from "./Orchestrator/index.ts"
+import { prCommand, pushCommand } from "./Pr/index.ts"
+import { purgeCommand } from "./Purge/index.ts"
+import { qualityCommand } from "./Quality/index.ts"
+import { runnersCommand } from "./Runners/index.ts"
+import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts"
+import { skillsCommand } from "./Skills/index.ts"
+import { tsconfigSyncCommand } from "./TsconfigSync/index.ts"
+import { versionSyncCommand } from "./VersionSync/index.ts"
+import { worktreeCommand } from "./Worktree/index.ts"
+
+/**
+ * Top-level CLI command that registers every subcommand.
+ *
+ * **Details**
+ *
+ * This is the eager reference tree: it imports every group. The bin does not run it; it dispatches
+ * argv-first through the lazy manifest in `internal/dispatch/Dispatch.manifest.ts`, which imports
+ * only the named group and renders the rest from static help. A new group is registered both
+ * here and in that manifest; `test/dispatch-manifest.test.ts` fails until the two agree.
+ *
+ * **Example** (Confirm a command group is registered)
+ *
+ * ```ts
+ * import { rootCommand } from "@beep/repo-cli/commands/Root"
+ * import * as A from "effect/Array"
+ *
+ * const registered = A.flatMap(rootCommand.subcommands, (group) => group.commands)
+ *
+ * console.log(rootCommand.name) // "beep-cli"
+ * console.log(A.some(registered, (command) => command.name === "docs")) // true
+ * ```
+ *
+ * @internal
+ * @category utilities
+ * @since 0.0.0
+ */
+export const rootCommand = Command.make("beep-cli").pipe(
+  Command.withDescription("CLI tool for managing beep-effect monorepo packages"),
+  Command.withSubcommands([
+    cacheCommand,
+    ciCommand,
+    decisionsCommand,
+    docgenCommand,
+    docsCommand,
+    drawingsCommand,
+    fallowCommand,
+    goalsCommand as Command.Command<"goals", {}, {}, never, never>,
+    holdsCommand,
+    identityCommand,
+    lintCommand,
+    gateCommand,
+    lawsCommand,
+    orchestratorCommand,
+    qualityCommand,
+    runnersCommand,
+    createPackageCommand,
+    purgeCommand,
+    prCommand,
+    pushCommand,
+    schemaIdiomsCommand,
+    effectIdiomsCommand,
+    skillsCommand,
+    tsconfigSyncCommand,
+    versionSyncCommand,
+    worktreeCommand as Command.Command<"worktree", {}, {}, never, never>
+  ])
+) as Command.Command<"beep-cli", {}, {}, never, never>

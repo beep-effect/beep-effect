@@ -1,0 +1,425 @@
+import { describe, expect, it } from "@effect/vitest"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { CiCommandError } from "@beep/repo-cli/commands/Ci/Ci.errors"
+import { TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+import {
+  QualityScriptCommandError,
+  QualityTaskConfigurationError,
+  QualityTaskFailed,
+  QualityTaskGroupFailed,
+  UnexpectedQualityTaskFailure
+} from "@beep/repo-cli/commands/Quality/Quality.errors"
+import { RunnersCommandError } from "@beep/repo-cli/commands/Runners/Runners.errors"
+import { AwsResourcePending } from "@beep/repo-cli/commands/Runners/Runners.service"
+import { SkillsCommandError, SkillsDriftError } from "@beep/repo-cli/commands/Skills/Skills.errors"
+import {
+  TsconfigSyncCycleError,
+  TsconfigSyncDriftError
+} from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.errors"
+import { VersionSyncError } from "@beep/repo-cli/commands/VersionSync/VersionSync.errors"
+import {
+  WorktreeCommandError,
+  WorktreeDirtyError,
+  WorktreeExistsError
+} from "@beep/repo-cli/commands/Worktree/Worktree.errors"
+import { CliJsonError, CliReportedExit, FsGuardError } from "@beep/repo-cli/test/Cli"
+import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process"
+import { QualityArtifactGeneratorError } from "@beep/repo-cli/test/Quality"
+
+const expectDeclaredEquivalence = <A>(schema: S.Schema<A>, first: A, second: A, different: A): void => {
+  const same = S.toEquivalence(schema)
+
+  expect(same(first, second)).toBe(true)
+  expect(same(first, different)).toBe(false)
+}
+
+describe("repo-cli tagged-error declared equivalence", () => {
+  it("compares CiCommandError by declared fields", () => {
+    const first = CiCommandError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = CiCommandError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = CiCommandError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(CiCommandError, first, second, different)
+  })
+  it("compares TestTypecheckBaselineError by declared fields", () => {
+    const first = TestTypecheckBaselineError.make({
+      message: "same"
+    })
+    const second = TestTypecheckBaselineError.make({
+      message: "same"
+    })
+    const different = TestTypecheckBaselineError.make({
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(TestTypecheckBaselineError, first, second, different)
+  })
+  it("compares QualityScriptCommandError by declared fields", () => {
+    const first = QualityScriptCommandError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = QualityScriptCommandError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = QualityScriptCommandError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(QualityScriptCommandError, first, second, different)
+  })
+  it("compares QualityTaskFailed by declared fields", () => {
+    const first = QualityTaskFailed.make({
+      label: "same",
+      command: "same",
+      exitCode: 1
+    })
+    const second = QualityTaskFailed.make({
+      label: "same",
+      command: "same",
+      exitCode: 1
+    })
+    const different = QualityTaskFailed.make({
+      label: "different",
+      command: "same",
+      exitCode: 1
+    })
+
+    expectDeclaredEquivalence(QualityTaskFailed, first, second, different)
+  })
+  it("compares QualityTaskGroupFailed by declared fields", () => {
+    const first = QualityTaskGroupFailed.make({
+      label: "same",
+      exitCode: 1,
+      failures: [QualityTaskFailed.make({ label: "lint", command: "bun lint", exitCode: 1 })]
+    })
+    const second = QualityTaskGroupFailed.make({
+      label: "same",
+      exitCode: 1,
+      failures: [QualityTaskFailed.make({ label: "lint", command: "bun lint", exitCode: 1 })]
+    })
+    const different = QualityTaskGroupFailed.make({
+      label: "different",
+      exitCode: 1,
+      failures: [QualityTaskFailed.make({ label: "lint", command: "bun lint", exitCode: 1 })]
+    })
+
+    expectDeclaredEquivalence(QualityTaskGroupFailed, first, second, different)
+  })
+  it("compares QualityTaskConfigurationError by declared fields", () => {
+    const first = QualityTaskConfigurationError.make({
+      message: "same"
+    })
+    const second = QualityTaskConfigurationError.make({
+      message: "same"
+    })
+    const different = QualityTaskConfigurationError.make({
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(QualityTaskConfigurationError, first, second, different)
+  })
+  it("compares UnexpectedQualityTaskFailure by declared fields", () => {
+    const first = UnexpectedQualityTaskFailure.make({
+      message: "same"
+    })
+    const second = UnexpectedQualityTaskFailure.make({
+      message: "same"
+    })
+    const different = UnexpectedQualityTaskFailure.make({
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(UnexpectedQualityTaskFailure, first, second, different)
+  })
+  it("compares QualityArtifactGeneratorError by declared fields", () => {
+    const first = QualityArtifactGeneratorError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = QualityArtifactGeneratorError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = QualityArtifactGeneratorError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(QualityArtifactGeneratorError, first, second, different)
+  })
+  it("compares RunnersCommandError by declared fields", () => {
+    const first = RunnersCommandError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = RunnersCommandError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = RunnersCommandError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(RunnersCommandError, first, second, different)
+  })
+  it("compares AwsResourcePending by declared fields", () => {
+    const first = AwsResourcePending.make({
+      actual: "same",
+      expected: "same",
+      resource: "same"
+    })
+    const second = AwsResourcePending.make({
+      actual: "same",
+      expected: "same",
+      resource: "same"
+    })
+    const different = AwsResourcePending.make({
+      actual: "different",
+      expected: "same",
+      resource: "same"
+    })
+
+    expectDeclaredEquivalence(AwsResourcePending, first, second, different)
+  })
+  it("compares SkillsCommandError by declared fields", () => {
+    const first = SkillsCommandError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = SkillsCommandError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = SkillsCommandError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(SkillsCommandError, first, second, different)
+  })
+  it("compares SkillsDriftError by declared fields", () => {
+    const first = SkillsDriftError.make({
+      message: "same",
+      driftCount: 1
+    })
+    const second = SkillsDriftError.make({
+      message: "same",
+      driftCount: 1
+    })
+    const different = SkillsDriftError.make({
+      message: "different",
+      driftCount: 1
+    })
+
+    expectDeclaredEquivalence(SkillsDriftError, first, second, different)
+  })
+  it("compares TsconfigSyncDriftError by declared fields", () => {
+    const first = TsconfigSyncDriftError.make({
+      fileCount: 1,
+      summary: "same"
+    })
+    const second = TsconfigSyncDriftError.make({
+      fileCount: 1,
+      summary: "same"
+    })
+    const different = TsconfigSyncDriftError.make({
+      fileCount: 2,
+      summary: "same"
+    })
+
+    expectDeclaredEquivalence(TsconfigSyncDriftError, first, second, different)
+  })
+  it("compares TsconfigSyncCycleError by declared fields", () => {
+    const first = TsconfigSyncCycleError.make({
+      cycles: [["cycle"]],
+      message: "same"
+    })
+    const second = TsconfigSyncCycleError.make({
+      cycles: [["cycle"]],
+      message: "same"
+    })
+    const different = TsconfigSyncCycleError.make({
+      cycles: [["cycle"]],
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(TsconfigSyncCycleError, first, second, different)
+  })
+  it("compares VersionSyncError by declared fields", () => {
+    const first = VersionSyncError.make({
+      message: "same",
+      file: "same",
+      cause: "cause-a"
+    })
+    const second = VersionSyncError.make({
+      message: "same",
+      file: "same",
+      cause: "cause-b"
+    })
+    const different = VersionSyncError.make({
+      message: "different",
+      file: "same",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(VersionSyncError, first, second, different)
+  })
+  it("compares WorktreeCommandError by declared fields", () => {
+    const first = WorktreeCommandError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = WorktreeCommandError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = WorktreeCommandError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(WorktreeCommandError, first, second, different)
+  })
+  it("compares WorktreeDirtyError by declared fields", () => {
+    const first = WorktreeDirtyError.make({
+      message: "same",
+      path: "same",
+      changeCount: 1
+    })
+    const second = WorktreeDirtyError.make({
+      message: "same",
+      path: "same",
+      changeCount: 1
+    })
+    const different = WorktreeDirtyError.make({
+      message: "different",
+      path: "same",
+      changeCount: 1
+    })
+
+    expectDeclaredEquivalence(WorktreeDirtyError, first, second, different)
+  })
+  it("compares WorktreeExistsError by declared fields", () => {
+    const first = WorktreeExistsError.make({
+      message: "same",
+      path: "same"
+    })
+    const second = WorktreeExistsError.make({
+      message: "same",
+      path: "same"
+    })
+    const different = WorktreeExistsError.make({
+      message: "different",
+      path: "same"
+    })
+
+    expectDeclaredEquivalence(WorktreeExistsError, first, second, different)
+  })
+  it("compares CliReportedExit by declared fields", () => {
+    const first = CliReportedExit.make({
+      message: "same",
+      exitCode: 1
+    })
+    const second = CliReportedExit.make({
+      message: "same",
+      exitCode: 1
+    })
+    const different = CliReportedExit.make({
+      message: "different",
+      exitCode: 1
+    })
+
+    expectDeclaredEquivalence(CliReportedExit, first, second, different)
+  })
+  it("compares FsGuardError by declared fields", () => {
+    const first = FsGuardError.make({
+      cause: O.some("cause-a"),
+      message: "same",
+      path: "same",
+      reason: "symlink",
+      root: "same",
+      target: "same"
+    })
+    const second = FsGuardError.make({
+      cause: O.some("cause-b"),
+      message: "same",
+      path: "same",
+      reason: "symlink",
+      root: "same",
+      target: "same"
+    })
+    const different = FsGuardError.make({
+      cause: O.some("cause-a"),
+      message: "different",
+      path: "same",
+      reason: "symlink",
+      root: "same",
+      target: "same"
+    })
+
+    expectDeclaredEquivalence(FsGuardError, first, second, different)
+  })
+  it("compares CliJsonError by declared fields", () => {
+    const first = CliJsonError.make({
+      message: "same",
+      cause: "cause-a"
+    })
+    const second = CliJsonError.make({
+      message: "same",
+      cause: "cause-b"
+    })
+    const different = CliJsonError.make({
+      message: "different",
+      cause: "cause-a"
+    })
+
+    expectDeclaredEquivalence(CliJsonError, first, second, different)
+  })
+  it("compares CapturePipeWedgedError by declared fields", () => {
+    const first = CapturePipeWedgedError.make({
+      commandLine: "same",
+      message: "same"
+    })
+    const second = CapturePipeWedgedError.make({
+      commandLine: "same",
+      message: "same"
+    })
+    const different = CapturePipeWedgedError.make({
+      commandLine: "same",
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(CapturePipeWedgedError, first, second, different)
+  })
+  it("compares CaptureCommandTimedOutError by declared fields", () => {
+    const first = CaptureCommandTimedOutError.make({
+      commandLine: "same",
+      message: "same"
+    })
+    const second = CaptureCommandTimedOutError.make({
+      commandLine: "same",
+      message: "same"
+    })
+    const different = CaptureCommandTimedOutError.make({
+      commandLine: "same",
+      message: "different"
+    })
+
+    expectDeclaredEquivalence(CaptureCommandTimedOutError, first, second, different)
+  })
+})

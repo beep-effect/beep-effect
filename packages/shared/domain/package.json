@@ -1,0 +1,76 @@
+{
+  "name": "@beep/shared-domain",
+  "version": "0.0.2",
+  "private": true,
+  "description": "Shared-kernel domain language: entity ids and the claim lifecycle.",
+  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/shared/domain",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:beep-effect/beep-effect.git",
+    "directory": "packages/shared/domain"
+  },
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./entity/EntityId": "./src/entity/EntityId.ts",
+    "./identity/Epistemic": "./src/identity/Epistemic/index.ts",
+    "./identity/LawPractice": "./src/identity/LawPractice/index.ts",
+    "./identity/Shared": "./src/identity/Shared/index.ts",
+    "./values/ClaimLifecycle": "./src/values/ClaimLifecycle/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./entity/EntityId": "./dist/entity/EntityId.js",
+      "./identity/Epistemic": "./dist/identity/Epistemic/index.js",
+      "./identity/LawPractice": "./dist/identity/LawPractice/index.js",
+      "./identity/Shared": "./dist/identity/Shared/index.js",
+      "./values/ClaimLifecycle": "./dist/values/ClaimLifecycle/index.js",
+      "./*": "./dist/*.js",
+      "./internal/*": null,
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run",
+    "build": "bun run beep:build",
+    "check": "beep-cli gate run check",
+    "coverage": "bunx vitest run --coverage",
+    "lint": "bun run beep:lint",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
+    "lint:fix": "bun run beep:lint:fix",
+    "package-test-typecheck": "beep-cli quality test-tsgo-package",
+    "test": "bun run beep:test",
+    "test:property": "bun run beep:test"
+  },
+  "dependencies": {
+    "@beep/identity": "workspace:^",
+    "@beep/schema": "workspace:^",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@beep/test-runner": "workspace:^",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "bun-types": "catalog:"
+  }
+}

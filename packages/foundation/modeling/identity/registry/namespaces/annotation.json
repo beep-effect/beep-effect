@@ -1,0 +1,50 @@
+{
+  "namespace": {
+    "prefix": "annotation",
+    "iri": "https://beep-effect.com/ns/annotation/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/annotation/Chunk",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/CorefCandidate",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Figure",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Mention",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Paragraph",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/RelationCandidate",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Section",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Sentence",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Title",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/annotation/Word",
+      "since": "6.0.0"
+    }
+  ]
+}

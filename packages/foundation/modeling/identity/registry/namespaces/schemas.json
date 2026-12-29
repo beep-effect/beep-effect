@@ -1,0 +1,18 @@
+{
+  "namespace": {
+    "prefix": "schemas",
+    "iri": "https://beep-effect.com/ns/schemas/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/schemas/qa-judge-input/v1",
+      "since": "5.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/schemas/qa-judge-settlement/v1",
+      "since": "5.0.0"
+    }
+  ]
+}

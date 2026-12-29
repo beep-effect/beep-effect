@@ -1,0 +1,74 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+
+import type { CheckoutInventory, CheckoutSubject } from "@beep/repo-cli-kit/CheckoutSubject"
+import {
+  checkoutSubjectOfPath,
+  isCheckoutPathPruned,
+  loadCheckoutInventory,
+  prunedCheckoutSubjects,
+  prunedCheckoutSubjectsNote
+} from "@beep/repo-cli-kit/CheckoutSubject"
+import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+
+/** The part of a Vitest test context that marks the running test skipped. */
+type Skippable = { readonly skip: (note?: string) => void }
+
+/** The current checkout's packets, workspaces and pruned product leaves, read through the ambient file system. */
+export const currentCheckoutInventory = Effect.gen(function* () {
+  const root = yield* findRepoRoot()
+  return yield* loadCheckoutInventory(root, productLeaves)
+})
+
+/**
+ * Skip the running test when `pruned` names any subject, with a note naming each one. Vitest's
+ * skip throws, so the test stops here; with nothing pruned it returns and the test runs on.
+ */
+export const skipWhenPruned: {
+  (pruned: ReadonlyArray<CheckoutSubject>): (ctx: Skippable) => void
+  (ctx: Skippable, pruned: ReadonlyArray<CheckoutSubject>): void
+} = dual(2, (ctx: Skippable, pruned: ReadonlyArray<CheckoutSubject>): void => {
+  if (A.isReadonlyArrayNonEmpty(pruned)) {
+    ctx.skip(prunedCheckoutSubjectsNote(pruned))
+  }
+})
+
+/** Skip the running test when the checkout pruned one of `subjects`. */
+export const skipWhenCheckoutPruned: {
+  (inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): (ctx: Skippable) => void
+  (ctx: Skippable, inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): void
+} = dual(3, (ctx: Skippable, inventory: CheckoutInventory, subjects: ReadonlyArray<CheckoutSubject>): void =>
+  skipWhenPruned(ctx, prunedCheckoutSubjects(inventory, subjects))
+)
+
+/**
+ * Skip a file reader only when every input belongs to a pruned subject.
+ *
+ * **Example** (Check a repository fixture)
+ * ```ts
+ * import { CheckoutInventory, packetRootsOf } from "@beep/repo-cli-kit/CheckoutSubject"
+ * import * as HashMap from "effect/HashMap"
+ * import { skipWhenCheckoutPathsPruned } from "./CheckoutSkip.ts"
+ *
+ * const inventory = CheckoutInventory.make({
+ *   packets: packetRootsOf([]), workspaces: HashMap.empty(),
+ *   prunedPackets: packetRootsOf([]), prunedWorkspaces: HashMap.empty()
+ * })
+ * skipWhenCheckoutPathsPruned({ skip: () => undefined }, inventory, ["renovate.json"])
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const skipWhenCheckoutPathsPruned: {
+  (inventory: CheckoutInventory, paths: ReadonlyArray<string>): (ctx: Skippable) => void
+  (ctx: Skippable, inventory: CheckoutInventory, paths: ReadonlyArray<string>): void
+} = dual(3, (ctx: Skippable, inventory: CheckoutInventory, paths: ReadonlyArray<string>): void => {
+  if (!A.every(paths, (path) => isCheckoutPathPruned(inventory, path))) return
+  skipWhenPruned(
+    ctx,
+    A.flatMap(paths, (path) => A.fromOption(checkoutSubjectOfPath(inventory, path)))
+  )
+})

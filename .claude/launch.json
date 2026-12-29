@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "oip-web",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/oip-web", "dev"],
+      "autoPort": true
+    },
+    {
+      "name": "beep-effect-web",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/beep-effect-web", "dev"],
+      "autoPort": true
+    }
+  ]
+}

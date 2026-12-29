@@ -1,0 +1,41 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "type": "stdio",
+      "command": "bunx",
+      "args": ["--bun", "shadcn@4.11.0", "mcp"]
+    },
+    "next-devtools": {
+      "type": "stdio",
+      "command": "bunx",
+      "args": ["next-devtools-mcp@0.4.0"]
+    },
+    "beep-m365-outbox": {
+      "type": "stdio",
+      "command": "op",
+      "args": [
+        "run",
+        "--no-masking",
+        "--env-file=./packages/drivers/m365-mcp/outbox.env",
+        "--",
+        "bun",
+        "run",
+        "./packages/drivers/m365-mcp/src/bin-outbox.ts"
+      ]
+    },
+    "fallow": {
+      "type": "stdio",
+      "command": "bunx",
+      "args": ["--package", "fallow@3.34.1", "fallow-mcp"]
+    },
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "bunx",
+      "args": ["chrome-devtools-mcp@1.6.0", "--slim"]
+    },
+    "ui-skills": {
+      "type": "http",
+      "url": "https://www.ui-skills.com/mcp"
+    }
+  }
+}

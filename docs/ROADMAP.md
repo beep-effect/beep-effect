@@ -1,0 +1,69 @@
+# Roadmap
+
+Freshness: 2026-12-29.
+
+## What this file is
+
+This is the only place that orders work across goals. It names what runs now,
+what waits, and what each waiting goal needs before it resumes. The first lines of
+`goals/<slug>/SPEC.md` hold a goal's status.
+
+## Focus
+
+This repository runs the back office of one law practice. The attorney works in
+Outlook, Box and Claude. Behind them stand one always-on practice service and one
+Claude Desktop extension. Work ranks by how directly it helps that practice
+today.
+
+## Now
+
+Docket intake restarts only after the operator approves the deadlines its dry run
+found. Nothing is written to the attorney's calendar before that.
+
+### [`design-figure-review-loop`](../goals/design-figure-review-loop/README.md)
+
+It answers the attorney's review of the design figures and gives `beep drawings`
+a review loop beside sign-off. Its next step depends on his answers.
+
+## Paused
+
+Nobody works on these. When a goal's condition holds, move its row to Now in the
+pull request that resumes it.
+
+| Goal | What it delivers | What it waits for |
+| --- | --- | --- |
+| [`law-docketing-patent-spine`](../goals/law-docketing-patent-spine/README.md) | An attorney-approved deadline from official patent evidence, with a one-way Outlook reminder. | A lane to start it. Its first version is accepted only after the reliability goal proves its alert and recovery path. |
+| [`law-docketing-reliability`](../goals/law-docketing-reliability/README.md) | Deadline reminders that cannot fail silently: escalation, acknowledgment, recovery, and an alert that works with the desktop off. | The records contract from the patent spine. |
+| [`practice-mail-backfill`](../goals/practice-mail-backfill/README.md) | Decades of past mail, searchable in the attorney's Outlook. | The operator, because its first steps cost licensing money. |
+| [`oppold-corpus-salvage-restoration`](../goals/oppold-corpus-salvage-restoration/README.md) | Restored mail, reconciled recycle volumes and converted legacy documents in the practice archive. | An answer to its execution-identity question. |
+
+The two docketing goals become one deadlines goal. Both stay until that goal
+exists.
+
+## Closed Goals That Stay
+
+A finished goal's folder is deleted, and git history keeps it
+([`goals/README.md`](../goals/README.md#finishing)). These closed goals stay because something still reads them:
+
+| Goal | What reads it |
+| --- | --- |
+| [`agent-pool-doctrine`](../goals/agent-pool-doctrine/README.md) | `machine-tools` projects the "Asking Benjamin" block into the agent guides, and `AGENTS.md` links its rulings. |
+| [`great-deletion`](../goals/great-deletion/README.md) | Nothing. Its folder goes once the repository's shortened history is live. |
+| [`m365-agent-outbox`](../goals/m365-agent-outbox/README.md) | The outbox server's package names its `SPEC.md` as the contract for what the server may do. |
+
+## Explorations
+
+| Exploration | Question |
+| --- | --- |
+| [`beep-mode`](../explorations/beep-mode/README.md) | One agent working mode that behaves the same in every harness. |
+| [`grok-bot-automation`](../explorations/grok-bot-automation/README.md) | Hosted judgment by the Grok Bot, with proof run locally. |
+
+Write a goal only when someone will start it.
+
+## Rules
+
+- A new goal adds its row here in the same pull request.
+- A goal's row goes in the pull request that deletes its folder.
+- A goal has at most three open pull requests at a time (operator 2026-11-05).
+- Red CI on `main`, security findings, real bugs and dependency security updates
+  are always allowed, whatever else runs.

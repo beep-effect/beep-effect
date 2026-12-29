@@ -1,0 +1,69 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "options": {
+    "typeAware": true
+  },
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "perf": "off",
+    "style": "off",
+    "pedantic": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "ignorePatterns": [
+    ".next/**",
+    "**/.next/**",
+    ".repos/**",
+    "coverage/**",
+    "**/coverage/**",
+    "dist/**",
+    "**/dist/**",
+    "**/docs/**",
+    "node_modules/**",
+    "**/node_modules/**",
+    "apps/*/src/app/sw.ts",
+    "**/.turbo/**",
+    "**/.cache/**",
+    "**/generated/**",
+    "**/vendor/**",
+    "**/*.gen.*",
+    "**/*.d.ts",
+    "packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/**"
+  ],
+  "overrides": [
+    {
+      "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
+      "rules": {
+        "typescript/consistent-type-exports": "error",
+        "typescript/prefer-optional-chain": "error",
+        "typescript/dot-notation": "error",
+        "typescript/no-deprecated": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/foundation/modeling/identity/src/index.ts",
+        "packages/law-practice/use-cases/src/index.ts",
+        "packages/tooling/tool/cli/src/test/BinCi.test-kit.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-exports": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tooling/library/repo-workspaces/src/WorkspaceDiscovery.ts",
+        "packages/tooling/test-kit/test-runner/src/internal/volume.ts",
+        "packages/tooling/test-kit/test-runner/test/internal/volume.coverage.test.ts",
+        "packages/tooling/tool/cli/src/commands/SchemaIdioms/SchemaIdiomHints.ts",
+        "packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts"
+      ],
+      "rules": {
+        "typescript/prefer-optional-chain": "off"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://v2-11-17.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "lint": {
+      "cache": false,
+      "dependsOn": ["^lint"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.oxfmtrc.json",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/packages/.gitignore",
+        "$TURBO_ROOT$/packages/foundation/.gitignore",
+        "$TURBO_ROOT$/packages/foundation/modeling/.gitignore",
+        "!.beep/**",
+        "!.fallow/**",
+        "$TURBO_ROOT$/**/package.json",
+        "$TURBO_ROOT$/**/tsconfig*.json",
+        "$TURBO_ROOT$/**/turbo.json*",
+        "$TURBO_ROOT$/**/.gitignore",
+        "$TURBO_ROOT$/packages/foundation/modeling/utils/**",
+        "$TURBO_ROOT$/vitest*.ts",
+        "$TURBO_ROOT$/vitest*.json",
+        "!$TURBO_ROOT$/.beep/**",
+        "!$TURBO_ROOT$/.fallow/**",
+        "!$TURBO_ROOT$/**/.turbo/**",
+        "!$TURBO_ROOT$/**/node_modules/**",
+        "!$TURBO_ROOT$/.repos/**",
+        "!$TURBO_ROOT$/.claude/worktrees/**"
+      ],
+      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"]
+    }
+  }
+}

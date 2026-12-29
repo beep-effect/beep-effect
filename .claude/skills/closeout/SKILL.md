@@ -1,0 +1,94 @@
+---
+name: closeout
+description: Guided session closeout for beep-effect. Use at every stopping point that needs the operator's choice (task done, blocked on the operator, PR merge-ready, post-merge closeout, before yielding on a question) to hand the operator a structured next-step prompt through the harness's native ask tool.
+---
+
+# Guided Closeout
+
+The operator runs many sessions and clones in parallel and does not read long
+final messages. A stopping point is handed back as a short recap plus one
+structured prompt whose options are the concrete next steps. The law is the
+"Guided Closeout" section of `AGENTS.md`; this skill is the shape.
+
+When holding the orchestrator role, update the private handoff under
+[the orchestrate skill](../orchestrate/SKILL.md) before the prompt.
+Record each unit's T3 thread link (or its `environmentId` plus thread id on a
+linked host) and any send whose reply is still unread. A `t3_thread_send`
+receipt confirms delivery, not completion; role takeover requires the
+successor's explicit acknowledgment and confirmation from `bun run beep orchestrator who`. Do not resume
+an existing Desktop task merely to deliver a closeout message.
+
+## At session start
+
+Use `t3_thread_list` or `t3_thread_search` with the PR number, branch or lane,
+then `t3_thread_read`. Check the PR provenance footer. A PR comment is a
+last resort with authorization. An unknown owner has not released the work.
+
+## When
+
+Every stopping point that needs the operator's choice, not only the end of a task:
+
+- the requested work is done and verified;
+- the work is blocked on something only the operator can decide or do;
+- a PR reached `merge-ready: yes`: it opened (or left draft) at content-final, its checks
+  are green, its threads are answered and its 20-minute review window has
+  elapsed (hand-off, never a merge unless authorized);
+- a merge landed and the lane was retired;
+- any moment you would otherwise end the turn with a question.
+
+Headless runs and sub-agents hand any decision up under **Needs Benjamin**.
+Give the question and options, with the recommendation first, so the
+interactive orchestrator can ask. If there is no decision, write
+“Nothing needs Benjamin.”
+
+## Shape
+
+Ask only when a next step needs the operator's choice. If your recommended
+option would be "Stop here", do not open a prompt: give
+the three-line recap, name any optional follow-ups in one line, and end with
+"Nothing needs Benjamin."
+
+0. **Leave the state in this T3 thread.** Record the checkout, PR, evidence,
+   any blocker and the next action. After merge, record completion.
+1. **Recap, three lines at most, above the prompt.** What landed (PR numbers,
+   commits), what is verified, what is not. Numbers in a short table if more
+   than two.
+2. **One prompt call.** Use the native tool listed in Asking Benjamin and
+   keep within that tool's question and option limits. Most closeouts need
+   one question.
+3. **The question carries the state.** One line: clone, lane or branch, PR,
+   where it stopped. The operator must be able to answer without scrolling up.
+4. **Two to four options, each a real next step.** Recommended option first,
+   labelled "(Recommended)", with the trade-off in its description. Always
+   include a "stop here" or "park it" option so a `no` is one click.
+5. **Multi-select only when the options are independent** (several lanes to
+   retire, several packets to close). Decisions between alternatives stay
+   single-select.
+6. **Act on the answer in the same turn** when it is reversible and in scope;
+   otherwise open the next prompt.
+
+## Option vocabulary
+
+Prefer these, so prompts read the same across sessions:
+
+- `Continue with <next step> (Recommended)` — the work that follows naturally.
+- `Open the follow-up PR for <x>` — when the next step is a separate branch.
+- `Run /grill-with-docs on <decision>` — when direction, not execution, is next.
+- `Remove the lane` — post-merge closeout.
+- `Delete the <slug> folder (Recommended)` — once `bun run beep goals done <slug>`
+  passes. Steps: `goals/README.md`, "Finishing". Run that check yourself after a
+  goal's final PR merges, and finish whatever it still lists. If only another
+  session's PR or an unreadable GitHub stands in the way, stop as blocked and
+  name the blocker.
+- `Park it: record state and stop` — writes the state to memory or the packet
+  and ends the turn.
+
+## What it is not
+
+- Not a substitute for `/grill-with-docs`: direction-setting decisions are
+  grilled first; the closeout prompt carries the remaining frontier.
+- Not a permission laundering path: an action the harness denied is reported
+  as denied, never offered as an option for the operator to "approve" on your
+  behalf.
+- Not a reason to skip the on-disk handoff: packet state and memory
+  are still written before the prompt.

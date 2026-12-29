@@ -1,0 +1,81 @@
+import { NodeServices } from "@effect/platform-node"
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+import { expect, it } from "@effect/vitest"
+import { assertTrue } from "@effect/vitest/utils"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+
+import { CacheCensusWorkspace } from "@beep/repo-cli/commands/Cache"
+import { inspectCacheDependencyTree } from "@beep/repo-cli/test/Cache"
+
+const fixture = Effect.fn("CacheDependenciesTest.fixture")(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "cache-dependencies-test-" })
+  const modules = path.join(root, "node_modules")
+  yield* fs.makeDirectory(path.join(modules, "example"), { recursive: true })
+  const source = path.join(modules, "example/index.js")
+  yield* fs.writeFileString(source, "export const value = 1;\n")
+  return { root, modules, source, fs, path }
+})
+
+it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("installed cache dependency integrity", (it) => {
+  it.effect("normalizes location and timestamps while detecting bytes, modes and entries", () =>
+    Effect.gen(function* () {
+      const first = yield* fixture()
+      const second = yield* fixture()
+      const before = yield* inspectCacheDependencyTree(first.root, [])
+      expect((yield* inspectCacheDependencyTree(second.root, [])).sha256).toBe(before.sha256)
+      yield* first.fs.utimes(first.source, 1, 1)
+      expect((yield* inspectCacheDependencyTree(first.root, [])).sha256).toBe(before.sha256)
+      yield* first.fs.writeFileString(first.source, "export const value = 2;\n")
+      const changed = yield* inspectCacheDependencyTree(first.root, [])
+      expect(changed.sha256).not.toBe(before.sha256)
+      yield* first.fs.chmod(first.source, 0o700)
+      expect((yield* inspectCacheDependencyTree(first.root, [])).sha256).not.toBe(changed.sha256)
+      yield* first.fs.remove(first.source)
+      const removed = yield* inspectCacheDependencyTree(first.root, [])
+      expect(removed.regularFiles).toBe(0)
+      expect(removed.sha256).not.toBe(before.sha256)
+    })
+  )
+
+  it.effect("records internal and declared workspace links without following them", () =>
+    Effect.gen(function* () {
+      const { root, modules, fs, path } = yield* fixture()
+      yield* fs.makeDirectory(path.join(modules, "@beep"))
+      yield* fs.symlink("example/index.js", path.join(modules, "entry"))
+      yield* fs.symlink("../../packages/example", path.join(modules, "@beep/example"))
+      const workspace = CacheCensusWorkspace.make({
+        name: "@beep/example",
+        directory: "packages/example",
+        scripts: {}
+      })
+      const tree = yield* inspectCacheDependencyTree(root, [workspace])
+      expect(tree.regularFiles).toBe(1)
+      expect(tree.links).toEqual([
+        { _tag: "Workspace", path: "@beep/example", target: "../../packages/example", workspace: "packages/example" },
+        { _tag: "Internal", path: "entry", target: "example/index.js" }
+      ])
+      ;(yield* inspectCacheDependencyTree(root, []).pipe(Effect.result)).pipe(Result.isFailure, assertTrue)
+    })
+  )
+
+  it.effect("refuses absolute and escaping links and a symlinked tree root", () =>
+    Effect.gen(function* () {
+      const { root, modules, fs, path } = yield* fixture()
+      const link = path.join(modules, "outside")
+      for (const target of ["/etc/passwd", "../../outside"]) {
+        yield* fs.symlink(target, link)
+        ;(yield* inspectCacheDependencyTree(root, []).pipe(Effect.result)).pipe(Result.isFailure, assertTrue)
+        yield* fs.remove(link)
+      }
+      const alternate = yield* fs.makeTempDirectoryScoped({ prefix: "cache-dependency-link-test-" })
+      yield* fs.symlink(modules, path.join(alternate, "node_modules"))
+      ;(yield* inspectCacheDependencyTree(alternate, []).pipe(Effect.result)).pipe(Result.isFailure, assertTrue)
+    })
+  )
+})

@@ -1,0 +1,117 @@
+/**
+ * Module containing schemas for Next.js configuration.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+/**
+ * **Example** (Import AllowedDevOrigin schema)
+ *
+ * ```ts
+ * import { AllowedDevOrigin } from "@/next"
+ * const schema = AllowedDevOrigin
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./AllowedDevOrigin.schema.ts"
+/**
+ * **Example** (Import CompilerConfig schema)
+ *
+ * ```ts
+ * import { CompilerConfig } from "@/next"
+ * const schema = CompilerConfig
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./Compiler.schema.ts"
+/**
+ * Shared named Next.js configuration schemas.
+ *
+ * **Example** (Import TypeScriptConfig schema)
+ *
+ * ```ts
+ * import { TypeScriptConfig } from "@/next"
+ * const schema = TypeScriptConfig
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./ConfigPrimitives.schema.ts"
+/**
+ * Experimental Next.js configuration schemas.
+ *
+ * **Example** (Import ExperimentalConfig schema)
+ *
+ * ```ts
+ * import { ExperimentalConfig } from "@/next"
+ * const schema = ExperimentalConfig
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./ExperimentalConfig.schema.ts"
+/**
+ * **Example** (Import ImageConfig schema)
+ *
+ * ```ts
+ * import { ImageConfig } from "@/next"
+ * const schema = ImageConfig
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./ImageConfig.schema.ts"
+/**
+ * Shared Next.js config helper schemas.
+ *
+ * **Example** (Import SizeLimit schema)
+ *
+ * ```ts
+ * import { SizeLimit } from "@/next"
+ * const schema = SizeLimit
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./Shared.schema.ts"
+/**
+ * **Example** (Import SubresourceIntegrityAlgorithm schema)
+ *
+ * ```ts
+ * import { SubresourceIntegrityAlgorithm } from "@/next"
+ * const schema = SubresourceIntegrityAlgorithm
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./SubresourceIntegrityPlugin.schema.ts"
+/**
+ * **Example** (Import TurbopackOptions schema)
+ *
+ * ```ts
+ * import { TurbopackOptions } from "@/next"
+ * const schema = TurbopackOptions
+ * console.log(schema)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export * from "./Turbopack.schema.ts"

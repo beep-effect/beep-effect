@@ -1,0 +1,632 @@
+/**
+ * GitHub check lane planning for Quality commands.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+
+import { isCiSync, readTurboCacheEnvironmentSync } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { resolveTurboCachePlan, turboCachePlanArgs } from "@beep/repo-cli-kit/cli/TurboCache"
+import { QualityTaskStep } from "@beep/repo-cli-kit/process/index"
+import { A } from "@beep/utils"
+import * as OptionUtils from "@beep/utils/Option"
+
+import type { CiLaneId } from "../../Ci/CiLane.ts"
+import { CiLocalStepPlan, ciLaneDispatchStep } from "../../Ci/CiLane.ts"
+import type {
+  GithubCheckLaneStage,
+  GithubCheckLaneWave as GithubCheckLaneWaveType,
+  QualityConcurrencyPlan
+} from "../Quality.schemas.ts"
+import {
+  GithubCheckLaneIsolation,
+  GithubCheckLaneSpec,
+  GithubCheckLaneTier,
+  GithubCheckLaneWave,
+  GithubCheckLaneWaveSpec
+} from "../Quality.schemas.ts"
+
+const bunRunLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
+  QualityTaskStep.make({
+    label,
+    command: "bun",
+    args: ["run", ...args],
+    cwd: repoRoot
+  })
+
+const bunxLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
+  QualityTaskStep.make({
+    label,
+    command: "bunx",
+    args,
+    cwd: repoRoot
+  })
+
+const rootTaskLane = (repoRoot: string, label: string, task: string, base?: string): QualityTaskStep =>
+  QualityTaskStep.make({
+    ...bunxLane(repoRoot, label, [
+      "turbo",
+      "run",
+      task,
+      ...turboCachePlanArgs(
+        resolveTurboCachePlan(readTurboCacheEnvironmentSync(), {
+          args: ["--summarize"],
+          ci: isCiSync()
+        })
+      ),
+      "--summarize"
+    ]),
+    ...OptionUtils.getSomesStruct({
+      env: O.map(O.fromUndefinedOr(base), (base) => ({ BEEP_PROOF_BASE: base }))
+    })
+  })
+
+const repoCliLane = (repoRoot: string, label: string, args: ReadonlyArray<string>): QualityTaskStep =>
+  bunRunLane(repoRoot, label, ["beep", "quality", ...args])
+
+const PRE_PUSH_CI_LANE_PLAN = CiLocalStepPlan.make({
+  affected: true,
+  base: "origin/main"
+})
+
+const ciLaneStep = (repoRoot: string, label: string, laneId: CiLaneId): QualityTaskStep =>
+  ciLaneDispatchStep(repoRoot, label, laneId, PRE_PUSH_CI_LANE_PLAN)
+
+const ts2589QuarantineLane = (step: QualityTaskStep): QualityTaskStep =>
+  QualityTaskStep.make({
+    ...step,
+    flakeQuarantine: "ts2589-no-location"
+  })
+
+const githubCheckLane = (
+  id: string,
+  tier: GithubCheckLaneTier,
+  stage: GithubCheckLaneStage,
+  wave: GithubCheckLaneWaveType,
+  step: QualityTaskStep,
+  blockedBy: ReadonlyArray<string> = A.empty<string>()
+): GithubCheckLaneSpec =>
+  GithubCheckLaneSpec.make({
+    id,
+    tier,
+    stage,
+    wave,
+    blockedBy,
+    step
+  })
+
+const githubCheckLaneInTier: {
+  (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec
+  (tier: GithubCheckLaneTier): (lane: GithubCheckLaneSpec) => GithubCheckLaneSpec
+} = dual(2, (lane: GithubCheckLaneSpec, tier: GithubCheckLaneTier): GithubCheckLaneSpec =>
+  GithubCheckLaneSpec.make({ ...lane, tier })
+)
+
+const githubCheckLaneWaves = (lanes: ReadonlyArray<GithubCheckLaneSpec>): ReadonlyArray<GithubCheckLaneWaveSpec> =>
+  pipe(
+    GithubCheckLaneWave.literals,
+    A.map((wave) => {
+      const waveLanes = A.filter(lanes, (lane) => lane.wave === wave)
+      return A.isReadonlyArrayEmpty(waveLanes)
+        ? O.none()
+        : GithubCheckLaneWaveSpec.makeOption({ lanes: waveLanes, wave })
+    }),
+    A.getSomes
+  )
+
+const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpec =>
+  GithubCheckLaneSpec.make({ ...lane, isolation: GithubCheckLaneIsolation.Enum.exclusive })
+
+/**
+ * Command-internal GitHub check lane constructors.
+ *
+ * **Details**
+ *
+ * `githubCheckLaneWaves` gives the canonical local order: preflight, then heavy
+ * (build, lint, check), then test. The cheap policy gates fail most often.
+ *
+ * A lane id names the command the lane runs and doubles as its step label, so
+ * the `[beep-cli] <label>` log prefix and the
+ * remediation hint needle are one string. The tier
+ * is metadata: both local proof tiers may schedule the same id. An exclusive
+ * lane runs in a chunk of its own whatever the tier's width: the Turbo graph
+ * lanes (`build`, `lint`, `lint-policy`, `check`) share `dist/` outputs and the
+ * local Turbo cache, `coverage` writes its shard artifacts, `test-integration`
+ * owns the SQL resource and `codegen` rewrites tracked files.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckLanePlan } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckLanePlan.bunRunLane("/repo", "quality:check", ["check"]).label)
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckLanePlan = {
+  bunRunLane,
+  exclusiveGithubCheckLane,
+  githubCheckLane,
+  githubCheckLaneInTier,
+  githubCheckLaneWaves,
+  repoCliLane,
+  ts2589QuarantineLane
+} as const
+
+const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCheckLaneSpec =>
+  githubCheckLane(
+    "repo-sanity:tsconfig-sync",
+    tier,
+    "repo-sanity",
+    "preflight",
+    rootTaskLane(repoRoot, "repo-sanity:tsconfig-sync", "config-sync:check")
+  )
+
+/**
+ * Build the repo-quality diagnostic lanes used by GitHub check collectors.
+ *
+ * **Details**
+ *
+ * Exclusive lanes run alone. The four Turbo graph lanes share `dist/` outputs
+ * and the local Turbo cache (`check` and `lint` both depend on `^build`).
+ * Coverage runs its own ten-shard executor under the pinned worker topology
+ * its ratchet baseline was measured with. Codegen rewrites tracked files in
+ * place before comparing them, and the integration lane owns the shared SQL
+ * container.
+ *
+ * The check lane runs `ci lane check`, the Turbo `check` graph only; the
+ * Effect rules run inside its patched tsrs typecheck, and test-file
+ * typecheck belongs to `quality:lint-policy`. `lint:shadcn` has no lane here:
+ * its one hosted owner is the Repo Sanity CiLane body. Doctest runs the
+ * full fleet with no `--affected --base` narrowing, as `heavy.yml` does, and
+ * unchanged packages replay from the Turbo cache, so the doctest inputs
+ * exclude every nested `node_modules`.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckQualityLanes } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckQualityLanes("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered repo-quality lane specifications.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:build",
+      "pre-push",
+      "repo-quality",
+      "heavy",
+      ts2589QuarantineLane(ciLaneStep(repoRoot, "quality:build", "build"))
+    )
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane("quality:lint", "pre-push", "repo-quality", "heavy", ciLaneStep(repoRoot, "quality:lint", "lint"))
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:lint-policy",
+      "pre-push",
+      "repo-quality",
+      "heavy",
+      ciLaneStep(repoRoot, "quality:lint-policy", "lint-policy")
+    )
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:check",
+      "pre-push",
+      "repo-quality",
+      "heavy",
+      ts2589QuarantineLane(ciLaneStep(repoRoot, "quality:check", "check"))
+    )
+  ),
+  githubCheckLane(
+    "quality:doctest",
+    "pre-push",
+    "repo-quality",
+    "test",
+    ciLaneStep(repoRoot, "quality:doctest", "doctest")
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:coverage",
+      "pre-push",
+      "repo-quality",
+      "test",
+      ciLaneStep(repoRoot, "quality:coverage", "coverage")
+    )
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:codegen",
+      "pre-push",
+      "repo-quality",
+      "preflight",
+      ciLaneStep(repoRoot, "quality:codegen", "codegen")
+    )
+  ),
+  githubCheckLane(
+    "quality:commitlint",
+    "pre-push",
+    "repo-quality",
+    "preflight",
+    ciLaneStep(repoRoot, "quality:commitlint", "commitlint")
+  ),
+  githubCheckLane(
+    "quality:test-unit",
+    "pre-push",
+    "repo-quality",
+    "test",
+    ciLaneStep(repoRoot, "quality:test-unit", "test-unit")
+  ),
+  exclusiveGithubCheckLane(
+    githubCheckLane(
+      "quality:test-integration",
+      "pre-push",
+      "repo-quality",
+      "test",
+      ciLaneStep(repoRoot, "quality:test-integration", "test-integration")
+    )
+  )
+]
+
+/**
+ * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
+ *
+ * **Details**
+ *
+ * `repo-sanity:config-typecheck` checks the root `tsconfig.configs.json`:
+ * every `vitest.*.ts` plus the root config files (syncpack, commitlint), which
+ * no package project reaches.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckRepoSanityLanes } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckRepoSanityLanes("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered repo-sanity lane specifications.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  tsconfigSyncLane(repoRoot, "pre-push"),
+  githubCheckLane(
+    "repo-sanity:fallow-boundaries-config",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    rootTaskLane(repoRoot, "repo-sanity:fallow-boundaries-config", "fallow:boundaries:config-check")
+  ),
+  githubCheckLane(
+    "repo-sanity:versions",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    bunRunLane(repoRoot, "repo-sanity:versions", ["version-sync", "--skip-network"])
+  ),
+  githubCheckLane(
+    "repo-sanity:syncpack",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    bunxLane(repoRoot, "repo-sanity:syncpack", ["syncpack", "lint"])
+  ),
+  githubCheckLane(
+    "repo-sanity:sherif",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    bunxLane(repoRoot, "repo-sanity:sherif", ["sherif@1.10.0", "-r", "non-existent-packages"])
+  ),
+  githubCheckLane(
+    "repo-sanity:config-typecheck",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    bunRunLane(repoRoot, "repo-sanity:config-typecheck", ["check:configs"])
+  ),
+  githubCheckLane(
+    "repo-sanity:bun-audit",
+    "pre-push",
+    "repo-sanity",
+    "preflight",
+    repoCliLane(repoRoot, "repo-sanity:bun-audit", ["bun-audit"])
+  )
+]
+
+/**
+ * Build the external pre-push diagnostic lanes.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckPrePushExternalLanes } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckPrePushExternalLanes("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered pre-push lane specifications for secrets, security, and SAST.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  githubCheckLane(
+    "quality:secrets",
+    "pre-push",
+    "diff-security",
+    "preflight",
+    ciLaneStep(repoRoot, "quality:secrets", "secrets")
+  ),
+  githubCheckLane(
+    "quality:security",
+    "pre-push",
+    "diff-security",
+    "preflight",
+    ciLaneStep(repoRoot, "quality:security", "security")
+  ),
+  githubCheckLane(
+    "quality:sast",
+    "pre-push",
+    "diff-security",
+    "preflight",
+    ciLaneStep(repoRoot, "quality:sast", "sast")
+  )
+]
+
+/**
+ * Lanes one local proof tier runs at once.
+ *
+ * **Details**
+ *
+ * Both widths come from the resolved concurrency plan (`Quality.plan.ts`):
+ * the detected hardware profile's cheap-gate and pre-push lane widths, with
+ * `BEEP_QUALITY_CHEAP_GATE_CONCURRENCY` still overriding the cheap tier
+ * (a malformed value warns and clamps to one lane). The width changes neither
+ * wave order nor which gates are required, and an `exclusive` lane runs
+ * alone whatever the width.
+ *
+ * **Example** (Read the cheap tier's width)
+ *
+ * ```ts
+ * import { githubCheckTierConcurrency, localQualityConcurrencyPlan } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckTierConcurrency("cheap-gates", localQualityConcurrencyPlan()) >= 1) // true
+ * ```
+ *
+ * @param tier - Local proof tier.
+ * @param plan - Resolved concurrency plan (see `localQualityConcurrencyPlan`).
+ * @returns Lane concurrency for one wave of that tier.
+ * @category configuration
+ * @since 0.0.0
+ */
+export const githubCheckTierConcurrency: {
+  (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number
+  (plan: QualityConcurrencyPlan): (tier: GithubCheckLaneTier) => number
+} = dual(2, (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number =>
+  GithubCheckLaneTier.match(tier, {
+    "cheap-gates": () => plan.cheapGates,
+    "pre-push": () => plan.prePushLanes
+  })
+)
+
+/**
+ * Build promoted Fallow lanes included in pre-push checks.
+ *
+ * **Details**
+ *
+ * These are the lanes whose Fallow feature is promoted to blocking. Dead-code
+ * holds the zero regression baseline, health the committed complexity
+ * baseline, and audit gates introduced complexity and duplication findings.
+ * Audit and dead-code share the base-commit snapshot under the Fallow cache
+ * root behind its own lock, so they run abreast, as in the cheap tier.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckFallowLanes } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckFallowLanes("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered promoted Fallow lane specifications.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  githubCheckLane(
+    "fallow:audit",
+    "pre-push",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "fallow:audit", "fallow:audit:check", PRE_PUSH_CI_LANE_PLAN.base)
+  ),
+  githubCheckLane(
+    "fallow:dead-code",
+    "pre-push",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "fallow:dead-code", "fallow:dead-code:check", PRE_PUSH_CI_LANE_PLAN.base)
+  ),
+  githubCheckLane(
+    "fallow:health",
+    "pre-push",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "fallow:health", "fallow:health:check", PRE_PUSH_CI_LANE_PLAN.base)
+  )
+]
+
+/**
+ * Assemble the full-tier pre-push lane set in declaration order.
+ *
+ * **Details**
+ *
+ * The declaration order is repo-sanity, quality, promoted Fallow and the external
+ * diagnostic lanes. `githubCheckLaneWaves` groups them into execution waves.
+ *
+ * A locally replayed hosted lane runs the pull-request shape: affected against
+ * the `origin/main` the collector already refreshed, as `check.yml` passes its
+ * matrix jobs. The environment stays local on purpose, so the command is
+ * identical but `CI=true`, blank pull-request secrets and cache flags belong to
+ * the later `--ci-parity` tier.
+ *
+ * **Example** (Count the pre-push lanes)
+ *
+ * ```ts
+ * import { githubCheckPrePushLanes } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckPrePushLanes("/repo").length)
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns The pre-push lane specifications in declaration order.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  ...githubCheckRepoSanityLanes(repoRoot),
+  ...githubCheckQualityLanes(repoRoot),
+  ...githubCheckFallowLanes(repoRoot),
+  ...githubCheckPrePushExternalLanes(repoRoot)
+]
+
+/**
+ * Build the deterministic cheap-gate tier that precedes local full proofs.
+ *
+ * **Details**
+ *
+ * Every lane belongs to the same preflight wave so the caller can collect all
+ * failures without scheduling any heavyweight build, lint, check, or test
+ * lane. Lanes that repeat a lint-policy step or a pre-push lane carry
+ * that step's id, so one command has one name across tiers (TTC ruling 28).
+ *
+ * **Example** (Inspect cheap gates)
+ *
+ * ```ts
+ * import { githubCheckCheapGateLanes } from "@beep/repo-cli/test/Quality"
+ * import * as A from "effect/Array"
+ *
+ * console.log(A.every(githubCheckCheapGateLanes("/repo"), (lane) => lane.wave === "preflight"))
+ * ```
+ *
+ * @param repoRoot - Repository root used as every subprocess working directory.
+ * @returns Ordered cheap-gate lane specifications.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
+  githubCheckLane(
+    "version-sync:check-runtime",
+    "cheap-gates",
+    "repo-sanity",
+    "preflight",
+    bunRunLane(repoRoot, "version-sync:check-runtime", ["beep", "version-sync", "--check-runtime"])
+  ),
+  githubCheckLane(
+    "quality:catalog-usage",
+    "cheap-gates",
+    "repo-sanity",
+    "preflight",
+    repoCliLane(repoRoot, "quality:catalog-usage", ["catalog-usage"])
+  ),
+  tsconfigSyncLane(repoRoot, "cheap-gates"),
+  githubCheckLane(
+    "lint:private-home-paths",
+    "cheap-gates",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "lint:private-home-paths", "lint:private-home-paths")
+  ),
+  githubCheckLane(
+    "lint:no-tracked-python",
+    "cheap-gates",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "lint:no-tracked-python", "lint:no-tracked-python")
+  ),
+  githubCheckLane(
+    "lint:holds",
+    "cheap-gates",
+    "repo-quality",
+    "preflight",
+    rootTaskLane(repoRoot, "lint:holds", "lint:holds")
+  ),
+  githubCheckLane(
+    "lint:oxlint",
+    "cheap-gates",
+    "repo-quality",
+    "preflight",
+    bunRunLane(repoRoot, "lint:oxlint", ["lint:oxlint"])
+  ),
+  ...A.map(githubCheckFallowLanes(repoRoot), githubCheckLaneInTier("cheap-gates"))
+]
+
+/**
+ * Build the repo-quality diagnostic lanes used by GitHub check collectors.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckQualityLanesForTesting } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckQualityLanesForTesting("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered repo-quality lane specifications.
+ * @category testing
+ * @since 0.0.0
+ */
+export const githubCheckQualityLanesForTesting = githubCheckQualityLanes
+
+/**
+ * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckRepoSanityLanesForTesting } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckRepoSanityLanesForTesting("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @returns Ordered repo-sanity lane specifications.
+ * @category testing
+ * @since 0.0.0
+ */
+export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes
+
+/**
+ * Build the external pre-push diagnostic lanes used by GitHub check collectors.
+ *
+ * **Example** (Inspect GitHub checks)
+ *
+ * ```ts
+ * import { githubCheckPrePushExternalLanesForTesting } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(githubCheckPrePushExternalLanesForTesting("/repo"))
+ * ```
+ *
+ * @param repoRoot - Repository root path used as every subprocess working directory.
+ * @category testing
+ * @since 0.0.0
+ */
+export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanes

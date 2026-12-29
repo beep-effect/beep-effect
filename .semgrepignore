@@ -1,0 +1,5 @@
+# Vendored subtree mirrors and reference repositories are not first-party runtime code.
+.repos/
+
+# Rule fixtures hold deliberate violations; `semgrep --test` targets them directly.
+.semgrep/

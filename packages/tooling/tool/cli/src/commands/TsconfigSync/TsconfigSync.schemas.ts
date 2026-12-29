@@ -1,0 +1,1320 @@
+/**
+ * Schemas and derived ordering helpers for tsconfig-sync.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import { dual, pipe } from "effect/Function"
+import * as Order from "effect/Order"
+import type * as Ordering from "effect/Ordering"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas")
+/**
+ * Filename of the package check overlay that mirrors the canonical `tsconfig.json` references.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { CHECK_TSCONFIG_FILENAME } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(CHECK_TSCONFIG_FILENAME) // "tsconfig.check.json"
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const CHECK_TSCONFIG_FILENAME = "tsconfig.check.json" as const
+
+const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { CanonicalAliasKey } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(CanonicalAliasKey)("@beep/repo-cli/commands")) // true
+ * console.log(S.is(CanonicalAliasKey)("lodash")) // false
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const CanonicalAliasKey = S.String.check(S.isPattern(CANONICAL_ALIAS_KEY_PATTERN)).pipe(
+  S.brand("CanonicalAliasKey"),
+  $I.annoteSchema("CanonicalAliasKey", {
+    description: "Canonical @beep path alias key in root tsconfig paths."
+  })
+)
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { BeepScopedPackageName } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(BeepScopedPackageName)("@beep/schema")) // true
+ * console.log(S.is(BeepScopedPackageName)("effect")) // false
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const BeepScopedPackageName = S.String.check(S.isStartingWith("@beep/")).pipe(
+  S.brand("BeepScopedPackageName"),
+  $I.annoteSchema("BeepScopedPackageName", {
+    description: "Package name under the @beep scope."
+  })
+)
+
+/**
+ * Reusable string-array schema for parsed config fields.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { StringArray } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "sync"
+ * console.log(S.is(StringArray)(value)) // true
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const StringArray = S.Array(S.String).pipe(
+  $I.annoteSchema("StringArray", {
+    description: "Reusable schema for arrays of strings."
+  })
+)
+
+/**
+ * Reusable string-array type for parsed config fields.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { StringArray } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const values: StringArray = ["tsconfig.json"]
+ * console.log(values.length) // 1
+ * ```
+ *
+ * @category type-level
+ * @since 0.0.0
+ */
+export type StringArray = typeof StringArray.Type
+
+/**
+ * Predicate derived from the canonical alias-key schema.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { isCanonicalAliasKey } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(isCanonicalAliasKey("@beep/repo-cli/*")) // true
+ * ```
+ *
+ * @category guards
+ * @since 0.0.0
+ */
+export const isCanonicalAliasKey = S.is(CanonicalAliasKey)
+/**
+ * Predicate derived from the `@beep` package-name schema.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { isBeepScopedPackageName } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(isBeepScopedPackageName("@beep/repo-cli")) // true
+ * ```
+ *
+ * @category guards
+ * @since 0.0.0
+ */
+export const isBeepScopedPackageName = S.is(BeepScopedPackageName)
+/**
+ * Equivalence relation for arrays of strings.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { stringArrayEquivalence } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(stringArrayEquivalence(["a", "b"], ["a", "b"])) // true
+ * console.log(stringArrayEquivalence(["a"], ["a", "b"])) // false
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const stringArrayEquivalence: {
+  (that: StringArray): (self: StringArray) => boolean
+  (self: StringArray, that: StringArray): boolean
+} = dual(2, S.toEquivalence(StringArray))
+/**
+ * Ascending string order used for deterministic config output.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { byStringAscending } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as Order from "effect/Order";
+ * console.log(Order.isLessThan(byStringAscending)("a", "b")) // true
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const byStringAscending: {
+  (that: string): (self: string) => Ordering.Ordering
+  (self: string, that: string): Ordering.Ordering
+} = Str.orderAsc
+type SourceOnlyTestKitAlias = readonly [aliasKey: string, sourcePath: string]
+const repoCliPackageName = "@beep/repo-cli" as const
+const repoCliSourceOnlyTestKitAliases = [
+  ["@beep/repo-cli/test/CreatePackage", "src/test/CreatePackage.test-kit.ts"],
+  ["@beep/repo-cli/test/Docgen", "src/test/Docgen.test-kit.ts"],
+  ["@beep/repo-cli/test/Laws", "src/test/Laws.test-kit.ts"],
+  ["@beep/repo-cli/test/Quality", "src/test/Quality.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const schemaPackageName = "@beep/schema" as const
+const schemaSourceOnlyTestKitAliases = [
+  ["@beep/schema/test/Markdown", "src/internal/test/Markdown.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const mcpKitPackageName = "@beep/mcp-kit" as const
+const mcpKitSourceOnlyTestKitAliases = [
+  ["@beep/mcp-kit/test/Conformance", "src/test/Conformance.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const corpusRestorePackageName = "@beep/corpus-restore" as const
+const corpusRestoreSourceOnlyTestKitAliases = [
+  ["@beep/corpus-restore/test/CorpusRestore", "src/test/CorpusRestore.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+
+const sourceOnlyTestKitAliasesForPackage = (packageName: string): ReadonlyArray<SourceOnlyTestKitAlias> => {
+  if (Str.equivalence(packageName, repoCliPackageName)) {
+    return repoCliSourceOnlyTestKitAliases
+  }
+
+  if (Str.equivalence(packageName, schemaPackageName)) {
+    return schemaSourceOnlyTestKitAliases
+  }
+
+  if (Str.equivalence(packageName, mcpKitPackageName)) {
+    return mcpKitSourceOnlyTestKitAliases
+  }
+
+  if (Str.equivalence(packageName, corpusRestorePackageName)) {
+    return corpusRestoreSourceOnlyTestKitAliases
+  }
+
+  return A.empty()
+}
+
+const buildSourceOnlySubpathAliasTargets = (
+  packageName: string,
+  packageRelativePath: string
+): Readonly<Record<string, string>> =>
+  pipe(
+    sourceOnlyTestKitAliasesForPackage(packageName),
+    A.map(([aliasKey, sourcePath]) => [aliasKey, `./${packageRelativePath}/${sourcePath}`] as const),
+    R.fromEntries
+  )
+
+const TsconfigSyncModeKit = LiteralKit(["sync", "check"])
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncMode } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(TsconfigSyncMode)("check")) // true
+ * console.log(S.is(TsconfigSyncMode)("apply")) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
+  $I.annoteSchema("TsconfigSyncMode", {
+    description: "Command execution mode for tsconfig-sync."
+  })
+)
+/**
+ * Pattern matcher for tsconfig-sync execution modes.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncModeMatch } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const describe = TsconfigSyncModeMatch({
+ *   sync: () => "write files",
+ *   check: () => "verify only",
+ * })
+ * console.log(describe("check")) // "verify only"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { TsconfigSyncMode } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * type Example = TsconfigSyncMode
+ * ```
+ *
+ * @category type-level
+ * @since 0.0.0
+ */
+export type TsconfigSyncMode = typeof TsconfigSyncMode.Type
+/**
+ * Equivalence relation for tsconfig-sync modes.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { tsconfigSyncModeEquivalence } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(tsconfigSyncModeEquivalence("check", "check")) // true
+ * console.log(tsconfigSyncModeEquivalence("check", "sync")) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const tsconfigSyncModeEquivalence: {
+  (that: TsconfigSyncMode): (self: TsconfigSyncMode) => boolean
+  (self: TsconfigSyncMode, that: TsconfigSyncMode): boolean
+} = dual(2, S.toEquivalence(TsconfigSyncMode))
+
+/**
+ * **Example** (Build sync-mode options)
+ *
+ * ```ts
+ * import { TsconfigSyncRunOptionsSync } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const options = TsconfigSyncRunOptionsSync.make({})
+ *
+ * console.log(options.mode) // => "sync"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TsconfigSyncRunOptionsSync extends S.Opaque<
+  TsconfigSyncRunOptionsSync,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    mode: S.tag("sync")
+  }).pipe(
+    $I.annoteSchema("TsconfigSyncRunOptionsSync", {
+      description: "Runtime options for sync mode execution."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Build check-mode options for the whole repo)
+ *
+ * ```ts
+ * import { TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const options = TsconfigSyncRunOptionsCheck.make({})
+ *
+ * console.log(options.mode) // => "check"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TsconfigSyncRunOptionsCheck extends S.Opaque<
+  TsconfigSyncRunOptionsCheck,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    mode: S.tag("check")
+  }).pipe(
+    $I.annoteSchema("TsconfigSyncRunOptionsCheck", {
+      description: "Runtime options for check mode execution."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncRunOptions } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "root-references"
+ * console.log(S.is(TsconfigSyncRunOptions)(value)) // true
+ * ```
+ *
+ * @returns Tagged union schema keyed by `mode`.
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
+  Tuple.evolve([() => TsconfigSyncRunOptionsSync, () => TsconfigSyncRunOptionsCheck])
+).pipe(
+  $I.annoteSchema("TsconfigSyncRunOptions", {
+    description: "Runtime options for executing tsconfig sync at a repo root."
+  }),
+  S.toTaggedUnion("mode")
+)
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { TsconfigSyncRunOptions } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const example: TsconfigSyncRunOptions | undefined = undefined
+ * console.log(example === undefined) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type TsconfigSyncRunOptions = typeof TsconfigSyncRunOptions.Type
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncSection } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "root-references"
+ * console.log(S.is(TsconfigSyncSection)(value)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncSection = LiteralKit([
+  "root-references",
+  "root-aliases",
+  "root-syncpack",
+  "package-references",
+  "package-check-references",
+  "root-vitest-aliases",
+  "root-fallow-boundaries",
+  "root-package-projection"
+]).pipe(
+  $I.annoteSchema("TsconfigSyncSection", {
+    description: "Sync change section categories for tsconfig-sync."
+  })
+)
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { TsconfigSyncSection } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const example: TsconfigSyncSection | undefined = undefined
+ * console.log(example === undefined) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type TsconfigSyncSection = typeof TsconfigSyncSection.Type
+
+/**
+ * **Example** (Report drift in the root project references)
+ *
+ * ```ts
+ * import { RootReferencesChange, TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = RootReferencesChange.make({
+ *   filePath: "tsconfig.packages.json",
+ *   summary: "add reference ./packages/drivers/hubspot"
+ * })
+ *
+ * console.log(change.section) // => "root-references"
+ * console.log(TsconfigSyncChange.guards["root-references"](change)) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootReferencesChange extends S.Opaque<RootReferencesChange, { readonly brand: unique symbol }>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-references")
+  }).pipe(
+    $I.annoteSchema("RootReferencesChange", {
+      description: "Planned change entry for root tsconfig references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a missing root path alias)
+ *
+ * ```ts
+ * import { RootAliasesChange, TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = RootAliasesChange.make({
+ *   filePath: "tsconfig.base.json",
+ *   summary: "add alias @beep/hubspot/*"
+ * })
+ *
+ * console.log(TsconfigSyncChange.isAnyOf(["root-aliases", "root-vitest-aliases"])(change)) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootAliasesChange extends S.Opaque<RootAliasesChange, { readonly brand: unique symbol }>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-aliases")
+  }).pipe(
+    $I.annoteSchema("RootAliasesChange", {
+      description: "Planned change entry for root tsconfig aliases."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a syncpack version-group update)
+ *
+ * ```ts
+ * import { RootSyncpackChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = RootSyncpackChange.make({
+ *   filePath: "syncpack.config.ts",
+ *   summary: "pin @beep/* workspace dependencies to workspace:^"
+ * })
+ *
+ * console.log(`${change.section}: ${change.summary}`) // => "root-syncpack: pin @beep/* workspace dependencies to workspace:^"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootSyncpackChange extends S.Opaque<RootSyncpackChange, { readonly brand: unique symbol }>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-syncpack")
+  }).pipe(
+    $I.annoteSchema("RootSyncpackChange", {
+      description: "Planned change entry for root syncpack config."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a package tsconfig that lost a reference)
+ *
+ * ```ts
+ * import { PackageReferencesChange, TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = PackageReferencesChange.make({
+ *   filePath: "packages/drivers/hubspot/tsconfig.json",
+ *   summary: "add reference ../../foundation/modeling/schema"
+ * })
+ *
+ * console.log(TsconfigSyncChange.guards["package-references"](change)) // => true
+ * console.log(TsconfigSyncChange.guards["package-check-references"](change)) // => false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, { readonly brand: unique symbol }>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("package-references")
+  }).pipe(
+    $I.annoteSchema("PackageReferencesChange", {
+      description: "Planned change entry for package-level tsconfig references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report drift in a package check tsconfig)
+ *
+ * ```ts
+ * import { CHECK_TSCONFIG_FILENAME, PackageCheckReferencesChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = PackageCheckReferencesChange.make({
+ *   filePath: `packages/drivers/hubspot/${CHECK_TSCONFIG_FILENAME}`,
+ *   summary: "add reference ../../tooling/test-kit/test-runner"
+ * })
+ *
+ * console.log(change.filePath) // => "packages/drivers/hubspot/tsconfig.check.json"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PackageCheckReferencesChange extends S.Opaque<
+  PackageCheckReferencesChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("package-check-references")
+  }).pipe(
+    $I.annoteSchema("PackageCheckReferencesChange", {
+      description: "Planned change entry for package check and test overlay references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a missing vitest resolve alias)
+ *
+ * ```ts
+ * import { RootVitestAliasesChange, TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = RootVitestAliasesChange.make({
+ *   filePath: "vitest.shared.ts",
+ *   summary: "add alias @beep/repo-cli/test/Quality"
+ * })
+ *
+ * const label = TsconfigSyncChange.match(change, {
+ *   "root-references": () => "references",
+ *   "root-aliases": () => "aliases",
+ *   "root-syncpack": () => "syncpack",
+ *   "package-references": () => "references",
+ *   "package-check-references": () => "references",
+ *   "root-vitest-aliases": () => "vitest",
+ *   "root-fallow-boundaries": () => "fallow",
+ *   "root-package-projection": () => "projection"
+ * })
+ *
+ * console.log(label) // => "vitest"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootVitestAliasesChange extends S.Opaque<RootVitestAliasesChange, { readonly brand: unique symbol }>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-vitest-aliases")
+  }).pipe(
+    $I.annoteSchema("RootVitestAliasesChange", {
+      description: "Planned change entry for the generated root Vitest alias data."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Report a fallow boundary that needs a new zone)
+ *
+ * ```ts
+ * import { RootFallowBoundariesChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const change = RootFallowBoundariesChange.make({
+ *   filePath: ".fallowrc.json",
+ *   summary: "add boundary zone packages/drivers/hubspot"
+ * })
+ *
+ * console.log(change.section) // => "root-fallow-boundaries"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootFallowBoundariesChange extends S.Opaque<
+  RootFallowBoundariesChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-fallow-boundaries")
+  }).pipe(
+    $I.annoteSchema("RootFallowBoundariesChange", {
+      description: "Planned change entry for the generated Fallow boundary config."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Construct a projection change)
+ *
+ * ```ts
+ * import { RootPackageProjectionChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * const change = RootPackageProjectionChange.make({
+ *   filePath: "ledgers/root-package.projection.generated.json",
+ *   summary: "project root manifest",
+ * })
+ * console.log(change.section) // "root-package-projection"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootPackageProjectionChange extends S.Opaque<
+  RootPackageProjectionChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-package-projection")
+  }).pipe(
+    $I.annoteSchema("RootPackageProjectionChange", {
+      description: "Generated root manifest projection change summary."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "example"
+ * console.log(S.is(TsconfigSyncChange)(value)) // true
+ * ```
+ *
+ * @returns Tagged union schema keyed by `section`.
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
+  Tuple.evolve([
+    () => RootReferencesChange,
+    () => RootAliasesChange,
+    () => RootSyncpackChange,
+    () => PackageReferencesChange,
+    () => PackageCheckReferencesChange,
+    () => RootVitestAliasesChange,
+    () => RootFallowBoundariesChange,
+    () => RootPackageProjectionChange
+  ])
+).pipe(
+  $I.annoteSchema("TsconfigSyncChange", {
+    description: "A single planned file change for tsconfig-sync."
+  }),
+  S.toTaggedUnion("section")
+)
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { TsconfigSyncChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const example: TsconfigSyncChange | undefined = undefined
+ * console.log(example === undefined) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type TsconfigSyncChange = typeof TsconfigSyncChange.Type
+
+/**
+ * **Example** (Order planned writes by file path)
+ *
+ * ```ts
+ * import { byPlannedChangeAscending, RootAliasesPlannedFileChange, RootReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const references = RootReferencesPlannedFileChange.make({
+ *   filePath: "tsconfig.packages.json",
+ *   summary: "add reference ./packages/drivers/hubspot",
+ *   content: "{ \"references\": [{ \"path\": \"./packages/drivers/hubspot\" }] }\n"
+ * })
+ * const aliases = RootAliasesPlannedFileChange.make({
+ *   filePath: "tsconfig.base.json",
+ *   summary: "add alias @beep/hubspot/*",
+ *   content: "{ \"compilerOptions\": { \"paths\": {} } }\n"
+ * })
+ *
+ * console.log(byPlannedChangeAscending(aliases, references)) // => -1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootReferencesPlannedFileChange extends S.Opaque<
+  RootReferencesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-references"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootReferencesPlannedFileChange", {
+      description: "Planned file content change for root tsconfig references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Carry the rewritten base tsconfig)
+ *
+ * ```ts
+ * import { PlannedFileChange, RootAliasesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const planned = RootAliasesPlannedFileChange.make({
+ *   filePath: "tsconfig.base.json",
+ *   summary: "add alias @beep/hubspot/*",
+ *   content: "{ \"compilerOptions\": { \"paths\": { \"@beep/hubspot/*\": [\"./packages/drivers/hubspot/src/*.ts\"] } } }\n"
+ * })
+ *
+ * console.log(PlannedFileChange.guards["root-aliases"](planned)) // => true
+ * console.log(planned.content.includes("@beep/hubspot/*")) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootAliasesPlannedFileChange extends S.Opaque<
+  RootAliasesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-aliases"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootAliasesPlannedFileChange", {
+      description: "Planned file content change for root tsconfig aliases."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Carry the rewritten syncpack config)
+ *
+ * ```ts
+ * import { RootSyncpackPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const planned = RootSyncpackPlannedFileChange.make({
+ *   filePath: "syncpack.config.ts",
+ *   summary: "add @beep/hubspot to the workspace version group",
+ *   content: "export default { versionGroups: [] }\n"
+ * })
+ *
+ * console.log(planned.content.startsWith("export default")) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootSyncpackPlannedFileChange extends S.Opaque<
+  RootSyncpackPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-syncpack"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootSyncpackPlannedFileChange", {
+      description: "Planned file content change for root syncpack config."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Order two reference updates by file path)
+ *
+ * ```ts
+ * import { byPlannedChangeAscending, PackageCheckReferencesPlannedFileChange, PackageReferencesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const references = PackageReferencesPlannedFileChange.make({
+ *   filePath: "packages/drivers/hubspot/tsconfig.json",
+ *   summary: "add reference ../../foundation/modeling/schema",
+ *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
+ * })
+ * const checkReferences = PackageCheckReferencesPlannedFileChange.make({
+ *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
+ *   summary: "add reference ../../foundation/modeling/schema",
+ *   content: "{ \"references\": [{ \"path\": \"../../foundation/modeling/schema\" }] }\n"
+ * })
+ *
+ * console.log(byPlannedChangeAscending(checkReferences, references)) // => -1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PackageReferencesPlannedFileChange extends S.Opaque<
+  PackageReferencesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("package-references"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("PackageReferencesPlannedFileChange", {
+      description: "Planned file content change for package tsconfig references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Carry the rewritten check tsconfig)
+ *
+ * ```ts
+ * import { PackageCheckReferencesPlannedFileChange, PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const planned = PackageCheckReferencesPlannedFileChange.make({
+ *   filePath: "packages/drivers/hubspot/tsconfig.check.json",
+ *   summary: "add reference ../../tooling/test-kit/test-runner",
+ *   content: "{ \"extends\": \"./tsconfig.json\", \"references\": [] }\n"
+ * })
+ *
+ * console.log(PlannedFileChange.isAnyOf(["package-references", "package-check-references"])(planned)) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
+  PackageCheckReferencesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("package-check-references"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("PackageCheckReferencesPlannedFileChange", {
+      description: "Planned file content change for package check and test overlay references."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Carry the rewritten vitest alias table)
+ *
+ * ```ts
+ * import { RootVitestAliasesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const planned = RootVitestAliasesPlannedFileChange.make({
+ *   filePath: "vitest.shared.ts",
+ *   summary: "add alias @beep/repo-cli/test/Quality",
+ *   content: "export const aliases = { \"@beep/repo-cli/test/Quality\": \"./packages/tooling/tool/cli/src/test/Quality.test-kit.ts\" }\n"
+ * })
+ *
+ * console.log(planned.content.includes("Quality.test-kit.ts")) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootVitestAliasesPlannedFileChange extends S.Opaque<
+  RootVitestAliasesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-vitest-aliases"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootVitestAliasesPlannedFileChange", {
+      description: "Planned file content change for the generated root Vitest alias data."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Carry the rewritten fallow boundaries)
+ *
+ * ```ts
+ * import { PlannedFileChange, RootFallowBoundariesPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const planned = RootFallowBoundariesPlannedFileChange.make({
+ *   filePath: ".fallowrc.json",
+ *   summary: "add boundary zone packages/drivers/hubspot",
+ *   content: "{ \"boundaries\": { \"zones\": [] } }\n"
+ * })
+ *
+ * console.log(PlannedFileChange.guards["root-fallow-boundaries"](planned)) // => true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootFallowBoundariesPlannedFileChange extends S.Opaque<
+  RootFallowBoundariesPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-fallow-boundaries"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootFallowBoundariesPlannedFileChange", {
+      description: "Planned file content change for the generated Fallow boundary config."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Construct a projection change)
+ *
+ * ```ts
+ * import { RootPackageProjectionPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * const change = RootPackageProjectionPlannedFileChange.make({
+ *   filePath: "ledgers/root-package.projection.generated.json",
+ *   summary: "project root manifest",
+ *   content: "{}\n",
+ * })
+ * console.log(change.section) // "root-package-projection"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RootPackageProjectionPlannedFileChange extends S.Opaque<
+  RootPackageProjectionPlannedFileChange,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    filePath: S.String,
+    summary: S.String,
+    section: S.tag("root-package-projection"),
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RootPackageProjectionPlannedFileChange", {
+      description: "Generated root manifest projection content."
+    })
+  )
+) {}
+
+/**
+ * A planned file change with transformed file content.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "example"
+ * console.log(S.is(PlannedFileChange)(value)) // true
+ * ```
+ *
+ * @returns Tagged union schema keyed by `section`.
+ * @category models
+ * @since 0.0.0
+ */
+export const PlannedFileChange = TsconfigSyncSection.mapMembers(
+  Tuple.evolve([
+    () => RootReferencesPlannedFileChange,
+    () => RootAliasesPlannedFileChange,
+    () => RootSyncpackPlannedFileChange,
+    () => PackageReferencesPlannedFileChange,
+    () => PackageCheckReferencesPlannedFileChange,
+    () => RootVitestAliasesPlannedFileChange,
+    () => RootFallowBoundariesPlannedFileChange,
+    () => RootPackageProjectionPlannedFileChange
+  ])
+).pipe(
+  $I.annoteSchema("TsconfigSyncChange", {
+    description: "A single planned file change for tsconfig-sync."
+  }),
+  S.toTaggedUnion("section")
+)
+
+/**
+ * A planned file change with transformed file content.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const example: PlannedFileChange | undefined = undefined
+ * console.log(example === undefined) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type PlannedFileChange = typeof PlannedFileChange.Type
+
+/**
+ * **Example** (Summarize an applied sync)
+ *
+ * ```ts
+ * import { RootAliasesChange, TsconfigSyncResultSync } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const result = TsconfigSyncResultSync.make({
+ *   changedFiles: 1,
+ *   changes: [RootAliasesChange.make({ filePath: "tsconfig.base.json", summary: "add alias @beep/hubspot/*" })]
+ * })
+ *
+ * console.log(`${result.mode}: ${result.changedFiles} file(s)`) // => "sync: 1 file(s)"
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TsconfigSyncResultSync extends S.Opaque<TsconfigSyncResultSync, { readonly brand: unique symbol }>()(
+  S.Struct({
+    mode: S.tag("sync"),
+    changedFiles: S.Finite,
+    changes: S.Array(TsconfigSyncChange)
+  }).pipe(
+    $I.annoteSchema("TsconfigSyncResultSync", {
+      description: "Sync mode result payload."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Fail a check run that found drift)
+ *
+ * ```ts
+ * import { PackageReferencesChange, TsconfigSyncResult, TsconfigSyncResultCheck } from "@beep/repo-cli/commands/TsconfigSync"
+ *
+ * const result = TsconfigSyncResultCheck.make({
+ *   changedFiles: 1,
+ *   changes: [PackageReferencesChange.make({ filePath: "packages/drivers/hubspot/tsconfig.json", summary: "add reference ../../foundation/modeling/schema" })]
+ * })
+ * const exitCode = TsconfigSyncResult.guards.check(result) && result.changedFiles > 0 ? 1 : 0
+ *
+ * console.log(exitCode) // => 1
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, { readonly brand: unique symbol }>()(
+  S.Struct({
+    mode: S.tag("check"),
+    changedFiles: S.Finite,
+    changes: S.Array(TsconfigSyncChange)
+  }).pipe(
+    $I.annoteSchema("TsconfigSyncResultCheck", {
+      description: "Check mode result payload."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncResult } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "example"
+ * console.log(S.is(TsconfigSyncResult)(value)) // true
+ * ```
+ *
+ * @returns Tagged union schema keyed by `mode`.
+ * @category models
+ * @since 0.0.0
+ */
+export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
+  Tuple.evolve([() => TsconfigSyncResultSync, () => TsconfigSyncResultCheck])
+).pipe(
+  $I.annoteSchema("TsconfigSyncResult", {
+    description: "Result emitted after a sync run."
+  }),
+  S.toTaggedUnion("mode")
+)
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { TsconfigSyncResult } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const example: TsconfigSyncResult | undefined = undefined
+ * console.log(example === undefined) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type TsconfigSyncResult = typeof TsconfigSyncResult.Type
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { WorkspaceDescriptor } from "@beep/repo-cli/commands/TsconfigSync"
+ * import * as S from "effect/Schema"
+ *
+ * const candidate = { name: "@beep/example", packageDir: "packages/example", tsconfigPath: "packages/example/tsconfig.json" }
+ * console.log(S.is(WorkspaceDescriptor)(candidate)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonly brand: unique symbol }>()(
+  S.Struct({
+    packageName: S.String,
+    absoluteDir: S.String,
+    relativeDir: S.String,
+    ownerTsconfigPath: S.UndefinedOr(S.String),
+    rootAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
+    wildcardAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
+    subpathAliasTargets: S.Record(S.String, S.String).pipe(S.UndefinedOr, S.optionalKey)
+  }).pipe(
+    $I.annoteSchema("WorkspaceDescriptor", {
+      description: "A workspace package descriptor with metadata for tsconfig synchronization."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { JsonObject } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as S from "effect/Schema"
+ *
+ * const value = "example"
+ * console.log(S.is(JsonObject)(value)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const JsonObject = S.Record(S.String, S.Unknown).pipe(
+  $I.annoteSchema("JsonObject", {
+    description: "Generic JSON object document."
+  })
+)
+
+/**
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import type { JsonObject } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const value: JsonObject = { compilerOptions: {} }
+ * console.log("compilerOptions" in value) // true
+ * ```
+ *
+ * @category type-level
+ * @since 0.0.0
+ */
+export type JsonObject = typeof JsonObject.Type
+
+/**
+ * Workspace descriptor order by repo-relative directory.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { byWorkspaceRelativeDirAscending, WorkspaceDescriptor } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * const descriptor = WorkspaceDescriptor.make({
+ *   packageName: "@beep/schema",
+ *   absoluteDir: "/repo/packages/schema",
+ *   relativeDir: "packages/schema",
+ *   ownerTsconfigPath: undefined,
+ * })
+ * console.log(byWorkspaceRelativeDirAscending(descriptor, descriptor)) // 0
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const byWorkspaceRelativeDirAscending: {
+  (that: WorkspaceDescriptor): (self: WorkspaceDescriptor) => Ordering.Ordering
+  (self: WorkspaceDescriptor, that: WorkspaceDescriptor): Ordering.Ordering
+} = dual(
+  2,
+  Order.mapInput(Str.orderAsc, (descriptor: WorkspaceDescriptor) => descriptor.relativeDir)
+)
+const plannedChangeFileOrder: Order.Order<PlannedFileChange> = Order.mapInput(
+  Str.orderAsc,
+  (change: PlannedFileChange) => change.filePath
+)
+const plannedChangeSectionOrder: Order.Order<PlannedFileChange> = Order.mapInput(
+  Str.orderAsc,
+  (change: PlannedFileChange) => change.section
+)
+
+/**
+ * Combined planned-change order for deterministic reporting.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { byPlannedChangeAscending, PlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ * import * as S from "effect/Schema"
+ *
+ * const change = S.decodeUnknownSync(PlannedFileChange)({
+ *   section: "root-references",
+ *   filePath: "tsconfig.json",
+ *   summary: "sync references",
+ *   content: "{}"
+ * })
+ * console.log(byPlannedChangeAscending(change, change)) // 0
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const byPlannedChangeAscending: {
+  (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering
+  (self: PlannedFileChange, that: PlannedFileChange): Ordering.Ordering
+} = dual(2, Order.combine(plannedChangeFileOrder, plannedChangeSectionOrder))
+
+/**
+ * Internal schema helpers consumed by tsconfig-sync planner modules.
+ *
+ * **Example** (Use tsconfig-sync schemas)
+ *
+ * ```ts
+ * import { TsconfigSyncSchemaInternals } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
+ *
+ * console.log(TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets("@beep/repo-cli", "packages/tooling/tool/cli"))
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const TsconfigSyncSchemaInternals = {
+  buildSourceOnlySubpathAliasTargets
+} as const

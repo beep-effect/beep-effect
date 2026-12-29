@@ -1,0 +1,14 @@
+{
+  "namespace": {
+    "prefix": "documents-taxonomy",
+    "iri": "https://beep-effect.com/ns/documents/taxonomy/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/documents/taxonomy/legal-document",
+      "since": "4.0.0"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "namespace": {
+    "prefix": "law-practice",
+    "iri": "https://beep-effect.com/ns/law-practice/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/law-practice/LegalPositionRelator",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/Party",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/PositionBearer",
+      "since": "3.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/law-practice/PositionCounterparty",
+      "since": "3.0.0"
+    }
+  ]
+}

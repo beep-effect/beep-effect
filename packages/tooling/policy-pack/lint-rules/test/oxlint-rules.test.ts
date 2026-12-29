@@ -1,0 +1,529 @@
+import { NodeServices } from "@effect/platform-node"
+import { describe, expect } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import plugin, { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint"
+import { it } from "@beep/test-runner"
+
+import type { OxlintRule } from "./oxlint-harness.ts"
+import {
+  OXLINT_RULES,
+  fixOxlintFixtures,
+  lintOxlintFixtures,
+  lintWithRootConfig,
+  rootConfigPath
+} from "./oxlint-harness.ts"
+import { OXLINT_SOURCES } from "./oxlint-sources.ts"
+
+const CommentRuleSeverity = S.Struct({ "beep/no-comments": S.Unknown.pipe(S.optionalKey) })
+const RootOxlintConfig = S.Struct({
+  rules: CommentRuleSeverity,
+  overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: CommentRuleSeverity.pipe(S.optionalKey) }))
+})
+const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
+
+const PATHS_WITH_OLD_COMMENTS = [
+  "apps/oip-web/**",
+  "apps/practice-kg-mcp/**",
+  "packages/drivers/github/**",
+  "packages/drivers/github-actions/**",
+  "packages/drivers/occt/**",
+  "packages/foundation/capability/chalk/**",
+  "packages/foundation/capability/cli-kit/**",
+  "packages/foundation/capability/colors/**",
+  "packages/foundation/capability/mcp-kit/**",
+  "packages/foundation/capability/observability/**",
+  "packages/foundation/capability/runtime-env/**",
+  "packages/foundation/capability/technical-drawing/**",
+  "packages/foundation/modeling/github-commands/**",
+  "packages/foundation/modeling/identity/**",
+  "packages/foundation/modeling/rdf/**",
+  "packages/foundation/modeling/sbom/**",
+  "packages/foundation/modeling/schema/**",
+  "packages/foundation/modeling/utils/**",
+  "packages/foundation/ui-system/ui/**",
+  "packages/law-practice/domain/**",
+  "packages/tooling/infra/ci-runners/**",
+  "packages/tooling/library/alchemy-aws-extras/**",
+  "packages/tooling/library/alchemy-github-runners/**",
+  "packages/tooling/library/mcpb-kit/**",
+  "packages/tooling/library/repo-cli-kit/**",
+  "packages/tooling/library/repo-utils/**",
+  "packages/tooling/policy-pack/lint-rules/**",
+  "packages/tooling/policy-pack/repo-configs/**",
+  "packages/tooling/test-kit/repo-gate-vitest/**",
+  "packages/tooling/test-kit/test-runner/**",
+  "packages/tooling/tool/cli/**",
+  "tools/tsgo-shim/**",
+  "vitest.setup.ts",
+  "vitest.shared.ts"
+]
+
+const ReportedNode = S.Struct({ node: S.Unknown })
+const decodeReportedNode = S.decodeUnknownResult(ReportedNode)
+
+const fixtureId = (rule: OxlintRule, kind: "invalid" | "valid", index: number): string => `${rule}/${kind}/${index}`
+
+const fixturesOf = (rule: (typeof OXLINT_RULES)[number], kind: "invalid" | "valid") =>
+  A.map(OXLINT_SOURCES[rule][kind], (testCase, index) => ({ ...testCase, id: fixtureId(rule, kind, index), rule }))
+
+class OxlintRuns extends Context.Service<
+  OxlintRuns,
+  {
+    readonly findings: Effect.Success<ReturnType<typeof lintOxlintFixtures>>
+    readonly fixedSources: Effect.Success<ReturnType<typeof fixOxlintFixtures>>
+  }
+>()("@beep/lint-rules/test/oxlint-rules.test/OxlintRuns") {
+  static readonly layer = Layer.effect(
+    OxlintRuns,
+    Effect.gen(function* () {
+      const invalid = A.flatMap(OXLINT_RULES, (rule) => fixturesOf(rule, "invalid"))
+      const valid = A.flatMap(OXLINT_RULES, (rule) => fixturesOf(rule, "valid"))
+      return {
+        findings: yield* lintOxlintFixtures([...invalid, ...valid]),
+        fixedSources: yield* fixOxlintFixtures(A.filter(invalid, ({ fixedSource }) => fixedSource !== undefined))
+      }
+    })
+  ).pipe(Layer.provide(NodeServices.layer))
+}
+
+describe("oxlint rules", () => {
+  it("runs the global process rule in-process", () => {
+    const reports: Array<unknown> = []
+    const rule = plugin.rules["no-global-process-runtime"]
+    if (P.isUndefined(rule) || !("createOnce" in rule)) {
+      throw new Error("Expected the global process rule to use createOnce")
+    }
+    const visitors = rule.createOnce({
+      cwd: process.cwd(),
+      filename: "fixture.ts",
+      report: (finding: unknown) => reports.push(finding)
+    } as never)
+
+    visitors.before?.()
+    visitors.MemberExpression?.({
+      computed: false,
+      object: {
+        computed: false,
+        object: { name: "globalThis", type: "Identifier" },
+        optional: false,
+        property: { name: "process", type: "Identifier" },
+        type: "MemberExpression"
+      },
+      optional: false,
+      property: { name: "platform", type: "Identifier" },
+      type: "MemberExpression"
+    } as never)
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("classifies static and runtime schema compiler inputs in-process", () => {
+    const reports: Array<unknown> = []
+    const rule = plugin.rules["no-inline-schema-compile"]
+    if (P.isUndefined(rule) || !("createOnce" in rule)) {
+      throw new Error("Expected the inline schema compile rule to use createOnce")
+    }
+    const visitors = rule.createOnce({
+      cwd: process.cwd(),
+      filename: "fixture.ts",
+      report: (finding: unknown) => reports.push(finding)
+    } as never)
+    const identifier = (name: string) => ({ name, type: "Identifier" })
+    const member = (object: unknown, property: string) => ({
+      computed: false,
+      object,
+      optional: false,
+      property: identifier(property),
+      type: "MemberExpression"
+    })
+    const call = (callee: unknown, args: ReadonlyArray<unknown>) => ({
+      arguments: args,
+      callee,
+      optional: false,
+      type: "CallExpression"
+    })
+    const schemaCall = (method: string, args: ReadonlyArray<unknown>) => call(member(identifier("S"), method), args)
+
+    visitors.before!()
+    visitors.ImportDeclaration!({
+      importKind: "value",
+      source: { type: "Literal", value: "effect/Schema" },
+      specifiers: [{ local: identifier("S"), type: "ImportNamespaceSpecifier" }],
+      type: "ImportDeclaration"
+    } as never)
+    visitors.Program!({
+      body: [
+        {
+          declarations: [{ id: identifier("Model"), init: null, type: "VariableDeclarator" }],
+          kind: "const",
+          type: "VariableDeclaration"
+        },
+        {
+          importKind: "value",
+          source: { type: "Literal", value: "./models" },
+          specifiers: [{ local: identifier("Models"), type: "ImportNamespaceSpecifier" }],
+          type: "ImportDeclaration"
+        }
+      ],
+      sourceType: "module",
+      type: "Program"
+    } as never)
+    visitors.FunctionDeclaration!({} as never)
+    const staticArray = schemaCall("decodeSync", [schemaCall("Array", [identifier("Model")])])
+    const staticMember = schemaCall("decodeSync", [member(identifier("Models"), "User")])
+    const runtimeArray = schemaCall("decodeSync", [schemaCall("Array", [identifier("rowSchema")])])
+    const runtimeMember = schemaCall("decodeSync", [member(identifier("input"), "schema")])
+    visitors.CallExpression!(staticArray as never)
+    visitors.CallExpression!(staticMember as never)
+    visitors.CallExpression!(runtimeArray as never)
+    visitors.CallExpression!(runtimeMember as never)
+    visitors["FunctionDeclaration:exit"]!({} as never)
+
+    expect(reports).toHaveLength(1)
+    expect(Result.getOrThrow(decodeReportedNode(reports[0])).node).toBe(staticArray.callee)
+  })
+
+  it("follows a returned Effect.gen to its owner in-process", () => {
+    const reports: Array<unknown> = []
+    const rule = plugin.rules["no-direct-effect-gen-return"]
+    if (P.isUndefined(rule) || !("create" in rule)) throw new Error("Expected the Effect.gen rule to use create")
+    const visitors = rule.create({ report: (finding: unknown) => reports.push(finding) } as never)
+    const effectCall = (name: string, args: ReadonlyArray<unknown> = []) => ({
+      arguments: args,
+      callee: {
+        computed: false,
+        object: { name: "Effect", type: "Identifier" },
+        property: { name, type: "Identifier" },
+        type: "MemberExpression"
+      },
+      type: "CallExpression"
+    })
+    const program = { parent: null, type: "Program" }
+    const owner = (parent: unknown, generator = false) => ({
+      body: { type: "BlockStatement" },
+      generator,
+      parent,
+      type: "FunctionExpression"
+    })
+    const returned = (parent: unknown) => ({ argument: effectCall("gen"), parent, type: "ReturnStatement" })
+    const method = owner({ kind: "method", parent: program, type: "MethodDefinition" })
+    const arrow = { body: effectCall("gen"), generator: false, parent: program, type: "ArrowFunctionExpression" }
+
+    visitors.ReturnStatement!(returned({ parent: method, type: "BlockStatement" }) as never)
+    visitors.ArrowFunctionExpression!(arrow as never)
+    visitors.ArrowFunctionExpression!({ ...arrow, body: { type: "BlockStatement" } } as never)
+    visitors.ReturnStatement!(returned(program) as never)
+    visitors.ReturnStatement!(returned(owner(program, true)) as never)
+    visitors.ReturnStatement!(returned(owner({ kind: "get", type: "Property" })) as never)
+    visitors.ReturnStatement!(returned(owner({ kind: "set", type: "MethodDefinition" })) as never)
+    visitors.ReturnStatement!(returned(owner(effectCall("fnUntraced"))) as never)
+    visitors.ReturnStatement!(returned(owner({ callee: effectCall("fn"), type: "CallExpression" })) as never)
+
+    expect(A.map(reports, (report) => Result.getOrThrow(decodeReportedNode(report)).node)).toEqual([method, arrow])
+  })
+
+  it("reads import types and require calls in-process", () => {
+    const reports: Array<unknown> = []
+    const rule = plugin.rules["no-effect-barrel-reference"]
+    if (P.isUndefined(rule) || !("create" in rule)) throw new Error("Expected the barrel rule to use create")
+    const visitors = rule.create({ report: (finding: unknown) => reports.push(finding) } as never)
+    const literal = (value: string) => ({ type: "Literal", value })
+    const call = (name: string, value: string) => ({
+      arguments: [literal(value)],
+      callee: { name, type: "Identifier" },
+      type: "CallExpression"
+    })
+
+    visitors.TSImportType!({ source: literal("effect"), type: "TSImportType" } as never)
+    visitors.TSImportType!({ source: literal("effect/Effect"), type: "TSImportType" } as never)
+    visitors.CallExpression!(call("require", "effect/http") as never)
+    visitors.CallExpression!(call("require", "effect/http/HttpClient") as never)
+    visitors.CallExpression!(call("load", "effect") as never)
+
+    expect(reports).toHaveLength(2)
+  })
+
+  it.layer(OxlintRuns.layer, { timeout: "60 seconds" })((it) => {
+    for (const rule of OXLINT_RULES) {
+      const { invalid, valid } = OXLINT_SOURCES[rule]
+
+      describe(rule, () => {
+        A.forEach(invalid, (testCase, index) => {
+          it.effect(`flags invalid case #${index} (${testCase.count} finding(s))`, () =>
+            Effect.gen(function* () {
+              const { findings, fixedSources } = yield* OxlintRuns
+              const id = fixtureId(rule, "invalid", index)
+              const found = yield* Effect.fromOption(HashMap.get(findings, id))
+              expect(found.length, testCase.scenario).toBe(testCase.count)
+              expect(A.every(found, (finding) => finding.ruleId === rule)).toBe(true)
+
+              if (testCase.fixedSource !== undefined) {
+                const fixedSource = yield* Effect.fromOption(HashMap.get(fixedSources, id))
+                expect(fixedSource).toBe(`${testCase.fixedSource}\n`)
+              }
+            })
+          )
+        })
+
+        A.forEach(valid, (testCase, index) => {
+          it.effect(`ignores valid case #${index}`, () =>
+            Effect.gen(function* () {
+              const { findings } = yield* OxlintRuns
+              const found = yield* Effect.fromOption(HashMap.get(findings, fixtureId(rule, "valid", index)))
+              expect(found.length, testCase.scenario).toBe(0)
+            })
+          )
+        })
+      })
+    }
+  })
+})
+
+describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("matches each listed file's live violation count", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const repoRoot = yield* path.fromFileUrl(new URL("../../../../../", import.meta.url))
+        for (const [repoPath, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
+          const absolutePath = path.join(repoRoot, repoPath)
+          const exists = yield* fs.exists(absolutePath)
+          expect(exists, `${repoPath} is listed but missing`).toBe(true)
+          const source = yield* fs.readFileString(absolutePath)
+          const linted = yield* lintOxlintFixtures([
+            { id: repoPath, rule: "no-manual-effect-runtime-in-tests", source, filename: path.basename(repoPath) }
+          ])
+          const findings = yield* Effect.fromOption(HashMap.get(linted, repoPath))
+          expect(
+            findings.length,
+            `${repoPath} live count, linted under its bare basename where no row matches: a row above it admits new violations`
+          ).toBe(count)
+        }
+      })
+    )
+  )
+})
+
+describe("root oxlint config", () => {
+  it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
+    it.effect("relaxes the comment rule for no path beyond those that still hold old comments", () =>
+      Effect.gen(function* () {
+        const source = yield* Effect.promise(() => import(rootConfigPath))
+        const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default)
+        const relaxed = A.flatMap(config.overrides, (override) =>
+          P.isUndefined(override.rules?.["beep/no-comments"]) ? [] : override.files
+        )
+        expect(config.rules["beep/no-comments"]).toBe("error")
+        expect(A.difference(relaxed, [...PATHS_WITH_OLD_COMMENTS, ...PATHS_WITH_IMPORT_RULES_ONLY])).toEqual([])
+      })
+    )
+  )
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("refuses a prose comment and a blanket disable in source, tests, scripts and tools", () =>
+      Effect.gen(function* () {
+        const prose = "// explains the constant\nexport const x = 1;"
+        const rows = yield* lintWithRootConfig([
+          ["pkg/src/planted.ts", prose],
+          ["pkg/src/planted.tsx", "export const X = () => <div>{/* a note */}</div>;"],
+          ["pkg/src/silenced.ts", `export const first = 0;\n/* oxlint-disable */\n${prose}`],
+          ["pkg/scripts/planted.ts", prose],
+          ["pkg/test/planted.test.ts", prose],
+          ["tools/planted.mjs", prose],
+          ["pkg/src/allowed.ts", "/** Documents an export. */\nexport const x = 1;"]
+        ])
+        expect(rows).toEqual([
+          "pkg/scripts/planted.ts:1 beep(no-comments) error",
+          "pkg/src/planted.ts:1 beep(no-comments) error",
+          "pkg/src/planted.tsx:1 beep(no-comments) error",
+          "pkg/src/silenced.ts:1 beep(no-comments) error",
+          "pkg/test/planted.test.ts:1 beep(no-comments) error",
+          "tools/planted.mjs:1 beep(no-comments) error"
+        ])
+      })
+    )
+  )
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) => {
+    it.effect("refuses plain vitest, fast-check and manual runtimes in tests and nowhere else", () =>
+      Effect.gen(function* () {
+        const imports =
+          'import { describe, vi } from "vitest";\nexport {describe, vi}; import fc from "fast-check"; export {fc};'
+        const runtime = 'import * as Effect from "effect/Effect";\nEffect.runSync(Effect.void);'
+        const rows = yield* lintWithRootConfig([
+          ["pkg/test/planted.test.ts", `${imports}\n${runtime}`],
+          ["pkg/test/support/planted.ts", imports],
+          ["pkg/src/planted.test.tsx", imports],
+          ["pkg/src/planted.ts", imports],
+          ["pkg/src/planted.spec.mjs", imports],
+          [
+            "pkg/test/allowed.test.ts",
+            'import { it } from "@effect/vitest";\nimport * as fc from "effect/testing/FastCheck";\nimport { vi } from "vitest"; export {it, fc, vi};'
+          ]
+        ])
+        expect(rows).toEqual([
+          "pkg/src/planted.spec.mjs:1 eslint(no-restricted-imports) error",
+          "pkg/src/planted.spec.mjs:2 eslint(no-restricted-imports) error",
+          "pkg/src/planted.test.tsx:1 eslint(no-restricted-imports) error",
+          "pkg/src/planted.test.tsx:2 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:2 eslint(no-restricted-imports) error",
+          "pkg/test/planted.test.ts:4 beep(no-manual-effect-runtime-in-tests) error",
+          "pkg/test/support/planted.ts:1 eslint(no-restricted-imports) error",
+          "pkg/test/support/planted.ts:2 eslint(no-restricted-imports) error"
+        ])
+      })
+    )
+
+    it.effect("refuses every spelling of an effect barrel and accepts the modules behind them", () =>
+      Effect.gen(function* () {
+        const barrels = A.join(
+          [
+            'import { Effect } from "effect"; export {Effect};',
+            'import * as Http from "effect/http"; export {Http};',
+            'import type { Rpc } from "effect/rpc"; export type {Rpc};',
+            'export * from "effect/schema";',
+            'import Root = require("effect"); export {Root};',
+            'export const load = () => import("effect");',
+            'export type Program = import("effect").Effect.Effect<void>;',
+            'export const legacy = require("effect");',
+            'import * as Testing from "effect/ui/html/testing"; export {Testing};',
+            'export type Html = import("effect/ui/html").Html;'
+          ],
+          "\n"
+        )
+        const modules =
+          'import * as Effect from "effect/Effect";\nimport * as Client from "effect/http/HttpClient"; export {Effect, Client};'
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/planted.ts", barrels],
+          ["packages/x/src/allowed.ts", modules],
+          ["packages/x/test/planted.test.ts", 'import { Effect } from "effect"; export {Effect};'],
+          ["apps/x/test/planted.test.ts", 'import { Effect } from "effect"; export {Effect};']
+        ])
+        expect(rows).toEqual([
+          "apps/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:10 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.ts:2 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:3 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:4 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:5 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:6 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.ts:7 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.ts:8 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.ts:9 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error"
+        ])
+      })
+    )
+
+    it.effect("refuses relative imports of package source in package tests", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          [
+            "packages/x/test/planted.test.ts",
+            'import { a } from "../src/a.ts";\nimport { b } from "../../y/src/b.ts";\nimport { c } from "../src/fixtures/c.ts";\nimport { d } from "./support/../../src/d.ts";\nimport { e } from "./fixtures/../../src"; export {a,b,c,d,e};'
+          ],
+          ["packages/x/test/support/planted.ts", 'export { a } from "../../src";'],
+          [
+            "packages/x/test/allowed.test.ts",
+            'import { a } from "@beep/x";\nimport { b } from "./support/planted.ts";\nimport { c } from "./fixtures/app/src/main.ts";\nimport { d } from "./src/fixture.ts"; export {a,b,c,d};'
+          ],
+          [
+            "packages/x/test/support/allowed.ts",
+            'export { a } from "../fixtures/src/example.ts";\nexport { b } from "../../fixtures/app/src/main.ts";\nexport { c } from "./../fixtures/src/example.ts";'
+          ],
+          ["packages/x/src/a.ts", 'import { b } from "../src/b.ts"; export {b};']
+        ])
+        expect(rows).toEqual([
+          "packages/x/test/planted.test.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:2 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:3 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:4 eslint(no-restricted-imports) error",
+          "packages/x/test/planted.test.ts:5 eslint(no-restricted-imports) error",
+          "packages/x/test/support/planted.ts:1 eslint(no-restricted-imports) error"
+        ])
+      })
+    )
+
+    it.effect("applies only the import rules to agent scripts and generated output", () =>
+      Effect.gen(function* () {
+        const planted =
+          'import { Effect } from "effect";\nexport const map = new Map<string, number>();\nexport const run = (n: number) => Effect.gen(function* () { return n; });\nexport const legacy = require("effect");'
+        const rows = yield* lintWithRootConfig([
+          [".claude/skills/x/scripts/planted.ts", planted],
+          ["packages/x/src/generated/planted.ts", planted],
+          ["packages/x/src/planted.gen.ts", planted],
+          ["packages/x/test/generated/planted.ts", 'export { a } from "../../src";'],
+          ["packages/x/scripts/planted.ts", planted]
+        ])
+        expect(rows).toEqual([
+          ".claude/skills/x/scripts/planted.ts:1 eslint(no-restricted-imports) error",
+          ".claude/skills/x/scripts/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/scripts/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/scripts/planted.ts:2 eslint(no-restricted-globals) error",
+          "packages/x/scripts/planted.ts:3 beep(no-direct-effect-gen-return) error",
+          "packages/x/scripts/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/src/generated/planted.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/generated/planted.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/src/planted.gen.ts:1 eslint(no-restricted-imports) error",
+          "packages/x/src/planted.gen.ts:4 beep(no-effect-barrel-reference) error",
+          "packages/x/test/generated/planted.ts:1 eslint(no-restricted-imports) error"
+        ])
+      })
+    )
+
+    it.effect("refuses native collections, errors, helpers and direct Effect.gen in production source only", () =>
+      Effect.gen(function* () {
+        const planted = A.join(
+          [
+            "export const map = new Map<string, number>();",
+            "export const seen = new globalThis.Set<string>();",
+            'export const failure = () => new Error("x");',
+            'export const range = RangeError("x");',
+            "export const names = Object.keys({});",
+            "export const list = Array.from([]);",
+            'export const time = Date.parse("");',
+            'import * as Effect from "effect/Effect";',
+            "export const run = (n: number) => Effect.gen(function* () { return n; });",
+            'export const quoted = (n: number) => Effect["gen"](function* () { return n; });',
+            'const gen = "succeed";',
+            "export const chosen = (n: number) => Effect[gen](n);"
+          ],
+          "\n"
+        )
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/planted.ts", planted],
+          ["packages/x/test/helper.ts", planted],
+          ["packages/x/src/planted.test.ts", planted],
+          [
+            "apps/x/src/types.ts",
+            "export type Index = Map<string, Set<string>>;\nexport interface Failure extends Error { readonly cause: Error }"
+          ]
+        ])
+        expect(rows).toEqual([
+          "packages/x/src/planted.ts:1 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:10 beep(no-direct-effect-gen-return) error",
+          "packages/x/src/planted.ts:2 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:3 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:4 eslint(no-restricted-globals) error",
+          "packages/x/src/planted.ts:5 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:6 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:7 eslint(no-restricted-properties) error",
+          "packages/x/src/planted.ts:9 beep(no-direct-effect-gen-return) error"
+        ])
+      })
+    )
+  })
+})

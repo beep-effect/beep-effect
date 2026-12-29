@@ -1,0 +1,125 @@
+# Repository-local Codex configuration for beep-effect.
+#
+# Claude remains the source of truth for the skill bodies in `.claude/skills`.
+# Codex discovers the mirrored repo skill root through `.agents/skills`, which is
+# linked to that Claude tree.
+# Permission and approval defaults are intentionally inherited from the user's
+# ~/.codex/config.toml; this project does not narrow them.
+
+[features]
+  # The ChatGPT app/connectors MCP is useful for ad-hoc GitHub work, but it makes
+  # every repo session depend on chatgpt.com apps startup. Keep this checkout quiet
+  # and opt in per invocation with `codex --enable apps` when connector tools matter.
+  apps = false
+
+[skills]
+  include_instructions = true
+  [[skills.config]]
+    name = "better-ui"
+    enabled = true
+
+  [[skills.config]]
+    name = "extract-taste"
+    enabled = true
+
+  [[skills.config]]
+    name = "improve"
+    enabled = true
+
+  [[skills.config]]
+    name = "interface-design"
+    enabled = true
+
+  [[skills.config]]
+    name = "ui-sdk"
+    enabled = true
+
+  [[skills.config]]
+    name = "account-pool"
+    enabled = true
+
+  [[skills.config]]
+    name = "deps-update"
+    enabled = true
+
+  [[skills.config]]
+    name = "update-harnesses"
+    enabled = true
+
+  [[skills.config]]
+    name = "auth-environments"
+    enabled = true
+
+  [[skills.config]]
+    name = "remote-development-agents"
+    enabled = true
+
+  [[skills.config]]
+    name = "operator-handoff"
+    enabled = true
+
+  [[skills.config]]
+    name = "plasma-sensitive-entry"
+    enabled = true
+
+  [[skills.config]]
+    name = "adhd"
+    enabled = true
+  [[skills.config]]
+    name = "atom-reactivity-specialist"
+    enabled = true
+  [[skills.config]]
+    name = "closeout"
+    enabled = true
+  [[skills.config]]
+    name = "crispen"
+    enabled = true
+  [[skills.config]]
+    name = "effect-first-development"
+    enabled = true
+  [[skills.config]]
+    name = "grill-me"
+    enabled = true
+  [[skills.config]]
+    name = "grill-with-docs"
+    enabled = true
+  [[skills.config]]
+    name = "grilling"
+    enabled = true
+  [[skills.config]]
+    name = "jsdoc-annotation-specialist"
+    enabled = true
+  [[skills.config]]
+    name = "onepassword-secret-refs"
+    enabled = true
+  [[skills.config]]
+    name = "orchestrate"
+    enabled = true
+  [[skills.config]]
+    name = "portless"
+    enabled = true
+  [[skills.config]]
+    name = "quality-review-fix-loop"
+    enabled = true
+  [[skills.config]]
+    name = "schema-first-development"
+    enabled = true
+  [[skills.config]]
+    name = "shadcn"
+    enabled = true
+  [[skills.config]]
+    name = "teach"
+    enabled = true
+  [[skills.config]]
+    name = "turborepo"
+    enabled = true
+  [[skills.config]]
+    name = "unslop"
+    enabled = true
+  [[skills.config]]
+    name = "yeet"
+    enabled = true
+
+  # UI Skills' hosted design and interface skills (list_skills, get_skill). Read only, no sign-in.
+  [mcp_servers.ui-skills]
+    url = "https://www.ui-skills.com/mcp"

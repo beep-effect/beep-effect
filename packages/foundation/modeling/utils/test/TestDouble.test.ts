@@ -1,0 +1,61 @@
+import { assert, describe, it } from "@effect/vitest"
+import { assertExitFailure } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { UnstubbedAccess, UnstubbedMemberError, UnstubbedTarget, unstubbed, unstubbedFor } from "@beep/utils/TestDouble"
+
+describe("TestDouble", () => {
+  it.effect.prop(
+    "UnstubbedMemberError decodes its encoded tag and message",
+    [Arbitrary.schema(UnstubbedMemberError)],
+    ([value]) =>
+      Effect.gen(function* () {
+        const encoded = yield* S.encodeEffect(UnstubbedMemberError)(value)
+        const decoded = yield* S.decodeEffect(UnstubbedMemberError)(encoded)
+        assert.strictEqual(decoded._tag, value._tag)
+        assert.strictEqual(decoded.message, value.message)
+      }),
+    { arbitrary: fcRuns(100) }
+  )
+
+  it.effect("an unstubbed member dies naming the double, the member and its override", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(unstubbed("Cache")("save"))
+      const expected = Cause.die(
+        UnstubbedMemberError.make({
+          message: "Cache: save() was called but not stubbed — pass a `save` override."
+        })
+      )
+      assertExitFailure(exit, expected)
+    })
+  )
+
+  it("an unstubbed thrower names the service, the member and the default hint", () => {
+    assert.throws(
+      () => unstubbedFor({ service: "CheckRun" })("create"),
+      "CheckRun.makeTest: create() was called but not stubbed — pass an override."
+    )
+  })
+
+  it("a read-access thrower with a hint reports the member as read", () => {
+    const thrower = unstubbedFor({ service: "Repository", access: "read", hint: "pass `settings`" })
+    try {
+      thrower("settings")
+      assert.fail("expected the thrower to throw")
+    } catch (error) {
+      assert.instanceOf(error, UnstubbedMemberError)
+      assert.strictEqual(error.message, "Repository.makeTest: settings was read but not stubbed — pass `settings`.")
+    }
+  })
+
+  it("the access kind and the target decode their literal domains", () => {
+    assert.isTrue(S.is(UnstubbedAccess)("called"))
+    assert.isFalse(S.is(UnstubbedAccess)("written"))
+    const target = UnstubbedTarget.make({ service: "Cache", access: "read" })
+    assert.strictEqual(target.access, "read")
+  })
+})

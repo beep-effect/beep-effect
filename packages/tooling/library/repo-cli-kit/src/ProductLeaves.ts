@@ -1,0 +1,57 @@
+/**
+ * The product leaves a checkout may remove.
+ *
+ * **Details**
+ *
+ * The product leaves are the law-practice slice, the legal and office drivers,
+ * and the apps that depend on them. A checkout that removes them (a downstream fork, a trimmed
+ * cloud lane) must still install, typecheck, lint and test. Checks that read a
+ * real repository file skip only for a subject listed here whose directory is
+ * gone (see `CheckoutSubject.ts`); every other absent subject still fails.
+ * Change this list when a leaf is added, renamed or retired. No packet belongs
+ * to a leaf: a checkout that removes a packet says so in its prune declaration.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as A from "effect/Array"
+
+import { PrunableLeaves, PrunableWorkspace } from "./CheckoutSubject.ts"
+
+const workspace = ([packageName, directory]: readonly [string, string]): PrunableWorkspace =>
+  PrunableWorkspace.make({ packageName, directory })
+
+/**
+ * The product leaves.
+ *
+ * **Example** (Check whether a package is a product leaf)
+ *
+ * ```ts
+ * import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
+ *
+ * console.log(productLeaves.workspaces.some((leaf) => leaf.packageName === "@beep/hubspot")) // true
+ * console.log(productLeaves.workspaces.some((leaf) => leaf.packageName === "@beep/repo-cli")) // false
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const productLeaves: PrunableLeaves = PrunableLeaves.make({
+  workspaces: A.map(
+    [
+      ["@beep/law-practice-domain", "packages/law-practice/domain"],
+      ["@beep/law-practice-server", "packages/law-practice/server"],
+      ["@beep/law-practice-use-cases", "packages/law-practice/use-cases"],
+      ["@beep/uspto", "packages/drivers/uspto"],
+      ["@beep/hubspot", "packages/drivers/hubspot"],
+      ["@beep/m365", "packages/drivers/m365"],
+      ["@beep/m365-mcp", "packages/drivers/m365-mcp"],
+      ["@beep/oip-web", "apps/oip-web"],
+      ["@beep/practice-kg-mcp", "apps/practice-kg-mcp"],
+      ["@beep/practice-service", "apps/practice-service"]
+    ] as const,
+    workspace
+  ),
+  packets: []
+})

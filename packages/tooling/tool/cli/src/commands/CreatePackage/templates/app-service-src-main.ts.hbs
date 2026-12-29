@@ -1,0 +1,18 @@
+import * as BunHttpServer from "@effect/platform-bun/BunHttpServer";
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as HttpRouter from "effect/http/HttpRouter";
+import { ApiLive } from "./runtime/Layer.ts";
+
+const main = Effect.fnUntraced(function* () {
+  const port = yield* Config.Port("PORT").pipe(Config.withDefault(8787));
+  return yield* ApiLive.pipe(
+    HttpRouter.serve,
+    Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port })),
+    Layer.launch
+  );
+});
+
+BunRuntime.runMain(main());

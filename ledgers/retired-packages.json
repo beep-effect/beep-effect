@@ -1,0 +1,68 @@
+{
+  "packages": [
+    {
+      "name": "@beep/html",
+      "rationale": "Retired HTML model and output policy. Reserve the workspace name against reuse."
+    },
+    {
+      "name": "@beep/md",
+      "rationale": "Retired Markdown renderer. Reserve the workspace name against reuse."
+    },
+    {
+      "name": "@beep/messages",
+      "rationale": "Retired workspace name reserved against accidental reuse; pending notes were retired by the private release-note reset."
+    },
+    {
+      "name": "@beep/sandbox",
+      "rationale": "Retired workspace name reserved against accidental reuse; pending notes were retired by the private release-note reset."
+    },
+    {
+      "name": "@beep/courtlistener",
+      "rationale": "VERSION-only driver deleted for lack of a real surface. Name-reuse guard: recreate only with a real surface. Pending notes were retired by the private release-note reset."
+    },
+    {
+      "name": "@beep/dol",
+      "rationale": "VERSION-only driver deleted for lack of a real surface. Name-reuse guard: recreate only with a real surface. Pending notes were retired by the private release-note reset."
+    },
+    {
+      "name": "@beep/federal-register",
+      "rationale": "VERSION-only driver deleted for lack of a real surface. Name-reuse guard: recreate only with a real surface. Pending notes were retired by the private release-note reset."
+    },
+    {
+      "name": "@beep/venice-ai",
+      "rationale": "Unused private driver removed 2026-10-21 on branch chore/remove-unused-drivers at the operator's request. Name-reuse guard; recover the source from commit 426d494b34."
+    },
+    {
+      "name": "@beep/xai",
+      "rationale": "Unused private driver removed 2026-10-21 on branch chore/remove-unused-drivers at the operator's request. Name-reuse guard; recover the source from commit 426d494b34."
+    },
+    {
+      "name": "@beep/face-detection",
+      "rationale": "Unused private driver removed 2026-10-21 on branch chore/remove-unused-drivers at the operator's request. Name-reuse guard; recover the source from commit 426d494b34."
+    },
+    {
+      "name": "@beep/epistemic-config",
+      "rationale": "Retired by #2853: execution-authority config moved to @beep/execution-authority-config with EXECUTION_AUTHORITY_* env keys and no fallback. Name-reuse guard; recover the source from commit cf46c70048."
+    },
+    {
+      "name": "@beep/provenance",
+      "rationale": "Retired in the text and knowledge package rebuild: its three modules moved to @beep/text with every consumer in the same commit and no alias. Name-reuse guard; recover the source from commit 79469596a0."
+    },
+    {
+      "name": "@beep/schema-org",
+      "rationale": "Retired in the text and knowledge package rebuild: no importer or dependent, deleted whole with no successor. Name-reuse guard; recover the source from commit 6265d739bb6 on main."
+    },
+    {
+      "name": "@beep/nlp",
+      "rationale": "Retired in the text and knowledge package rebuild: its facets were rehomed to @beep/annotation and @beep/nlp-processing, and its four text helpers had no consumer. Name-reuse guard; recover the source from commit 6265d739bb6 on main."
+    },
+    {
+      "name": "@beep/config-file",
+      "rationale": "Workspace package retired by delete-package."
+    },
+    {
+      "name": "@beep/managed-section",
+      "rationale": "Workspace package retired by delete-package."
+    }
+  ]
+}

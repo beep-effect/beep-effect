@@ -1,0 +1,450 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Frozen retention calibration v1 uses these 104 public synthetic edge identity digests. Match only logicalKey, these exact values, this immutable fixture and this detector; other fields and values remain scanned."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = ['''^(?:/repo/)?packages/epistemic/server/test/fixtures/retention-calibration/fixture-v1\.json$''']
+regexes = [
+  '''^logicalKey"\s*:\s*"00af633e301797e3c2d4f054e288a57348c32de264342c09088e6e5886eb1fa7"$''',
+  '''^logicalKey"\s*:\s*"012a5d11c8c8edcdc3ef56003fa71dd314ca5960386f93dd243e188f2da55a28"$''',
+  '''^logicalKey"\s*:\s*"03ce1b2aceff4c1fafd7680aea62f94331fbe54bb2d507507063f341ef2ba7a4"$''',
+  '''^logicalKey"\s*:\s*"0515fe393ba9e060ebcbf33b1d15fac51ab3f9e4d6908521edafddde3cf38e30"$''',
+  '''^logicalKey"\s*:\s*"090f740b3f2c527dbcb3ed9362a9534a18b5946b8b27cfa096bc4f576a63665c"$''',
+  '''^logicalKey"\s*:\s*"0a0e8339a903197f7f685b68737ae623d9960849c3ad739e8da681ab785cd0f3"$''',
+  '''^logicalKey"\s*:\s*"0a3c0afa769fb223d8617abcbfb768f6c9fc46514fb0e53830f758d699eb8ced"$''',
+  '''^logicalKey"\s*:\s*"0b62756c466fcd2a6c0061f6a09d72c421f8ffb6a9705e522874c3288ff6e3ff"$''',
+  '''^logicalKey"\s*:\s*"0c4f005d82a91656b24127c9c18b7256612189846261304d7d6c3d4a4f718e2e"$''',
+  '''^logicalKey"\s*:\s*"0e5602ed93346d1d3c062ae5d85f4b9d58fb4eafc34d0c38dae3f2074bb9e40f"$''',
+  '''^logicalKey"\s*:\s*"156330e3a757380d86a464650c11ac9e1b3826393d1c0f876ae909e50374b80a"$''',
+  '''^logicalKey"\s*:\s*"15f5c2a70af9232cad847ac03ef5719b53f154b617eb63a5e0c642c0efca4782"$''',
+  '''^logicalKey"\s*:\s*"1b3979125ed6d6de539814c0892040435b9d5363e2b4dc13965c59688a9c7128"$''',
+  '''^logicalKey"\s*:\s*"1b50d45808a4eda355b9edf8e4ad21e2d6cbbf54af781a16bc69ab5317da1117"$''',
+  '''^logicalKey"\s*:\s*"1c8cb6e30a37512aebf759c69d3894b5f6f8448cde9d45448dc273aa41ab2551"$''',
+  '''^logicalKey"\s*:\s*"1fae79c2b109146a5400712ccf7696507d7cf1ff95889bf061c4b1443097b9eb"$''',
+  '''^logicalKey"\s*:\s*"214b038d7f744c315260d3ba581e886a5ebbd3a134ccbefb2676d81867bd9dcc"$''',
+  '''^logicalKey"\s*:\s*"26b633fdee0a92ced63aca005cacd5ad250d7b77064c4e40ee12b29bf8e83011"$''',
+  '''^logicalKey"\s*:\s*"27b30cc8bb3b58b17e093e4184333e401a29f4127d9e60a2a321c122f4479786"$''',
+  '''^logicalKey"\s*:\s*"291ba9c2c61a5f748081a47c008e98358e2db90e34e1427b6865287d6bcdd73f"$''',
+  '''^logicalKey"\s*:\s*"2af362b0bf59f827434f2a6e7c83f4703dc3d7a8d103dad156c87d1789e27dee"$''',
+  '''^logicalKey"\s*:\s*"2b0ce87ed9a91656bba500977586e58266b13a285d89d53de5492523592f0f0e"$''',
+  '''^logicalKey"\s*:\s*"2e05ed73531c95a7291430d0021a0720dafea05ae006cad0d3db192113535c4c"$''',
+  '''^logicalKey"\s*:\s*"38854292183f1c07eed51deebf3672aba696a8ab1a36b01b4f4b461fd15f9b79"$''',
+  '''^logicalKey"\s*:\s*"38ce3ef16061131008163fcad01b56eeb4c1a02e3a3b149367c02c68e9f3a991"$''',
+  '''^logicalKey"\s*:\s*"3c425dfa3678e0082840a0a027b9e36899d9f112784536caf5e8f1e804632b20"$''',
+  '''^logicalKey"\s*:\s*"3d7561b6c0cd156b416d5a070a80b765303e53ac375d21bc5536249ec2c762cc"$''',
+  '''^logicalKey"\s*:\s*"3e1fd500da5d3670816dc2cf217e51f8d06aae864eaf8128286d1d695f199f27"$''',
+  '''^logicalKey"\s*:\s*"42f8abdeadcb7430a81b247909f2b6f6d7466683b387eb01291065dc8fdc7ae9"$''',
+  '''^logicalKey"\s*:\s*"4918b5faa16cef0b9efca931fd64500c6846a3810e36f80b64c8ecc633bc1f94"$''',
+  '''^logicalKey"\s*:\s*"49b2377279ec8c085b9447e4a0ab46ef769a2eae830ed3f3f34d101fcd4c7960"$''',
+  '''^logicalKey"\s*:\s*"4ac240541ba8f59ebc703d49e228838595ce54fb5b4e1e8beaf133c8f91726c6"$''',
+  '''^logicalKey"\s*:\s*"4ac84210429452ec2bbe1d8e0d1419fbcaa547ac1f1d5287b5ea91b3168c1380"$''',
+  '''^logicalKey"\s*:\s*"4b68f6edf6fb184ea9cb7fb0f3cbd25885b6881fa2fc92699df3f048d32faecb"$''',
+  '''^logicalKey"\s*:\s*"4eb7df9b1c293c9a99b95fa12855bd9e441643f5684b20ea672571332f5e03a2"$''',
+  '''^logicalKey"\s*:\s*"51d4972c202b5870af76ba5a136b5e1789f205510364d5820b5ca91ef9d51ea1"$''',
+  '''^logicalKey"\s*:\s*"51e6ad429516e17438b44a792d40c15431f7f052c0d9f34445efb417bacb4a30"$''',
+  '''^logicalKey"\s*:\s*"53bb21e4c4920daa731905d8f40e83896cafc69c271a72c296e11a67e7d598fc"$''',
+  '''^logicalKey"\s*:\s*"5dcc142aa621052249f409c2ef771a336756e2ebb7a4acdc3aab47a9d6ec99ce"$''',
+  '''^logicalKey"\s*:\s*"64199d57c70514580c67800bad262cd1bbeea2f3c55050044a07afb288cadc2c"$''',
+  '''^logicalKey"\s*:\s*"667fe3586520c77f81ab41d7b7a2593091bd28108656ebaa4519cbb3b7351e11"$''',
+  '''^logicalKey"\s*:\s*"682f6c6204594a486f3d9129b93607d2d4addb932103072362c66ec1cb5b3d6e"$''',
+  '''^logicalKey"\s*:\s*"6b43ab35175cb317c343fab18d59546636bcec9f01f031496c782027ac767b18"$''',
+  '''^logicalKey"\s*:\s*"6bd089683a8cde544275d22c4d678f45e5e4a9a7f203168debf1d983d9245e46"$''',
+  '''^logicalKey"\s*:\s*"6df3f5c16d09f1bfc3ab2eb7d81823a92b93d9559ffe741d8750ae4f2aa47514"$''',
+  '''^logicalKey"\s*:\s*"70684c971ebd9bf55294ed1d72cb1cd604d1bc59dd9fa39da9ce2568f72dafa0"$''',
+  '''^logicalKey"\s*:\s*"7127556865ff31b575647b0630c442c0c5586a870cbb6b95449ea53f03730ff0"$''',
+  '''^logicalKey"\s*:\s*"78a0635ea6e4f2c28a344e9a4bdbcb3567689626a07b2f35719d1ac9d918e9aa"$''',
+  '''^logicalKey"\s*:\s*"7928e57a6089802b9ea8ccac3c21928d77dfa9f5d19f44bc7d4395c298ee1096"$''',
+  '''^logicalKey"\s*:\s*"79c1760b0353186654edb4c75bba14ddf81596125bbb85a32073cf2134a5dc22"$''',
+  '''^logicalKey"\s*:\s*"79c6101cb8792698bb8a41c27ff49c98284891de1d0aa8c066686b076adf8cba"$''',
+  '''^logicalKey"\s*:\s*"7a15830c5a81c1c219f706d0c8f7f9b86dc182c100fb936f8d9ac16df295ee9d"$''',
+  '''^logicalKey"\s*:\s*"7a87b9dd5f865ccd8c8f1444a1e82ee5c1b5725ead21154ed03edebee8e19737"$''',
+  '''^logicalKey"\s*:\s*"7b790079a402f1e79db55a870dd69593f26ee9c81ec7428fbd37560f71a61760"$''',
+  '''^logicalKey"\s*:\s*"7cdb44cabb877bc788df846018de87204a170b6465ce3e3f49b6a0951ebbcf07"$''',
+  '''^logicalKey"\s*:\s*"7d01caf7d1a91daf82b21d0684424a8ea42e1320a8196d8e2660b9f291913554"$''',
+  '''^logicalKey"\s*:\s*"7fce25a0c10d737b54861dbccc2c018eec9e3eb4c92e95597e651e4b4ddffbf8"$''',
+  '''^logicalKey"\s*:\s*"8265f8ce1a986772d5b6856698ff1dfb5f975467b8977f0fbac4e9797ade8579"$''',
+  '''^logicalKey"\s*:\s*"848c6a1c29bc1a4bdc9a3c1ff8d0d80211298aef8a8407d21018f9fad6d3303e"$''',
+  '''^logicalKey"\s*:\s*"8576b7b772355926293c37a7fb91eeddac5d94fa247f3a6a81182f84a7c75466"$''',
+  '''^logicalKey"\s*:\s*"86f2bc67a8e35e09f5a05ef35e8fe7f43867935de6513e1e2e41036a28cdba4a"$''',
+  '''^logicalKey"\s*:\s*"901e60a4fd3caa5f832398d8e7780ed7cb3919ea4e76da331e89cb4e4d7357c9"$''',
+  '''^logicalKey"\s*:\s*"9084eed0648df272d5ff12cee909770883efb0607424e82beca5dd153f87d6eb"$''',
+  '''^logicalKey"\s*:\s*"9089d99b6847fe6ae1e24ea43379b53d10ec551857e792564f8ed8e329b2d2e0"$''',
+  '''^logicalKey"\s*:\s*"917e03210a705a7d8107b5e656154358686ee93374c4f8f7cb9d19ec4a0c7de9"$''',
+  '''^logicalKey"\s*:\s*"9440a8ea71f2a03850dcaf382727c562fb3a8f14efad9c0438f061a768191776"$''',
+  '''^logicalKey"\s*:\s*"9dd56c47524ccd6898081139fbe21c51a912bd6113a74a1339a68df895180bb1"$''',
+  '''^logicalKey"\s*:\s*"a1a0e6d26d375d50473f42955b53789e6fd8b16c56c99111564cb152646d1315"$''',
+  '''^logicalKey"\s*:\s*"a35735f85a939708c667e273237af0b56238fe61d0a42024dabd217fa68186d1"$''',
+  '''^logicalKey"\s*:\s*"a371c8c9fdb1b15cba98812f98d1b70f14a75f531efe53578123602ab981ebda"$''',
+  '''^logicalKey"\s*:\s*"a3b3b7ea9f27292d1cdb21ef1a6d36ddfff7e74f408e82e8b4b6aa7abd879089"$''',
+  '''^logicalKey"\s*:\s*"a7de9c011e31f399c1a71903a4b55587f679c0ce2f8f03e167c5e959dbe21102"$''',
+  '''^logicalKey"\s*:\s*"a88b92379f2b828e6308a3061b089d95fff783db62f5dc511190f426e17fef99"$''',
+  '''^logicalKey"\s*:\s*"aaa513b861f37b90e7dc6f49f53c618d078bcdddc35002aed92d9e971a889f4b"$''',
+  '''^logicalKey"\s*:\s*"ace13f84b3438f672fa88f5071e6380436acfd67e9ae485a2b393c39d420cf72"$''',
+  '''^logicalKey"\s*:\s*"ad5e1192ec01aacae20c5e81d4bafa2f4591d732b249deb63e1ff041012adc28"$''',
+  '''^logicalKey"\s*:\s*"b1231cc85a2b99b3ac3a13d0db72997a0bc817ad03389384b8bcbe4d6b886024"$''',
+  '''^logicalKey"\s*:\s*"b3a9f27992be528a5d2368fe7ee6334702c05b4a9d4396c5e0cfadfab8061a3f"$''',
+  '''^logicalKey"\s*:\s*"b6475c281aa71fa358577efe6b9f71987461e2802ddcd4540dca0c570e083078"$''',
+  '''^logicalKey"\s*:\s*"b9bd5350dbf1d1a360f52036b1de115d5b3ef72040e076826c3987652ea1d1bf"$''',
+  '''^logicalKey"\s*:\s*"bfe88f6b7127a518f2d49ad24155b780b40f89d894a9f3cc952427232406616a"$''',
+  '''^logicalKey"\s*:\s*"c1d621b670647c73808a0dabf9d3f19e6299218d4c5c707329e3a0283fbe5064"$''',
+  '''^logicalKey"\s*:\s*"c2418ec735b0e6330a9ceab33577c5aa73726e1134e4b96151d171ecf477972e"$''',
+  '''^logicalKey"\s*:\s*"c4b09b91730282305f3caa61e49870d355a0493cf2e2455ad7cfb55d9c8def59"$''',
+  '''^logicalKey"\s*:\s*"d7ea917f18f0ef6d2a46bc76bf25d5846b12e2635c9e4cf0bd3da1763f4c2690"$''',
+  '''^logicalKey"\s*:\s*"df373d95536329c9d32be8947cc7b4ed5b8e49390bafac3fdfc239bb964a4ca6"$''',
+  '''^logicalKey"\s*:\s*"e05261415315b1dbebdc7a10e3c45ea7b67b4a83b14663763e89d937843fa132"$''',
+  '''^logicalKey"\s*:\s*"e14a2f12fe16a9f6d2d342226cab0b6ffe4953657bb0cd8b6c9ff5b8c87a5d17"$''',
+  '''^logicalKey"\s*:\s*"e1d8daaa2692439dd458b952752616be0cd92c540b706a8d5a48dbedc11c1bd1"$''',
+  '''^logicalKey"\s*:\s*"e4a2a2ababb3e436399394fc5a826f3a3ed3f94b32bb0cbacd6adb5889a4df9b"$''',
+  '''^logicalKey"\s*:\s*"e57cef82ab6484ac5b8d3293ca28e041d6c027c70a1a24ca4d985d15d04bbf60"$''',
+  '''^logicalKey"\s*:\s*"e5d3005386d5a2ae481984f77c8ec1963dfa718a3e7d2b0b55a3dea3aa67efaf"$''',
+  '''^logicalKey"\s*:\s*"e7bc481c4d577d2f9f6ab337e9e5b33974acde3d5d4fb50e46a4986217934b2f"$''',
+  '''^logicalKey"\s*:\s*"edc76787344bba3d402463ce1df9ac611358f1789277e1817a953ba69f277195"$''',
+  '''^logicalKey"\s*:\s*"f0e802f8131bb2c9bfbea06fb3fc5a7814b0f40e79713b1ac8243f1c5d4469bd"$''',
+  '''^logicalKey"\s*:\s*"f842ad6008ab03431d843821f6f3a7ada0811dd17c2cfc07397bea7ef2af3e5e"$''',
+  '''^logicalKey"\s*:\s*"f886c30ee927c3a314e40014913e597ede1d3f5b2a8f17b4c75d81d3f8cf4b63"$''',
+  '''^logicalKey"\s*:\s*"f9d3f3968ae4d00a305ae4dbd04d26a954ee397a010600210f366134d38dce5a"$''',
+  '''^logicalKey"\s*:\s*"f9f87b37f1cc3ae6a06597c5c1174e79a103a0f7a7cf9fa1250a5ea391ef4126"$''',
+  '''^logicalKey"\s*:\s*"f9fc7e5743fb9e05af4b94854dd99b667ef4104f95e57024aab2b806cec86833"$''',
+  '''^logicalKey"\s*:\s*"fc56c7410d7d45bad0559f0fec96ce45a57e8d8ec5af777afcc444e2c03d0899"$''',
+  '''^logicalKey"\s*:\s*"fdce59f4f694e5067af8ec408790b1a1b07e275ce85b799472ac667bbd06a68b"$''',
+  '''^logicalKey"\s*:\s*"fe64494e4a8c4308aac27a09e8dba3090671af74e36159470bab93fe2215fcfe"$''',
+  '''^logicalKey"\s*:\s*"ffb55801faad5bf5e1df61bcf0617812e13ebe84aa710b6185f4c9ff617aef60"$''',
+]
+
+[[allowlists]]
+description = "Qualification runtime-key evidence stores public SHA-256 computation digests, not credentials. Restrict the exception to the three digest fields in the four reviewed receipts."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^runtimeKey(?:Digest|Value|ObservationSha256)"\s*:\s*"[0-9a-f]{64}"$''']
+paths = ['''^(?:/repo/)?goals/turborepo-task-qualification/research/(?:runtime-key-checkpoint|runtime-keyed-invalidation-observation|pilot-runtime-key-v5-stable|pilot-runtime-key-v5-canary)\.json$''']
+
+[[allowlists]]
+description = "The vendored effect subtree contains upstream docs and test fixtures with placeholder secrets"
+paths = [
+  '''^\.repos/effect/.*$''',
+]
+
+[[allowlists]]
+description = "Venice OpenAPI operation id is not a secret"
+regexes = [
+  '''getApiKeyGenerateWeb3Key''',
+]
+
+[[allowlists]]
+description = "law-practice slice test fixtures are synthetic/public-only by mandate (privilege wall: a fixture is never a real client matter). Synthetic fixture keys such as \"rejection.102\" (a §102 rejection key) trip the generic-api-key entropy heuristic but are not secrets."
+paths = [
+  '''(^|/)packages/law-practice/[^/]+/test/.*$''',
+]
+
+[[allowlists]]
+description = "Gold-intake provenance ledgers (research/SOURCES.md under explorations/ and goals/) curate mined code snippets and crypto/token-format references (Fernet, PASETO, iron-webcrypto, @noble/ciphers, etc.). Long technical identifiers in these curated reference lists trip the generic-api-key entropy heuristic but are not secrets. Anchored at the repo root (with an optional /repo/ CI-mount prefix) so a nested attacker-controlled path cannot inherit the allowlist. Path/rule allowlist (survives squash-merge), replacing the earlier commit-fingerprint entry."
+targetRules = ["generic-api-key"]
+paths = [
+  '''^(?:/repo/)?explorations/[^/]+/research/SOURCES\.md$''',
+  '''^(?:/repo/)?goals/[^/]+/research/SOURCES\.md$''',
+]
+
+[[allowlists]]
+description = "The packet-system redesign's immutable Firecrawl transcript mentions Sourcegraph once alongside public Git commit hashes. The Sourcegraph detector treats any 40-hex token in the same JSONL record as a candidate even though the record contains no sgp_ token prefix."
+targetRules = ["sourcegraph-access-token"]
+paths = [
+  '''^(?:/repo/)?explorations/packet-system-redesign/research/grok/raw/2-agent-plan-gates\.jsonl$''',
+]
+
+[[allowlists]]
+description = "The harvest provenance ledger (beep goals harvest) records the 40-hex git commit each row was read at, and one row's text mentions Sourcegraph, so the Sourcegraph detector reports every commit sha in the file. Scoped to this rule, this generated path, and secrets that are exactly a 40-character lowercase git object name; an sgp_ token or any other detector still fires."
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^(?:/repo/)?explorations/packet-archive-and-alpha-harvest/research/harvest/ledger\.jsonl$''',
+]
+regexes = [
+  '''^[0-9a-f]{40}$''',
+]
+
+# Immutable Boolean-creep evidence: independently reproduced SHA-256 values
+# and one ordinary-prose match. Require exact path AND complete known line.
+# Per-rule syntax also supports Gitleaks 8.24.3.
+# These three entries extend default rules without replacing their detectors.
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "beep-ci-ops auditor run records (hypotheses, analyses, proposals, reviews, dockets, the archived dispositions index) quote validator config facts verbatim; the config_key_value predicate name trips this rule's keyword prefilter on admission journal fields already committed in the corpus pins (nonce and attemptId UUIDs, _tag=admission-<event>, <event>AtMillis epoch stamps). The records are digest-bound (review chain_sha256) and cannot be reworded. Scoped to this rule and these trees, and only to findings whose matched secret is exactly one of those field shapes; any other secret on the same line still fires, and every other detector still scans the trees."
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^(?:/repo/)?explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/work/(?:hypotheses|foundational|alternative|proposals|sittings|review-audit|denotation-batches)/[^/]+$''',
+  '''^(?:/repo/)?explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/work-run3/impl-report\.md$''',
+  '''^(?:/repo/)?explorations/beep-ci-operational-ontology/ontology/extraction/s4/beep-ci-ops/runs/orun-[^/]+\.(?:index|manifest)\.yaml$''',
+  '''^(?:/repo/)?explorations/beep-ci-operational-ontology/ontology/extraction/s4/archives/beep-ci-ops/orun-[^/]+\.(?:observations|work)/.*$''',
+]
+regexes = [
+  '''^(?:nonce|attemptId)=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+  '''^_tag=admission-[a-z-]+$''',
+  '''^[A-Za-z]+AtMillis=[0-9]{13}$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/r28-agent-app-integration\.json$''']
+regexes = [
+  '''^\n?[\t ]*"r3-apps-desktop-shell-rpc-access": "cf7f92ffc986a815e5d415b86729eb1c6ac32182b72b10aa37a1a4e00c4cfd4e"$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep prose false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/history/designs/2026-09-09-r28-cli-l-q/effect-import-rules-summary-operation\.md$''']
+regexes = [
+  '''^\n?[\t ]*leaking the decoded key into public JSON, moving/defaulting neighboring keys,$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r27-main-663904/boolean-state-coverage-map\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.token\.ts": "6363802e5bea74a988b198055d319aa302e1292731f5cded01bd64489874f489",$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/r28-cli-last-integration\.json$''']
+regexes = [
+  '''^\n?[\t ]*"r3-tooling-tsconfig-sync-alias-key-guards": "69f085776beb461ba7d6de36249681c16e41af3a9fc2fb7168d34ae105903b3e",$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r27-main-663904/round-verdict\.json$''']
+regexes = [
+  '''^\n?[\t ]*"r3-apps-desktop-shell-rpc-access": "cf7f92ffc986a815e5d415b86729eb1c6ac32182b72b10aa37a1a4e00c4cfd4e",$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r28-main-d1b4d7/round-verdict\.json$''']
+regexes = [
+  '''^\n?[\t ]*"apps/oip-web/src/app/api/contact/ContactHttpApiRoute\.ts": "0fe7b3b126abdff817b69a8ad28f987b8ba4c1a6261a6b24f0deb71e6526580d",$''',
+  '''^\n?[\t ]*"packages/architecture-lab/config/src/secrets\.ts": "0086960bc43fe5ce52c1be4fa0f32185de33213bba94c1be6de3f7ae011fb98f",$''',
+  '''^\n?[\t ]*"packages/drivers/gov-legal-mcp/src/SourceAuth\.ts": "a99707b6a6ba3cd6a41f61aa31aa3c45086709d20b835301551288cc52be0bd1",$''',
+  '''^\n?[\t ]*"packages/drivers/govinfo/src/domain/contracts/Api\.ts": "5ffb632860d896b837f8606e394d2c94a70e8f37403a8175d961770d074894b8",$''',
+  '''^\n?[\t ]*"packages/drivers/m365/src/M365\.auth\.ts": "ecfba801428020cf715220fa748cafef8bf49d3c026f7ab09d69c39742003355",$''',
+  '''^\n?[\t ]*"packages/drivers/onepassword-cli/src/OnePasswordCli\.errors\.ts": "0c41ab842cc812e09eafcf015c2a7bbc6a48e7a44b471ba8f90dbc1bec58b6da",$''',
+  '''^\n?[\t ]*"packages/drivers/onepassword-cli/src/OnePasswordCli\.models\.ts": "31ccd6e6d1c9d35801429c614f80c45294f426308c73aef13ffa4b57ea8f267f",$''',
+  '''^\n?[\t ]*"packages/drivers/onepassword-cli/src/OnePasswordCli\.service\.ts": "1be07e9bed0debba7d0a06c5f3b4b1df0d8b0387425dfecbc149d0ade225fcce",$''',
+  '''^\n?[\t ]*"packages/drivers/pacer/src/CsoAuth\.models\.ts": "90cb90b6039656f2f99d1f260230f460f707ec8d69fdb731378b3cfbc54071f5",$''',
+  '''^\n?[\t ]*"packages/drivers/pacer/src/Pacer\.tokens\.ts": "b1582d1024293ff73029f4719514455f40ef678f3ebde803b96473e4378273f0",$''',
+  '''^\n?[\t ]*"packages/drivers/pacer/src/PacerAuth\.service\.ts": "57b1e8da716877674d92737f938b59daec0fbff03aaa5bc0c9e1d1bea6b3ba26",$''',
+  '''^\n?[\t ]*"packages/drivers/pacer/src/Pcl\.api\.ts": "88331475d15eee3ee090e7ce95429868ae02c556ac25be58becaec7c8088130c",$''',
+  '''^\n?[\t ]*"packages/drivers/uspto-mcp/src/UsptoSourceAuth\.ts": "84694db63adec455134fb0d02acf6a13835bf4abd33ca74a179ec20238cc59c2",$''',
+  '''^\n?[\t ]*"packages/drivers/wink/src/WinkTokenization\.service\.ts": "2c195810c476d049bbcbcd922ad2a269f3e7545e8ba735a86eec726eed230b5f",$''',
+  '''^\n?[\t ]*"packages/epistemic/config/src/secrets\.ts": "faa15f52d9828c743d73679584dad120bcaf1129410374b9df47462e1cbaef15",$''',
+  '''^\n?[\t ]*"packages/epistemic/domain/src/values/EpistemicFixtureKey/EpistemicFixtureKey\.model\.ts": "23c625e609d9ace993dcdd94a2b6607ca36be231bad6871ff2649d31171adc36",$''',
+  '''^\n?[\t ]*"packages/foundation/capability/mcp-kit/src/ApiKeyRequired\.ts": "663687cee63aeb105cbea8e8aa7f0f3c2a5a9598ffe5c213f4a64d17ccb69711",$''',
+  '''^\n?[\t ]*"packages/foundation/capability/mcp-kit/src/SourceAuth\.ts": "182692c90d83061575c4055b0313a1bfe30526f34ab445ca2871408ac6ff847d",$''',
+  '''^\n?[\t ]*"packages/foundation/capability/nlp-processing/src/Core/Tokenization\.ts": "c86e3fbc857d4b3d893ea7b3baa5dc28cfabd7152d3013ae943b688e665a0da8",$''',
+  '''^\n?[\t ]*"packages/foundation/capability/nlp-processing/src/Tools/Tokenize\.ts": "69a994ac336a8dc4aa38f60b904ebb19df63a636137e2324e7820d560b58b76c",$''',
+  '''^\n?[\t ]*"packages/foundation/capability/observability/src/server/HttpApiTelemetry\.ts": "650c686782ffb0e6e46f3b483dfde598b1f23bc79e0a7a3e430c06c9f8a6b432",$''',
+  '''^\n?[\t ]*"packages/foundation/modeling/nlp/src/Core/Token\.ts": "d7de63315dab330e3e994f647cf1de228e4acb7f4052b61e1238f3c40eac7e2d",$''',
+  '''^\n?[\t ]*"packages/foundation/modeling/schema/src/SchemaUtils/optionalKeyWithDefaults\.ts": "2177e7c190ec4f116d3e8694fab8e8b301bb4300b7b4a17c8ab85578cf9cec31",$''',
+  '''^\n?[\t ]*"packages/foundation/modeling/schema/src/SchemaUtils/withKeyDefaults\.ts": "6e2246a3facb44a9f1b59f7f235044fe0f43bae06a71940e280a8bf7773fa7fd",$''',
+  '''^\n?[\t ]*"packages/foundation/ui-system/brand/src/Brand\.tokens\.ts": "6ce6cdb5129ec9278646984aba049cd40d5e5372ee16a01cc2ae65be51aa8f66",$''',
+  '''^\n?[\t ]*"packages/ontology/config/src/secrets\.ts": "2a08dd7125c4f6f14712e77eba91cdbe3c15e14d17ce4fe39a9ef022f9918ff9",$''',
+  '''^\n?[\t ]*"packages/shared/domain/src/values/OnePasswordReference/OnePasswordReference\.model\.ts": "c155e15b5b43edef0dc5f1c18e42d5f430d89e7aa86dbf315aefd31b5aaf0e24",$''',
+  '''^\n?[\t ]*"packages/tooling/library/qa-capture/src/Collector\.api\.ts": "9ce5c8c2cf5c11cb641b5ab84f44976374a280faffb408e9c3c5dfd057e72e6c",$''',
+  '''^\n?[\t ]*"packages/tooling/library/repo-utils/src/JSDoc/models/tag-values/AccessModifierTagValues\.ts": "a039fdfee448d6624594df1a47a869302045c9055d6dc0107ad1d23fd09ac374",$''',
+  '''^\n?[\t ]*"packages/tooling/policy-pack/repo-configs/src/eslint/DeprecatedApisESLintConfig\.ts": "fcb1c9da8e1edf60642bc64fd7c763e449dcaf62ebd0f2b50fb38c693af45eb3",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/src/commands/CreatePackage/templates/app-service-src-Api\.ts\.hbs": "f487d1ce880c61d286db24868109d5f38335dff0fb439df3e1b9ff56f9490ff7",$''',
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.token\.ts": "6363802e5bea74a988b198055d319aa302e1292731f5cded01bd64489874f489",$''',
+]
+
+[[rules]]
+id = "freshbooks-access-token"
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r27-main-663904/boolean-state-coverage-map\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.token\.ts": "6363802e5bea74a988b198055d319aa302e1292731f5cded01bd64489874f489",$''',
+]
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r28-main-d1b4d7/round-verdict\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.config\.ts": "a985a7ec81854168f276254acbf924ca0f3f81cadfd094455e680c82eacc05c8",$''',
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.errors\.ts": "6b606019bd1d4e3d87b2a6fd84abb3f0c8ef534c848c5866a90e2ef227ce5944",$''',
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.models\.ts": "27fe2aed538150b6a86f0a00aabb41c2ba0fa31a75ec150e04c2edd13e83e805",$''',
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.service\.ts": "6c4cfe3eed551448a200f301dd5d6ac0966924767251f80da048a4e49dc9ee35",$''',
+  '''^\n?[\t ]*"packages/drivers/freshbooks/src/Freshbooks\.token\.ts": "6363802e5bea74a988b198055d319aa302e1292731f5cded01bd64489874f489",$''',
+]
+
+[[rules]]
+id = "discord-api-token"
+
+[[rules.allowlists]]
+description = "Verified immutable Boolean-creep digest false positives; exact path and line only."
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/boolean-creep/data/sweeps/refresh-2026-09-09-r28-main-d1b4d7/round-verdict\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/drivers/discord/src/Discord\.errors\.ts": "a01ba3c19320b682033bbebe2280d508f5e480124a9e6e9991dd5ab756f68761",$''',
+  '''^\n?[\t ]*"packages/drivers/discord/src/Discord\.models\.ts": "3131149b01b4da6ab27da9c58ff652bd7d10fa4a30159d4b827e593fc2e138b1",$''',
+  '''^\n?[\t ]*"packages/drivers/discord/src/Discord\.service\.ts": "4e1dfbe789379f7bc7c80e4911a8c4f56f4fcc3bb282f2235f538da620cd6388",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/atomic\-pause\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/(?:history/)?delivery\-policy\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/maintenance\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/(?:history/)?query\-backoff\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/replay\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/(?:history/)?retirement\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/review\-health\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/surface\-label\-package\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+[[allowlists]]
+description = "Verified observation receipt source SHA-256 values; exact file, source key and digest survive squash without excluding other values."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/whole\-cli\-runtime\-abort\-verification\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/tool/cli/src/commands/Accounts/AccountsSecretsLayout\.schemas\.ts": "43cbed8bccbf8ee70931ed6ced320f9a840bcc87a50254cfef87465d4873953e",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/src/commands/Accounts/AccountsSecretsLayout\.service\.ts": "0af9611f146d7da9add684d107d7255eb5376662d769daa42f76210abacaa4aa",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/src/commands/Lint/internal/SchemaParityCodemodExactOptionalKeysRule\.ts": "ee722b17d151d9c6b0af3c5819bf9a798b12beead2c068cd38fa2cc32a113847",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/src/internal/WholeToken\.ts": "b84c0c89fe4ad20b0e2ad7c6f655d935d85fdf3704c929ef6ae8c76f2b39f102",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/test/accounts\-secrets\-layout\.test\.ts": "1c95d8f07769861c190f335dbad9a11adbf9e57ec2b13e64fed85e5c38140581",$''',
+  '''^\n?[\t ]*"packages/tooling/tool/cli/test/schema\-parity\-codemod\-exact\-optional\-keys\.test\.ts": "dc5aeae919a93a0da3ab43cb4dce147b6a2d985175911fbcd69c03e33fee2469",$''',
+]
+
+[[allowlists]]
+description = "Verified integrated observation proof source SHA-256; exact immutable receipt, source key, digest and detector only."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(?:/repo/)?goals/agent\-observability\-foundation/ops/history/integrated\-package\-proof\-20261102\.json$''']
+regexes = [
+  '''^\n?[\t ]*"packages/tooling/library/ai\-metrics/test/CredentialBank\.test\.ts": "ca09bb72ba118d3a521f469c5e4c4898f0904421a180b9d83fdea1ab93ce0793",$''',
+]
+
+# Home directories that name a real account. The placeholder names are those of
+# PlaceholderHomeUser and HomeRouteSegment in PrivateHomePaths.model.ts.
+# The secret is the account name: the default allowlist passes a whole path.
+
+[[rules]]
+id = "private-home-path"
+description = "An absolute home directory of a real account. Record the path relative to ~."
+regex = '''(?:(?:\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) |^|[^\w.$})\-]|\\[nrt]|\x1b\[[0-9;]*m|(?:^|[\s"'=])-[A-Za-z]|[:=]-|(?:^|[\r\n])-|\.\.\.|%2[Ff]|%3[Aa]|%5[Cc]|file://[\w.\-]+|://file|://[\w.\-]+(?:\+|%2[Bb])[\w.\-]+|\b(?:ssh|sftp|scp|rsync)://[\w.@\-]+(?::\d+)?)(?:(?:\\{2,8}|/{2,3})wsl(?:\$|\.localhost)(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])[\w.\-]+(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:home|[Uu]sers|USERS)|[A-Za-z](?::|%3[Aa])(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:[Uu]sers|USERS|[Dd]ocuments and [Ss]ettings)|(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])mnt(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])[A-Za-z](?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:[Uu]sers|USERS)|(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])[A-Za-z](?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])Users|\\{2,8}[\p{L}\p{N}_.\-]+(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:[Uu]sers|USERS)|(?:(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:var|export|net))?(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])(?:home|Users))|(?:^|[^\w.$})\-:])//[\p{L}\p{N}_.\-]+/Users)(?:\\{0,4}/|\\{1,4}|%2[Ff]|%5[Cc])([\p{L}\p{N}_\-]+(?:\.+[\p{L}\p{N}_\-]+)*)'''
+keywords = ["home", "users", "documents and settings"]
+
+[[rules.allowlists]]
+description = "Placeholder and service account names, and app pages under a /home route."
+regexes = ['''^(?:Ada|All|Default|Fixtureuser|Public|RUNNER|Shared|Test|USER|USERNAME|YOUR_USER|a|about|account|activity|ada|alice|another|app|attorney|beep-private|bob|ci|codespace|consumer|dashboard|deploy|dev|docs|ec2-user|example|explore|feed|fixture|fleetowner|git|h|index|lawyer|linuxbrew|login|logout|me|nobody|node|nodejs|notifications|op|operator|overview|pi|private-owner|probe|profile|reviewer|runner|runner-layout|runneradmin|search|server|settings|signin|signup|someone|synthetic|test|test-operator|u|ubuntu|user|username|vscode|welcome|x|you|your-user|üser)$''']
+
+[[rules.allowlists]]
+description = "A path right after an HTTP method is an API route."
+regexTarget = "match"
+regexes = ['''^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) ''']
+
+[[rules]]
+id = "private-home-path-encoded"
+description = "A home directory of a real account in the dash form that agent tools use for folder names."
+regex = '''(?:^|[^\w-])(?:[A-Za-z]-)?-(?:home|Users)-([\p{L}\p{N}_]+-[\p{L}\p{N}_-]*)|(?:^|[^\w-])(?:[A-Za-z]-)?-(?:home|Users)-([\p{L}\p{N}_]+)(?:/|\\(?:[^nrt"']|$))|(?:^|[^\w.-])projects[\\/](?:[A-Za-z]-)?-(?:home|Users)-([\p{L}\p{N}_][\p{L}\p{N}_-]*)'''
+keywords = ["-home-", "-users-"]
+
+[[rules.allowlists]]
+description = "Placeholder and service account names, and app pages under a /home route."
+regexes = ['''^(?:Ada|All|Default|Fixtureuser|Public|RUNNER|Shared|Test|USER|USERNAME|YOUR_USER|a|about|account|activity|ada|alice|another|app|attorney|beep-private|bob|ci|codespace|consumer|dashboard|deploy|dev|docs|ec2-user|example|explore|feed|fixture|fleetowner|git|h|index|lawyer|linuxbrew|login|logout|me|nobody|node|nodejs|notifications|op|operator|overview|pi|private-owner|probe|profile|reviewer|runner|runner-layout|runneradmin|search|server|settings|signin|signup|someone|synthetic|test|test-operator|u|ubuntu|user|username|vscode|welcome|x|you|your-user|üser)(?:-.*)?$''']

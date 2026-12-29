@@ -1,0 +1,72 @@
+{
+  "spec": "packages/foundation/capability/technical-drawing/test/fixtures/synthetic-crate.spec.json",
+  "scale": 5.5169,
+  "model": {
+    "boundingBox": {
+      "min": [-40, -30, 0],
+      "max": [40, 30, 46]
+    },
+    "volume": 29080,
+    "faceCount": 36,
+    "edgeCount": 84,
+    "partOverlaps": 0
+  },
+  "figures": [
+    {
+      "figure": 1,
+      "view": "top-perspective",
+      "svgSha256": "e48bf2d11af55e29f04e9875bc4017daa8c071a886c0303d059b83a2e78b1a82",
+      "visibleSegments": 31,
+      "brokenSegments": 7
+    },
+    {
+      "figure": 2,
+      "view": "bottom-perspective",
+      "svgSha256": "8d903938cfdf2e2d9ec06e709602b4e9e96b7ac647d8a1133f95e24538ead4db",
+      "visibleSegments": 31,
+      "brokenSegments": 0
+    },
+    {
+      "figure": 3,
+      "view": "top-plan",
+      "svgSha256": "ad5dd6d9afcb3425cff75376706c5f1f36066009131d18b8971049beba464948",
+      "visibleSegments": 11,
+      "brokenSegments": 4
+    },
+    {
+      "figure": 4,
+      "view": "bottom-plan",
+      "svgSha256": "e22287f3c97e5647da16c0b03f05ea6198677373152c90a362c005071a696d2c",
+      "visibleSegments": 16,
+      "brokenSegments": 0
+    },
+    {
+      "figure": 5,
+      "view": "front",
+      "svgSha256": "7c0ec8f9e9b633011aec61d477620583d5c23e8c49dfe8ef2257d7c04833d210",
+      "visibleSegments": 13,
+      "brokenSegments": 3
+    },
+    {
+      "figure": 6,
+      "view": "rear",
+      "svgSha256": "49f293ce3cf64a0de997e9d00e230381f019f055b44c1399861fa5c49321322d",
+      "visibleSegments": 13,
+      "brokenSegments": 3
+    },
+    {
+      "figure": 7,
+      "view": "left",
+      "svgSha256": "1458f701298b6be8fd718292016e2b191272d70f6ef019629ce840165ea8ed02",
+      "visibleSegments": 13,
+      "brokenSegments": 3
+    },
+    {
+      "figure": 8,
+      "view": "right",
+      "svgSha256": "d058a9a62d99a3b04b7fb91b97d60dfb756e9cc0cb53c15c7c5e78fc9b4da556",
+      "visibleSegments": 12,
+      "brokenSegments": 3
+    }
+  ]
+}

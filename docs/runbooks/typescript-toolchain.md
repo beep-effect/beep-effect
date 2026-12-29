@@ -1,0 +1,549 @@
+# TypeScript toolchain: which compiler runs where
+
+Use this runbook when a tool, an editor, or a dependency bump asks "which
+TypeScript is this repo on?" The root uses TypeScript 7 under two names; the only classic
+TypeScript 6 API left is the copy ts-morph bundles. The Effect compiler patches both the native Go binary and the installed tsrs
+binary; the Effect-patched tsrs is the build/check gate.
+
+## Installed compilers
+
+| Package (catalog) | Version | Role |
+| --- | --- | --- |
+| `typescript` | `7.1.2` | Native TypeScript 7 package; no classic `lib/typescript.js` API. |
+| `@typescript/native` | `npm:typescript@7.1.2` | The same TypeScript 7 package under the retained alias, used by patching and by two package tests. Alias consolidation is a separate follow-up. |
+| `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.80.0` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
+| `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and the type check of documentation examples. Framework apps retain their own build commands. |
+
+The root `prepare` script runs `effect-tsgo unpatch --tsrs`, then
+`bun run beep version-sync --prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
+Only the prune may fail: it prints a warning and the patch still runs. The patch
+copies the Effect binaries over the native package's Go binary and over the
+`@tsrs/<platform>` binary, keeping the stock ones beside them as `tsc.original`
+and `tsrs.original`. After install, both of these print
+`Version 7.1.2+effect-tsgo.0.80.0`:
+
+```text
+node_modules/.bin/tsc      -> @typescript/native/bin/tsc  (patched Go binary)
+node_modules/.bin/tsgo     -> tools/tsgo-shim/tsgo.js     (execs the Effect artifact directly)
+```
+
+`beep quality test-tsgo`, the Effect smoke canary, rule-parity tools and the
+editors use the Go Effect compiler; the gates use the Effect-patched tsrs, and
+both enforce the same reviewed rule set (below).
+The shim bypasses the patch on purpose: a preserved
+`.original` backup can make a newer patcher mistake an older Effect compiler for
+the current one (`tools/tsgo-shim/tsgo.js`).
+
+The typecheck and build gates run on the Effect-patched `tsrs`, which
+prints `Version 7.1.2+effect-tsgo.0.80.0 (tsrs 7.1.0, …)`:
+
+```text
+node_modules/.bin/tsrs     -> tsrs/bin/tsrs  (tsrs's JS launcher; execs the patched @tsrs/<platform>/tsrs)
+```
+
+`beep:build` (`tsrs -p tsconfig.json --emitDeclarationOnly`), `beep:check`
+(led by that build command in a declaration-only package, by
+`tsrs -p tsconfig.check.json` elsewhere; see [Check once](#check-once-the-check-leads-with-the-build)),
+`beep:check:tests` (`tsrs -p tsconfig.test.json --noEmit`), the root
+`check:configs`, infra's `tsrs -b tsconfig.json` and, since 2026-12-28, the
+type check of documentation examples (`bun run beep docgen doctest types`)
+all run the Rust compiler. Measured on 2026-10-26 against tsc-rs 0.8.0 ([goals/tsrs-gates/research/measurements-2026-10-26.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/tsrs-gates/research/measurements-2026-10-26.md)):
+identical diagnostics on all 181 check projects and infra's `-b` build, serial
+wall 21.3 s against 26.4 s at a higher peak RSS per project, and every rule of
+the standalone profile known to the compiler (tsc-rs printed eleven TS377134
+unknown-rule warnings). On 2026-10-13 tsc-rs ran 3.7× faster than the Go
+compiler at half the RSS. Rules of the road:
+
+- The bin is tsrs's own JavaScript launcher (`bin/tsrs` imports `lib/tsrs.js`),
+  with no postinstall; it costs about 20 ms per run. The `effect-tsgo tsrs`
+  proxy command that 0.59.0 added runs the same Effect build without patching,
+  but its Node start-up costs about 160 ms per invocation, so the generated
+  scripts call the patched `tsrs` bin directly.
+- The quality runner enables the qualified fast preset through `TSRS_FAST=1`;
+  explicit `TSRS_FAST=0` restores reference behavior. Generated scripts do not
+  hard-code `--fast`. See [Compiler performance defaults](#compiler-performance-defaults)
+  for the tsrs measurements and diagnostic limitations. If invoking the flag
+  manually with build mode, place it after `-b`: `tsrs -b --fast`.
+- A failing `tsrs` exits 2, not 1. Yeet's issue parser keys on the
+  diagnostic text, so the code does not matter to the gates.
+- `tsrs --version` prints the `+effect-tsgo.<version>` suffix and the installed
+  tsrs version; a stock `Version 7.1.2 (tsrs …)` means the patcher found no
+  Effect build for that tsrs version, or that `prepare` never ran, as after an
+  `--ignore-scripts` install. `bun run check` and `beep quality package-verify`
+  refuse on that mismatch and name the repair, and
+  `.claude/hooks/install-guard.sh` detects it. In a worktree whose upstream
+  packages are also unbuilt, a package's `bun run check` names both repairs in
+  one refusal; `package-verify` builds the upstream packages itself. The `.bin/tsc` ↔ `.bin/tsgo` version
+  equality test covers the Go binary; `EffectTsgoEffectFnPolicy.test.ts`
+  verifies that the tsrs identity matches both catalog pins, that both an Effect-only
+  finding and a TypeScript error fail tsrs.
+- `mise.toml` pins Bun, Node, Python, uv, lefthook, docker-compose and the two
+  pre-commit scanners, `gitleaks` and `typos`. mise installs a missing pin on
+  first use, so while one is missing and the host is offline, `mise exec -- bun`
+  and the `typos` shim fail. After a pin changes, run `mise install` once in the
+  checkout while online.
+
+### Declaration-only library builds
+
+The generated `beep:build` of the library, tool, ecosystem and infra kinds is
+`tsrs -p tsconfig.json --emitDeclarationOnly` (`DECLARATION_ONLY_BUILD_COMMAND`
+in `@beep/repo-cli-kit/package-scripts/PackageScripts.schemas`). It type-checks
+the package's `tsconfig.json` program, Effect rules included, and writes only
+`.d.ts` and `.d.ts.map` files plus `dist/tsconfig.tsbuildinfo`. No `*.js` or
+`*.js.map` lands in `dist`: workspace consumers, tests and binaries resolve
+`exports` to `src`, so the declaration is the only `dist` artifact anything
+reads, and declaration maps keep go-to-source working.
+
+- Babel is gone. The `annotate-pure-calls` pass and the `babel` script key
+  retired from every scripts block, and `@babel/cli`, `@babel/core` and
+  `babel-plugin-annotate-pure-calls` left the root catalog. The policy rejects a
+  `babel` script key (`retired-script`) and a `beep:build` that still holds a
+  retired value (`retired-impl`: the Babel build, a plain JavaScript-emitting
+  `tsrs -p tsconfig.json`, or the codegen-first Babel build);
+  `bun run beep lint package-scripts --write` repairs both.
+- The flag is on the command, not in `tsconfig.base.json`: the no-emit overlays
+  (`tsconfig.check.json`, `tsconfig.test.json`) extend the base config with
+  `declaration: false` and `composite: false`, and `emitDeclarationOnly` there
+  fails them with TS5069.
+- `publishConfig.exports` still points at `dist/*.js`. That is accepted while
+  every package is `private: true`; a publish lane designs its own output at
+  Release Lane activation.
+- A package with a real reader of its `dist/*.js` keeps JavaScript through a
+  named override: add a `JavaScriptBuildOverride` row (manifest path and the
+  reader) to `javaScriptBuildOverrides` in `PackageScripts.schemas.ts`, set the
+  package's `beep:build` to `tsrs -p tsconfig.json`, record the row in the owning
+  goal's Exception Ledger, and run `bun run beep lint package-scripts`.
+  `--write` leaves an overridden `beep:build` as written. The list is empty.
+- `packages/tooling/tool/cli/test/build-turbo-outputs.test.ts` holds the
+  contract: no generated or workspace `beep:build` runs Babel or emits
+  JavaScript outside an override, and a fixture built with the generated command
+  has a `.d.ts` and `.d.ts.map` for every `exports` subpath and no JavaScript.
+
+### Check once: the check leads with the build
+
+A declaration-only package type-checks its own source once per Turbo run. Its
+generated `beep:check` leads with the build program instead of the separate
+no-emit program; every later segment stays as written:
+
+```text
+before: tsrs -p tsconfig.check.json && bun run beep:check:tests
+after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
+```
+
+- The root `turbo.json` `check` task depends on `["^build", "build"]`: the
+  package's own `build` runs first, so the check's first step finds the
+  incremental state that build just wrote and is a no-op of about 100 ms on an
+  unchanged package. A direct `bun run check` in the package, outside Turbo,
+  still type-checks every source file, because the step is the full build
+  program, not a skipped one.
+- The scripts policy owns the rewrite. `retiredCheckSegments` in
+  `packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts`
+  retires a leading `tsrs -p tsconfig.check.json` for every package whose
+  `beep:build` runs `DECLARATION_ONLY_BUILD_COMMAND`;
+  `bun run beep lint package-scripts` reports the old value as `retired-impl`
+  and `--write` replaces that program text only. Extra compiler flags on the
+  first segment are carried over in the same order: `@beep/repo-cli`'s check
+  opens with
+  `tsrs -p tsconfig.json --emitDeclarationOnly --checkerCostCache source.tsrs-cost-cache`
+  (see [Compiler performance defaults](#compiler-performance-defaults)); the
+  cost cache does not disturb the build's incremental state.
+- `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
+  declaration-only package whose check program is wider than its build program.
+- Every other package with a `check` (the bundler apps, the no-emit apps
+  whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
+  old graph through its own `turbo.json`: `tasks.check.dependsOn` lists
+  `^build` and not `build`, without `$TURBO_EXTENDS$`. Otherwise `check` would
+  run a whole `next build` or `vite build` first. The scripts lint reports a
+  missing override as a `derivation-conflict` on `check`, and
+  `bun run beep create-package` emits it for service, runtime-proof, Next.js
+  and Vite apps. Its check leads with the declaration check below, not
+  with the no-emit program.
+
+#### Apps check the declaration program
+
+A package whose `beep:build` is not declaration-only (the bundler and no-emit
+apps) leads its generated `beep:check` with `DECLARATION_CHECK_COMMAND` in place
+of `tsrs -p tsconfig.check.json`; flags on
+that first segment and every later segment are kept:
+
+```text
+before: tsrs -p tsconfig.check.json
+after:  tsrs -p tsconfig.json --noEmit false --emitDeclarationOnly --declarationMap false --outDir node_modules/.cache/beep-declaration-check --tsBuildInfoFile node_modules/.cache/beep-declaration-check/tsconfig.tsbuildinfo
+```
+
+- It checks `tsconfig.json`, the program the editor opens, with declaration
+  emit forced on. Every app `tsconfig.check.json` only extends `tsconfig.json`
+  with emit options and the same references, so the type-checked program is
+  the same; what `check` gains is the declaration-emit diagnostics (TS2527,
+  TS4023, TS5088, TS7056) and composite file-list errors (TS6307) that the
+  editor already shows and the no-emit check never reported.
+- The flag order is load-bearing. `--noEmit false` comes before
+  `--emitDeclarationOnly`, so the command never opens with
+  `tsrs -p tsconfig.json --emitDeclarationOnly`: `checkLeadsWithBuild` and
+  `isDeclarationOnlyBuild` both stay false for it and the own-build-edge
+  contract still classifies apps correctly. Build the text from the constant,
+  never by hand.
+- Output goes to the package's `node_modules/.cache/beep-declaration-check/`
+  (`DECLARATION_CHECK_DIR`): `.d.ts` files only (`--declarationMap false`)
+  plus the build info. `--tsBuildInfoFile` is mandatory, because the base
+  config puts build info in `${configDir}/dist`, which for an app is the
+  bundler's output. Never add `--incremental false`: composite projects reject
+  it with TS6379, and incremental warm runs re-report cached emit diagnostics,
+  so they are safe. Expect up to a few MB per app.
+- Keep the output under `node_modules/`. Git, every Turbo task's inputs
+  (`!**/node_modules/**` or the gitignore-aware default) and every repo file
+  walker skip it, and no Turbo `outputs` glob names it, so it never changes a
+  hash and is never cached. A gitignored directory such as `.beep/` is not
+  enough: Turbo hashes gitignored files that an explicit input glob such as
+  `lint:deprecated-apis`'s `**/*.{ts,tsx,…}` matches, and test-tsgo discovery reads emitted
+  `test/*.d.ts` files as test sources.
+- The Turbo graph is unchanged: an app's `check` still depends on `^build`
+  only.
+- Rule: an app `tsconfig.json` must `include` every file it imports from
+  outside its own directories, including the root `vitest.aliases.generated.json`
+  listed by the `create-package` app templates. Under composite emit a missing
+  entry is TS6307 and `check` fails.
+- The rewrite is `declarationCheckSegments` plus `generatedCheck` in
+  `PackageScripts.schemas.ts`: the policy writer, the scaffold and
+  `create-package` all derive `beep:check` through `generatedCheck`, which
+  serves a declaration-only build's check from the build and leads every other
+  check with the declaration check. An `ownSourceCheckOverrides` row suppresses
+  both. `bun run beep lint package-scripts` reports the old opening as
+  `retired-impl` drift and `--write` regenerates it. The app
+  `beep:check` default rows stay `tsrs -p tsconfig.check.json`, so an app with
+  a declaration-only build is still served by its build.
+- Effect-diagnostics project discovery follows each check's `-p`, so for these
+  apps it reads `tsconfig.json`; `checkRunsBuildConfig` names both shapes.
+- Decision record:
+  `packages/tooling/library/repo-cli-kit/decisions/2026-11-29-apps-check-the-declaration-program.md`.
+- The Turbo `check` task still declares `outputs: []`, although its first step
+  can write `dist` and `dist/tsconfig.tsbuildinfo`. That is intended: the
+  own-build edge already ran `build` in the same invocation, so under Turbo the
+  step writes nothing, and a `check` cache hit restores nothing because there is
+  nothing to restore.
+- A direct `bun run check` or `bun run beep:check` on a clean tree emits
+  declarations into `dist` as a side effect, because its first step is the
+  build. A read-only checkout, or a worker-profile lane that expects `check` to
+  write nothing, notices this.
+- `tsconfig.check.json` stays. The two override packages still run it (an
+  app's check no longer does; its overlay is read only by tooling
+  inventories), and editors and tools that open a package's check config keep
+  working.
+- The contract is the "check once" block of
+  `packages/tooling/tool/cli/test/build-turbo-outputs.test.ts`, derived from the
+  live manifests and `turbo.json` files: no package whose build is not
+  declaration-only depends on its own build or leads with the build program,
+  every declaration-only check leads with the build program (its own flags
+  allowed) unless overridden, every other check leads with the declaration
+  check unless overridden, and
+  each `tsconfig.check.json` whose check runs `tsconfig.json` adds nothing to
+  the build program
+  (it extends the package's own build config, declares no `include`, `files`
+  or `exclude`,
+  keeps the build's `references`, and sets only emit options). The packages
+  whose check config does add something, across every package with a check,
+  are exactly `ownSourceCheckOverrides`. The same block pins the declaration
+  check off every Turbo hash and output, and a compiler fixture proves the
+  no-emit check passes a file the declaration check fails with TS4023, and
+  that a warm rerun clears it once the type is exported.
+
+### Updating tsrs and @effect/tsgo
+
+`bun run deps:update` considers both catalog entries for their published npm
+`latest` versions. Syncpack's existing default `minimumReleaseAge` is 1440
+minutes (24 hours), so a just-published compiler release waits for that window
+like other dependencies. Neither `@effect/tsgo` nor `tsrs` is held back
+in `syncpack.config.ts`. The former `effect-tsgo-tsrs-lockstep` hold was retired at the
+operator's request on 2026-11-03.
+
+`@effect/tsgo` ships patched tsrs builds listed in
+`node_modules/@effect/tsgo-<platform>/lib/upstream.json` (`tags.tsrs.latest`
+and `components.tsrs`). The installed tsrs version must have a matching build;
+`effect-tsgo patch --tsrs` only patches versions that the release ships.
+
+`deps:update` ends with `bun run beep version-sync --write`. It reads
+the `upstream.json` of the catalog's `@effect/tsgo`: the installed file when that
+release is installed, else `_packages/tsgo/upstream.json` at the
+`@effect/tsgo@<version>` tag of Effect-TS/tsgo. When the catalog `tsrs` is not in `components.tsrs`, it moves
+`tsrs` to `tags.tsrs.latest`, or to the last listed version when that tag is not
+listed. Without this step, a `tsrs` release that `@effect/tsgo` does not
+support yet fails `bun install` in `prepare` with
+`UnsupportedTargetPackageVersionError`. `bun run beep version-sync` reports the
+same drift without writing it. With `--skip-network`, as in the hosted step, only
+the installed file is read.
+
+After updating:
+
+1. Run `bun install`; `prepare` patches both binaries. Check
+   `node_modules/.bin/tsrs --version`: it must include
+   `+effect-tsgo.<installed version> (tsrs <installed tsrs version>, …)`.
+   If npm's latest tsrs is ahead of the builds shipped by `@effect/tsgo`,
+   `deps:update` has already pinned a supported tsrs. After editing either
+   catalog entry by hand, run `bun run beep version-sync --write` again.
+2. Update the table above when either compiler version changes.
+3. Run `bun run check` and `bun run check:configs`, fixing new TypeScript and
+   Effect findings at their source. The three `ignoreEffect*InTscExitCode`
+   flags are false, so Effect errors fail these gates.
+4. Run `bunx vitest run test/EffectTsgoEffectFnPolicy.test.ts` from
+   `packages/tooling/policy-pack/repo-configs`. The tests compare the actual
+   compiler identity with the catalog, reject an unpatched or mismatched tsrs,
+   check update eligibility, and exercise the root rule map and exit-code policy.
+   They do not freeze the catalog to one historical release.
+5. A bump that adds rules follows the procedure under "Effect rules gate
+   through Check": update the root severity map and copied profiles, keep
+   the declared-off ledger explicit, and use the full check graph as the census.
+
+## Type-aware Oxlint on tsrs
+
+The installed `@effect/tsgo` 0.67.5 ships the Effect build of tsrs
+`0.23.0-ts7.1.0-beta`, including its type-aware lint backend. There are two
+separate integrations:
+
+- `effect-tsgo patch --tsrs` patches the installed compiler binary. This is
+  what this repository's `prepare` runs; it does not enable the Oxlint plugin.
+- `effect-tsgo --tsrs-lint oxlint <args>` runs the installed Oxlint with the
+  Effect native binding and Effect-patched Rust lint backend, without patching
+  Oxlint on disk. Effect lint rules also require `plugins: ["effecttsgo"]`,
+  type-aware mode, and explicit `effecttsgo/<rule>` severities or a preset.
+  `effect-tsgo patch --oxlint` is the separate on-disk Oxlint integration.
+
+For the existing standard TypeScript deprecated-API rule, the patched tsrs
+launcher can be selected directly for an isolated comparison:
+
+```sh
+OXLINT_TSGOLINT_PATH="$PWD/node_modules/.bin/tsrs-lint" \
+  node_modules/.bin/oxlint --config .oxlintrc.deprecated-apis.jsonc \
+  --disable-nested-config --threads=4 packages/tooling/library/repo-utils
+```
+
+Use `tsrs-lint`, not `tsrs`: Oxlint appends `headless`, and the launcher adds
+`--lint`. To run an Effect-enabled Oxlint profile, use the proxy above so the
+Oxlint binding recognizes the Effect plugin as well as selecting the backend.
+See [the Effect Oxlint setup](https://github.com/Effect-TS/tsgo/blob/main/docs/README.md)
+and [the pinned tsrs lint documentation](https://github.com/oxc-project/tsrs/blob/ed745c993a1310daa5e6866b101d2e48818b351d/tools/tsgolint/README.md).
+
+### Qualification status
+
+A 2026-11-05 local probe of `@beep/repo-utils` checked 111 files with
+`typescript/no-deprecated`. After one warm-up per backend, five alternating
+runs with four workers and `TSRS_FAST=0` had median wall times of 2.35 seconds
+(stock tsgolint 7.0.2005) and 0.90 seconds (Effect-patched tsrs 0.22.0), with
+median maximum RSS of 3.41 GiB and 1.88 GiB respectively. Both returned zero
+findings and exit 0. Separate deprecated-API and Effect `global-console`
+positive controls produced matching diagnostic records and failing exits.
+These are bounded local measurements, not full-repository or hosted CI proof.
+The `lint:deprecated-apis` scripts select the installed patched `tsrs-lint`
+launcher through `OXLINT_TSGOLINT_PATH`. The launcher refuses a TypeScript file
+that no tsconfig owns.
+
+The root `lint:deprecated-apis` script runs three Oxlint processes one after
+another: `packages/foundation` with `packages/tooling`, `packages/drivers` with
+`apps`, and the rest of `packages` (`--ignore-pattern` leaves out the families of
+the first two, so a new family lands there). tsrs-lint keeps every program it builds
+until it exits: 261 programs grew one process's resident set monotonically to
+26.9-27.4 GiB at four threads and still 25.7 GiB at one thread. The partitions
+peaked at 11.5, 10.9 and 8.5 GiB. A 2026-11-09 workstation measurement with a
+load average of 50-110 put the four-thread command at 11.3-11.4 GiB against
+26.4-27.2 GiB (22.3 GiB in a run that swapped). Wall and CPU time did not improve reliably. Four of five
+partitioned runs took 56-64 s and 132-158 CPU-s, against 61-65 s and
+153-154 CPU-s for the two comparable single-process runs. The fifth took 90 s
+and 193 CPU-s at load 108 with 28 GiB available, and one partitioned run used
+more CPU than either comparable single run. Each mode had one heavily
+contended run (the single-process one swapped: 165 s, 209 CPU-s). Wall time on
+the hosted 4-vCPU runner has not been measured, and sequential partitions may
+lose parallel overlap there. `TSRS_MAX_MEMORY`, `TSRS_MEM_SPLIT` and `TSRS_FAST=1` did not lower the
+lint peak. The first partition with a finding ends the script.
+
+Keep Effect compiler diagnostics enabled: they already gate through Check,
+including the repository's explicit severity map. The upgrade adds the new
+`matchToResultOrOption` rule at error severity to every copied profile (146
+rules: 141 errors and five explicitly off). Effect-enabled Oxlint presets
+must not silently replace that map or duplicate the same rules in both gates.
+
+### Compiler performance defaults
+
+The quality runner supplies `TSRS_FAST=1` to direct and secret-session-wrapped
+Turbo processes, preserving an explicit `TSRS_FAST=0`. Turbo hashes and passes
+this setting, so reference-mode and fast-mode task results cannot share a
+cache key. Standalone compiler invocations and editors retain their existing
+settings. The lint worker explicitly uses `TSRS_FAST=0`: fast mode was slower
+on the measured lint workload.
+
+The CLI's owned `beep:check` implementation gives its large source and test
+projects separate `--checkerCostCache` files. These machine-local
+`*.tsrs-cost-cache` files are gitignored and excluded from build artifacts;
+they can be deleted to reset scheduling history. They help repeated fast-mode
+checks, including checks whose incremental compilation is disabled. Keep
+separate files for different projects. The generated public task bindings
+remain managed by `beep lint package-scripts --write`.
+
+Local qualification on 2026-11-05 (shared workstation; these are not hosted CI
+speedup promises):
+
+| Probe | Reference | Selected configuration | Result |
+| --- | --- | --- | --- |
+| Six compiler projects, sum of per-project median wall times, three cold-incremental rounds | 8.48 s | Fast, automatic checkers: 3.78 s | 55% less time; all exits and diagnostics matched |
+| CLI source, four warm scheduling-cache rounds, cold incremental state | Fast without cost cache: 1.35 s | With per-project cost cache: 1.16 s | About 14% less time |
+| CLI tests, same protocol | Fast without cost cache: 1.92 s | With per-project cost cache: 1.66 s | About 14% less time |
+| Direct Rust lint launcher versus Effect proxy, five rounds | Proxy: 1.03 s | Direct: 0.91 s | Avoids proxy startup for the existing standard rule |
+| Six-project parallel compiler batch, three rounds | Fixed four checkers: 4.24–4.34 s | Automatic checkers: 2.19–2.27 s | Keep automatic checker sizing |
+
+Parallel batch widths of two, four and eight were effectively tied with
+automatic checker sizing. Keep the existing host-aware Turbo admission and
+concurrency profiles; this sample does not justify widening the entire build
+graph. Fast mode passed all 342 repository build/check tasks and the Effect
+smoke canary. A controlled emission comparison produced identical bytes for
+4,524 JS, declaration and map files across the CLI, schema and GitHub Actions
+packages. Upstream documents check-order-sensitive diagnostic cases, so retain
+the reference-mode rollback when investigating a compiler regression.
+
+`TSRS_FAST=1 oxlint --type-aware --type-check` was also tested. It checks the
+programs reached by lint, including intentionally invalid compiler fixtures,
+and does not match Beep's separate source, test, script, configuration and
+build scopes. On the repo-utils sample it took about 8.3 seconds and reported
+fixture errors, versus about 0.9 seconds for lint alone. It is not enabled.
+Do not remove the separate compiler gate based on this option.
+
+Memory targets (`--maxMemory`) recycle checker state in exchange for more CPU;
+they are capacity controls, not unconditional speed improvements. The existing
+quality admission controls remain responsible for host memory pressure. The
+fast preset already enables the qualified lazy-member, declaration-parsing,
+checker-cache and scheduling optimizations; experimental overrides remain at
+upstream defaults. See [tsrs performance options](https://github.com/oxc-project/tsrs/blob/ed745c993a1310daa5e6866b101d2e48818b351d/docs/USAGE.md#performance-options)
+and [persistent scheduling history](https://github.com/oxc-project/tsrs/blob/ed745c993a1310daa5e6866b101d2e48818b351d/notes/perf-balance.md).
+
+## Binary paths (Linux x64)
+
+Verified at 0.67.5. Substitute the platform triple on other machines.
+
+- `node_modules/@effect/tsgo-linux-x64/lib/tsc` is the latest TypeScript (7.0.2)
+  Effect artifact. Since 0.52 it is shipped once in `lib`, not duplicated under
+  `artifacts/typescript/7.0.2`. Other upstream versions remain under
+  `artifacts/typescript/<version>/tsc`.
+- `effect-tsgo get-exe-path` and the `tsgo` shim resolve the correct binary from
+  installed upstream metadata. Avoid hardcoding an artifact-version directory.
+- `node_modules/@typescript/typescript-linux-x64/lib/tsc` is the patched native
+  binary; `tsc.original` beside it remains the stock TypeScript backup.
+- `node_modules/@tsrs/linux-x64-gnu/tsrs` is the patched Rust binary;
+  `tsrs.original` beside it is the stock tsrs backup. The Effect build it was
+  copied from is `node_modules/@effect/tsgo-linux-x64/artifacts/tsrs/<tsrs version>/tsrs`,
+  shipped with its `lib.*.d.ts` files beside it (the tsrs build loads them from
+  disk, matching upstream's `noembed` packaging).
+
+## Effect rules gate through Check
+
+Every Effect rule gates inside the compiler: the three
+`ignoreEffect*InTscExitCode` options are **false** in `tsconfig.base.json` and
+every copied compiler profile, so `tsrs` in `beep:build`, `beep:check` and
+`beep:check:*` (and `tsgo` in the test-tsgo lanes) fails on an Effect error the
+same way it fails on a TypeScript error. `Heavy / Check` is the Effect-rule
+gate; there is no separate diagnostics job. A policy fixture in
+`@beep/repo-configs` proves an Effect-only finding fails `tsrs`, and a canary
+proves the root map has no rule name that `tsrs` does not know. No check compares
+the copied profiles with the root map, or asks that every installed rule is set.
+
+The root map in `tsconfig.base.json` holds all 159 active rules of the installed
+`@effect/tsgo` (151 errors, eight declared off: `apiStabilityLeak`,
+`experimentalApiUsage`, `unstableApiUsage`, `preferBarrelImport`,
+`preferNamespaceImport`, `missedPipeableOpportunity`,
+`noStaticLayerOnService`, `preferEffectNumber`).
+`missedPipeableOpportunity` went off on 2026-12-25: since 0.75.0 it also reports
+nested data-first and data-last calls, 2,108 of them at 0.79.0. It returns to
+error once those call sites use pipe style. `noStaticLayerOnService` and
+`preferEffectNumber` arrived with 0.79.0. The first contradicts the static service
+layers in `docs/architecture.md`; the second changes results for `NaN`. `preferBarrelImport` stays off because Effect barrel
+imports violate the module-path law. `preferNamespaceImport` stays off because
+the rule has no named-import allowlist: with `effect` in
+`namespaceImportPackages` it reports every `pipe`, `flow`, `identity`, `dual`
+and `constant` named import from `effect/Function` that the code law requires
+(2026-10-31 census: 6422 reports in 1998 files, 5125 from `effect/Function`).
+Enabling it needs an upstream allowlist option or a change to that law.
+
+### Namespace-import replacement qualification
+
+On 2026-11-05, isolated fixtures were checked with both installed compilers:
+`tsgo` reported `7.0.2+effect-tsgo.0.67.1`, and `tsrs` reported
+`7.1.0-beta+effect-tsgo.0.67.1 (tsrs 0.21.0-ts7.1.0-beta, ...)`.
+Only `preferNamespaceImport` was enabled in the fixture profile, with
+`namespaceImportPackages: ["effect"]` and Effect errors included in the exit
+code. The same fixtures were checked with the import law of that day, a scanner
+that also read JSDoc and Markdown. The oxlint rules in `oxlint.config.ts` have since
+replaced it for code.
+
+| Fixture | Compiler diagnostic | Existing import law |
+| --- | --- | --- |
+| Named import from the root barrel | TS377146 | Rejects |
+| Named import from a nested barrel | TS377146 | Rejects |
+| Namespace import from the root barrel | None; exit 0 | Rejects |
+| Namespace import from a nested barrel | None; exit 0 | Rejects |
+| Named re-export from the root barrel | None; exit 0 | Rejects |
+| Namespace re-export from the root barrel | None; exit 0 | Rejects |
+| Type-level reference through the root barrel | None; exit 0 | Rejects |
+| Root barrel import inside a JSDoc fence | None; exit 0 | Rejects |
+| Root barrel import inside a Markdown fence | Outside the compiler input | Rejects |
+| Named `pipe` import from `effect/Function` | TS377146 | Permits |
+| Namespace import from `effect/Effect` | None; exit 0 | Permits |
+
+Both compilers produced the same diagnostic findings. For a reported error,
+`tsgo` exited 1 and `tsrs` exited 2. The fixtures demonstrate that this
+diagnostic cannot replace the import rules at these versions. Keep the rules.
+Enabling the diagnostic separately
+requires resolving the Function import policy and migrating its consumers;
+it does not qualify deletion of the law.
+
+The Effect-patched tsrs runs every Effect rule inside the four-minute
+`Heavy / Check`. Do not split the rules into a job of their own: that job needs
+an 8-vCPU runner, a 19 GiB cgroup and 20 to 25 minutes per PR. A bump that adds rules must
+update the complete root severity map and the copied profiles, keep the
+declared-off ledger explicit, remove retired plugin options, and run the full
+check graph as the census.
+
+## New compiler option values
+
+`beep tsconfig-sync` decodes every tsconfig it reads through
+the CLI project schema, whose `target`, `module`, `moduleResolution`,
+`jsx`, `newLine`, `moduleDetection`, `lib` and `ignoreDeprecations` fields are
+closed vocabularies in
+`packages/tooling/tool/cli/src/commands/Gate/Tsconfig.ts`. Before a
+tsconfig adopts a value a TypeScript bump introduces (a new `target`, an
+`esnext.*` lib), add it to the matching literal set in the same PR. Otherwise
+the sync, and with it `create-package` and the cheap gates, fails with
+`Failed to parse JSONC in "<file>"` naming the field.
+
+## What still needs TS6
+
+Code that needs the classic compiler API uses the TypeScript 6 `ts` namespace
+that ts-morph bundles (`import { ts } from "ts-morph"`), so no classic
+`typescript` package is declared at the root.
+
+Commitlint loads its config through jiti; ts-morph vendors its compiler.
+Deprecated API scanning uses Oxlint with the patched `tsrs-lint` worker.
+
+Circular dependency lint uses oxlint’s native `import/no-cycle` rule on the two
+tooling source roots. It ignores type-only cycles. Madge and its classic compiler
+parser stack are removed.
+
+Next's build-time type checks use `experimental.useTypeScriptCli: true` in
+oip-web. This avoids loading the absent classic `lib/typescript.js`;
+Next's native-preview auto-detection does not recognize our native alias.
+
+## Editors
+
+WebStorm's **Languages & Frameworks > TypeScript** picker only lists packages
+named `typescript` that carry `lib/tsserver.js`. Native TypeScript 7 has no
+`tsserver.js`. The old root 6.0.3 picker entry is gone on purpose. Choose
+JetBrains' bundled **TypeScript 7 (Native)** service for plain TS diagnostics
+and the Effect plugin’s language server for Effect diagnostics.
+
+Effect diagnostics come from the Effect JetBrains plugin's language server,
+which launches the native binary with `--lsp --stdio`. Point its **Binary mode**
+at `MANUAL` with the `lib/tsc` path above, never at the
+`effect-tsgo` CLI wrapper. `MANUAL` keeps the editor on the catalog's exact
+`@effect/tsgo` version; `LATEST` pulls whatever npm tags latest, which can run
+ahead of the repo. The plugin setting is stored in the machine-local
+`.idea/effect.intellij.xml`, which `beep worktree new` copies into sibling
+worktrees (`docs/standards/working.md`). A `MANUAL` path is absolute, so a
+copied file still points at the source worktree's `node_modules`; re-point it
+per worktree if the worktrees drift in `@effect/tsgo` version.
+
+Documentation lint uses repo-owned oxlint plugins. Both lint lanes use oxlint.

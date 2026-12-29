@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.packages.tsbuildinfo"
+  },
+  "include": [],
+  "references": [
+    {
+      "path": "apps/beep-effect-web"
+    },
+    {
+      "path": "apps/oip-web"
+    },
+    {
+      "path": "apps/practice-kg-mcp"
+    },
+    {
+      "path": "apps/practice-service"
+    },
+    {
+      "path": "packages/drivers/anthropic"
+    },
+    {
+      "path": "packages/drivers/commands"
+    },
+    {
+      "path": "packages/drivers/duckdb"
+    },
+    {
+      "path": "packages/drivers/git"
+    },
+    {
+      "path": "packages/drivers/github"
+    },
+    {
+      "path": "packages/drivers/github-actions"
+    },
+    {
+      "path": "packages/drivers/hubspot"
+    },
+    {
+      "path": "packages/drivers/libpff"
+    },
+    {
+      "path": "packages/drivers/m365"
+    },
+    {
+      "path": "packages/drivers/m365-mcp"
+    },
+    {
+      "path": "packages/drivers/occt"
+    },
+    {
+      "path": "packages/drivers/pdf-tools"
+    },
+    {
+      "path": "packages/drivers/pglite"
+    },
+    {
+      "path": "packages/drivers/sanity"
+    },
+    {
+      "path": "packages/drivers/sqlite"
+    },
+    {
+      "path": "packages/drivers/uspto"
+    },
+    {
+      "path": "packages/foundation/capability/chalk"
+    },
+    {
+      "path": "packages/foundation/capability/cli-kit"
+    },
+    {
+      "path": "packages/foundation/capability/file-processing"
+    },
+    {
+      "path": "packages/foundation/capability/mcp-kit"
+    },
+    {
+      "path": "packages/foundation/capability/observability"
+    },
+    {
+      "path": "packages/foundation/capability/runtime-env"
+    },
+    {
+      "path": "packages/foundation/capability/technical-drawing"
+    },
+    {
+      "path": "packages/foundation/capability/xdg"
+    },
+    {
+      "path": "packages/foundation/modeling/gate-report"
+    },
+    {
+      "path": "packages/foundation/modeling/github-commands"
+    },
+    {
+      "path": "packages/foundation/modeling/identity"
+    },
+    {
+      "path": "packages/foundation/modeling/jsonc"
+    },
+    {
+      "path": "packages/foundation/modeling/jsonl"
+    },
+    {
+      "path": "packages/foundation/modeling/schema"
+    },
+    {
+      "path": "packages/foundation/modeling/skill-contract"
+    },
+    {
+      "path": "packages/foundation/modeling/text"
+    },
+    {
+      "path": "packages/foundation/modeling/utils"
+    },
+    {
+      "path": "packages/foundation/primitive/types"
+    },
+    {
+      "path": "packages/foundation/ui-system/ui"
+    },
+    {
+      "path": "packages/law-practice/domain"
+    },
+    {
+      "path": "packages/law-practice/server"
+    },
+    {
+      "path": "packages/law-practice/use-cases"
+    },
+    {
+      "path": "packages/shared/domain"
+    },
+    {
+      "path": "packages/tooling/infra/ci-runners"
+    },
+    {
+      "path": "packages/tooling/infra/cost-controls"
+    },
+    {
+      "path": "packages/tooling/infra/github"
+    },
+    {
+      "path": "packages/tooling/infra/turbo-cache"
+    },
+    {
+      "path": "packages/tooling/library/ai-sync"
+    },
+    {
+      "path": "packages/tooling/library/alchemy-aws-extras"
+    },
+    {
+      "path": "packages/tooling/library/alchemy-github-runners"
+    },
+    {
+      "path": "packages/tooling/library/alchemy-vercel"
+    },
+    {
+      "path": "packages/tooling/library/codegen-kit"
+    },
+    {
+      "path": "packages/tooling/library/mcpb-kit"
+    },
+    {
+      "path": "packages/tooling/library/repo-cli-kit"
+    },
+    {
+      "path": "packages/tooling/library/repo-gate-record"
+    },
+    {
+      "path": "packages/tooling/library/repo-gate-run"
+    },
+    {
+      "path": "packages/tooling/library/repo-utils"
+    },
+    {
+      "path": "packages/tooling/library/repo-workspaces"
+    },
+    {
+      "path": "packages/tooling/policy-pack/lint-rules"
+    },
+    {
+      "path": "packages/tooling/policy-pack/repo-configs"
+    },
+    {
+      "path": "packages/tooling/test-kit/repo-gate-vitest"
+    },
+    {
+      "path": "packages/tooling/test-kit/test-runner"
+    },
+    {
+      "path": "packages/tooling/tool/cli"
+    },
+    {
+      "path": "packages/tooling/tool/corpus-restore"
+    }
+  ]
+}

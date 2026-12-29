@@ -1,0 +1,14 @@
+{
+  "namespace": {
+    "prefix": "contracts",
+    "iri": "https://beep-effect.com/ns/contracts/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/contracts/qa-inventory/v1",
+      "since": "5.0.0"
+    }
+  ]
+}

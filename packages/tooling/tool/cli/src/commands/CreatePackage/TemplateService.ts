@@ -1,0 +1,185 @@
+/**
+ * Template rendering service for package generation.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as S from "effect/Schema"
+
+import Handlebars from "handlebars"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { DomainError } from "@beep/repo-utils"
+import { thunkEmptyRecord } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/CreatePackage/TemplateService")
+
+/**
+ * **Example** (Validate TemplateSpec with Schema)
+ *
+ * ```ts
+ * import { TemplateSpec } from "./TemplateService.ts"
+ * import * as S from "effect/Schema"
+ *
+ * const candidate = { outputPath: "README.md", templateName: "README.md.hbs" }
+ * console.log(S.is(TemplateSpec)(candidate)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: unique symbol }>()(
+  S.Struct({
+    templateName: S.String,
+    outputPath: S.String
+  }).pipe(
+    $I.annoteSchema("TemplateSpec", {
+      description: "Mapping between template source file and output file path."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Validate RenderedTemplate with Schema)
+ *
+ * ```ts
+ * import { RenderedTemplate } from "./TemplateService.ts"
+ * import * as S from "effect/Schema"
+ *
+ * const candidate = { content: "# Example\n", outputPath: "README.md" }
+ * console.log(S.is(RenderedTemplate)(candidate)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RenderedTemplate extends S.Opaque<RenderedTemplate, { readonly brand: unique symbol }>()(
+  S.Struct({
+    outputPath: S.String,
+    content: S.String
+  }).pipe(
+    $I.annoteSchema("RenderedTemplate", {
+      description: "Rendered template output."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Validate TemplateRenderRequest with Schema)
+ *
+ * ```ts
+ * import { TemplateRenderRequest } from "./TemplateService.ts"
+ * import * as S from "effect/Schema"
+ *
+ * const candidate = { templateDir: "templates/package", templates: [{ outputPath: "README.md", templateName: "README.md.hbs" }] }
+ * console.log(S.is(TemplateRenderRequest)(candidate)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { readonly brand: unique symbol }>()(
+  S.Struct({
+    templateDir: S.String,
+    templates: S.Array(TemplateSpec),
+    context: S.Record(S.String, S.Unknown).pipe(
+      S.withConstructorDefault(Effect.succeed(thunkEmptyRecord<string, unknown>())),
+      S.withDecodingDefaultKey(Effect.succeed(thunkEmptyRecord<string, unknown>()))
+    )
+  }).pipe(
+    $I.annoteSchema("TemplateRenderRequest", {
+      description: "Request payload for template rendering."
+    })
+  )
+) {}
+
+/**
+ * Service contract for template rendering.
+ *
+ * **Example** (Cast TemplateServiceShape value)
+ *
+ * ```ts
+ * import type { TemplateServiceShape } from "./TemplateService.ts"
+ * const value = {} as TemplateServiceShape
+ * console.log(value) // example value
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type TemplateServiceShape = {
+  readonly renderTemplates: (
+    request: TemplateRenderRequest
+  ) => Effect.Effect<ReadonlyArray<RenderedTemplate>, DomainError, FileSystem.FileSystem>
+}
+
+/**
+ * Service tag for template rendering.
+ *
+ * **Example** (Resolve TemplateService from Effect)
+ *
+ * ```ts
+ * import { TemplateService } from "./TemplateService.ts"
+ * import * as Effect from "effect/Effect";
+ * const program = Effect.service(TemplateService)
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @category ports
+ * @since 0.0.0
+ */
+export class TemplateService extends Context.Service<TemplateService, TemplateServiceShape>()($I`TemplateService`) {}
+
+/**
+ * Construct the default template service implementation.
+ *
+ * **Example** (Create default template service)
+ *
+ * ```ts
+ * import { createTemplateService } from "./TemplateService.ts"
+ *
+ * const service = createTemplateService()
+ * console.log("renderTemplates" in service) // true
+ * ```
+ *
+ * @returns Template renderer backed by Handlebars.
+ * @category models
+ * @since 0.0.0
+ */
+export const createTemplateService = (): TemplateServiceShape => {
+  const hbs = Handlebars.create()
+
+  const renderTemplates: TemplateServiceShape["renderTemplates"] = Effect.fn(function* (
+    request: TemplateRenderRequest
+  ) {
+    const fs = yield* FileSystem.FileSystem
+
+    return yield* Effect.forEach(
+      request.templates,
+      Effect.fn(function* ({ templateName, outputPath }) {
+        const raw = yield* fs
+          .readFileString(`${request.templateDir}/${templateName}`)
+          .pipe(
+            Effect.mapError(
+              DomainError.newCause(`Failed to read template "${templateName}" from "${request.templateDir}"`)
+            )
+          )
+
+        const compile = hbs.compile(raw, { noEscape: true })
+        return RenderedTemplate.make({
+          outputPath,
+          content: compile(request.context)
+        })
+      }),
+      { concurrency: 1 }
+    )
+  })
+
+  return {
+    renderTemplates
+  }
+}

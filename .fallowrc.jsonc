@@ -1,0 +1,228 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // Library packages intentionally expose top-level src modules through package exports.
+  // App workspaces are rooted at their framework entrypoints (Next App Router special
+  // files, Vite main.tsx) so app code is reachable instead
+  // of invisible.
+  "entry": [
+    "packages/**/src/*.ts",
+    "packages/**/src/*/index.ts",
+    // Alchemy stacks of the tooling `infra` kind: the CLI loads alchemy.run.ts;
+    // the turbo cache's token handoff command is run by operators (runbook);
+    // the cost-controls deploy workflow runs plan-check.ts between plan and deploy;
+    // the ci-runners deploy workflow runs plan-check.ts as its checked plan and deploy steps;
+    // the gate runs deploy-role-policy.ts to write the deploy role policy.
+    "packages/tooling/infra/*/alchemy.run.ts",
+    "packages/tooling/infra/turbo-cache/token.ts",
+    "packages/tooling/infra/cost-controls/plan-check.ts",
+    "packages/tooling/infra/ci-runners/plan-check.ts",
+    "packages/tooling/infra/ci-runners/deploy-role-policy.ts",
+    // The infra-github deploy workflow runs ruleset-guard.ts before and after the deploy.
+    "packages/tooling/infra/github/ruleset-guard.ts",
+    // A second Alchemy entry file the CLI loads by path (`alchemy deploy <file>`),
+    // e.g. the secrets stack in @beep/infra-github.
+    "packages/tooling/infra/*/*.alchemy.run.ts",
+    // The OipWeb live write rehearsal stack, loaded by path (`alchemy deploy <file>`) before an arm.
+    "apps/oip-web/test/live/rehearsal.alchemy.run.ts",
+    "apps/*/src/main.tsx",
+    // The `service` AppKind's entry point.
+    "apps/*/src/main.ts",
+    "apps/*/next.config.ts",
+    "apps/*/vite.config.ts",
+    "apps/*/src/app/layout.tsx",
+    "apps/*/src/app/page.tsx",
+    "apps/*/src/app/**/layout.tsx",
+    "apps/*/src/app/**/page.tsx",
+    "apps/*/src/app/**/route.ts",
+    "apps/*/src/app/**/loading.tsx",
+    "apps/*/src/app/**/error.tsx",
+    "apps/*/src/app/**/not-found.tsx",
+    "apps/*/src/app/**/global-error.tsx",
+    "apps/*/src/app/manifest.ts",
+    "apps/*/src/app/robots.ts",
+    "apps/*/src/app/sitemap.ts",
+    "apps/*/src/mdx-components.tsx",
+    "apps/*/src/middleware.ts",
+    "apps/*/src/proxy.ts",
+    "apps/*/src/instrumentation.ts",
+    // Tool-loaded roots: syncpack auto-loads its config and global-cleanup.ts is the
+    // vitest globalSetup for @beep/repo-cli.
+    "syncpack.config.ts",
+    "packages/tooling/tool/cli/test/global-cleanup.ts"
+  ],
+  // Approximates dead-code path suppression; Knip retired in October 2026; narrower detection is accepted.
+  "ignorePatterns": [
+    // Vendored skill trees that ship assets and scripts; skills-lock.json records their hashes.
+    ".claude/skills/extract-taste/**",
+    ".claude/skills/shadcn/**",
+    "goals/**",
+    "explorations/**",
+    "**/test/fixtures/**",
+    "**/examples/**",
+    "**/postcss.config.*",
+    // tools/tsgo-shim provides the repo `tsgo` bin (consumed via node_modules/.bin,
+    // never imported), executing the Effect-patched @typescript/native compiler.
+    "tools/tsgo-shim/**",
+    "**/test/fixtures/mock-monorepo/**",
+    // @beep/beep-effect-web: TanStack Router's generated route tree exports
+    // module-augmentation types the app never imports by name.
+    "apps/beep-effect-web/generated/**"
+  ],
+  "ignoreDependencies": [
+    // The host engine supplies claude-code and claude-code/testing at runtime.
+    "claude-code",
+    "@effect/vitest",
+    "@effect/language-service",
+    "babel-plugin-annotate-pure-calls",
+    // opentype.js: @beep/technical-drawing loads the font parser for its operator font-file
+    // route through a non-literal dynamic import, so its DOM-typed declarations stay out of
+    // the type program (same ignore in knip.jsonc); fallow cannot trace that import.
+    "opentype.js",
+    "babel-plugin-transform-next-use-client",
+    "@babel/plugin-transform-export-namespace-from",
+    "@babel/plugin-transform-modules-commonjs",
+    // TypeScript 7 is installed under two names; retain the native alias for
+    // effect-tsgo patching and unstable API consumers until alias consolidation.
+    "@typescript/native",
+    // Repo-local `tsgo` bin shim over the patched @typescript/native backend;
+    // consumed via node_modules/.bin, never imported from source.
+    "@beep/tsgo-shim",
+    "tailwindcss",
+    "@tailwindcss/postcss",
+    // @shadcn/lint: the oxlint JS plugin named by `jsPlugins` in .oxlintrc.shadcn.json
+    // (`bun run lint:shadcn`); oxlint loads it by package name, nothing imports it.
+    "@shadcn/lint",
+    "tsgo",
+    "ws",
+    "@types/ws",
+    "@beep/repo-utils",
+    "@beep/test-runner",
+    // @beep/ui: MUI's runtime styling engine; required peers of @mui/material even
+    // without direct imports.
+    "@emotion/react",
+    "@emotion/styled",
+    // @beep/ui: consumed via type-only `import type {} from "@mui/x-*/themeAugmentation"`
+    // in src/themes/components; empty type imports are invisible to fallow.
+    "@mui/x-data-grid",
+    "@mui/x-date-pickers",
+    "@mui/x-date-pickers-pro",
+    "@mui/x-tree-view",
+    // Next apps: loaded by @next/mdx inside @beep/repo-configs SharedNextConfig.
+    "@mdx-js/loader",
+    // Next apps: runtime peer for @next/mdx and mdx-components.tsx; loaded by
+    // the framework rather than imported directly from app source.
+    "@mdx-js/react",
+    // Next apps: loaded by Next when SharedNextConfig defaults reactCompiler: true.
+    "babel-plugin-react-compiler"
+  ],
+  // Root override below intentionally pins a transitive package (the browser-bundle
+  // hold in syncpack.config.ts), so it has no direct manifest declaration for
+  // Fallow to associate with the override.
+  "ignoreDependencyOverrides": [{ "package": "detailed-xml-validator", "source": "package.json" }],
+  // `instant` is a Next.js framework config export (blocking-prerender opt-out,
+  // see nextjs.org/docs/messages/blocking-prerender-dynamic). The framework
+  // consumes it from layout/page modules; fallow's Next plugin does not yet
+  // recognize it, and deleting it breaks `next build` (proven 2026-06-11).
+  "ignoreExports": [
+    // Vitest loads the deep property sweep runner by path (`test.runner` in
+    // vitest.shared.ts), so no import credits its default export.
+    {
+      "file": "vitest.property-runner.ts",
+      "exports": ["default"]
+    },
+    // The sweep's reporter is loaded by path too (`test.reporters` in vitest.shared.ts).
+    {
+      "file": "vitest.property-reporter.ts",
+      "exports": ["default"]
+    },
+    {
+      "file": "packages/tooling/tool/cli/vitest.repo-scans.config.ts",
+      "exports": ["default"]
+    },
+    // @beep/oip-web/content: schema-first content contracts are exported for
+    // barrel consumers even when current app rendering can keep them internal.
+    {
+      "file": "apps/oip-web/src/content/OipContent.model.ts",
+      "exports": [
+        "ReviewGate",
+        "ExternalLink",
+        "SocialPlatform",
+        "SocialLink",
+        "SiteAsset",
+        "SiteMetadataContent",
+        "NavItem",
+        "HeroContent",
+        "AboutPanel",
+        "PracticeArea",
+        "MatterItem",
+        "ClientLogo",
+        "PressItem",
+        "ContactContent"
+      ]
+    },
+    // @beep/oip-web/contact: public HttpApi contract symbols kept for
+    // compatibility even though the current app route only imports their types.
+    {
+      "file": "apps/oip-web/src/contact/ContactSubmission.http.ts",
+      "exports": ["ContactSubmissionPayload", "OipContactHttpApiGroup"]
+    },
+    // @beep/oip-web/contact: documented JSON response helper remains part of
+    // the public contact module surface.
+    {
+      "file": "apps/oip-web/src/contact/ContactSubmission.service.ts",
+      "exports": ["contactResponseBody"]
+    },
+    {
+      "file": "apps/oip-web/stack/PlanGuard.ts",
+      "exports": ["PlanRefused", "PlanUnreadable", "PlanCreateRefused"]
+    },
+    { "file": "apps/*/src/app/*.tsx", "exports": ["instant"] },
+    { "file": "apps/*/src/app/**/*.tsx", "exports": ["instant"] }
+  ],
+  "duplicates": {
+    "ignore": [".claude/skills/extract-taste/**", ".claude/skills/shadcn/**"]
+  },
+  "health": {
+    // Complexity ceilings keep functions reviewable. Only maxCognitive tightens vs
+    // fallow defaults; the rest are pinned so the effective gate is explicit in-repo.
+    // Calibration: p99 cognitive = 6 across 41,469 functions; a judged marginal-band
+    // panel put every honest best-version ceiling at <=8 (two outliers, override
+    // material). Revisit 6 once no function is above 15.
+    "maxCognitive": 8,
+    "maxCyclomatic": 20,
+    "maxCrap": 30,
+    "maxUnitSize": 60,
+    "ignore": [".claude/skills/extract-taste/**", ".claude/skills/shadcn/**"],
+    "thresholdOverrides": [
+      {
+        "files": ["packages/foundation/modeling/identity/src/PnLocal.ts"],
+        "functions": ["tokenizeLocal"],
+        "maxCognitive": 19,
+        "maxCrap": 44,
+        "reason": "This is one single-pass Turtle PN_LOCAL escape, percent, and code-point grammar scanner. Review by 2026-12-03: compare the scanner with the normative grammar and lower or remove the ceiling if a simpler single-pass form preserves it."
+      },
+      {
+        "files": ["packages/foundation/modeling/identity/src/Iri.ts"],
+        "functions": ["scanComponent"],
+        "maxCognitive": 18,
+        "maxCrap": 32,
+        "reason": "One RFC 3987 component scanner owns percent encoding, bidi rejection, code-point width, stop predicates, and minimum length. Review by 2026-12-03: re-audit against RFC 3987 and remove the exception if a simpler scanner preserves every invariant."
+      }
+    ]
+  },
+  "audit": {
+    "gate": "new-only"
+  },
+  "rules": {
+    "duplicate-exports": "off",
+    // Fallow does not count catalog references under Bun root overrides;
+    // `beep quality catalog-usage` owns unused catalog entries instead.
+    "unused-catalog-entries": "off",
+    "empty-catalog-groups": "off",
+    "boundary-violation": "error",
+    // Suppression hygiene: every fallow-ignore-* marker must carry `-- <reason>`.
+    // Enabled 2026-07-30 with the cognitive-ceiling law; legacy bare pragmas were
+    // backfilled in the same change.
+    "require-suppression-reason": "error"
+  }
+}

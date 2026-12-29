@@ -1,0 +1,360 @@
+import { identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import type * as Rest from "@beep/github/Rest"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+/**
+ * A scripted `fetch` for driving the REAL request path.
+ *
+ * @remarks
+ * octokit accepts a replacement `fetch` as a documented option, so a test can
+ * exercise the whole live client — classification, header capture, retry,
+ * pagination — against canned HTTP responses. That is strictly more than a
+ * hand-written double of the service can prove, because a double cannot get the
+ * transport wrong.
+ */
+
+/** One scripted reply. */
+export interface Reply {
+  readonly body?: unknown
+  readonly headers?: Record<string, string>
+  readonly status: number
+}
+
+/** What the scripted fetch recorded about one call. */
+export interface Recorded {
+  readonly body: string | undefined
+  readonly headers: Record<string, string>
+  readonly method: string
+  /**
+   * The path, percent-decoded.
+   *
+   * @remarks
+   * octokit encodes every path parameter with `encodeURIComponent`, so a ref
+   * like `heads/main` goes on the wire as `heads%2Fmain` — which GitHub accepts,
+   * and which octokit's own resource methods send too, but which makes a raw-URL
+   * assertion read as a bug when it is not. Assertions use this.
+   */
+  readonly path: string
+  readonly url: string
+}
+
+export interface ScriptedFetch {
+  /** Every call, in order. */
+  readonly calls: ReadonlyArray<Recorded>
+  /** `calls.length`, for readability at assertion sites. */
+  readonly count: () => number
+  readonly fetch: typeof globalThis.fetch
+  /** The query parameters of call `index`. */
+  readonly queryOf: (index: number) => URLSearchParams
+}
+
+// decision: scripted-responses-carry-their-url
+const toResponse = (reply: Reply, url: string): Response => {
+  const response = new Response(
+    reply.body === undefined ? null : Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(reply.body), identity),
+    {
+      status: reply.status,
+      headers: { "content-type": "application/json", ...reply.headers }
+    }
+  )
+  Object.defineProperty(response, "url", { value: url })
+  return response
+}
+
+/**
+ * A `fetch` that answers with `replies` in order, repeating the last one once
+ * the script runs out.
+ */
+export const scriptedFetch = (replies: ReadonlyArray<Reply>): ScriptedFetch => {
+  const calls: Array<Recorded> = []
+  let index = 0
+  const fetch = Object.assign(
+    (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const target = input instanceof URL ? input.href : input
+      const request = typeof target === "string" ? new Request(target, init) : new Request(target, init)
+      calls.push({
+        url: request.url,
+        path: decodeURIComponent(new URL(request.url).pathname),
+        method: request.method,
+        headers: R.fromEntries(request.headers.entries()),
+        body: init?.body === undefined || init.body === null ? undefined : String(init.body)
+      })
+      const reply = replies[Math.min(index, replies.length - 1)] ?? { status: 500 }
+      index += 1
+      return init?.signal?.aborted === true
+        ? Promise.reject(new DOMException("aborted", "AbortError"))
+        : Promise.resolve(toResponse(reply, request.url))
+    },
+    { preconnect: globalThis.fetch.preconnect }
+  )
+  return {
+    fetch,
+    calls,
+    count: () => calls.length,
+    queryOf: (at) => new URL(calls[at]?.url ?? "https://example.invalid").searchParams
+  }
+}
+
+/** A `Link` header pointing at the next page of the same route. */
+export const linkNext = (url: string): Record<string, string> => ({ link: `<${url}>; rel="next"` })
+
+/**
+ * GitHub's rate-limit header triple, plus `x-ratelimit-used` and
+ * `x-ratelimit-resource` when given.
+ *
+ * `used` also accepts a snapshot's `Option`, so a `RateLimitSnapshot` can be
+ * passed back in to reproduce the headers it was parsed from.
+ */
+export const rateLimitHeaders = (options: {
+  remaining: number
+  limit?: number
+  resetEpochSeconds?: number
+  used?: number | O.Option<number>
+  resource?: string
+}): Record<string, string> => {
+  const used = O.isOption(options.used) ? O.getOrUndefined(options.used) : options.used
+  return {
+    "x-ratelimit-remaining": String(options.remaining),
+    "x-ratelimit-limit": String(options.limit ?? 5000),
+    "x-ratelimit-reset": String(options.resetEpochSeconds ?? 1_700_000_000),
+    ...(used === undefined ? {} : { "x-ratelimit-used": String(used) }),
+    ...(options.resource === undefined || options.resource === "unknown"
+      ? {}
+      : { "x-ratelimit-resource": options.resource })
+  }
+}
+
+const simpleUserFixture = () => ({
+  login: "",
+  id: 0,
+  node_id: "",
+  avatar_url: "",
+  gravatar_id: null,
+  url: "",
+  html_url: "",
+  followers_url: "",
+  following_url: "",
+  gists_url: "",
+  starred_url: "",
+  subscriptions_url: "",
+  organizations_url: "",
+  repos_url: "",
+  events_url: "",
+  received_events_url: "",
+  type: "",
+  site_admin: false
+})
+
+const repositoryCoreFixture = () => ({
+  owner: simpleUserFixture(),
+  private: false,
+  html_url: "",
+  description: null,
+  fork: false,
+  url: "",
+  archive_url: "",
+  assignees_url: "",
+  blobs_url: "",
+  branches_url: "",
+  collaborators_url: "",
+  comments_url: "",
+  commits_url: "",
+  compare_url: "",
+  contents_url: "",
+  contributors_url: "",
+  deployments_url: "",
+  downloads_url: "",
+  events_url: "",
+  forks_url: "",
+  git_commits_url: "",
+  git_refs_url: "",
+  git_tags_url: "",
+  git_url: "",
+  issue_comment_url: "",
+  issue_events_url: "",
+  issues_url: "",
+  keys_url: "",
+  labels_url: "",
+  languages_url: "",
+  merges_url: "",
+  milestones_url: "",
+  notifications_url: "",
+  pulls_url: "",
+  releases_url: "",
+  ssh_url: "",
+  stargazers_url: "",
+  statuses_url: "",
+  subscribers_url: "",
+  subscription_url: "",
+  tags_url: "",
+  teams_url: "",
+  trees_url: "",
+  clone_url: "",
+  mirror_url: null,
+  hooks_url: "",
+  svn_url: "",
+  homepage: null,
+  language: null,
+  forks_count: 0,
+  stargazers_count: 0,
+  watchers_count: 0,
+  size: 0,
+  default_branch: "",
+  open_issues_count: 0,
+  has_issues: false,
+  has_projects: false,
+  has_wiki: false,
+  has_pages: false
+})
+
+/** A complete GET /repos/{owner}/{repo} response with caller-selected test fields. */
+export const repositoryFixture = (
+  overrides: Partial<Rest.Data<"GET /repos/{owner}/{repo}">> = {}
+): Rest.Data<"GET /repos/{owner}/{repo}"> => ({
+  id: 0,
+  node_id: "",
+  name: "",
+  full_name: "",
+  ...repositoryCoreFixture(),
+  has_discussions: false,
+  archived: false,
+  disabled: false,
+  pushed_at: "",
+  created_at: "",
+  updated_at: "",
+  subscribers_count: 0,
+  network_count: 0,
+  license: null,
+  forks: 0,
+  open_issues: 0,
+  watchers: 0,
+  ...overrides
+})
+
+/** A complete GET /users/{username} response with caller-selected test fields. */
+export const userFixture = (
+  overrides: Partial<Rest.Data<"GET /users/{username}">> = {}
+): Rest.Data<"GET /users/{username}"> => ({
+  ...simpleUserFixture(),
+  name: null,
+  company: null,
+  blog: null,
+  location: null,
+  email: null,
+  hireable: null,
+  bio: null,
+  public_repos: 0,
+  public_gists: 0,
+  followers: 0,
+  following: 0,
+  created_at: "",
+  updated_at: "",
+  private_gists: 0,
+  total_private_repos: 0,
+  owned_private_repos: 0,
+  disk_usage: 0,
+  collaborators: 0,
+  two_factor_authentication: false,
+  ...overrides
+})
+
+const deprecatedButRequiredWireFields: { readonly has_downloads: boolean } = { has_downloads: false }
+
+const pullRepositoryFixture = (): Rest.Item<"GET /repos/{owner}/{repo}/pulls">["base"]["repo"] => ({
+  ...deprecatedButRequiredWireFields,
+  id: 0,
+  node_id: "",
+  name: "",
+  full_name: "",
+  license: null,
+  forks: 0,
+  ...repositoryCoreFixture(),
+  archived: false,
+  disabled: false,
+  pushed_at: null,
+  created_at: null,
+  updated_at: null,
+  open_issues: 0,
+  watchers: 0
+})
+
+/** A complete GET /repos/{owner}/{repo}/pulls response with caller-selected test fields. */
+export const pullFixture = (
+  overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/pulls">> = {}
+): Rest.Item<"GET /repos/{owner}/{repo}/pulls"> => ({
+  url: "",
+  id: 0,
+  node_id: "",
+  html_url: "",
+  diff_url: "",
+  patch_url: "",
+  issue_url: "",
+  commits_url: "",
+  review_comments_url: "",
+  review_comment_url: "",
+  comments_url: "",
+  statuses_url: "",
+  number: 0,
+  state: "",
+  locked: false,
+  title: "",
+  user: null,
+  body: null,
+  labels: [],
+  milestone: null,
+  created_at: "",
+  updated_at: "",
+  closed_at: null,
+  merged_at: null,
+  merge_commit_sha: null,
+  assignee: null,
+  head: {
+    label: "",
+    ref: "",
+    repo: pullRepositoryFixture(),
+    sha: "",
+    user: null
+  },
+  base: {
+    label: "",
+    ref: "",
+    repo: pullRepositoryFixture(),
+    sha: "",
+    user: null
+  },
+  _links: {
+    comments: {
+      href: ""
+    },
+    commits: {
+      href: ""
+    },
+    statuses: {
+      href: ""
+    },
+    html: {
+      href: ""
+    },
+    issue: {
+      href: ""
+    },
+    review_comments: {
+      href: ""
+    },
+    review_comment: {
+      href: ""
+    },
+    self: {
+      href: ""
+    }
+  },
+  author_association: "COLLABORATOR",
+  auto_merge: null,
+  ...overrides
+})

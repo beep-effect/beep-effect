@@ -1,0 +1,79 @@
+{
+  "name": "@beep/technical-drawing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product-neutral technical-drawing capability: view domain, sheet composition, filing-rule validator, and render manifest for hidden-line figure sets.",
+  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/capability/technical-drawing",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:beep-effect/beep-effect.git",
+    "directory": "packages/foundation/capability/technical-drawing"
+  },
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
+  "type": "module",
+  "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.ts",
+      "./*": "./dist/*.js",
+      "./internal/*": null,
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:scripts",
+    "beep:check:scripts": "tsrs -p tsconfig.scripts.json --noEmit",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
+    "build": "bun run beep:build",
+    "check": "beep-cli gate run check",
+    "check:scripts": "bun run beep:check:scripts",
+    "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
+    "generate": "bun run scripts/generate-label-glyphs.ts && oxfmt src/internal/LabelGlyphs.ts",
+    "generate:check": "bun run scripts/generate-label-glyphs.ts --check",
+    "lint": "bun run beep:lint",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
+    "lint:fix": "bun run beep:lint:fix",
+    "package-test-typecheck": "beep-cli quality test-tsgo-package",
+    "test": "bun run beep:test",
+    "test:integration": "bun run beep:test:integration"
+  },
+  "dependencies": {
+    "@beep/identity": "workspace:^",
+    "@beep/schema": "workspace:^",
+    "@beep/utils": "workspace:^",
+    "effect": "catalog:",
+    "opentype.js": "catalog:"
+  },
+  "devDependencies": {
+    "@beep/codegen-kit": "workspace:^",
+    "@beep/test-runner": "workspace:^",
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "bun-types": "catalog:"
+  },
+  "beep": {
+    "family": "foundation",
+    "kind": "capability"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@mock/pkg-c",
+  "version": "1.0.0",
+  "dependencies": {
+    "zod": "^3.0.0"
+  },
+  "peerDependencies": {
+    "effect": "^3.0.0"
+  },
+  "optionalDependencies": {
+    "fsevents": "^2.3.3"
+  }
+}

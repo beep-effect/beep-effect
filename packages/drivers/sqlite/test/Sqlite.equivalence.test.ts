@@ -1,0 +1,31 @@
+import { describe, expect } from "@effect/vitest"
+import { assertNone, assertSome } from "@effect/vitest/utils"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { SqliteError } from "@beep/sqlite/Sqlite.errors"
+import { it } from "@beep/test-runner"
+
+const sameSqliteError = S.toEquivalence(SqliteError)
+
+describe("SqliteError declared-field equivalence", () => {
+  it("treats field-equal errors as equivalent and field-different errors as distinct", () => {
+    const a = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "connect" })
+    const b = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "connect" })
+    const c = SqliteError.make({ cause: O.some(new Error("database is locked")), operation: "query" })
+    const d = SqliteError.make({ cause: O.some(new Error("other failure")), operation: "connect" })
+
+    expect(sameSqliteError(a, b)).toBe(true)
+    expect(sameSqliteError(a, c)).toBe(false)
+    expect(sameSqliteError(a, d), "the defect cause is payload, never identity").toBe(true)
+  })
+
+  it("keeps the native failure as the cause and leaves both options empty without one", () => {
+    const cause = new Error("unable to open database file")
+    assertSome(SqliteError.fromUnknown("connect", cause).cause, cause)
+
+    const bare = SqliteError.fromUnknown("connect")
+    assertNone(bare.cause)
+    assertNone(bare.message)
+  })
+})

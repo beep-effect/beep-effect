@@ -1,0 +1,109 @@
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { dual, identity } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+/** A virtual tree: absolute path → file contents. Directories are implied by their files. */
+export type Tree = Readonly<Record<string, string>>
+
+/** Knobs for making a fixture tree misbehave in specific, realistic ways. */
+export interface FileSystemOptions {
+  /**
+   * Directories whose `readDirectory` fails with `PermissionDenied` — the case
+   * a "treat every failure as an empty directory" enumerator silently loses.
+   */
+  readonly unreadable?: ReadonlyArray<string>
+  /**
+   * Paths whose `exists` PROBE fails with a non-NotFound `PlatformError`
+   * (`PermissionDenied`) — the case a `orElseSucceed(() => false)` fallback makes
+   * indistinguishable from genuine absence. Faithful to core's default `exists`,
+   * which maps NotFound to `false` internally but re-fails any other
+   * `PlatformError`.
+   */
+  readonly unreadableExists?: ReadonlyArray<string>
+  /**
+   * Files that EXIST but whose `readFileString` fails with `PermissionDenied` —
+   * the case a `orElseSucceed(() => "")` fallback makes indistinguishable from
+   * an empty file.
+   */
+  readonly unreadableFiles?: ReadonlyArray<string>
+  /**
+   * Paths whose `stat` fails with `PermissionDenied` — the case a "any failed
+   * stat means absent" probe turns into a missing directory.
+   */
+  readonly unreadableStat?: ReadonlyArray<string>
+}
+
+// decision: test-fixtures-over-real-memfs-volume
+const fileSystem = (tree: Tree, options: FileSystemOptions = {}): Layer.Layer<FileSystem.FileSystem> => {
+  const { unreadable = [], unreadableFiles = [], unreadableExists = [], unreadableStat = [] } = options
+
+  const denied = (method: string, path: string) =>
+    Effect.fail(
+      PlatformError.systemError({
+        _tag: "PermissionDenied",
+        module: "FileSystem",
+        method,
+        pathOrDescriptor: path
+      })
+    )
+
+  const delegateToVolume = undefined
+  return MemoryFileSystem.layerWith(tree, {
+    faults: {
+      exists: (path: string) => (A.contains(unreadableExists, path) ? denied("access", path) : delegateToVolume),
+      readFileString: (path: string) =>
+        A.contains(unreadableFiles, path) ? denied("readFileString", path) : delegateToVolume,
+      readDirectory: (path: string) =>
+        A.contains(unreadable, path) ? denied("readDirectory", path) : delegateToVolume,
+      stat: (path: string) => (A.contains(unreadableStat, path) ? denied("stat", path) : delegateToVolume)
+    }
+  })
+}
+
+/** A `FileSystem` + `Path` layer over a virtual tree that misbehaves as `options` says. */
+export const platformWith =
+  (options: FileSystemOptions) =>
+  (tree: Tree): Layer.Layer<FileSystem.FileSystem | Path.Path> =>
+    Layer.mergeAll(fileSystem(tree, options), Path.layer)
+
+/** A `FileSystem` + `Path` layer over a virtual tree — the platform half of every suite. */
+export const platform = (tree: Tree): Layer.Layer<FileSystem.FileSystem | Path.Path> => platformWith({})(tree)
+
+/** A root `package.json` declaring npm-style workspaces. */
+export const rootManifest: {
+  (extra?: Record<string, unknown>): (patterns: ReadonlyArray<string>) => string
+  (patterns: ReadonlyArray<string>, extra?: Record<string, unknown>): string
+} = dual(
+  (args) => A.isArray(args[0]),
+  (patterns: ReadonlyArray<string>, extra: Record<string, unknown> = {}): string =>
+    Result.getOrThrowWith(
+      S.encodeUnknownResult(UnknownJson)({
+        name: "root",
+        version: "0.0.0",
+        private: true,
+        workspaces: patterns,
+        ...extra
+      }),
+      identity
+    )
+)
+
+/** A member `package.json`. */
+export const manifest: {
+  (fields?: Record<string, unknown>): (name: string) => string
+  (name: string, fields?: Record<string, unknown>): string
+} = dual(
+  (args) => typeof args[0] === "string",
+  (name: string, fields: Record<string, unknown> = {}): string =>
+    Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)({ name, version: "1.0.0", ...fields }), identity)
+)

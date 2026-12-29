@@ -1,0 +1,107 @@
+/**
+ * Floating back-to-top control for the OIP public home page.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+"use client"
+
+import { useAtomSet, useAtomValue } from "@effect/atom-react"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Atom from "effect/reactivity/Atom"
+
+import { thunkUndefined } from "@beep/utils"
+
+const REVEAL_OFFSET_PX = 560
+
+const backToTopVisibleAtom = Atom.make((get) => {
+  const current = get.self<boolean>()
+  if (O.isSome(current)) {
+    return current.value
+  }
+
+  if (typeof window === "undefined") {
+    return false
+  }
+
+  const browserWindow = window
+  const update = () => get.setSelf(browserWindow.scrollY > REVEAL_OFFSET_PX)
+
+  browserWindow.addEventListener("scroll", update, { passive: true })
+  get.addFinalizer(
+    () => P.isFunction(browserWindow.removeEventListener) && browserWindow.removeEventListener("scroll", update)
+  )
+
+  return browserWindow.scrollY > REVEAL_OFFSET_PX
+})
+
+const scrollToTopAtom = Atom.writable(thunkUndefined, () => {
+  if (typeof window === "undefined") {
+    return
+  }
+
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" })
+})
+
+/**
+ * Fixed bottom-right button that fades in once the visitor has scrolled past the
+ * hero, then smooth-scrolls back to the top of the page when clicked.
+ *
+ * **Details**
+ *
+ * Visibility is driven by an Atom-managed passive scroll listener that flips
+ * once the page has scrolled past `REVEAL_OFFSET_PX`, so the control stays
+ * hidden on the first viewport. The scroll itself honours
+ * `prefers-reduced-motion`, falling back to an instant jump for visitors who opt
+ * out of motion. Styling mirrors the carousel chevrons: a soil-toned pill with
+ * a gold glyph that reads on both the light paper and dark soil sections it
+ * floats over.
+ *
+ * **Gotchas**
+ *
+ * Coverage teardown may finalize the atom registry after jsdom removes window methods; guard removeEventListener before removing the scroll listener.
+ *
+ * **Example** (Rendering BackToTop button)
+ *
+ * ```tsx
+ * import { BackToTop } from "@/components/BackToTop"
+ *
+ * const control = <BackToTop />
+ * console.log(control.type)
+ * ```
+ *
+ * @category components
+ * @since 0.0.0
+ */
+export function BackToTop() {
+  const visible = useAtomValue(backToTopVisibleAtom)
+  const scrollToTop = useAtomSet(scrollToTopAtom)
+
+  return (
+    <button
+      aria-label="Back to top"
+      className={`group border-oip-gold/55 bg-oip-soil-deep text-oip-gold hover:border-oip-gold hover:bg-oip-gold hover:text-oip-soil focus-visible:ring-oip-gold fixed right-6 bottom-6 z-40 inline-flex size-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-sm transition-all duration-300 ease-out focus-visible:ring-3 focus-visible:outline-none ${
+        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+      }`}
+      hidden={!visible}
+      onClick={() => scrollToTop(undefined)}
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        className="size-5 transition-transform duration-300 ease-out group-hover:-translate-y-0.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="m18 15-6-6-6 6" />
+      </svg>
+    </button>
+  )
+}

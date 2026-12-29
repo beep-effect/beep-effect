@@ -1,0 +1,210 @@
+/**
+ * Judge-rubric lens drift lint.
+ *
+ * **Details**
+ *
+ * The drawing judge prompt names the review lenses a vision judge may attribute
+ * findings to, while `DrawingQaLens` in the drawing inventory schemas is what
+ * `drawings judge-ingest` accepts. The two are maintained by hand in different
+ * files: an inventory that cites a lens outside the family is refused, which
+ * discards the whole judge round, and a family lens the prompt leaves out is
+ * never judged. This lint fails when the two differ.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { Fn } from "@beep/schema"
+import { A, O, Str, thunkEmptyStr } from "@beep/utils"
+
+import { DRAWING_JUDGE_PROMPT_TEMPLATE, DrawingQaLens, QaLens } from "../Drawings/Drawings.inventory.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Lint/JudgeRubric")
+
+const LENSES_SECTION = /## Lenses\r?\n([\s\S]*?)(?:\r?\n## |$)/
+const BACKTICK_TOKEN = /`([a-z][a-z0-9-]*)`/g
+const PROMPT_META_TOKENS = HashSet.fromIterable(["lens"])
+
+const lensesSection: (prompt: string) => string = flow(
+  Str.match(LENSES_SECTION),
+  O.flatMap((match) => A.get(match, 1)),
+  O.getOrElse(thunkEmptyStr)
+)
+
+const promptLensTokens = (prompt: string): HashSet.HashSet<string> =>
+  pipe(
+    lensesSection(prompt),
+    Str.matchAll(BACKTICK_TOKEN),
+    A.fromIterable,
+    A.map((match) => A.get(match, 1)),
+    A.getSomes,
+    HashSet.fromIterable
+  )
+
+/**
+ * Drift between the judge prompt's lens list and the `QaLens` schema.
+ *
+ * **Example** (Construct a drift report)
+ *
+ * ```ts
+ * import { JudgeRubricDrift } from "@beep/repo-cli/commands/Lint"
+ *
+ * const drift = JudgeRubricDrift.make({ missingFromPrompt: ["orientation"], unknownInPrompt: [] })
+ * console.log(drift.missingFromPrompt) // [ "orientation" ]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class JudgeRubricDrift extends S.Opaque<JudgeRubricDrift, { readonly brand: unique symbol }>()(
+  S.Struct({
+    missingFromPrompt: S.Array(QaLens),
+    unknownInPrompt: S.Array(S.String)
+  }).pipe(
+    $I.annoteSchema("JudgeRubricDrift", {
+      description: "Lenses missing from the judge prompt and unknown lens tokens the prompt names."
+    })
+  )
+) {}
+
+/**
+ * A judge prompt and the lens family it must name exactly.
+ *
+ * **Example** (Pair a prompt with the drawing lenses)
+ *
+ * ```ts
+ * import { JudgeRubricFamilyInput } from "@beep/repo-cli/commands/Lint"
+ * import { DrawingQaLens } from "@beep/repo-cli/commands/Drawings"
+ *
+ * const input = JudgeRubricFamilyInput.make({ prompt: "## Lenses\n", family: DrawingQaLens.literals })
+ * console.log(input.family.length)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class JudgeRubricFamilyInput extends S.Opaque<JudgeRubricFamilyInput, { readonly brand: unique symbol }>()(
+  S.Struct({
+    prompt: S.String.annotateKey({ description: "Full judge prompt template text." }),
+    family: S.Array(QaLens).annotateKey({ description: "Lens literals the prompt must name exactly." })
+  }).pipe(
+    $I.annoteSchema("JudgeRubricFamilyInput", {
+      description: "A judge prompt paired with the lens family its Lenses section is checked against."
+    })
+  )
+) {}
+
+const DiffJudgeRubricFamily = Fn({ input: JudgeRubricFamilyInput, output: JudgeRubricDrift }).pipe(
+  $I.annoteSchema("DiffJudgeRubricFamily", {
+    description: "Schema-backed diff of a judge prompt's lens list against one lens family."
+  })
+)
+
+/**
+ * Diff a judge prompt's Lenses section against one `QaLens` family.
+ *
+ * **Details**
+ *
+ * `missingFromPrompt` lists schema lenses the prompt never names (the judge is
+ * never asked to look through them); `unknownInPrompt` lists backticked tokens
+ * in the Lenses section that are neither `QaLens` literals nor admitted meta
+ * tokens (a judge instructed to emit one produces inventories that fail
+ * decode). Both empty means the surfaces are in sync.
+ *
+ * The only admitted meta token is the field name `lens`. A prompt that
+ * backticks any other non-lens token in its Lenses section reports it as
+ * unknown.
+ *
+ * **Example** (Detect a drifted lens)
+ *
+ * ```ts
+ * import { diffJudgeRubricFamily, JudgeRubricFamilyInput } from "@beep/repo-cli/commands/Lint"
+ * import { DrawingQaLens } from "@beep/repo-cli/commands/Drawings"
+ *
+ * const drift = diffJudgeRubricFamily(
+ *   JudgeRubricFamilyInput.make({ prompt: "## Lenses\n\nUse `drag-ghost`.\n", family: DrawingQaLens.literals })
+ * )
+ * console.log(drift.unknownInPrompt) // [ "drag-ghost" ]
+ * ```
+ *
+ * @param input - The prompt text and the lens family it must name exactly.
+ * @returns The drift between the prompt's lens list and the family.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const diffJudgeRubricFamily: (input: JudgeRubricFamilyInput) => JudgeRubricDrift =
+  DiffJudgeRubricFamily.implementSync((input) => {
+    const promptTokens = promptLensTokens(input.prompt)
+    const familyLenses = HashSet.fromIterable(input.family)
+    return JudgeRubricDrift.make({
+      missingFromPrompt: A.filter(input.family, (lens) => !HashSet.has(promptTokens, lens)),
+      unknownInPrompt: pipe(
+        A.fromIterable(promptTokens),
+        A.filter((token) => !HashSet.has(familyLenses, token) && !HashSet.has(PROMPT_META_TOKENS, token)),
+        A.sort(Order.String)
+      )
+    })
+  })
+
+const runLintJudgeRubric = Effect.fn("runLintJudgeRubric")(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot()
+  const templatePath = path.join(repoRoot, DRAWING_JUDGE_PROMPT_TEMPLATE)
+  const prompt = yield* fs.readFileString(templatePath).pipe(
+    Effect.catch((error) => {
+      const message = `[lint:judge-rubric] failed to read ${templatePath}: ${error.message}`
+      return Console.error(message).pipe(Effect.andThen(failWithReportedExit(message, 2)))
+    })
+  )
+  const drift = diffJudgeRubricFamily(JudgeRubricFamilyInput.make({ prompt, family: DrawingQaLens.literals }))
+  for (const lens of drift.missingFromPrompt) {
+    yield* Console.error(
+      `${DRAWING_JUDGE_PROMPT_TEMPLATE} [missing-from-prompt] QaLens "${lens}" is never named in the Lenses section.`
+    )
+  }
+  for (const token of drift.unknownInPrompt) {
+    yield* Console.error(
+      `${DRAWING_JUDGE_PROMPT_TEMPLATE} [unknown-in-prompt] "${token}" is not a lens of this rubric; inventories citing it fail.`
+    )
+  }
+  const violationCount = A.length(drift.missingFromPrompt) + A.length(drift.unknownInPrompt)
+  if (violationCount > 0) {
+    yield* Console.error(`[lint:judge-rubric] found ${violationCount} lens drift violation(s).`)
+    return yield* failWithReportedExit("lint judge-rubric: a judge prompt and its QaLens family have drifted.")
+  }
+  yield* Console.log(
+    `[lint:judge-rubric] OK: the drawing judge prompt names exactly its QaLens family (${A.length(DrawingQaLens.literals)} lenses).`
+  )
+})
+
+/**
+ * Lint command binding the judge prompt lens list to the `QaLens` schema.
+ *
+ * **Example** (Inspect the registered command)
+ *
+ * ```ts
+ * import { lintJudgeRubricCommand } from "@beep/repo-cli/commands/Lint"
+ *
+ * console.log(lintJudgeRubricCommand.name) // "judge-rubric"
+ * ```
+ *
+ * @category cli-commands
+ * @since 0.0.0
+ */
+export const lintJudgeRubricCommand = Command.make("judge-rubric", {}, runLintJudgeRubric).pipe(
+  Command.withDescription("Check the drawing judge prompt's lens list against the drawing QaLens family")
+)

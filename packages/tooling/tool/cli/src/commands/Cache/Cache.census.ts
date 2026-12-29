@@ -1,0 +1,444 @@
+/**
+ * Exact-client discovery of executable workspace quality computations.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { isTurboCacheControlArg } from "@beep/repo-cli-kit/cli/TurboCache"
+import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index"
+import { CacheTaskConfiguration } from "@beep/repo-configs/cache"
+import { readPackageJsonFile, toSortedRecord } from "@beep/repo-utils"
+import { Sha256HexFromBytes } from "@beep/schema"
+import { HostProcessArchitecture, HostProcessPlatform } from "@beep/utils"
+
+import { CacheCommandError } from "./Cache.errors.ts"
+import { isCacheTaskInspectionArg } from "./Cache.runtime.step.ts"
+import { CacheCensusNode, CacheCensusWorkspace } from "./Cache.schemas.ts"
+
+const TurboWorkspaceList = S.Struct({
+  packages: S.Struct({ items: S.Array(S.Struct({ name: S.String, path: S.String })) })
+})
+const TurboDefinition = S.Struct({
+  ...CacheTaskConfiguration.fields,
+  passThroughEnv: S.String.pipe(S.Array, S.OptionFromNullOr)
+})
+const encodeInputEntries = S.Tuple([S.String, S.String]).pipe(S.Array, S.fromJsonString, S.encodeEffect)
+const TurboPlan = S.Struct({
+  tasks: S.Array(
+    S.Struct({
+      taskId: S.NonEmptyString,
+      task: S.NonEmptyString,
+      package: S.NonEmptyString,
+      command: S.String,
+      dependencies: S.Array(S.String),
+      inputs: S.Record(S.String, S.String),
+      resolvedTaskDefinition: TurboDefinition
+    })
+  )
+})
+
+const TurboRuntimePlan = S.Struct({
+  ...TurboPlan.fields,
+  envMode: S.Literals(["strict", "loose"]),
+  globalCacheInputs: S.Struct({
+    environmentVariables: S.Struct({
+      specified: S.Struct({
+        env: S.Array(S.String),
+        passThroughEnv: S.Array(S.String).pipe(S.OptionFromNullOr)
+      })
+    })
+  })
+})
+const decodeTurboRuntimePlanJson = S.decodeUnknownEffect(S.fromJsonString(TurboRuntimePlan))
+
+/**
+ * Resolve a caller-selected or already-installed native Turbo binary without launcher inference.
+ *
+ * **Details**
+ * A selected executable must already be verified by the caller. Resolution only
+ * canonicalizes its path; it neither grants trust nor installs a client.
+ *
+ * **Example** (Plan native client resolution)
+ *
+ * ```ts
+ * import { resolveCacheTurboBinary } from "@beep/repo-cli/commands/Cache"
+ * import * as Effect from "effect/Effect"
+ * console.assert(Effect.isEffect(resolveCacheTurboBinary("/repo")))
+ * ```
+ *
+ * @param root - Workspace root used for installed client discovery.
+ * @param executable - An optional caller-verified native executable.
+ * @returns The canonical native executable path.
+ * @category queries
+ * @since 0.0.0
+ */
+export const resolveCacheTurboBinary = Effect.fn("Cache.resolveTurboBinary")(function* (
+  root: string,
+  executable: O.Option<string> = O.none()
+) {
+  const fs = yield* FileSystem.FileSystem
+  if (O.isSome(executable)) {
+    return yield* fs.realPath(executable.value)
+  }
+  const path = yield* Path.Path
+  const HostProcessPlatform1 = yield* HostProcessPlatform
+  const platform = yield* Match.value(HostProcessPlatform1).pipe(
+    Match.when("linux", () => Effect.succeed("linux")),
+    Match.when("darwin", () => Effect.succeed("darwin")),
+    Match.when("win32", () => Effect.succeed("windows")),
+    Match.orElse(() => Effect.fail(CacheCommandError.new("Native Turbo discovery does not support this platform.")))
+  )
+  const HostProcessArchitecture2 = yield* HostProcessArchitecture
+  const arch = yield* Match.value(HostProcessArchitecture2).pipe(
+    Match.when("x64", () => Effect.succeed("64")),
+    Match.when("arm64", () => Effect.succeed("arm64")),
+    Match.orElse(() => Effect.fail(CacheCommandError.new("Native Turbo discovery does not support this architecture.")))
+  )
+  const suffix = platform === "windows" ? ".exe" : ""
+  for (const packageName of [`@turbo/${platform}-${arch}`, `turbo-${platform}-${arch}`]) {
+    const candidate = path.join(root, "node_modules", packageName, "bin", `turbo${suffix}`)
+    if (yield* fs.exists(candidate)) {
+      return yield* fs.realPath(candidate)
+    }
+  }
+  return yield* CacheCommandError.new("Native Turbo is not installed; discovery will not install or emulate a client.")
+}, CacheCommandError.mapError("Cannot resolve the installed native Turbo client."))
+
+const WHOLE_TREE_DRY_RUN_MAX_CHARS = 512 * 1024 * 1024
+const CONFLICTING_LEGACY_FLAGS_UNSET = { TURBO_REMOTE_ONLY: undefined, TURBO_REMOTE_CACHE_READ_ONLY: undefined }
+
+const capture = Effect.fn("CacheCensus.capture")(function* (
+  root: string,
+  command: string,
+  args: ReadonlyArray<string>
+) {
+  const result = yield* runCaptured({
+    command,
+    args,
+    cwd: root,
+    source: "stdout",
+    bound: OutputBound.make({ maxChars: WHOLE_TREE_DRY_RUN_MAX_CHARS, truncatedNotice: "[census output truncated]" }),
+    timeout: Duration.seconds(180),
+    env: {
+      TURBO_TOKEN: "",
+      TURBO_TEAM: "",
+      TURBO_API: "",
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: "",
+      ...CONFLICTING_LEGACY_FLAGS_UNSET,
+      TURBO_TELEMETRY_DISABLED: "1",
+      TURBO_BINARY_PATH: ""
+    },
+    extendEnv: true
+  }).pipe(CacheCommandError.mapError("Unable to collect census subprocess output."))
+  if (result.exitCode !== 0 || result.truncated) {
+    return yield* CacheCommandError.new("Census subprocess failed or exceeded its 512 MiB capture bound.")
+  }
+  return result.output
+})
+const hashBytes = S.decodeEffect(Sha256HexFromBytes)
+
+/**
+ * Join a decoded exact-client graph to script presence, rejecting command and workspace mismatches.
+ *
+ * **Example** (Reject a malformed dry plan)
+ *
+ * ```ts
+ * import { joinCacheCensusPlan } from "@beep/repo-cli/test/Cache"
+ * import * as Effect from "effect/Effect"
+ * const invalid = joinCacheCensusPlan([], { tasks: [] })
+ * console.assert(Effect.isEffect(invalid))
+ * ```
+ *
+ * @category testing
+ * @since 0.0.0
+ */
+export const joinCacheCensusPlan = Effect.fn("CacheCensus.joinPlan")(function* (
+  workspaces: ReadonlyArray<CacheCensusWorkspace>,
+  dry: typeof TurboPlan.Type
+) {
+  const ids = A.map(dry.tasks, (node) => node.taskId)
+  if (A.length(A.dedupe(ids)) !== A.length(ids)) {
+    return yield* CacheCommandError.new("Dry plan contains duplicate task identities.")
+  }
+  return yield* Effect.forEach(
+    dry.tasks,
+    Effect.fn("CacheCensus.joinNode")(function* (node) {
+      if (node.taskId !== `${node.package}#${node.task}`) {
+        return yield* CacheCommandError.new("Dry plan task identity disagrees with its workspace and task.")
+      }
+      const workspace = yield* A.findFirst(workspaces, (workspace) => workspace.name === node.package).pipe(
+        Effect.fromOption(() => CacheCommandError.new(`Dry plan contains an undeclared workspace: ${node.package}.`))
+      )
+      const command = R.get(workspace.scripts, node.task).pipe(O.filter((value) => Str.isNonEmpty(Str.trim(value))))
+      if (O.isSome(command) && command.value !== node.command) {
+        return yield* CacheCommandError.new("Manifest script differs from the exact Turbo dry command.")
+      }
+      const sortedInputs = A.sort(
+        R.toEntries(node.inputs),
+        Order.mapInput(Order.String, (entry: readonly [string, string]) => entry[0])
+      )
+      const inputJson = yield* encodeInputEntries(sortedInputs)
+      const inputsDigest = yield* hashBytes(new TextEncoder().encode(inputJson))
+      const scriptJson = yield* encodeInputEntries(
+        A.sort(
+          R.toEntries(workspace.scripts),
+          Order.mapInput(Order.String, (entry: readonly [string, string]) => entry[0])
+        )
+      )
+      const commandDigest = yield* hashBytes(new TextEncoder().encode(scriptJson))
+      return CacheCensusNode.make({
+        id: node.taskId,
+        workspace: node.package,
+        task: node.task,
+        command,
+        commandDigest,
+        dependencies: node.dependencies,
+        configuration: CacheTaskConfiguration.make({
+          ...node.resolvedTaskDefinition,
+          passThroughEnv: O.getOrElse(node.resolvedTaskDefinition.passThroughEnv, A.empty<string>)
+        }),
+        inputCount: S.Natural.make(A.length(sortedInputs)),
+        inputsDigest
+      })
+    }),
+    { concurrency: 1 }
+  )
+}, CacheCommandError.mapError("Cannot join census graph and manifest scripts."))
+const decodeTurboWorkspaceListJson = S.decodeUnknownEffect(S.fromJsonString(TurboWorkspaceList))
+
+/**
+ * Prepare an execution invocation for bounded native task selection.
+ *
+ * **Details**
+ * Task selectors and forwarded arguments retain their order. Existing cache
+ * controls are replaced; explicit output modes and directory overrides are
+ * rejected because this operation selects executable tasks in the supplied root.
+ *
+ * **Example** (Replace the execution cache posture)
+ *
+ * ```ts
+ * import { cacheTaskSelectionArgs } from "@beep/repo-cli/commands/Cache"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.runSync(cacheTaskSelectionArgs(["run", "lint", "--cache=remote:r"])))
+ * ```
+ *
+ * @category queries
+ * @since 0.0.0
+ */
+export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(function* (args: ReadonlyArray<string>) {
+  if (!O.exists(A.head(args), (arg) => arg === "run")) {
+    return yield* CacheCommandError.new("Runtime selection requires an explicit Turbo run invocation.")
+  }
+  let selected: Array<string> = []
+  let cacheValuePending = false
+  let optionalBooleanPending = false
+  const [selectionArgs, forwardedArgs] = A.splitAt(
+    args,
+    O.getOrElse(
+      A.findFirstIndex(args, (arg) => arg === "--"),
+      () => A.length(args)
+    )
+  )
+  yield* Effect.forEach(
+    selectionArgs,
+    Effect.fn("Cache.selectTaskArgument")(function* (arg) {
+      if (cacheValuePending) {
+        cacheValuePending = false
+        if (Str.startsWith("-")(arg) || Str.isEmpty(arg)) {
+          return yield* CacheCommandError.new("Runtime selection received a missing cache option value.")
+        }
+        return
+      }
+      const skipBoolean = optionalBooleanPending && A.contains(["true", "false"], arg)
+      optionalBooleanPending = false
+      if (skipBoolean) return
+      return yield* Match.value(arg).pipe(
+        Match.when(
+          (value) =>
+            isCacheTaskInspectionArg(value) ||
+            A.some(
+              ["--cwd", "--heap", "--profile", "--trace"],
+              (option) => value === option || Str.startsWith(`${option}=`)(value)
+            ),
+          () => CacheCommandError.new("Runtime selection does not accept output modes or directory overrides.")
+        ),
+        Match.when("--cache", () =>
+          Effect.sync(() => {
+            cacheValuePending = true
+          })
+        ),
+        Match.when(isTurboCacheControlArg, (value) =>
+          Effect.sync(() => {
+            optionalBooleanPending = A.contains(["--force", "--remote-only", "--remote-cache-read-only"], value)
+          })
+        ),
+        Match.orElse((value) =>
+          Effect.sync(() => {
+            selected = A.append(selected, value)
+          })
+        )
+      )
+    }),
+    { concurrency: 1, discard: true }
+  )
+  if (cacheValuePending) {
+    return yield* CacheCommandError.new("Runtime selection received a missing cache option value.")
+  }
+  return A.appendAll(A.appendAll(selected, ["--dry=json", "--cache=local:"]), forwardedArgs)
+})
+
+/**
+ * Select tasks through the exact native client and verify their manifest commands.
+ *
+ * **Details**
+ * No tasks execute and no toolchain profile is required. Transit nodes retain
+ * their absent command, so callers can distinguish them from executable tasks.
+ * Governed executable cache tasks require the native plan to report strict
+ * environment mode. This neither calculates an identity nor grants reuse. A caller-selected executable must already be verified;
+ * native launcher inference is disabled so it cannot delegate to an installed client.
+ *
+ * **Example** (Select a package and its task dependencies)
+ *
+ * ```ts
+ * import { collectCacheTaskSelection } from "@beep/repo-cli/commands/Cache"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.assert(Effect.isEffect(collectCacheTaskSelection(".", ["run", "lint", "--filter=@beep/identity"])))
+ * ```
+ *
+ * @param repoRoot - Workspace root whose scripts and native task inputs are inspected.
+ * @param args - Execution arguments to convert to a read-only native plan.
+ * @param executable - An optional caller-verified client whose input semantics must be retained.
+ * @returns The selected nodes with exact native inputs and resolved task configuration.
+ * @category queries
+ * @since 0.0.0
+ */
+export const collectCacheTaskSelection = Effect.fn("Cache.collectTaskSelection")(function* (
+  repoRoot: string,
+  args: ReadonlyArray<string>,
+  executable: O.Option<string> = O.none()
+) {
+  const selectedArgs = yield* cacheTaskSelectionArgs(args)
+  const paths = yield* Path.Path
+  const root = paths.resolve(repoRoot)
+  const turbo = yield* resolveCacheTurboBinary(root, executable)
+  const dry = yield* capture(root, turbo, A.prepend(selectedArgs, "--skip-infer")).pipe(
+    Effect.flatMap(decodeTurboRuntimePlanJson),
+    CacheCommandError.mapError("Native task selection did not produce a valid dry plan.")
+  )
+  const workspaces = yield* workspaceManifests(root)
+  const rootManifest = yield* readPackageJsonFile(paths.join(root, "package.json"))
+  const rows = [
+    CacheCensusWorkspace.make({
+      name: "//",
+      directory: ".",
+      scripts: toSortedRecord(rootManifest.scripts)
+    }),
+    ...pipe(
+      workspaces,
+      A.fromIterable,
+      A.map(([name, workspace]) =>
+        CacheCensusWorkspace.make({
+          name,
+          directory: paths.relative(root, workspace.dir),
+          scripts: toSortedRecord(workspace.manifest.scripts)
+        })
+      )
+    )
+  ]
+  const nodes = yield* joinCacheCensusPlan(rows, dry)
+  if (
+    dry.envMode !== "strict" &&
+    A.some(
+      nodes,
+      (node) =>
+        O.isSome(node.command) &&
+        node.configuration.cache &&
+        A.contains(node.configuration.env, "BEEP_CACHE_TOOLCHAIN_DIGEST")
+    )
+  ) {
+    return yield* CacheCommandError.new("Governed cache execution requires strict Turbo environment mode.")
+  }
+  return nodes
+}, CacheCommandError.mapError("Cannot collect the native runtime task selection."))
+
+/**
+ * Verify Turbo workspace names and paths against the manifests before inspecting dependency links.
+ *
+ * **Example** (Plan workspace discovery)
+ *
+ * ```ts
+ * import { collectCacheWorkspaces } from "@beep/repo-cli/commands/Cache/Cache.census"
+ * import * as Effect from "effect/Effect"
+ * console.assert(Effect.isEffect(collectCacheWorkspaces(".")))
+ * ```
+ *
+ * @category queries
+ * @since 0.0.0
+ */
+export const collectCacheWorkspaces = Effect.fn("Cache.collectCacheWorkspaces")(function* (
+  repoRoot: string,
+  executable: O.Option<string> = O.none()
+) {
+  const paths = yield* Path.Path
+  const root = paths.resolve(repoRoot)
+  const turbo = yield* resolveCacheTurboBinary(root, executable)
+  const workspaces = yield* workspaceManifests(root).pipe(
+    CacheCommandError.mapError("Cannot discover workspace manifests.")
+  )
+  const query = yield* capture(root, turbo, ["--skip-infer", "query", "ls", "--output", "json"]).pipe(
+    Effect.flatMap(decodeTurboWorkspaceListJson),
+    CacheCommandError.mapError("Turbo workspace query did not match the census wire contract.")
+  )
+  const queryNames = pipe(
+    query.packages.items,
+    A.map((item) => item.name),
+    A.sort(Order.String)
+  )
+  const discoveredNames = pipe(HashMap.keys(workspaces), A.fromIterable, A.sort(Order.String))
+  if (!S.toEquivalence(S.Array(S.String))(queryNames, discoveredNames)) {
+    return yield* CacheCommandError.new("Turbo workspace population differs from declared workspace discovery.")
+  }
+  for (const item of query.packages.items) {
+    const workspace = yield* HashMap.get(workspaces, item.name).pipe(
+      Effect.fromOption(() => CacheCommandError.new("Turbo returned an undeclared workspace."))
+    )
+    if (paths.resolve(root, item.path) !== workspace.dir) {
+      return yield* CacheCommandError.new("Turbo workspace path differs from the declared canonical workspace.")
+    }
+  }
+  const rootManifest = yield* readPackageJsonFile(paths.join(root, "package.json")).pipe(
+    CacheCommandError.mapError("Cannot read root scripts.")
+  )
+  let workspaceRows = [
+    CacheCensusWorkspace.make({ name: "//", directory: ".", scripts: toSortedRecord(rootManifest.scripts) })
+  ]
+  for (const name of discoveredNames) {
+    const workspace = yield* HashMap.get(workspaces, name).pipe(
+      Effect.fromOption(() => CacheCommandError.new("Workspace disappeared during discovery."))
+    )
+    const directory = paths.relative(root, workspace.dir)
+    workspaceRows = A.append(
+      workspaceRows,
+      CacheCensusWorkspace.make({ name, directory, scripts: toSortedRecord(workspace.manifest.scripts) })
+    )
+  }
+  return workspaceRows
+}, CacheCommandError.mapError("Cannot identify Turbo workspaces."))

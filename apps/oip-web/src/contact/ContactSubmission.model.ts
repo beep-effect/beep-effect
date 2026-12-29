@@ -1,0 +1,385 @@
+/**
+ * Contact form submission contracts for OIP intake.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+
+import { $OipWebId } from "@beep/identity/packages"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { Str } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+const $I = $OipWebId.create("contact/ContactSubmission.model")
+
+const contactEmailPattern =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
+const TrimmedText = S.String.pipe(S.decodeTo(S.NonEmptyString, SchemaTransformation.trim()))
+const TrimmedContactText = TrimmedText.check(
+  S.isMinLength(1, { arbitraryConstraint: { patterns: [{ source: "^\\S(?:[\\s\\S]{0,80}\\S)?$", flags: "" }] } })
+).pipe(
+  $I.annoteSchema("TrimmedContactText", {
+    description: "Trimmed non-empty contact form text."
+  })
+)
+
+const ContactName = TrimmedContactText.pipe(
+  S.check(
+    S.isMinLength(2, {
+      message: "Name must include at least 2 characters."
+    })
+  ),
+  $I.annoteSchema("ContactName", {
+    description: "Normalized contact form name."
+  })
+)
+
+const ContactEmail = TrimmedText.pipe(S.decode(SchemaTransformation.toLowerCase()))
+  .check(
+    S.isMaxLength(254, {
+      message: "Email must be 254 characters or fewer."
+    }),
+    S.isPattern(contactEmailPattern, {
+      message: "Email must be a valid email address.",
+      arbitraryConstraint: { patterns: [{ source: "^[a-z][a-z0-9]{0,15}@example\\.com$", flags: "" }] }
+    })
+  )
+  .pipe(
+    $I.annoteSchema("ContactEmail", {
+      description: "Normalized contact form email address."
+    })
+  )
+
+const ContactMessage = TrimmedContactText.check(
+  S.isMinLength(10, {
+    message: "Message must include at least 10 characters."
+  })
+).pipe(
+  $I.annoteSchema("ContactMessage", {
+    description: "Normalized contact form message."
+  })
+)
+
+const ContactSubmissionStatusBase = LiteralKit(["accepted", "rejected"])
+
+/**
+ * **Example** (Accessing accepted enum value)
+ *
+ * ```ts
+ * import { ContactSubmissionStatus } from "@/contact"
+ *
+ * const accepted = ContactSubmissionStatus.Enum.accepted
+ * console.log(accepted)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const ContactSubmissionStatus = ContactSubmissionStatusBase.pipe(
+  $I.annoteSchema("ContactSubmissionStatus", {
+    description: "Public contact submission result status."
+  }),
+  SchemaUtils.withLiteralKitStatics(ContactSubmissionStatusBase)
+)
+
+/**
+ * **Example** (Typing accepted status string)
+ *
+ * ```ts
+ * import type { ContactSubmissionStatus } from "@/contact"
+ *
+ * const status: ContactSubmissionStatus = "accepted"
+ * console.log(status)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type ContactSubmissionStatus = typeof ContactSubmissionStatus.Type
+
+/**
+ * **Example** (Assigning received message text)
+ *
+ * ```ts
+ * import { ContactResponseMessage } from "@/contact"
+ *
+ * const message: ContactResponseMessage = "Your note was received."
+ * console.log(message)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const ContactResponseMessage = S.NonEmptyString.pipe(
+  $I.annoteSchema("ContactResponseMessage", {
+    description: "Non-empty public message text returned by the OIP contact API."
+  })
+)
+
+/**
+ * **Example** (Typing rejection message string)
+ *
+ * ```ts
+ * import type { ContactResponseMessage } from "@/contact"
+ *
+ * const message: ContactResponseMessage = "The submission could not be accepted."
+ * console.log(message)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type ContactResponseMessage = typeof ContactResponseMessage.Type
+
+/**
+ * **Example** (Decoding form submission payload)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import * as Effect from "effect/Effect";
+ * import { decodeContactSubmission } from "@/contact"
+ *
+ * const program = decodeContactSubmission({
+ *   email: "builder@example.com",
+ *   message: "I would like to discuss a patent matter.",
+ *   name: "Builder",
+ *   submittedAt: S.Natural.make(0)
+ * })
+ *
+ * Effect.runPromise(program).then((submission) => {
+ *   console.log(submission.email)
+ * })
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ContactSubmission extends S.Opaque<ContactSubmission, { readonly brand: unique symbol }>()(
+  S.Struct({
+    company: S.OptionFromOptionalKey(TrimmedContactText).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    email: ContactEmail,
+    message: ContactMessage,
+    name: ContactName,
+    phone: S.OptionFromOptionalKey(TrimmedContactText).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    posture: S.OptionFromOptionalKey(TrimmedContactText).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    submittedAt: S.Natural,
+    technology: S.OptionFromOptionalKey(TrimmedContactText).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    website: S.OptionFromOptionalKey(TrimmedContactText).pipe(S.withConstructorDefault(Effect.succeedNone))
+  }).pipe(
+    $I.annoteSchema("ContactSubmission", {
+      description: "Browser-submitted OIP contact form payload."
+    })
+  )
+) {
+  static readonly decodeUnknownEffect = S.decodeUnknownEffect(this)
+}
+
+const ContactSubmissionFormSubmittedAtFromString = S.FiniteFromString.pipe(
+  S.decodeTo(S.Natural),
+  $I.annoteSchema("ContactSubmissionFormSubmittedAtFromString", {
+    description: "Form-submitted contact timestamp decoded from a numeric string."
+  })
+)
+
+const ContactSubmissionFormSubmittedAt = S.Union([S.Natural, ContactSubmissionFormSubmittedAtFromString]).pipe(
+  S.withDecodingDefaultKey(Effect.succeed(0)),
+  $I.annoteSchema("ContactSubmissionFormSubmittedAt", {
+    description: "Form-submitted contact timestamp decoded from a number or numeric string."
+  })
+)
+
+/**
+ * **Example** (Making normalized form payload)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { ContactSubmissionFormPayload } from "@/contact"
+ *
+ * const payload = ContactSubmissionFormPayload.make({
+ *   email: "builder@example.com",
+ *   message: "I would like to discuss a patent matter.",
+ *   name: "Builder",
+ *   submittedAt: S.Natural.make(0)
+ * })
+ *
+ * console.log(payload.submittedAt)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class ContactSubmissionFormPayload extends S.Opaque<
+  ContactSubmissionFormPayload,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    company: S.optionalKey(TrimmedContactText),
+    email: ContactEmail,
+    message: ContactMessage,
+    name: ContactName,
+    phone: S.optionalKey(TrimmedContactText),
+    posture: S.optionalKey(TrimmedContactText),
+    submittedAt: ContactSubmissionFormSubmittedAt,
+    technology: S.optionalKey(TrimmedContactText),
+    website: S.optionalKey(TrimmedContactText)
+  }).pipe(
+    $I.annoteSchema("ContactSubmissionFormPayload", {
+      description: "Normalized browser form payload before contact submission decoding."
+    })
+  )
+) {
+  static readonly decodeUnknownResult = S.decodeUnknownResult(this)
+  static readonly decodeUnknownEffect = S.decodeUnknownEffect(this)
+}
+
+const formTextOption = (value: FormDataEntryValue | null): O.Option<string> =>
+  pipe(O.fromNullishOr(value), O.filter(P.isString), O.map(Str.trim), O.filter(Str.isNonEmpty))
+
+const requiredFormTextValue = (value: FormDataEntryValue | null): string =>
+  pipe(
+    formTextOption(value),
+    O.getOrElse(() => "")
+  )
+
+const contactSubmissionPayloadInputFromFormData = (formData: FormData) => ({
+  email: requiredFormTextValue(formData.get("email")),
+  message: requiredFormTextValue(formData.get("message")),
+  name: requiredFormTextValue(formData.get("name")),
+  ...O.getSomesStruct({
+    company: formTextOption(formData.get("company")),
+    phone: formTextOption(formData.get("phone")),
+    posture: formTextOption(formData.get("posture")),
+    submittedAt: formTextOption(formData.get("submittedAt")),
+    technology: formTextOption(formData.get("technology")),
+    website: formTextOption(formData.get("website"))
+  })
+})
+
+const contactSubmissionPayloadFallback = (formData: FormData): ContactSubmissionFormPayload =>
+  ContactSubmissionFormPayload.make({
+    email: requiredFormTextValue(formData.get("email")),
+    message: requiredFormTextValue(formData.get("message")),
+    name: requiredFormTextValue(formData.get("name")),
+    submittedAt: S.Natural.make(0),
+    ...O.getSomesStruct({
+      company: formTextOption(formData.get("company")),
+      phone: formTextOption(formData.get("phone")),
+      posture: formTextOption(formData.get("posture")),
+      technology: formTextOption(formData.get("technology")),
+      website: formTextOption(formData.get("website"))
+    })
+  })
+
+/**
+ * Effectfully converts browser form data into the contact submission wire payload.
+ *
+ * **Example** (Effectfully converting FormData)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect";
+ * import { contactSubmissionPayloadFromFormDataEffect } from "@/contact"
+ *
+ * const formData = new FormData()
+ * formData.set("email", "builder@example.com")
+ * formData.set("message", "I would like to discuss a patent matter.")
+ * formData.set("name", "Builder")
+ * formData.set("submittedAt", "0")
+ *
+ * Effect.runPromise(contactSubmissionPayloadFromFormDataEffect(formData))
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const contactSubmissionPayloadFromFormDataEffect = (formData: FormData) =>
+  ContactSubmissionFormPayload.decodeUnknownEffect(contactSubmissionPayloadInputFromFormData(formData))
+
+/**
+ * Converts browser form data into the contact submission wire payload.
+ *
+ * **Example** (Converting FormData to payload)
+ *
+ * ```ts
+ * import { contactSubmissionPayloadFromFormData } from "@/contact"
+ *
+ * const formData = new FormData()
+ * formData.set("email", "builder@example.com")
+ * formData.set("message", "I would like to discuss a patent matter.")
+ * formData.set("name", "Builder")
+ * formData.set("submittedAt", "0")
+ *
+ * const payload = contactSubmissionPayloadFromFormData(formData)
+ * console.log(payload.email)
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const contactSubmissionPayloadFromFormData = (formData: FormData): ContactSubmissionFormPayload =>
+  pipe(contactSubmissionPayloadInputFromFormData(formData), (input) =>
+    pipe(
+      ContactSubmissionFormPayload.decodeUnknownResult(input),
+      Result.getOrElse(() => contactSubmissionPayloadFallback(formData))
+    )
+  )
+
+/**
+ * **Example** (Creating accepted response object)
+ *
+ * ```ts
+ * import { ContactSubmissionResponse } from "@/contact"
+ *
+ * const response = ContactSubmissionResponse.make({
+ *   message: "Your note was received.",
+ *   status: "accepted"
+ * })
+ *
+ * console.log(response.status)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class ContactSubmissionResponse extends S.Opaque<ContactSubmissionResponse, { readonly brand: unique symbol }>()(
+  S.Struct({
+    message: ContactResponseMessage,
+    status: ContactSubmissionStatus
+  }).pipe(
+    $I.annoteSchema("ContactSubmissionResponse", {
+      description: "Public contact submission response."
+    })
+  )
+) {}
+
+/**
+ * Decodes unknown input into a contact submission.
+ *
+ * **Example** (Decoding unknown input payload)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import * as Effect from "effect/Effect";
+ * import { decodeContactSubmission } from "@/contact"
+ *
+ * const program = decodeContactSubmission({
+ *   email: "builder@example.com",
+ *   message: "I would like to discuss a patent matter.",
+ *   name: "Builder",
+ *   submittedAt: S.Natural.make(0)
+ * })
+ *
+ * Effect.runPromise(program)
+ * ```
+ *
+ * @category utilities
+ * @since 0.0.0
+ */
+export const decodeContactSubmission = (input: unknown): Effect.Effect<ContactSubmission, S.SchemaError> =>
+  ContactSubmission.decodeUnknownEffect(input)

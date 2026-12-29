@@ -1,0 +1,246 @@
+name: Shard Overflow
+
+# Test Unit partitions that Test Plan routed to the self-hosted overflow pool
+# (docs/runbooks/ci-runner-reliability.md, "Shard overflow pool").
+# check.yml calls this workflow once per routed partition; the job is the
+# hosted `Test Unit (<partition>)` shard with `runs-on` swapped for the
+# overflow label (`beep-fleet-overflow`), and ci-runner-security.test.ts fails
+# when the two drift apart. The organization runner group `beep-shard-overflow`
+# admits only this file from Beep and seven named partner workflows, all at
+# refs/heads/main. A pull request cannot replace this definition,
+# and the job condition below refuses a fork's pull request even if a caller
+# routes one. Secrets reach the job the way they reach the hosted shard:
+# write credentials only on a push through the `turbo-cache-write`
+# environment, read-only cache credentials on a same-repository pull request.
+
+on:
+  workflow_call:
+    inputs:
+      partition:
+        description: The Test Unit partition this job runs.
+        required: true
+        type: string
+      planned_partitions:
+        description: The run's whole Test Unit plan (JSON array), for the unplanned-partition check.
+        required: true
+        type: string
+      docs_only:
+        description: Change Profile's docs_only output.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Event facts only, as in check.yml: the shard passes --event-base, which the
+  # CLI resolves from GITHUB_SHA and the event payload (fixed across jobs and
+  # partial reruns), so routed and hosted shards diff against one base.
+  BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  # The job id matches check.yml's hosted shard so `github.job`, and with it
+  # every artifact name, is the same on either runner.
+  test-unit-shard:
+    name: Overflow
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # A job-only rerun can inherit the original split without running Test Plan.
+    # Keep the shard and its evidence, but never reuse that placement on a retry.
+    runs-on: >-
+      ${{ github.run_attempt == '1' && vars.BEEP_SHARD_OVERFLOW == 'on' &&
+      vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' && 'beep-fleet-overflow' || 'ubuntu-24.04' }}
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    steps:
+      # check.yml says why. No fleet runner has needed it.
+      - name: Give up on an unanswered connection after 20 seconds
+        if: runner.environment == 'github-hosted'
+        continue-on-error: true
+        run: sudo -n sysctl -w net.ipv4.tcp_syn_retries=3
+
+      - name: Checkout repository
+        id: checkout
+        # A checkout takes 10 seconds, but about one in 140 sat on a slow
+        # connection for minutes. Git drops a connection that stays under
+        # 1 MB/s for 20 seconds; the next step then checks out on a new one.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Checkout repository again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Determine lane execution
+        id: lane-gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          should_run=true
+          docs_only="${{ inputs.docs_only }}"
+          if [[ "$docs_only" == "true" ]]; then
+            should_run=false
+          fi
+          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+      - name: Setup monorepo CI
+        if: steps.lane-gate.outputs.should_run == 'true'
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          node-version: "22.23.4"
+          native-pdf-tools: ${{ startsWith(inputs.partition, 'repo-cli') }}
+          free-disk: "true"
+          free-disk-min-gib: "64"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Verify coverage runtime features
+        if: steps.lane-gate.outputs.should_run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preserve the existing coverage runtime: newer Node versions have a
+          # native escaped-key round-trip defect. Float16Array is scoped to test
+          # workers by vitest.shared.ts, never granted through job-wide NODE_OPTIONS.
+          node --js-float16array -p "'Node ' + process.versions.node + ', ' + Float16Array.name"
+
+      - name: Run Test Unit shard
+        id: unit-tests
+        if: steps.lane-gate.outputs.should_run == 'true'
+        env:
+          PARTITION: ${{ inputs.partition }}
+          PLANNED_PARTITIONS: ${{ inputs.planned_partitions }}
+        run: |
+          set -euo pipefail
+          run_lane() {
+            setsid bun run beep "$@" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=(--event-base)
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected)
+          fi
+          shape_args+=(--summarize)
+          coverage_output=".beep/ci-coverage/$PARTITION"
+
+          # The timings read this run's Vitest reports, also after a red one. They are a
+          # measurement and never decide the job.
+          status=0
+          run_lane ci lane test-unit --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" --coverage-output "$coverage_output" "${shape_args[@]}" || status=$?
+          bun run beep ci unit-timings --partition "$PARTITION" --coverage-output "$coverage_output" --out ".beep/ci-unit-timings/$PARTITION/$PARTITION.json" || echo "::warning::unit timings failed for $PARTITION"
+          exit "$status"
+
+      # A failed producer never seals coverage evidence. Preserve its raw test
+      # reports separately so bounded console output cannot hide later failures.
+      - name: Upload failed Unit test reports
+        if: failure() && steps.unit-tests.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-failures-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
+          path: |
+            packages/**/coverage/**/unit-results.json
+            apps/**/coverage/**/unit-results.json
+            infra/coverage/**/unit-results.json
+            tools/**/coverage/**/unit-results.json
+            !**/node_modules/**
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload Unit coverage evidence
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-coverage-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
+          path: .beep/ci-coverage/${{ inputs.partition }}/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+      # Per-package and per-file timings. A measurement: the upload never decides the job.
+      - name: Upload Unit test timings
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-timings-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.partition }}
+          path: .beep/ci-unit-timings/${{ inputs.partition }}/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Append Turbo summary
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        run: bun run beep ci append-turbo-summary
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error.
+      - name: Report gate records
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Test Unit (${{ inputs.partition }})
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ inputs.partition }}
+
+      - name: Upload gate reports and task outcomes
+        if: steps.lane-gate.outputs.should_run == 'true' && always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ inputs.partition }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-${{ github.job }}-${{ inputs.partition || 'single' }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Skip lane
+        if: steps.lane-gate.outputs.should_run != 'true'
+        run: echo "Skipping Test Unit (${{ inputs.partition }}) for this change set."
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi

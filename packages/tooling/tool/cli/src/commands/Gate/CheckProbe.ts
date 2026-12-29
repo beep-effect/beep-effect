@@ -1,0 +1,414 @@
+/**
+ * Unbuilt-reference probe: a filesystem-only check that every project a package
+ * references has its declaration index on disk before the check gate runs the compiler.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as A from "effect/Array"
+import * as Cache from "effect/Cache"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults"
+import { thunkFalse } from "@beep/utils/thunk"
+
+import { Tsconfig } from "./Tsconfig.ts"
+
+const $I = $RepoCliId.create("commands/Quality/CheckProbe")
+
+/**
+ * **Example** (Explain an unreadable tsconfig)
+ *
+ * ```ts
+ * import { CheckProbeReadError } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ *
+ * const error = CheckProbeReadError.make({ message: "Failed to read references from /repo/tsconfig.json." })
+ * console.log(error._tag) // "CheckProbeReadError"
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class CheckProbeReadError extends S.TaggedError<CheckProbeReadError, { readonly brand: unique symbol }>(
+  $I`CheckProbeReadError`
+)(
+  "CheckProbeReadError",
+  { message: S.String, cause: S.optionalKey(S.Defect({ includeStack: true })) },
+  $I.annoteError<CheckProbeReadError>("CheckProbeReadError", {
+    description: "A tsconfig or package manifest the unbuilt-reference probe reads could not be read or resolved."
+  })
+) {}
+
+const readFailure =
+  (message: string) =>
+  (cause: unknown): CheckProbeReadError =>
+    CheckProbeReadError.make({ message, cause })
+
+/**
+ * **Details**
+ *
+ * The probe prints `message`, its one line, before failing, so the error is
+ * marked reported: the CLI renders nothing more and exits with code 1.
+ *
+ * **Example** (Describe an unbuilt upstream)
+ *
+ * ```ts
+ * import { UnbuiltReferenceOutputs } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ *
+ * const error = UnbuiltReferenceOutputs.make({
+ *   message: "[beep-cli] @beep/types check: unbuilt upstream declarations: 1 missing",
+ *   package: "@beep/types",
+ *   missing: 1,
+ *   firstOutput: "../../modeling/utils/dist/index.d.ts",
+ *   buildCommand: "bun x turbo run build --filter=@beep/types^...",
+ * })
+ * console.log(error.missing) // 1
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutputs, { readonly brand: unique symbol }>(
+  $I`UnbuiltReferenceOutputs`
+)(
+  "UnbuiltReferenceOutputs",
+  {
+    message: S.String,
+    package: S.String,
+    missing: S.Int,
+    firstOutput: S.String,
+    buildCommand: S.String
+  },
+  $I.annoteError<UnbuiltReferenceOutputs>("UnbuiltReferenceOutputs", {
+    description:
+      "A package check stopped before its compiler because referenced projects have no declaration index on disk."
+  })
+) {
+  /** Process exit code reported when this error reaches the runtime boundary. */
+  override readonly [Runtime.errorExitCode] = 1
+
+  /** The probe already printed its one line; the runtime adds nothing. */
+  override readonly [Runtime.errorReported] = false
+}
+
+// The base config emits declarations to `${configDir}/dist`; a referenced
+// project that sets no `outDir` of its own lands there.
+const DEFAULT_DECLARATION_OUT_DIR = "dist"
+const DECLARATION_INDEX_FILE = "index.d.ts"
+const SOURCE_DIR = "src"
+const SOURCE_INDEX_FILE = "index.ts"
+
+/**
+ * A referenced project whose declaration index is absent, so a program that
+ * keeps the reference would report TS6305 instead of type errors.
+ *
+ * **Example** (Describe a missing output)
+ *
+ * ```ts
+ * import { MissingReferenceOutput } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ *
+ * const missing = MissingReferenceOutput.make({
+ *   package: "@beep/hubspot",
+ *   reference: "../../foundation/modeling/schema/tsconfig.json",
+ *   declarationFile: "packages/foundation/modeling/schema/dist/index.d.ts",
+ * })
+ * console.log(missing.declarationFile.endsWith("index.d.ts")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class MissingReferenceOutput extends S.Opaque<MissingReferenceOutput, { readonly brand: unique symbol }>()(
+  S.Struct({
+    package: S.String,
+    reference: S.String,
+    declarationFile: S.String
+  }).pipe(
+    $I.annoteSchema("MissingReferenceOutput", {
+      description:
+        "A project referenced by a package whose declaration index (outDir/index.d.ts) does not exist on disk."
+    })
+  )
+) {}
+
+class PackageManifestName extends S.Opaque<PackageManifestName, { readonly brand: unique symbol }>()(
+  S.Struct({ name: S.optionalKey(S.String) }).pipe(
+    $I.annoteSchema("PackageManifestName", {
+      description: "The name field of a workspace package manifest, read to address its build closure."
+    })
+  )
+) {}
+
+const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(PackageManifestName))
+
+/**
+ * Read the `references` of a package's `tsconfig.json`, keeping each
+ * reference's `path` only.
+ *
+ * **Example** (List a package's references)
+ *
+ * ```ts
+ * import { readTsconfigReferences } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = readTsconfigReferences("/repo/packages/foundation/primitive/types")
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @param packageDir - Absolute package directory holding `tsconfig.json`.
+ * @returns The reference paths, as written, in declaration order.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferences")(function* (
+  packageDir: string
+): Effect.fn.Return<ReadonlyArray<{ readonly path: string }>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path
+  const tsconfigPath = path.join(packageDir, "tsconfig.json")
+  const tsconfig = yield* Tsconfig.load(tsconfigPath).pipe(
+    Effect.mapError(readFailure(`Failed to read references from ${tsconfigPath}.`))
+  )
+
+  return A.map(tsconfig.references ?? A.empty(), (reference) => ({ path: reference.path }))
+})
+
+const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(function* (
+  packageDir: string,
+  reference: string
+): Effect.fn.Return<string, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const resolved = path.resolve(packageDir, reference)
+  const stat = yield* fs.stat(resolved).pipe(Effect.option)
+
+  return O.isSome(stat) && stat.value.type === "Directory" ? path.join(resolved, "tsconfig.json") : resolved
+})
+
+const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIndex")(function* (
+  tsconfigPath: string
+): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const { compilerOptions } = yield* Tsconfig.resolve(tsconfigPath).pipe(
+    Effect.mapError(readFailure(`Failed to resolve compilerOptions.outDir of referenced project ${tsconfigPath}.`))
+  )
+  const projectDir = path.dirname(tsconfigPath)
+  const outDir = path.resolve(projectDir, compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR)
+  const sourceEntries = yield* fs
+    .readDirectory(path.join(projectDir, SOURCE_DIR))
+    .pipe(Effect.orElseSucceed(() => [SOURCE_INDEX_FILE]))
+
+  return A.contains(sourceEntries, SOURCE_INDEX_FILE) ? path.join(outDir, DECLARATION_INDEX_FILE) : outDir
+})
+
+/**
+ * Memo of each referenced tsconfig's declaration index, so a run that probes
+ * many packages resolves each `extends` chain once.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadError>
+
+/**
+ * Make a {@link DeclarationIndexCache} for one probe run.
+ *
+ * **Details**
+ *
+ * The repo has about 185 projects behind 1,273 references, so a run
+ * resolves each extends chain once. The cache lives for one run, so it is
+ * unbounded.
+ *
+ * **Example** (Share one cache across packages)
+ *
+ * ```ts
+ * import { makeDeclarationIndexCache } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(makeDeclarationIndexCache)) // true
+ * ```
+ *
+ * @category constructors
+ * @since 0.0.0
+ */
+export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, never, FileSystem.FileSystem | Path.Path> =
+  Cache.make({ lookup: referencedDeclarationIndex, capacity: Number.MAX_SAFE_INTEGER })
+
+/**
+ * List the referenced projects of one package whose declaration index is
+ * missing, without spawning a compiler.
+ *
+ * **Details**
+ *
+ * A project's declaration index is `<outDir>/index.d.ts`, with `outDir`
+ * resolved through the project's full `extends` chain (absolute, with
+ * `${configDir}` substituted). A project without a `src/index.ts` emits no
+ * such file, so its `outDir` itself must exist.
+ *
+ * **Example** (Probe one package)
+ *
+ * ```ts
+ * import { makeDeclarationIndexCache, missingReferenceOutputs } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = Effect.flatMap(makeDeclarationIndexCache, (cache) =>
+ *   missingReferenceOutputs("/repo", { name: "@beep/types", dir: "/repo/packages/foundation/primitive/types" }, cache)
+ * )
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @param relativeTo - Directory each reported `declarationFile` is made relative to.
+ * @param pkg - The package's name and absolute directory.
+ * @param declarationIndexes - The run's declaration-index memo.
+ * @returns One entry per reference whose declaration output does not exist, in reference order.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOutputs")(function* (
+  relativeTo: string,
+  pkg: { readonly name: string; readonly dir: string },
+  declarationIndexes: DeclarationIndexCache
+): Effect.fn.Return<ReadonlyArray<MissingReferenceOutput>, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const references = yield* readTsconfigReferences(pkg.dir)
+
+  return yield* Effect.forEach(
+    references,
+    Effect.fnUntraced(function* (reference) {
+      const tsconfigPath = yield* referencedTsconfigPath(pkg.dir, reference.path)
+      const declarationFile = yield* Cache.get(declarationIndexes, tsconfigPath)
+      const exists = yield* fs.exists(declarationFile).pipe(Effect.orElseSucceed(thunkFalse))
+
+      return exists
+        ? A.empty<MissingReferenceOutput>()
+        : A.of(
+            MissingReferenceOutput.make({
+              package: pkg.name,
+              reference: reference.path,
+              declarationFile: path.relative(relativeTo, declarationFile)
+            })
+          )
+    }),
+    { concurrency: 1 }
+  ).pipe(Effect.map(A.flatten))
+})
+
+/**
+ * The command that builds a package's upstream closure, as `package-verify`'s
+ * `check:build-closure` step runs it.
+ *
+ * **Example** (Name the fix for one package)
+ *
+ * ```ts
+ * import { packageBuildClosureCommand } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ *
+ * console.log(packageBuildClosureCommand("@beep/types")) // "bun x turbo run build --filter=@beep/types^..."
+ * ```
+ *
+ * @param packageName - Workspace package name.
+ * @returns The shell command text.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const packageBuildClosureCommand = (packageName: string): string => buildClosureCommand(packageName)
+
+const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
+  packageDir: string
+): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifestPath = path.join(packageDir, "package.json")
+  const manifest = yield* fs
+    .readFileString(manifestPath)
+    .pipe(
+      Effect.flatMap(decodePackageManifestName),
+      Effect.mapError(readFailure(`Failed to read the package name from ${manifestPath}.`))
+    )
+
+  return O.getOrElse(O.fromUndefinedOr(manifest.name), () => packageDir)
+})
+
+/**
+ * The one line a package check prints when referenced projects have no
+ * declaration index: the missing count, the first missing output and the
+ * build-closure command.
+ *
+ * **Example** (Name an unbuilt upstream)
+ *
+ * ```ts
+ * import { MissingReferenceOutput, unbuiltReferenceLine } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ *
+ * const missing = MissingReferenceOutput.make({
+ *   package: "@beep/types",
+ *   reference: "../utils",
+ *   declarationFile: "../utils/dist/index.d.ts",
+ * })
+ * console.log(unbuiltReferenceLine("@beep/types")([missing]).startsWith("[beep-cli] @beep/types check")) // true
+ * ```
+ *
+ * @param name - The package name.
+ * @returns The line for every missing declaration index, the first named, without a newline.
+ * @category utilities
+ * @since 0.0.0
+ */
+export const unbuiltReferenceLine =
+  (name: string) =>
+  (missing: A.NonEmptyReadonlyArray<MissingReferenceOutput>): string =>
+    `[beep-cli] ${name} check: unbuilt upstream declarations: ${A.length(missing)} missing (first: ${A.headNonEmpty(missing).declarationFile}); build them with: ${packageBuildClosureCommand(name)}`
+
+/**
+ * Stop a package check before its compiler when a referenced project has no
+ * declaration index, printing one line instead of one TS6305 per reference.
+ *
+ * **Details**
+ *
+ * The probe is filesystem-only. On a built tree it prints nothing and
+ * succeeds. Otherwise it writes one line to stderr naming the missing count,
+ * the first missing output (relative to the package) and the build-closure
+ * command, then fails with {@link UnbuiltReferenceOutputs}, which the runtime
+ * treats as already reported. A package whose manifest has no `name` is named
+ * by its directory.
+ *
+ * **Example** (Guard a package check)
+ *
+ * ```ts
+ * import { checkPackageReferencesBuilt } from "@beep/repo-cli/commands/Gate/CheckProbe"
+ * import * as Effect from "effect/Effect"
+ *
+ * const program = checkPackageReferencesBuilt("/repo/packages/foundation/primitive/types")
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @param packageDir - Absolute package directory holding `package.json` and `tsconfig.json`.
+ * @returns Succeeds on a built upstream; fails after printing its one line otherwise.
+ * @category use-cases
+ * @since 0.0.0
+ */
+export const checkPackageReferencesBuilt = Effect.fn("CheckProbe.checkPackageReferencesBuilt")(function* (
+  packageDir: string
+): Effect.fn.Return<void, CheckProbeReadError | UnbuiltReferenceOutputs, FileSystem.FileSystem | Path.Path> {
+  const name = yield* readPackageName(packageDir)
+  const declarationIndexes = yield* makeDeclarationIndexCache
+  const missing = yield* missingReferenceOutputs(packageDir, { name, dir: packageDir }, declarationIndexes)
+  if (A.isReadonlyArrayNonEmpty(missing)) {
+    const buildCommand = packageBuildClosureCommand(name)
+    const message = unbuiltReferenceLine(name)(missing)
+    yield* Console.error(message)
+    return yield* UnbuiltReferenceOutputs.make({
+      message,
+      package: name,
+      missing: A.length(missing),
+      firstOutput: A.headNonEmpty(missing).declarationFile,
+      buildCommand
+    })
+  }
+})

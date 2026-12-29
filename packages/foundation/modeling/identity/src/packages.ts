@@ -1,0 +1,1298 @@
+/**
+ * Canonical identity composers for every `@beep/*` workspace namespace.
+ *
+ * **Details**
+ *
+ * Each export is a pre-built {@link Identity.IdentityComposer} scoped to a
+ * specific workspace package. Use these to derive schema identifiers,
+ * error tags, and service keys without manually calling `make`.
+ *
+ * Every package export is an independent, pure-annotated `$I.create("<slug>")`
+ * leaf, so a bundle that imports one composer drops every other slug. The
+ * `$I.compose(...)` groups are the registry that `beep create-package` and the
+ * identity-registry lint read and write; they are pure and only
+ * {@link RepoPkgs} evaluates them.
+ *
+ * **Example** (Derive schema and service IDs)
+ *
+ * ```ts
+ * import { $I, $SchemaId } from "@beep/identity/packages"
+ *
+ * const serviceId = $SchemaId`TenantService`
+ * const customId = $I.create("custom").make("CustomService")
+ * console.log(serviceId)
+ * console.log(customId)
+ * ```
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+import { IdentityAuthority } from "./Authority.ts"
+import * as Identity from "./Id.ts"
+
+/**
+ * Root identity composer for the `@beep` namespace.
+ *
+ * **Details**
+ *
+ * All other package composers are derived from this root via `compose`.
+ *
+ * **Example** (Make root custom segment)
+ *
+ * ```ts import.meta.vitest name="Make root custom segment"
+ * import { $I } from "@beep/identity/packages"
+ *
+ * const id = $I.make("CustomSegment")
+ * id // => "@beep/CustomSegment"
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $I = Identity.make("beep", { authority: IdentityAuthority, prefix: "beep" }).$BeepId
+
+const generatedComposers = /*#__PURE__*/ $I.compose(
+  // Foundation Packages
+  "chalk",
+  "identity",
+  "observability",
+  "schema",
+  "types",
+  "ui",
+  "utils",
+
+  // Professional runtime packages
+  "law-practice-domain",
+  "law-practice-use-cases",
+  "law-practice-server",
+
+  // Repository Tooling Packages
+  "repo-cli",
+  "repo-configs",
+  "repo-utils",
+
+  // Shared Kernel Slice Packages
+  "shared-domain",
+
+  "oip-web",
+  "duckdb",
+  "anthropic",
+  "sanity",
+  "hubspot",
+  "ai-sync",
+  "file-processing",
+  "libpff",
+  "uspto",
+  "pglite",
+  "m365",
+  "m365-mcp",
+  "mcp-kit",
+  "lint-rules",
+  "tsgo-shim",
+  "practice-kg-mcp",
+  "skill-contract",
+  "codegen-kit",
+  "test-runner",
+  "occt",
+  "pdf-tools",
+  "technical-drawing",
+  "mcpb-kit",
+  "jsonc",
+  "jsonl",
+  "github-commands",
+  "commands",
+  "git",
+  "xdg",
+  "cli-kit",
+  "repo-workspaces",
+  "github-actions",
+  "beep-effect-web",
+  "repo-cli-kit",
+  "sqlite",
+  "infra-turbo-cache",
+  "alchemy-github-runners",
+  "alchemy-aws-extras",
+  "alchemy-vercel",
+  "infra-cost-controls",
+  "infra-github",
+  "infra-ci-runners",
+  "gate-report",
+  "repo-gate-record",
+  "repo-gate-run",
+  "repo-gate-vitest",
+  "text",
+  "corpus-restore",
+  "practice-service"
+)
+
+/**
+ * Record type of every registered package composer, keyed by accessor name.
+ *
+ * **Details**
+ *
+ * The type is read off the `$I.compose(...)` registry groups, so it names
+ * every slug the identity-registry lint and `beep create-package` maintain.
+ * {@link RepoPkgs} has this type.
+ *
+ * **Example** (Read a composer type from the registry)
+ *
+ * ```ts
+ * import type { RegisteredComposers } from "@beep/identity/packages"
+ *
+ * type SchemaComposer = RegisteredComposers["$SchemaId"]
+ * const accessor: keyof RegisteredComposers = "$SchemaId"
+ * console.log(accessor)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type RegisteredComposers = typeof generatedComposers
+
+const registeredComposers = (): RegisteredComposers => ({ ...generatedComposers })
+
+// --- foundation ---
+
+/**
+ * Identity composer for the `@beep/identity` package.
+ *
+ * **Example** (Make identity package ID)
+ *
+ * ```ts import.meta.vitest name="Make identity package ID"
+ * import { $IdentityId } from "@beep/identity/packages"
+ *
+ * const id = $IdentityId.make("Composer")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PURE__*/ $I.create("identity")
+
+/**
+ * Identity composer for the `@beep/schema` package.
+ *
+ * **Example** (Make schema package ID)
+ *
+ * ```ts import.meta.vitest name="Make schema package ID"
+ * import { $SchemaId } from "@beep/identity/packages"
+ *
+ * const id = $SchemaId.make("EntityId")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SchemaId: Identity.IdentityComposer<"@beep/schema"> = /*#__PURE__*/ $I.create("schema")
+
+/**
+ * Identity composer for the `@beep/types` package.
+ *
+ * **Example** (Make types package ID)
+ *
+ * ```ts import.meta.vitest name="Make types package ID"
+ * import { $TypesId } from "@beep/identity/packages"
+ *
+ * const id = $TypesId.make("NonEmpty")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TypesId: Identity.IdentityComposer<"@beep/types"> = /*#__PURE__*/ $I.create("types")
+
+/**
+ * Identity composer for the `@beep/utils` package.
+ *
+ * **Example** (Make utils package ID)
+ *
+ * ```ts import.meta.vitest name="Make utils package ID"
+ * import { $UtilsId } from "@beep/identity/packages"
+ *
+ * const id = $UtilsId.make("Retry")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ $I.create("utils")
+
+// --- ui ---
+
+/**
+ * Identity composer for the `@beep/ui` package.
+ *
+ * **Example** (Make UI package ID)
+ *
+ * ```ts import.meta.vitest name="Make UI package ID"
+ * import { $UiId } from "@beep/identity/packages"
+ *
+ * const id = $UiId.make("Button") // initial type: `Identity.IdentityComposer<"@beep/ui/Button">`
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $UiId: Identity.IdentityComposer<"@beep/ui"> = /*#__PURE__*/ $I.create("ui")
+
+// --- tooling ---
+
+/**
+ * Identity composer for the `@beep/repo-cli` package.
+ *
+ * **Example** (Make repo CLI package ID)
+ *
+ * ```ts import.meta.vitest name="Make repo CLI package ID"
+ * import { $RepoCliId } from "@beep/identity/packages"
+ *
+ * const id = $RepoCliId.make("Command")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoCliId: Identity.IdentityComposer<"@beep/repo-cli"> = /*#__PURE__*/ $I.create("repo-cli")
+
+/**
+ * Identity composer for the `@beep/repo-configs` package.
+ *
+ * **Example** (Make repo configs package ID)
+ *
+ * ```ts import.meta.vitest name="Make repo configs package ID"
+ * import { $RepoConfigsId } from "@beep/identity/packages"
+ *
+ * const id = $RepoConfigsId.make("Command")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoConfigsId: Identity.IdentityComposer<"@beep/repo-configs"> = /*#__PURE__*/ $I.create("repo-configs")
+
+/**
+ * Identity composer for the `@beep/repo-utils` package.
+ *
+ * **Example** (Make repo utils package ID)
+ *
+ * ```ts import.meta.vitest name="Make repo utils package ID"
+ * import { $RepoUtilsId } from "@beep/identity/packages"
+ *
+ * const id = $RepoUtilsId.make("FileTree")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoUtilsId: Identity.IdentityComposer<"@beep/repo-utils"> = /*#__PURE__*/ $I.create("repo-utils")
+
+// --- shared ---
+
+/**
+ * Identity composer for the `@beep/shared-domain` package.
+ *
+ * **Example** (Make shared domain package ID)
+ *
+ * ```ts import.meta.vitest name="Make shared domain package ID"
+ * import { $SharedDomainId } from "@beep/identity/packages"
+ *
+ * const id = $SharedDomainId.make("TenantId")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SharedDomainId: Identity.IdentityComposer<"@beep/shared-domain"> =
+  /*#__PURE__*/ $I.create("shared-domain")
+
+/**
+ * Identity composer for the `@beep/observability` package.
+ *
+ * **Example** (Make observability package ID)
+ *
+ * ```ts import.meta.vitest name="Make observability package ID"
+ * import { $ObservabilityId } from "@beep/identity/packages"
+ *
+ * const id = $ObservabilityId.make("Tracer")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> =
+  /*#__PURE__*/ $I.create("observability")
+
+/**
+ * Identity composer for the `@beep/chalk` package.
+ *
+ * **Example** (Make chalk package ID)
+ *
+ * ```ts import.meta.vitest name="Make chalk package ID"
+ * import { $ChalkId } from "@beep/identity/packages"
+ *
+ * const id = $ChalkId.make("Formatter")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ $I.create("chalk")
+
+// --- p3 professional runtime proof ---
+
+/**
+ * Identity composer for the `@beep/law-practice-domain` package.
+ *
+ * **Example** (Make law practice domain ID)
+ *
+ * ```ts import.meta.vitest name="Make law practice domain ID"
+ * import { $LawPracticeDomainId } from "@beep/identity/packages"
+ *
+ * const id = $LawPracticeDomainId.make("Matter")
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $LawPracticeDomainId: Identity.IdentityComposer<"@beep/law-practice-domain"> =
+  /*#__PURE__*/ $I.create("law-practice-domain")
+
+/**
+ * Identity composer for the `@beep/law-practice-use-cases` package.
+ *
+ * **Example** (Make law practice use-cases ID)
+ *
+ * ```ts
+ * import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+ *
+ * const id = $LawPracticeUseCasesId.make("OfficeActionReview")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $LawPracticeUseCasesId: Identity.IdentityComposer<"@beep/law-practice-use-cases"> =
+  /*#__PURE__*/ $I.create("law-practice-use-cases")
+
+/**
+ * Identity composer for the `@beep/law-practice-server` package.
+ *
+ * **Example** (Make law practice server ID)
+ *
+ * ```ts
+ * import { $LawPracticeServerId } from "@beep/identity/packages"
+ *
+ * const id = $LawPracticeServerId.make("LawPracticeServerLive")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $LawPracticeServerId: Identity.IdentityComposer<"@beep/law-practice-server"> =
+  /*#__PURE__*/ $I.create("law-practice-server")
+
+/**
+ * RepoPkgs - export object containing all package IdentityComposer's
+ *
+ * **Details**
+ *
+ * The record is built from the `$I.compose(...)` registry groups behind a
+ * pure annotation, so a bundle that never reads `RepoPkgs` drops it and the
+ * full slug list with it.
+ *
+ * **Example** (Log all package composers)
+ *
+ * ```ts
+ * import { RepoPkgs } from "@beep/identity/packages"
+ *
+ * console.log(RepoPkgs)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const RepoPkgs: RegisteredComposers = /*#__PURE__*/ registeredComposers()
+
+/**
+ * $oip web id export.
+ *
+ * **Example** (Log OIP web package ID)
+ *
+ * ```ts
+ * import { $OipWebId } from "@beep/identity/packages"
+ *
+ * console.log($OipWebId)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $OipWebId: Identity.IdentityComposer<"@beep/oip-web"> = /*#__PURE__*/ $I.create("oip-web")
+
+/**
+ * $duckdb id export.
+ *
+ * **Example** (Log duckdb package ID)
+ *
+ * ```ts
+ * import { $DuckdbId } from "@beep/identity/packages"
+ *
+ * console.log($DuckdbId)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $DuckdbId: Identity.IdentityComposer<"@beep/duckdb"> = /*#__PURE__*/ $I.create("duckdb")
+
+/**
+ * Identity composer for `@beep/anthropic`.
+ *
+ * **Example** (Make anthropic package ID)
+ *
+ * ```ts
+ * import { $AnthropicId } from "@beep/identity/packages"
+ *
+ * const id = $AnthropicId.make("Anthropic")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $AnthropicId: Identity.IdentityComposer<"@beep/anthropic"> = /*#__PURE__*/ $I.create("anthropic")
+
+/**
+ * Identity composer for `@beep/sanity`.
+ *
+ * **Example** (Make Sanity package ID)
+ *
+ * ```ts
+ * import { $SanityId } from "@beep/identity/packages"
+ *
+ * const id = $SanityId.make("Sanity")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SanityId: Identity.IdentityComposer<"@beep/sanity"> = /*#__PURE__*/ $I.create("sanity")
+
+/**
+ * Identity composer for `@beep/hubspot`.
+ *
+ * **Example** (Make HubSpot package ID)
+ *
+ * ```ts
+ * import { $HubspotId } from "@beep/identity/packages"
+ *
+ * const id = $HubspotId.make("Hubspot")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $HubspotId: Identity.IdentityComposer<"@beep/hubspot"> = /*#__PURE__*/ $I.create("hubspot")
+
+/**
+ * Identity composer for `@beep/ai-sync`.
+ *
+ * **Example** (Make AI sync package ID)
+ *
+ * ```ts
+ * import { $AiSyncId } from "@beep/identity/packages"
+ *
+ * const id = $AiSyncId.make("AiSync")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $AiSyncId: Identity.IdentityComposer<"@beep/ai-sync"> = /*#__PURE__*/ $I.create("ai-sync")
+
+/**
+ * Identity composer for `@beep/file-processing`.
+ *
+ * **Example** (Make file processing package ID)
+ *
+ * ```ts import.meta.vitest name="Make file processing package ID"
+ * import { $FileProcessingId } from "@beep/identity/packages"
+ *
+ * const id = $FileProcessingId.make("FileProcessing")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $FileProcessingId: Identity.IdentityComposer<"@beep/file-processing"> =
+  /*#__PURE__*/ $I.create("file-processing")
+
+/**
+ * Identity composer for `@beep/libpff`.
+ *
+ * **Example** (Make Libpff package ID)
+ *
+ * ```ts import.meta.vitest name="Make Libpff package ID"
+ * import { $LibpffId } from "@beep/identity/packages"
+ *
+ * const id = $LibpffId.make("Libpff")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $LibpffId: Identity.IdentityComposer<"@beep/libpff"> = /*#__PURE__*/ $I.create("libpff")
+
+/**
+ * Identity composer for the `@beep/uspto` package.
+ *
+ * **Example** (Make USPTO package ID)
+ *
+ * ```ts import.meta.vitest name="Make USPTO package ID"
+ * import { $UsptoId } from "@beep/identity/packages"
+ *
+ * const id = $UsptoId.make("Uspto")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $UsptoId: Identity.IdentityComposer<"@beep/uspto"> = /*#__PURE__*/ $I.create("uspto")
+
+/**
+ * Identity composer for `@beep/pglite`.
+ *
+ * **Example** (Make PGlite package ID)
+ *
+ * ```ts import.meta.vitest name="Make PGlite package ID"
+ * import { $PgliteId } from "@beep/identity/packages"
+ *
+ * const id = $PgliteId.make("Pglite")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PgliteId: Identity.IdentityComposer<"@beep/pglite"> = /*#__PURE__*/ $I.create("pglite")
+
+/**
+ * Identity composer for `@beep/m365`.
+ *
+ * **Example** (Make M365 package ID)
+ *
+ * ```ts import.meta.vitest name="Make M365 package ID"
+ * import { $M365Id } from "@beep/identity/packages"
+ *
+ * const id = $M365Id.make("M365")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $M365Id: Identity.IdentityComposer<"@beep/m365"> = /*#__PURE__*/ $I.create("m365")
+
+/**
+ * Identity composer for `@beep/m365-mcp`.
+ *
+ * **Example** (Make M365 MCP package ID)
+ *
+ * ```ts import.meta.vitest name="Make M365 MCP package ID"
+ * import { $M365McpId } from "@beep/identity/packages"
+ *
+ * const id = $M365McpId.make("M365Mcp")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $M365McpId: Identity.IdentityComposer<"@beep/m365-mcp"> = /*#__PURE__*/ $I.create("m365-mcp")
+
+/**
+ * Identity composer for `@beep/mcp-kit`.
+ *
+ * **Example** (Make MCP kit package ID)
+ *
+ * ```ts import.meta.vitest name="Make MCP kit package ID"
+ * import { $McpKitId } from "@beep/identity/packages"
+ *
+ * const id = $McpKitId.make("McpKit")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $McpKitId: Identity.IdentityComposer<"@beep/mcp-kit"> = /*#__PURE__*/ $I.create("mcp-kit")
+
+/**
+ * Identity composer for `@beep/lint-rules`.
+ *
+ * **Example** (Make lint rules package ID)
+ *
+ * ```ts import.meta.vitest name="Make lint rules package ID"
+ * import { $LintRulesId } from "@beep/identity/packages"
+ *
+ * const id = $LintRulesId.make("LintRules")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $LintRulesId: Identity.IdentityComposer<"@beep/lint-rules"> = /*#__PURE__*/ $I.create("lint-rules")
+
+/**
+ * Identity composer for `@beep/tsgo-shim`.
+ *
+ * **Example** (Make TSGO shim package ID)
+ *
+ * ```ts import.meta.vitest name="Make TSGO shim package ID"
+ * import { $TsgoShimId } from "@beep/identity/packages"
+ *
+ * const id = $TsgoShimId.make("TsgoShim")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TsgoShimId: Identity.IdentityComposer<"@beep/tsgo-shim"> = /*#__PURE__*/ $I.create("tsgo-shim")
+
+/**
+ * Identity composer for `@beep/practice-kg-mcp`.
+ *
+ * **Example** (Make practice KG MCP package ID)
+ *
+ * ```ts import.meta.vitest name="Make practice KG MCP package ID"
+ * import { $PracticeKgMcpId } from "@beep/identity/packages"
+ *
+ * const id = $PracticeKgMcpId.make("PracticeKgMcp")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PracticeKgMcpId: Identity.IdentityComposer<"@beep/practice-kg-mcp"> =
+  /*#__PURE__*/ $I.create("practice-kg-mcp")
+
+/**
+ * Identity composer for `@beep/skill-contract`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $SkillContractId } from "@beep/identity/packages"
+ *
+ * const id = $SkillContractId.make("SkillContract")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SkillContractId: Identity.IdentityComposer<"@beep/skill-contract"> =
+  /*#__PURE__*/ $I.create("skill-contract")
+
+/**
+ * Identity composer for `@beep/codegen-kit`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $CodegenKitId } from "@beep/identity/packages"
+ *
+ * const id = $CodegenKitId.make("CodegenKit")
+ * void id
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $CodegenKitId: Identity.IdentityComposer<"@beep/codegen-kit"> = /*#__PURE__*/ $I.create("codegen-kit")
+
+/**
+ * Identity composer for `@beep/test-runner`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $TestRunnerId } from "@beep/identity/packages"
+ *
+ * const id = $TestRunnerId.make("TestRunner")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TestRunnerId: Identity.IdentityComposer<"@beep/test-runner"> = /*#__PURE__*/ $I.create("test-runner")
+
+/**
+ * Identity composer for `@beep/occt`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $OcctId } from "@beep/identity/packages"
+ *
+ * const id = $OcctId.make("Occt")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $OcctId: Identity.IdentityComposer<"@beep/occt"> = /*#__PURE__*/ $I.create("occt")
+
+/**
+ * Identity composer for `@beep/pdf-tools`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $PdfToolsId } from "@beep/identity/packages"
+ *
+ * const id = $PdfToolsId.make("PdfTools")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PdfToolsId: Identity.IdentityComposer<"@beep/pdf-tools"> = /*#__PURE__*/ $I.create("pdf-tools")
+
+/**
+ * Identity composer for `@beep/technical-drawing`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $TechnicalDrawingId } from "@beep/identity/packages"
+ *
+ * const id = $TechnicalDrawingId.make("TechnicalDrawing")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-drawing"> =
+  /*#__PURE__*/ $I.create("technical-drawing")
+
+/**
+ * Identity composer for `@beep/mcpb-kit`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $McpbKitId } from "@beep/identity/packages"
+ *
+ * const id = $McpbKitId.make("McpbKit")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $McpbKitId: Identity.IdentityComposer<"@beep/mcpb-kit"> = /*#__PURE__*/ $I.create("mcpb-kit")
+
+/**
+ * Identity composer for `@beep/jsonc`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $JsoncId } from "@beep/identity/packages"
+ *
+ * const id = $JsoncId.make("Jsonc")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $JsoncId: Identity.IdentityComposer<"@beep/jsonc"> = /*#__PURE__*/ $I.create("jsonc")
+
+/**
+ * Identity composer for `@beep/jsonl`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $JsonlId } from "@beep/identity/packages"
+ *
+ * const id = $JsonlId.make("Jsonl")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $JsonlId: Identity.IdentityComposer<"@beep/jsonl"> = /*#__PURE__*/ $I.create("jsonl")
+
+/**
+ * Identity composer for `@beep/github-commands`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $GithubCommandsId } from "@beep/identity/packages"
+ *
+ * const id = $GithubCommandsId.make("GithubCommands")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $GithubCommandsId: Identity.IdentityComposer<"@beep/github-commands"> =
+  /*#__PURE__*/ $I.create("github-commands")
+
+/**
+ * Identity composer for `@beep/commands`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $CommandsId } from "@beep/identity/packages"
+ *
+ * const id = $CommandsId.make("Commands")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $CommandsId: Identity.IdentityComposer<"@beep/commands"> = /*#__PURE__*/ $I.create("commands")
+
+/**
+ * Identity composer for `@beep/git`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $GitId } from "@beep/identity/packages"
+ *
+ * const id = $GitId.make("Git")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.create("git")
+
+/**
+ * Identity composer for `@beep/github`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $GithubId } from "@beep/identity/packages"
+ *
+ * const id = $GithubId.make("Github")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $GithubId: Identity.IdentityComposer<"@beep/github"> = /*#__PURE__*/ $I.create("github")
+
+/**
+ * Identity composer for `@beep/runtime-env`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RuntimeEnvId } from "@beep/identity/packages"
+ *
+ * const id = $RuntimeEnvId.make("RuntimeEnv")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#__PURE__*/ $I.create("runtime-env")
+
+/**
+ * Identity composer for `@beep/xdg`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $XdgId } from "@beep/identity/packages"
+ *
+ * const id = $XdgId.make("Xdg")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $XdgId: Identity.IdentityComposer<"@beep/xdg"> = /*#__PURE__*/ $I.create("xdg")
+
+/**
+ * Identity composer for `@beep/cli-kit`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $CliKitId } from "@beep/identity/packages"
+ *
+ * const id = $CliKitId.make("CliKit")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $CliKitId: Identity.IdentityComposer<"@beep/cli-kit"> = /*#__PURE__*/ $I.create("cli-kit")
+
+/**
+ * Identity composer for `@beep/repo-workspaces`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RepoWorkspacesId } from "@beep/identity/packages"
+ *
+ * const id = $RepoWorkspacesId.make("RepoWorkspaces")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoWorkspacesId: Identity.IdentityComposer<"@beep/repo-workspaces"> =
+  /*#__PURE__*/ $I.create("repo-workspaces")
+
+/**
+ * Identity composer for `@beep/github-actions`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $GithubActionsId } from "@beep/identity/packages"
+ *
+ * const id = $GithubActionsId.make("GithubActions")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $GithubActionsId: Identity.IdentityComposer<"@beep/github-actions"> =
+  /*#__PURE__*/ $I.create("github-actions")
+
+/**
+ * Identity composer for `@beep/beep-effect-web`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $BeepEffectWebId } from "@beep/identity/packages"
+ *
+ * const id = $BeepEffectWebId.make("BeepEffectWeb")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $BeepEffectWebId: Identity.IdentityComposer<"@beep/beep-effect-web"> =
+  /*#__PURE__*/ $I.create("beep-effect-web")
+
+/**
+ * Identity composer for `@beep/repo-cli-kit`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RepoCliKitId } from "@beep/identity/packages"
+ *
+ * const id = $RepoCliKitId.make("RepoCliKit")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoCliKitId: Identity.IdentityComposer<"@beep/repo-cli-kit"> = /*#__PURE__*/ $I.create("repo-cli-kit")
+
+/**
+ * Identity composer for `@beep/sqlite`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $SqliteId } from "@beep/identity/packages"
+ *
+ * const id = $SqliteId.make("Sqlite")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $SqliteId: Identity.IdentityComposer<"@beep/sqlite"> = /*#__PURE__*/ $I.create("sqlite")
+
+/**
+ * Identity composer for `@beep/infra-turbo-cache`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $InfraTurboCacheId } from "@beep/identity/packages"
+ *
+ * const id = $InfraTurboCacheId.make("InfraTurboCache")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $InfraTurboCacheId: Identity.IdentityComposer<"@beep/infra-turbo-cache"> =
+  /*#__PURE__*/ $I.create("infra-turbo-cache")
+
+/**
+ * Identity composer for `@beep/alchemy-github-runners`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $AlchemyGithubRunnersId } from "@beep/identity/packages"
+ *
+ * const id = $AlchemyGithubRunnersId.make("AlchemyGithubRunners")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $AlchemyGithubRunnersId: Identity.IdentityComposer<"@beep/alchemy-github-runners"> =
+  /*#__PURE__*/ $I.create("alchemy-github-runners")
+
+/**
+ * Identity composer for `@beep/alchemy-aws-extras`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+ *
+ * const id = $AlchemyAwsExtrasId.make("AlchemyAwsExtras")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $AlchemyAwsExtrasId: Identity.IdentityComposer<"@beep/alchemy-aws-extras"> =
+  /*#__PURE__*/ $I.create("alchemy-aws-extras")
+
+/**
+ * Identity composer for `@beep/alchemy-vercel`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $AlchemyVercelId } from "@beep/identity/packages"
+ *
+ * const id = $AlchemyVercelId.make("AlchemyVercel")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $AlchemyVercelId: Identity.IdentityComposer<"@beep/alchemy-vercel"> =
+  /*#__PURE__*/ $I.create("alchemy-vercel")
+
+/**
+ * Identity composer for `@beep/infra-cost-controls`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $InfraCostControlsId } from "@beep/identity/packages"
+ *
+ * const id = $InfraCostControlsId.make("InfraCostControls")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $InfraCostControlsId: Identity.IdentityComposer<"@beep/infra-cost-controls"> =
+  /*#__PURE__*/ $I.create("infra-cost-controls")
+
+/**
+ * Identity composer for `@beep/infra-github`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $InfraGithubId } from "@beep/identity/packages"
+ *
+ * const id = $InfraGithubId.make("InfraGithub")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $InfraGithubId: Identity.IdentityComposer<"@beep/infra-github"> = /*#__PURE__*/ $I.create("infra-github")
+
+/**
+ * Identity composer for `@beep/infra-ci-runners`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $InfraCiRunnersId } from "@beep/identity/packages"
+ *
+ * const id = $InfraCiRunnersId.make("InfraCiRunners")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $InfraCiRunnersId: Identity.IdentityComposer<"@beep/infra-ci-runners"> =
+  /*#__PURE__*/ $I.create("infra-ci-runners")
+
+/**
+ * Identity composer for `@beep/gate-report`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $GateReportId } from "@beep/identity/packages"
+ *
+ * const id = $GateReportId.make("GateReport")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $GateReportId: Identity.IdentityComposer<"@beep/gate-report"> = /*#__PURE__*/ $I.create("gate-report")
+
+/**
+ * Identity composer for `@beep/repo-gate-record`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RepoGateRecordId } from "@beep/identity/packages"
+ *
+ * const id = $RepoGateRecordId.make("RepoGateRecord")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoGateRecordId: Identity.IdentityComposer<"@beep/repo-gate-record"> =
+  /*#__PURE__*/ $I.create("repo-gate-record")
+
+/**
+ * Identity composer for `@beep/repo-gate-run`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RepoGateRunId } from "@beep/identity/packages"
+ *
+ * const id = $RepoGateRunId.make("RepoGateRun")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoGateRunId: Identity.IdentityComposer<"@beep/repo-gate-run"> = /*#__PURE__*/ $I.create("repo-gate-run")
+
+/**
+ * Identity composer for `@beep/repo-gate-vitest`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $RepoGateVitestId } from "@beep/identity/packages"
+ *
+ * const id = $RepoGateVitestId.make("RepoGateVitest")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $RepoGateVitestId: Identity.IdentityComposer<"@beep/repo-gate-vitest"> =
+  /*#__PURE__*/ $I.create("repo-gate-vitest")
+
+/**
+ * Identity composer for `@beep/text`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $TextId } from "@beep/identity/packages"
+ *
+ * const id = $TextId.make("Text")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I.create("text")
+
+/**
+ * Identity composer for `@beep/corpus-restore`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $CorpusRestoreId } from "@beep/identity/packages"
+ *
+ * const id = $CorpusRestoreId.make("CorpusRestore")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $CorpusRestoreId: Identity.IdentityComposer<"@beep/corpus-restore"> =
+  /*#__PURE__*/ $I.create("corpus-restore")
+
+/**
+ * Identity composer for `@beep/practice-service`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $PracticeServiceId } from "@beep/identity/packages"
+ *
+ * const id = $PracticeServiceId.make("PracticeService")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export const $PracticeServiceId: Identity.IdentityComposer<"@beep/practice-service"> =
+  /*#__PURE__*/ $I.create("practice-service")

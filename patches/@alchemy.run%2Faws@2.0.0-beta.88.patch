@@ -1,0 +1,826 @@
+diff --git a/lib/IAM/Role.js b/lib/IAM/Role.js
+index 91e4090b733f32063e0385327359dc71edcacd61..2bc60624bd0b68c3125ee9ad6e4954e38af57797 100644
+--- a/lib/IAM/Role.js
++++ b/lib/IAM/Role.js
+@@ -472,11 +472,8 @@ export const RoleProvider = () => Provider.effect(Role, Effect.gen(function* ()
+             };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-            yield* iam
+-                .deleteRolePermissionsBoundary({
+-                RoleName: output.roleName,
+-            })
+-                .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
++            // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++            // deployer allowed to remove it could uncap a role it also writes policies on.
+             yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(Stream.mapEffect((policyName) => iam
+                 .deleteRolePolicy({
+                 RoleName: output.roleName,
+diff --git a/lib/Lambda/Function.d.ts b/lib/Lambda/Function.d.ts
+index 61c14c384697ece0a95a92b5ba15cf3f4801eac5..3711fbb3339fab37b64f8064a95bb7e3d624bbd9 100644
+--- a/lib/Lambda/Function.d.ts
++++ b/lib/Lambda/Function.d.ts
+@@ -121,6 +121,13 @@ export interface FunctionUrlConfig {
+     invokeMode?: Lambda.InvokeMode;
+ }
+ export interface FunctionCommonProps extends PlatformProps {
++    /**
++     * ARN of a managed policy set as the permissions boundary of the execution
++     * role Alchemy creates for this function. It is applied when the role is
++     * created, and put on an existing role whose boundary differs, before any
++     * policy is attached or written. Unset leaves the role without one.
++     */
++    permissionsBoundary?: string;
+     /**
+      * Whether to create a Lambda function URL, or its configuration.
+      *
+@@ -1289,5 +1296,80 @@ export declare const normalizeFunctionUrl: (url?: FunctionProps["functionUrl"])
+  * @resource
+  */
+ export declare const Function: Platform<Function, FunctionServices, FunctionShape, FunctionContext, {}, FunctionZipProps> & LookupMethod<Function>;
++/** Sid of the statement that lets anyone call the function URL. */
++export declare const FunctionUrlPublicAccessStatementId = "FunctionURLAllowPublicAccess";
++/** Sid of the statement that lets a function URL request invoke the function. */
++export declare const FunctionUrlPublicInvokeStatementId = "FunctionURLAllowPublicInvoke";
++/**
++ * One resource policy statement a function URL needs: the `AddPermission`
++ * request that writes it (without the function and qualifier) and the
++ * statement Lambda stores for that request, without its `Resource`.
++ */
++export interface FunctionUrlPermission {
++    readonly request: Omit<Lambda.AddPermissionRequest, "FunctionName" | "Qualifier">;
++    readonly statement: {
++        readonly Sid: string;
++        readonly Effect: "Allow";
++        readonly Principal: string;
++        readonly Action: string;
++        readonly Condition: Readonly<Record<string, Readonly<Record<string, string | boolean>>>>;
++    };
++}
++/** The two statements a function URL with auth `NONE` needs. */
++export declare const publicFunctionUrlPermissions: ReadonlyArray<FunctionUrlPermission>;
++/** One permission write the function URL reconcile makes, by statement id. */
++export type FunctionUrlPermissionCall = {
++    readonly _tag: "AddPermission";
++    readonly statementId: string;
++} | {
++    readonly _tag: "RemovePermission";
++    readonly statementId: string;
++};
++/**
++ * The statements of a `GetPolicy` document, or `undefined` when the policy is
++ * not JSON with a statement list (or a single statement).
++ */
++export declare const functionPolicyStatements: (policy: string | undefined) => ReadonlyArray<unknown> | undefined;
++/**
++ * The ordered permission writes that bring a function's resource policy to
++ * the declared statements, given the statements it holds now.
++ *
++ * **Details**
++ *
++ * A statement already held unchanged needs no call. A missing one needs one
++ * `AddPermission`. A statement held under the declared Sid but with other
++ * content is removed and then added: Lambda keeps one statement per Sid, so
++ * the new one cannot be written beside the old one, and the URL refuses the
++ * calls that statement allows between the two writes. Statements with other
++ * Sids are left alone.
++ */
++export declare const planFunctionUrlPermissionCalls: ({ current, declared, functionName, qualifier, }: {
++    readonly current: ReadonlyArray<unknown>;
++    readonly declared: ReadonlyArray<FunctionUrlPermission>;
++    readonly functionName: string;
++    readonly qualifier: string | undefined;
++}) => ReadonlyArray<FunctionUrlPermissionCall>;
++/**
++ * Bring a function's (or alias's) resource policy to `declared`: read it
++ * with `GetPolicy`, plan the writes with
++ * {@link planFunctionUrlPermissionCalls}, and make them in plan order.
++ *
++ * **Details**
++ *
++ * A policy that is not found is an empty one, and one that cannot be parsed
++ * is treated as empty too. An `AddPermission` that Lambda refuses with
++ * `ResourceConflictException` means the Sid was written after the policy was
++ * read (another reconcile, or a policy this code could not parse): the policy
++ * is read again, a statement that now equals the declared one is left as it
++ * is with no further write, and only one that still differs or still cannot
++ * be read is removed and added again. `retry` is the provider's retry for
++ * function mutations; it wraps every call.
++ */
++export declare const reconcileFunctionUrlPermissions: ({ functionName, qualifier, declared, retry, }: {
++    readonly functionName: string;
++    readonly qualifier: string | undefined;
++    readonly declared: ReadonlyArray<FunctionUrlPermission>;
++    readonly retry: <A, R, Err>(self: Effect.Effect<A, Err, R>) => Effect.Effect<A, Err, R>;
++}) => Effect.Effect<ReadonlyArray<FunctionUrlPermissionCall>, Lambda.GetPolicyError | Lambda.AddPermissionError | Lambda.RemovePermissionError, Credentials | import("effect/http/HttpClient").HttpClient>;
+ export declare const FunctionProvider: () => Layer.Layer<Provider.Provider<Function>, never, import("@alchemy.run/docker/Docker").Docker | Stack | import("alchemy").Stage | import("../Assets.ts").AssetsRequirements | (import("effect/process/ChildProcessSpawner").ChildProcessSpawner | import("effect/FileSystem").FileSystem | import("effect/Path").Path)>;
+ //# sourceMappingURL=Function.d.ts.map
+\ No newline at end of file
+diff --git a/lib/Lambda/Function.js b/lib/Lambda/Function.js
+index af78f2d0b82b33b911c9d30c9799872a839c76f4..39f9cc3a5646e5306dd630eeeeb83e34e7b64409 100644
+--- a/lib/Lambda/Function.js
++++ b/lib/Lambda/Function.js
+@@ -977,6 +977,200 @@ const destinationStatements = (arn) => {
+             return [];
+     }
+ };
++// beep patch: a function URL with auth NONE needs two resource policy statements. The provider used to add each one
++// on every reconcile and, on the conflict an existing statement raises, remove and re-add it, so every deploy left
++// the URL answering 403 between the two calls. The reconcile now reads the policy first and writes only what differs.
++// Everything below is plain functions and literals, so a bundle that does not call them drops them.
++/** Sid of the statement that lets anyone call the function URL. */
++export const FunctionUrlPublicAccessStatementId = "FunctionURLAllowPublicAccess";
++/** Sid of the statement that lets a function URL request invoke the function. */
++export const FunctionUrlPublicInvokeStatementId = "FunctionURLAllowPublicInvoke";
++/** The two statements a function URL with auth `NONE` needs. */
++export const publicFunctionUrlPermissions = [
++    {
++        request: {
++            StatementId: FunctionUrlPublicAccessStatementId,
++            Action: "lambda:InvokeFunctionUrl",
++            Principal: "*",
++            FunctionUrlAuthType: "NONE",
++        },
++        statement: {
++            Sid: FunctionUrlPublicAccessStatementId,
++            Effect: "Allow",
++            Principal: "*",
++            Action: "lambda:InvokeFunctionUrl",
++            Condition: { StringEquals: { "lambda:FunctionUrlAuthType": "NONE" } },
++        },
++    },
++    {
++        request: {
++            StatementId: FunctionUrlPublicInvokeStatementId,
++            Action: "lambda:InvokeFunction",
++            Principal: "*",
++            InvokedViaFunctionUrl: true,
++        },
++        statement: {
++            Sid: FunctionUrlPublicInvokeStatementId,
++            Effect: "Allow",
++            Principal: "*",
++            Action: "lambda:InvokeFunction",
++            Condition: { Bool: { "lambda:InvokedViaFunctionUrl": true } },
++        },
++    },
++];
++/**
++ * The statements of a `GetPolicy` document, or `undefined` when the policy is
++ * not JSON with a statement list (or a single statement).
++ */
++export const functionPolicyStatements = (policy) => {
++    if (policy === undefined)
++        return [];
++    let document;
++    try {
++        document = JSON.parse(policy);
++    }
++    catch {
++        return undefined;
++    }
++    if (typeof document !== "object" || document === null || Array.isArray(document))
++        return undefined;
++    const statement = document.Statement;
++    if (statement === undefined)
++        return [];
++    if (Array.isArray(statement))
++        return statement;
++    return typeof statement === "object" && statement !== null ? [statement] : undefined;
++};
++/**
++ * AWS's stored form of a policy value, made comparable: keys in sorted order,
++ * a one-element list as its element, the other lists as sorted sets, and
++ * booleans and numbers as the strings IAM stores them as.
++ */
++const canonicalPolicyValue = (value) => {
++    if (Array.isArray(value)) {
++        const items = value.map(canonicalPolicyValue);
++        return items.length === 1 ? items[0] : items.map((item) => JSON.stringify(item)).sort();
++    }
++    if (typeof value === "object" && value !== null) {
++        return Object.fromEntries(Object.keys(value)
++            .sort()
++            .map((key) => [key, canonicalPolicyValue(value[key])]));
++    }
++    return typeof value === "boolean" || typeof value === "number" ? String(value) : value;
++};
++/** `{ AWS: "*" }` and `"*"` are the same principal. */
++const canonicalPrincipal = (principal) => {
++    const canonical = canonicalPolicyValue(principal);
++    return typeof canonical === "object" &&
++        canonical !== null &&
++        Object.keys(canonical).length === 1 &&
++        canonical.AWS === "*"
++        ? "*"
++        : canonical;
++};
++/** The function name and qualifier a Lambda function ARN (or bare name) names. */
++const functionTarget = (nameOrArn) => {
++    const parts = nameOrArn.split(":");
++    return parts[0] === "arn" && parts[2] === "lambda" && parts[5] === "function"
++        ? { name: parts[6] ?? "", qualifier: parts[7] }
++        : { name: nameOrArn };
++};
++/**
++ * Whether a stored statement is the declared one: the same Sid, Effect,
++ * Principal, Action, Condition and nothing else, on this function (and
++ * qualifier). The Resource is the function's ARN, which the plan compares by
++ * name and qualifier, so the account and region it carries do not matter.
++ */
++const isDeclaredStatement = (current, declared, functionName, qualifier) => {
++    if (typeof current !== "object" || current === null || Array.isArray(current))
++        return false;
++    const { Resource, Principal, ...rest } = current;
++    const resource = canonicalPolicyValue(Resource);
++    if (typeof resource !== "string")
++        return false;
++    const target = functionTarget(resource);
++    const wanted = functionTarget(functionName);
++    if (target.name !== wanted.name || target.qualifier !== (qualifier ?? wanted.qualifier))
++        return false;
++    const { Principal: declaredPrincipal, ...declaredRest } = declared;
++    return (canonicalPrincipal(Principal) === canonicalPrincipal(declaredPrincipal) &&
++        JSON.stringify(canonicalPolicyValue(rest)) === JSON.stringify(canonicalPolicyValue(declaredRest)));
++};
++/**
++ * The ordered permission writes that bring a function's resource policy to
++ * the declared statements, given the statements it holds now.
++ *
++ * **Details**
++ *
++ * A statement already held unchanged needs no call. A missing one needs one
++ * `AddPermission`. A statement held under the declared Sid but with other
++ * content is removed and then added: Lambda keeps one statement per Sid, so
++ * the new one cannot be written beside the old one, and the URL refuses the
++ * calls that statement allows between the two writes. Statements with other
++ * Sids are left alone.
++ */
++export const planFunctionUrlPermissionCalls = ({ current, declared, functionName, qualifier, }) => declared.flatMap(({ statement }) => {
++    const held = current.filter((candidate) => typeof candidate === "object" &&
++        candidate !== null &&
++        candidate.Sid === statement.Sid);
++    if (held.length === 0)
++        return [{ _tag: "AddPermission", statementId: statement.Sid }];
++    if (held.length === 1 && isDeclaredStatement(held[0], statement, functionName, qualifier))
++        return [];
++    return [
++        { _tag: "RemovePermission", statementId: statement.Sid },
++        { _tag: "AddPermission", statementId: statement.Sid },
++    ];
++});
++/**
++ * Bring a function's (or alias's) resource policy to `declared`: read it
++ * with `GetPolicy`, plan the writes with
++ * {@link planFunctionUrlPermissionCalls}, and make them in plan order.
++ *
++ * **Details**
++ *
++ * A policy that is not found is an empty one, and one that cannot be parsed
++ * is treated as empty too. An `AddPermission` that Lambda refuses with
++ * `ResourceConflictException` means the Sid was written after the policy was
++ * read (another reconcile, or a policy this code could not parse): the policy
++ * is read again, a statement that now equals the declared one is left as it
++ * is with no further write, and only one that still differs or still cannot
++ * be read is removed and added again. `retry` is the provider's retry for
++ * function mutations; it wraps every call.
++ */
++export const reconcileFunctionUrlPermissions = ({ functionName, qualifier, declared, retry, }) => Effect.gen(function* () {
++    const readStatements = Lambda.getPolicy({ FunctionName: functionName, Qualifier: qualifier }).pipe(
++    // A function or alias without a resource policy is reported as not found.
++    Effect.catchTag("ResourceNotFoundException", () => Effect.succeed({ Policy: undefined })), retry, Effect.map(({ Policy }) => functionPolicyStatements(Policy)));
++    const current = (yield* readStatements) ?? [];
++    const calls = planFunctionUrlPermissionCalls({ current, declared, functionName, qualifier });
++    const requestOf = (statementId) => ({
++        ...declared.find((permission) => permission.request.StatementId === statementId).request,
++        FunctionName: functionName,
++        Qualifier: qualifier,
++    });
++    const remove = (statementId) => Lambda.removePermission({ FunctionName: functionName, Qualifier: qualifier, StatementId: statementId }).pipe(Effect.catchTag("ResourceNotFoundException", () => Effect.void));
++    const add = (statementId) => Lambda.addPermission(requestOf(statementId)).pipe(Effect.catchTag("ResourceConflictException", () => Effect.gen(function* () {
++        // The Sid was written after the policy was read. Read again: a statement that now equals the declared
++        // one is the result wanted, and removing it would open the gap this reconcile exists to avoid.
++        const latest = yield* readStatements;
++        const settled = latest !== undefined &&
++            planFunctionUrlPermissionCalls({
++                current: latest,
++                declared: declared.filter((permission) => permission.statement.Sid === statementId),
++                functionName,
++                qualifier,
++            }).length === 0;
++        if (settled)
++            return;
++        yield* remove(statementId);
++        yield* Lambda.addPermission(requestOf(statementId));
++    })));
++    // In plan order, one at a time: a remove must land before the add for its Sid, and concurrent writes to one
++    // policy conflict with each other.
++    yield* Effect.forEach(calls, (call) => retry(call._tag === "AddPermission" ? add(call.statementId) : remove(call.statementId)), { discard: true });
++    return calls;
++});
+ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(function* () {
+     const stack = yield* Stack;
+     // Code bundling lives in FunctionBundle.ts so the floci local
+@@ -1104,7 +1298,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+                 .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
+         }
+     });
+-    const createRoleIfNotExists = Effect.fn(function* ({ id, roleName, vpc, }) {
++    const createRoleIfNotExists = Effect.fn(function* ({ id, roleName, vpc, permissionsBoundary, }) {
+         yield* Effect.logDebug(`creating role ${id}`);
+         const tags = yield* createInternalTags(id);
+         // Observe before ensure. Reconcile calls this even with persisted
+@@ -1134,9 +1328,17 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+                     ],
+                 }),
+                 Tags: createTagsList(tags),
++                ...(permissionsBoundary === undefined ? {} : { PermissionsBoundary: permissionsBoundary }),
+             })
+                 .pipe(Effect.catchTag("EntityAlreadyExistsException", () => iam.getRole({ RoleName: roleName })));
+         }
++        if (permissionsBoundary !== undefined &&
++            role.Role.PermissionsBoundary?.PermissionsBoundaryArn !== permissionsBoundary) {
++            yield* iam.putRolePermissionsBoundary({
++                RoleName: roleName,
++                PermissionsBoundary: permissionsBoundary,
++            });
++        }
+         yield* Effect.logDebug(`attaching policy ${id}`);
+         const { partition } = yield* AWSEnvironment.current;
+         yield* iam
+@@ -1661,33 +1863,16 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+             removePermission(publicUrlInvokeStatementId),
+         ], { concurrency: "unbounded" });
+     });
+-    const upsertPermission = (permission) => Lambda.addPermission(permission).pipe(Effect.catchTag("ResourceConflictException", () => Effect.gen(function* () {
+-        yield* Lambda.removePermission({
+-            FunctionName: permission.FunctionName,
+-            Qualifier: permission.Qualifier,
+-            StatementId: permission.StatementId,
+-        }).pipe(Effect.catchTag("ResourceNotFoundException", () => Effect.void));
+-        yield* Lambda.addPermission(permission);
+-    })), retryFunctionMutation);
++    // beep patch: write only the statements the policy does not already hold unchanged (see
++    // reconcileFunctionUrlPermissions); re-adding both on every reconcile left the URL refusing requests between
++    // each remove and add.
+     const upsertPublicFunctionUrlPermissions = Effect.fn(function* (functionName, qualifier) {
+-        yield* Effect.all([
+-            upsertPermission({
+-                FunctionName: functionName,
+-                Qualifier: qualifier,
+-                StatementId: publicUrlAccessStatementId,
+-                Action: "lambda:InvokeFunctionUrl",
+-                Principal: "*",
+-                FunctionUrlAuthType: "NONE",
+-            }),
+-            upsertPermission({
+-                FunctionName: functionName,
+-                Qualifier: qualifier,
+-                StatementId: publicUrlInvokeStatementId,
+-                Action: "lambda:InvokeFunction",
+-                Principal: "*",
+-                InvokedViaFunctionUrl: true,
+-            }),
+-        ], { concurrency: "unbounded" });
++        yield* reconcileFunctionUrlPermissions({
++            functionName,
++            qualifier,
++            declared: publicFunctionUrlPermissions,
++            retry: retryFunctionMutation,
++        });
+     });
+     const deleteFunctionUrl = Effect.fn(function* (functionName, qualifier) {
+         yield* Effect.logDebug(`deleting function url config ${functionName}`);
+@@ -2175,6 +2360,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+                 id,
+                 roleName,
+                 vpc: news.vpc,
++                permissionsBoundary: news.permissionsBoundary,
+             });
+             yield* syncLogGroupGuard({ roleName, functionName });
+             yield* ensureLogGroup({ id, functionName, retention: news.logging?.retention });
+@@ -2238,6 +2424,7 @@ export const FunctionProvider = () => Provider.effect(Function, Effect.gen(funct
+                 id,
+                 roleName,
+                 vpc: news.vpc,
++                permissionsBoundary: news.permissionsBoundary,
+             });
+             const roleArn = ensuredRole.Role.Arn ?? output?.roleArn;
+             yield* syncLogGroupGuard({ roleName, functionName });
+diff --git a/src/IAM/Role.ts b/src/IAM/Role.ts
+index e5e2d8b240b2788c552aa44d55d9b36c15447748..2cb85e62c96871be1339b5742dd7b4c467e1fc69 100644
+--- a/src/IAM/Role.ts
++++ b/src/IAM/Role.ts
+@@ -703,12 +703,8 @@ export const RoleProvider = () =>
+           };
+         }),
+         delete: Effect.fn(function* ({ output }) {
+-          yield* iam
+-            .deleteRolePermissionsBoundary({
+-              RoleName: output.roleName,
+-            })
+-            .pipe(Effect.catchTag("NoSuchEntityException", () => Effect.void));
+-
++          // beep patch: the boundary stays on the role until DeleteRole. IAM does not need it removed first, and a
++          // deployer allowed to remove it could uncap a role it also writes policies on.
+           yield* iam.listRolePolicies.items({ RoleName: output.roleName }).pipe(
+             Stream.mapEffect((policyName) =>
+               iam
+diff --git a/src/Lambda/Function.ts b/src/Lambda/Function.ts
+index 8328ed46a2e71870828d0d0df6519df71f8205ea..cccfb1d3c70a39d90eb2f83c0e1797cb6f47a0e8 100644
+--- a/src/Lambda/Function.ts
++++ b/src/Lambda/Function.ts
+@@ -252,6 +252,13 @@ export interface FunctionUrlConfig {
+ }
+ 
+ export interface FunctionCommonProps extends PlatformProps {
++  /**
++   * ARN of a managed policy set as the permissions boundary of the execution
++   * role Alchemy creates for this function. It is applied when the role is
++   * created, and put on an existing role whose boundary differs, before any
++   * policy is attached or written. Unset leaves the role without one.
++   */
++  permissionsBoundary?: string;
+   /**
+    * Whether to create a Lambda function URL, or its configuration.
+    *
+@@ -1825,6 +1832,270 @@ const destinationStatements = (arn: string): IAM.PolicyStatement[] => {
+   }
+ };
+ 
++// beep patch: a function URL with auth NONE needs two resource policy statements. The provider used to add each one
++// on every reconcile and, on the conflict an existing statement raises, remove and re-add it, so every deploy left
++// the URL answering 403 between the two calls. The reconcile now reads the policy first and writes only what differs.
++// Everything below is plain functions and literals, so a bundle that does not call them drops them.
++
++/** Sid of the statement that lets anyone call the function URL. */
++export const FunctionUrlPublicAccessStatementId = "FunctionURLAllowPublicAccess";
++/** Sid of the statement that lets a function URL request invoke the function. */
++export const FunctionUrlPublicInvokeStatementId = "FunctionURLAllowPublicInvoke";
++
++/**
++ * One resource policy statement a function URL needs: the `AddPermission`
++ * request that writes it (without the function and qualifier) and the
++ * statement Lambda stores for that request, without its `Resource`.
++ */
++export interface FunctionUrlPermission {
++  readonly request: Omit<Lambda.AddPermissionRequest, "FunctionName" | "Qualifier">;
++  readonly statement: {
++    readonly Sid: string;
++    readonly Effect: "Allow";
++    readonly Principal: string;
++    readonly Action: string;
++    readonly Condition: Readonly<Record<string, Readonly<Record<string, string | boolean>>>>;
++  };
++}
++
++/** The two statements a function URL with auth `NONE` needs. */
++export const publicFunctionUrlPermissions: ReadonlyArray<FunctionUrlPermission> = [
++  {
++    request: {
++      StatementId: FunctionUrlPublicAccessStatementId,
++      Action: "lambda:InvokeFunctionUrl",
++      Principal: "*",
++      FunctionUrlAuthType: "NONE",
++    },
++    statement: {
++      Sid: FunctionUrlPublicAccessStatementId,
++      Effect: "Allow",
++      Principal: "*",
++      Action: "lambda:InvokeFunctionUrl",
++      Condition: { StringEquals: { "lambda:FunctionUrlAuthType": "NONE" } },
++    },
++  },
++  {
++    request: {
++      StatementId: FunctionUrlPublicInvokeStatementId,
++      Action: "lambda:InvokeFunction",
++      Principal: "*",
++      InvokedViaFunctionUrl: true,
++    },
++    statement: {
++      Sid: FunctionUrlPublicInvokeStatementId,
++      Effect: "Allow",
++      Principal: "*",
++      Action: "lambda:InvokeFunction",
++      Condition: { Bool: { "lambda:InvokedViaFunctionUrl": true } },
++    },
++  },
++];
++
++/** One permission write the function URL reconcile makes, by statement id. */
++export type FunctionUrlPermissionCall =
++  | { readonly _tag: "AddPermission"; readonly statementId: string }
++  | { readonly _tag: "RemovePermission"; readonly statementId: string };
++
++/**
++ * The statements of a `GetPolicy` document, or `undefined` when the policy is
++ * not JSON with a statement list (or a single statement).
++ */
++export const functionPolicyStatements = (policy: string | undefined): ReadonlyArray<unknown> | undefined => {
++  if (policy === undefined) return [];
++  let document: unknown;
++  try {
++    document = JSON.parse(policy);
++  } catch {
++    return undefined;
++  }
++  if (typeof document !== "object" || document === null || Array.isArray(document)) return undefined;
++  const statement = (document as { readonly Statement?: unknown }).Statement;
++  if (statement === undefined) return [];
++  if (Array.isArray(statement)) return statement;
++  return typeof statement === "object" && statement !== null ? [statement] : undefined;
++};
++
++/**
++ * AWS's stored form of a policy value, made comparable: keys in sorted order,
++ * a one-element list as its element, the other lists as sorted sets, and
++ * booleans and numbers as the strings IAM stores them as.
++ */
++const canonicalPolicyValue = (value: unknown): unknown => {
++  if (Array.isArray(value)) {
++    const items = value.map(canonicalPolicyValue);
++    return items.length === 1 ? items[0] : items.map((item) => JSON.stringify(item)).sort();
++  }
++  if (typeof value === "object" && value !== null) {
++    return Object.fromEntries(
++      Object.keys(value)
++        .sort()
++        .map((key) => [key, canonicalPolicyValue((value as Record<string, unknown>)[key])]),
++    );
++  }
++  return typeof value === "boolean" || typeof value === "number" ? String(value) : value;
++};
++
++/** `{ AWS: "*" }` and `"*"` are the same principal. */
++const canonicalPrincipal = (principal: unknown): unknown => {
++  const canonical = canonicalPolicyValue(principal);
++  return typeof canonical === "object" &&
++    canonical !== null &&
++    Object.keys(canonical).length === 1 &&
++    (canonical as Record<string, unknown>).AWS === "*"
++    ? "*"
++    : canonical;
++};
++
++/** The function name and qualifier a Lambda function ARN (or bare name) names. */
++const functionTarget = (nameOrArn: string): { readonly name: string; readonly qualifier?: string } => {
++  const parts = nameOrArn.split(":");
++  return parts[0] === "arn" && parts[2] === "lambda" && parts[5] === "function"
++    ? { name: parts[6] ?? "", qualifier: parts[7] }
++    : { name: nameOrArn };
++};
++
++/**
++ * Whether a stored statement is the declared one: the same Sid, Effect,
++ * Principal, Action, Condition and nothing else, on this function (and
++ * qualifier). The Resource is the function's ARN, which the plan compares by
++ * name and qualifier, so the account and region it carries do not matter.
++ */
++const isDeclaredStatement = (
++  current: unknown,
++  declared: FunctionUrlPermission["statement"],
++  functionName: string,
++  qualifier: string | undefined,
++): boolean => {
++  if (typeof current !== "object" || current === null || Array.isArray(current)) return false;
++  const { Resource, Principal, ...rest } = current as Record<string, unknown>;
++  const resource = canonicalPolicyValue(Resource);
++  if (typeof resource !== "string") return false;
++  const target = functionTarget(resource);
++  const wanted = functionTarget(functionName);
++  if (target.name !== wanted.name || target.qualifier !== (qualifier ?? wanted.qualifier)) return false;
++  const { Principal: declaredPrincipal, ...declaredRest } = declared;
++  return (
++    canonicalPrincipal(Principal) === canonicalPrincipal(declaredPrincipal) &&
++    JSON.stringify(canonicalPolicyValue(rest)) === JSON.stringify(canonicalPolicyValue(declaredRest))
++  );
++};
++
++/**
++ * The ordered permission writes that bring a function's resource policy to
++ * the declared statements, given the statements it holds now.
++ *
++ * **Details**
++ *
++ * A statement already held unchanged needs no call. A missing one needs one
++ * `AddPermission`. A statement held under the declared Sid but with other
++ * content is removed and then added: Lambda keeps one statement per Sid, so
++ * the new one cannot be written beside the old one, and the URL refuses the
++ * calls that statement allows between the two writes. Statements with other
++ * Sids are left alone.
++ */
++export const planFunctionUrlPermissionCalls = ({
++  current,
++  declared,
++  functionName,
++  qualifier,
++}: {
++  readonly current: ReadonlyArray<unknown>;
++  readonly declared: ReadonlyArray<FunctionUrlPermission>;
++  readonly functionName: string;
++  readonly qualifier: string | undefined;
++}): ReadonlyArray<FunctionUrlPermissionCall> =>
++  declared.flatMap(({ statement }): ReadonlyArray<FunctionUrlPermissionCall> => {
++    const held = current.filter(
++      (candidate) =>
++        typeof candidate === "object" &&
++        candidate !== null &&
++        (candidate as { readonly Sid?: unknown }).Sid === statement.Sid,
++    );
++    if (held.length === 0) return [{ _tag: "AddPermission", statementId: statement.Sid }];
++    if (held.length === 1 && isDeclaredStatement(held[0], statement, functionName, qualifier)) return [];
++    return [
++      { _tag: "RemovePermission", statementId: statement.Sid },
++      { _tag: "AddPermission", statementId: statement.Sid },
++    ];
++  });
++
++/**
++ * Bring a function's (or alias's) resource policy to `declared`: read it
++ * with `GetPolicy`, plan the writes with
++ * {@link planFunctionUrlPermissionCalls}, and make them in plan order.
++ *
++ * **Details**
++ *
++ * A policy that is not found is an empty one, and one that cannot be parsed
++ * is treated as empty too. An `AddPermission` that Lambda refuses with
++ * `ResourceConflictException` means the Sid was written after the policy was
++ * read (another reconcile, or a policy this code could not parse): the policy
++ * is read again, a statement that now equals the declared one is left as it
++ * is with no further write, and only one that still differs or still cannot
++ * be read is removed and added again. `retry` is the provider's retry for
++ * function mutations; it wraps every call.
++ */
++export const reconcileFunctionUrlPermissions = ({
++  functionName,
++  qualifier,
++  declared,
++  retry,
++}: {
++  readonly functionName: string;
++  readonly qualifier: string | undefined;
++  readonly declared: ReadonlyArray<FunctionUrlPermission>;
++  readonly retry: <A, R, Err>(self: Effect.Effect<A, Err, R>) => Effect.Effect<A, Err, R>;
++}) =>
++  Effect.gen(function* () {
++    const readStatements = Lambda.getPolicy({ FunctionName: functionName, Qualifier: qualifier }).pipe(
++      // A function or alias without a resource policy is reported as not found.
++      Effect.catchTag("ResourceNotFoundException", () => Effect.succeed({ Policy: undefined })),
++      retry,
++      Effect.map(({ Policy }) => functionPolicyStatements(Policy)),
++    );
++    const current = (yield* readStatements) ?? [];
++    const calls = planFunctionUrlPermissionCalls({ current, declared, functionName, qualifier });
++    const requestOf = (statementId: string): Lambda.AddPermissionRequest => ({
++      ...declared.find((permission) => permission.request.StatementId === statementId)!.request,
++      FunctionName: functionName,
++      Qualifier: qualifier,
++    });
++    const remove = (statementId: string) =>
++      Lambda.removePermission({ FunctionName: functionName, Qualifier: qualifier, StatementId: statementId }).pipe(
++        Effect.catchTag("ResourceNotFoundException", () => Effect.void),
++      );
++    const add = (statementId: string) =>
++      Lambda.addPermission(requestOf(statementId)).pipe(
++        Effect.catchTag("ResourceConflictException", () =>
++          Effect.gen(function* () {
++            // The Sid was written after the policy was read. Read again: a statement that now equals the declared
++            // one is the result wanted, and removing it would open the gap this reconcile exists to avoid.
++            const latest = yield* readStatements;
++            const settled =
++              latest !== undefined &&
++              planFunctionUrlPermissionCalls({
++                current: latest,
++                declared: declared.filter((permission) => permission.statement.Sid === statementId),
++                functionName,
++                qualifier,
++              }).length === 0;
++            if (settled) return;
++            yield* remove(statementId);
++            yield* Lambda.addPermission(requestOf(statementId));
++          }),
++        ),
++      );
++    // In plan order, one at a time: a remove must land before the add for its Sid, and concurrent writes to one
++    // policy conflict with each other.
++    yield* Effect.forEach(
++      calls,
++      (call) => retry(call._tag === "AddPermission" ? add(call.statementId) : remove(call.statementId)),
++      { discard: true },
++    );
++    return calls;
++  });
++
+ export const FunctionProvider = () =>
+   Provider.effect(
+     Function,
+@@ -2025,10 +2296,12 @@ export const FunctionProvider = () =>
+         id,
+         roleName,
+         vpc,
++        permissionsBoundary,
+       }: {
+         id: string;
+         roleName: string;
+         vpc?: FunctionProps["vpc"];
++        permissionsBoundary?: string;
+       }) {
+         yield* Effect.logDebug(`creating role ${id}`);
+         const tags = yield* createInternalTags(id);
+@@ -2059,6 +2332,7 @@ export const FunctionProvider = () =>
+                 ],
+               }),
+               Tags: createTagsList(tags),
++              ...(permissionsBoundary === undefined ? {} : { PermissionsBoundary: permissionsBoundary }),
+             })
+             .pipe(
+               Effect.catchTag("EntityAlreadyExistsException", () =>
+@@ -2066,6 +2340,15 @@ export const FunctionProvider = () =>
+               ),
+             );
+         }
++        if (
++          permissionsBoundary !== undefined &&
++          role.Role.PermissionsBoundary?.PermissionsBoundaryArn !== permissionsBoundary
++        ) {
++          yield* iam.putRolePermissionsBoundary({
++            RoleName: roleName,
++            PermissionsBoundary: permissionsBoundary,
++          });
++        }
+ 
+         yield* Effect.logDebug(`attaching policy ${id}`);
+         const { partition } = yield* AWSEnvironment.current;
+@@ -2858,46 +3141,19 @@ export const FunctionProvider = () =>
+         );
+       });
+ 
+-      const upsertPermission = (permission: Lambda.AddPermissionRequest) =>
+-        Lambda.addPermission(permission).pipe(
+-          Effect.catchTag("ResourceConflictException", () =>
+-            Effect.gen(function* () {
+-              yield* Lambda.removePermission({
+-                FunctionName: permission.FunctionName,
+-                Qualifier: permission.Qualifier,
+-                StatementId: permission.StatementId,
+-              }).pipe(Effect.catchTag("ResourceNotFoundException", () => Effect.void));
+-              yield* Lambda.addPermission(permission);
+-            }),
+-          ),
+-          retryFunctionMutation,
+-        );
+-
++      // beep patch: write only the statements the policy does not already hold unchanged (see
++      // reconcileFunctionUrlPermissions); re-adding both on every reconcile left the URL refusing requests between
++      // each remove and add.
+       const upsertPublicFunctionUrlPermissions = Effect.fn(function* (
+         functionName: string,
+         qualifier: string | undefined,
+       ) {
+-        yield* Effect.all(
+-          [
+-            upsertPermission({
+-              FunctionName: functionName,
+-              Qualifier: qualifier,
+-              StatementId: publicUrlAccessStatementId,
+-              Action: "lambda:InvokeFunctionUrl",
+-              Principal: "*",
+-              FunctionUrlAuthType: "NONE",
+-            }),
+-            upsertPermission({
+-              FunctionName: functionName,
+-              Qualifier: qualifier,
+-              StatementId: publicUrlInvokeStatementId,
+-              Action: "lambda:InvokeFunction",
+-              Principal: "*",
+-              InvokedViaFunctionUrl: true,
+-            }),
+-          ],
+-          { concurrency: "unbounded" },
+-        );
++        yield* reconcileFunctionUrlPermissions({
++          functionName,
++          qualifier,
++          declared: publicFunctionUrlPermissions,
++          retry: retryFunctionMutation,
++        });
+       });
+ 
+       const deleteFunctionUrl = Effect.fn(function* (
+@@ -3544,6 +3800,7 @@ export const FunctionProvider = () =>
+             id,
+             roleName,
+             vpc: news.vpc,
++            permissionsBoundary: news.permissionsBoundary,
+           });
+           yield* syncLogGroupGuard({ roleName, functionName });
+           yield* ensureLogGroup({ id, functionName, retention: news.logging?.retention });
+@@ -3613,6 +3870,7 @@ export const FunctionProvider = () =>
+             id,
+             roleName,
+             vpc: news.vpc,
++            permissionsBoundary: news.permissionsBoundary,
+           });
+           const roleArn = ensuredRole.Role.Arn ?? output?.roleArn;
+           yield* syncLogGroupGuard({ roleName, functionName });

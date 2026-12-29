@@ -1,0 +1,488 @@
+/**
+ * Cache runtime, signing and remote-read schemas.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { CacheTaskConfiguration } from "@beep/repo-configs/cache"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Cache/Cache.schemas")
+
+/**
+ * Reference-only configuration for a workstation's remote-read dotenv quad.
+ *
+ * **Example** (Select a read token reference)
+ * ```ts
+ * import { CacheRemoteReadsRequest } from "@beep/repo-cli/commands/Cache"
+ * CacheRemoteReadsRequest.make({ api: "https://cache.example.test", team: "fixture", tokenRef: "op://vault/item/field", replaceToken: false }).replaceToken // => false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, { readonly brand: unique symbol }>()(
+  S.Struct({
+    api: S.NonEmptyString.check(S.isPattern(/^https:\/\/[^\s"'\r\n]+$/u)),
+    team: S.NonEmptyString.check(S.isPattern(/^[^\s"'\r\n]+$/u)),
+    tokenRef: S.NonEmptyString.check(S.isPattern(/^op:\/\/[^/\s"']+\/[^/\s"']+\/(?:[^/\s"']+\/)?[^/\s"']+$/u)),
+    replaceToken: S.Boolean
+  }).pipe(
+    $I.annoteSchema("CacheRemoteReadsRequest", {
+      description: "Unresolved secret-reference configuration; no secret read is authorized."
+    })
+  )
+) {}
+
+/**
+ * Capability role whose signed-cache key requirement is being evaluated.
+ *
+ * **Example** (Select the reader role)
+ * ```ts
+ * import { CacheSigningRole } from "@beep/repo-cli/commands/Cache"
+ * console.assert(CacheSigningRole.is.reader("reader"))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const CacheSigningRole = LiteralKit(["reader", "writer", "canary"]).pipe(
+  $I.annoteSchema("CacheSigningRole", { description: "Reader, upload-capable writer, or mandatory signing canary." })
+)
+
+/**
+ * Capability role for signed-cache posture.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheSigningRole = typeof CacheSigningRole.Type
+
+/**
+ * Safe classification of an artifact key; key bytes are never represented.
+ *
+ * **Example** (Recognize an unresolved reference)
+ * ```ts
+ * import { CacheSigningKeyState } from "@beep/repo-cli/commands/Cache"
+ * console.assert(CacheSigningKeyState.is.unresolved("unresolved"))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const CacheSigningKeyState = LiteralKit(["missing", "unresolved", "resolved"]).pipe(
+  $I.annoteSchema("CacheSigningKeyState", {
+    description: "Whether the final child environment has a usable key value."
+  })
+)
+
+/**
+ * Safe key availability classification.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheSigningKeyState = typeof CacheSigningKeyState.Type
+
+/**
+ * Metadata needed to enforce signed-cache posture independently of bearer access.
+ *
+ * **Example** (Describe a reader without its key)
+ * ```ts
+ * import { CacheSigningRequest } from "@beep/repo-cli/commands/Cache"
+ * console.assert(CacheSigningRequest.make({ required: true, role: "reader", key: "missing" }).required)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheSigningRequest extends S.Opaque<CacheSigningRequest, { readonly brand: unique symbol }>()(
+  S.Struct({ required: S.Boolean, role: CacheSigningRole, key: CacheSigningKeyState }).pipe(
+    $I.annoteSchema("CacheSigningRequest", {
+      description: "Nonsecret signed-cache policy inputs at the native spawn boundary."
+    })
+  )
+) {}
+
+/**
+ * Safe signing decision, distinct from a cache hit or hosted proof.
+ *
+ * **Example** (Record an attributable local fallback)
+ * ```ts
+ * import { CacheSigningPosture } from "@beep/repo-cli/commands/Cache"
+ * const local = CacheSigningPosture.cases.LocalOnly.make({ reason: "missing" })
+ * console.assert(local._tag === "LocalOnly")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const CacheSigningPosture = S.TaggedUnion({
+  Disabled: {},
+  Ready: {},
+  LocalOnly: { reason: CacheSigningKeyState.pick(["missing", "unresolved"]) }
+}).pipe(
+  $I.annoteSchema("CacheSigningPosture", {
+    description: "Signing disabled, required and ready, or an attributable reader-only fallback."
+  })
+)
+
+/**
+ * Safe signing posture without secret material.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheSigningPosture = typeof CacheSigningPosture.Type
+
+/**
+ * **Example** (Inspect CacheCensusWorkspace)
+ *
+ * ```ts
+ * import { CacheCensusWorkspace } from "@beep/repo-cli/commands/Cache"
+ * const workspace = CacheCensusWorkspace.make({ name: "@beep/identity", directory: "packages/foundation/modeling/identity", scripts: { lint: "bun run beep:lint", "beep:lint": "oxfmt --check ." } })
+ * console.assert(workspace.scripts.lint === "bun run beep:lint")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheCensusWorkspace extends S.Opaque<CacheCensusWorkspace, { readonly brand: unique symbol }>()(
+  S.Struct({
+    name: S.NonEmptyString,
+    directory: S.NonEmptyString,
+    scripts: S.Record(S.String, S.String)
+  }).pipe(
+    $I.annoteSchema("CacheCensusWorkspace", {
+      description: "All declared scripts of one actual workspace, including nested wrappers."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Inspect CacheCensusNode)
+ *
+ * ```ts
+ * import { CacheCensusNode } from "@beep/repo-cli/commands/Cache"
+ * import * as S from "effect/Schema"
+ * console.assert(!S.is(CacheCensusNode)({ id: "@beep/identity#transit" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheCensusNode extends S.Opaque<CacheCensusNode, { readonly brand: unique symbol }>()(
+  S.Struct({
+    id: S.NonEmptyString,
+    workspace: S.NonEmptyString,
+    task: S.NonEmptyString,
+    command: S.OptionFromOptionalKey(S.String),
+    commandDigest: Sha256Hex,
+    dependencies: S.Array(S.String),
+    configuration: CacheTaskConfiguration,
+    inputCount: S.Natural,
+    inputsDigest: Sha256Hex
+  }).pipe(
+    $I.annoteSchema("CacheCensusNode", {
+      description: "A configured graph node joined to manifest script presence and effective Turbo settings."
+    })
+  )
+) {}
+
+/**
+ * **Example** (Inspect CacheCensusSource)
+ *
+ * ```ts
+ * import { CacheCensusSource } from "@beep/repo-cli/commands/Cache"
+ * import * as S from "effect/Schema"
+ * console.assert(!S.is(CacheCensusSource)({ path: "turbo.json", sha256: "unverified" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheCensusSource extends S.Opaque<CacheCensusSource, { readonly brand: unique symbol }>()(
+  S.Struct({
+    path: S.NonEmptyString,
+    sha256: Sha256Hex
+  }).pipe(
+    $I.annoteSchema("CacheCensusSource", {
+      description: "Portable source file and its exact digest, without captured source or environment contents."
+    })
+  )
+) {}
+
+/**
+ * Observed executable version bound to the exact installed file bytes.
+ *
+ * **Example** (Reject a version-only tool claim)
+ *
+ * ```ts
+ * import { CacheExecutablePin } from "@beep/repo-cli/commands/Cache"
+ * import * as S from "effect/Schema"
+ * console.assert(!S.is(CacheExecutablePin)({ version: "1.4.1" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheExecutablePin extends S.Opaque<CacheExecutablePin, { readonly brand: unique symbol }>()(
+  S.Struct({ version: S.NonEmptyString, sha256: Sha256Hex }).pipe(
+    $I.annoteSchema("CacheExecutablePin", { description: "Exact observed executable version and binary digest." })
+  )
+) {}
+
+/**
+ * A package-tree link restricted to the installed tree or a declared workspace.
+ *
+ * **Example** (Inspect workspace-link evidence)
+ *
+ * ```ts
+ * import { CacheDependencyLink } from "@beep/repo-cli/commands/Cache"
+ * console.assert("Workspace" in CacheDependencyLink.cases)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const CacheDependencyLink = S.TaggedUnion({
+  Internal: { path: S.NonEmptyString, target: S.NonEmptyString },
+  Workspace: { path: S.NonEmptyString, target: S.NonEmptyString, workspace: S.NonEmptyString }
+}).pipe(
+  $I.annoteSchema("CacheDependencyLink", {
+    description: "Validated relative symlink topology of an installed dependency tree."
+  })
+)
+/**
+ * An installed-tree or declared-workspace link.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheDependencyLink = typeof CacheDependencyLink.Type
+
+/**
+ * A bounded canonical archive digest with separately validated link topology.
+ *
+ * **Details**
+ *
+ * The digest preserves paths, file bytes, modes and symlink targets. GNU tar
+ * normalizes ownership and timestamps and dereferences hard links into bytes.
+ * It does not attest registry provenance, ACLs or extended attributes.
+ *
+ * **Example** (Inspect the content identity)
+ *
+ * ```ts
+ * import { CacheDependencyTree } from "@beep/repo-cli/commands/Cache"
+ * console.assert("sha256" in CacheDependencyTree.fields)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheDependencyTree extends S.Opaque<CacheDependencyTree, { readonly brand: unique symbol }>()(
+  S.Struct({
+    format: S.tag("canonical-gnu-tar/v1"),
+    sha256: Sha256Hex,
+    regularFiles: S.Natural.check(S.isLessThanOrEqualTo(400000)),
+    entries: S.Natural.check(S.isLessThanOrEqualTo(600000)),
+    bytes: S.Natural.check(S.isLessThanOrEqualTo(16 * 1024 * 1024 * 1024)),
+    links: S.Array(CacheDependencyLink).check(S.isMaxLength(4096))
+  }).pipe(
+    $I.annoteSchema("CacheDependencyTree", {
+      description: "A bounded installed tree fingerprint, independent of checkout location and file timestamps."
+    })
+  )
+) {}
+
+/**
+ * An observed library or loader alias, its physical target, and exact bytes.
+ *
+ * **Example** (Inspect content and resolution bindings)
+ *
+ * ```ts
+ * import { CacheLinkedFile } from "@beep/repo-cli/commands/Cache"
+ * console.assert("target" in CacheLinkedFile.fields && "sha256" in CacheLinkedFile.fields)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheLinkedFile extends S.Opaque<CacheLinkedFile, { readonly brand: unique symbol }>()(
+  S.Struct({
+    path: S.NonEmptyString.check(S.isPattern(/^\/[^\0\r\n]*$/)),
+    target: S.NonEmptyString.check(S.isPattern(/^\/[^\0\r\n]*$/)),
+    sha256: Sha256Hex
+  }).pipe(
+    $I.annoteSchema("CacheLinkedFile", {
+      description: "Absolute loader-reported path and resolved physical target bound to a content digest."
+    })
+  )
+) {}
+
+/**
+ * Explicit static linkage or the files resolved by the glibc loader.
+ *
+ * **Details**
+ *
+ * This records startup linkage under the discovery environment. It does not
+ * claim coverage of later dynamic loading or asynchronous file access.
+ *
+ * **Example** (Represent inspected static linkage)
+ *
+ * ```ts
+ * import { CacheLinkerResolution } from "@beep/repo-cli/commands/Cache"
+ * console.assert(CacheLinkerResolution.guards.Static(CacheLinkerResolution.cases.Static.make({})))
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const CacheLinkerResolution = S.TaggedUnion({
+  Static: {},
+  Dynamic: { files: S.NonEmptyArray(CacheLinkedFile).check(S.isMaxLength(256)) }
+}).pipe(
+  $I.annoteSchema("CacheLinkerResolution", {
+    description: "Inspected static linkage or bounded startup library resolution, never inferred from failure."
+  })
+)
+/**
+ * A successfully inspected executable's startup linkage.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheLinkerResolution = typeof CacheLinkerResolution.Type
+
+/**
+ * Executable roles observed in the supported local lint runtime.
+ *
+ * **Example** (Enumerate required observations)
+ *
+ * ```ts
+ * import { CacheRuntimeExecutable } from "@beep/repo-cli/commands/Cache"
+ * console.assert(CacheRuntimeExecutable.literals.length === 5)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "bash", "sh"]).pipe(
+  $I.annoteSchema("CacheRuntimeExecutable", {
+    description: "Native runtimes, selected cache client and script shells requiring linkage evidence."
+  })
+)
+/**
+ * An executable role requiring startup linkage evidence.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheRuntimeExecutable = typeof CacheRuntimeExecutable.Type
+
+/**
+ * Bounded startup resolution with exact discovery helper and loader identities.
+ *
+ * **Example** (Require explicit discovery provenance)
+ *
+ * ```ts
+ * import { CacheRuntimeLinkerSnapshot } from "@beep/repo-cli/commands/Cache"
+ * console.assert("loader" in CacheRuntimeLinkerSnapshot.fields)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheRuntimeLinkerSnapshot extends S.Opaque<
+  CacheRuntimeLinkerSnapshot,
+  { readonly brand: unique symbol }
+>()(
+  S.Struct({
+    format: S.tag("glibc-ldd/v1"),
+    detector: CacheLinkedFile,
+    loader: CacheLinkedFile,
+    executables: S.Record(CacheRuntimeExecutable, CacheLinkerResolution)
+  }).pipe(
+    $I.annoteSchema("CacheRuntimeLinkerSnapshot", {
+      description: "Clean-environment glibc startup resolution for every supported executable role."
+    })
+  )
+) {}
+
+/**
+ * Permission bits removed when a process creates files or restores outputs.
+ *
+ * **Example** (Reject bits outside the POSIX creation mask)
+ * ```ts
+ * import { CacheFileCreationMask } from "@beep/repo-cli/commands/Cache"
+ * import * as S from "effect/Schema"
+ * console.assert(S.is(CacheFileCreationMask)(0o077))
+ * console.assert(!S.is(CacheFileCreationMask)(0o1000))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const CacheFileCreationMask = S.Natural.check(S.isLessThanOrEqualTo(0o777)).pipe(
+  $I.annoteSchema("CacheFileCreationMask", {
+    description: "The observed POSIX process umask, bounded to nine permission bits."
+  })
+)
+
+/**
+ * Observed POSIX permission mask carried by a cache runtime identity.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export type CacheFileCreationMask = typeof CacheFileCreationMask.Type
+
+/**
+ * Actual tools and platform for the supported cache profiles.
+ *
+ * **Details**
+ * Historical observations omit the creation mask. New observations include it,
+ * producing a distinct identity for new observations when compared
+ * with a runtime whose output permissions may differ.
+ *
+ * **Example** (Reject an unsupported profile)
+ *
+ * ```ts
+ * import { CacheToolchainSnapshot } from "@beep/repo-cli/commands/Cache"
+ * import * as S from "effect/Schema"
+ * console.assert(!S.is(CacheToolchainSnapshot)({ profile: "hosted-ubuntu" }))
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CacheToolchainSnapshot extends S.Opaque<CacheToolchainSnapshot, { readonly brand: unique symbol }>()(
+  S.Struct({
+    profile: LiteralKit(["local-linux-x64-bun1.4.1", "local-linux-x64-bun1.4.2", "local-linux-x64-bun1.4.4"]),
+    kernel: S.NonEmptyString,
+    libc: S.NonEmptyString,
+    fileCreationMask: S.OptionFromOptionalKey(CacheFileCreationMask).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    bun: CacheExecutablePin,
+    node: CacheExecutablePin,
+    turbo: CacheExecutablePin,
+    installedDependencies: S.OptionFromOptionalKey(CacheDependencyTree).pipe(
+      S.withConstructorDefault(Effect.succeedNone)
+    ),
+    runtimeLinker: S.OptionFromOptionalKey(CacheRuntimeLinkerSnapshot).pipe(
+      S.withConstructorDefault(Effect.succeedNone)
+    ),
+    trackedTestMembership: S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    trackedSourceIndex: S.OptionFromOptionalKey(Sha256Hex).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    sources: S.Array(CacheCensusSource)
+  }).pipe(
+    $I.annoteSchema("CacheToolchainSnapshot", {
+      description:
+        "Linux x64 glibc profile, exact binaries, launchers, lockfile, runtime declarations and optional tracked discovery identities."
+    })
+  )
+) {}

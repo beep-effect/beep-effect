@@ -1,0 +1,1592 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "extends": [
+    "../.fallowrc.jsonc"
+  ],
+  "boundaries": {
+    "zones": [
+      {
+        "name": "@beep/ai-sync",
+        "patterns": [
+          "packages/tooling/library/ai-sync/src/**"
+        ]
+      },
+      {
+        "name": "@beep/alchemy-aws-extras",
+        "patterns": [
+          "packages/tooling/library/alchemy-aws-extras/src/**"
+        ]
+      },
+      {
+        "name": "@beep/alchemy-github-runners",
+        "patterns": [
+          "packages/tooling/library/alchemy-github-runners/src/**"
+        ]
+      },
+      {
+        "name": "@beep/alchemy-vercel",
+        "patterns": [
+          "packages/tooling/library/alchemy-vercel/src/**"
+        ]
+      },
+      {
+        "name": "@beep/anthropic",
+        "patterns": [
+          "packages/drivers/anthropic/src/**"
+        ]
+      },
+      {
+        "name": "@beep/beep-effect-web",
+        "patterns": [
+          "apps/beep-effect-web/src/**"
+        ]
+      },
+      {
+        "name": "@beep/chalk",
+        "patterns": [
+          "packages/foundation/capability/chalk/src/**"
+        ]
+      },
+      {
+        "name": "@beep/cli-kit",
+        "patterns": [
+          "packages/foundation/capability/cli-kit/src/**"
+        ]
+      },
+      {
+        "name": "@beep/codegen-kit",
+        "patterns": [
+          "packages/tooling/library/codegen-kit/src/**"
+        ]
+      },
+      {
+        "name": "@beep/commands",
+        "patterns": [
+          "packages/drivers/commands/src/**"
+        ]
+      },
+      {
+        "name": "@beep/corpus-restore",
+        "patterns": [
+          "packages/tooling/tool/corpus-restore/src/**"
+        ]
+      },
+      {
+        "name": "@beep/duckdb",
+        "patterns": [
+          "packages/drivers/duckdb/src/**"
+        ]
+      },
+      {
+        "name": "@beep/file-processing",
+        "patterns": [
+          "packages/foundation/capability/file-processing/src/**"
+        ]
+      },
+      {
+        "name": "@beep/gate-report",
+        "patterns": [
+          "packages/foundation/modeling/gate-report/src/**"
+        ]
+      },
+      {
+        "name": "@beep/git",
+        "patterns": [
+          "packages/drivers/git/src/**"
+        ]
+      },
+      {
+        "name": "@beep/github",
+        "patterns": [
+          "packages/drivers/github/src/**"
+        ]
+      },
+      {
+        "name": "@beep/github-actions",
+        "patterns": [
+          "packages/drivers/github-actions/src/**"
+        ]
+      },
+      {
+        "name": "@beep/github-commands",
+        "patterns": [
+          "packages/foundation/modeling/github-commands/src/**"
+        ]
+      },
+      {
+        "name": "@beep/hubspot",
+        "patterns": [
+          "packages/drivers/hubspot/src/**"
+        ]
+      },
+      {
+        "name": "@beep/identity",
+        "patterns": [
+          "packages/foundation/modeling/identity/src/**"
+        ]
+      },
+      {
+        "name": "@beep/infra-ci-runners",
+        "patterns": [
+          "packages/tooling/infra/ci-runners/src/**"
+        ]
+      },
+      {
+        "name": "@beep/infra-cost-controls",
+        "patterns": [
+          "packages/tooling/infra/cost-controls/src/**"
+        ]
+      },
+      {
+        "name": "@beep/infra-github",
+        "patterns": [
+          "packages/tooling/infra/github/src/**"
+        ]
+      },
+      {
+        "name": "@beep/infra-turbo-cache",
+        "patterns": [
+          "packages/tooling/infra/turbo-cache/src/**"
+        ]
+      },
+      {
+        "name": "@beep/jsonc",
+        "patterns": [
+          "packages/foundation/modeling/jsonc/src/**"
+        ]
+      },
+      {
+        "name": "@beep/jsonl",
+        "patterns": [
+          "packages/foundation/modeling/jsonl/src/**"
+        ]
+      },
+      {
+        "name": "@beep/law-practice-domain",
+        "patterns": [
+          "packages/law-practice/domain/src/**"
+        ]
+      },
+      {
+        "name": "@beep/law-practice-server",
+        "patterns": [
+          "packages/law-practice/server/src/**"
+        ]
+      },
+      {
+        "name": "@beep/law-practice-use-cases",
+        "patterns": [
+          "packages/law-practice/use-cases/src/**"
+        ]
+      },
+      {
+        "name": "@beep/libpff",
+        "patterns": [
+          "packages/drivers/libpff/src/**"
+        ]
+      },
+      {
+        "name": "@beep/lint-rules",
+        "patterns": [
+          "packages/tooling/policy-pack/lint-rules/src/**"
+        ]
+      },
+      {
+        "name": "@beep/m365",
+        "patterns": [
+          "packages/drivers/m365/src/**"
+        ]
+      },
+      {
+        "name": "@beep/m365-mcp",
+        "patterns": [
+          "packages/drivers/m365-mcp/src/**"
+        ]
+      },
+      {
+        "name": "@beep/mcp-kit",
+        "patterns": [
+          "packages/foundation/capability/mcp-kit/src/**"
+        ]
+      },
+      {
+        "name": "@beep/mcpb-kit",
+        "patterns": [
+          "packages/tooling/library/mcpb-kit/src/**"
+        ]
+      },
+      {
+        "name": "@beep/observability",
+        "patterns": [
+          "packages/foundation/capability/observability/src/**"
+        ]
+      },
+      {
+        "name": "@beep/occt",
+        "patterns": [
+          "packages/drivers/occt/src/**"
+        ]
+      },
+      {
+        "name": "@beep/oip-web",
+        "patterns": [
+          "apps/oip-web/src/**"
+        ]
+      },
+      {
+        "name": "@beep/pdf-tools",
+        "patterns": [
+          "packages/drivers/pdf-tools/src/**"
+        ]
+      },
+      {
+        "name": "@beep/pglite",
+        "patterns": [
+          "packages/drivers/pglite/src/**"
+        ]
+      },
+      {
+        "name": "@beep/practice-kg-mcp",
+        "patterns": [
+          "apps/practice-kg-mcp/src/**"
+        ]
+      },
+      {
+        "name": "@beep/practice-service",
+        "patterns": [
+          "apps/practice-service/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-cli",
+        "patterns": [
+          "packages/tooling/tool/cli/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-cli-kit",
+        "patterns": [
+          "packages/tooling/library/repo-cli-kit/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-configs",
+        "patterns": [
+          "packages/tooling/policy-pack/repo-configs/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-gate-record",
+        "patterns": [
+          "packages/tooling/library/repo-gate-record/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-gate-run",
+        "patterns": [
+          "packages/tooling/library/repo-gate-run/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-gate-vitest",
+        "patterns": [
+          "packages/tooling/test-kit/repo-gate-vitest/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-utils",
+        "patterns": [
+          "packages/tooling/library/repo-utils/src/**"
+        ]
+      },
+      {
+        "name": "@beep/repo-workspaces",
+        "patterns": [
+          "packages/tooling/library/repo-workspaces/src/**"
+        ]
+      },
+      {
+        "name": "@beep/runtime-env",
+        "patterns": [
+          "packages/foundation/capability/runtime-env/src/**"
+        ]
+      },
+      {
+        "name": "@beep/sanity",
+        "patterns": [
+          "packages/drivers/sanity/src/**"
+        ]
+      },
+      {
+        "name": "@beep/schema",
+        "patterns": [
+          "packages/foundation/modeling/schema/src/**"
+        ]
+      },
+      {
+        "name": "@beep/shared-domain",
+        "patterns": [
+          "packages/shared/domain/src/**"
+        ]
+      },
+      {
+        "name": "@beep/skill-contract",
+        "patterns": [
+          "packages/foundation/modeling/skill-contract/src/**"
+        ]
+      },
+      {
+        "name": "@beep/sqlite",
+        "patterns": [
+          "packages/drivers/sqlite/src/**"
+        ]
+      },
+      {
+        "name": "@beep/technical-drawing",
+        "patterns": [
+          "packages/foundation/capability/technical-drawing/src/**"
+        ]
+      },
+      {
+        "name": "@beep/test-runner",
+        "patterns": [
+          "packages/tooling/test-kit/test-runner/src/**"
+        ]
+      },
+      {
+        "name": "@beep/text",
+        "patterns": [
+          "packages/foundation/modeling/text/src/**"
+        ]
+      },
+      {
+        "name": "@beep/tsgo-shim",
+        "patterns": [
+          "tools/tsgo-shim/src/**"
+        ]
+      },
+      {
+        "name": "@beep/types",
+        "patterns": [
+          "packages/foundation/primitive/types/src/**"
+        ]
+      },
+      {
+        "name": "@beep/ui",
+        "patterns": [
+          "packages/foundation/ui-system/ui/src/**"
+        ]
+      },
+      {
+        "name": "@beep/uspto",
+        "patterns": [
+          "packages/drivers/uspto/src/**"
+        ]
+      },
+      {
+        "name": "@beep/utils",
+        "patterns": [
+          "packages/foundation/modeling/utils/src/**"
+        ]
+      },
+      {
+        "name": "@beep/xdg",
+        "patterns": [
+          "packages/foundation/capability/xdg/src/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "@beep/ai-sync",
+        "allow": [
+          "@beep/ai-sync",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/ai-sync",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/alchemy-aws-extras",
+        "allow": [
+          "@beep/alchemy-aws-extras",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-aws-extras",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/alchemy-github-runners",
+        "allow": [
+          "@beep/alchemy-aws-extras",
+          "@beep/alchemy-github-runners",
+          "@beep/identity",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-aws-extras",
+          "@beep/alchemy-github-runners",
+          "@beep/identity",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/alchemy-vercel",
+        "allow": [
+          "@beep/alchemy-vercel",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-vercel",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/anthropic",
+        "allow": [
+          "@beep/anthropic",
+          "@beep/identity",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/anthropic",
+          "@beep/identity",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/beep-effect-web",
+        "allow": [
+          "@beep/beep-effect-web",
+          "@beep/identity"
+        ],
+        "allowTypeOnly": [
+          "@beep/beep-effect-web",
+          "@beep/identity"
+        ]
+      },
+      {
+        "from": "@beep/chalk",
+        "allow": [
+          "@beep/chalk",
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/chalk",
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/cli-kit",
+        "allow": [
+          "@beep/cli-kit",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/cli-kit",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/codegen-kit",
+        "allow": [
+          "@beep/codegen-kit",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/codegen-kit",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/commands",
+        "allow": [
+          "@beep/commands",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/commands",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/corpus-restore",
+        "allow": [
+          "@beep/corpus-restore",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/libpff",
+          "@beep/repo-cli-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/corpus-restore",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/libpff",
+          "@beep/repo-cli-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/duckdb",
+        "allow": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/file-processing",
+        "allow": [
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/gate-report",
+        "allow": [
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/git",
+        "allow": [
+          "@beep/git",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/git",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/github",
+        "allow": [
+          "@beep/github",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/github",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/github-actions",
+        "allow": [
+          "@beep/github-actions",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/github-actions",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/github-commands",
+        "allow": [
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/hubspot",
+        "allow": [
+          "@beep/hubspot",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/hubspot",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/identity",
+        "allow": [
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/types"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/types"
+        ]
+      },
+      {
+        "from": "@beep/infra-ci-runners",
+        "allow": [
+          "@beep/alchemy-aws-extras",
+          "@beep/alchemy-github-runners",
+          "@beep/identity",
+          "@beep/infra-ci-runners",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-aws-extras",
+          "@beep/alchemy-github-runners",
+          "@beep/identity",
+          "@beep/infra-ci-runners",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/infra-cost-controls",
+        "allow": [
+          "@beep/alchemy-aws-extras",
+          "@beep/identity",
+          "@beep/infra-cost-controls",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-aws-extras",
+          "@beep/identity",
+          "@beep/infra-cost-controls",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/infra-github",
+        "allow": [
+          "@beep/identity",
+          "@beep/infra-github",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/infra-github",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/infra-turbo-cache",
+        "allow": [
+          "@beep/identity",
+          "@beep/infra-turbo-cache",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/infra-turbo-cache",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/jsonc",
+        "allow": [
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/jsonl",
+        "allow": [
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/law-practice-domain",
+        "allow": [
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner",
+          "@beep/text"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner",
+          "@beep/text"
+        ]
+      },
+      {
+        "from": "@beep/law-practice-server",
+        "allow": [
+          "@beep/duckdb",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-server",
+          "@beep/law-practice-use-cases",
+          "@beep/libpff",
+          "@beep/m365",
+          "@beep/mcp-kit",
+          "@beep/pglite",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/duckdb",
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-server",
+          "@beep/law-practice-use-cases",
+          "@beep/libpff",
+          "@beep/m365",
+          "@beep/mcp-kit",
+          "@beep/pglite",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/law-practice-use-cases",
+        "allow": [
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-use-cases",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-use-cases",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/libpff",
+        "allow": [
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/libpff",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/file-processing",
+          "@beep/identity",
+          "@beep/libpff",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/lint-rules",
+        "allow": [
+          "@beep/identity",
+          "@beep/lint-rules",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/lint-rules",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/m365",
+        "allow": [
+          "@beep/identity",
+          "@beep/m365",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/m365",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/m365-mcp",
+        "allow": [
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/m365",
+          "@beep/m365-mcp",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/jsonl",
+          "@beep/m365",
+          "@beep/m365-mcp",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ]
+      },
+      {
+        "from": "@beep/mcp-kit",
+        "allow": [
+          "@beep/identity",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/mcp-kit",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/mcpb-kit",
+        "allow": [
+          "@beep/identity",
+          "@beep/mcpb-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/mcpb-kit",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ]
+      },
+      {
+        "from": "@beep/observability",
+        "allow": [
+          "@beep/identity",
+          "@beep/observability",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/observability",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/occt",
+        "allow": [
+          "@beep/identity",
+          "@beep/occt",
+          "@beep/schema",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/occt",
+          "@beep/schema",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/oip-web",
+        "allow": [
+          "@beep/alchemy-vercel",
+          "@beep/hubspot",
+          "@beep/identity",
+          "@beep/oip-web",
+          "@beep/repo-utils",
+          "@beep/sanity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/ui",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/alchemy-vercel",
+          "@beep/hubspot",
+          "@beep/identity",
+          "@beep/oip-web",
+          "@beep/repo-utils",
+          "@beep/sanity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/ui",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/pdf-tools",
+        "allow": [
+          "@beep/commands",
+          "@beep/identity",
+          "@beep/pdf-tools",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/commands",
+          "@beep/identity",
+          "@beep/pdf-tools",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/pglite",
+        "allow": [
+          "@beep/identity",
+          "@beep/pglite",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/pglite",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/practice-kg-mcp",
+        "allow": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/law-practice-server",
+          "@beep/mcp-kit",
+          "@beep/mcpb-kit",
+          "@beep/observability",
+          "@beep/pglite",
+          "@beep/practice-kg-mcp",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/law-practice-server",
+          "@beep/mcp-kit",
+          "@beep/mcpb-kit",
+          "@beep/observability",
+          "@beep/pglite",
+          "@beep/practice-kg-mcp",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/practice-service",
+        "allow": [
+          "@beep/anthropic",
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-server",
+          "@beep/law-practice-use-cases",
+          "@beep/m365",
+          "@beep/mcp-kit",
+          "@beep/practice-service",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ],
+        "allowTypeOnly": [
+          "@beep/anthropic",
+          "@beep/identity",
+          "@beep/law-practice-domain",
+          "@beep/law-practice-server",
+          "@beep/law-practice-use-cases",
+          "@beep/m365",
+          "@beep/mcp-kit",
+          "@beep/practice-service",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ]
+      },
+      {
+        "from": "@beep/repo-cli",
+        "allow": [
+          "@beep/ai-sync",
+          "@beep/cli-kit",
+          "@beep/commands",
+          "@beep/file-processing",
+          "@beep/gate-report",
+          "@beep/git",
+          "@beep/github",
+          "@beep/github-actions",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/jsonl",
+          "@beep/m365",
+          "@beep/occt",
+          "@beep/pdf-tools",
+          "@beep/repo-cli",
+          "@beep/repo-cli-kit",
+          "@beep/repo-configs",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-run",
+          "@beep/repo-utils",
+          "@beep/repo-workspaces",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/skill-contract",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ],
+        "allowTypeOnly": [
+          "@beep/ai-sync",
+          "@beep/cli-kit",
+          "@beep/commands",
+          "@beep/file-processing",
+          "@beep/gate-report",
+          "@beep/git",
+          "@beep/github",
+          "@beep/github-actions",
+          "@beep/github-commands",
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/jsonl",
+          "@beep/m365",
+          "@beep/occt",
+          "@beep/pdf-tools",
+          "@beep/repo-cli",
+          "@beep/repo-cli-kit",
+          "@beep/repo-configs",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-run",
+          "@beep/repo-utils",
+          "@beep/repo-workspaces",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/skill-contract",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ]
+      },
+      {
+        "from": "@beep/repo-cli-kit",
+        "allow": [
+          "@beep/cli-kit",
+          "@beep/commands",
+          "@beep/file-processing",
+          "@beep/git",
+          "@beep/identity",
+          "@beep/repo-cli-kit",
+          "@beep/repo-utils",
+          "@beep/repo-workspaces",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/cli-kit",
+          "@beep/commands",
+          "@beep/file-processing",
+          "@beep/git",
+          "@beep/identity",
+          "@beep/repo-cli-kit",
+          "@beep/repo-utils",
+          "@beep/repo-workspaces",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/repo-configs",
+        "allow": [
+          "@beep/identity",
+          "@beep/repo-configs",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/repo-configs",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/repo-gate-record",
+        "allow": [
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/repo-gate-record",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/repo-gate-record",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/repo-gate-run",
+        "allow": [
+          "@beep/cli-kit",
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/repo-cli-kit",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-run",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/sqlite",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/cli-kit",
+          "@beep/gate-report",
+          "@beep/identity",
+          "@beep/repo-cli-kit",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-run",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/sqlite",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/repo-gate-vitest",
+        "allow": [
+          "@beep/gate-report",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-vitest"
+        ],
+        "allowTypeOnly": [
+          "@beep/gate-report",
+          "@beep/repo-gate-record",
+          "@beep/repo-gate-vitest"
+        ]
+      },
+      {
+        "from": "@beep/repo-utils",
+        "allow": [
+          "@beep/identity",
+          "@beep/repo-utils",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/repo-utils",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/repo-workspaces",
+        "allow": [
+          "@beep/identity",
+          "@beep/repo-workspaces",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/repo-workspaces",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/runtime-env",
+        "allow": [
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/runtime-env",
+          "@beep/schema",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/sanity",
+        "allow": [
+          "@beep/identity",
+          "@beep/sanity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/sanity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/schema",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/shared-domain",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/shared-domain",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/skill-contract",
+        "allow": [
+          "@beep/identity",
+          "@beep/skill-contract",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/skill-contract",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/sqlite",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/sqlite",
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/sqlite",
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/technical-drawing",
+        "allow": [
+          "@beep/codegen-kit",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/codegen-kit",
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/technical-drawing",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/test-runner",
+        "allow": [
+          "@beep/test-runner"
+        ],
+        "allowTypeOnly": [
+          "@beep/test-runner"
+        ]
+      },
+      {
+        "from": "@beep/text",
+        "allow": [
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/text"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/jsonc",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/text"
+        ]
+      },
+      {
+        "from": "@beep/tsgo-shim",
+        "allow": [
+          "@beep/tsgo-shim"
+        ],
+        "allowTypeOnly": [
+          "@beep/tsgo-shim"
+        ]
+      },
+      {
+        "from": "@beep/types",
+        "allow": [
+          "@beep/types"
+        ],
+        "allowTypeOnly": [
+          "@beep/types"
+        ]
+      },
+      {
+        "from": "@beep/ui",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/ui",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/ui",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/uspto",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/uspto",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/uspto",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/utils",
+        "allow": [
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/utils"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/test-runner",
+          "@beep/utils"
+        ]
+      },
+      {
+        "from": "@beep/xdg",
+        "allow": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/schema",
+          "@beep/test-runner",
+          "@beep/utils",
+          "@beep/xdg"
+        ]
+      }
+    ]
+  },
+  "rules": {
+    "boundary-violation": "warn"
+  }
+}

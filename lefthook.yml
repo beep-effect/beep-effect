@@ -1,0 +1,52 @@
+pre-commit:
+  parallel: true
+  commands:
+    oxfmt:
+      glob: "*.{ts,tsx,js,jsx,json,jsonc,css}"
+      exclude: ".beep/**|goals/**|outputs/**"
+      run: bunx oxfmt --write --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    # lefthook's default glob matcher needs at least one directory for `**/`; each `**/` glob
+    # below is paired with a pattern for the files directly under its root.
+    jsdoc:
+      glob:
+        - "packages/tooling/*/*/src/*.ts"
+        - "packages/tooling/*/*/src/**/*.ts"
+      exclude:
+        - "packages/tooling/*/*/src/internal/**"
+        - "**/*.test.ts"
+        - "**/*.spec.ts"
+        - "**/*.d.ts"
+      # --no-error-on-unmatched-pattern: a staged file can sit under one of the docs config's
+      # ignorePatterns (for example src/test/**); oxlint then lints nothing and must not fail.
+      run: bunx oxlint --config .oxlintrc.docs.json --no-error-on-unmatched-pattern {staged_files}
+    gitleaks:
+      run: gitleaks protect --staged --verbose --config .gitleaks.toml
+    typos:
+      glob: "*.{ts,tsx,js,jsx,md,json}"
+      exclude: ".beep/**|goals/**|outputs/**"
+      run: typos --exclude '.beep/**'
+    # The no-tracked-python law (`bun run lint:no-tracked-python`) has no allowlist,
+    # so a staged add or edit of a Python file fails without starting bun. Deletions are not staged
+    # files here, so commits that remove Python pass.
+    no-tracked-python:
+      glob: "*.{py,pyi,pyw,ipynb}"
+      run: printf '%s  port it to TypeScript or run it outside the repository; tracked Python is banned\n' {staged_files} >&2; exit 1
+    instructions-drift:
+      glob: "{CLAUDE.md,AGENTS.md}"
+      run: bun run instructions:drift
+
+commit-msg:
+  commands:
+    commitlint:
+      run: bunx commitlint --edit {1}
+
+post-merge:
+  commands:
+    version-sync-check:
+      run: bun run beep version-sync --skip-network
+
+pre-push:
+  commands:
+    bun-version-check:
+      run: bun run beep version-sync --check-runtime

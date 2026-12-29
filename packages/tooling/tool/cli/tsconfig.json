@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../../../tsconfig.base.json",
+  "include": ["src", "madge.d.ts"],
+  "compilerOptions": {
+    "types": ["node", "bun"],
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "references": [
+    {
+      "path": "../../../drivers/commands/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/git/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/github-actions/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/github/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/m365/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/occt/tsconfig.json"
+    },
+    {
+      "path": "../../../drivers/pdf-tools/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/capability/cli-kit/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/capability/file-processing/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/capability/runtime-env/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/capability/technical-drawing/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/capability/xdg/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/gate-report/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/github-commands/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/identity/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/jsonc/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/jsonl/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/schema/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/skill-contract/tsconfig.json"
+    },
+    {
+      "path": "../../../foundation/modeling/utils/tsconfig.json"
+    },
+    {
+      "path": "../../library/ai-sync/tsconfig.json"
+    },
+    {
+      "path": "../../library/repo-cli-kit/tsconfig.json"
+    },
+    {
+      "path": "../../library/repo-gate-record/tsconfig.json"
+    },
+    {
+      "path": "../../library/repo-gate-run/tsconfig.json"
+    },
+    {
+      "path": "../../library/repo-utils/tsconfig.json"
+    },
+    {
+      "path": "../../library/repo-workspaces/tsconfig.json"
+    },
+    {
+      "path": "../../policy-pack/repo-configs/tsconfig.json"
+    },
+    {
+      "path": "../../test-kit/test-runner/tsconfig.json"
+    }
+  ]
+}

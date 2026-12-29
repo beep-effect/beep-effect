@@ -1,0 +1,40 @@
+# Hosted CI policy checks
+
+`bun run beep ci workflow-lint` checks parsed workflows for writer-environment isolation, trusted caller guards, explicit artifact retention and non-cancelling main-push concurrency. `bun run beep ci held-group` reports an old waiting main Check run with a pending successor, includes its pending-deployment count and exits nonzero. API errors and truncated results report unknown, never clean. Neither command changes GitHub settings or cancels runs.
+
+`bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` (a lane behind `Gate` counts as `Gate`) and regenerates the dated context snapshot. `--check` performs the read-only comparison. Knip's context, job and descriptor must be removed in the orchestrator's coordinated merge window; recapture immediately afterward.
+On pull requests, `--check` also accepts live contexts matching the snapshot at `BEEP_CI_PR_BASE_SHA` and reports the proposed additions and removals so the required-check change can merge before InfraGithub applies it.
+
+## Job time budget
+
+No CI job may have a median runner time over four minutes. `bun run beep ci job-budget` reads the finished runs of the last 30 days through the GitHub API and fails when a job is over. It counts only first attempts: green jobs, and jobs cut off after five minutes or more with the time they ran. The CI Job Budget workflow runs it every day at 10:37 UTC, and its job summary lists every job it read with its median and slowest time, and names the ones that were never measured. After a rename or a new split, the old job names can keep it red until the workflow has a run more than three days newer than the last one that lists them. Those of a workflow that no longer runs count until its runs are 30 days old or its file is deleted. To check by hand, run the command with a signed-in `gh`; it takes one to two minutes and changes nothing.
+
+The rules for what counts are in [the decision](../../packages/tooling/tool/cli/decisions/2026-12-24-ci-job-budget-judges-past-runs.md).
+
+When it fails, bring the named job back to [a median of 3:30](../../packages/tooling/tool/cli/decisions/2026-12-24-jobs-are-sized-for-a-median-of-three-and-a-half-minutes.md), so that at least 99 of 100 green first-attempt jobs still end in under five minutes:
+
+1. Make the job cheaper first. Every piece of a split pays for checkout and setup again.
+2. Do not weaken, delay or drop a check to save time. [A check leaves a job only when another job proves the same thing on the same commit](../../packages/tooling/tool/cli/decisions/2026-12-24-no-check-is-dropped-to-make-a-job-faster.md), and the pull request names that job.
+3. Before a split, count the GitHub-hosted jobs of a full pull-request run. The ceiling is [70](../../packages/tooling/tool/cli/decisions/2026-12-24-a-full-run-asks-for-at-most-seventy-hosted-jobs.md), and no check enforces it.
+4. Give the pieces one aggregate job that keeps the check's name and fails when a piece is missing or red.
+
+A job that is not a deploy is killed after [seven minutes](../../packages/tooling/tool/cli/decisions/2026-12-25-every-job-but-a-deploy-is-killed-at-seven-minutes.md) at the latest; some jobs have a shorter limit.
+
+## The job Gate
+
+`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [The ruleset requires `Gate`, `Secret Scanning` and `Security`](../../goals/great-deletion/decisions/2026-12-26-gate-is-the-required-check.md). The names behind `Gate` are in `BehindGate.ts`. A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
+
+## Heavy workflow merge proof
+
+`check.yml` calls `heavy.yml@main`, under the runner group's trusted-workflow restriction. A PR changing `heavy.yml` proves the previous main version. Every such PR requires a post-merge Heavy probe before its workflow change is accepted:
+
+1. Record the exact merge SHA and the Check main-push run for that SHA.
+2. Require successful Heavy Check, Doctest and Build jobs and a skipped Heavy Lint Policy job. The hosted Laws job must succeed on the same code run.
+3. Record writer environment attachment only on Turbo lanes and the trusted-push cache mode from their logs. Save the short-lived Turbo summary artifacts as evidence.
+4. If the run is stuck, use `ci held-group` and route remediation to the orchestrator. If it fails, attribute the failure and repair it once on main. The lane remains unqualified until a successful probe.
+
+## Trust posture
+
+Most required contexts use PR-ref workflows. A same-repository author can modify those workflows. This repository deliberately accepts that single-operator posture; the trusted reusable Heavy workflow and environment-only writer secret are independent boundaries. Reconsider this posture when independent contributors or maintainers become regular users.
+
+Cache-writer expressions stay in trusted caller workflows. The composite setup action and its environment exporter execute PR code and may only receive the already-guarded tuple. No label starts the Heavy lanes for a fork. Somebody with write access reads the change, pushes it to a branch of this repository and opens a ready pull request from there.

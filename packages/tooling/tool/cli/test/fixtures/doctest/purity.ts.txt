@@ -1,0 +1,16 @@
+/**
+ * **Example** (Pure runner)
+ *
+ * ```ts
+ * Effect.runSync(Effect.succeed(1))
+ * ```
+ */
+
+/**
+ * **Example** (Type only)
+ *
+ * ```typescript
+ * import type * as Effect from "effect/Effect"
+ * type Value = Effect.Effect<number>
+ * ```
+ */

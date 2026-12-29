@@ -1,0 +1,455 @@
+name: Setup monorepo CI
+description: Install the pinned toolchain and dependencies for CI jobs after checkout.
+
+inputs:
+  use-node:
+    description: Setup Node.js runtime when workflow steps require it.
+    required: false
+    default: "true"
+  native-pdf-tools:
+    description: Install and verify the poppler tools that the drawings and pdf-tools tests run.
+    required: false
+    default: "false"
+  node-version:
+    description: Optional Node.js version override; empty uses .nvmrc.
+    required: false
+    default: ""
+  free-disk:
+    description: >-
+      Reclaim disk on ephemeral hosted Linux images before installing: removes
+      the preinstalled GHC, Android, Boost, and .NET stacks and prunes Docker.
+      Owned beep- runners always keep their filesystem.
+    required: false
+    default: "false"
+  free-disk-min-gib:
+    description: >-
+      With free-disk, skip the cleanup when at least this many GiB are already
+      free on /. Empty always cleans.
+    required: false
+    default: ""
+  turbo-remote-cache:
+    description: >-
+      Export the Turbo remote-cache credential tuple (TURBO_API, TURBO_TEAM,
+      TURBO_TOKEN, TURBO_CACHE) plus TURBO_LOG_ORDER=stream into the job
+      environment. Trusted main pushes receive read-write access through
+      the turbo-token input; same-repository pull requests and `schedule` or
+      `workflow_dispatch` runs on `refs/heads/main` receive read-only access
+      through the turbo-read-token input; forks and every other event stay
+      local-only.
+      Policy lives in beep ci job-env.
+    required: false
+    default: "false"
+  r2-enabled:
+    description: Opt in to the R2 adapter for this Turbo-backed job.
+    required: false
+    default: "false"
+  r2-endpoint:
+    description: Private bucket S3 endpoint (nonsecret).
+    required: false
+    default: ""
+  r2-bucket:
+    description: Private cache bucket name (nonsecret).
+    required: false
+    default: ""
+  r2-access-key-id:
+    description: Event-scoped R2 runtime key; protected writers or repository readers only.
+    required: false
+    default: ""
+  r2-secret-access-key:
+    description: Event-scoped R2 runtime secret, never exported to task environments.
+    required: false
+    default: ""
+  app-secrets:
+    description: >-
+      Export the application secret block (AUTH_SECRET, BETTER_AUTH_URL, ...) on
+      trusted main pushes; every other event exports empty values so Turbo's
+      hashed environment stays stable. Names live in beep ci job-env.
+    required: false
+    default: "false"
+  turbo-api:
+    description: >-
+      Pass vars.TURBO_CACHE_API (the @beep/infra-turbo-cache Worker origin)
+      from the calling job.
+    required: false
+    default: ""
+  turbo-team:
+    description: Pass vars.TURBO_CACHE_TEAM (the Worker cache team) from the calling job.
+    required: false
+    default: ""
+  # Composite actions cannot read the secrets context, so the calling job
+  # passes each secret the policy needs by name. The names below are the
+  # whole allowlist of beep ci job-env: a `with:` block is echoed in
+  # the step's log header (values masked, names intact), so passing the
+  # whole secrets context serialized as JSON instead would print the
+  # repository's full secret inventory on every job and hand every secret to
+  # a process running the pull request's code. The script never prints a
+  # value.
+  turbo-token:
+    description: >-
+      Pass secrets.TURBO_CACHE_WRITE_TOKEN (the Worker cache's ci-main write
+      token, turbo-cache-write environment) from the calling job. Exported
+      only on trusted pushes.
+    required: false
+    default: ""
+  turbo-read-token:
+    description: >-
+      Pass secrets.TURBO_CACHE_READ_TOKEN (the Worker cache's ci-pr read
+      token) from the calling job. Exported only on same-repository pull
+      requests and `schedule` or `workflow_dispatch` runs on `refs/heads/main`.
+    required: false
+    default: ""
+  email-resend-api-key:
+    description: Pass secrets.EMAIL_RESEND_API_KEY from a job that sets app-secrets.
+    required: false
+    default: ""
+  auth-secret:
+    description: Pass secrets.AUTH_SECRET from a job that sets app-secrets.
+    required: false
+    default: ""
+  better-auth-secret:
+    description: Pass secrets.BETTER_AUTH_SECRET from a job that sets app-secrets.
+    required: false
+    default: ""
+  better-auth-url:
+    description: Pass secrets.BETTER_AUTH_URL from a job that sets app-secrets.
+    required: false
+    default: ""
+  security-trusted-origins:
+    description: Pass secrets.SECURITY_TRUSTED_ORIGINS from a job that sets app-secrets.
+    required: false
+    default: ""
+  liveblocks-secret-key:
+    description: Pass secrets.LIVEBLOCKS_SECRET_KEY from a job that sets app-secrets.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Record setup start
+      shell: bash
+      run: |
+        echo "BEEP_SETUP_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+
+    - name: Probe native PDF text extraction
+      id: pdf-tools
+      if: inputs.native-pdf-tools == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v pdftotext >/dev/null 2>&1; then
+          installer=none
+        elif command -v apt-get >/dev/null 2>&1; then
+          installer=apt
+        elif command -v dnf >/dev/null 2>&1; then
+          installer=dnf
+        else
+          echo "::error::pdftotext is required; this runner has no supported package manager."
+          exit 1
+        fi
+        echo "installer=$installer" >> "$GITHUB_OUTPUT"
+
+    # `apt-get update` downloads 12.9 MB of indexes to install 1.3 MB of poppler,
+    # and took from 8 s to 115 s depending on the mirror. These are the two
+    # packages it picked for ubuntu-24.04, pinned by sha256: the regional mirror
+    # first, then the dated Ubuntu snapshot, which keeps this version after the
+    # mirror drops it. They are unpacked without apt, which would download both
+    # again, re-read the package database and scan for services to restart: up to
+    # 14 s on a slow disk. `pdftotext -v` proves the result. Any failure, such as
+    # an image whose libraries no longer fit, falls through to the ordinary apt
+    # install below, which overwrites these files. That holds only while apt has
+    # neither package on record, so an image that ships one goes straight to apt.
+    - name: Install native PDF text extraction (pinned)
+      id: pinned-pdf-tools
+      if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'apt'
+      shell: bash
+      env:
+        POPPLER_VERSION: 24.02.0-1ubuntu9.11
+        LIBPOPPLER_SHA256: fb25ad9d2bf31bf67840b8516bedc1a9bfc8f70d319c3eb9d341f722668e0151
+        POPPLER_UTILS_SHA256: babf881b89893f843701116f9f32917d19fa94dec337940b6dbeb27fe1a26fc8
+      run: |
+        set -euo pipefail
+        fall_back() {
+          echo "::warning::setup-monorepo-ci: $1; installing poppler-utils through apt."
+          echo "installed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        }
+        if [[ "${ImageOS:-}/$RUNNER_ARCH" != "ubuntu24/X64" ]]; then
+          fall_back "the pinned poppler packages are for ubuntu-24.04/X64"
+        fi
+        for package in libpoppler134 poppler-utils; do
+          if dpkg-query --status "$package" 2>/dev/null | grep ' ok installed$' >/dev/null; then
+            fall_back "apt already manages $package on this image"
+          fi
+        done
+        directory="${RUNNER_TEMP}/pinned-poppler"
+        mkdir -p "$directory"
+        fetch() {
+          local file="$1" sha256="$2" mirror
+          for mirror in \
+            http://azure.archive.ubuntu.com/ubuntu \
+            https://snapshot.ubuntu.com/ubuntu/20261224T000000Z; do
+            if curl --fail --silent --show-error --location --max-time 10 \
+              --output "$directory/$file" "$mirror/pool/main/p/poppler/$file" \
+              && printf '%s  %s\n' "$sha256" "$directory/$file" | sha256sum --check --strict --quiet; then
+              return 0
+            fi
+          done
+          return 1
+        }
+        library="libpoppler134_${POPPLER_VERSION}_amd64.deb"
+        tools="poppler-utils_${POPPLER_VERSION}_amd64.deb"
+        fetch "$library" "$LIBPOPPLER_SHA256" || fall_back "could not download the pinned $library"
+        fetch "$tools" "$POPPLER_UTILS_SHA256" || fall_back "could not download the pinned $tools"
+        privilege=()
+        if [[ "$EUID" -ne 0 ]]; then
+          privilege=(sudo -n)
+        fi
+        for package in "$library" "$tools"; do
+          "${privilege[@]}" dpkg-deb --extract "$directory/$package" / \
+            || fall_back "could not unpack the pinned $package"
+        done
+        "${privilege[@]}" ldconfig || fall_back "could not refresh the library cache"
+        pdftotext -v || fall_back "the pinned pdftotext does not run on this image"
+        echo "installed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Fetch beep CI binary
+      if: inputs.native-pdf-tools == 'true' && steps.pinned-pdf-tools.outputs.installed == 'false'
+      uses: ./.github/actions/fetch-beep-ci
+
+    - name: Install native PDF text extraction (apt)
+      if: inputs.native-pdf-tools == 'true' && steps.pinned-pdf-tools.outputs.installed == 'false'
+      uses: ./.github/actions/apt-install
+      with:
+        packages: poppler-utils
+        update-timeout-seconds: "30"
+        install-timeout-seconds: "70"
+        budget-seconds: "200"
+
+    - name: Install native PDF text extraction (dnf)
+      if: inputs.native-pdf-tools == 'true' && steps.pdf-tools.outputs.installer == 'dnf'
+      shell: bash
+      run: |
+        set -euo pipefail
+        privilege=()
+        if [[ "$EUID" -ne 0 ]]; then
+          privilege=(sudo -n)
+        fi
+        "${privilege[@]}" timeout --signal=TERM --kill-after=15s 200s \
+          dnf --setopt=timeout=20 --setopt=retries=2 --setopt=minrate=1000 \
+          install -y poppler-utils
+
+    - name: Verify native PDF text extraction
+      if: inputs.native-pdf-tools == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        command -v pdftotext
+        pdftotext -v
+
+    - name: Free runner disk
+      # Destructive image cleanup runs on ephemeral hosted images (GitHub-
+      # hosted and lookalikes); owned/workstation runners (beep- prefix)
+      # keep their filesystem. Runs before any install so the large
+      # preinstalled stacks never compete with the monorepo toolchain.
+      if: ${{ inputs.free-disk == 'true' && runner.os == 'Linux' && !startsWith(runner.name, 'beep-') }}
+      shell: bash
+      env:
+        FREE_DISK_MIN_GIB: ${{ inputs.free-disk-min-gib }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$FREE_DISK_MIN_GIB" ]]; then
+          available_gib="$(df --output=avail -B1G / | tail -n 1 | tr -d '[:space:]')"
+          echo "Root free space before cleanup: ${available_gib} GiB"
+          if (( available_gib >= FREE_DISK_MIN_GIB )); then
+            echo "At least ${FREE_DISK_MIN_GIB} GiB is available; skipping runner image cleanup."
+            exit 0
+          fi
+        fi
+        echo "Disk before cleanup:"
+        df -h /
+        sudo rm -rf \
+          /opt/ghc \
+          /usr/local/.ghcup \
+          /usr/local/lib/android \
+          /usr/local/share/boost \
+          /usr/share/dotnet
+        sudo apt-get clean
+        docker system prune --all --force --volumes || true
+        echo "Disk after cleanup:"
+        df -h /
+
+    - name: Detect baked runner
+      id: baked
+      shell: bash
+      # A `beep runners bake` image ships the Bun toolchain, stamped with the
+      # lockfile sha, Bun version, verified release archive sha and installed
+      # binary digest. The fast path activates only when the checkout keys
+      # match and the root-owned executable matches its digest.
+      # Any missing marker or mismatch fails open into the ordinary setup path.
+      run: |
+        set -euo pipefail
+        hit=false
+        # Always discard inherited dependency caches. Restoring the measured
+        # 1.35 GB baked archive cost more time than a fresh frozen install.
+        rm -rf -- "${HOME:?}/.bun/install/cache"
+        if [ -f /etc/beep-ci/baked-runner ] \
+          && [ -f /etc/beep-ci/bun-lock.sha256 ] \
+          && [ -f /etc/beep-ci/bun-version ] \
+          && [ -f /etc/beep-ci/bun-archive.sha256 ] \
+          && [ -f /etc/beep-ci/bun-binary.sha256 ] \
+          && [ -x /usr/local/bin/bun ] \
+          && [ -L /usr/local/bin/bunx ]; then
+          baked_lock="$(cat /etc/beep-ci/bun-lock.sha256)"
+          checkout_lock="$(sha256sum bun.lock | cut -d ' ' -f 1)"
+          baked_bun="$(cat /etc/beep-ci/bun-version)"
+          checkout_bun="$(tr -d '[:space:]' < .bun-version)"
+          baked_archive="$(cat /etc/beep-ci/bun-archive.sha256)"
+          checkout_archive="$(tr -d '[:space:]' < .bun-linux-x64.sha256)"
+          baked_binary="$(cat /etc/beep-ci/bun-binary.sha256)"
+          installed_binary="$(sha256sum /usr/local/bin/bun | cut -d ' ' -f 1)"
+          bun_owner_mode="$(stat -c '%u:%g:%a' /usr/local/bin/bun)"
+          bunx_target="$(readlink /usr/local/bin/bunx)"
+          if [ "$baked_lock" = "$checkout_lock" ] \
+            && [ "$baked_bun" = "$checkout_bun" ] \
+            && [ "$baked_archive" = "$checkout_archive" ] \
+            && [ "$baked_binary" = "$installed_binary" ] \
+            && [ "$bun_owner_mode" = "0:0:755" ] \
+            && [ "$bunx_target" = "bun" ]; then
+            hit=true
+            echo "/usr/local/bin" >> "$GITHUB_PATH"
+            echo "baked runner fast path: bun $baked_bun, binary $baked_binary, lockfile $baked_lock, archive $baked_archive"
+          else
+            echo "baked runner stale or failed integrity checks; using full setup"
+          fi
+        fi
+        echo "hit=$hit" >> "$GITHUB_OUTPUT"
+
+    - name: Setup Bun
+      if: ${{ steps.baked.outputs.hit != 'true' }}
+      uses: ./.github/actions/setup-bun
+
+    - name: Setup Node.js
+      if: ${{ inputs.use-node == 'true' }}
+      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        # Bun copies every file of a patched package, and @alchemy.run/aws has
+        # about 35,700 of them. It tries the FICLONE ioctl first, then
+        # copy_file_range. On the fleet's XFS root either one clones the file,
+        # which first writes the source to disk, one file at a time: about a
+        # minute per job. With both off, Bun copies through memory instead.
+        BUN_CONFIG_DISABLE_ioctl_ficlonerange: "1"
+        BUN_CONFIG_DISABLE_COPY_FILE_RANGE: "1"
+      run: |
+        install_started_at="$(date +%s)"
+        echo "BEEP_SETUP_INSTALL_STARTED_AT=$install_started_at" >> "$GITHUB_ENV"
+        # Trusted lifecycle scripts fetch prebuilt binaries over the network and fail
+        # the lane before any repo code runs when that download misses (keytar's
+        # prebuild-install did so on hosted runners until @beep/m365 stopped
+        # installing it; the retry stays as the standing guard for the remaining
+        # native prebuilds). bun re-runs a failed script on the next install, so
+        # retry before failing the lane.
+        install_attempts=3
+        for attempt in $(seq 1 "$install_attempts"); do
+          if bun install --frozen-lockfile; then
+            break
+          fi
+          if [[ "$attempt" -eq "$install_attempts" ]]; then
+            echo "::error::bun install --frozen-lockfile failed after ${install_attempts} attempts"
+            exit 1
+          fi
+          echo "::warning::bun install --frozen-lockfile failed (attempt ${attempt}/${install_attempts}); retrying in $((attempt * 15))s"
+          sleep $((attempt * 15))
+        done
+        install_finished_at="$(date +%s)"
+        echo "BEEP_SETUP_INSTALL_SECONDS=$((install_finished_at - install_started_at))" >> "$GITHUB_ENV"
+
+    # One definition of the credential policy for every Turbo-backed job.
+    # Runs after dependency installation (the typed owner needs it). Only
+    # trusted main pushes ever see the write token or the application secrets.
+    - name: Export job environment
+      if: ${{ inputs.turbo-remote-cache == 'true' || inputs.app-secrets == 'true' }}
+      shell: bash
+      env:
+        BEEP_CI_TURBO_REMOTE_CACHE: ${{ inputs.turbo-remote-cache }}
+        BEEP_CI_APP_SECRETS: ${{ inputs.app-secrets }}
+        BEEP_CI_TURBO_API: ${{ inputs.turbo-api }}
+        BEEP_CI_TURBO_TEAM: ${{ inputs.turbo-team }}
+        BEEP_CI_SECRET_TURBO_TOKEN: ${{ inputs.turbo-token }}
+        BEEP_CI_SECRET_TURBO_READ_TOKEN: ${{ inputs.turbo-read-token }}
+        BEEP_CI_SECRET_EMAIL_RESEND_API_KEY: ${{ inputs.email-resend-api-key }}
+        BEEP_CI_SECRET_AUTH_SECRET: ${{ inputs.auth-secret }}
+        BEEP_CI_SECRET_BETTER_AUTH_SECRET: ${{ inputs.better-auth-secret }}
+        BEEP_CI_SECRET_BETTER_AUTH_URL: ${{ inputs.better-auth-url }}
+        BEEP_CI_SECRET_SECURITY_TRUSTED_ORIGINS: ${{ inputs.security-trusted-origins }}
+        BEEP_CI_SECRET_LIVEBLOCKS_SECRET_KEY: ${{ inputs.liveblocks-secret-key }}
+        BEEP_CI_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+      run: bun run beep ci job-env
+
+    - name: Start optional R2 cache adapter
+      if: >-
+        inputs.turbo-remote-cache == 'true' && inputs.r2-enabled == 'true' &&
+        ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'))
+      shell: bash
+      env:
+        R2_ENDPOINT: ${{ inputs.r2-endpoint }}
+        R2_BUCKET: ${{ inputs.r2-bucket }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-access-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-secret-access-key }}
+        R2_CACHE_MODE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+        TURBO_TEAM: ${{ inputs.turbo-team }}
+      run: |
+        if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+          packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh start-ci
+        else
+          echo 'R2 helper absent in this checkout; retaining the existing cache posture.'
+        fi
+
+    - name: Report setup timing and cache metadata
+      if: ${{ always() }}
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        finished_at="$(date +%s)"
+        setup_seconds="n/a"
+        if [[ "${BEEP_SETUP_STARTED_AT:-}" =~ ^[0-9]+$ ]]; then
+          setup_seconds="$((finished_at - BEEP_SETUP_STARTED_AT))"
+        fi
+
+        install_seconds="${BEEP_SETUP_INSTALL_SECONDS:-n/a}"
+        bun_cache_hit="disabled"
+        bun_cache_hit="${bun_cache_hit:-unknown}"
+        turbo_remote_mode="${BEEP_CI_TURBO_REMOTE_MODE:-not requested}"
+        bun_cache_size="$(du -sh ~/.bun/install/cache 2>/dev/null | awk '{ print $1 }' || true)"
+        turbo_cache_size="$(du -sh .turbo/cache 2>/dev/null | awk '{ print $1 }' || true)"
+        bun_cache_size="${bun_cache_size:-missing}"
+        turbo_cache_size="${turbo_cache_size:-missing}"
+        node_version="not requested"
+        if command -v node >/dev/null 2>&1; then
+          node_version="$(node --version)"
+        fi
+
+        {
+          echo "### Setup monorepo CI timing"
+          echo
+          echo "| Metric | Value |"
+          echo "| --- | --- |"
+          echo "| Setup total seconds | \`${setup_seconds}\` |"
+          echo "| Baked fast path | \`${{ steps.baked.outputs.hit }}\` |"
+          echo "| Install seconds | \`${install_seconds}\` |"
+          echo "| Bun version | \`$(bun --version)\` |"
+          echo "| Node version | \`${node_version}\` |"
+          echo "| Bun cache hit | \`${bun_cache_hit}\` |"
+          echo "| Bun cache size | \`${bun_cache_size}\` |"
+          echo "| Turbo cache size | \`${turbo_cache_size}\` |"
+          echo "| Turbo remote cache | \`${turbo_remote_mode}\` |"
+        } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"

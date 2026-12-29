@@ -1,0 +1,495 @@
+import { describe, expect } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import { parseSync } from "oxc-parser"
+
+import plugin from "@beep/lint-rules/oxlint"
+import { it } from "@beep/test-runner"
+
+import { OXLINT_SOURCES } from "./oxlint-sources.ts"
+
+type RuleName = keyof typeof plugin.rules
+type SourceText = (node: { readonly value?: string; readonly start?: number; readonly end?: number }) => string
+
+const identifier = (name: string) => ({ name, type: "Identifier" })
+const literal = (value: string) => ({
+  range: [0, value.length + 2],
+  type: "Literal",
+  value
+})
+const member = (object: unknown, property: string) => ({
+  computed: false,
+  object,
+  optional: false,
+  property: identifier(property),
+  type: "MemberExpression"
+})
+const namespaceImport = (source: string, local: string) =>
+  ({
+    importKind: "value",
+    source: literal(source),
+    specifiers: [{ local: identifier(local), type: "ImportNamespaceSpecifier" }],
+    type: "ImportDeclaration"
+  }) as never
+
+const singleQuoted: SourceText = (node) => `'${node.value ?? ""}'`
+
+const scopeWhere = (definition: string | undefined, upper: unknown = null) => ({
+  set: { get: () => (P.isUndefined(definition) ? undefined : { defs: [{ type: definition }] }) },
+  upper
+})
+const importingModule = scopeWhere("ImportBinding")
+
+const createRule = (
+  name: RuleName,
+  filename: string,
+  reports: Array<unknown>,
+  getText: SourceText = singleQuoted,
+  scope: unknown = importingModule
+) => {
+  const rule = plugin.rules[name]
+  if (P.isUndefined(rule) || !("create" in rule)) {
+    throw new Error(`Expected ${name} to expose create`)
+  }
+  return rule.create({
+    cwd: "/repo",
+    filename,
+    report: (finding: unknown) => {
+      reports.push(finding)
+    },
+    sourceCode: { getScope: () => scope, getText }
+  } as never)
+}
+
+const createOnceRule = (name: RuleName, filename: string, reports: Array<unknown>) => {
+  const rule = plugin.rules[name]
+  if (P.isUndefined(rule) || !("createOnce" in rule) || P.isUndefined(rule.createOnce)) {
+    throw new Error(`Expected ${name} to expose createOnce`)
+  }
+  const visitors = rule.createOnce({
+    cwd: "/repo",
+    filename,
+    report: (finding: unknown) => {
+      reports.push(finding)
+    }
+  } as never)
+  visitors.before?.()
+  return visitors
+}
+
+const call = (callee: unknown, args: ReadonlyArray<unknown> = []) =>
+  ({ arguments: args, callee, type: "CallExpression" }) as never
+const computedMember = (object: unknown, property: string) => ({
+  computed: true,
+  object,
+  optional: false,
+  property: literal(property),
+  type: "MemberExpression"
+})
+const params = (...names: ReadonlyArray<string>) =>
+  ({ params: [{ type: "ObjectPattern" }, ...A.map(names, identifier)], type: "FunctionDeclaration" }) as never
+const declarator = (id: unknown) => ({ id, type: "VariableDeclarator" }) as never
+const namedImports = (source: string, ...names: ReadonlyArray<readonly [imported: string, local: string]>) =>
+  ({
+    importKind: "value",
+    source: literal(source),
+    specifiers: A.map(names, ([imported, local]) => ({
+      imported: identifier(imported),
+      importKind: "value",
+      local: identifier(local),
+      type: "ImportSpecifier"
+    })),
+    type: "ImportDeclaration"
+  }) as never
+const statement = { parent: null, type: "ExpressionStatement" }
+const callInside = (callee: unknown, registration: unknown, callback = "ArrowFunctionExpression") =>
+  ({ arguments: [], callee, parent: { parent: registration, type: callback }, type: "CallExpression" }) as never
+const registeredBy = (callee: unknown) => ({ arguments: [], callee, parent: statement, type: "CallExpression" })
+const manualRuntimeReports = (
+  filename: string,
+  imports: ReadonlyArray<never>,
+  calls: ReadonlyArray<never>,
+  scope: unknown = importingModule
+) => {
+  const reports: Array<unknown> = []
+  const rule = createRule("no-manual-effect-runtime-in-tests", filename, reports, singleQuoted, scope)
+  A.forEach(imports, (node) => rule.ImportDeclaration?.(node))
+  A.forEach(calls, (node) => rule.CallExpression?.(node))
+  return reports
+}
+const processExit = () => call(member(identifier("process"), "exit"))
+
+describe("oxlint rules in process", () => {
+  it("reports exported data types only in the source of a domain package", () => {
+    const { invalid, valid } = OXLINT_SOURCES["no-exported-data-type-in-domain"]
+    for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
+      const reports: Array<unknown> = []
+      const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
+        Str.slice(start, end)(source)
+      )
+      rule.Program?.(parseSync("fixture.ts", source).program as never)
+      expect(reports, scenario).toHaveLength(count)
+    }
+  })
+
+  it("reports relative javascript specifiers across import and export forms", () => {
+    const reports: Array<unknown> = []
+    const rule = createRule("no-js-extension-imports", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.ImportDeclaration?.({ source: literal("./ProviderInstance.service.js"), type: "ImportDeclaration" } as never)
+    rule.ExportNamedDeclaration?.({ source: null, type: "ExportNamedDeclaration" } as never)
+    rule.ImportExpression?.({ source: identifier("dynamic"), type: "ImportExpression" } as never)
+    rule.ImportExpression?.({ source: literal("./dynamic.js"), type: "ImportExpression" } as never)
+    rule.ExportAllDeclaration?.({ source: literal("./other.js"), type: "ExportAllDeclaration" } as never)
+    rule.ImportDeclaration?.({ source: literal("effect"), type: "ImportDeclaration" } as never)
+    rule.ImportDeclaration?.({ source: literal("./local.ts"), type: "ImportDeclaration" } as never)
+    rule.ExportNamedDeclaration?.({ source: literal("./reexport.js"), type: "ExportNamedDeclaration" } as never)
+
+    expect(reports).toHaveLength(4)
+  })
+
+  it("skips javascript sources and handles quote styles the fixer cannot rewrite", () => {
+    const quotedReports: Array<unknown> = []
+    const unfixableReports: Array<unknown> = []
+    const skipped = createRule("no-js-extension-imports", "/repo/packages/example/src/fixture.js", [])
+    const quoted = createRule(
+      "no-js-extension-imports",
+      "/repo/packages/example/src/fixture.ts",
+      quotedReports,
+      (node) => `"${node.value ?? ""}"`
+    )
+    const unfixable = createRule(
+      "no-js-extension-imports",
+      "/repo/packages/example/src/fixture.ts",
+      unfixableReports,
+      () => "./quoted.js"
+    )
+
+    quoted.ImportDeclaration?.({ source: literal("./quoted.js"), type: "ImportDeclaration" } as never)
+    unfixable.ImportDeclaration?.({ source: literal("./quoted.js"), type: "ImportDeclaration" } as never)
+
+    expect(skipped.ImportDeclaration).toBeUndefined()
+    expect(quotedReports).toHaveLength(1)
+    expect(quotedReports[0]).toHaveProperty("fix")
+    expect(unfixableReports).toHaveLength(1)
+    expect(unfixableReports[0]).not.toHaveProperty("fix")
+  })
+
+  it("reports non-namespace node builtin imports", () => {
+    const reports: Array<unknown> = []
+    const rule = createRule("namespace-node-imports", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.ImportDeclaration?.({
+      source: literal("node:fs"),
+      specifiers: [{ local: identifier("fs"), type: "ImportDefaultSpecifier" }],
+      type: "ImportDeclaration"
+    } as never)
+    rule.ImportDeclaration?.(namespaceImport("node:fs/promises", "NodeFSP"))
+    rule.ImportDeclaration?.(namespaceImport("effect", "Effect"))
+    rule.ImportDeclaration?.({
+      source: literal("node:fs"),
+      specifiers: [
+        { local: identifier("a"), type: "ImportSpecifier" },
+        { local: identifier("b"), type: "ImportSpecifier" }
+      ],
+      type: "ImportDeclaration"
+    } as never)
+
+    expect(reports).toHaveLength(2)
+  })
+
+  it("reports a manual Effect runtime call inside a test file", () => {
+    const reports: Array<unknown> = []
+    const rule = createRule("no-manual-effect-runtime-in-tests", "/repo/packages/example/test/fixture.test.ts", reports)
+
+    rule.ImportDeclaration?.(namespaceImport("effect/Effect", "Effect"))
+    rule.CallExpression?.({ callee: member(identifier("Effect"), "runPromise"), type: "CallExpression" } as never)
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("reports an instance field declared on an opaque schema class", () => {
+    const reports: Array<unknown> = []
+    const rule = createRule("no-opaque-instance-fields", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.ImportDeclaration?.(namespaceImport("effect/Schema", "S"))
+    rule.ClassDeclaration?.({
+      body: {
+        body: [{ static: false, type: "PropertyDefinition" }],
+        type: "ClassBody"
+      },
+      superClass: {
+        callee: {
+          callee: member(identifier("S"), "Opaque"),
+          type: "CallExpression"
+        },
+        type: "CallExpression"
+      },
+      type: "ClassDeclaration"
+    } as never)
+
+    expect(reports).toHaveLength(1)
+  })
+  it("ignores process while a parameter binding shadows it in nested functions", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.CallExpression?.(processExit())
+
+    rule.ArrowFunctionExpression?.(params("other", "process"))
+    rule.CallExpression?.(processExit())
+    rule.FunctionExpression?.(params())
+    rule.CallExpression?.(processExit())
+    rule["FunctionExpression:exit"]?.(params())
+    rule["ArrowFunctionExpression:exit"]?.(params())
+    rule.CallExpression?.(processExit())
+
+    expect(reports, "a parameter binding shadows process for the arrow and every nested function").toHaveLength(2)
+  })
+
+  it("ignores Bun only inside the function whose declarator binds it", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.FunctionDeclaration?.(params())
+    rule.VariableDeclarator?.(declarator(identifier("Bun")))
+    rule.VariableDeclarator?.(declarator({ type: "ObjectPattern" }))
+    rule.VariableDeclarator?.(declarator(identifier("unrelated")))
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+    rule.CallExpression?.(processExit())
+    rule["FunctionDeclaration:exit"]?.(params())
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+
+    expect(reports, "a declarator shadows only the names the rule tracks, and only inside its function").toHaveLength(2)
+  })
+
+  it("keeps the module scope on an unbalanced function exit", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule["FunctionDeclaration:exit"]?.(params())
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("reports wrapped, computed, and assigned process io in production files", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+    const wrappedProcess = {
+      expression: { expression: identifier("process"), type: "TSNonNullExpression" },
+      type: "ParenthesizedExpression"
+    }
+    const globalStderr = computedMember(member(identifier("globalThis"), "process"), "stderr")
+    const bun = identifier("Bun")
+
+    rule.CallExpression?.(call(member(wrappedProcess, "exit")))
+    rule.CallExpression?.(call(member(globalStderr, "write"), [literal("err")]))
+    rule.CallExpression?.(call(member(bun, "write"), [member(bun, "stdout"), literal("out")]))
+    rule.CallExpression?.(call(member(bun, "write"), [literal("output.txt"), literal("data")]))
+    rule.CallExpression?.(call(identifier("exit")))
+    rule.AssignmentExpression?.({
+      left: member(identifier("process"), "exitCode"),
+      right: literal("1"),
+      type: "AssignmentExpression"
+    } as never)
+    rule.UpdateExpression?.({ argument: member(identifier("process"), "exitCode"), type: "UpdateExpression" } as never)
+
+    expect(reports).toHaveLength(5)
+  })
+
+  it("allows the host-boundary process io listed for a file and nothing else", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/tooling/tool/cli/src/bin-main.ts", reports)
+
+    rule.CallExpression?.(processExit())
+    rule.CallExpression?.(call(member(member(identifier("process"), "stdout"), "write"), [literal("out")]))
+    rule.CallExpression?.(call(member(member(identifier("process"), "stderr"), "write"), [literal("err")]))
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("allows only the drain exit in the slim CI entrypoint", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule(
+      "no-direct-process-io",
+      "/repo/packages/tooling/tool/cli/src/commands/Ci/CiBinary.ts",
+      reports
+    )
+
+    rule.CallExpression?.(processExit())
+    rule.CallExpression?.(call(member(member(identifier("process"), "stdout"), "write"), [literal("out")]))
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("leaves test files alone", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/test/fixture.test.ts", reports)
+
+    rule.CallExpression?.(processExit())
+    rule.AssignmentExpression?.({
+      left: member(identifier("process"), "exitCode"),
+      right: literal("1"),
+      type: "AssignmentExpression"
+    } as never)
+    rule.UpdateExpression?.({ argument: member(identifier("process"), "exitCode"), type: "UpdateExpression" } as never)
+
+    expect(reports).toHaveLength(0)
+  })
+
+  it("resolves globalThis.Bun and ignores non-stream and unresolvable receivers", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+    const bun = identifier("Bun")
+    const unresolvableStream = {
+      computed: true,
+      object: identifier("process"),
+      optional: false,
+      property: identifier("name"),
+      type: "MemberExpression"
+    }
+
+    rule.CallExpression?.(call(member(member(identifier("globalThis"), "Bun"), "exit")))
+    rule.CallExpression?.(call(member(bun, "write"), [member(bun, "env"), literal("x")]))
+    rule.CallExpression?.(call(member(unresolvableStream, "write"), [literal("x")]))
+    rule.CallExpression?.(call(member(member(identifier("process"), "stdin"), "write"), [literal("x")]))
+    rule.AssignmentExpression?.({
+      left: identifier("exitCode"),
+      right: literal("1"),
+      type: "AssignmentExpression"
+    } as never)
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("resets shadowed scopes between files", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-global-process-runtime", "/repo/packages/example/src/fixture.ts", reports)
+    const platformRead = member(identifier("process"), "platform") as never
+
+    rule.FunctionDeclaration?.(params("process"))
+    rule.MemberExpression?.(platformRead)
+    rule.before?.()
+    rule.MemberExpression?.(platformRead)
+
+    expect(reports).toHaveLength(1)
+  })
+
+  it("classifies named, default, and type-only runtime imports in a test file", () => {
+    const reports: Array<unknown> = []
+    const rule = createRule("no-manual-effect-runtime-in-tests", "/repo/packages/example/test/fixture.test.ts", reports)
+
+    rule.ImportDeclaration?.({
+      importKind: "value",
+      source: literal("effect"),
+      specifiers: [
+        { imported: identifier("Effect"), importKind: "value", local: identifier("Fx"), type: "ImportSpecifier" },
+        { imported: identifier("Effect"), importKind: "type", local: identifier("T"), type: "ImportSpecifier" }
+      ],
+      type: "ImportDeclaration"
+    } as never)
+    rule.ImportDeclaration?.({
+      importKind: "value",
+      source: literal("effect/Effect"),
+      specifiers: [{ local: identifier("EffectDefault"), type: "ImportDefaultSpecifier" }],
+      type: "ImportDeclaration"
+    } as never)
+    rule.CallExpression?.(call(member(identifier("Fx"), "runPromise")))
+    rule.CallExpression?.(call(member(identifier("EffectDefault"), "runSync")))
+    rule.CallExpression?.(call(member(identifier("T"), "runSync")))
+
+    expect(reports).toHaveLength(2)
+  })
+  it("follows runners imported by name, module namespaces and the effect root namespace", () => {
+    const imports = [
+      namedImports("effect/Effect", ["runSync", "run"], ["gen", "gen"]),
+      namedImports("effect/ManagedRuntime", ["make", "makeRuntime"]),
+      namedImports("effect", ["ManagedRuntime", "Runtime"]),
+      namespaceImport("effect/ManagedRuntime", "RuntimeModule"),
+      namespaceImport("effect", "Root"),
+      namedImports("./runner.ts", ["runSync", "localRun"])
+    ]
+    const runners = [
+      call(identifier("run")),
+      call(identifier("makeRuntime")),
+      call(member(identifier("Runtime"), "make")),
+      call(member(identifier("RuntimeModule"), "make")),
+      call(member(member(identifier("Root"), "Effect"), "runFork")),
+      call(member(member(identifier("Root"), "ManagedRuntime"), "make"))
+    ]
+    const others = [
+      call(identifier("gen")),
+      call(identifier("localRun")),
+      call(member(member(identifier("Root"), "Layer"), "make"))
+    ]
+    const file = "/repo/packages/example/test/fixture.test.ts"
+    expect(manualRuntimeReports(file, imports, runners)).toHaveLength(runners.length)
+    expect(manualRuntimeReports(file, imports, others)).toEqual([])
+  })
+  it("refuses a manual runner in a helper file only inside a test callback", () => {
+    const imports = [
+      namespaceImport("effect/Effect", "Effect"),
+      namedImports("@effect/vitest", ["it", "it"], ["test", "check"])
+    ]
+    const runSync = member(identifier("Effect"), "runSync")
+    const table = member(identifier("it"), "each")
+    const rows = { ...registeredBy(table), parent: {} }
+    rows.parent = registeredBy(rows)
+    const inTests = [
+      callInside(runSync, registeredBy(identifier("it"))),
+      callInside(runSync, registeredBy(identifier("check")), "FunctionExpression"),
+      callInside(runSync, registeredBy(member(identifier("it"), "only"))),
+      callInside(runSync, registeredBy(call(table))),
+      callInside(runSync, registeredBy({ tag: table, type: "TaggedTemplateExpression" }))
+    ]
+    const outsideTests = [
+      callInside(runSync, rows),
+      callInside(runSync, registeredBy(call(member(identifier("it"), "layer")))),
+      callInside(runSync, registeredBy(identifier("describe"))),
+      callInside(runSync, registeredBy(literal("it")))
+    ]
+    const file = "/repo/packages/example/test/support/suite.ts"
+    expect(manualRuntimeReports(file, imports, inTests)).toHaveLength(inTests.length)
+    expect(manualRuntimeReports(file, imports, outsideTests)).toEqual([])
+  })
+  it("ignores a runner whose import a nearer declaration hides", () => {
+    const file = "/repo/packages/example/test/fixture.test.ts"
+    const imports = [namedImports("effect/Effect", ["runSync", "run"]), namespaceImport("effect/Effect", "Effect")]
+    const calls = [call(identifier("run")), call(member(identifier("Effect"), "runSync"))]
+    const reportsIn = (scope: unknown) => manualRuntimeReports(file, imports, calls, scope)
+    expect(reportsIn(scopeWhere("Parameter", importingModule))).toEqual([])
+    expect(reportsIn(scopeWhere(undefined))).toEqual([])
+    expect(reportsIn(scopeWhere(undefined, importingModule))).toHaveLength(calls.length)
+  })
+  it("leaves files outside a test folder to other rules", () => {
+    expect(createRule("no-manual-effect-runtime-in-tests", "/repo/packages/example/src/suite.ts", [])).toEqual({})
+  })
+  it("restores enclosing global shadows across every function visitor", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.VariableDeclarator?.(declarator(identifier("process")))
+    rule.FunctionDeclaration?.(params("Bun"))
+    rule.FunctionExpression?.(params("unrelated"))
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+    rule["FunctionExpression:exit"]?.(params())
+    rule["FunctionDeclaration:exit"]?.(params())
+    rule.CallExpression?.(processExit())
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+    expect(reports).toHaveLength(1)
+  })
+  it("drops the current scope and unclosed ancestors when a new file starts", () => {
+    const reports: Array<unknown> = []
+    const rule = createOnceRule("no-direct-process-io", "/repo/packages/example/src/fixture.ts", reports)
+
+    rule.VariableDeclarator?.(declarator(identifier("process")))
+    rule.ArrowFunctionExpression?.(params("Bun"))
+    rule.before?.()
+    rule.CallExpression?.(processExit())
+    rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
+    expect(reports).toHaveLength(2)
+  })
+})

@@ -1,0 +1,12 @@
+{
+  "name": "oip-practice-local",
+  "owner": { "name": "Oppold IP Law" },
+  "description": "Oppold IP Law's local plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "oip-practice",
+      "source": "./",
+      "description": "Oppold IP Law firm skills"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "namespace": {
+    "prefix": "office-action",
+    "iri": "https://beep-effect.com/ns/office-action/"
+  },
+  "terms": [],
+  "bindings": [],
+  "deprecations": [
+    {
+      "term": "https://beep-effect.com/ns/office-action/claim",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/distinction",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/office_action",
+      "since": "6.0.0"
+    },
+    {
+      "term": "https://beep-effect.com/ns/office-action/rejection_reference",
+      "since": "6.0.0"
+    }
+  ]
+}

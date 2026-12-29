@@ -1,0 +1,461 @@
+@layer theme, base, mui, components, utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@pigment-css/react/styles.css";
+@plugin "@tailwindcss/typography";
+@plugin "tailwindcss-jun-layout";
+
+/* This package declares where its own classes live, so consuming apps do not have
+   to know. Tailwind v4 roots content detection at the importing app's CSS and skips
+   node_modules, and these sources reach an app through a workspace symlink — so
+   without this, a class used ONLY inside this package is tree-shaken away and its
+   component silently renders unstyled. Every app then had to remember an `@source`
+   line, and an app that forgot got a component that looked broken for no visible
+   reason. `@source` resolves relative to THIS file, so it keeps working wherever the
+   package is imported from. */
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Design-system vocabulary for the strict @shadcn/lint lane (docs/runbooks/design-system-lint.md).
+   Every value a component or page used to hardcode as an arbitrary class lives here as a named
+   token, so the class that consumes it reads `text-2xs` or `rounded-control`, never `text-[11px]`. */
+@theme inline {
+  /* Semantic colors that had no token: info (sky/blue), highlight (amber marks), rating (stars),
+     destructive-foreground (text on a solid destructive surface), and the CSS system colors the
+     native select popup must keep. */
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-text: var(--info-text);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-rating: var(--rating);
+  --color-canvas: Canvas;
+  --color-canvas-text: CanvasText;
+  /* Bubble surfaces derived from the active theme's primary/secondary/muted, resolved per element. */
+  --color-bubble-tinted: oklch(from var(--primary) var(--bubble-tinted-l) calc(c * 0.4) h);
+  --color-bubble-tinted-hover: oklch(from var(--primary) var(--bubble-tinted-hover-l) calc(c * 0.5) h);
+  --color-bubble-secondary-hover: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+  --color-bubble-muted-hover: color-mix(in oklch, var(--muted), var(--foreground) 5%);
+
+  /* Type scale steps between Tailwind's defaults. */
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+  --text-xs-plus: 0.8rem;
+  --text-sm-plus: 0.9375rem;
+
+  /* Radius steps the controls use. */
+  --radius-checkbox: 0.25rem;
+  --radius-control-sm: min(var(--radius-md), 10px);
+  --radius-control: min(var(--radius-md), 12px);
+  --radius-nested: calc(var(--radius) - 3px);
+  --radius-nested-sm: calc(var(--radius) - 5px);
+  --radius-ellipse: 50%;
+
+  /* Structural sizes with no spacing-scale step. */
+  --height-switch: 1.15rem;
+  --width-sidebar-icon-floating: calc(var(--sidebar-width-icon) + var(--spacing) * 4 + 2px);
+  --min-height-sidebar-inset: calc(100svh - var(--spacing) * 4);
+  --min-width-combobox-popup: calc(var(--anchor-width) + var(--spacing) * 7);
+  --max-height-combobox-list: min(calc(var(--spacing) * 63), calc(var(--available-height) - var(--spacing) * 9));
+  --max-height-drawer: 80vh;
+  --max-width-full-gutter: calc(100% - 2rem);
+  --max-width-measure: 45ch;
+  --spacing-addon-button: 0.3rem;
+  --spacing-addon-kbd: 0.15rem;
+  --gap-toggle-group: calc(var(--spacing) * var(--gap));
+  --translate-switch-thumb: calc(100% - 2px);
+
+  /* Grid templates. */
+  --grid-template-columns-fr-auto: 1fr auto;
+  --grid-template-rows-auto-auto: auto auto;
+  --grid-template-columns-emoji: repeat(var(--frimousse-list-columns), 2rem);
+  --grid-template-columns-key-value: 70px minmax(0, 1fr);
+  --grid-template-columns-workbench-lg: 260px minmax(320px, 1fr);
+  --grid-template-columns-workbench-xl: 300px minmax(360px, 1fr) 340px;
+
+  /* Motion. */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+  --animate-progress-indeterminate: progress-indeterminate 1.5s ease-in-out infinite;
+  --transition-property-color-shadow: color, box-shadow;
+  --transition-property-width: width;
+  --transition-property-inset-x-width: left, right, width;
+  --transition-property-margin-opacity: margin, opacity;
+  --transition-property-opacity-transform-width: opacity, transform, width;
+  --transition-property-inset: top, left, right, bottom;
+  --transition-property-translate-scale-opacity: translate, scale, opacity;
+  --transition-property-size-padding: width, height, padding;
+
+  /* Effects. */
+  --shadow-sidebar-outline: 0 0 0 1px var(--sidebar-border);
+  --shadow-sidebar-outline-hover: 0 0 0 1px var(--sidebar-accent);
+}
+
+:root {
+  /* Native controls, scrollbars and `light-dark()` follow the theme. */
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-text: oklch(0.505 0.213 27.325);
+  --success: oklch(0.6 0.17 150);
+  --success-text: oklch(0.48 0.15 150);
+  --warning: oklch(0.7 0.17 75);
+  --warning-text: oklch(0.5 0.13 75);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --destructive-foreground: oklch(0.985 0 0);
+  --info: oklch(0.685 0.169 237.323);
+  --info-text: oklch(0.546 0.245 262.881);
+  --highlight: oklch(0.879 0.169 91.605);
+  --highlight-foreground: oklch(0.279 0.077 45.635);
+  --rating: oklch(0.828 0.189 84.429);
+  --bubble-tinted-l: 0.93;
+  --bubble-tinted-hover-l: 0.88;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-text: oklch(0.78 0.16 22.216);
+  --success: oklch(0.7 0.16 150);
+  --success-text: oklch(0.8 0.15 150);
+  --warning: oklch(0.78 0.16 75);
+  --warning-text: oklch(0.85 0.15 75);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  --destructive-foreground: oklch(0.985 0 0);
+  --info: oklch(0.746 0.16 232.661);
+  --info-text: oklch(0.707 0.165 254.624);
+  --highlight: oklch(0.828 0.189 84.429);
+  --highlight-foreground: oklch(0.279 0.077 45.635);
+  --rating: oklch(0.828 0.189 84.429);
+  --bubble-tinted-l: 0.3;
+  --bubble-tinted-hover-l: 0.35;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@keyframes progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/*
+ * Custom utilities the design-system components use. The no-scrollbar, scroll-fade and
+ * shimmer utilities are the shadcn base-nova set (shadcn/dist/tailwind.css), copied here
+ * rather than imported so @beep/ui does not take the shadcn CLI as a runtime dependency and
+ * does not inherit that file's custom variants. The rest replace arbitrary properties the
+ * strict lint lane rejects.
+ */
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@property --scroll-fade-b {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-s {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-e {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-mask {
+  syntax: "*";
+  inherits: false;
+}
+
+@theme inline {
+  @keyframes scroll-fade-reveal-b {
+    from {
+      --scroll-fade-b: var(--_scroll-fade-size-b, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+    }
+    to {
+      --scroll-fade-b: 0px;
+    }
+  }
+  @keyframes scroll-fade-reveal-s {
+    from {
+      --scroll-fade-s: 0px;
+    }
+    to {
+      --scroll-fade-s: var(--_scroll-fade-size-s, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+    }
+  }
+  @keyframes scroll-fade-reveal-e {
+    from {
+      --scroll-fade-e: var(--_scroll-fade-size-e, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+    }
+    to {
+      --scroll-fade-e: 0px;
+    }
+  }
+}
+
+@utility scroll-fade-x {
+  --_scroll-fade-size-s: var(--scroll-fade-s-size, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --_scroll-fade-size-e: var(--scroll-fade-e-size, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --scroll-fade-inline: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    --scroll-fade-inline: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation:
+      scroll-fade-reveal-s 1ms ease-in-out,
+      scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-s: var(--_scroll-fade-size-s);
+    --scroll-fade-e: var(--_scroll-fade-size-e);
+  }
+}
+
+@utility scroll-fade-b {
+  --_scroll-fade-size-b: var(--scroll-fade-b-size, var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))));
+  --scroll-fade-mask: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--scroll-fade-b, 0px)), transparent 100%);
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y);
+    animation-range: calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@property --shimmer-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 20deg;
+}
+@property --shimmer-image {
+  syntax: "*";
+  inherits: false;
+}
+@property --shimmer-text-fill {
+  syntax: "*";
+  inherits: false;
+}
+
+@theme inline {
+  @keyframes tw-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+}
+
+@utility shimmer {
+  --_spread: var(--shimmer-spread, calc(3ch + 40px));
+  --_base: currentColor;
+  --_highlight: var(--shimmer-color, oklch(from currentColor l c h / calc(alpha * 0.2)));
+
+  background-image: var(
+    --shimmer-image,
+    linear-gradient(
+      calc(90deg + var(--shimmer-angle)),
+      var(--_base) calc(50% - var(--_spread)),
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% - var(--_spread) * 0.5),
+      var(--_highlight) 50%,
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% + var(--_spread) * 0.5),
+      var(--_base) calc(50% + var(--_spread))
+    )
+  );
+  background-repeat: no-repeat;
+  background-size: calc(200% + var(--_spread) * 2) 100%;
+  background-position: 0 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--shimmer-text-fill, transparent);
+  animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite;
+
+  @variant dark {
+    --_highlight: var(--shimmer-color, oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4)));
+  }
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    animation-direction: reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* `border-radius: inherit` cannot be a theme token: a custom property set to `inherit`
+   inherits the property, not the keyword. */
+@utility rounded-inherit {
+  border-radius: inherit;
+}
+
+/* A 1.5px stroke, between border and border-2. */
+@utility border-indicator {
+  border-style: var(--tw-border-style);
+  border-width: 1.5px;
+}

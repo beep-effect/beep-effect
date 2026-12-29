@@ -1,0 +1,319 @@
+name: Heavy
+
+on:
+  workflow_call:
+    inputs:
+      admitted:
+        description: >-
+          Whether the heavy lanes run. Each lane has a literal job name so
+          `false` skips it before runner allocation while retaining its exact
+          `Heavy / <lane>` check context. Dynamic job names cannot be skipped
+          this way: they report `Heavy / matrix.name` (probe #1164).
+          The caller passes `false` only for a documentation-only diff.
+        required: false
+        type: boolean
+        default: true
+
+      lane_skips:
+        description: >-
+          Comma-separated heavy lane ids that this run leaves out.
+          Each lane job skips at job level before a runner boots; no lane
+          decides in the VM.
+        required: false
+        type: string
+        default: ""
+    outputs:
+      lane_results:
+        description: >-
+          One JSON object with the result of each heavy lane by lane id:
+          `success`, `failure`, `cancelled` or `skipped`. Empty when the lanes
+          were not admitted.
+        value: ${{ jobs.lane-results.outputs.lane_results }}
+
+permissions:
+  contents: read
+
+env:
+  # Classify the PR itself; HEAD remains the synthetic merge used for proof.
+  BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  verify:
+    name: Lint Policy
+    # No matrix: GitHub appends matrix values even to an active literal name.
+    # Static names preserve both active and skipped required check contexts.
+    # The required lanes take the heavy pool first; `!cancelled()` still runs
+    # and reports Lint Policy when one of them fails or skips. Build is not a
+    # required lane, so not needed.
+    needs: [check, doctest]
+    # A lane in `lane_skips` is skipped here before a Spot VM boots; the
+    # skipped literal-named job still reports its exact `Heavy / <lane>` context.
+    # No lane runs for a fork. The caller has the same condition, but a pull
+    # request runs its own copy of the caller and cannot change this file.
+    if: ${{ !cancelled() && inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',lint-policy,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: beep-fleet-heavy
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: lint-policy
+      BEEP_CI_LANE_NAME: Lint Policy
+      BEEP_CI_LANE_USES_TURBO: "true"
+      BEEP_CI_LANE_INSTALL_TYPOS: "true"
+    steps: &heavy-lane-steps
+      - name: Checkout repository
+        id: checkout
+        if: inputs.admitted
+        # A checkout takes 10 seconds, but about one in 140 sat on a slow
+        # connection for minutes. Git drops a connection that stays under
+        # 1 MB/s for 20 seconds; the next step then checks out on a new one.
+        continue-on-error: true
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Checkout repository again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Fetch beep CI binary
+        if: inputs.admitted
+        uses: ./.github/actions/fetch-beep-ci
+
+      - name: Setup monorepo CI
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          free-disk: "true"
+          turbo-remote-cache: ${{ env.BEEP_CI_LANE_USES_TURBO }}
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && env.BEEP_CI_LANE_USES_TURBO == 'true' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      # Check and Build pull `^build` artifacts for most packages. Pull
+      # requests take them from the newest main snapshot instead of one remote
+      # cache GET each; Turbo still decides every hit by task hash. A pull
+      # request runs this workflow from main but the action from its own
+      # checkout, so a branch that predates the action skips the step.
+      - name: Restore main Turbo build cache
+        if: >-
+          (env.BEEP_CI_LANE_ID == 'check' || env.BEEP_CI_LANE_ID == 'build') &&
+          github.event_name == 'pull_request' &&
+          hashFiles('.github/actions/turbo-build-cache/action.yml') != ''
+        continue-on-error: true
+        uses: ./.github/actions/turbo-build-cache
+        with:
+          operation: restore
+
+      - name: Install typos
+        if: env.BEEP_CI_LANE_INSTALL_TYPOS == 'true'
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: typos-cli@1.50.3
+
+      - name: Run verification lane
+        run: |
+          set -euo pipefail
+          # Lane bodies live in the beep CLI. This case block carries only
+          # GitHub-context orchestration: the event-dependent shape flags
+          # each lane receives.
+          #
+          # Orphaned lane grandchildren (stuck bun wrappers, daemon sockets)
+          # inherit this step's stdio pipes, and the runner does not end a
+          # step until those pipes close, so a lane can print success, exit,
+          # and still wedge the job for its full timeout (seen on
+          # Docgen run 31797064763). Run each lane in its own session and reap
+          # the entire process group once the lane process finishes, success and
+          # failure alike.
+          run_lane() {
+            # The fetched CI binary measures host resources around the lane
+            # and preserves its exit status.
+            local -a lane_command=(beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@")
+            setsid "${lane_command[@]}" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=()
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+
+          shape_args+=(--summarize)
+
+          case "${{ env.BEEP_CI_LANE_ID }}" in
+            check|build)
+              run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}" "${shape_args[@]}"
+              ;;
+            lint-policy)
+              # Pull requests run the changed scope: every root policy task, and the
+              # deprecated-API lint on the affected packages. Pushes run --full.
+              run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}" "${shape_args[@]}"
+              ;;
+            doctest)
+              run_lane ci lane doctest
+              ;;
+          esac
+
+      # Check's push graph builds every package any lane depends on, so it
+      # alone produces the build snapshot. Prune first: the entry keeps only
+      # this run's environment-free build artifacts, under a size cap.
+      - name: Prune main Turbo build cache
+        id: turbo-build-cache
+        if: env.BEEP_CI_LANE_ID == 'check' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: ./.github/actions/turbo-build-cache
+        with:
+          operation: prune
+
+      - name: Save main Turbo build cache
+        if: env.BEEP_CI_LANE_ID == 'check' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo-build-cache.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo-build-cache.outputs.key }}
+
+      - name: Append Turbo summary
+        if: env.BEEP_CI_LANE_USES_TURBO == 'true' && always()
+        run: bun run beep ci append-turbo-summary --all
+
+      # The gate-report projection (grouped log, annotations, step summary) and the
+      # task-outcomes/v2 record that indexes the job's gate records, uploaded red or green.
+      # A measurement: it never decides the job, so it continues on error. The record's job
+      # is the name GitHub lists for this called job, `Heavy / <lane>`, so the feed lookup
+      # joins it. A pull request runs this workflow from main but the action from its own
+      # checkout, so a branch that predates the action skips both steps.
+      - name: Report gate records
+        if: always() && inputs.admitted && hashFiles('.github/actions/gate-reports/action.yml') != ''
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Heavy / ${{ env.BEEP_CI_LANE_NAME }}
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+
+      - name: Upload gate reports and task outcomes
+        if: always() && inputs.admitted && hashFiles('.github/actions/gate-reports/action.yml') != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Stop R2 cache adapter
+        if: always() && inputs.admitted
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
+
+  check:
+    name: Check
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',check,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: beep-fleet-heavy
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: check
+      BEEP_CI_LANE_NAME: Check
+      BEEP_CI_LANE_USES_TURBO: "true"
+      BEEP_CI_LANE_INSTALL_TYPOS: "false"
+    steps: *heavy-lane-steps
+
+  doctest:
+    name: Doctest
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',doctest,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: beep-fleet-heavy
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: doctest
+      BEEP_CI_LANE_NAME: Doctest
+      BEEP_CI_LANE_USES_TURBO: "true"
+      BEEP_CI_LANE_INSTALL_TYPOS: "false"
+    steps: *heavy-lane-steps
+
+  # PRs prove affected tsc emit + babel with read-only cache. Trusted main
+  # pushes stay unscoped and own cache writes; this path owns fleet access.
+  build:
+    name: Build
+    if: ${{ inputs.admitted && !contains(format(',{0},', inputs.lane_skips), ',build,') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: beep-fleet-heavy
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && inputs.admitted && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: build
+      BEEP_CI_LANE_NAME: Build
+      BEEP_CI_LANE_USES_TURBO: "true"
+      BEEP_CI_LANE_INSTALL_TYPOS: "false"
+    steps: *heavy-lane-steps
+
+  # GitHub gives a caller one result for the whole workflow, where a skipped
+  # lane counts as passed. This job names each lane's own result.
+  lane-results:
+    name: Lane Results
+    needs: [verify, check, doctest, build]
+    if: ${{ !cancelled() && inputs.admitted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lane_results: ${{ steps.results.outputs.lane_results }}
+    steps:
+      - name: Report each lane's result
+        id: results
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          results="$(jq -ce '
+            {
+              "lint-policy": .verify.result,
+              check: .check.result,
+              doctest: .doctest.result,
+              build: .build.result
+            }' <<< "$NEEDS")"
+          echo "lane_results=$results" | tee -a "$GITHUB_OUTPUT"

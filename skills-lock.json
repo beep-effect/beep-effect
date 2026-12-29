@@ -1,0 +1,518 @@
+{
+  "version": 3,
+  "skills": {
+    "account-pool": {
+      "_tag": "local"
+    },
+    "adhd": {
+      "_tag": "local",
+      "tree": {
+        "treeHash": "dfa361fb2c2887a75320a650d6910749a00bdbc909a0dc94505ffa9d0da1d3c7",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "06debe68a370206acd93e0b2ee54d6395bc367fdfbc079f2348e3ce2966dac0a"
+          }
+        ]
+      }
+    },
+    "atom-reactivity-specialist": {
+      "_tag": "local"
+    },
+    "auth-environments": {
+      "_tag": "local"
+    },
+    "better-ui": {
+      "_tag": "vendored",
+      "repository": "jakubkrehel/skills",
+      "treePath": "skills/better-ui",
+      "commit": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f"
+      },
+      "tree": {
+        "treeHash": "2ee770d1ddf8d1a900ff829ba0006197f4a359668140f39e790537d0983a563f",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "6e1d613ee9f8fd03cbfb9eb321252855779e88cff2c941e18f84b31f35faaff1"
+          },
+          {
+            "path": "agents/openai.yaml",
+            "mode": "100644",
+            "sha256": "799e0b58bded32edf5c217f97e08c364660ec24234978b2e3f7dee1868bea871"
+          },
+          {
+            "path": "icons.md",
+            "mode": "100644",
+            "sha256": "e8c4a7d9014d19c08cb4a0e506a9a8a9f80fc30023459ea0125f7119ec8f4f32"
+          },
+          {
+            "path": "reporting.md",
+            "mode": "100644",
+            "sha256": "ef99d565552b45172c69410e073bbe1a198ef8160aa9b50b37fb661d440025d0"
+          },
+          {
+            "path": "surfaces.md",
+            "mode": "100644",
+            "sha256": "f7cc5ed14aa96c79aadd9e68e7241fc73f74695a1a35d2a2f5be75beeb6aa909"
+          }
+        ]
+      }
+    },
+    "closeout": {
+      "_tag": "local"
+    },
+    "crispen": {
+      "_tag": "local"
+    },
+    "deps-update": {
+      "_tag": "local"
+    },
+    "effect-first-development": {
+      "_tag": "local"
+    },
+    "extract-taste": {
+      "_tag": "vendored",
+      "repository": "ibelick/skills",
+      "treePath": "skills/extract-taste",
+      "commit": "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "c615621c4cc1676ccde194e7a01b6469ba477780251bd71e007fc473a49c2c2b"
+      },
+      "tree": {
+        "treeHash": "0e8242ba1288cc863ccdfb58964d122460c866ea53ddf80c7772b5937d65b38b",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "21036dd7dd178b8c18d7c20d0d1cf8231980c41e099231e2e3d78d2ad220d24e"
+          },
+          {
+            "path": "canvas/annotate.js",
+            "mode": "100644",
+            "sha256": "bdc6c6eee7a020c390738dd186e13680208904d33b3cc4c994c0af99afb1d62a"
+          },
+          {
+            "path": "canvas/canvas.js",
+            "mode": "100644",
+            "sha256": "210d60fafe21db44488fb493f49a5e4a1c89405263e23856ef4eea9a765ccb50"
+          },
+          {
+            "path": "canvas/index.html",
+            "mode": "100644",
+            "sha256": "85113ffd9e9e281ec53b96eb473244199e0762ad9c8772e2c3354a0f6d32aa89"
+          },
+          {
+            "path": "measure.mjs",
+            "mode": "100644",
+            "sha256": "0d8ab12c3d5c40809c7d4802dfe3fda91f8c5cd3a5685fd36da3dd82e5d7da6f"
+          }
+        ]
+      }
+    },
+    "grill-me": {
+      "_tag": "vendored",
+      "repository": "mattpocock/skills",
+      "treePath": "skills/productivity/grill-me",
+      "commit": "fcf0071560d32913c9d4f820e0d7ca467c881619",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
+      },
+      "tree": {
+        "treeHash": "bf87b6f1c732bad9d52460815d56873e2e01ddb085c426695acd2ab40a7c7bac",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "caaf8b8de1684f96e26b28f3c29189db5c89cce4b73e1c93d86164f66ef88637"
+          },
+          {
+            "path": "agents/openai.yaml",
+            "mode": "100644",
+            "sha256": "c061e39c3e0f9d865fb1b97556d485704af2a8a58f4b8221a8917a5c2074a32b"
+          }
+        ]
+      }
+    },
+    "grill-with-docs": {
+      "_tag": "local"
+    },
+    "grilling": {
+      "_tag": "local"
+    },
+    "improve": {
+      "_tag": "vendored",
+      "repository": "shadcn/improve",
+      "treePath": "skills/improve",
+      "commit": "cac56e1ebd3c279aa9153616cfeac7b174ab90f9",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE.md",
+        "sha256": "00ff8408e93e2ecc4d90c0edeabdf434100c3aff50acc5d330e17eccd4a3faa5"
+      },
+      "tree": {
+        "treeHash": "263213dd6e77733ae20ab74dcddef7185d97d7dccbc26492b882ab0f417defa1",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "8fc3d385b9bcc5ac45389d1442dd3a346d0262b25f056e97d28bbdd0f01ab3ae"
+          },
+          {
+            "path": "references/audit-playbook.md",
+            "mode": "100644",
+            "sha256": "0e8f0670025038cb61e80cb3d5634be928f5a5a240939bcf548146306666e32f"
+          },
+          {
+            "path": "references/closing-the-loop.md",
+            "mode": "100644",
+            "sha256": "e046ef51fac9b2824cfeb8aa15243d132588091f8c2a742a2261317ff0b37ee8"
+          },
+          {
+            "path": "references/plan-template.md",
+            "mode": "100644",
+            "sha256": "b4c6f983b5a2ccaf69b7d691a22e4a4a88b524cf2364162535885e1f25803809"
+          }
+        ]
+      }
+    },
+    "interface-design": {
+      "_tag": "vendored",
+      "repository": "Dammyjay93/interface-design",
+      "treePath": ".claude/skills/interface-design",
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "54c405ef24e71634b73c994133d028e7a96d1906f42615366296d6583dcaba8f"
+      },
+      "tree": {
+        "treeHash": "abcf4b010d43371b107fda1549c7678549a713c4f611b10f9c30811f3cda9ee4",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "cc0ada6850b0a1eccb1e5b097cd0a5441b671835c4cafab7660427389558f0f6"
+          },
+          {
+            "path": "agents/openai.yaml",
+            "mode": "100644",
+            "sha256": "752d0810d593b5cc88b34ea8e0c101b50d0ec1c4c8091be369544f73f3a2ea2e"
+          }
+        ]
+      }
+    },
+    "jsdoc-annotation-specialist": {
+      "_tag": "local"
+    },
+    "onepassword-secret-refs": {
+      "_tag": "local"
+    },
+    "operator-handoff": {
+      "_tag": "local"
+    },
+    "orchestrate": {
+      "_tag": "local"
+    },
+    "plasma-sensitive-entry": {
+      "_tag": "local"
+    },
+    "portless": {
+      "_tag": "vendored",
+      "repository": "vercel-labs/portless",
+      "treePath": "skills/portless",
+      "commit": "7abf4df5d939fe3b527a120e20bc270c681c3536",
+      "license": {
+        "spdxId": "Apache-2.0",
+        "path": "LICENSE",
+        "sha256": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff"
+      },
+      "tree": {
+        "treeHash": "f4819715245bd25ca351c5f64d93c8b1a286557948d6ed67144c1ce0ee3d7079",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "ecfc40b1e8e216cb60037401ffae8e4adfca524f9a65740637687ee37cb76a2a"
+          }
+        ]
+      }
+    },
+    "quality-review-fix-loop": {
+      "_tag": "local"
+    },
+    "remote-development-agents": {
+      "_tag": "local"
+    },
+    "schema-first-development": {
+      "_tag": "local"
+    },
+    "shadcn": {
+      "_tag": "vendored",
+      "repository": "shadcn-ui/ui",
+      "treePath": "skills/shadcn",
+      "commit": "2d3f1cd436b18ea12f24130de4df781355925b08",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE.md",
+        "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
+      },
+      "tree": {
+        "treeHash": "de03aa45be748f5ebdfaac750a55c194deca42f93a44adbb0dd5ff10b4ce97c2",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "0185f715bc985deca4223be426f898aa17f7d1a297a9857dfa79055e473bc34d"
+          },
+          {
+            "path": "agents/openai.yml",
+            "mode": "100644",
+            "sha256": "35db91b1eef58b2abe01da9b88577de5a44e233b740cd93d692ddeeadd2afe4d"
+          },
+          {
+            "path": "assets/shadcn-small.png",
+            "mode": "100644",
+            "sha256": "0ecc62d682727f68fc4937eed19960c706714fa084d44f63028d611ae02bf3d7"
+          },
+          {
+            "path": "assets/shadcn.png",
+            "mode": "100644",
+            "sha256": "7d60ad6fec4d89a0d44ba5a3c9283d2fea0047af5467f9227040e20d927d39b7"
+          },
+          {
+            "path": "assets/showcase/color-pair.tsx",
+            "mode": "100644",
+            "sha256": "6028f0b677912216822fdaf76ae6b8863c429916ed4a9626b73f4de4506f8ee4"
+          },
+          {
+            "path": "assets/showcase/preview-states.css",
+            "mode": "100644",
+            "sha256": "8d9e3cec24dd01b11c5ba12196d0376a131797d9ad247ea624e66eb8bbf61b0e"
+          },
+          {
+            "path": "assets/showcase/state-matrix.tsx",
+            "mode": "100644",
+            "sha256": "07794119fe05ff735358b3f8ca30a8297617ab64dfb3901dce4d89fe5f443458"
+          },
+          {
+            "path": "cli.md",
+            "mode": "100644",
+            "sha256": "a381e35bf36fe7bb851952c13707e01e82434fd7a4a4e53f6df26c6370838904"
+          },
+          {
+            "path": "customization.md",
+            "mode": "100644",
+            "sha256": "a19e81c78843df255e85755e52659268d793845add845b34ad8091f62bff3af9"
+          },
+          {
+            "path": "design-system-page.md",
+            "mode": "100644",
+            "sha256": "c541d661af159548744be3e27f79e7da710ab83f9afd448a4346f7ff1531d328"
+          },
+          {
+            "path": "design-system.md",
+            "mode": "100644",
+            "sha256": "0f4c23b4b8e9b8363dee3f4efd2c32b701f4a1ab644de7f34d43c331aa760fcf"
+          },
+          {
+            "path": "evals/evals.json",
+            "mode": "100644",
+            "sha256": "e82c747326a5c21e37a1c962274d36b1bfebb3e6602ee368b98e2dba5db18369"
+          },
+          {
+            "path": "mcp.md",
+            "mode": "100644",
+            "sha256": "8d696b4e45b7d0e337367248513bd9acebe8f3bcfd7b748c775e5a337c8f38c8"
+          },
+          {
+            "path": "registry.md",
+            "mode": "100644",
+            "sha256": "4f239be36bd2b58e17047db1ca80ab7da00e15a8b73242e5e4d50d113c4caa05"
+          },
+          {
+            "path": "rules/base-vs-radix.md",
+            "mode": "100644",
+            "sha256": "2b2deb47d004285220c1fc6b38bb2edc2d0ccbcdafd031b0b189d5d8ed0d1ba8"
+          },
+          {
+            "path": "rules/chat.md",
+            "mode": "100644",
+            "sha256": "de29c12524a27578a59ecf8c95ea939278c1a3572a3706bfc99f6f92cb770b7b"
+          },
+          {
+            "path": "rules/composition.md",
+            "mode": "100644",
+            "sha256": "f282df828d83a91132a846ddb62eea149a7c7c94822e9ca88cfddf85af01aa41"
+          },
+          {
+            "path": "rules/forms.md",
+            "mode": "100644",
+            "sha256": "29593e14381e34626f8e0e9c15c59f3394b92a0623af6a6ec94585400123853c"
+          },
+          {
+            "path": "rules/icons.md",
+            "mode": "100644",
+            "sha256": "d4a58266648872d9ee07d0c2368843a1cb88b8253b7f528dd7bda9d68b6c2535"
+          },
+          {
+            "path": "rules/styling.md",
+            "mode": "100644",
+            "sha256": "f88fbd72dff862805b786dc7d7e4c74c83030fc278c5b97c993e4e665001798c"
+          },
+          {
+            "path": "scripts/showcase-coverage.mjs",
+            "mode": "100644",
+            "sha256": "fb593e0806414d23b51354a46881f0b2873afc226bda0926a22f83cbd60af2fa"
+          }
+        ]
+      }
+    },
+    "teach": {
+      "_tag": "vendored",
+      "repository": "mattpocock/skills",
+      "treePath": "skills/productivity/teach",
+      "commit": "ad5400b930b297b0c0cb231ff1ffe42a7da666aa",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
+      },
+      "tree": {
+        "treeHash": "1d012501be45ba8bcec7987b9feb535e4e27d166d173954a6998e8939bd880e2",
+        "files": [
+          {
+            "path": "GLOSSARY-FORMAT.md",
+            "mode": "100644",
+            "sha256": "9b99859ec28437668130d8f2ce5a342938970f8a1ed4fd38c3eab4f4b5fff210"
+          },
+          {
+            "path": "LEARNING-RECORD-FORMAT.md",
+            "mode": "100644",
+            "sha256": "701fa34b6748aa89e6c960ffb815257f481a7d77fb2900f9028f7edf3fdd6052"
+          },
+          {
+            "path": "MISSION-FORMAT.md",
+            "mode": "100644",
+            "sha256": "8cacbb3c0644d3ae0ea4965564797099401a6930a23f7cf462918576587f2418"
+          },
+          {
+            "path": "RESOURCES-FORMAT.md",
+            "mode": "100644",
+            "sha256": "e9cacf34026e11a8d1c8f9de88abe5bcbf654f4ebdb25cae8c0de0d5f48f44ec"
+          },
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "550482c2d674b085c9043b87bfdc14a8f2ec453c736119e7fcbb1e9332bffeba"
+          },
+          {
+            "path": "agents/openai.yaml",
+            "mode": "100644",
+            "sha256": "5856f3ae8aec742f1499c640aecdd5f1d6af5fa210a7c6ec794de8263a6f733f"
+          }
+        ]
+      }
+    },
+    "turborepo": {
+      "_tag": "vendored",
+      "repository": "vercel/turborepo",
+      "treePath": "skills/turborepo",
+      "commit": "b19f6a59ccd89ef98cae5e4d8b30e89489fc00f1",
+      "license": {
+        "spdxId": "MIT",
+        "path": "LICENSE",
+        "sha256": "f7ac4712aa30551de5b97b30215010515d783638107f207bcce32a85bfffc05e"
+      },
+      "tree": {
+        "treeHash": "8a37f7ea705acbc581f96226fad5e6f1b8be90503a339f9340fd2896d344bb69",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "e475e520f1822f0de4ca5fbbfd37906949db67d35b038f2b8a76ef4c95c13c53"
+          }
+        ]
+      }
+    },
+    "ui-sdk": {
+      "_tag": "vendored",
+      "repository": "vercel-labs/ui",
+      "treePath": "packages/core/skills/ui-sdk",
+      "commit": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      "license": {
+        "spdxId": "Apache-2.0",
+        "path": "LICENSE",
+        "sha256": "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007"
+      },
+      "tree": {
+        "treeHash": "c8abe607a0c02a2e202e66c32cefbb171a26d6de28441afdc8f0e3191e161ae5",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "sha256": "8e391482a5fd8b54ed1b1fd65d5c0ccef6f9c318e25957135db6cc63995607f8"
+          },
+          {
+            "path": "references/agent-ready.md",
+            "mode": "100644",
+            "sha256": "754771035cd52222a1deb0facd04277567f05488d6e44f752057e83d9e4e49be"
+          },
+          {
+            "path": "references/build-interface.md",
+            "mode": "100644",
+            "sha256": "5734e8aea902ec05229a09cc84118476bd1a605df231f6ba86986ef131dfb2d1"
+          },
+          {
+            "path": "references/create-component.md",
+            "mode": "100644",
+            "sha256": "d9fc8cc21c6e7dc24cf55599c4d4ed317c5fc200b33a7f09d2c9acb01337f34b"
+          },
+          {
+            "path": "references/patterns.md",
+            "mode": "100644",
+            "sha256": "9e23409524abc1156a704e1870416395094f076a47054e35e6a439ce1acfc4fa"
+          },
+          {
+            "path": "references/report-a-bug.md",
+            "mode": "100644",
+            "sha256": "5452d2dc2680ef173db7014dccab6796ea9c9fef50dff25a1d7b5774958d3b10"
+          },
+          {
+            "path": "references/styles.md",
+            "mode": "100644",
+            "sha256": "8c37f920041fa17f6726d122166a10b5a60d37fd1e7c2c55d78fc1c9136f216e"
+          },
+          {
+            "path": "references/testing.md",
+            "mode": "100644",
+            "sha256": "027bef1210fbce19b164f0b49c868cfc214ccf98c7d71637dae25bdff633e389"
+          },
+          {
+            "path": "references/web-components.md",
+            "mode": "100644",
+            "sha256": "06a57c3d0c2dfaceab916f520b255c593cb2dd3eb798f0ceadb8ac9f2230111a"
+          }
+        ]
+      }
+    },
+    "unslop": {
+      "_tag": "local"
+    },
+    "update-harnesses": {
+      "_tag": "local"
+    },
+    "yeet": {
+      "_tag": "local"
+    }
+  }
+}

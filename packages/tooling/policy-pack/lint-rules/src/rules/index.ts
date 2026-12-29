@@ -1,0 +1,92 @@
+/**
+ * Oxlint plugin registry aggregating the repo-local `beep` policy-pack rules.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import { definePlugin } from "@oxlint/plugins"
+
+import namespaceNodeImports from "./namespace-node-imports.ts"
+import noComments from "./no-comments.ts"
+import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
+import { noDirectProcessIo } from "./no-direct-process-io.ts"
+import noEffectBarrelReference from "./no-effect-barrel-reference.ts"
+import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts"
+import noGlobalProcessRuntime from "./no-global-process-runtime.ts"
+import noInlineSchemaCompile from "./no-inline-schema-compile.ts"
+import noJsExtensionImports from "./no-js-extension-imports.ts"
+import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
+import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
+
+/**
+ * **Example** (Look up one file's allowance)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert/strict"
+ * import { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint"
+ * import * as HashMap from "effect/HashMap"
+ * import * as O from "effect/Option"
+ *
+ * strictEqual(O.isNone(HashMap.get(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE, "unlisted.test.ts")), true)
+ * ```
+ *
+ * @category configuration
+ * @since 0.0.0
+ */
+export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtime-in-tests.ts"
+/**
+ * Re-exported import-binding model used by individual lint-rule helpers.
+ *
+ * **Example** (Classify a namespace binding)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert/strict"
+ * import { ImportBinding } from "@beep/lint-rules/oxlint"
+ *
+ * const binding = ImportBinding.cases.namespace.make({ local: "S" })
+ *
+ * strictEqual(ImportBinding.guards.namespace(binding), true)
+ * strictEqual(binding.local, "S")
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export { ImportBinding } from "./utils.ts"
+
+/**
+ * Oxlint plugin that exposes the repo-local TypeScript policy rules under the
+ * `beep` plugin namespace.
+ *
+ * **Example** (Verify plugin rule exports)
+ *
+ * ```ts
+ * import { ok } from "node:assert/strict"
+ * import plugin from "@beep/lint-rules/oxlint"
+ *
+ * ok(plugin.rules["no-inline-schema-compile"])
+ * ok(plugin.rules["namespace-node-imports"])
+ * ```
+ *
+ * @category tools
+ * @since 0.0.0
+ */
+export default definePlugin({
+  meta: {
+    name: "beep"
+  },
+  rules: {
+    "namespace-node-imports": namespaceNodeImports,
+    "no-comments": noComments,
+    "no-direct-effect-gen-return": noDirectEffectGenReturn,
+    "no-direct-process-io": noDirectProcessIo,
+    "no-effect-barrel-reference": noEffectBarrelReference,
+    "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
+    "no-global-process-runtime": noGlobalProcessRuntime,
+    "no-inline-schema-compile": noInlineSchemaCompile,
+    "no-js-extension-imports": noJsExtensionImports,
+    "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
+    "no-opaque-instance-fields": noOpaqueInstanceFields
+  }
+})

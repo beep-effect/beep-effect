@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "plugins": [],
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "perf": "off",
+    "style": "off",
+    "pedantic": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "jsPlugins": ["./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"],
+  "ignorePatterns": [
+    "**/.next/**",
+    ".repos/**",
+    "**/coverage/**",
+    "**/dist/**",
+    "**/docs/**",
+    "**/node_modules/**",
+    "**/.turbo/**",
+    "**/*.d.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.stories.tsx",
+    "**/test/**",
+    "**/tests/**",
+    "packages/tooling/*/*/scripts/**",
+    "packages/tooling/*/*/src/internal/**"
+  ],
+  "rules": {},
+  "overrides": [
+    {
+      "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
+      "rules": {
+        "beep/tsdoc-syntax": "warn"
+      }
+    },
+    {
+      "files": ["packages/tooling/*/*/src/**/*.ts"],
+      "rules": {
+        "beep/require-jsdoc": "error",
+        "beep/informative-docs": "error",
+        "beep/no-blank-block-descriptions": "error",
+        "beep/check-tag-names": "error",
+        "beep/check-param-names": "error",
+        "beep/require-category-tag": "warn",
+        "beep/require-description": "warn",
+        "beep/require-param": "warn",
+        "beep/require-param-description": "warn",
+        "beep/require-returns": "warn",
+        "beep/require-returns-description": "warn",
+        "beep/match-description": "warn",
+        "beep/require-file-overview": "warn"
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+/**
+ * Tagged errors for the Lint command suite.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as Inspectable from "effect/Inspectable"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { Err } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/Lint/Lint.errors")
+
+const messageWithCause = (message: string, cause: unknown): string =>
+  `${message}: ${Inspectable.toStringUnknown(cause, 0)}`
+
+/**
+ * **Example** (Create baseline error from cause)
+ *
+ * ```ts
+ * import { TestTypecheckBaselineError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+ *
+ * const error = TestTypecheckBaselineError.new(
+ *   new Error("ENOENT"),
+ *   "Failed to read ledgers/test-typecheck.blindspot-baseline.jsonc."
+ * )
+ * console.log(error.message)
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class TestTypecheckBaselineError extends S.TaggedError<
+  TestTypecheckBaselineError,
+  { readonly brand: unique symbol }
+>($I`TestTypecheckBaselineError`)(
+  "TestTypecheckBaselineError",
+  {
+    message: S.String
+  },
+  $I.annoteError<TestTypecheckBaselineError>("TestTypecheckBaselineError", {
+    description: "Raised when the committed test-typecheck blind-spot baseline cannot be read, decoded, or written."
+  })
+) {
+  /**
+   * Construct a baseline error from an underlying cause and an action message.
+   *
+   * @param cause - Underlying filesystem, JSONC, or schema failure to render into the message.
+   * @param message - Action that failed, such as `Failed to read <baseline path>.`.
+   * @returns The tagged error carrying the action message with the rendered cause appended.
+   * @category constructors
+   */
+  static readonly new = (cause: unknown, message: string): TestTypecheckBaselineError =>
+    TestTypecheckBaselineError.make({ message: messageWithCause(message, cause) })
+
+  static readonly mapError = Err.mapCauseError<TestTypecheckBaselineError, [message: string]>((cause, message) =>
+    TestTypecheckBaselineError.new(cause, message)
+  )
+}
+
+/**
+ * **Example** (Create overlay read error from cause)
+ *
+ * ```ts
+ * import { TsconfigOverlayReadError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+ *
+ * const error = TsconfigOverlayReadError.new(
+ *   new Error("ENOENT"),
+ *   "Failed to read packages/drivers/example/tsconfig.check.json."
+ * )
+ * console.log(error.message)
+ * ```
+ *
+ * @category errors
+ * @since 0.0.0
+ */
+export class TsconfigOverlayReadError extends S.TaggedError<
+  TsconfigOverlayReadError,
+  { readonly brand: unique symbol }
+>($I`TsconfigOverlayReadError`)(
+  "TsconfigOverlayReadError",
+  {
+    message: S.String
+  },
+  $I.annoteError<TsconfigOverlayReadError>("TsconfigOverlayReadError", {
+    description: "Raised when a tsconfig.check.json overlay cannot be read or parsed as a JSONC object."
+  })
+) {
+  /**
+   * Construct an overlay read error from an underlying cause and an action message.
+   *
+   * @param cause - Underlying filesystem, JSONC, or schema failure to render into the message.
+   * @param message - Action that failed, such as `Failed to read <overlay path>.`.
+   * @returns The tagged error carrying the action message with the rendered cause appended.
+   * @category constructors
+   * @since 0.0.0
+   */
+  static readonly new = (cause: unknown, message: string): TsconfigOverlayReadError =>
+    TsconfigOverlayReadError.make({ message: messageWithCause(message, cause) })
+
+  /**
+   * Wrap a raw failure in a {@link TsconfigOverlayReadError} carrying the given message.
+   *
+   * **Example** (Attribute a read failure to its overlay)
+   *
+   * ```ts
+   * import { TsconfigOverlayReadError } from "@beep/repo-cli/commands/Lint/Lint.errors"
+   * import * as Effect from "effect/Effect"
+   *
+   * const wrapped = Effect.fail("ENOENT").pipe(
+   *   TsconfigOverlayReadError.mapError("Failed to read packages/example/tsconfig.check.json.")
+   * )
+   * console.log(Effect.isEffect(wrapped)) // true
+   * ```
+   *
+   * @category constructors
+   * @since 0.0.0
+   */
+  static readonly mapError = Err.mapCauseError<TsconfigOverlayReadError, [message: string]>((cause, message) =>
+    TsconfigOverlayReadError.new(cause, message)
+  )
+}

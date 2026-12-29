@@ -1,0 +1,209 @@
+import { NodeCrypto, NodeServices } from "@effect/platform-node"
+import { expect } from "@effect/vitest"
+import { assertTrue } from "@effect/vitest/utils"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import type { ScriptResult } from "@beep/commands/ScriptedSpawner"
+import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
+import { Git } from "@beep/git/Git"
+import { qualityCommand } from "@beep/repo-cli/commands/Quality"
+import { runTsgoSmokeCheck } from "@beep/repo-cli/test/Quality"
+import { FsUtilsLive } from "@beep/repo-utils"
+import { it } from "@beep/test-runner"
+import { A } from "@beep/utils"
+
+import { provideSpawner } from "./support/ScriptedProcess.ts"
+
+const CommandTestLayer = Layer.mergeAll(
+  NodeServices.layer,
+  NodeCrypto.layer,
+  FsUtilsLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
+)
+const runQualityCommand = Command.runWith(qualityCommand, { version: "0.0.0" })
+
+const recordingSpawner = (result: ScriptResult.Encoded = {}) => ScriptedSpawner.make(() => result)
+const spawnedLines = (spawner: ScriptedSpawner) =>
+  A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "))
+
+const decodeEnvelopeStatus = S.decodeUnknownEffect(
+  S.fromJsonString(S.Struct({ advisory: S.Boolean, status: S.String, exitStatus: S.Finite }))
+)
+
+const decodeOkEnvelope = S.decodeUnknownEffect(
+  S.fromJsonString(
+    S.Struct({
+      advisory: S.Boolean,
+      status: S.String,
+      exitStatus: S.Finite,
+      report: S.Struct({ findingCount: S.Finite })
+    })
+  )
+)
+
+const consoleText = Effect.fn("QualityCommandDispatchTest.consoleText")(function* () {
+  const logLines1 = yield* TestConsole.logLines
+  const logs = A.filter(logLines1, P.isString)
+  const errorLines2 = yield* TestConsole.errorLines
+  const errors = A.filter(errorLines2, P.isString)
+  return A.join(A.appendAll(logs, errors), "\n")
+})
+
+it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch", (it) => {
+  it.effect("creates the tsgo smoke parent in a fresh repository before invoking the compiler", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const originalCwd = process.cwd()
+      const repoRoot = yield* fs.makeTempDirectoryScoped({ directory: originalCwd, prefix: "tsgo-smoke-test-" })
+      const tempRoot = path.join(repoRoot, "node_modules", ".tmp")
+      yield* fs.writeFileString(path.join(repoRoot, "bun.lock"), "")
+      const exists3 = yield* fs.exists(tempRoot)
+      expect(exists3).toBe(false)
+      yield* Effect.acquireRelease(
+        Effect.sync(() => process.chdir(repoRoot)),
+        () => Effect.sync(() => process.chdir(originalCwd))
+      )
+      const spawner = recordingSpawner({ stdout: "effect(effectFnOpportunity)", exit: 1 })
+
+      yield* runTsgoSmokeCheck().pipe(provideSpawner(spawner))
+
+      expect(spawnedLines(spawner)).toEqual([
+        expect.stringContaining(path.join(repoRoot, "node_modules", ".bin", "effect-tsgo"))
+      ])
+      const exists4 = yield* fs.exists(tempRoot)
+      expect(exists4).toBe(true)
+      const readDirectory5 = yield* fs.readDirectory(tempRoot)
+      expect(readDirectory5).toEqual([])
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+
+  it.effect("renders the root command index", () =>
+    Effect.gen(function* () {
+      yield* runQualityCommand([])
+
+      const output = yield* consoleText()
+      expect(output).toContain("Quality commands:")
+      expect(output).toContain("bun run beep quality package-verify @beep/repo-cli")
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+
+  it.effect("dispatches catalog-usage against the live checkout", () =>
+    Effect.gen(function* () {
+      yield* runQualityCommand(["catalog-usage"])
+
+      const consoleText6 = yield* consoleText()
+      expect(consoleText6).toMatch(/\[catalog-usage\] catalog_entries=\d+ .*findings=0/)
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+
+  it.effect("maps the GitHub check collection flag before using a fake process layer", () => {
+    const spawner = recordingSpawner()
+
+    return Effect.gen(function* () {
+      yield* runQualityCommand(["github-checks", "security"])
+      yield* runQualityCommand(["github-checks", "security", "--collect-all"])
+
+      expect(spawnedLines(spawner)).toEqual([
+        expect.stringMatching(/^docker run --rm /),
+        expect.stringMatching(/^docker run --rm /)
+      ])
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  })
+
+  it.effect("fails the security check when the OSV scan fails", () => {
+    const spawner = recordingSpawner({ exit: 1 })
+
+    return Effect.gen(function* () {
+      const exit = yield* runQualityCommand(["github-checks", "security"]).pipe(Effect.exit)
+
+      exit.pipe(Exit.isFailure, assertTrue)
+      expect(spawnedLines(spawner)).toEqual([expect.stringMatching(/^docker run --rm /)])
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  })
+
+  it.effect("fails an advisory Fallow run whose tool failed, so a cached task never replays it", () => {
+    const isFallowHealth = Str.includes("fallow -- health")
+    const spawner = ScriptedSpawner.make((command, args) =>
+      isFallowHealth(A.join([command, ...args], " ")) ? { stderr: "simulated fallow failure", exit: 2 } : {}
+    )
+
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const madeTempDirectoryScoped = yield* fs.makeTempDirectoryScoped({ prefix: "fallow-tool-failed-" })
+      const out = path.join(madeTempDirectoryScoped, "health.json")
+
+      const exit = yield* runQualityCommand(["fallow", "health", "--advisory", "--base", "HEAD", "--out", out]).pipe(
+        Effect.exit
+      )
+
+      exit.pipe(Exit.isFailure, assertTrue)
+      expect(A.some(spawnedLines(spawner), isFallowHealth)).toBe(true)
+      const readFileString7 = yield* fs.readFileString(out)
+      const envelope = yield* decodeEnvelopeStatus(readFileString7)
+      expect(envelope).toEqual({ advisory: true, status: "tool-failed", exitStatus: 2 })
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  })
+
+  it.effect("passes the health check with an ok envelope when the diff has no analyzable source file", () => {
+    const isFallowHealth = Str.includes("fallow -- health")
+    const sourcelessHealthReport = A.join(
+      [
+        '{"kind":"health","schema_version":12,"version":"3.34.1","elapsed_ms":1,"findings":[],',
+        '"summary":{"files_analyzed":0,"functions_analyzed":0,"functions_above_threshold":0,"files_scored":0,',
+        '"severity_critical_count":0,"severity_high_count":0,"severity_moderate_count":0}}'
+      ],
+      ""
+    )
+    const spawner = ScriptedSpawner.make((command, args) =>
+      isFallowHealth(A.join([command, ...args], " ")) ? { stdout: sourcelessHealthReport, exit: 0 } : {}
+    )
+
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const madeTempDirectoryScoped = yield* fs.makeTempDirectoryScoped({ prefix: "fallow-health-sourceless-" })
+      const out = path.join(madeTempDirectoryScoped, "health.json")
+
+      const exit = yield* runQualityCommand(["fallow", "health", "--check", "--base", "HEAD", "--out", out]).pipe(
+        Effect.exit
+      )
+
+      exit.pipe(Exit.isSuccess, assertTrue)
+      const envelopeText = yield* fs.readFileString(out)
+      const envelope = yield* decodeOkEnvelope(envelopeText)
+      expect(envelope).toEqual({ advisory: false, status: "ok", exitStatus: 0, report: { findingCount: 0 } })
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  })
+
+  it.effect("renders nested help and option descriptions", () =>
+    Effect.gen(function* () {
+      yield* runQualityCommand(["github-checks", "--help"])
+
+      const output = yield* consoleText()
+      expect(output).toContain("Run repository GitHub verification lanes")
+      expect(output).toContain("Run every local GitHub-check wave")
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+
+  it.effect("rejects an invalid mode before execution", () =>
+    Effect.gen(function* () {
+      const exit = yield* Effect.exit(runQualityCommand(["github-checks", "not-a-mode"]))
+      expect(exit._tag).toBe("Failure")
+
+      const output = yield* consoleText()
+      expect(output).toContain("not-a-mode")
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+})

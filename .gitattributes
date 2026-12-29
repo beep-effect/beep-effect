@@ -1,0 +1,7 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Friction ledgers are append-only, so a union merge keeps every lane's receipt.
+# goals/*/SPEC.md is not union-merged: its tables edit and delete rows, and a union merge
+# cannot express a deletion (it resurrects removed rows and keeps both sides of an edited one).
+goals/*/research/OPPORTUNITIES.md merge=union

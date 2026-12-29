@@ -1,0 +1,967 @@
+/**
+ * REST-first pull-request operations for the repo CLI, over `@beep/github`.
+ *
+ * **Details**
+ *
+ * GitHub REST has its own 5,000-request hourly budget that the workstation
+ * almost never exhausts, while GraphQL (which `gh pr view|edit|ready|merge|checks`
+ * all use under the hood) runs dry several times a day. {@link GithubRest}
+ * reads pull requests, checks, rules, timelines and workflow runs and requests a squash merge.
+ *
+ * Each method decodes the REST payload through a wire schema and returns a
+ * repo-owned record, so callers never see octokit types.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { GitHubError } from "@beep/github/GitHubError"
+import { Repo } from "@beep/github/Repo"
+import { PageOptions } from "@beep/github/Rest"
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as OptionUtils from "@beep/utils/Option"
+
+const $I = $RepoCliId.create("internal/github/GithubRest")
+
+/**
+ * **Details**
+ *
+ * `position` counts from 1 at the bottom layer, `size` counts every layer the
+ * stack ever held (GitHub does not renumber after a layer merges), and
+ * `baseRef` is the trunk the stack lands on, not the layer's own base: an
+ * upper layer's `baseRef` on its pull record is the branch of the layer below.
+ *
+ * **Example** (The top of a two-layer stack)
+ *
+ * ```ts
+ * import { GithubPullRequestStackRef } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const ref = GithubPullRequestStackRef.make({ number: 3150, position: 2, size: 2, baseRef: "main" })
+ * console.log(ref.position === ref.size) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubPullRequestStackRef extends S.Opaque<GithubPullRequestStackRef, { readonly brand: unique symbol }>()(
+  S.Struct({
+    number: S.Int,
+    position: S.Int,
+    size: S.Int,
+    baseRef: S.String
+  }).pipe(
+    $I.annoteSchema("GithubPullRequestStackRef", {
+      description: "Where a pull request sits in a native GitHub stack."
+    })
+  )
+) {}
+
+/**
+ * A pull request as the REST `pulls/{n}` endpoint reports it, reduced to what
+ * the CLI reads.
+ *
+ * **Details**
+ *
+ * `stack` is none for a pull request outside a native stack. `mergeCommitSha`
+ * is the commit GitHub wrote when it merged the pull request and is none until
+ * then: on an open pull request GitHub reports a test-merge commit under the
+ * same key, which is not carried.
+ *
+ * **Example** (Build a record)
+ *
+ * ```ts
+ * import { GithubPullRequestRecord } from "@beep/repo-cli/test/SharedInternals"
+ * import * as DateTime from "effect/DateTime";
+ * import * as O from "effect/Option"
+ *
+ * const pr = GithubPullRequestRecord.make({
+ *   number: 7,
+ *   nodeId: "PR_kw",
+ *   title: "feat: x",
+ *   body: "",
+ *   state: "open",
+ *   draft: true,
+ *   merged: false,
+ *   mergeableState: O.some("clean"),
+ *   headRef: "feat/x",
+ *   headSha: "abc",
+ *   baseRef: "main",
+ *   baseSha: "def",
+ *   htmlUrl: "https://github.com/o/r/pull/7",
+ *   author: "octocat",
+ *   labels: [],
+ *   createdAt: DateTime.makeUnsafe("2026-10-06T00:00:00Z"),
+ *   updatedAt: DateTime.makeUnsafe("2026-10-06T00:00:00Z")
+ * })
+ * console.log(pr.draft) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubPullRequestRecord extends S.Opaque<GithubPullRequestRecord, { readonly brand: unique symbol }>()(
+  S.Struct({
+    number: S.Int,
+    nodeId: S.String,
+    title: S.String,
+    body: S.String,
+    state: S.String,
+    draft: S.Boolean,
+    merged: S.Boolean,
+    mergeableState: S.Option(S.String),
+    headRef: S.String,
+    headSha: S.String,
+    baseRef: S.String,
+    baseSha: S.String,
+    htmlUrl: S.String,
+    author: S.String,
+    labels: S.Array(S.String),
+    createdAt: S.DateTimeUtc,
+    updatedAt: S.DateTimeUtc,
+    stack: S.Option(GithubPullRequestStackRef).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    mergeCommitSha: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone))
+  }).pipe($I.annoteSchema("GithubPullRequestRecord", { description: "A pull request read over GitHub REST." }))
+) {}
+
+const PullStackWire = S.Struct({
+  number: S.Int,
+  position: S.Int,
+  size: S.Int,
+  base: S.Struct({ ref: S.String })
+})
+
+const PullWire = S.Struct({
+  number: S.Int,
+  node_id: S.String,
+  title: S.String,
+  body: S.NullOr(S.String),
+  state: S.String,
+  draft: S.optionalKey(S.Boolean),
+  merged: S.optionalKey(S.Boolean),
+  merged_at: S.NullOr(S.String),
+  merge_commit_sha: S.String.pipe(S.NullOr, S.optionalKey),
+  mergeable_state: S.String.pipe(S.NullOr, S.optionalKey),
+  head: S.Struct({ ref: S.String, sha: S.String }),
+  base: S.Struct({ ref: S.String, sha: S.String }),
+  html_url: S.String,
+  user: S.NullOr(S.Struct({ login: S.String })),
+  labels: S.Array(S.Struct({ name: S.String })),
+  created_at: S.DateTimeUtcFromString,
+  updated_at: S.DateTimeUtcFromString,
+  stack: PullStackWire.pipe(S.NullOr, S.optionalKey)
+})
+
+const PullFileWire = S.Struct({ filename: S.String, previous_filename: S.optionalKey(S.String) })
+
+const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecord => {
+  const merged = wire.merged ?? wire.merged_at !== null
+  return GithubPullRequestRecord.make({
+    number: wire.number,
+    nodeId: wire.node_id,
+    title: wire.title,
+    body: wire.body ?? "",
+    state: wire.state,
+    draft: wire.draft ?? false,
+    merged,
+    mergeableState: O.fromNullishOr(wire.mergeable_state),
+    headRef: wire.head.ref,
+    headSha: wire.head.sha,
+    baseRef: wire.base.ref,
+    baseSha: wire.base.sha,
+    htmlUrl: wire.html_url,
+    author: wire.user?.login ?? "",
+    labels: A.map(wire.labels, (label) => label.name),
+    createdAt: wire.created_at,
+    updatedAt: wire.updated_at,
+    stack: O.map(O.fromNullishOr(wire.stack), (stack) =>
+      GithubPullRequestStackRef.make({
+        number: stack.number,
+        position: stack.position,
+        size: stack.size,
+        baseRef: stack.base.ref
+      })
+    ),
+    // An open pull request reports a test-merge commit under the same key.
+    mergeCommitSha: merged ? O.filter(O.fromNullishOr(wire.merge_commit_sha), Str.isNonEmpty) : O.none()
+  })
+}
+
+/**
+ * **Details**
+ *
+ * `checkSuiteId` is the REST `check_suite.id`, none when GitHub sends no
+ * suite. The merge gates map each suite to the workflow run that owns it,
+ * because the base ruleset reads only the newest run's suite per workflow and
+ * event.
+ *
+ * **Example** (A green run)
+ *
+ * ```ts
+ * import { GithubCheckRunRecord } from "@beep/repo-cli/test/SharedInternals"
+ * import * as O from "effect/Option"
+ *
+ * const run = GithubCheckRunRecord.make({ id: 1, name: "Lint", status: "completed", conclusion: O.some("success") })
+ * console.log(run.name) // "Lint"
+ * console.log(O.isNone(run.checkSuiteId)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubCheckRunRecord extends S.Opaque<GithubCheckRunRecord, { readonly brand: unique symbol }>()(
+  S.Struct({
+    id: S.Int,
+    name: S.String,
+    status: S.String,
+    conclusion: S.Option(S.String),
+    checkSuiteId: S.Int.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
+  }).pipe(
+    $I.annoteSchema("GithubCheckRunRecord", {
+      description: "One check run on a commit and its check suite, read over GitHub REST."
+    })
+  )
+) {}
+
+const CheckRunWire = S.Struct({
+  id: S.Int,
+  name: S.String,
+  status: S.String,
+  conclusion: S.NullOr(S.String),
+  check_suite: S.Struct({ id: S.Int }).pipe(S.NullOr, S.optionalKey)
+})
+
+/**
+ * One GitHub Actions workflow run, with the check suite it reports into.
+ *
+ * **Details**
+ *
+ * `path` is the workflow file (`.github/workflows/heavy-admit.yml`) and
+ * `event` the triggering event (`pull_request`, `push`). Together they key the
+ * runs the base ruleset compares: per key it reads only the newest run's
+ * suite, the one `checkSuiteId` names (none when GitHub sends no suite id).
+ *
+ * **Example** (A failed run)
+ *
+ * ```ts
+ * import { GithubWorkflowRunRecord } from "@beep/repo-cli/test/SharedInternals"
+ * import * as DateTime from "effect/DateTime"
+ * import * as O from "effect/Option"
+ *
+ * const run = GithubWorkflowRunRecord.make({
+ *   id: 9,
+ *   name: "CI",
+ *   status: "completed",
+ *   conclusion: O.some("failure"),
+ *   headSha: "abc",
+ *   checkSuiteId: O.some(90),
+ *   path: ".github/workflows/check.yml",
+ *   event: "pull_request",
+ *   headBranch: O.some("feat/x"),
+ *   createdAt: DateTime.makeUnsafe("2026-11-12T23:27:45Z"),
+ * })
+ * console.log(run.id) // 9
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubWorkflowRunRecord extends S.Opaque<GithubWorkflowRunRecord, { readonly brand: unique symbol }>()(
+  S.Struct({
+    id: S.Int,
+    name: S.String,
+    status: S.String,
+    conclusion: S.Option(S.String),
+    headSha: S.String,
+    checkSuiteId: S.Option(S.Int),
+    path: S.String,
+    event: S.String,
+    headBranch: S.Option(S.String),
+    createdAt: S.DateTimeUtc
+  }).pipe(
+    $I.annoteSchema("GithubWorkflowRunRecord", {
+      description: "One workflow run and its check suite, read over GitHub REST."
+    })
+  )
+) {}
+
+const WorkflowRunWire = S.Struct({
+  id: S.Int,
+  name: S.String.pipe(S.NullOr, S.optionalKey),
+  status: S.NullOr(S.String),
+  conclusion: S.NullOr(S.String),
+  head_sha: S.String,
+  check_suite_id: S.Int.pipe(S.NullOr, S.optionalKey),
+  path: S.String,
+  event: S.String.pipe(S.NullOr, S.optionalKey),
+  head_branch: S.String.pipe(S.NullOr, S.optionalKey),
+  created_at: S.DateTimeUtcFromString
+})
+
+/**
+ * **Details**
+ *
+ * `direct_merge` merges now, `merge_queue` adds the pull request to the base
+ * branch's merge queue, and `default` lets GitHub pick the queue when the base
+ * has one.
+ *
+ * **Example** (Check an action)
+ *
+ * ```ts
+ * import { GithubAsyncMergeAction } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(GithubAsyncMergeAction.is.direct_merge("direct_merge")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const GithubAsyncMergeAction = LiteralKit(["default", "direct_merge", "merge_queue"]).pipe(
+  $I.annoteSchema("GithubAsyncMergeAction", { description: "What an async merge request asks GitHub to do." })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type
+
+/**
+ * **Example** (Check a method)
+ *
+ * ```ts
+ * import { GithubMergeMethod } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(GithubMergeMethod.is.squash("squash")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const GithubMergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
+  $I.annoteSchema("GithubMergeMethod", { description: "How GitHub folds a pull request into its base." })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type GithubMergeMethod = typeof GithubMergeMethod.Type
+
+/**
+ * One `PUT pulls/{n}/merge-async` request.
+ *
+ * **Details**
+ *
+ * `sha` pins the head: GitHub refuses the request (HTTP 400) when the head
+ * already moved, and fails the accepted merge when it moves before GitHub runs
+ * it. `bypassRules` asks GitHub to merge over the base's rules; it defaults to
+ * `false` and only an S11 merge sends `true`. Without a `commitTitle` or
+ * `commitMessage` GitHub writes the subject or body its settings prescribe;
+ * with them it writes exactly what was sent.
+ *
+ * **Example** (A strict squash request)
+ *
+ * ```ts
+ * import { GithubAsyncMergeRequest } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const request = GithubAsyncMergeRequest.make({ action: "direct_merge", method: "squash", sha: "abc" })
+ * console.log(request.bypassRules) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubAsyncMergeRequest extends S.Opaque<GithubAsyncMergeRequest, { readonly brand: unique symbol }>()(
+  S.Struct({
+    action: GithubAsyncMergeAction,
+    method: GithubMergeMethod,
+    sha: S.NonEmptyString,
+    bypassRules: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    commitTitle: S.optionalKey(S.NonEmptyString),
+    commitMessage: S.optionalKey(S.String)
+  }).pipe($I.annoteSchema("GithubAsyncMergeRequest", { description: "One async merge request, pinned to a head." }))
+) {}
+
+/**
+ * What GitHub reports for an async merge, read from the request's answer or
+ * from a poll of its result.
+ *
+ * **Details**
+ *
+ * - `Pending`: accepted and not yet run. `inFlight` is true when the answer
+ *   was HTTP 409, meaning another request for this pull request was already
+ *   pending and `uuid` is that request's: attach to it, and do not assume its
+ *   commit title is the one this caller sent.
+ * - `Enqueued`: added to a merge queue (queue requests only).
+ * - `Merged`: GitHub merged it (or it already was) as `sha`.
+ * - `Failed`: GitHub refused or abandoned it; `message` is GitHub's sentence,
+ *   such as "A conversation must be resolved before this pull request can be
+ *   merged." Repository rules are evaluated after acceptance, so a request that
+ *   was accepted can still end here.
+ * - `Expired`: the poll found no result for `uuid` (HTTP 404). Results expire
+ *   after 24 hours, so this is unknown, never merged.
+ *
+ * **Example** (Branch on an outcome)
+ *
+ * ```ts
+ * import { GithubAsyncMergeOutcome } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const outcome = GithubAsyncMergeOutcome.cases.Failed.make({ message: "Pull request is in draft." })
+ * console.log(GithubAsyncMergeOutcome.guards.Failed(outcome)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const GithubAsyncMergeOutcome = S.TaggedUnion({
+  Pending: {
+    uuid: S.NonEmptyString,
+    message: S.String,
+    inFlight: S.Boolean,
+    expectedHeadSha: S.Option(S.String),
+    bypassRules: S.Option(S.Boolean)
+  },
+  Enqueued: { uuid: S.Option(S.String), message: S.String },
+  Merged: { sha: S.NonEmptyString, message: S.String },
+  Failed: { message: S.String },
+  Expired: { uuid: S.NonEmptyString }
+}).pipe(
+  $I.annoteSchema("GithubAsyncMergeOutcome", {
+    description: "What GitHub reports for an async merge: pending, enqueued, merged, failed or expired."
+  })
+)
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type
+
+/**
+ * Repository activity kinds reported by GitHub REST.
+ *
+ * **Example** (GithubRefActivityType evidence)
+ *
+ * ```ts
+ * import { GithubRefActivityType } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(GithubRefActivityType.is.force_push("force_push")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const GithubRefActivityType = LiteralKit([
+  "push",
+  "force_push",
+  "branch_creation",
+  "branch_deletion",
+  "pr_merge",
+  "merge_queue_merge"
+]).pipe($I.annoteSchema("GithubRefActivityType", { description: "GitHub repository ref activity kinds." }))
+/** A GitHub ref activity kind. @category type-level @since 0.0.0 */
+export type GithubRefActivityType = typeof GithubRefActivityType.Type
+
+/**
+ * **Example** (GithubRefActivityRecord evidence)
+ *
+ * ```ts
+ * import { GithubRefActivityRecord } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(GithubRefActivityRecord.fields.before) // string schema
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubRefActivityRecord extends S.Opaque<GithubRefActivityRecord, { readonly brand: unique symbol }>()(
+  S.Struct({ activityType: GithubRefActivityType, before: S.String, after: S.String, timestamp: S.DateTimeUtc }).pipe(
+    $I.annoteSchema("GithubRefActivityRecord", {
+      description: "One ref transition, in GitHub repository activity order."
+    })
+  )
+) {}
+
+/**
+ * **Example** (GithubForcePushRecord evidence)
+ *
+ * ```ts
+ * import { GithubForcePushRecord } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(GithubForcePushRecord.fields.commitId) // Option schema
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubForcePushRecord extends S.Opaque<GithubForcePushRecord, { readonly brand: unique symbol }>()(
+  S.Struct({ at: S.DateTimeUtc, commitId: S.Option(S.String) }).pipe(
+    $I.annoteSchema("GithubForcePushRecord", { description: "A dated force push and its optional after commit." })
+  )
+) {}
+
+/**
+ * **Details**
+ *
+ * GitHub's `committed` timeline events carry each commit's parents, so a
+ * reader that already reads the timeline learns whether a head is a merge
+ * commit without another request or a local object.
+ *
+ * **Example** (GithubTimelineCommit evidence)
+ *
+ * ```ts
+ * import { GithubTimelineCommit } from "@beep/repo-cli/test/SharedInternals"
+ * console.log(GithubTimelineCommit.make({ sha: "h", parents: ["b", "m"] }).parents.length) // 2
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class GithubTimelineCommit extends S.Opaque<GithubTimelineCommit, { readonly brand: unique symbol }>()(
+  S.Struct({ sha: S.String, parents: S.Array(S.String) }).pipe(
+    $I.annoteSchema("GithubTimelineCommit", {
+      description: "A commit the pull request's timeline lists as pushed, with its parent ids in order."
+    })
+  )
+) {}
+
+const RefActivityWire = S.Struct({
+  activity_type: GithubRefActivityType,
+  before: S.String,
+  after: S.String,
+  timestamp: S.DateTimeUtcFromString
+})
+
+const RulesetRuleWire = S.Struct({
+  type: S.String,
+  parameters: S.optionalKey(
+    S.Struct({
+      required_status_checks: S.Struct({ context: S.String }).pipe(S.Array, S.optionalKey)
+    })
+  )
+})
+
+const TimelineEventWire = S.Struct({
+  commit_id: S.String.pipe(S.NullOr, S.optionalKey),
+  event: S.String.pipe(S.NullOr, S.optionalKey),
+  created_at: S.String.pipe(S.NullOr, S.optionalKey),
+  // A `committed` event names its commit and the commit's parents.
+  sha: S.String.pipe(S.NullOr, S.optionalKey),
+  parents: S.Array(S.Struct({ sha: S.String })).pipe(S.NullOr, S.optionalKey)
+})
+
+const timelineCommits = (events: ReadonlyArray<typeof TimelineEventWire.Type>) =>
+  A.getSomes(
+    A.map(
+      A.filter(events, (event) => event.event === "committed"),
+      (event) =>
+        O.map(O.all({ sha: O.fromNullishOr(event.sha), parents: O.fromNullishOr(event.parents) }), ({ sha, parents }) =>
+          GithubTimelineCommit.make({ sha, parents: A.map(parents, (parent) => parent.sha) })
+        )
+    )
+  )
+
+const CheckSuitesWire = S.Struct({ check_suites: S.Array(S.Struct({ created_at: S.String })) })
+
+// The one body `merge-async` and its poll answer with, on 202, 200, 400 and 409 alike
+const AsyncMergeWire = S.Struct({
+  status: S.Literals(["pending", "enqueued", "merged", "failed"]),
+  details: S.Struct({
+    message: S.String,
+    uuid: S.optionalKey(S.String),
+    sha: S.optionalKey(S.String),
+    expected_head_sha: S.optionalKey(S.String),
+    bypass_rules: S.optionalKey(S.Boolean)
+  })
+})
+
+// A 400 or 409 reaches the caller as octokit's thrown error; its body is on `response.data`.
+const AsyncMergeRejection = S.Struct({ response: S.Struct({ data: AsyncMergeWire }) })
+const decodeAsyncMergeRejection = S.decodeUnknownOption(AsyncMergeRejection)
+
+/**
+ * The REST-first pull-request surface.
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export interface GithubRestShape {
+  /**
+   * The result of one async merge request (`GET pulls/{n}/merge-async/{uuid}`).
+   * A uuid GitHub no longer holds for this pull request (HTTP 404: expired
+   * after 24 hours, or never this pull request's) answers `Expired`.
+   */
+  readonly asyncMergeResult: (number: number, uuid: string) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>
+  /** Every check run on a commit (all pages). */
+  readonly checkRuns: (sha: string) => Effect.Effect<ReadonlyArray<GithubCheckRunRecord>, GitHubError>
+  /**
+   * First GitHub check-suite receipt for the head (its first 100 suites),
+   * unknown when none exists.
+   */
+  readonly headFirstReceivedAt: (sha: string) => Effect.Effect<O.Option<DateTime.Utc>, GitHubError>
+  /** Every open pull request (all pages). */
+  readonly openPullRequests: Effect.Effect<ReadonlyArray<GithubPullRequestRecord>, GitHubError>
+  /** One pull request by number. */
+  readonly pullRequest: (number: number) => Effect.Effect<GithubPullRequestRecord, GitHubError>
+  /** The repository-relative paths the pull request changes, with the old path of a renamed file (all pages). */
+  readonly pullRequestFiles: (number: number) => Effect.Effect<ReadonlyArray<string>, GitHubError>
+  /** Newest ref activity first, bounded to three pages of 100. */
+  readonly refActivity: (headRef: string) => Effect.Effect<ReadonlyArray<GithubRefActivityRecord>, GitHubError>
+  /**
+   * Ask GitHub to merge the pull request asynchronously
+   * (`PUT pulls/{n}/merge-async`), pinned to `request.sha`.
+   *
+   * An HTTP 202 answers `Pending`; a 409 answers `Pending` with `inFlight`
+   * and the uuid of the request already pending; a 200 answers `Merged` for a
+   * pull request that already merged; a 400 answers `Failed` with GitHub's
+   * sentence (a draft, a closed pull request, a head that already moved).
+   * Every other failure stays a `GitHubError`. Acceptance is not success:
+   * GitHub evaluates the base's rules after it accepts, so poll
+   * {@link GithubRestShape.asyncMergeResult} to a terminal outcome.
+   */
+  readonly requestAsyncMerge: (
+    number: number,
+    request: GithubAsyncMergeRequest
+  ) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>
+  /** The required status-check contexts the branch's rulesets declare. */
+  readonly requiredStatusContexts: (branch: string) => Effect.Effect<ReadonlyArray<string>, GitHubError>
+  /**
+   * GitHub-owned ready and force-push timeline instants for the pull request,
+   * and the pushed commits the same pages list with their parents.
+   * A ready or force-push event without a parseable instant fails the read
+   * (`decode`), so a merge gate reading it fails closed; a `committed` event
+   * without its id or parents is left out of `commits`.
+   */
+  readonly reviewTimeline: (number: number) => Effect.Effect<
+    {
+      readonly readyAt: O.Option<DateTime.Utc>
+      readonly forcePushes: ReadonlyArray<GithubForcePushRecord>
+      readonly commits: ReadonlyArray<GithubTimelineCommit>
+    },
+    GitHubError
+  >
+  /** Every workflow run for a head sha (all pages), with each run's workflow file, event and check suite. */
+  readonly workflowRunsForSha: (sha: string) => Effect.Effect<ReadonlyArray<GithubWorkflowRunRecord>, GitHubError>
+}
+
+/**
+ * REST-first pull-request operations.
+ *
+ * **Example** (Read a pull request)
+ *
+ * ```ts
+ * import { GithubRest } from "@beep/repo-cli/test/SharedInternals"
+ * import * as Effect from "effect/Effect";
+ * const program = Effect.gen(function* () {
+ *   const rest = yield* GithubRest
+ *   return yield* rest.pullRequest(1)
+ * })
+ * console.log(Effect.isEffect(program)) // true
+ * ```
+ *
+ * @category services
+ * @since 0.0.0
+ */
+export class GithubRest extends Context.Service<GithubRest, GithubRestShape>()($I`GithubRest`) {}
+
+const utcFromIso = (value: string | null | undefined): O.Option<DateTime.Utc> =>
+  pipe(O.fromNullishOr(value), O.flatMap(DateTime.make), O.map(DateTime.toUtc))
+
+const decodeWith =
+  <A, I>(schema: S.Codec<A, I>, operation: string) =>
+  (value: unknown): Effect.Effect<A, GitHubError> =>
+    S.decodeUnknownEffect(schema)(value).pipe(
+      Effect.mapError((cause) => GitHubError.decode(operation, "response did not match its schema", cause))
+    )
+
+const makeGithubRest = Effect.gen(function* () {
+  const client = yield* GitHubClient
+  const repo = yield* Repo
+  const at = { owner: repo.owner, repo: repo.repo }
+
+  const pullRequest = (number: number) =>
+    client
+      .requestDecoded("GET /repos/{owner}/{repo}/pulls/{pull_number}", { ...at, pull_number: number }, PullWire)
+      .pipe(Effect.map(toPullRequestRecord))
+
+  // paginator unstubbed still constructs the service.
+  const openPullRequests = Effect.suspend(() =>
+    client
+      .paginate("GET /repos/{owner}/{repo}/pulls", { ...at, state: "open" })
+      .pipe(
+        Effect.flatMap(decodeWith(S.Array(PullWire), "GET /repos/{owner}/{repo}/pulls")),
+        Effect.map(A.map(toPullRequestRecord))
+      )
+  )
+
+  const pullRequestFiles = (number: number) =>
+    client
+      .paginate("GET /repos/{owner}/{repo}/pulls/{pull_number}/files", { ...at, pull_number: number })
+      .pipe(
+        Effect.flatMap(decodeWith(S.Array(PullFileWire), "GET /repos/{owner}/{repo}/pulls/{pull_number}/files")),
+        Effect.map(A.flatMap((file) => [file.filename, ...O.toArray(O.fromUndefinedOr(file.previous_filename))]))
+      )
+
+  const checkRuns = (sha: string) =>
+    client.paginate("GET /repos/{owner}/{repo}/commits/{ref}/check-runs", { ...at, ref: sha }).pipe(
+      Effect.flatMap(decodeWith(S.Array(CheckRunWire), "GET /repos/{owner}/{repo}/commits/{ref}/check-runs")),
+      Effect.map(
+        A.map((run) =>
+          GithubCheckRunRecord.make({
+            id: run.id,
+            name: run.name,
+            status: run.status,
+            conclusion: O.fromNullishOr(run.conclusion),
+            checkSuiteId: O.fromNullishOr(run.check_suite?.id)
+          })
+        )
+      )
+    )
+
+  const requiredStatusContexts = (branch: string) =>
+    client.paginate("GET /repos/{owner}/{repo}/rules/branches/{branch}", { ...at, branch }).pipe(
+      Effect.flatMap(decodeWith(S.Array(RulesetRuleWire), "GET /repos/{owner}/{repo}/rules/branches/{branch}")),
+      Effect.map(
+        flow(
+          A.filter((rule) => rule.type === "required_status_checks"),
+          A.flatMap((rule) => rule.parameters?.required_status_checks ?? []),
+          A.map((check) => check.context),
+          A.dedupe
+        )
+      )
+    )
+
+  // Fail closed: a ready or force-push event whose instant is missing or does not
+  // parse fails the read, so a push that cannot be dated never lets a review
+  // window look elapsed early. Other events carry no instant the window reads.
+  const timelineOperation = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline"
+  const datedEvents = (events: ReadonlyArray<typeof TimelineEventWire.Type>, eventName: string) =>
+    pipe(
+      events,
+      A.filter((event) => event.event === eventName),
+      A.map((event) => utcFromIso(event.created_at)),
+      O.all,
+      Effect.fromOption,
+      Effect.mapBoth({
+        onFailure: () => GitHubError.decode(timelineOperation, `a ${eventName} event has no instant`, eventName),
+        onSuccess: flow(A.sort(DateTime.Order), A.last)
+      })
+    )
+
+  const reviewTimeline = (number: number) =>
+    client.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", { ...at, issue_number: number }).pipe(
+      Effect.flatMap(decodeWith(S.Array(TimelineEventWire), timelineOperation)),
+      Effect.flatMap((events) =>
+        Effect.all(
+          {
+            readyAt: datedEvents(events, "ready_for_review"),
+            forcePushes: Effect.forEach(
+              A.filter(events, (event) => event.event === "head_ref_force_pushed"),
+              (event) =>
+                Effect.fromOption(utcFromIso(event.created_at)).pipe(
+                  Effect.mapBoth({
+                    onSuccess: (at) => GithubForcePushRecord.make({ at, commitId: O.fromNullishOr(event.commit_id) }),
+                    onFailure: () =>
+                      GitHubError.decode(timelineOperation, "a head_ref_force_pushed event has no instant", event)
+                  })
+                ),
+              { concurrency: 1 }
+            ),
+            commits: Effect.succeed(timelineCommits(events))
+          },
+          { concurrency: 1 }
+        )
+      )
+    )
+
+  const refActivity = (headRef: string) =>
+    client
+      .paginate(
+        "GET /repos/{owner}/{repo}/activity",
+        { ...at, ref: `refs/heads/${headRef}` },
+        PageOptions.make({ perPage: 100, maxPages: 3 })
+      )
+      .pipe(
+        Effect.flatMap(decodeWith(S.Array(RefActivityWire), "GET repository activity")),
+        Effect.map(
+          A.map((row) =>
+            GithubRefActivityRecord.make({
+              activityType: row.activity_type,
+              before: row.before,
+              after: row.after,
+              timestamp: row.timestamp
+            })
+          )
+        )
+      )
+
+  const headFirstReceivedAt = (sha: string) =>
+    client
+      .requestDecoded(
+        "GET /repos/{owner}/{repo}/commits/{ref}/check-suites",
+        { ...at, ref: sha, per_page: 100 },
+        CheckSuitesWire
+      )
+      .pipe(
+        Effect.map((response) =>
+          pipe(
+            response.check_suites,
+            A.map((suite) => utcFromIso(suite.created_at)),
+            A.getSomes,
+            A.sort(DateTime.Order),
+            A.head
+          )
+        )
+      )
+
+  const toAsyncMergeOutcome =
+    (operation: string, inFlight: boolean) =>
+    (wire: typeof AsyncMergeWire.Type): Effect.Effect<GithubAsyncMergeOutcome, GitHubError> => {
+      const { details } = wire
+      const required = (field: "sha" | "uuid", value: string | undefined) =>
+        pipe(
+          O.fromUndefinedOr(value),
+          O.filter(Str.isNonEmpty),
+          Effect.fromOption,
+          Effect.mapError(() => GitHubError.decode(operation, `a ${wire.status} result has no ${field}`, wire))
+        )
+      return Match.value(wire.status).pipe(
+        Match.when("merged", () =>
+          Effect.map(required("sha", details.sha), (sha) =>
+            GithubAsyncMergeOutcome.cases.Merged.make({ sha, message: details.message })
+          )
+        ),
+        Match.when("pending", () =>
+          Effect.map(required("uuid", details.uuid), (uuid) =>
+            GithubAsyncMergeOutcome.cases.Pending.make({
+              uuid,
+              message: details.message,
+              inFlight,
+              expectedHeadSha: O.fromUndefinedOr(details.expected_head_sha),
+              bypassRules: O.fromUndefinedOr(details.bypass_rules)
+            })
+          )
+        ),
+        Match.when("enqueued", () =>
+          Effect.succeed(
+            GithubAsyncMergeOutcome.cases.Enqueued.make({
+              uuid: O.fromUndefinedOr(details.uuid),
+              message: details.message
+            })
+          )
+        ),
+        Match.when("failed", () =>
+          Effect.succeed(GithubAsyncMergeOutcome.cases.Failed.make({ message: details.message }))
+        ),
+        Match.exhaustive
+      )
+    }
+
+  // A 400 or 409 carries the same body as a success; any other failure has none to read.
+  const asyncMergeRejection = (error: GitHubError): O.Option<typeof AsyncMergeWire.Type> =>
+    error.status === 400 || error.status === 409
+      ? O.map(decodeAsyncMergeRejection(error.cause), (rejection) => rejection.response.data)
+      : O.none()
+
+  const asyncMergeOperation = "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async"
+  const requestAsyncMerge = (number: number, request: GithubAsyncMergeRequest) =>
+    client
+      .requestDecoded(
+        asyncMergeOperation,
+        {
+          ...at,
+          pull_number: number,
+          merge_action: request.action,
+          merge_method: request.method,
+          sha: request.sha,
+          bypass_rules: request.bypassRules,
+          ...OptionUtils.getSomesStruct({ commit_title: O.fromUndefinedOr(request.commitTitle) }),
+          ...OptionUtils.getSomesStruct({ commit_message: O.fromUndefinedOr(request.commitMessage) })
+        },
+        AsyncMergeWire
+      )
+      .pipe(
+        Effect.flatMap(toAsyncMergeOutcome(asyncMergeOperation, false)),
+        // A 409 whose message says the request "already exists" classifies as `alreadyExists`.
+        Effect.catchIf(GitHubError.hasKind("rejected", "alreadyExists"), (error) =>
+          O.match(asyncMergeRejection(error), {
+            onNone: () => Effect.fail(error),
+            onSome: toAsyncMergeOutcome(asyncMergeOperation, error.status === 409)
+          })
+        )
+      )
+
+  const asyncMergeResultOperation = "GET /repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}"
+  const asyncMergeResult = (number: number, uuid: string) =>
+    client.requestDecoded(asyncMergeResultOperation, { ...at, pull_number: number, uuid }, AsyncMergeWire).pipe(
+      Effect.flatMap(toAsyncMergeOutcome(asyncMergeResultOperation, false)),
+      Effect.catchIf(GitHubError.hasKind("notFound"), () =>
+        Effect.succeed(GithubAsyncMergeOutcome.cases.Expired.make({ uuid }))
+      )
+    )
+
+  const workflowRunsForSha = (sha: string) =>
+    client.paginate("GET /repos/{owner}/{repo}/actions/runs", { ...at, head_sha: sha }).pipe(
+      Effect.flatMap(decodeWith(S.Array(WorkflowRunWire), "GET /repos/{owner}/{repo}/actions/runs")),
+      Effect.map(
+        A.map((run) =>
+          GithubWorkflowRunRecord.make({
+            id: run.id,
+            name: run.name ?? "",
+            status: run.status ?? "unknown",
+            conclusion: O.fromNullishOr(run.conclusion),
+            headSha: run.head_sha,
+            checkSuiteId: O.fromNullishOr(run.check_suite_id),
+            path: run.path,
+            event: run.event ?? "unknown",
+            headBranch: O.fromNullishOr(run.head_branch),
+            createdAt: run.created_at
+          })
+        )
+      )
+    )
+
+  return GithubRest.of({
+    asyncMergeResult,
+    checkRuns,
+    headFirstReceivedAt,
+    openPullRequests,
+    pullRequest,
+    pullRequestFiles,
+    refActivity,
+    requestAsyncMerge,
+    reviewTimeline,
+    requiredStatusContexts,
+    workflowRunsForSha
+  })
+})
+
+/**
+ * The REST surface over a provided `GitHubClient` and `Repo`.
+ *
+ * **Example** (Compose with a fixture client)
+ *
+ * ```ts
+ * import { layerGithubRest } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(typeof layerGithubRest) // "object"
+ * ```
+ *
+ * @category layers
+ * @since 0.0.0
+ */
+export const layerGithubRest: Layer.Layer<GithubRest, never, GitHubClient | Repo> = Layer.effect(
+  GithubRest,
+  makeGithubRest
+)
