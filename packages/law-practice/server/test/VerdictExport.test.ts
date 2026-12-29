@@ -67,10 +67,12 @@ it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", 
         const accepted = yield* oneRun(
           Effect.gen(function* () {
             const queue = yield* reopen(dataDirectory)
-            expect(yield* queue.readLog).toStrictEqual(rows)
+            const restored = yield* queue.readLog
+            expect(restored).toStrictEqual(rows)
             const refused = yield* Effect.flip(queue.recordVerdict(judgment("A")))
             expect(refused).toMatchObject({ _tag: "VerdictBatchLockedError", lockedAt: DateTime.makeUnsafe(400) })
-            expect(A.fromIterable(yield* fs.readFile(file))).toEqual(A.fromIterable(output.bytes))
+            const unchanged = yield* fs.readFile(file)
+            expect(A.fromIterable(unchanged)).toEqual(A.fromIterable(output.bytes))
             return yield* queue.recordVerdict(judgment("B"))
           })
         )
@@ -85,7 +87,8 @@ it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", 
           entries: numbered(restarted)
         })
         assertTrue(rebuilt._tag === "Prepared")
-        expect(A.fromIterable(rebuilt.bytes)).toEqual(A.fromIterable(yield* fs.readFile(file)))
+        const written = yield* fs.readFile(file)
+        expect(A.fromIterable(rebuilt.bytes)).toEqual(A.fromIterable(written))
       })
     )
   )
@@ -106,20 +109,22 @@ it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", 
     Effect.gen(function* () {
       const { source } = yield* inspectVerdictSnapshot(identity, backup)
       const history = { source, committed: 4, entries }
-      expect((yield* prepareVerdictExport("other", backup, history))._tag).toBe("InvalidBackup")
+      const renamed = yield* prepareVerdictExport("other", backup, history)
+      expect(renamed._tag).toBe("InvalidBackup")
       const tail = backup.subarray(0, backup.byteLength - 1)
       const partial = yield* inspectVerdictSnapshot(identity, tail)
-      expect((yield* prepareVerdictExport(identity, tail, { ...history, source: partial.source }))._tag).toBe(
-        "InvalidBackup"
-      )
+      const truncated = yield* prepareVerdictExport(identity, tail, { ...history, source: partial.source })
+      expect(truncated._tag).toBe("InvalidBackup")
       const changed = VerdictRow.make({ ...row, note: O.some("changed") })
       const altered = A.map(entries, (entry) => (entry.ordinal === 1 ? { ...entry, row: changed } : entry))
-      expect((yield* prepareVerdictExport(identity, backup, { ...history, entries: altered }))._tag).toBe(
-        "PrefixMismatch"
-      )
-      expect(
-        (yield* prepareVerdictExport(identity, backup, { source, committed: 1, entries: A.take(entries, 1) }))._tag
-      ).toBe("PrefixMismatch")
+      const edited = yield* prepareVerdictExport(identity, backup, { ...history, entries: altered })
+      expect(edited._tag).toBe("PrefixMismatch")
+      const missing = yield* prepareVerdictExport(identity, backup, {
+        source,
+        committed: 1,
+        entries: A.take(entries, 1)
+      })
+      expect(missing._tag).toBe("PrefixMismatch")
     })
   )
 })
