@@ -8,7 +8,7 @@ import { EmailString } from "@beep/schema"
 import { it } from "@beep/test-runner"
 
 import { ContactForm } from "@/components/ContactForm.component"
-import { OipAtomProvider } from "@/runtime/OipAtomProvider"
+import { OipAtomProvider } from "@/runtime/OipAtomProvider.component"
 
 afterEach(cleanup)
 const contactFormEmail = EmailString.make("example@example.com")

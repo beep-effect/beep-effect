@@ -18,7 +18,7 @@ import { use } from "react"
 import { dual, thunkTrue } from "@beep/utils"
 
 import { oipSiteContent, oipTwitterHandle } from "@/content"
-import { OipAtomProvider } from "@/runtime/OipAtomProvider"
+import { OipAtomProvider } from "@/runtime/OipAtomProvider.component"
 
 import "./globals.css"
 

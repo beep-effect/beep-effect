@@ -13,7 +13,10 @@ import type { ReactNode } from "react"
 
 import { oipBrowserRuntime } from "./OipAtomRuntime"
 
-function OipAtomRuntimeMount({ children }: { readonly children: ReactNode }) {
+type OipAtomProviderProps = { readonly children: ReactNode }
+type OipAtomProviderMountProps = OipAtomProviderProps
+
+function OipAtomProviderMount({ children }: OipAtomProviderMountProps) {
   useAtomMount(oipBrowserRuntime)
 
   return <>{children}</>
@@ -25,7 +28,7 @@ function OipAtomRuntimeMount({ children }: { readonly children: ReactNode }) {
  * **Example** (Rendering atom provider)
  *
  * ```tsx
- * import { OipAtomProvider } from "@/runtime/OipAtomProvider"
+ * import { OipAtomProvider } from "@/runtime/OipAtomProvider.component"
  *
  * const provider = <OipAtomProvider><main /></OipAtomProvider>
  * console.log(provider.type)
@@ -34,10 +37,10 @@ function OipAtomRuntimeMount({ children }: { readonly children: ReactNode }) {
  * @category providers
  * @since 0.0.0
  */
-export function OipAtomProvider({ children }: { readonly children: ReactNode }) {
+export function OipAtomProvider({ children }: OipAtomProviderProps) {
   return (
     <RegistryProvider defaultIdleTTL={1_000}>
-      <OipAtomRuntimeMount>{children}</OipAtomRuntimeMount>
+      <OipAtomProviderMount>{children}</OipAtomProviderMount>
     </RegistryProvider>
   )
 }
