@@ -102,3 +102,10 @@ The model is gate-neutral: project, file and test become gate, unit and item, an
 ## License
 
 [MIT](LICENSE)
+
+## Contributor boundaries
+
+- No repo specifics in the model: command strings (the pointer table), record and log paths, fold fix commands and the console budget arrive as data; the input fingerprint stays an opaque string.
+- Depend only on `effect`, `@beep/schema`, `@beep/identity` and other `foundation/primitive` or `foundation/modeling` packages; never `@beep/cli-kit` or tooling.
+- The dispatch table type is total over `RunShape` by `RunOutcome`: a new member of either needs its cells, and the console-law properties (`test/ConsoleLaws.property.test.ts`) must stay green.
+- Ported code carries no per-file header; attribution lives in `LICENSE` and the README `Provenance` section.

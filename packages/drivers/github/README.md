@@ -257,8 +257,7 @@ The suites run sequentially (`vitest.config.ts`): several share per-file fixture
 (MIT, C. Spencer Beggs) at commit `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through
 the effected port and promoted into this workspace package.
 The package [LICENSE](./LICENSE) carries both the beep-effect and the upstream copyright notices.
-[KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle verbatim; its relative links
-point into the upstream checkout.
+
 
 Promotion changes, beyond the lab port recorded below:
 

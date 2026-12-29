@@ -46,7 +46,6 @@ From the package directory: `bun run check`, `bun run lint`, `bun run test` and 
 
 ## Reference material
 
-- [`KNOWLEDGE.md`](./KNOWLEDGE.md) carries the upstream knowledge bundle (package guide, design doc and the extraction decision) verbatim.
 - Upstream, [`@effected/github-actions`](https://www.npmjs.com/package/@effected/github-actions) re-exports `WorkflowCommand`, and [`@effected/cli`](https://www.npmjs.com/package/@effected/cli) neutralizes its output through `CommandNeutralizer` whenever the runner is GitHub Actions.
 - The upstream guide and API reference are at [effected.spencerbeg.gs/github-commands](https://effected.spencerbeg.gs/github-commands). The generated API reference for this package is under [`docs/modules`](./docs/modules).
 

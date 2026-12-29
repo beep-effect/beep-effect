@@ -180,3 +180,7 @@ Unit tests stay outside `test/integration`; package integration tests live under
 ## License
 
 MIT
+
+## Contributor boundaries
+
+Use `statelessMcpProtocols` for stateless clients and `handshakeMcpProtocols` when a client needs a handshake. Keep raw tool parameters out of spans. A client ID identifies one exchange. Only a stateful transport can supply a session ID.

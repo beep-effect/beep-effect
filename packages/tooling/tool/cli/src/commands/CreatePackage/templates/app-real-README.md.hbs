@@ -2,16 +2,23 @@
 
 {{description}}
 
-## Development
+## Use
 
 ```bash
 bun run dev
+```
+
+## Boundaries
+
+Keep runtime internals behind `@/*`. Publish no app source exports. Put reusable contracts in packages.
+
+## Verify
+
+```bash
 bun run check
 bun run test
 bun run lint
 ```
-
-This workspace is a runtime app, not a public TypeScript package. Keep app internals behind `@/*`; promote reusable contracts and domain code to slice or shared packages.
 
 ## License
 

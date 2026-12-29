@@ -128,7 +128,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) and import package source through `@beep/semver` and `@beep/semver/internal/*`. Spec-compliance cases live in `test/spec-compliance.fixtures.ts`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) and import package source through `@beep/semver` and `@beep/semver/internal/*`. Spec-compliance cases live in `test/spec-compliance.fixtures.ts`.
 
 ## Provenance
 

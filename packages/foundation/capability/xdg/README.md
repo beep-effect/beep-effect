@@ -123,7 +123,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/xdg/<Module>` aliases. `test/fixtures/systemd-path.golden.json` freezes 900 `systemd-path` answers that `test/XdgBase.test.ts` replays.
 
 ## Port notes
 

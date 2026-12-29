@@ -45,12 +45,7 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { syncTsconfigAtRoot } from "../TsconfigSync/index.ts";
 import { TsconfigSyncRunOptionsSync } from "../TsconfigSync/TsconfigSync.schemas.ts";
-import {
-  createFileGenerationPlanService,
-  FileGenerationPlanInput,
-  PlannedFile,
-  PlannedSymlink,
-} from "./FileGenerationPlanService.ts";
+import { createFileGenerationPlanService, FileGenerationPlanInput, PlannedFile } from "./FileGenerationPlanService.ts";
 import { CreatePackageIdentityRegistration } from "./internal/IdentityRegistration.ts";
 import * as RetiredNameRegistry from "./internal/RetiredNameRegistry.ts";
 import { createTemplateService, TemplateRenderRequest, TemplateSpec } from "./TemplateService.ts";
@@ -321,7 +316,6 @@ const PACKAGE_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = [
   }),
   TemplateSpec.make({ templateName: "LICENSE.hbs", outputPath: "LICENSE" }),
   TemplateSpec.make({ templateName: "README.md.hbs", outputPath: "README.md" }),
-  TemplateSpec.make({ templateName: "AGENTS.md.hbs", outputPath: "AGENTS.md" }),
   TemplateSpec.make({
     templateName: "vitest.config.ts.hbs",
     outputPath: "vitest.config.ts",
@@ -340,7 +334,6 @@ const templateSpecsFrom = (pairs: ReadonlyArray<TemplateSpecPair>): ReadonlyArra
 const REAL_APP_DOC_TEMPLATE_PAIRS: ReadonlyArray<TemplateSpecPair> = [
   ["LICENSE.hbs", "LICENSE"],
   ["app-real-README.md.hbs", "README.md"],
-  ["app-real-AGENTS.md.hbs", "AGENTS.md"],
 ];
 
 const CHECK_TSCONFIG_TEMPLATE_PAIR: TemplateSpecPair = ["tsconfig.check.json.hbs", "tsconfig.check.json"];
@@ -420,8 +413,6 @@ const PACKAGE_FILES = [
   "test/.gitkeep",
   "LICENSE",
   "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
   "vitest.config.ts",
   "docs/index.md",
 ] as const;
@@ -439,8 +430,6 @@ const NEXTJS_APP_FILES = [
   "test/app.test.tsx",
   "LICENSE",
   "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
   "vitest.config.ts",
 ] as const;
 
@@ -458,8 +447,6 @@ const VITE_APP_FILES = [
   "vitest.config.ts",
   "LICENSE",
   "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
 ] as const;
 
 const SERVICE_APP_FILES = [
@@ -474,8 +461,6 @@ const SERVICE_APP_FILES = [
   "turbo.json",
   "LICENSE",
   "README.md",
-  "AGENTS.md",
-  "CLAUDE.md -> AGENTS.md (symlink)",
 ] as const;
 
 const appFilesFor = (kind: AppKind): ReadonlyArray<string> => {
@@ -1149,12 +1134,6 @@ export const createPackageCommand = Command.make(
             gitkeepFilesFor(appKind)
           ),
           A.flatten
-        ),
-        symlinks: A.of(
-          PlannedSymlink.make({
-            relativePath: "CLAUDE.md",
-            target: "AGENTS.md",
-          })
         ),
       })
     );

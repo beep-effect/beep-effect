@@ -273,7 +273,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/markdown/<Module>` aliases. The end-to-end conformance suites are in `test/e2e/`, the shared harness (corpus loader, test-only HTML writer, the commonmark.js oracle, the pathological cases) is in `test/support/`, and the corpora they read are the `data/conformance/` files. `scripts/generate-entities.ts` regenerates `src/internal/entityMap.ts` (`bun run generate:entities`), and `scripts/extract-gfm-corpora.py` regenerates the GFM corpora. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/markdown/<Module>` aliases. The end-to-end conformance suites are in `test/e2e/`, the shared harness (corpus loader, test-only HTML writer, the commonmark.js oracle, the pathological cases) is in `test/support/`, and the corpora they read are the `data/conformance/` files. `scripts/generate-entities.ts` regenerates `src/internal/entityMap.ts` (`bun run generate:entities`), and `scripts/extract-gfm-corpora.py` regenerates the GFM corpora.
 
 ## Provenance
 

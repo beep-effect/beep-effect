@@ -254,7 +254,7 @@ The notes below are kept from the port. "Lab" names the port's behaviour, which 
 - Upstream package: `@effected/jsonc` 0.15.1 (version from upstream `packages/jsonc/package.json`), by C. Spencer Beggs.
 - Upstream commit: `af7566a9da2eff169cb74955efcc5ede1e5de9f8` of the `effected` monorepo (local reference clone `~/YeeBois/references/effect/effected`, read-only).
 - License: MIT. [LICENSE](./LICENSE) carries the upstream notice verbatim beside the beep-effect one.
-- Vendored engine: upstream's `CLAUDE.md` (carried verbatim in [KNOWLEDGE.md](./KNOWLEDGE.md)) records that the scanner, parser, navigator and limits in `internal/` are a vendored engine, ported with attribution to Microsoft's `jsonc-parser` design (MIT). This package carries that attribution as provenance lines: `internal/scanner.ts` ("Ported from microsoft/node-jsonc-parser src/impl/scanner.ts (MIT).") and `internal/parser.ts` ("Ported from microsoft/node-jsonc-parser src/impl/parser.ts (MIT)."), as do `JsoncFormatter.ts` (`src/impl/format.ts`) and `JsoncModifier.ts` (`src/impl/edit.ts`). `internal/navigate.ts`, `internal/skip.ts` and `internal/limits.ts` carry no separate notice, upstream or here.
+- Vendored engine: upstream's `CLAUDE.md` records that the scanner, parser, navigator and limits in `internal/` are a vendored engine, ported with attribution to Microsoft's `jsonc-parser` design (MIT). This package carries that attribution as provenance lines: `internal/scanner.ts` ("Ported from microsoft/node-jsonc-parser src/impl/scanner.ts (MIT).") and `internal/parser.ts` ("Ported from microsoft/node-jsonc-parser src/impl/parser.ts (MIT)."), as do `JsoncFormatter.ts` (`src/impl/format.ts`) and `JsoncModifier.ts` (`src/impl/edit.ts`). `internal/navigate.ts`, `internal/skip.ts` and `internal/limits.ts` carry no separate notice, upstream or here.
 
 ### Added exports
 
@@ -366,3 +366,10 @@ Each entry gives the test that pins it, upstream behaviour, this package's behav
 ### Dependency backlog
 
 None. Upstream `@effected/jsonc` has zero runtime dependencies (`effect` is its only peer), and its devDependencies (`@effect/vitest`, `@savvy-web/bundler`, `@types/node`, `typescript`) are build and test tooling, not oracles. This package adds no third-party package; its only non-`effect` imports are the first-party workspace helpers `@beep/identity`, `@beep/schema` and `@beep/utils`.
+
+## Contributor boundaries
+
+- `Mint` is the one minting function for content-addressed ids. A new id domain
+  declares its preimage with `definePreimage` and a committed golden vector; a
+  changed preimage takes a new domain-tag version instead of re-hashing the old
+  one (law `L0-2`, `test/ContentHash.laws.test.ts`).

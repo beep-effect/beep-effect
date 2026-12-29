@@ -220,8 +220,7 @@ pin).
 `af7566a9da2eff169cb74955efcc5ede1e5de9f8`. It was carried through the effected port in
 `scratchpad/effected/package-json` (last held at `3760b532b198a50c4ef7752fe8856877354d3a0e`) and promoted into this
 workspace package. The package [LICENSE](./LICENSE) carries both
-the beep-effect and the upstream copyright notices. [KNOWLEDGE.md](./KNOWLEDGE.md) holds the upstream knowledge bundle
-verbatim; its relative links point into the upstream checkout.
+the beep-effect and the upstream copyright notices.
 
 Promotion changes, beyond the lab port recorded below:
 

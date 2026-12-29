@@ -49,3 +49,8 @@ Unit tests stay outside `test/integration`; package integration tests live under
 ## License
 
 MIT
+
+## Contributor boundaries
+
+- Bun-only runtime: `@effect/sql-sqlite-bun` imports `bun:sqlite`, so nothing may import `@beep/sqlite` (the barrel or `SqliteClient.service.ts`) statically from a test. Load the driver with a dynamic `import("@beep/sqlite")` inside `describe.skipIf(!isBunRuntime)`. Only `@beep/sqlite/Sqlite.errors` is safe to import statically, and tests that use only it run on Node and Bun.
+- The package `coverage` script runs `bunx --bun vitest`, so the coverage lane measures the Bun-only client code. Keep it on Bun.

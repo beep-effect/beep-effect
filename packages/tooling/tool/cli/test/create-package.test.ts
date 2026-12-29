@@ -631,6 +631,10 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(generatedPackage.scripts.codegen).toBeUndefined();
             const exists9 = yield* fs.exists(path.join(rootDir, "packages", "example-domain", "ai-context.md"));
             expect(exists9).toBe(false);
+            const entries = yield* fs.readDirectory(path.join(rootDir, "packages", "example-domain"));
+            expect(entries).toContain("README.md");
+            expect(entries).not.toContain("AGENTS.md");
+            expect(entries).not.toContain("CLAUDE.md");
 
             const readJsoncFile10 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile10);
@@ -837,6 +841,10 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ]);
 
             const packageDir = path.join(rootDir, "apps", "marketing-web");
+            const entries = yield* fs.readDirectory(packageDir);
+            expect(entries).toContain("README.md");
+            expect(entries).not.toContain("AGENTS.md");
+            expect(entries).not.toContain("CLAUDE.md");
             const readJsonFile15 = yield* readJsonFile(path.join(packageDir, "package.json"));
             const generatedPackage = yield* decodeGeneratedPackageManifest(readJsonFile15);
 

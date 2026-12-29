@@ -2,19 +2,21 @@
 
 {{description}}
 
-## Installation
+## Use
 
 ```bash
 bun add {{scopedName}}
 ```
 
-## Usage
-
 ```ts
 import * as Package from "{{scopedName}}"
 ```
 
-## Development
+## Boundaries
+
+Keep implementation details internal. Import other workspaces through their public exports.
+
+## Verify
 
 ```bash
 # Build

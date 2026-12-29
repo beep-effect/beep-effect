@@ -59,7 +59,6 @@ From the package directory: `bun run check`, `bun run lint`, `bun run test` and 
 
 ## Reference material
 
-- [`KNOWLEDGE.md`](./KNOWLEDGE.md) carries the upstream knowledge bundle (package guide, design doc and the conventions and decisions it cites) verbatim; its header maps the upstream layout onto this package.
 - The upstream regeneration tooling (`lib/scripts/generate-data.ts` and the committed `lib/data/spdx-licenses.json` catalog) was not ported. The vendored datasets in `src/internal/` are carried exactly as upstream generated them; refresh them by re-porting the regenerated upstream files.
 - The generated API reference for this package is under [`docs/modules`](./docs/modules).
 

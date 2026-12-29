@@ -125,3 +125,7 @@ adopted object deleted on either stage), the pull-request surface (only name and
 declared on the projects, every live setting kept, the project ids `vercel-deploy.yml`
 hard-codes, the DNS records only read), no secret in state, the CI guard, configuration decoding and rejection, and the plan
 guard's accept and refuse cases.
+
+## Contributor boundaries
+
+Keep site content and presentation here. Review public claims, marks, selected matters, contact details and disclaimers before publishing. Check the installed Next.js guide in `node_modules/next/dist/docs/` for breaking changes.

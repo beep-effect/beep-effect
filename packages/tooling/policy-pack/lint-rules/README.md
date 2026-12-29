@@ -93,3 +93,16 @@ flat preset cannot express.
 - Rules ship advisory (`severity = "warn"`) and flip to `"error"` once their subsystem is
   clean. Rules introduced with zero violations may be mandatory immediately.
 - A check that needs types or more than one file at a time stays in `ts-morph`.
+
+## Contributor boundaries
+
+- GritQL is diagnostics-only — never silent rewrites.
+- New GritQL rule = add `.grit` + `src/index.ts` registry entry + a `SOURCES[<rule>]` entry
+  (inline `invalid`/`valid` strings) in `test/sources.ts`; the harness writes them to a
+  temp file at test time (no on-disk fixture files).
+- New oxlint rule = add `src/rules/<rule>.ts` + plugin registration in `src/rules/index.ts`
+  + invalid/valid fixtures in `test/oxlint-sources.ts`; fixed-output cases run through
+  `test/oxlint-harness.ts`. Enable it in the root `.oxlintrc.json`.
+- Ship advisory (`severity = "warn"`); flip to `"error"` only when the subsystem has zero
+  violations. A rule introduced with zero violations may be mandatory immediately.
+- Keep rules fast: avoid `within`/deep-ancestor operators on hot patterns.

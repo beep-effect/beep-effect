@@ -80,3 +80,10 @@ The console renders through `@beep/cli-kit` documents rather than upstream's str
 ## License
 
 [MIT](LICENSE)
+
+## Contributor boundaries
+
+- Import only the `process/OutputBound` leaf of `@beep/repo-cli-kit` (no platform layer), never its root, and no test kit at runtime.
+- Command trees stay in the repo CLI; this package holds the services they call.
+- Persistence and history never stop or change the console: any failure or missed deadline there becomes an `Omission` line, the path line names only confirmed files, and `runGate` returns the tool's exit code and never fails.
+- Omission lines are never dropped to fit the budget: they are reserved before the body, which shrinks or goes instead.

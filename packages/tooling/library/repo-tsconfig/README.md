@@ -49,7 +49,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/repo-tsconfig/<Module>` aliases. `test/support/fixtures.ts` builds in-memory volumes on `@beep/memfs`; the symlink suite uses a real temporary directory, since the realpath behaviour needs real links. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/repo-tsconfig/<Module>` aliases. `test/support/fixtures.ts` builds in-memory volumes on `@beep/memfs`; the symlink suite uses a real temporary directory, since the realpath behaviour needs real links.
 
 ## Port notes
 

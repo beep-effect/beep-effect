@@ -89,7 +89,7 @@ bun run lint
 bun run test
 ```
 
-Tests live in `test/` and import package source through `@beep/walker/<Module>` aliases; `test/support/fixtures.ts` holds the in-memory platform fixtures built on `@beep/memfs`. `KNOWLEDGE.md` carries the upstream design notes verbatim.
+Tests live in `test/` and import package source through `@beep/walker/<Module>` aliases; `test/support/fixtures.ts` holds the in-memory platform fixtures built on `@beep/memfs`.
 
 ## Provenance
 

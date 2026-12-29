@@ -67,3 +67,8 @@ Upstream persists runs to SQLite under an XDG data directory shared by every wor
 ## License
 
 [MIT](LICENSE)
+
+## Contributor boundaries
+
+- Runtime dependencies stay `@beep/gate-report`, `@beep/identity`, `@beep/schema` and `effect`: this package is in the closure of every `test` task. No platform package at runtime; the caller supplies `FileSystem` and `Path`.
+- No `bun:` module may become reachable; `test/RuntimeBoundary.test.ts` loads the package under Node to prove it.

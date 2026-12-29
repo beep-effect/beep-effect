@@ -49,3 +49,7 @@ Unit tests stay outside `test/integration`; package integration tests live under
 ## License
 
 MIT
+
+## Contributor boundaries
+
+Import helpers through `@beep/repo-cli-kit/<dir>/<Module>`. The root entry is empty.
