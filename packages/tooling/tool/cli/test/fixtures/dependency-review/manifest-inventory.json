@@ -850,7 +850,7 @@
       "classification": "production"
     },
     {
-      "path": "packages/tooling/test-kit/test-runner/package.json",
+      "path": "packages/tooling/test-kit/fc-runs/package.json",
       "source": "dependency-graph",
       "classification": "production"
     },
@@ -860,7 +860,7 @@
       "classification": "production"
     },
     {
-      "path": "packages/tooling/test-kit/test-runner/package.json",
+      "path": "packages/tooling/test-kit/test-utils/package.json",
       "source": "dependency-graph",
       "classification": "production"
     },
@@ -1165,7 +1165,7 @@
       "classification": "synthetic-fixture"
     },
     {
-      "path": "packages/tooling/test-kit/test-runner/package.json",
+      "path": "packages/tooling/test-kit/memfs/package.json",
       "source": "tracked-not-in-graph",
       "classification": "production"
     },

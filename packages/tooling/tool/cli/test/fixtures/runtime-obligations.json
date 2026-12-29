@@ -13,7 +13,6 @@
     "@beep/commands",
     "@beep/corpus-restore",
     "@beep/duckdb",
-    "@beep/test-runner/FastCheckRuns",
     "@beep/file-processing",
     "@beep/gate-report",
     "@beep/git",
@@ -60,8 +59,6 @@
     "@beep/skill-contract",
     "@beep/technical-drawing",
     "@beep/test-runner",
-    "@beep/test-runner/throwInTest",
-    "@beep/test-runner",
     "@beep/text",
     "@beep/tsconfig",
     "@beep/ui",
@@ -71,6 +68,6 @@
     "@beep/xdg",
     "@beep/yaml"
   ],
-  "node": ["@beep/identity", "@beep/test-runner/MemoryFileSystem"],
+  "node": ["@beep/identity"],
   "node (eligible to replace Bun replay)": ["@beep/types"]
 }

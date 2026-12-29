@@ -68,7 +68,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/tooling/library/repo-utils/**",
   "packages/tooling/policy-pack/lint-rules/**",
   "packages/tooling/policy-pack/repo-configs/**",
-  "packages/tooling/test-kit/test-runner/**",
   "packages/tooling/test-kit/repo-gate-vitest/**",
   "packages/tooling/test-kit/test-runner/**",
   "packages/tooling/tool/cli/**",
