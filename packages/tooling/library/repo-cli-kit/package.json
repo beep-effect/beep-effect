@@ -63,7 +63,6 @@
     "@beep/git": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/package-json": "workspace:^",
     "@beep/repo-utils": "workspace:^",
     "@beep/repo-workspaces": "workspace:^",
     "@beep/runtime-env": "workspace:^",

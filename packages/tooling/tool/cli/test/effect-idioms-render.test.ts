@@ -40,7 +40,7 @@ describe("effect module index rendering", () => {
         effectVersion: VERSION,
         modules: [
           entry("effect/Schedule", ["time", "resilience"], O.some("Describes policies.")),
-          entry("effect/SemVer", ["text"], O.none(), O.some("@beep/semver")),
+          entry("effect/String", ["text"], O.none(), O.some("@beep/utils")),
         ],
         excluded: [EffectModuleExclusion.make({ specifier: "effect/HKT", reason: "Type | level." })],
       })
@@ -61,9 +61,7 @@ describe("effect module index rendering", () => {
         "\n"
       )
     );
-    expect(fileNamed(files, "text.md").content).toContain(
-      "| `effect/SemVer` | (no summary shipped) | `@beep/semver` |"
-    );
+    expect(fileNamed(files, "text.md").content).toContain("| `effect/String` | (no summary shipped) | `@beep/utils` |");
     const empty = fileNamed(files, "ai.md");
     expect([empty.entries, empty.content]).toEqual([
       0,

@@ -68,7 +68,6 @@
     }
   },
   "dependencies": {
-    "@beep/cli-kit": "workspace:^",
     "@beep/file-processing": "workspace:^",
     "@beep/identity": "workspace:^",
     "@beep/jsonl": "workspace:^",

@@ -21,9 +21,8 @@ import {
   WorktreeExistsError,
 } from "@beep/repo-cli/commands/Worktree/Worktree.errors";
 import { CliJsonError, CliReportedExit, FsGuardError } from "@beep/repo-cli/test/Cli";
-import { RegistrationGeometryError } from "@beep/repo-cli/test/DeletePackage";
 import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process";
-import { QualityArtifactGeneratorError, TurboConfigProofError } from "@beep/repo-cli/test/Quality";
+import { QualityArtifactGeneratorError } from "@beep/repo-cli/test/Quality";
 import { describe, expect, it } from "@effect/vitest";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
@@ -160,22 +159,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(QualityArtifactGeneratorError, first, second, different);
-  });
-  it("compares TurboConfigProofError by declared fields", () => {
-    const first = TurboConfigProofError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = TurboConfigProofError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = TurboConfigProofError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(TurboConfigProofError, first, second, different);
   });
   it("compares RunnersCommandError by declared fields", () => {
     const first = RunnersCommandError.make({
@@ -405,22 +388,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(CliJsonError, first, second, different);
-  });
-  it("compares RegistrationGeometryError by declared fields", () => {
-    const first = RegistrationGeometryError.make({
-      message: "same",
-      cause: O.some("cause-a"),
-    });
-    const second = RegistrationGeometryError.make({
-      message: "same",
-      cause: O.some("cause-b"),
-    });
-    const different = RegistrationGeometryError.make({
-      message: "different",
-      cause: O.some("cause-a"),
-    });
-
-    expectDeclaredEquivalence(RegistrationGeometryError, first, second, different);
   });
   it("compares CapturePipeWedgedError by declared fields", () => {
     const first = CapturePipeWedgedError.make({

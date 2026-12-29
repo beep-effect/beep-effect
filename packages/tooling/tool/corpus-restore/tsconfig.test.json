@@ -18,9 +18,6 @@
       "path": "../../../drivers/libpff/tsconfig.json"
     },
     {
-      "path": "../../../foundation/capability/cli-kit/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/capability/file-processing/tsconfig.json"
     },
     {

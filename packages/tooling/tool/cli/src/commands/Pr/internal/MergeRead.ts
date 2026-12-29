@@ -266,15 +266,13 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
       draft: pull.draft,
       mergeableState: mergeability(pull),
       labels: pull.labels,
-      attributedChecks: [],
       requiredContexts,
       ...head,
-      baseRuns: O.none(),
       unresolvedThreads,
       squashCommitlint,
       readAt: now,
     }),
-    options: MergeGateOptions.make({ wantSha, now, tolerate, forceWindow: false, relaxed: false }),
+    options: MergeGateOptions.make({ wantSha, now, tolerate }),
   });
   return { input, holds: holdsOf(input, pull) };
 });

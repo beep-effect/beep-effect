@@ -118,3 +118,14 @@ it.layer(platform)("corpus restore command options", (it) => {
     })
   );
 });
+
+it.effect("reports a platform failure before starting a command", () =>
+  Effect.gen(function* () {
+    const error = yield* corpusRestoreMain({
+      argv: ["--help"],
+      platform: Layer.effectContext(Effect.fail("unavailable")),
+    }).pipe(Effect.flip);
+    expect(error.message).toBe("Restore platform failed");
+    expect(Runtime.getErrorExitCode(error)).toBe(1);
+  })
+);

@@ -60,7 +60,7 @@ import {
 } from "../../internal/quality/TestTypecheckCoverage.ts";
 import { diffMembership, enforceRatchet } from "../../internal/ratchet/index.ts";
 import { TestTypecheckBaselineError } from "./Lint.errors.ts";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 
 const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck");
 
@@ -264,13 +264,13 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
  */
 export const readTestTypecheckManifest = Effect.fn("PackageTestTypecheck.readTestTypecheckManifest")(function* (
   content: string
-): Effect.fn.Return<O.Option<LenientManifest>> {
+): Effect.fn.Return<O.Option<RepoManifest>> {
   return yield* parsePackageManifest(content).pipe(Effect.option);
 });
 
 const readPackageManifest = Effect.fn("PackageTestTypecheck.readPackageManifest")(function* (
   packageDir: string
-): Effect.fn.Return<O.Option<LenientManifest>, never, FileSystem.FileSystem | Path.Path> {
+): Effect.fn.Return<O.Option<RepoManifest>, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* readOptionalText(fs, path.join(packageDir, "package.json"));
@@ -278,7 +278,7 @@ const readPackageManifest = Effect.fn("PackageTestTypecheck.readPackageManifest"
   return yield* pipe(
     text,
     O.match({
-      onNone: () => Effect.succeed(O.none<LenientManifest>()),
+      onNone: () => Effect.succeed(O.none<RepoManifest>()),
       onSome: readTestTypecheckManifest,
     })
   );

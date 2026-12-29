@@ -6,6 +6,8 @@
  */
 
 import * as A from "effect/Array";
+import { dual } from "effect/Function";
+import * as Str from "effect/String";
 
 /**
  * The name of the check that judges the checks in {@link BEHIND_GATE}.
@@ -52,6 +54,12 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
   "Commitlint",
   "SAST",
   "Heavy / Doctest",
+  "Heavy / Lint Policy",
+  "Heavy / Build",
+  "Heavy / Coverage Regression",
+  "Property Laws",
+  "Fallow Advisory Envelopes",
+  "Docs Policy",
 ];
 
 /**
@@ -67,14 +75,31 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
  * ```ts
  * import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
  *
- * console.log(withChecksBehindGate(["Gate", "Security"]).includes("Lint")) // true
- * console.log(withChecksBehindGate(["Security"])) // ["Security"]
+ * console.log(withChecksBehindGate(["Gate", "Security"], []).includes("Lint")) // true
+ * console.log(withChecksBehindGate(["Security"], [])) // ["Security"]
  * ```
  *
  * @param contexts - The names the ruleset requires.
+ * @param reported - Check names on the head, including individual matrix shards.
  * @returns The same names, followed by the checks behind `Gate` when it is one of them.
  * @category utilities
  * @since 0.0.0
  */
-export const withChecksBehindGate = (contexts: ReadonlyArray<string>): ReadonlyArray<string> =>
-  A.contains(contexts, GATE_CHECK) ? A.dedupe([...contexts, ...BEHIND_GATE]) : contexts;
+export const withChecksBehindGate: {
+  (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string>;
+  (reported: ReadonlyArray<string>): (contexts: ReadonlyArray<string>) => ReadonlyArray<string>;
+} = dual(
+  2,
+  (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string> =>
+    A.contains(contexts, GATE_CHECK)
+      ? A.dedupe([
+          ...contexts,
+          ...BEHIND_GATE,
+          ...A.filter(reported, (name) =>
+            A.some(["Lint (", "Property Laws (", "Test Unit (", "Test Integration ("], (prefix) =>
+              Str.startsWith(prefix)(name)
+            )
+          ),
+        ])
+      : contexts
+);

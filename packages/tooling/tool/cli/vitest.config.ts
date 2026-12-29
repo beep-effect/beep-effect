@@ -42,8 +42,8 @@ class SweepSequencer extends BaseSequencer {
  *
  * The list is a census, not a guess: `test/vitest-isolation-census.test.ts` scans every test file
  * for the hazards below and fails when a match is missing here or an entry no longer matches.
- * - process state: `process.chdir`, directly or through `temporaryWorkingDirectory`,
- *   `temporaryGitWorkingDirectory` or `withTempWorkingDirectory` from
+ * - process state: `process.chdir`, directly or through `temporaryWorkingDirectory`
+ *   or `withTempWorkingDirectory` from
  *   `test/support/CommandTest.ts`; any `process.<name> =`
  *   reassignment (`cwd`, `argv`, ...); `vi.spyOn(process, ...)`;
  *   `Object.defineProperty(process | globalThis, ...)`
@@ -65,7 +65,6 @@ const isolatedSuites = [
   "test/coverage-artifacts.test.ts",
   "test/create-package.test.ts",
   "test/decisions-command.test.ts",
-  "test/delete-package.test.ts",
   "test/doctest-command.test.ts",
   "test/doctest-types.test.ts",
   "test/effect-idioms-command.test.ts",

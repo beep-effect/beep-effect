@@ -190,16 +190,6 @@ export const gitFixture = Effect.fn("CommandTest.gitFixture")(function* (root: s
 });
 
 /**
- * {@link temporaryWorkingDirectory} as a git work tree (see {@link gitFixture}).
- *
- * @category testing
- * @since 0.0.0
- */
-export const temporaryGitWorkingDirectory = Effect.tap(temporaryWorkingDirectory, gitFixture).pipe(
-  Effect.withSpan("CommandTest.temporaryGitWorkingDirectory")
-);
-
-/**
  * Runs a test body in an owned temporary directory, passing its absolute root to fixture builders.
  *
  * **Example** (Write beneath the allocated root)

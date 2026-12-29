@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `525d26eecd4575b4cd990ce23fdaa22e6ede86189247b9b7a238c5f72f2fe935`
+Corpus admission SHA-256: `3bac8f3b1104c15b01258cd163ac2d5aa1c89bb517c2524344272e05a14ca19f`
 
 ## Documentation-only heads
 
@@ -67,9 +67,12 @@ Config-file belonged to unit-b and managed-section to unit-e. Removing those own
 and their dependency edges changes which historical paths select unit tests. The
 eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.
 
-## JSONC readers
+The CLI and its libraries no longer depend on the package manifest parser or
+the version parser. Six more historical changes therefore skip unit-a in the
+dependency plan while the path selector still runs it (2167 to 2173).
 
-Repo-utils in unit-a loses its path to JSONC through package-json. Lint-rules and
-tsconfig in unit-f and repo-cli-kit in unit-g drop their direct JSONC dependency.
-For six more historical path sets in each partition, the route still selects the
-shard and the dependency planner skips it. The remaining 34 rows are unchanged.
+Removing five workspace packages changes which historical paths map to a
+workspace. The route-only counts fall by seven for law-practice and units
+a, b, d, e, f, g and h. Unit c also loses the lockfile parser and its
+dependency edges, so its route-only count rises by 18 overall. The corpus
+and selection rules stay the same.

@@ -148,12 +148,6 @@ paths = [
 ]
 
 [[allowlists]]
-description = "@beep/data generated dataset modules are machine-generated from public official registries (IANA media types). Long technical identifiers in these public datasets trip the generic-api-key entropy heuristic but are not secrets. Anchored at the repo root (with an optional /repo/ CI-mount prefix) so a nested attacker-controlled path cannot inherit the allowlist."
-paths = [
-  '''^(?:/repo/)?packages/foundation/primitive/data/src/generated/.*$''',
-]
-
-[[allowlists]]
 description = "Gold-intake provenance ledgers (research/SOURCES.md under explorations/ and goals/) curate mined code snippets and crypto/token-format references (Fernet, PASETO, iron-webcrypto, @noble/ciphers, etc.). Long technical identifiers in these curated reference lists trip the generic-api-key entropy heuristic but are not secrets. Anchored at the repo root (with an optional /repo/ CI-mount prefix) so a nested attacker-controlled path cannot inherit the allowlist. Path/rule allowlist (survives squash-merge), replacing the earlier commit-fingerprint entry."
 targetRules = ["generic-api-key"]
 paths = [

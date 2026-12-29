@@ -15,7 +15,6 @@ import type { PrScene } from "./support/PrGithub.ts";
 
 const BRANCH = "feat/a-change";
 const VIEW_NUMBER = `gh pr view ${BRANCH} --json number --jq .number`;
-const VIEW_PULL = "gh pr view 7 --json body,headRefOid,isDraft,labels,state";
 
 const onBranch =
   (branch: string, answers: Readonly<Record<string, string>> = {}) =>
@@ -142,17 +141,7 @@ it.layer(TestLayer, { timeout: "30 seconds" })("yeet merge", (it) => {
   );
 });
 
-it.layer(TestLayer, { timeout: "30 seconds" })("yeet ready, reply and open", (it) => {
-  it.effect("ready asks the new command about the pull request of the branch", () =>
-    Effect.gen(function* () {
-      const view = yield* encodeJson({ body: "", headRefOid: HEAD, isDraft: false, labels: [], state: "OPEN" });
-      const { refusal, stdout } = yield* runYeet(["ready", "--inherited", "Lint=red on main"], {
-        programs: onBranch(BRANCH, { [VIEW_PULL]: view }),
-      });
-      expect([refusal, stdout]).toEqual(["", "#7 is ready for review already."]);
-    })
-  );
-
+it.layer(TestLayer, { timeout: "30 seconds" })("yeet reply", (it) => {
   it.effect("reply reads the drafts of the checkout", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -176,47 +165,10 @@ it.layer(TestLayer, { timeout: "30 seconds" })("yeet ready, reply and open", (it
     })
   );
 
-  it.effect("open hands its title and body to the new command", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const body = yield* fs.makeTempFileScoped();
-      const { refusal } = yield* runYeet(["open", "--title", "fix: a thing", "--body-file", body], {
-        programs: onBranch("main"),
-      });
-      expect(refusal).toBe("main changes only through a pull request. Check out a feature branch.");
-    })
-  );
-
   it.effect("names a replacement for an unknown word", () =>
     Effect.gen(function* () {
       const { refusal } = yield* runYeet(["unknown"]);
       expect(refusal).toContain("beep push");
-    })
-  );
-
-  it.effect.each([
-    ["--title", "a"],
-    ["--body-file", "body"],
-  ])("requires both open arguments when given %s", (args) =>
-    Effect.gen(function* () {
-      const { refusal, spawns } = yield* runYeet(["open", ...args]);
-      expect(refusal).toContain("beep pr open");
-      expect(spawns).toEqual([]);
-    })
-  );
-  it.effect("refuses a stacked base", () =>
-    Effect.gen(function* () {
-      const { refusal } = yield* runYeet([
-        "open",
-        "--stack-on",
-        "5",
-        "--title",
-        "fix: a thing",
-        "--body-file",
-        "body.md",
-      ]);
-      expect(refusal).toContain("Stacked");
-      expect(refusal).not.toBe("");
     })
   );
 });

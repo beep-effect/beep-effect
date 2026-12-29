@@ -8,8 +8,7 @@
  * So does `gate run check`, every package's generated `check` script: it loads
  * the check gate and the four platform services it needs (measured on a built
  * `@beep/glob`: 323 ms for the whole check against 176 ms for the compiler
- * alone, and against about 1 s more for the full CLI). `quality check-probe`,
- * the probe alone, keeps its own slim path.
+ * alone, and against about 1 s more for the full CLI).
  *
  * @internal
  * @packageDocumentation
@@ -18,30 +17,11 @@
 
 const rawArgv = Bun.argv.slice(2);
 let handledLintFixNoop = false;
-const isCheckProbe = rawArgv.length === 2 && rawArgv[0] === "quality" && rawArgv[1] === "check-probe";
 const isGateRunCheck =
   rawArgv[0] === "gate" &&
   rawArgv[1] === "run" &&
   rawArgv[2] === "check" &&
   (rawArgv.length === 3 || (rawArgv.length === 4 && /^--(agent|human|ci|audience=[a-z]+)$/.test(rawArgv[3] ?? "")));
-
-if (isCheckProbe) {
-  const [{ runMain }, BunFileSystem, BunPath, Effect, Layer, { checkPackageReferencesBuilt }] = await Promise.all([
-    import("@effect/platform-bun/BunRuntime"),
-    import("@effect/platform-bun/BunFileSystem"),
-    import("@effect/platform-bun/BunPath"),
-    import("effect/Effect"),
-    import("effect/Layer"),
-    import("./commands/Gate/CheckProbe.ts"),
-  ]);
-  runMain(
-    Layer.merge(BunFileSystem.layer, BunPath.layer).pipe(
-      Layer.build,
-      Effect.flatMap((context) => Effect.provide(checkPackageReferencesBuilt(process.cwd()), context)),
-      Effect.scoped
-    )
-  );
-}
 
 if (isGateRunCheck) {
   const [
@@ -109,7 +89,7 @@ if (rawArgv.length === 2 && rawArgv[0] === "lint" && rawArgv[1] === "--fix") {
   }
 }
 
-if (!handledLintFixNoop && !isCheckProbe && !isGateRunCheck) {
+if (!handledLintFixNoop && !isGateRunCheck) {
   const fullCliModule = new URL("./bin-main.js", import.meta.url).href;
   await import(fullCliModule);
 }

@@ -162,7 +162,7 @@ import {
 } from "./Quality.schemas.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
 import type { GlobPatternError } from "@beep/glob/GlobPattern";
-import type { LenientManifest } from "@beep/package-json/LenientManifest";
+import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type { CaptureCommandTimedOutError } from "@beep/repo-cli-kit/process/index";
 import type { ContractGate } from "@beep/repo-gate-run/RepoPointers";
 import type { DomainError, NoSuchFileError } from "@beep/repo-utils";
@@ -417,14 +417,14 @@ const parsePackageJson = manifestParser(["name", "scripts"]);
  *
  * @param content - `package.json` text.
  * @param filePath - Path named in a failure.
- * @returns The manifest through `LenientManifest`.
+ * @returns The manifest through `RepoManifest`.
  * @category parsing
  * @since 0.0.0
  */
 export const readQualityTaskManifest = Effect.fn("QualityTasks.readQualityTaskManifest")(function* (
   content: string,
   filePath: string
-): Effect.fn.Return<LenientManifest, QualityTaskConfigurationError> {
+): Effect.fn.Return<RepoManifest, QualityTaskConfigurationError> {
   return yield* parsePackageJson(content).pipe(QualityTaskConfigurationError.mapError(`Failed to parse ${filePath}`));
 });
 
@@ -3255,7 +3255,7 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
   const decoded = yield* fs
     .readFileString(file)
     .pipe(Effect.flatMap(decodeBranchProtectionContexts), QualityTaskConfigurationError.mapError(message));
-  return withChecksBehindGate(decoded.requiredStatusChecks);
+  return withChecksBehindGate(decoded.requiredStatusChecks, []);
 });
 
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;

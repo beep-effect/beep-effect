@@ -16,15 +16,11 @@ import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import {
-  DomainError,
-  encodePackageJsonCanonicalPrettyEffect,
-  findRepoRoot,
-  readPackageJsonFile,
-} from "@beep/repo-utils";
+import { DomainError, encodePackageJsonCanonicalPrettyEffect, findRepoRoot } from "@beep/repo-utils";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { LiteralKit } from "@beep/schema";
 import { A, Str, Text, thunkFalse } from "@beep/utils";
@@ -577,7 +573,7 @@ const readRootPackageJsonDocument = Effect.fn(function* (repoRoot: string) {
   const content = yield* fs
     .readFileString(filePath)
     .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)));
-  const packageJson = yield* readPackageJsonFile(filePath).pipe(
+  const packageJson = yield* manifestParser(["workspaces", "catalog"])(content).pipe(
     Effect.mapError(DomainError.newCause(`Failed to read or decode package.json at "${filePath}"`))
   );
 
@@ -739,8 +735,7 @@ const refreshBunLockfile = Effect.fn("CreatePackage.refreshBunLockfile")(functio
  * **Details**
  *
  * - Every create checks the retired-name registry, dry runs included. `--reuse-retired-name`
- *   reuses a retired name and removes its registry entry, since a live package listed as retired
- *   would also block a later `delete-package` of the recreated name.
+ *   reuses a retired name and removes its registry entry, so no live package is listed as retired.
  * - A library ships one alias smoke test: its entry point starts as an empty barrel, and the
  *   per-package test typecheck fails without a test file. The runtime-proof app has no root
  *   package alias, so it keeps an empty `test/` placeholder.

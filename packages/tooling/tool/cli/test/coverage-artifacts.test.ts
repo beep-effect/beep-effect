@@ -1,5 +1,4 @@
 import { Git } from "@beep/git/Git";
-import { LenientManifest } from "@beep/package-json/LenientManifest";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   CoverageDiagnostics,
@@ -21,6 +20,7 @@ import {
   verifyCoverageInvocationRun,
   writeCoverageProducerArtifact,
 } from "@beep/repo-cli/test/Quality";
+import { manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { currentHostPlatform } from "@beep/utils";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -555,7 +555,9 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           const packageJsonPath = yield* f.path.fromFileUrl(
             new URL("../package.json", import.meta.resolve("@vitest/istanbul-lib-coverage"))
           );
-          const library = yield* f.fs.readFileString(packageJsonPath).pipe(Effect.flatMap(LenientManifest.parse));
+          const library = yield* f.fs
+            .readFileString(packageJsonPath)
+            .pipe(Effect.flatMap(manifestParser(["name", "version"])));
           expect(library.name).toBe("@vitest/istanbul-lib-coverage");
           expect(f.manifest.coverageLibraryVersion).toBe(library.version);
         })

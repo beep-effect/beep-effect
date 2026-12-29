@@ -1,6 +1,5 @@
 import { $RepoCliId } from "@beep/identity/packages";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
-import { TurboConfigProofTaskName } from "@beep/repo-cli/test/Quality";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
@@ -26,7 +25,6 @@ import * as Tuple from "effect/Tuple";
 const $I = $RepoCliId.create("test/root-tasks-turbo-inputs");
 const nonInput = ".beep/c3-fixture-excluded.bin";
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
-const isProofTaskName = S.is(TurboConfigProofTaskName);
 const Strings = S.Array(S.String).pipe(S.withDecodingDefaultKey(Effect.succeed([])));
 
 const SupportedWorkspacePattern = S.String.check(
@@ -179,7 +177,6 @@ const expectedOutputs = (name: string): ReadonlyArray<string> => {
 // One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
   const name = rootScriptName(id);
-  expect(isProofTaskName(id), id).toBe(true);
   expect(R.has(directInputs, name), id).toBe(true);
   expect(R.has(scripts, name), id).toBe(true);
   expect(task.dependsOn, id).toEqual([]);

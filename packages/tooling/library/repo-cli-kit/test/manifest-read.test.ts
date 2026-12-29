@@ -1,29 +1,19 @@
-/**
- * The shared package.json projection readers (`manifestParser` for text,
- * `manifestDecoder` for an already-parsed value).
- *
- * The retired per-command projections failed when a field they read had the
- * wrong JSON shape and ignored every other field. These cases pin that verdict
- * on top of `LenientManifest`, and the one deliberate change: the text must be
- * JSON, where three of the projections accepted JSONC.
- */
 import { DegradedManifestFieldError, manifestDecoder, manifestParser } from "@beep/repo-cli-kit/ManifestRead";
 import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertInstanceOf, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
-import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 
 describe("manifestParser", () => {
-  it.effect("reads the fields it names through LenientManifest", () =>
+  it.effect("reads the fields it names through RepoManifest", () =>
     Effect.gen(function* () {
-      const manifest = yield* manifestParser(["name", "scripts"])(
+      const manifest = yield* manifestParser(["name", "scripts", "private"])(
         '{"name":"@beep/demo","scripts":{"check":"tsc"},"private":true}'
       );
 
       strictEqual(manifest.name, "@beep/demo");
       deepStrictEqual(manifest.scripts, { check: "tsc" });
-      assertTrue(manifest.isPrivate);
+      assertTrue(manifest.private === true);
     })
   );
 
@@ -36,16 +26,13 @@ describe("manifestParser", () => {
     })
   );
 
-  it.effect("leaves a malformed field it does not read as a degraded issue", () =>
+  it.effect("ignores malformed and valid fields outside the selection", () =>
     Effect.gen(function* () {
-      const manifest = yield* manifestParser(["name"])('{"name":"@beep/demo","bin":7}');
+      const manifest = yield* manifestParser(["name"])('{"name":"@beep/demo","scripts":7,"private":true}');
 
       strictEqual(manifest.name, "@beep/demo");
-      strictEqual(manifest.bin, undefined);
-      deepStrictEqual(
-        A.map(manifest.issues, (issue) => issue.field),
-        ["bin"]
-      );
+      strictEqual(manifest.scripts, undefined);
+      strictEqual(manifest.private, undefined);
     })
   );
 
