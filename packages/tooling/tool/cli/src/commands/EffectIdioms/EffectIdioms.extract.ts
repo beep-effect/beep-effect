@@ -14,80 +14,82 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts";
-import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts";
-import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts";
-import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
-import { EffectInstalledModule, EffectInstalledModules } from "./EffectIdioms.model.ts";
-import type { SemVer } from "effect/SemVer";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import type { SemVer } from "effect/SemVer"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.extract");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts"
+import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts"
+import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts"
+import { EffectIdiomsError } from "./EffectIdioms.errors.ts"
+import { EffectInstalledModule, EffectInstalledModules } from "./EffectIdioms.model.ts"
+
+const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.extract")
 
 const EffectRootManifest = S.Struct({
   version: S.SemVerFromString,
-  exports: RuntimePackageExports,
+  exports: RuntimePackageExports
 }).pipe(
   $I.annoteSchema("EffectRootManifest", {
-    description: "The installed effect package.json fields the module index reads: its version and exports map.",
+    description: "The installed effect package.json fields the module index reads: its version and exports map."
   })
-);
+)
 
 const EffectPackageManifest = S.Struct({
   version: S.SemVerFromString,
-  description: S.OptionFromOptionalKey(S.String),
+  description: S.OptionFromOptionalKey(S.String)
 }).pipe(
   $I.annoteSchema("EffectPackageManifest", {
-    description: "The installed @effect/* package.json fields the module index reads: its version and description.",
+    description: "The installed @effect/* package.json fields the module index reads: its version and description."
   })
-);
+)
 
 const RootCatalogManifest = S.Struct({
-  catalog: S.Record(S.String, S.String),
+  catalog: S.Record(S.String, S.String)
 }).pipe(
   $I.annoteSchema("RootCatalogManifest", {
-    description: "The root package.json dependency catalog, whose @effect/* names the module index lists.",
+    description: "The root package.json dependency catalog, whose @effect/* names the module index lists."
   })
-);
+)
 
-const EFFECT_PACKAGE = "effect";
+const EFFECT_PACKAGE = "effect"
 
-const EFFECT_SCOPE = "@effect/";
+const EFFECT_SCOPE = "@effect/"
 
-const LEADING_DOC = /^\s*(?:\/\/[^\n]*\n\s*)*\/\*\*([\s\S]*?)\*\//;
+const LEADING_DOC = /^\s*(?:\/\/[^\n]*\n\s*)*\/\*\*([\s\S]*?)\*\//
 
-const DOC_LINE_PREFIX = /^\s*\*\s?/;
+const DOC_LINE_PREFIX = /^\s*\*\s?/
 
-const JS_EXTENSION = ".js";
+const JS_EXTENSION = ".js"
 
 const bySpecifier: Order.Order<EffectInstalledModule> = Order.mapInput(
   Order.String,
   (module: EffectInstalledModule) => module.specifier
-);
+)
 
-type ExportsMap = Readonly<Record<string, string | null>>;
+type ExportsMap = Readonly<Record<string, string | null>>
 
 type PatternMatch = {
-  readonly key: string;
-  readonly base: string;
-  readonly middle: string;
-};
+  readonly key: string
+  readonly base: string
+  readonly middle: string
+}
 
 const byMostSpecific: Order.Order<PatternMatch> = Order.combine(
   Order.mapInput(Order.flip(Order.Number), (match: PatternMatch) => Str.length(match.base)),
   Order.mapInput(Order.flip(Order.Number), (match: PatternMatch) => Str.length(match.key))
-);
+)
 
 /**
  * The first sentence of a source file's leading documentation comment.
@@ -127,12 +129,12 @@ export const moduleDocSummary = (text: string): O.Option<string> =>
       )
     ),
     O.flatMap(jsDocSummary)
-  );
+  )
 
 const patternMatchOf =
   (subpath: string) =>
   (key: string): O.Option<PatternMatch> => {
-    const parts = Str.split(key, "*");
+    const parts = Str.split(key, "*")
     return pipe(
       O.all([A.get(parts, 0), A.get(parts, 1)]),
       O.filter(
@@ -145,10 +147,10 @@ const patternMatchOf =
       O.map(([base, trailer]) => ({
         key,
         base,
-        middle: Str.slice(Str.length(base), Str.length(subpath) - Str.length(trailer))(subpath),
+        middle: Str.slice(Str.length(base), Str.length(subpath) - Str.length(trailer))(subpath)
       }))
-    );
-  };
+    )
+  }
 
 const patternTarget = (exportsMap: ExportsMap, subpath: string): O.Option<string | null> =>
   pipe(
@@ -160,7 +162,7 @@ const patternTarget = (exportsMap: ExportsMap, subpath: string): O.Option<string
         P.isNull(target) ? null : Str.replaceAll("*", match.middle)(target)
       )
     )
-  );
+  )
 
 /**
  * Resolve a subpath through a package `exports` map the way Node does for
@@ -185,22 +187,20 @@ const patternTarget = (exportsMap: ExportsMap, subpath: string): O.Option<string
  * @since 0.0.0
  */
 export const resolvePackageExport: {
-  (subpath: string): (exportsMap: ExportsMap) => O.Option<string>;
-  (exportsMap: ExportsMap, subpath: string): O.Option<string>;
-} = dual(
-  2,
-  (exportsMap: ExportsMap, subpath: string): O.Option<string> =>
-    pipe(
-      R.get(exportsMap, subpath),
-      O.orElse(() => patternTarget(exportsMap, subpath)),
-      O.flatMap(O.fromNullishOr)
-    )
-);
+  (subpath: string): (exportsMap: ExportsMap) => O.Option<string>
+  (exportsMap: ExportsMap, subpath: string): O.Option<string>
+} = dual(2, (exportsMap: ExportsMap, subpath: string): O.Option<string> =>
+  pipe(
+    R.get(exportsMap, subpath),
+    O.orElse(() => patternTarget(exportsMap, subpath)),
+    O.flatMap(O.fromNullishOr)
+  )
+)
 
 const isBarrelOrInternal = (leaf: string): boolean => {
-  const segments = Str.split(leaf, "/");
-  return A.contains(segments, "internal") || O.contains(A.last(segments), "index");
-};
+  const segments = Str.split(leaf, "/")
+  return A.contains(segments, "internal") || O.contains(A.last(segments), "index")
+}
 
 const publicLeaves = (exportsMap: ExportsMap, shipped: ReadonlyArray<string>) =>
   pipe(
@@ -211,17 +211,17 @@ const publicLeaves = (exportsMap: ExportsMap, shipped: ReadonlyArray<string>) =>
         !isBarrelOrInternal(leaf) &&
         O.contains(resolvePackageExport(exportsMap, `./${leaf}`), `./dist/${leaf}${JS_EXTENSION}`)
     )
-  );
+  )
 
 const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const exists = yield* fs.exists(file).pipe(EffectIdiomsError.mapError(`could not stat ${file}`));
+  const fs = yield* FileSystem.FileSystem
+  const exists = yield* fs.exists(file).pipe(EffectIdiomsError.mapError(`could not stat ${file}`))
   if (!exists) {
-    return O.none<string>();
+    return O.none<string>()
   }
-  const text = yield* fs.readFileString(file).pipe(EffectIdiomsError.mapError(`could not read ${file}`));
-  return moduleDocSummary(text);
-});
+  const text = yield* fs.readFileString(file).pipe(EffectIdiomsError.mapError(`could not read ${file}`))
+  return moduleDocSummary(text)
+})
 
 /**
  * Read the public leaf modules of one unpacked or installed `effect` package.
@@ -241,17 +241,17 @@ const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: strin
  * @since 0.0.0
  */
 export const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (effectRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const manifest = yield* readPackageManifest(
     effectRoot,
     EffectRootManifest,
     EffectIdiomsError.mapError,
     "could not read the effect manifest"
-  );
+  )
   const shipped = yield* fs
     .readDirectory(path.join(effectRoot, "dist"), { recursive: true })
-    .pipe(EffectIdiomsError.mapError("could not list effect/dist"));
+    .pipe(EffectIdiomsError.mapError("could not list effect/dist"))
   const modules = yield* Effect.forEach(
     publicLeaves(manifest.exports, shipped),
     (leaf) =>
@@ -260,13 +260,13 @@ export const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(funct
           specifier: `${EFFECT_PACKAGE}/${leaf}`,
           packageName: EFFECT_PACKAGE,
           version: manifest.version,
-          summary,
+          summary
         })
       ),
     { concurrency: 8 }
-  );
-  return { version: manifest.version, modules };
-});
+  )
+  return { version: manifest.version, modules }
+})
 
 const catalogPackages = Effect.fn("EffectIdioms.catalogPackages")(function* (repoRoot: string) {
   const manifest = yield* readPackageManifest(
@@ -274,38 +274,38 @@ const catalogPackages = Effect.fn("EffectIdioms.catalogPackages")(function* (rep
     RootCatalogManifest,
     EffectIdiomsError.mapError,
     "could not read the root catalog"
-  );
-  return A.sort(A.filter(R.keys(manifest.catalog), Str.startsWith(EFFECT_SCOPE)), Order.String);
-});
+  )
+  return A.sort(A.filter(R.keys(manifest.catalog), Str.startsWith(EFFECT_SCOPE)), Order.String)
+})
 
 const readPackageEntry = Effect.fn("EffectIdioms.readPackageEntry")(function* (repoRoot: string, name: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const packageRoot = path.join(repoRoot, "node_modules", name);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const packageRoot = path.join(repoRoot, "node_modules", name)
   const installed = yield* fs
     .exists(path.join(packageRoot, "package.json"))
-    .pipe(EffectIdiomsError.mapError(`could not stat ${name}`));
+    .pipe(EffectIdiomsError.mapError(`could not stat ${name}`))
   if (!installed) {
-    return O.none<EffectInstalledModule>();
+    return O.none<EffectInstalledModule>()
   }
   const manifest = yield* readPackageManifest(
     packageRoot,
     EffectPackageManifest,
     EffectIdiomsError.mapError,
     `could not read ${name}/package.json`
-  );
-  const summary = yield* readSummary(path.join(packageRoot, "src", "index.ts"));
+  )
+  const summary = yield* readSummary(path.join(packageRoot, "src", "index.ts"))
   const module = yield* EffectInstalledModule.makeEffect({
     specifier: name,
     packageName: name,
     version: manifest.version,
-    summary: O.orElse(summary, () => manifest.description),
-  }).pipe(EffectIdiomsError.mapError(`could not describe ${name}`));
-  return O.some(module);
-});
+    summary: O.orElse(summary, () => manifest.description)
+  }).pipe(EffectIdiomsError.mapError(`could not describe ${name}`))
+  return O.some(module)
+})
 
 const withEffectVersion = (version: SemVer, modules: ReadonlyArray<EffectInstalledModule>): EffectInstalledModules =>
-  EffectInstalledModules.make({ effectVersion: version, modules: A.sort(modules, bySpecifier) });
+  EffectInstalledModules.make({ effectVersion: version, modules: A.sort(modules, bySpecifier) })
 
 /**
  * Extract every installed Effect module from the repository root's
@@ -336,9 +336,9 @@ const withEffectVersion = (version: SemVer, modules: ReadonlyArray<EffectInstall
  * @since 0.0.0
  */
 export const extractEffectModules = Effect.fn("EffectIdioms.extractEffectModules")(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  const effect = yield* readEffectLeaves(path.join(repoRoot, "node_modules", EFFECT_PACKAGE));
-  const names = yield* catalogPackages(repoRoot);
-  const packages = yield* Effect.forEach(names, (name) => readPackageEntry(repoRoot, name), { concurrency: 4 });
-  return withEffectVersion(effect.version, A.appendAll(effect.modules, A.getSomes(packages)));
-});
+  const path = yield* Path.Path
+  const effect = yield* readEffectLeaves(path.join(repoRoot, "node_modules", EFFECT_PACKAGE))
+  const names = yield* catalogPackages(repoRoot)
+  const packages = yield* Effect.forEach(names, (name) => readPackageEntry(repoRoot, name), { concurrency: 4 })
+  return withEffectVersion(effect.version, A.appendAll(effect.modules, A.getSomes(packages)))
+})

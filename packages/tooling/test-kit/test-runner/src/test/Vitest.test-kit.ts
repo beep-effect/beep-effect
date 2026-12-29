@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { makeVitestRuntime } from "../internal/VitestRuntime.ts";
-import type * as Clock from "effect/Clock";
+import type * as Clock from "effect/Clock"
+
+import { makeVitestRuntime } from "../internal/VitestRuntime.ts"
 /**
  * Creates the package-local runner with an explicit watchdog clock.
  *
@@ -41,4 +42,4 @@ import type * as Clock from "effect/Clock";
  * @category testing
  * @since 0.0.0
  */
-export const makeIt = (clock: Clock.Clock) => makeVitestRuntime(clock).it;
+export const makeIt = (clock: Clock.Clock) => makeVitestRuntime(clock).it

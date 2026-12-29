@@ -5,58 +5,59 @@
  * @since 0.0.0
  */
 
-import { $OipWebId } from "@beep/identity/packages";
-import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import type * as Result from "effect/Result";
-import type * as AST from "effect/SchemaAST";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Order from "effect/Order"
+import type * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
 
-const $I = $OipWebId.create("content/OipContent.model");
+import { $OipWebId } from "@beep/identity/packages"
+import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema"
+
+const $I = $OipWebId.create("content/OipContent.model")
 
 const HttpsUrl = S.NonEmptyString.check(S.isPattern(/^https:\/\/\S+$/)).pipe(
   $I.annoteSchema("HttpsUrl", {
-    description: "Absolute HTTPS URL used by public OIP website content.",
+    description: "Absolute HTTPS URL used by public OIP website content."
   })
-);
+)
 
 const PublicAssetPath = S.NonEmptyString.check(S.isPattern(/^\/\S+$/)).pipe(
   $I.annoteSchema("PublicAssetPath", {
-    description: "Root-relative public asset path served by the OIP website.",
+    description: "Root-relative public asset path served by the OIP website."
   })
-);
+)
 
 const HashAnchor = S.NonEmptyString.check(S.isPattern(/^#[A-Za-z][A-Za-z0-9_-]*$/)).pipe(
   $I.annoteSchema("HashAnchor", {
-    description: "Hash anchor used for in-page OIP navigation links.",
+    description: "Hash anchor used for in-page OIP navigation links."
   })
-);
+)
 
 const ImagePixelDimension = S.Int.check(
   S.isGreaterThanOrEqualTo(1, {
-    arbitraryConstraint: { order: Order.Number, minimum: 1, maximum: 4_000, number: "integer" },
+    arbitraryConstraint: { order: Order.Number, minimum: 1, maximum: 4_000, number: "integer" }
   })
 ).pipe(
   $I.annoteSchema("ImagePixelDimension", {
-    description: "Positive integer pixel dimension for public OIP image metadata.",
+    description: "Positive integer pixel dimension for public OIP image metadata."
   })
-);
+)
 
 const CssAspectRatio = S.NonEmptyString.check(S.isPattern(/^[1-9]\d*\/[1-9]\d*$/)).pipe(
   $I.annoteSchema("CssAspectRatio", {
-    description: "CSS aspect-ratio text using positive integer numerator and denominator.",
+    description: "CSS aspect-ratio text using positive integer numerator and denominator."
   })
-);
+)
 
 const PressDate = S.NonEmptyString.check(S.isPattern(/^\d{4}-\d{2}-\d{2}$/)).pipe(
   $I.annoteSchema("PressDate", {
-    description: "ISO calendar date text for public press metadata.",
+    description: "ISO calendar date text for public press metadata."
   })
-);
+)
 
-const ReviewStatusBase = LiteralKit(["approved", "needs_review"]);
+const ReviewStatusBase = LiteralKit(["approved", "needs_review"])
 
 /**
  * Review state for public claims that need launch approval.
@@ -75,10 +76,10 @@ const ReviewStatusBase = LiteralKit(["approved", "needs_review"]);
  */
 export const ReviewStatus = ReviewStatusBase.pipe(
   $I.annoteSchema("ReviewStatus", {
-    description: "Review state for public OIP website claims.",
+    description: "Review state for public OIP website claims."
   }),
   SchemaUtils.withLiteralKitStatics(ReviewStatusBase)
-);
+)
 
 /**
  * **Example** (Assign approved status type)
@@ -95,7 +96,7 @@ export const ReviewStatus = ReviewStatusBase.pipe(
  */
 
 // fallow-ignore-next-line unused-type -- the schema-annotation policy requires the type companion although only the ReviewStatus value is consumed. Owner: @beep/oip-web. Exit: remove when the policy stops requiring a type alias per schema value or a consumer imports the type.
-export type ReviewStatus = typeof ReviewStatus.Type;
+export type ReviewStatus = typeof ReviewStatus.Type
 
 /**
  * **Example** (Create approved review gate)
@@ -117,10 +118,10 @@ export type ReviewStatus = typeof ReviewStatus.Type;
 export class ReviewGate extends S.Opaque<ReviewGate, { readonly brand: unique symbol }>()(
   S.Struct({
     status: ReviewStatus,
-    note: S.String,
+    note: S.String
   }).pipe(
     $I.annoteSchema("ReviewGate", {
-      description: "Review note attached to a public website claim.",
+      description: "Review note attached to a public website claim."
     })
   )
 ) {}
@@ -145,10 +146,10 @@ export class ReviewGate extends S.Opaque<ReviewGate, { readonly brand: unique sy
 export class ExternalLink extends S.Opaque<ExternalLink, { readonly brand: unique symbol }>()(
   S.Struct({
     href: HttpsUrl,
-    label: S.String,
+    label: S.String
   }).pipe(
     $I.annoteSchema("ExternalLink", {
-      description: "External link displayed by the public OIP website.",
+      description: "External link displayed by the public OIP website."
     })
   )
 ) {}
@@ -175,12 +176,12 @@ export const SocialPlatform = LiteralKit([
   "tiktok",
   "reddit",
   "discord",
-  "pinterest",
+  "pinterest"
 ]).pipe(
   $I.annoteSchema("SocialPlatform", {
-    description: "Social platform the OIP firm maintains a public profile on.",
+    description: "Social platform the OIP firm maintains a public profile on."
   })
-);
+)
 
 /**
  * **Example** (Assign instagram platform type)
@@ -195,7 +196,7 @@ export const SocialPlatform = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type SocialPlatform = typeof SocialPlatform.Type;
+export type SocialPlatform = typeof SocialPlatform.Type
 
 /**
  * **Example** (Create Instagram social link)
@@ -223,10 +224,10 @@ export class SocialLink extends S.Opaque<SocialLink, { readonly brand: unique sy
     active: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(true)),
       S.withDecodingDefaultKey(Effect.succeed(true))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("SocialLink", {
-      description: "Public social media profile link for the OIP firm.",
+      description: "Public social media profile link for the OIP firm."
     })
   )
 ) {}
@@ -256,10 +257,10 @@ export class SiteAsset extends S.Opaque<SiteAsset, { readonly brand: unique symb
     credit: S.optionalKey(S.String),
     height: S.optionalKey(ImagePixelDimension),
     src: PublicAssetPath,
-    width: S.optionalKey(ImagePixelDimension),
+    width: S.optionalKey(ImagePixelDimension)
   }).pipe(
     $I.annoteSchema("SiteAsset", {
-      description: "Runtime asset reference served by the OIP website.",
+      description: "Runtime asset reference served by the OIP website."
     })
   )
 ) {}
@@ -292,10 +293,10 @@ export class SiteMetadataContent extends S.Opaque<SiteMetadataContent, { readonl
     ogImage: PublicAssetPath,
     siteName: S.String,
     siteUrl: HttpsUrl,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("SiteMetadataContent", {
-      description: "Top-level metadata used by Next.js and JSON-LD generation.",
+      description: "Top-level metadata used by Next.js and JSON-LD generation."
     })
   )
 ) {}
@@ -316,10 +317,10 @@ export class SiteMetadataContent extends S.Opaque<SiteMetadataContent, { readonl
 export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }>()(
   S.Struct({
     href: HashAnchor,
-    label: S.String,
+    label: S.String
   }).pipe(
     $I.annoteSchema("NavItem", {
-      description: "Anchor navigation item for the OIP home page.",
+      description: "Anchor navigation item for the OIP home page."
     })
   )
 ) {}
@@ -347,10 +348,10 @@ export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }
 export class HeroClip extends S.Opaque<HeroClip, { readonly brand: unique symbol }>()(
   S.Struct({
     poster: SiteAsset,
-    video: SiteAsset,
+    video: SiteAsset
   }).pipe(
     $I.annoteSchema("HeroClip", {
-      description: "A single rotating hero background clip for the OIP home page.",
+      description: "A single rotating hero background clip for the OIP home page."
     })
   )
 ) {}
@@ -385,10 +386,10 @@ export class HeroContent extends S.Opaque<HeroContent, { readonly brand: unique 
     primaryCta: NavItem,
     secondaryCta: NavItem,
     portrait: SiteAsset,
-    clips: S.NonEmptyArray(HeroClip),
+    clips: S.NonEmptyArray(HeroClip)
   }).pipe(
     $I.annoteSchema("HeroContent", {
-      description: "Hero opening claim and rotating background media for the OIP home page.",
+      description: "Hero opening claim and rotating background media for the OIP home page."
     })
   )
 ) {}
@@ -417,10 +418,10 @@ export class AboutPanel extends S.Opaque<AboutPanel, { readonly brand: unique sy
     body: S.String,
     id: S.String,
     image: SiteAsset,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("AboutPanel", {
-      description: "Biographical bridge panel for the OIP home page.",
+      description: "Biographical bridge panel for the OIP home page."
     })
   )
 ) {}
@@ -447,10 +448,10 @@ export class PracticeArea extends S.Opaque<PracticeArea, { readonly brand: uniqu
   S.Struct({
     body: S.String,
     id: S.String,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("PracticeArea", {
-      description: "Practice-area summary for the OIP home page.",
+      description: "Practice-area summary for the OIP home page."
     })
   )
 ) {}
@@ -488,10 +489,10 @@ export class MatterItem extends S.Opaque<MatterItem, { readonly brand: unique sy
     id: S.String,
     review: ReviewGate,
     source: ExternalLink,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("MatterItem", {
-      description: "Selected matter summary for the OIP home page.",
+      description: "Selected matter summary for the OIP home page."
     })
   )
 ) {}
@@ -522,10 +523,10 @@ export class ClientLogo extends S.Opaque<ClientLogo, { readonly brand: unique sy
     id: S.String,
     logo: SiteAsset,
     review: ReviewGate,
-    website: S.optionalKey(HttpsUrl),
+    website: S.optionalKey(HttpsUrl)
   }).pipe(
     $I.annoteSchema("ClientLogo", {
-      description: "Client logo reference for the OIP home page.",
+      description: "Client logo reference for the OIP home page."
     })
   )
 ) {}
@@ -558,10 +559,10 @@ export class PressItem extends S.Opaque<PressItem, { readonly brand: unique symb
     dateLabel: S.String,
     headline: S.String,
     publication: S.String,
-    source: ExternalLink,
+    source: ExternalLink
   }).pipe(
     $I.annoteSchema("PressItem", {
-      description: "Press item summary for the OIP home page.",
+      description: "Press item summary for the OIP home page."
     })
   )
 ) {}
@@ -592,17 +593,17 @@ export class ContactContent extends S.Opaque<ContactContent, { readonly brand: u
   S.Struct({
     email: EmailString.check(
       S.isLowercased({
-        arbitraryConstraint: { patterns: [{ source: "^[a-z][a-z0-9]{0,15}@example\\.com$", flags: "" }] },
+        arbitraryConstraint: { patterns: [{ source: "^[a-z][a-z0-9]{0,15}@example\\.com$", flags: "" }] }
       })
     ),
     lede: S.String,
     notice: S.Array(S.String),
     officePhone: S.NonEmptyString,
     review: ReviewGate,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("ContactContent", {
-      description: "Public contact and legal notice content for the OIP home page.",
+      description: "Public contact and legal notice content for the OIP home page."
     })
   )
 ) {}
@@ -634,15 +635,15 @@ export class OipSiteContent extends S.Opaque<OipSiteContent, { readonly brand: u
     socials: S.Array(SocialLink).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.withDecodingDefaultKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("OipSiteContent", {
-      description: "Complete content contract for the OIP public site.",
+      description: "Complete content contract for the OIP public site."
     })
   )
 ) {
-  static readonly decodeUnknownResult = S.decodeUnknownResult(this);
-  static readonly decodeUnknownEffect = S.decodeUnknownEffect(this);
+  static readonly decodeUnknownResult = S.decodeUnknownResult(this)
+  static readonly decodeUnknownEffect = S.decodeUnknownEffect(this)
 }
 
 /**
@@ -662,9 +663,9 @@ export class OipSiteContent extends S.Opaque<OipSiteContent, { readonly brand: u
  * @since 0.0.0
  */
 export const decodeOipSiteContentResult: {
-  (options?: AST.ParseOptions): (input: unknown) => Result.Result<OipSiteContent, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Result.Result<OipSiteContent, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, OipSiteContent.decodeUnknownResult);
+  (options?: AST.ParseOptions): (input: unknown) => Result.Result<OipSiteContent, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Result.Result<OipSiteContent, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, OipSiteContent.decodeUnknownResult)
 
 /**
  * Decodes unknown input into {@link OipSiteContent} in an Effect workflow.
@@ -683,6 +684,6 @@ export const decodeOipSiteContentResult: {
  * @since 0.0.0
  */
 export const decodeOipSiteContent: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<OipSiteContent, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<OipSiteContent, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, OipSiteContent.decodeUnknownEffect);
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<OipSiteContent, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<OipSiteContent, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, OipSiteContent.decodeUnknownEffect)

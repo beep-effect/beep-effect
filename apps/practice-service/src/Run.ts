@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
 
 /**
  * Run a program over a layer that lives exactly as long as the program.
@@ -37,11 +37,11 @@ import * as Layer from "effect/Layer";
 export const runWith: {
   <ROut, E2, R2>(
     layer: Layer.Layer<ROut, E2, R2>
-  ): <A, E, R>(program: Effect.Effect<A, E, R>) => Effect.Effect<A, E | E2, Exclude<R, ROut> | R2>;
+  ): <A, E, R>(program: Effect.Effect<A, E, R>) => Effect.Effect<A, E | E2, Exclude<R, ROut> | R2>
   <A, E, R, ROut, E2, R2>(
     program: Effect.Effect<A, E, R>,
     layer: Layer.Layer<ROut, E2, R2>
-  ): Effect.Effect<A, E | E2, Exclude<R, ROut> | R2>;
+  ): Effect.Effect<A, E | E2, Exclude<R, ROut> | R2>
 } = dual(
   2,
   <A, E, R, ROut, E2, R2>(
@@ -53,4 +53,4 @@ export const runWith: {
       Effect.flatMap((context) => Effect.provide(program, context)),
       Effect.scoped
     )
-);
+)

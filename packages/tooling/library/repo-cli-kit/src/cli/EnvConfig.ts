@@ -20,38 +20,40 @@
  * @since 0.0.0
  */
 
-import { CurrentRuntimeEnv, RuntimeEnv } from "@beep/runtime-env/RuntimeEnv";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import * as Tuple from "effect/Tuple";
-import { QualityTaskStep, runToExit } from "../process/StepExec.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Tuple from "effect/Tuple"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { CurrentRuntimeEnv, RuntimeEnv } from "@beep/runtime-env/RuntimeEnv"
+import * as O from "@beep/utils/Option"
+
+import { QualityTaskStep, runToExit } from "../process/StepExec.ts"
+import type { TurboCacheValueSource } from "./TurboCache.ts"
 import {
   HostTurboCacheReferences,
-  hasRemoteTurboCacheArgs,
-  localOnlyTurboCacheArgs,
-  TurboCacheEnvironment,
   TurboCacheEnvName,
+  TurboCacheEnvironment,
   TurboCacheMode,
   TurboCacheSecretEnvName,
   TurboEnvironmentHealthWarning,
+  hasRemoteTurboCacheArgs,
+  localOnlyTurboCacheArgs,
   turboCacheEnvironmentNeedsSecretSession,
-  turboCacheValueSourceFor,
-} from "./TurboCache.ts";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { TurboCacheValueSource } from "./TurboCache.ts";
+  turboCacheValueSourceFor
+} from "./TurboCache.ts"
 
 /**
  * Synchronously read an optional string config value from the ambient provider.
@@ -79,7 +81,7 @@ import type { TurboCacheValueSource } from "./TurboCache.ts";
  * @since 0.0.0
  */
 export const configStringOptionSync = (name: string): O.Option<string> =>
-  Effect.runSync(Config.option(Config.String(name)).parse(ConfigProvider.fromEnv()));
+  Effect.runSync(Config.option(Config.String(name)).parse(ConfigProvider.fromEnv()))
 
 /**
  * Check whether an optional string config value equals an expected value.
@@ -99,14 +101,14 @@ export const configStringOptionSync = (name: string): O.Option<string> =>
  * @since 0.0.0
  */
 export const configStringEqualsSync: {
-  (expected: string): (name: string) => boolean;
-  (name: string, expected: string): boolean;
+  (expected: string): (name: string) => boolean
+  (name: string, expected: string): boolean
 } = dual(2, (name: string, expected: string): boolean =>
   pipe(
     configStringOptionSync(name),
     O.exists((value) => value === expected)
   )
-);
+)
 
 /**
  * Read an optional string config value inside an Effect workflow, succeeding
@@ -128,15 +130,15 @@ export const configStringEqualsSync: {
  * @since 0.0.0
  */
 export const configStringOption = (name: string): Effect.Effect<O.Option<string>> =>
-  Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>));
+  Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>))
 
-const runsInCi = (env: RuntimeEnv): boolean => O.isSome(env.ci);
+const runsInCi = (env: RuntimeEnv): boolean => O.isSome(env.ci)
 
 const freshAmbientRuntimeEnv: Effect.Effect<RuntimeEnv> = ConfigProvider.ConfigProvider.pipe(
   Effect.flatMap((provider) =>
     Layer.build(CurrentRuntimeEnv.layerFrom(provider)).pipe(Effect.map(Context.get(CurrentRuntimeEnv)), Effect.scoped)
   )
-);
+)
 
 /**
  * Check whether the current process runs under CI, reading the environment
@@ -173,7 +175,7 @@ const freshAmbientRuntimeEnv: Effect.Effect<RuntimeEnv> = ConfigProvider.ConfigP
 export const isCi: Effect.Effect<boolean> = Effect.serviceOption(CurrentRuntimeEnv).pipe(
   Effect.flatMap(O.match({ onSome: Effect.succeed, onNone: () => freshAmbientRuntimeEnv })),
   Effect.map(runsInCi)
-);
+)
 
 /**
  * Check synchronously whether a process environment is a CI environment.
@@ -201,7 +203,7 @@ export const isCi: Effect.Effect<boolean> = Effect.serviceOption(CurrentRuntimeE
  * @since 0.0.0
  */
 export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun.env): boolean =>
-  runsInCi(RuntimeEnv.fromRecord(env));
+  runsInCi(RuntimeEnv.fromRecord(env))
 
 /**
  * Read a non-empty string environment value, falling back to a default.
@@ -221,15 +223,15 @@ export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun
  * @since 0.0.0
  */
 export const envValue: {
-  (name: string, fallback: string): string;
-  (fallback: string): (name: string) => string;
+  (name: string, fallback: string): string
+  (fallback: string): (name: string) => string
 } = dual(2, (name: string, fallback: string): string =>
   pipe(
     configStringOptionSync(name),
     O.filter(Str.isNonEmpty),
     O.getOrElse(() => fallback)
   )
-);
+)
 
 /**
  * Read a positive integer environment value, falling back to a default.
@@ -249,12 +251,12 @@ export const envValue: {
  * @since 0.0.0
  */
 export const intEnvValue: {
-  (name: string, fallback: number): number;
-  (fallback: number): (name: string) => number;
+  (name: string, fallback: number): number
+  (fallback: number): (name: string) => number
 } = dual(2, (name: string, fallback: number): number => {
-  const parsed = Number.parseInt(envValue(name, ""), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-});
+  const parsed = Number.parseInt(envValue(name, ""), 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+})
 
 /**
  * Read a boolean environment value, accepting `true/1/yes` and `false/0/no`
@@ -275,18 +277,18 @@ export const intEnvValue: {
  * @since 0.0.0
  */
 export const booleanEnvValue: {
-  (name: string, fallback: boolean): boolean;
-  (fallback: boolean): (name: string) => boolean;
+  (name: string, fallback: boolean): boolean
+  (fallback: boolean): (name: string) => boolean
 } = dual(2, (name: string, fallback: boolean): boolean => {
-  const normalized = Str.toLowerCase(Str.trim(envValue(name, "")));
+  const normalized = Str.toLowerCase(Str.trim(envValue(name, "")))
   if (normalized === "true" || normalized === "1" || normalized === "yes") {
-    return true;
+    return true
   }
   if (normalized === "false" || normalized === "0" || normalized === "no") {
-    return false;
+    return false
   }
-  return fallback;
-});
+  return fallback
+})
 
 /**
  * Whether a value contains an unresolved 1Password secret reference
@@ -308,19 +310,19 @@ export const booleanEnvValue: {
  * @since 0.0.0
  */
 export const isUnresolvedSecretReference = (value: string | undefined): boolean =>
-  value !== undefined && Str.includes("op://")(value);
+  value !== undefined && Str.includes("op://")(value)
 
-const OP_RUN_ARGUMENT_SEPARATOR = "--";
+const OP_RUN_ARGUMENT_SEPARATOR = "--"
 
 const isBunxTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
   command === "bunx" &&
   pipe(
     A.head(args),
     O.exists((arg) => arg === "turbo")
-  );
+  )
 
 const isDirectTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
-  command === "turbo" || Str.endsWith("/turbo")(command) || isBunxTurbo(command, args);
+  command === "turbo" || Str.endsWith("/turbo")(command) || isBunxTurbo(command, args)
 
 const isOpRunTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
   command === "op" &&
@@ -333,7 +335,7 @@ const isOpRunTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
         O.exists((childCommand) => isDirectTurbo(childCommand, A.drop(childArgs, 1)))
       )
     )
-  );
+  )
 
 /**
  * Identify the direct and secret-session Turbo commands emitted by task planners.
@@ -354,33 +356,33 @@ const isOpRunTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
  * @since 0.0.0
  */
 export const isPlannedTurboCommand: {
-  (args: ReadonlyArray<string>): (command: string) => boolean;
-  (command: string, args: ReadonlyArray<string>): boolean;
+  (args: ReadonlyArray<string>): (command: string) => boolean
+  (command: string, args: ReadonlyArray<string>): boolean
 } = dual(
   2,
   (command: string, args: ReadonlyArray<string>): boolean => isDirectTurbo(command, args) || isOpRunTurbo(command, args)
-);
+)
 
-const isTurboCacheSecretEnvName = S.is(TurboCacheSecretEnvName);
+const isTurboCacheSecretEnvName = S.is(TurboCacheSecretEnvName)
 
 const environmentWithoutSecretReferences = (
   environment: Readonly<Record<string, string | undefined>>
 ): Record<string, string> =>
-  R.filter(environment, (value): value is string => value !== undefined && !isUnresolvedSecretReference(value));
+  R.filter(environment, (value): value is string => value !== undefined && !isUnresolvedSecretReference(value))
 
-const ENV_FILE_ASSIGNMENT_NAME = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/u;
+const ENV_FILE_ASSIGNMENT_NAME = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/u
 
 const envFileAssignmentName = (line: string): O.Option<string> =>
   pipe(
     Str.match(ENV_FILE_ASSIGNMENT_NAME)(line),
     O.flatMap((match) => O.fromUndefinedOr(match[1]))
-  );
+  )
 
 const envFileSecretReferenceEntries = Effect.fn("EnvConfig.envFileSecretReferenceEntries")(function* (
   contents: string
 ) {
-  const provider = ConfigProvider.fromDotEnvContents(contents, { preserveEmptyStrings: true });
-  const variableNames = pipe(Str.split(contents, "\n"), A.map(envFileAssignmentName), A.getSomes, A.dedupe);
+  const provider = ConfigProvider.fromDotEnvContents(contents, { preserveEmptyStrings: true })
+  const variableNames = pipe(Str.split(contents, "\n"), A.map(envFileAssignmentName), A.getSomes, A.dedupe)
   const entries = yield* Effect.forEach(
     variableNames,
     (variableName) =>
@@ -395,9 +397,9 @@ const envFileSecretReferenceEntries = Effect.fn("EnvConfig.envFileSecretReferenc
         )
       ),
     { concurrency: 1 }
-  );
-  return A.getSomes(entries);
-});
+  )
+  return A.getSomes(entries)
+})
 
 /**
  * Remove unrelated `op://` references from a Turbo secret-session environment.
@@ -433,7 +435,7 @@ export const turboCacheSecretSessionEnvironment = (
     environment,
     (value, name): value is string =>
       value !== undefined && (!isUnresolvedSecretReference(value) || isTurboCacheSecretEnvName(name))
-  );
+  )
 
 /**
  * Wrap a Turbo process in a cache-only 1Password reference session.
@@ -458,27 +460,25 @@ export const turboCacheSecretSessionEnvironment = (
  * @since 0.0.0
  */
 export const turboSecretSessionStep: {
-  (environment: Readonly<Record<string, string | undefined>>): (step: QualityTaskStep) => QualityTaskStep;
-  (step: QualityTaskStep, environment: Readonly<Record<string, string | undefined>>): QualityTaskStep;
-} = dual(
-  2,
-  (step: QualityTaskStep, environment: Readonly<Record<string, string | undefined>>): QualityTaskStep =>
-    QualityTaskStep.make({
-      label: `${step.label} (op run)`,
-      command: "op",
-      args: ["run", "--", step.command, ...step.args],
-      cwd: step.cwd,
-      ...O.getSomesStruct({
-        flakeQuarantine: O.fromUndefinedOr(step.flakeQuarantine),
-        captureTimeoutMillis: O.fromUndefinedOr(step.captureTimeoutMillis),
-      }),
-      env: turboCacheSecretSessionEnvironment({ ...environment, ...(step.env ?? {}) }),
-    })
-);
+  (environment: Readonly<Record<string, string | undefined>>): (step: QualityTaskStep) => QualityTaskStep
+  (step: QualityTaskStep, environment: Readonly<Record<string, string | undefined>>): QualityTaskStep
+} = dual(2, (step: QualityTaskStep, environment: Readonly<Record<string, string | undefined>>): QualityTaskStep =>
+  QualityTaskStep.make({
+    label: `${step.label} (op run)`,
+    command: "op",
+    args: ["run", "--", step.command, ...step.args],
+    cwd: step.cwd,
+    ...O.getSomesStruct({
+      flakeQuarantine: O.fromUndefinedOr(step.flakeQuarantine),
+      captureTimeoutMillis: O.fromUndefinedOr(step.captureTimeoutMillis)
+    }),
+    env: turboCacheSecretSessionEnvironment({ ...environment, ...(step.env ?? {}) })
+  })
+)
 
 const unresolvedSecretReferenceScrub = (
   environment: Readonly<Record<string, string | undefined>>
-): Record<string, undefined> => R.map(R.filter(environment, isUnresolvedSecretReference), () => undefined);
+): Record<string, undefined> => R.map(R.filter(environment, isUnresolvedSecretReference), () => undefined)
 
 const secretReferenceProbe = Effect.fn("EnvConfig.secretReferenceProbe")(function* (
   repoRoot: string,
@@ -491,14 +491,14 @@ const secretReferenceProbe = Effect.fn("EnvConfig.secretReferenceProbe")(functio
     cwd: repoRoot,
     env: environment,
     extendEnv: false,
-    stdio: "ignore",
-  }).pipe(Effect.orElseSucceed(() => 1));
-  return exitCode === 0;
-});
+    stdio: "ignore"
+  }).pipe(Effect.orElseSucceed(() => 1))
+  return exitCode === 0
+})
 
-const environmentHealthProbeConcurrency = 16;
+const environmentHealthProbeConcurrency = 16
 
-const turboEnvironmentHealthVerdicts = MutableHashMap.empty<string, ReadonlyArray<TurboEnvironmentHealthWarning>>();
+const turboEnvironmentHealthVerdicts = MutableHashMap.empty<string, ReadonlyArray<TurboEnvironmentHealthWarning>>()
 
 /**
  * Check every 1Password reference in the checkout `.env` without exposing its
@@ -541,38 +541,38 @@ export const turboEnvironmentHealthWarnings = Effect.fn("EnvConfig.turboEnvironm
   never,
   FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const cached = MutableHashMap.get(turboEnvironmentHealthVerdicts, repoRoot);
-  if (O.isSome(cached)) return cached.value;
+  const cached = MutableHashMap.get(turboEnvironmentHealthVerdicts, repoRoot)
+  if (O.isSome(cached)) return cached.value
 
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const envFilePath = path.join(repoRoot, ".env");
-  const envFileExists = yield* fs.exists(envFilePath).pipe(Effect.orElseSucceed(() => false));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const envFilePath = path.join(repoRoot, ".env")
+  const envFileExists = yield* fs.exists(envFilePath).pipe(Effect.orElseSucceed(() => false))
   if (!envFileExists) {
-    const warnings = A.empty<TurboEnvironmentHealthWarning>();
-    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings);
-    return warnings;
+    const warnings = A.empty<TurboEnvironmentHealthWarning>()
+    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings)
+    return warnings
   }
 
-  const contents = yield* fs.readFileString(envFilePath).pipe(Effect.orElseSucceed(() => ""));
-  const references = yield* envFileSecretReferenceEntries(contents);
+  const contents = yield* fs.readFileString(envFilePath).pipe(Effect.orElseSucceed(() => ""))
+  const references = yield* envFileSecretReferenceEntries(contents)
   if (A.isReadonlyArrayEmpty(references)) {
-    const warnings = A.empty<TurboEnvironmentHealthWarning>();
-    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings);
-    return warnings;
+    const warnings = A.empty<TurboEnvironmentHealthWarning>()
+    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings)
+    return warnings
   }
 
-  const secretFreeEnvironment = environmentWithoutSecretReferences(environment);
+  const secretFreeEnvironment = environmentWithoutSecretReferences(environment)
   const healthy = yield* secretReferenceProbe(repoRoot, secretFreeEnvironment, [
     "run",
     `--env-file=${envFilePath}`,
     "--",
-    "true",
-  ]);
+    "true"
+  ])
   if (healthy) {
-    const warnings = A.empty<TurboEnvironmentHealthWarning>();
-    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings);
-    return warnings;
+    const warnings = A.empty<TurboEnvironmentHealthWarning>()
+    MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings)
+    return warnings
   }
 
   const isolated = yield* Effect.forEach(
@@ -582,15 +582,15 @@ export const turboEnvironmentHealthWarnings = Effect.fn("EnvConfig.turboEnvironm
         Effect.map((usable) => (usable ? O.none() : O.some(TurboEnvironmentHealthWarning.make({ variableName }))))
       ),
     { concurrency: environmentHealthProbeConcurrency }
-  );
-  const warnings = A.getSomes(isolated);
-  MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings);
-  return warnings;
-});
+  )
+  const warnings = A.getSomes(isolated)
+  MutableHashMap.set(turboEnvironmentHealthVerdicts, repoRoot, warnings)
+  return warnings
+})
 
-const environmentHealthNamedLimit = 5;
+const environmentHealthNamedLimit = 5
 
-const environmentHealthCacheNote = "cache readiness uses only TURBO_API, TURBO_TOKEN, TURBO_TEAM, and TURBO_CACHE";
+const environmentHealthCacheNote = "cache readiness uses only TURBO_API, TURBO_TOKEN, TURBO_TEAM, and TURBO_CACHE"
 
 /**
  * Render the value-suppressed environment-health warnings as one plan line.
@@ -626,22 +626,22 @@ const environmentHealthCacheNote = "cache readiness uses only TURBO_API, TURBO_T
 export const renderTurboEnvironmentHealthWarnings = (
   warnings: ReadonlyArray<TurboEnvironmentHealthWarning>
 ): O.Option<string> => {
-  const names = A.map(warnings, (warning) => warning.variableName);
-  if (A.isReadonlyArrayEmpty(names)) return O.none();
+  const names = A.map(warnings, (warning) => warning.variableName)
+  if (A.isReadonlyArrayEmpty(names)) return O.none()
   if (names.length === 1) {
     return O.some(
       `[beep-cli] turbo cache plan warning: ${names[0]} has an unavailable 1Password reference; ${environmentHealthCacheNote}`
-    );
+    )
   }
-  const hidden = names.length - environmentHealthNamedLimit;
-  const named = A.join(A.take(names, environmentHealthNamedLimit), ", ");
-  const listed = hidden > 0 ? `${named}, and ${hidden} more` : named;
+  const hidden = names.length - environmentHealthNamedLimit
+  const named = A.join(A.take(names, environmentHealthNamedLimit), ", ")
+  const listed = hidden > 0 ? `${named}, and ${hidden} more` : named
   return O.some(
     `[beep-cli] turbo cache plan warning: ${names.length} .env variables have unavailable 1Password references ` +
       `(${listed}); the current op account may lack access to their vault, ` +
       `probe with \`op run --env-file=.env -- true\`; ${environmentHealthCacheNote}`
-  );
-};
+  )
+}
 
 /**
  * Decide whether a Turbo spawn may inherit the ambient process environment.
@@ -668,9 +668,9 @@ export const renderTurboEnvironmentHealthWarnings = (
  * @since 0.0.0
  */
 export const turboEnvExtendsAmbient: {
-  (args: ReadonlyArray<string>): (command: string) => boolean;
-  (command: string, args: ReadonlyArray<string>): boolean;
-} = dual(2, (command: string, args: ReadonlyArray<string>): boolean => !isOpRunTurbo(command, args));
+  (args: ReadonlyArray<string>): (command: string) => boolean
+  (command: string, args: ReadonlyArray<string>): boolean
+} = dual(2, (command: string, args: ReadonlyArray<string>): boolean => !isOpRunTurbo(command, args))
 
 /**
  * Compute the environment applied when spawning `turbo`, directly via `bunx`
@@ -721,42 +721,42 @@ export const turboEnvOverrides = Effect.fn("EnvConfig.turboEnvOverrides")(functi
   args: ReadonlyArray<string>,
   environment: Readonly<Record<string, string | undefined>>
 ) {
-  const directTurbo = isDirectTurbo(command, args);
+  const directTurbo = isDirectTurbo(command, args)
   if (!directTurbo && !isOpRunTurbo(command, args)) {
-    return {};
+    return {}
   }
 
   if (!directTurbo) {
     return {
       ...turboCacheSecretSessionEnvironment(environment),
       TSRS_FAST: environment.TSRS_FAST ?? "1",
-      TURBO_UI: "false",
-    };
+      TURBO_UI: "false"
+    }
   }
 
-  const turboApi = yield* configStringOption("TURBO_API");
-  const turboToken = yield* configStringOption("TURBO_TOKEN");
-  const turboTeam = yield* configStringOption("TURBO_TEAM");
-  const unresolvedApi = isUnresolvedSecretReference(pipe(turboApi, O.getOrUndefined));
-  const unresolvedToken = isUnresolvedSecretReference(pipe(turboToken, O.getOrUndefined));
-  const unresolvedTeam = isUnresolvedSecretReference(pipe(turboTeam, O.getOrUndefined));
+  const turboApi = yield* configStringOption("TURBO_API")
+  const turboToken = yield* configStringOption("TURBO_TOKEN")
+  const turboTeam = yield* configStringOption("TURBO_TEAM")
+  const unresolvedApi = isUnresolvedSecretReference(pipe(turboApi, O.getOrUndefined))
+  const unresolvedToken = isUnresolvedSecretReference(pipe(turboToken, O.getOrUndefined))
+  const unresolvedTeam = isUnresolvedSecretReference(pipe(turboTeam, O.getOrUndefined))
   return {
     ...unresolvedSecretReferenceScrub(environment),
     TSRS_FAST: environment.TSRS_FAST ?? "1",
     TURBO_UI: "false",
-    ...(unresolvedApi || unresolvedToken || unresolvedTeam ? { TURBO_CACHE: TurboCacheMode.Enum["local:rw"] } : {}),
-  };
-});
+    ...(unresolvedApi || unresolvedToken || unresolvedTeam ? { TURBO_CACHE: TurboCacheMode.Enum["local:rw"] } : {})
+  }
+})
 
 const TURBO_CACHE_OPTION_ENV_NAMES: ReadonlyArray<string> = [
   "TURBO_CACHE_DIR",
   "HOME",
   "BEEP_TURBO_TRUSTED_WRITER",
-  "TURBO_REMOTE_CACHE_SIGNATURE_KEY",
-];
+  "TURBO_REMOTE_CACHE_SIGNATURE_KEY"
+]
 
 const configuredValue = (value: string | undefined): O.Option<string> =>
-  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty));
+  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty))
 
 const managedHostCacheReferencesMatch = (
   environment: Readonly<Record<string, string | undefined>>,
@@ -764,7 +764,7 @@ const managedHostCacheReferencesMatch = (
 ): boolean =>
   A.every(["TURBO_API", "TURBO_TOKEN", "TURBO_TEAM"], (name) => environment[name] === defaults[name]) &&
   (pipe(environment.TURBO_REMOTE_CACHE_SIGNATURE_KEY, configuredValue, O.isNone) ||
-    environment.TURBO_REMOTE_CACHE_SIGNATURE_KEY === defaults.TURBO_REMOTE_CACHE_SIGNATURE_KEY);
+    environment.TURBO_REMOTE_CACHE_SIGNATURE_KEY === defaults.TURBO_REMOTE_CACHE_SIGNATURE_KEY)
 
 /**
  * Load the enrolled host's cache references for a fresh checkout without cache settings.
@@ -797,11 +797,11 @@ export const loadHostTurboCacheDefaults = Effect.fn("EnvConfig.loadHostTurboCach
   ci: boolean,
   origin = ""
 ) {
-  const names = [...TurboCacheEnvName.literals, "TURBO_REMOTE_CACHE_SIGNATURE_KEY", "BEEP_TURBO_TRUSTED_WRITER"];
+  const names = [...TurboCacheEnvName.literals, "TURBO_REMOTE_CACHE_SIGNATURE_KEY", "BEEP_TURBO_TRUSTED_WRITER"]
   const managedReader =
     environment.BEEP_TURBO_HOST_CACHE_MANAGED === "true" &&
     environment.TURBO_CACHE === "local:rw,remote:r" &&
-    environment.BEEP_TURBO_TRUSTED_WRITER === "false";
+    environment.BEEP_TURBO_TRUSTED_WRITER === "false"
   if (
     ci ||
     O.isNone(Str.match(/^(?:https:\/\/github\.com\/|git@github\.com:)beep-effect\/beep-effect(?:\.git)?$/u)(origin)) ||
@@ -811,19 +811,19 @@ export const loadHostTurboCacheDefaults = Effect.fn("EnvConfig.loadHostTurboCach
         O.isSome(configuredValue(environment[name]))
       ))
   ) {
-    return R.empty<string, string>();
+    return R.empty<string, string>()
   }
-  const home = configuredValue(environment.HOME);
-  if (O.isNone(home)) return R.empty<string, string>();
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const home = configuredValue(environment.HOME)
+  if (O.isNone(home)) return R.empty<string, string>()
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const configRoot = pipe(
     configuredValue(environment.XDG_CONFIG_HOME),
     O.getOrElse(() => path.join(home.value, ".config"))
-  );
-  const contents = yield* fs.readFileString(path.join(configRoot, "beep/r2-cache/client.env")).pipe(Effect.option);
-  if (O.isNone(contents)) return R.empty<string, string>();
-  const provider = ConfigProvider.fromDotEnvContents(contents.value);
+  )
+  const contents = yield* fs.readFileString(path.join(configRoot, "beep/r2-cache/client.env")).pipe(Effect.option)
+  if (O.isNone(contents)) return R.empty<string, string>()
+  const provider = ConfigProvider.fromDotEnvContents(contents.value)
   const entries = yield* Effect.forEach(
     names,
     (name) =>
@@ -831,17 +831,17 @@ export const loadHostTurboCacheDefaults = Effect.fn("EnvConfig.loadHostTurboCach
         .parse(provider)
         .pipe(Effect.option, Effect.map(O.flatten), Effect.map(O.map((value) => Tuple.make(name, value)))),
     { concurrency: 1 }
-  );
-  const defaults = R.fromEntries(A.getSomes(entries));
-  if (managedReader && !managedHostCacheReferencesMatch(environment, defaults)) return R.empty<string, string>();
+  )
+  const defaults = R.fromEntries(A.getSomes(entries))
+  if (managedReader && !managedHostCacheReferencesMatch(environment, defaults)) return R.empty<string, string>()
   return yield* S.decodeUnknownEffect(HostTurboCacheReferences)(defaults).pipe(
     Effect.as(defaults),
     Effect.orElseSucceed(R.empty<string, string>)
-  );
-});
+  )
+})
 
 const turboCacheValueSource = (value: string | undefined): O.Option<TurboCacheValueSource> =>
-  pipe(configuredValue(value), O.map(flow(isUnresolvedSecretReference, turboCacheValueSourceFor)));
+  pipe(configuredValue(value), O.map(flow(isUnresolvedSecretReference, turboCacheValueSourceFor)))
 
 /**
  * Classify a Turbo remote-read configuration from an explicit environment
@@ -889,9 +889,9 @@ export const readTurboCacheEnvironment = (
       cache: configuredValue(environment.TURBO_CACHE),
       trustedWriter: configuredValue(environment.BEEP_TURBO_TRUSTED_WRITER).pipe(O.map((value) => value === "true")),
       cacheDir: configuredValue(environment.TURBO_CACHE_DIR),
-      home: configuredValue(environment.HOME),
+      home: configuredValue(environment.HOME)
     })
-  );
+  )
 
 /**
  * Read the checkout's Turbo remote-read configuration from the ambient
@@ -920,11 +920,11 @@ export const readTurboCacheEnvironmentSync = (): TurboCacheEnvironment =>
   readTurboCacheEnvironment(
     R.fromIterableWith([...TurboCacheEnvName.literals, ...TURBO_CACHE_OPTION_ENV_NAMES], (name) => [
       name,
-      O.getOrUndefined(configStringOptionSync(name)),
+      O.getOrUndefined(configStringOptionSync(name))
     ])
-  );
+  )
 
-const turboSecretSessionVerdicts = MutableHashMap.empty<string, boolean>();
+const turboSecretSessionVerdicts = MutableHashMap.empty<string, boolean>()
 
 /**
  * Clear the process-local Turbo secret-session and environment-health verdict
@@ -942,9 +942,9 @@ const turboSecretSessionVerdicts = MutableHashMap.empty<string, boolean>();
  * @since 0.0.0
  */
 export const clearTurboCacheSecretSessionVerdictsForTesting = (): void => {
-  MutableHashMap.clear(turboSecretSessionVerdicts);
-  MutableHashMap.clear(turboEnvironmentHealthVerdicts);
-};
+  MutableHashMap.clear(turboSecretSessionVerdicts)
+  MutableHashMap.clear(turboEnvironmentHealthVerdicts)
+}
 
 /**
  * Whether a local Turbo secret session can be used at `repoRoot`.
@@ -975,15 +975,15 @@ export const canUseTurboCacheSecretSession = Effect.fn("EnvConfig.canUseTurboCac
   repoRoot: string,
   environment: Readonly<Record<string, string | undefined>> = Bun.env
 ): Effect.fn.Return<boolean, never, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  if (yield* isCi) return false;
+  if (yield* isCi) return false
 
-  const cached = MutableHashMap.get(turboSecretSessionVerdicts, repoRoot);
-  if (O.isSome(cached)) return cached.value;
+  const cached = MutableHashMap.get(turboSecretSessionVerdicts, repoRoot)
+  if (O.isSome(cached)) return cached.value
 
-  const usable = yield* secretReferenceProbe(repoRoot, turboCacheSecretSessionEnvironment(environment));
-  MutableHashMap.set(turboSecretSessionVerdicts, repoRoot, usable);
-  return usable;
-});
+  const usable = yield* secretReferenceProbe(repoRoot, turboCacheSecretSessionEnvironment(environment))
+  MutableHashMap.set(turboSecretSessionVerdicts, repoRoot, usable)
+  return usable
+})
 
 /**
  * Resolve the cache-only session for a planned local Turbo command.
@@ -1009,8 +1009,8 @@ export const resolveTurboCacheStep = Effect.fn("EnvConfig.resolveTurboCacheStep"
     !hasRemoteTurboCacheArgs(step.args) ||
     !turboCacheEnvironmentNeedsSecretSession(readTurboCacheEnvironment(environment))
   )
-    return step;
+    return step
   return (yield* canUseTurboCacheSecretSession(step.cwd, environment))
     ? turboSecretSessionStep(step, environment)
-    : QualityTaskStep.make({ ...step, args: localOnlyTurboCacheArgs(step.args) });
-});
+    : QualityTaskStep.make({ ...step, args: localOnlyTurboCacheArgs(step.args) })
+})

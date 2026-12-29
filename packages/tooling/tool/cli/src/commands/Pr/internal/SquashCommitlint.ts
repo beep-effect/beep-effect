@@ -14,19 +14,20 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint")
 
 /**
  * The predicted squash commit: its header line and the body below it.
@@ -46,7 +47,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint");
 export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonly brand: unique symbol }>()(
   S.Struct({ header: S.NonEmptyString, body: S.String }).pipe(
     $I.annoteSchema("SquashCommitMessage", {
-      description: "The squash commit message GitHub is predicted to write: header and body.",
+      description: "The squash commit message GitHub is predicted to write: header and body."
     })
   )
 ) {}
@@ -69,7 +70,7 @@ export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonl
  * @since 0.0.0
  */
 export const renderSquashCommitMessage = (message: SquashCommitMessage): string =>
-  Str.isEmpty(message.body) ? message.header : `${message.header}\n\n${message.body}`;
+  Str.isEmpty(message.body) ? message.header : `${message.header}\n\n${message.body}`
 
 /**
  * The line limit `commitlint.config.ts` enforces on the header, body and footer
@@ -86,7 +87,7 @@ export const renderSquashCommitMessage = (message: SquashCommitMessage): string 
  * @category constants
  * @since 0.0.0
  */
-export const COMMITLINT_MAX_LINE_LENGTH = 100;
+export const COMMITLINT_MAX_LINE_LENGTH = 100
 
 /**
  * The longest commit subject that survives the squash body: a subject becomes a
@@ -110,7 +111,7 @@ export const COMMITLINT_MAX_LINE_LENGTH = 100;
  * @category constants
  * @since 0.0.0
  */
-export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2;
+export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2
 
 /**
  * The longest PR title whose pinned header `<title> (#n)` stays within
@@ -130,7 +131,7 @@ export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2;
  * @since 0.0.0
  */
 export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
-  COMMITLINT_MAX_LINE_LENGTH - Str.length(` (#${prNumber})`);
+  COMMITLINT_MAX_LINE_LENGTH - Str.length(` (#${prNumber})`)
 
 /**
  * The squash header every Yeet merge pins as `commit_title`: `<PR title> (#n)`.
@@ -157,9 +158,9 @@ export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
  * @since 0.0.0
  */
 export const pinnedSquashCommitTitle: {
-  (title: string, prNumber: number): string;
-  (prNumber: number): (title: string) => string;
-} = dual(2, (title: string, prNumber: number): string => `${title} (#${prNumber})`);
+  (title: string, prNumber: number): string
+  (prNumber: number): (title: string) => string
+} = dual(2, (title: string, prNumber: number): string => `${title} (#${prNumber})`)
 
 /**
  * Why a linted squash header no longer matches the PR title read again just
@@ -190,18 +191,16 @@ export const pinnedSquashCommitTitle: {
  * @since 0.0.0
  */
 export const squashTitleDrift: {
-  (linted: SquashCommitMessage, prNumber: number, freshTitle: string): O.Option<string>;
-  (prNumber: number, freshTitle: string): (linted: SquashCommitMessage) => O.Option<string>;
-} = dual(
-  3,
-  (linted: SquashCommitMessage, prNumber: number, freshTitle: string): O.Option<string> =>
-    O.liftPredicate(pinnedSquashCommitTitle(freshTitle, prNumber), (header) => header !== linted.header).pipe(
-      O.map(
-        (header) =>
-          `the PR title changed after the squash message was linted: linted "${linted.header}", now "${header}"; re-run the merge to lint the new title`
-      )
+  (linted: SquashCommitMessage, prNumber: number, freshTitle: string): O.Option<string>
+  (prNumber: number, freshTitle: string): (linted: SquashCommitMessage) => O.Option<string>
+} = dual(3, (linted: SquashCommitMessage, prNumber: number, freshTitle: string): O.Option<string> =>
+  O.liftPredicate(pinnedSquashCommitTitle(freshTitle, prNumber), (header) => header !== linted.header).pipe(
+    O.map(
+      (header) =>
+        `the PR title changed after the squash message was linted: linted "${linted.header}", now "${header}"; re-run the merge to lint the new title`
     )
-);
+  )
+)
 
 /**
  * **Example** (Describe a long bullet)
@@ -222,7 +221,7 @@ export class SquashCommitlintOffendingLine extends S.Opaque<
 >()(
   S.Struct({ line: S.Finite, length: S.Finite, text: S.String }).pipe(
     $I.annoteSchema("SquashCommitlintOffendingLine", {
-      description: "A predicted squash message line longer than the commitlint limit, 1-based.",
+      description: "A predicted squash message line longer than the commitlint limit, 1-based."
     })
   )
 ) {}
@@ -264,10 +263,10 @@ export class SquashCommitlintPass extends S.Opaque<SquashCommitlintPass, { reado
 export class SquashCommitlintFail extends S.Opaque<SquashCommitlintFail, { readonly brand: unique symbol }>()(
   S.TaggedStruct("fail", {
     rules: S.NonEmptyArray(S.NonEmptyString),
-    offendingLines: S.Array(SquashCommitlintOffendingLine),
+    offendingLines: S.Array(SquashCommitlintOffendingLine)
   }).pipe(
     $I.annoteSchema("SquashCommitlintFail", {
-      description: "Commitlint refused the predicted squash message, naming the rules and the lines over the limit.",
+      description: "Commitlint refused the predicted squash message, naming the rules and the lines over the limit."
     })
   )
 ) {}
@@ -293,7 +292,7 @@ export class SquashCommitlintUnavailable extends S.Opaque<
 >()(
   S.TaggedStruct("unavailable", { detail: S.NonEmptyString }).pipe(
     $I.annoteSchema("SquashCommitlintUnavailable", {
-      description: "Commitlint could not run or gave no verdict; an unknown, never a pass.",
+      description: "Commitlint could not run or gave no verdict; an unknown, never a pass."
     })
   )
 ) {}
@@ -316,13 +315,13 @@ export class SquashCommitlintUnavailable extends S.Opaque<
 export const SquashCommitlintVerdict = S.Union([
   SquashCommitlintPass,
   SquashCommitlintFail,
-  SquashCommitlintUnavailable,
+  SquashCommitlintUnavailable
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("SquashCommitlintVerdict", {
-    description: "Pass, fail with the named rules, or no verdict.",
+    description: "Pass, fail with the named rules, or no verdict."
   })
-);
+)
 
 /**
  * What commitlint said about the predicted squash message.
@@ -330,7 +329,7 @@ export const SquashCommitlintVerdict = S.Union([
  * @category models
  * @since 0.0.0
  */
-export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type;
+export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type
 
 /**
  * **Example** (A passing report)
@@ -351,25 +350,25 @@ export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type;
 export class SquashCommitlintReport extends S.Opaque<SquashCommitlintReport, { readonly brand: unique symbol }>()(
   S.Struct({ message: SquashCommitMessage, verdict: SquashCommitlintVerdict }).pipe(
     $I.annoteSchema("SquashCommitlintReport", {
-      description: "The predicted squash message and commitlint's verdict on it.",
+      description: "The predicted squash message and commitlint's verdict on it."
     })
   )
 ) {}
 
 // `✖   footer's lines must not be longer than 100 characters [footer-max-line-length]`
-const COMMITLINT_ERROR_RULE = /^\s*✖.*\[([a-z0-9-]+)\]\s*$/u;
+const COMMITLINT_ERROR_RULE = /^\s*✖.*\[([a-z0-9-]+)\]\s*$/u
 
 // Commitlint colors its report when a TTY or FORCE_COLOR asks; the child runs
 // with NO_COLOR, and the codes are stripped anyway before the rule is read.
-const ANSI_ESCAPE = /\u001b\[[0-9;]*m/gu;
+const ANSI_ESCAPE = /\u001b\[[0-9;]*m/gu
 
 const namedErrorRules = (output: string): ReadonlyArray<string> =>
   A.filterMap(Str.split("\n")(Str.replace(ANSI_ESCAPE, Str.empty)(output)), (line) =>
     Result.fromNullishOr(COMMITLINT_ERROR_RULE.exec(line)?.[1], () => undefined)
-  );
+  )
 
 // Body and footer max-line-length rules exempt URL lines; the header never does.
-const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u;
+const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u
 
 /**
  * The lines of the rendered message longer than {@link COMMITLINT_MAX_LINE_LENGTH}, 1-based.
@@ -402,7 +401,7 @@ export const squashCommitlintOffendingLines = (
     Str.length(text) > COMMITLINT_MAX_LINE_LENGTH && (index === 0 || !COMMITLINT_URL_LINE.test(text))
       ? Result.succeed(SquashCommitlintOffendingLine.make({ line: index + 1, length: Str.length(text), text }))
       : Result.failVoid
-  );
+  )
 
 /**
  * One finished commitlint run over a predicted message: its exit status, the
@@ -427,7 +426,7 @@ export const squashCommitlintOffendingLines = (
 export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: unique symbol }>()(
   S.Struct({ exitCode: S.Finite, output: S.String, message: SquashCommitMessage }).pipe(
     $I.annoteSchema("CommitlintRun", {
-      description: "A finished commitlint run: exit status, printed report, and the message it read.",
+      description: "A finished commitlint run: exit status, printed report, and the message it read."
     })
   )
 ) {}
@@ -457,22 +456,22 @@ export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: uni
  * @since 0.0.0
  */
 export const classifyCommitlintRun = ({ exitCode, output, message }: CommitlintRun): SquashCommitlintVerdict => {
-  if (exitCode === 0) return SquashCommitlintPass.make({});
-  const rules = A.dedupe(namedErrorRules(output));
+  if (exitCode === 0) return SquashCommitlintPass.make({})
+  const rules = A.dedupe(namedErrorRules(output))
   return A.match(rules, {
     onEmpty: (): SquashCommitlintVerdict =>
       SquashCommitlintUnavailable.make({
-        detail: `commitlint exited ${exitCode} without naming a rule: ${Str.trim(output) || "no output"}`,
+        detail: `commitlint exited ${exitCode} without naming a rule: ${Str.trim(output) || "no output"}`
       }),
     onNonEmpty: (named) =>
-      SquashCommitlintFail.make({ rules: named, offendingLines: squashCommitlintOffendingLines(message) }),
-  });
-};
+      SquashCommitlintFail.make({ rules: named, offendingLines: squashCommitlintOffendingLines(message) })
+  })
+}
 
-const encoder = new TextEncoder();
+const encoder = new TextEncoder()
 
 interface SquashLintCheckout {
-  readonly repoRoot: string;
+  readonly repoRoot: string
 }
 
 /**
@@ -507,44 +506,44 @@ export const lintSquashCommitMessage = Effect.fn("Yeet.lintSquashCommitMessage")
         extendEnv: true,
         stdin: Stream.make(encoder.encode(renderSquashCommitMessage(message))),
         stdout: "pipe",
-        stderr: "pipe",
-      });
+        stderr: "pipe"
+      })
       const [code, output] = yield* Effect.all([handle.exitCode, handle.all.pipe(Stream.decodeText, Stream.mkString)], {
-        concurrency: "unbounded",
-      });
-      return classifyCommitlintRun(CommitlintRun.make({ exitCode: code, output, message }));
+        concurrency: "unbounded"
+      })
+      return classifyCommitlintRun(CommitlintRun.make({ exitCode: code, output, message }))
     })
   ).pipe(
     Effect.catch((cause) =>
       Effect.succeed(SquashCommitlintUnavailable.make({ detail: `bunx commitlint could not run: ${cause.message}` }))
     )
-  );
-  return SquashCommitlintReport.make({ message, verdict });
-});
+  )
+  return SquashCommitlintReport.make({ message, verdict })
+})
 
 const renderOffending = (lines: ReadonlyArray<SquashCommitlintOffendingLine>): string =>
   A.join(
     A.map(lines, (line) => `line ${line.line} (${line.length} chars): "${line.text}"`),
     "; "
-  );
+  )
 
 // Which part of the squash a rule judges: header, type, scope and subject rules
 // read the pinned `<PR title> (#n)` line, body and footer rules read the commit
 // messages below it. Offending line numbers back the same split (line 1 is the
 // header) for a length rule whose family name is not recognised.
-const HEADER_RULE = /^(?:header|type|scope|subject)-/u;
-const COMMITS_RULE = /^(?:body|footer)-/u;
+const HEADER_RULE = /^(?:header|type|scope|subject)-/u
+const COMMITS_RULE = /^(?:body|footer)-/u
 
 const remedies = (
   rules: ReadonlyArray<string>,
   offendingLines: ReadonlyArray<SquashCommitlintOffendingLine>
 ): ReadonlyArray<string> => {
-  const header = A.some(rules, (rule) => HEADER_RULE.test(rule)) || A.some(offendingLines, (line) => line.line === 1);
-  const commits = A.some(rules, (rule) => COMMITS_RULE.test(rule)) || A.some(offendingLines, (line) => line.line > 1);
-  const title = `shorten or reword the PR title: the header is "<title> (#n)", ${COMMITLINT_MAX_LINE_LENGTH} chars or fewer`;
-  const subjects = `the squash body bullets every commit subject as "* <subject>", so reword commit subjects to ${SQUASH_COMMIT_SUBJECT_MAX_LENGTH} chars or fewer and keep body lines to ${COMMITLINT_MAX_LINE_LENGTH} or fewer`;
-  return header || commits ? [...(header ? [title] : []), ...(commits ? [subjects] : [])] : [title, subjects];
-};
+  const header = A.some(rules, (rule) => HEADER_RULE.test(rule)) || A.some(offendingLines, (line) => line.line === 1)
+  const commits = A.some(rules, (rule) => COMMITS_RULE.test(rule)) || A.some(offendingLines, (line) => line.line > 1)
+  const title = `shorten or reword the PR title: the header is "<title> (#n)", ${COMMITLINT_MAX_LINE_LENGTH} chars or fewer`
+  const subjects = `the squash body bullets every commit subject as "* <subject>", so reword commit subjects to ${SQUASH_COMMIT_SUBJECT_MAX_LENGTH} chars or fewer and keep body lines to ${COMMITLINT_MAX_LINE_LENGTH} or fewer`
+  return header || commits ? [...(header ? [title] : []), ...(commits ? [subjects] : [])] : [title, subjects]
+}
 
 /**
  * One line for a verdict: `pass`, the failing rules with the offending lines
@@ -579,9 +578,9 @@ export const renderSquashCommitlintVerdict = (verdict: SquashCommitlintVerdict):
       A.join(
         [
           `${A.join(rules, ", ")}${A.isReadonlyArrayNonEmpty(offendingLines) ? ` at ${renderOffending(offendingLines)}` : ""}`,
-          ...remedies(rules, offendingLines),
+          ...remedies(rules, offendingLines)
         ],
         "; "
       ),
-    unavailable: ({ detail }) => `commitlint gave no verdict (${detail}); an unknown is never a pass`,
-  });
+    unavailable: ({ detail }) => `commitlint gave no verdict (${detail}); an unknown is never a pass`
+  })

@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { A, P, Text } from "@beep/utils";
-import * as Flag from "effect/cli/Flag";
+import * as Flag from "effect/cli/Flag"
+
+import { A, P, Text } from "@beep/utils"
 /**
  * `--json` flag with a caller-supplied description.
  *
@@ -40,7 +41,7 @@ import * as Flag from "effect/cli/Flag";
  * @since 0.0.0
  */
 export const jsonFlagWith = (description: string) =>
-  Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription(description));
+  Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription(description))
 
 /**
  * Standard `--json` flag used by commands that support machine-readable output.
@@ -64,7 +65,7 @@ export const jsonFlagWith = (description: string) =>
  * @category configuration
  * @since 0.0.0
  */
-export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output");
+export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output")
 
 /**
  * `--package` / `-p` flag selecting a workspace package.
@@ -98,7 +99,7 @@ export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output");
  * @since 0.0.0
  */
 export const packageFlag = (description = "Target a workspace package by name or repo-relative path") =>
-  Flag.String("package").pipe(Flag.withAlias("p"), Flag.withDescription(description));
+  Flag.String("package").pipe(Flag.withAlias("p"), Flag.withDescription(description))
 
 /**
  * `--output` / `-o` flag selecting an output file path.
@@ -126,7 +127,7 @@ export const packageFlag = (description = "Target a workspace package by name or
  * @since 0.0.0
  */
 export const outputFlag = (description = "Write output to a specific file path") =>
-  Flag.String("output").pipe(Flag.withAlias("o"), Flag.withDescription(description));
+  Flag.String("output").pipe(Flag.withAlias("o"), Flag.withDescription(description))
 
 /**
  * `--verbose` flag toggling additional diagnostic output.
@@ -154,7 +155,7 @@ export const outputFlag = (description = "Write output to a specific file path")
  * @since 0.0.0
  */
 export const verboseFlag = (description = "Print additional diagnostic output") =>
-  Flag.Boolean("verbose").pipe(Flag.withDefault(false), Flag.withDescription(description));
+  Flag.Boolean("verbose").pipe(Flag.withDefault(false), Flag.withDescription(description))
 
 /**
  * `--dry-run` flag previewing changes without writing.
@@ -187,7 +188,7 @@ export const verboseFlag = (description = "Print additional diagnostic output") 
  * @since 0.0.0
  */
 export const dryRunFlag = (description = "Preview changes without writing files") =>
-  Flag.Boolean("dry-run").pipe(Flag.withDefault(false), Flag.withDescription(description));
+  Flag.Boolean("dry-run").pipe(Flag.withDefault(false), Flag.withDescription(description))
 
 /**
  * `--force` flag permitting destructive overwrites.
@@ -221,7 +222,7 @@ export const dryRunFlag = (description = "Preview changes without writing files"
  * @since 0.0.0
  */
 export const forceFlag = (description = "Overwrite existing output") =>
-  Flag.Boolean("force").pipe(Flag.withDefault(false), Flag.withDescription(description));
+  Flag.Boolean("force").pipe(Flag.withDefault(false), Flag.withDescription(description))
 
 /**
  * Split a comma-separated flag value, trimming entries and dropping empties.
@@ -249,7 +250,7 @@ export const forceFlag = (description = "Overwrite existing output") =>
  * @category normalization
  * @since 0.0.0
  */
-export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCommaSeparatedTrimmed;
+export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCommaSeparatedTrimmed
 
 /**
  * Keep only the string entries of a variadic argument array.
@@ -282,4 +283,4 @@ export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCom
  * @category normalization
  * @since 0.0.0
  */
-export const variadicStrings: (values: ReadonlyArray<unknown>) => ReadonlyArray<string> = A.filter(P.isString);
+export const variadicStrings: (values: ReadonlyArray<unknown>) => ReadonlyArray<string> = A.filter(P.isString)

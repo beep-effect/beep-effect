@@ -5,12 +5,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as S from "effect/Schema";
-import { PracticeKgBundleManifest } from "./PracticeKg.schemas.ts";
+import * as Context from "effect/Context"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.host");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+
+import { PracticeKgBundleManifest } from "./PracticeKg.schemas.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.host")
 
 /**
  * Bundle metadata and optional corpus pointer supplied by the owning host.
@@ -30,10 +32,10 @@ export class PracticeKgBundleContext extends S.Opaque<PracticeKgBundleContext, {
   S.Struct({
     bundleDir: S.NonEmptyString,
     corpusRoot: S.optionalKey(S.NonEmptyString),
-    manifest: PracticeKgBundleManifest,
+    manifest: PracticeKgBundleManifest
   }).pipe(
     $I.annoteSchema("PracticeKgBundleContext", {
-      description: "Host-resolved bundle metadata and optional corpus content pointer.",
+      description: "Host-resolved bundle metadata and optional corpus content pointer."
     })
   )
 ) {}

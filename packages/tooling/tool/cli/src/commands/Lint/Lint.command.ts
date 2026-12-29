@@ -5,19 +5,21 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { A } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { lintCoverageOwnersCommand } from "./CoverageOwners.ts";
-import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts";
-import { lintJudgeRubricCommand } from "./JudgeRubric.ts";
-import { lintPolicyCommand } from "./LintPolicy.command.ts";
-import { lintPackageScriptsCommand } from "./PackageScripts.command.ts";
-import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts";
-import { lintSchemaTopologyCommand } from "./SchemaTopology.ts";
-import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Command from "effect/cli/Command"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { A } from "@beep/utils"
+
+import { lintCoverageOwnersCommand } from "./CoverageOwners.ts"
+import { lintIdentityRegistryCommand } from "./IdentityRegistry.ts"
+import { lintJudgeRubricCommand } from "./JudgeRubric.ts"
+import { lintPolicyCommand } from "./LintPolicy.command.ts"
+import { lintPackageScriptsCommand } from "./PackageScripts.command.ts"
+import { lintPackageTestTypecheckCommand } from "./PackageTestTypecheck.ts"
+import { lintSchemaTopologyCommand } from "./SchemaTopology.ts"
+import { lintTsconfigOverlayCommand } from "./TsconfigOverlay.ts"
 
 const lintSubcommands = [
   lintPackageScriptsCommand,
@@ -27,16 +29,16 @@ const lintSubcommands = [
   lintPackageTestTypecheckCommand,
   lintPolicyCommand,
   lintSchemaTopologyCommand,
-  lintTsconfigOverlayCommand,
-];
+  lintTsconfigOverlayCommand
+]
 
-const BARE_LINT_SUMMARY = "beep lint: nothing ran; a root flag such as --log-level skips the lint sweep.";
+const BARE_LINT_SUMMARY = "beep lint: nothing ran; a root flag such as --log-level skips the lint sweep."
 
 const bareLintLines: ReadonlyArray<string> = [
   BARE_LINT_SUMMARY,
   "Run the sweep with `bun run lint`, or one policy check:",
-  ...A.map(lintSubcommands, (command) => `- bun run beep lint ${command.name}`),
-];
+  ...A.map(lintSubcommands, (command) => `- bun run beep lint ${command.name}`)
+]
 
 /**
  * Lint command group.
@@ -62,7 +64,7 @@ export const lintCommand = Command.make(
   "lint",
   {},
   Effect.fn(function* () {
-    yield* Effect.forEach(bareLintLines, (line) => Console.error(line), { concurrency: 1, discard: true });
-    return yield* failWithReportedExit(BARE_LINT_SUMMARY, 1);
+    yield* Effect.forEach(bareLintLines, (line) => Console.error(line), { concurrency: 1, discard: true })
+    return yield* failWithReportedExit(BARE_LINT_SUMMARY, 1)
   })
-).pipe(Command.withDescription("Repository lint policy checks"), Command.withSubcommands(lintSubcommands));
+).pipe(Command.withDescription("Repository lint policy checks"), Command.withSubcommands(lintSubcommands))

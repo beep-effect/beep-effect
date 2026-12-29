@@ -6,22 +6,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { Unit } from "@beep/gate-report/GateReport";
-import { Item, Location } from "@beep/gate-report/Item";
-import { DiagnosticKeyInput, diagnosticKey } from "@beep/gate-report/ItemKey";
-import { Count, DurationMs, IsoInstant, Text } from "@beep/gate-report/Scalars";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { boundedExcerpt } from "./Excerpt.ts";
-import { DiagnosticSeverity, parseDiagnosticLine, TsDiagnostic } from "./TsDiagnostic.ts";
 
-const $I = $RepoGateRunId.create("TypeCheckAdapter");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { Unit } from "@beep/gate-report/GateReport"
+import { Item, Location } from "@beep/gate-report/Item"
+import { DiagnosticKeyInput, diagnosticKey } from "@beep/gate-report/ItemKey"
+import { Count, DurationMs, IsoInstant, Text } from "@beep/gate-report/Scalars"
+import { $RepoGateRunId } from "@beep/identity/packages"
+
+import { boundedExcerpt } from "./Excerpt.ts"
+import { DiagnosticSeverity, TsDiagnostic, parseDiagnosticLine } from "./TsDiagnostic.ts"
+
+const $I = $RepoGateRunId.create("TypeCheckAdapter")
 
 /**
  * What every `check` run states before its diagnostics: its id, gate,
@@ -57,10 +60,10 @@ export class CheckRun extends S.Opaque<CheckRun, { readonly brand: unique symbol
     durationMs: DurationMs,
     inputFingerprint: Text,
     head: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    branch: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    branch: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("CheckRun", {
-      description: "A check run's id, gate, package, project file, start, duration and input fingerprint.",
+      description: "A check run's id, gate, package, project file, start, duration and input fingerprint."
     })
   )
 ) {}
@@ -86,10 +89,10 @@ export class CompilerRun extends S.Opaque<CompilerRun, { readonly brand: unique 
     run: CheckRun,
     exitCode: S.Int,
     output: S.String,
-    unitsChecked: Count.pipe(S.withConstructorDefault(Effect.succeed(1))),
+    unitsChecked: Count.pipe(S.withConstructorDefault(Effect.succeed(1)))
   }).pipe(
     $I.annoteSchema("CompilerRun", {
-      description: "A finished compiler run: its exit code, its output and how many units it checked.",
+      description: "A finished compiler run: its exit code, its output and how many units it checked."
     })
   )
 ) {}
@@ -113,10 +116,10 @@ export class CompilerRun extends S.Opaque<CompilerRun, { readonly brand: unique 
 export class UnbuiltReference extends S.Opaque<UnbuiltReference, { readonly brand: unique symbol }>()(
   S.Struct({
     reference: Text,
-    declarationFile: Text,
+    declarationFile: Text
   }).pipe(
     $I.annoteSchema("UnbuiltReference", {
-      description: "A referenced project whose declaration index is not built.",
+      description: "A referenced project whose declaration index is not built."
     })
   )
 ) {}
@@ -148,23 +151,23 @@ export class UnbuiltReference extends S.Opaque<UnbuiltReference, { readonly bran
 export class UnbuiltProbe extends S.Opaque<UnbuiltProbe, { readonly brand: unique symbol }>()(
   S.Struct({
     run: CheckRun,
-    missing: UnbuiltReference.pipe(S.NonEmptyArray),
+    missing: UnbuiltReference.pipe(S.NonEmptyArray)
   }).pipe(
     $I.annoteSchema("UnbuiltProbe", {
-      description: "The referenced projects with no declaration index that stopped a check before its compiler.",
+      description: "The referenced projects with no declaration index that stopped a check before its compiler."
     })
   )
 ) {}
 
-const stripAnsi: (text: string) => string = Str.replace(/\u001b\[[0-9;]*m/gu, "");
+const stripAnsi: (text: string) => string = Str.replace(/\u001b\[[0-9;]*m/gu, "")
 
 const locationOf = (file: string, diagnostic: TsDiagnostic): O.Option<Location> =>
-  Location.makeOption({ file, line: diagnostic.line, column: diagnostic.column });
+  Location.makeOption({ file, line: diagnostic.line, column: diagnostic.column })
 
 const diagnosticItem = (input: {
-  readonly keyFile: string;
-  readonly unit: string;
-  readonly diagnostic: TsDiagnostic;
+  readonly keyFile: string
+  readonly unit: string
+  readonly diagnostic: TsDiagnostic
 }): Item =>
   Item.make({
     key: diagnosticKey(
@@ -176,22 +179,22 @@ const diagnosticItem = (input: {
     outcome: DiagnosticSeverity.is.warning(input.diagnostic.severity) ? "warned" : "failed",
     location: locationOf(input.unit, input.diagnostic),
     code: O.some(input.diagnostic.code),
-    severity: O.some(input.diagnostic.severity),
-  });
+    severity: O.some(input.diagnostic.severity)
+  })
 
 const compilerItem =
   (project: string) =>
   (diagnostic: TsDiagnostic): Item => {
-    const file = O.getOrElse(diagnostic.file, () => project);
-    return diagnosticItem({ keyFile: file, unit: file, diagnostic });
-  };
+    const file = O.getOrElse(diagnostic.file, () => project)
+    return diagnosticItem({ keyFile: file, unit: file, diagnostic })
+  }
 
 const runEvents = (input: {
-  readonly run: CheckRun;
-  readonly items: ReadonlyArray<Item>;
-  readonly exitCode: number;
-  readonly unitsChecked: number;
-  readonly logExcerpt: O.Option<string>;
+  readonly run: CheckRun
+  readonly items: ReadonlyArray<Item>
+  readonly exitCode: number
+  readonly unitsChecked: number
+  readonly logExcerpt: O.Option<string>
 }): ReadonlyArray<GateEvent> => [
   GateEvent.cases.RunStarted.make({
     runId: input.run.runId,
@@ -201,7 +204,7 @@ const runEvents = (input: {
     startedAt: input.run.startedAt,
     inputFingerprint: input.run.inputFingerprint,
     head: input.run.head,
-    branch: input.run.branch,
+    branch: input.run.branch
   }),
   GateEvent.cases.UnitQueued.make({ unit: Unit.make({ id: input.run.subject, kind: "package" }) }),
   ...A.map(input.items, (item) => GateEvent.cases.ItemFinished.make({ item })),
@@ -210,9 +213,9 @@ const runEvents = (input: {
     reason: input.exitCode === 0 ? "passed" : "failed",
     exitCode: O.some(input.exitCode),
     collected: O.some(input.unitsChecked),
-    logExcerpt: input.logExcerpt,
-  }),
-];
+    logExcerpt: input.logExcerpt
+  })
+]
 
 /**
  * Turn compiler output into the events of a `check` run.
@@ -253,16 +256,16 @@ export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> 
     A.map(flow(Str.trim, parseDiagnosticLine)),
     A.getSomes,
     A.map(compilerItem(compiler.run.project))
-  );
-  const unexplained = compiler.exitCode !== 0 && A.isReadonlyArrayEmpty(items);
+  )
+  const unexplained = compiler.exitCode !== 0 && A.isReadonlyArrayEmpty(items)
   return runEvents({
     run: compiler.run,
     exitCode: compiler.exitCode,
     unitsChecked: compiler.unitsChecked,
     items,
-    logExcerpt: unexplained ? boundedExcerpt(compiler.output) : O.none(),
-  });
-};
+    logExcerpt: unexplained ? boundedExcerpt(compiler.output) : O.none()
+  })
+}
 
 /**
  * Turn the unbuilt-reference probe's finding into the events of a `check`
@@ -311,8 +314,8 @@ export const unbuiltReferenceEvents = (probe: UnbuiltProbe): ReadonlyArray<GateE
           column: 0,
           severity: "error",
           code: "TS6305",
-          message: `Output file '${missing.declarationFile}' has not been built from source file '${missing.reference}'.`,
-        }),
+          message: `Output file '${missing.declarationFile}' has not been built from source file '${missing.reference}'.`
+        })
       })
-    ),
-  });
+    )
+  })

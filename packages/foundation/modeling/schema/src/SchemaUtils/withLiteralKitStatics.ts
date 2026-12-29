@@ -5,10 +5,12 @@
  * @since 0.0.0
  */
 
-import { withStatics } from "./withStatics.ts";
-import type { A } from "@beep/utils";
-import type * as SchemaAST from "effect/SchemaAST";
-import type { LiteralKit as LiteralKitSchema } from "../LiteralKit/index.ts";
+import type * as SchemaAST from "effect/SchemaAST"
+
+import type { A } from "@beep/utils"
+
+import type { LiteralKit as LiteralKitSchema } from "../LiteralKit/index.ts"
+import { withStatics } from "./withStatics.ts"
 
 /**
  * The keyed helpers {@link withLiteralKitStatics} copies from a kit.
@@ -22,8 +24,9 @@ import type { LiteralKit as LiteralKitSchema } from "../LiteralKit/index.ts";
  * @category type-level
  * @since 0.0.0
  */
-export interface LiteralKitStatics<L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>>
-  extends LiteralKitStaticsRecord<L> {}
+export interface LiteralKitStatics<
+  L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
+> extends LiteralKitStaticsRecord<L> {}
 
 // `withStatics` takes a record type, and an interface has no implicit index
 // signature, so the implementation builds the alias and the signature names
@@ -31,7 +34,7 @@ export interface LiteralKitStatics<L extends A.NonEmptyReadonlyArray<SchemaAST.L
 type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>> = Pick<
   LiteralKitSchema<L>,
   "is" | "anyOf" | "Enum" | "match" | "matchOrElse" | "toTaggedUnion"
->;
+>
 
 /**
  * Copies a kit's keyed helpers (`is`, `anyOf`, `Enum`, `match`, `matchOrElse`, `toTaggedUnion`) onto
@@ -63,13 +66,11 @@ type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.Literal
 export const withLiteralKitStatics = <const L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>>(
   literalKit: LiteralKitSchema<L>
 ): (<S extends object>(schema: S) => S & LiteralKitStatics<L>) =>
-  withStatics(
-    (): LiteralKitStaticsRecord<L> => ({
-      is: literalKit.is,
-      anyOf: literalKit.anyOf,
-      Enum: literalKit.Enum,
-      match: literalKit.match,
-      matchOrElse: literalKit.matchOrElse,
-      toTaggedUnion: literalKit.toTaggedUnion,
-    })
-  );
+  withStatics((): LiteralKitStaticsRecord<L> => ({
+    is: literalKit.is,
+    anyOf: literalKit.anyOf,
+    Enum: literalKit.Enum,
+    match: literalKit.match,
+    matchOrElse: literalKit.matchOrElse,
+    toTaggedUnion: literalKit.toTaggedUnion
+  }))

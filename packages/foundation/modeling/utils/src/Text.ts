@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, flow } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual, flow } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
 
 /**
  * Splits comma-separated text, trims each entry, and drops empty values.
@@ -27,7 +27,7 @@ import * as Str from "effect/String";
  * @category utilities
  * @since 0.0.0
  */
-export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty));
+export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty))
 
 /**
  * Joins text lines with a newline separator.
@@ -46,7 +46,7 @@ export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), 
  * @category utilities
  * @since 0.0.0
  */
-export const joinLines = (lines: ReadonlyArray<string>): string => A.join(lines, "\n");
+export const joinLines = (lines: ReadonlyArray<string>): string => A.join(lines, "\n")
 
 /**
  * Newline grammar of {@link lineCharacterAt}.
@@ -61,22 +61,22 @@ export const joinLines = (lines: ReadonlyArray<string>): string => A.join(lines,
  * prefix.
  */
 type LineBreakGrammar = {
-  readonly unicodeSeparators?: boolean;
-  readonly crlfLookahead?: "text" | "prefix";
-};
+  readonly unicodeSeparators?: boolean
+  readonly crlfLookahead?: "text" | "prefix"
+}
 
-const CARRIAGE_RETURN = "\r";
-const LINE_FEED = "\n";
-const LINE_SEPARATOR = "\u2028";
-const PARAGRAPH_SEPARATOR = "\u2029";
+const CARRIAGE_RETURN = "\r"
+const LINE_FEED = "\n"
+const LINE_SEPARATOR = "\u2028"
+const PARAGRAPH_SEPARATOR = "\u2029"
 
 const lineBreakWidth = (text: string, index: number, pairEnd: number, unicodeSeparators: boolean): number => {
-  const char = text[index];
+  const char = text[index]
   if (char === CARRIAGE_RETURN) {
-    return index + 1 < pairEnd && text[index + 1] === LINE_FEED ? 2 : 1;
+    return index + 1 < pairEnd && text[index + 1] === LINE_FEED ? 2 : 1
   }
-  return char === LINE_FEED || (unicodeSeparators && (char === LINE_SEPARATOR || char === PARAGRAPH_SEPARATOR)) ? 1 : 0;
-};
+  return char === LINE_FEED || (unicodeSeparators && (char === LINE_SEPARATOR || char === PARAGRAPH_SEPARATOR)) ? 1 : 0
+}
 
 /**
  * Converts a code-unit offset into a zero-based line and character position.
@@ -109,28 +109,28 @@ const lineBreakWidth = (text: string, index: number, pairEnd: number, unicodeSep
  * @since 0.0.0
  */
 export const lineCharacterAt: {
-  (offset: number, grammar?: LineBreakGrammar): (text: string) => { readonly line: number; readonly character: number };
-  (text: string, offset: number, grammar?: LineBreakGrammar): { readonly line: number; readonly character: number };
+  (offset: number, grammar?: LineBreakGrammar): (text: string) => { readonly line: number; readonly character: number }
+  (text: string, offset: number, grammar?: LineBreakGrammar): { readonly line: number; readonly character: number }
 } = dual(
   (args) => P.isString(args[0]),
   (text: string, offset: number, grammar?: LineBreakGrammar): { readonly line: number; readonly character: number } => {
-    const limit = Math.min(offset, text.length);
-    const pairEnd = grammar?.crlfLookahead === "prefix" ? limit : text.length;
-    const unicodeSeparators = grammar?.unicodeSeparators === true;
-    let line = 0;
-    let lineStart = 0;
-    let index = 0;
+    const limit = Math.min(offset, text.length)
+    const pairEnd = grammar?.crlfLookahead === "prefix" ? limit : text.length
+    const unicodeSeparators = grammar?.unicodeSeparators === true
+    let line = 0
+    let lineStart = 0
+    let index = 0
     while (index < limit) {
-      const width = lineBreakWidth(text, index, pairEnd, unicodeSeparators);
-      index += Math.max(width, 1);
+      const width = lineBreakWidth(text, index, pairEnd, unicodeSeparators)
+      index += Math.max(width, 1)
       if (width > 0) {
-        line++;
-        lineStart = index;
+        line++
+        lineStart = index
       }
     }
-    return { line, character: offset - lineStart };
+    return { line, character: offset - lineStart }
   }
-);
+)
 
 /**
  * Indexes one source for repeated code-unit offset lookups.
@@ -159,35 +159,35 @@ export const lineCharacterAt: {
  * @since 0.0.0
  */
 export const lineCharacterIndex: {
-  (text: string, grammar?: LineBreakGrammar): (offset: number) => { readonly line: number; readonly character: number };
+  (text: string, grammar?: LineBreakGrammar): (offset: number) => { readonly line: number; readonly character: number }
   (
     grammar?: LineBreakGrammar
-  ): (text: string) => (offset: number) => { readonly line: number; readonly character: number };
+  ): (text: string) => (offset: number) => { readonly line: number; readonly character: number }
 } = dual(
   (args) => P.isString(args[0]),
   (text: string, grammar?: LineBreakGrammar) => {
-    const breaks: Array<number> = [];
-    const starts: Array<number> = [0];
-    const lineBreak = grammar?.unicodeSeparators === true ? /\r\n|[\n\r\u2028\u2029]/g : /\r\n|[\n\r]/g;
-    const prefixLookahead = grammar?.crlfLookahead === "prefix";
-    const textLength = text.length;
+    const breaks: Array<number> = []
+    const starts: Array<number> = [0]
+    const lineBreak = grammar?.unicodeSeparators === true ? /\r\n|[\n\r\u2028\u2029]/g : /\r\n|[\n\r]/g
+    const prefixLookahead = grammar?.crlfLookahead === "prefix"
+    const textLength = text.length
     for (let match = lineBreak.exec(text); match !== null; match = lineBreak.exec(text)) {
-      breaks.push(match.index + 1);
-      starts.push(match.index + match[0].length);
+      breaks.push(match.index + 1)
+      starts.push(match.index + match[0].length)
     }
     return (offset: number) => {
-      const limit = Math.min(offset, textLength);
-      let low = 0;
-      let high = breaks.length;
+      const limit = Math.min(offset, textLength)
+      let low = 0
+      let high = breaks.length
       while (low < high) {
-        const middle = Math.floor((low + high) / 2);
-        if (A.getUnsafe(breaks, middle) <= Math.ceil(limit)) low = middle + 1;
-        else high = middle;
+        const middle = Math.floor((low + high) / 2)
+        if (A.getUnsafe(breaks, middle) <= Math.ceil(limit)) low = middle + 1
+        else high = middle
       }
-      const start = A.getUnsafe(starts, low);
+      const start = A.getUnsafe(starts, low)
       const lineStart =
-        prefixLookahead && low > 0 && breaks[low - 1] === start - 1 && limit <= start - 1 ? start - 1 : start;
-      return { line: low, character: offset - lineStart };
-    };
+        prefixLookahead && low > 0 && breaks[low - 1] === start - 1 && limit <= start - 1 ? start - 1 : start
+      return { line: low, character: offset - lineStart }
+    }
   }
-);
+)

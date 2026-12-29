@@ -17,7 +17,7 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./AllowedDevOrigin.schema.ts";
+export * from "./AllowedDevOrigin.schema.ts"
 /**
  * **Example** (Import CompilerConfig schema)
  *
@@ -30,7 +30,7 @@ export * from "./AllowedDevOrigin.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./Compiler.schema.ts";
+export * from "./Compiler.schema.ts"
 /**
  * Shared named Next.js configuration schemas.
  *
@@ -45,7 +45,7 @@ export * from "./Compiler.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./ConfigPrimitives.schema.ts";
+export * from "./ConfigPrimitives.schema.ts"
 /**
  * Experimental Next.js configuration schemas.
  *
@@ -60,7 +60,7 @@ export * from "./ConfigPrimitives.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./ExperimentalConfig.schema.ts";
+export * from "./ExperimentalConfig.schema.ts"
 /**
  * **Example** (Import ImageConfig schema)
  *
@@ -73,7 +73,7 @@ export * from "./ExperimentalConfig.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./ImageConfig.schema.ts";
+export * from "./ImageConfig.schema.ts"
 /**
  * Shared Next.js config helper schemas.
  *
@@ -88,7 +88,7 @@ export * from "./ImageConfig.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./Shared.schema.ts";
+export * from "./Shared.schema.ts"
 /**
  * **Example** (Import SubresourceIntegrityAlgorithm schema)
  *
@@ -101,7 +101,7 @@ export * from "./Shared.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./SubresourceIntegrityPlugin.schema.ts";
+export * from "./SubresourceIntegrityPlugin.schema.ts"
 /**
  * **Example** (Import TurbopackOptions schema)
  *
@@ -114,4 +114,4 @@ export * from "./SubresourceIntegrityPlugin.schema.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./Turbopack.schema.ts";
+export * from "./Turbopack.schema.ts"

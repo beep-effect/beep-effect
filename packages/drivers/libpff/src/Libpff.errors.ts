@@ -5,20 +5,21 @@
  * @since 0.0.0
  */
 
-import { $LibpffId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $LibpffId.create("Libpff.errors");
-const LibpffErrorReasonBase = LiteralKit(["config", "engine-unavailable", "output-limit", "process", "timeout"]);
+import { $LibpffId } from "@beep/identity"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, Str } from "@beep/utils"
+
+const $I = $LibpffId.create("Libpff.errors")
+const LibpffErrorReasonBase = LiteralKit(["config", "engine-unavailable", "output-limit", "process", "timeout"])
 const LibpffProcessClassification = LiteralKit(["codepage", "corrupt", "password"]).pipe(
   $I.annoteSchema("LibpffProcessClassification", {
-    description: "Sanitized classification derived from bounded pffexport process diagnostics.",
+    description: "Sanitized classification derived from bounded pffexport process diagnostics."
   })
-);
+)
 
 /**
  * **Example** (Log available error reasons)
@@ -34,10 +35,10 @@ const LibpffProcessClassification = LiteralKit(["codepage", "corrupt", "password
  */
 export const LibpffErrorReason = LibpffErrorReasonBase.pipe(
   $I.annoteSchema("LibpffErrorReason", {
-    description: "Redacted technical error reasons emitted by the libpff driver.",
+    description: "Redacted technical error reasons emitted by the libpff driver."
   }),
   SchemaUtils.withLiteralKitStatics(LibpffErrorReasonBase)
-);
+)
 
 /**
  * **Example** (Assign a typed reason)
@@ -52,7 +53,7 @@ export const LibpffErrorReason = LibpffErrorReasonBase.pipe(
  * @category errors
  * @since 0.0.0
  */
-export type LibpffErrorReason = typeof LibpffErrorReason.Type;
+export type LibpffErrorReason = typeof LibpffErrorReason.Type
 
 /**
  * **Example** (Make options with exitCode)
@@ -71,17 +72,17 @@ export type LibpffErrorReason = typeof LibpffErrorReason.Type;
 export class LibpffErrorOptions extends S.Opaque<LibpffErrorOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     cause: S.optionalKey(S.String).annotateKey({
-      description: "Sanitized technical cause string when one is safe to retain.",
+      description: "Sanitized technical cause string when one is safe to retain."
     }),
     exitCode: S.optionalKey(S.Natural).annotateKey({
-      description: "Process exit status associated with the libpff failure when one was available.",
+      description: "Process exit status associated with the libpff failure when one was available."
     }),
     processClassification: S.optionalKey(LibpffProcessClassification).annotateKey({
-      description: "Sanitized process-failure classification derived from bounded stderr without retaining raw output.",
-    }),
+      description: "Sanitized process-failure classification derived from bounded stderr without retaining raw output."
+    })
   }).pipe(
     $I.annoteSchema("LibpffErrorOptions", {
-      description: "Options for configuring LibpffError instances.",
+      description: "Options for configuring LibpffError instances."
     })
   )
 ) {}
@@ -105,27 +106,27 @@ export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: un
     cause: S.OptionFromOptionalKey(S.String).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Sanitized technical cause string when one is safe to retain.",
+        description: "Sanitized technical cause string when one is safe to retain."
       })
     ),
     exitCode: S.OptionFromOptionalKey(S.Natural).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Process exit status associated with the libpff failure when one was available.",
+        description: "Process exit status associated with the libpff failure when one was available."
       })
     ),
     reason: LibpffErrorReason.annotateKey({
-      description: "Redacted technical error reason.",
+      description: "Redacted technical error reason."
     }),
     processClassification: S.OptionFromOptionalKey(LibpffProcessClassification).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Sanitized process-failure classification derived from bounded stderr.",
+        description: "Sanitized process-failure classification derived from bounded stderr."
       })
-    ),
+    )
   },
   $I.annoteError<LibpffError>("LibpffError", {
-    description: "Redacted technical failure raised inside the libpff driver boundary.",
+    description: "Redacted technical failure raised inside the libpff driver boundary."
   })
 ) {
   /**
@@ -142,8 +143,8 @@ export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: un
       cause: O.fromUndefinedOr(options.cause),
       exitCode: O.fromUndefinedOr(options.exitCode),
       processClassification: O.fromUndefinedOr(options.processClassification),
-      reason,
-    });
+      reason
+    })
 }
 
 /**
@@ -164,6 +165,6 @@ export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: un
  * @since 0.0.0
  */
 export const makeLibpffError: {
-  (options?: LibpffErrorOptions): (reason: LibpffErrorReason) => LibpffError;
-  (reason: LibpffErrorReason, options?: LibpffErrorOptions): LibpffError;
-} = dual((args) => Str.isString(args[0]), LibpffError.fromReason);
+  (options?: LibpffErrorOptions): (reason: LibpffErrorReason) => LibpffError
+  (reason: LibpffErrorReason, options?: LibpffErrorOptions): LibpffError
+} = dual((args) => Str.isString(args[0]), LibpffError.fromReason)

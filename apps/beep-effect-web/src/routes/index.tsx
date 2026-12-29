@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router"
 
 /**
  * File route for `/`.
@@ -21,8 +21,8 @@ import { createFileRoute } from "@tanstack/react-router";
  * @since 0.0.0
  */
 export const Route = createFileRoute("/")({
-  component: Home,
-});
+  component: Home
+})
 
 /**
  * Renders the starter page.
@@ -45,5 +45,5 @@ export function Home() {
       <h1>beep-effect</h1>
       <p>Served from a Cloudflare Worker, deployed with Alchemy.</p>
     </main>
-  );
+  )
 }

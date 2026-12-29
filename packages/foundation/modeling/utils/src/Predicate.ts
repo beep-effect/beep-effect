@@ -5,8 +5,8 @@
  * @since 0.0.0
  */
 
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
 
 /**
  * **Example** (Import Predicate helpers)
@@ -21,7 +21,7 @@ import * as Result from "effect/Result";
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Predicate";
+export * from "effect/Predicate"
 
 /**
  * Returns whether an unknown value can be inspected with reflection without
@@ -43,17 +43,17 @@ export * from "effect/Predicate";
  */
 export const hasInspectableObjectShape = (value: unknown): boolean => {
   if (!P.isObject(value)) {
-    return true;
+    return true
   }
 
   return Result.getOrElse(
     Result.try(() => {
-      Reflect.getPrototypeOf(value);
+      Reflect.getPrototypeOf(value)
       for (const key of Reflect.ownKeys(value)) {
-        Reflect.getOwnPropertyDescriptor(value, key);
+        Reflect.getOwnPropertyDescriptor(value, key)
       }
-      return true;
+      return true
     }),
     () => false
-  );
-};
+  )
+}

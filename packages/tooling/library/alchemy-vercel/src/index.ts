@@ -17,16 +17,16 @@
 /**
  * @since 0.0.0
  */
-export * from "./Domain.ts";
+export * from "./Domain.ts"
 /**
  * @since 0.0.0
  */
-export * from "./EnvVar.ts";
+export * from "./EnvVar.ts"
 /**
  * @since 0.0.0
  */
-export * from "./Project.ts";
+export * from "./Project.ts"
 /**
  * @since 0.0.0
  */
-export * from "./Providers.ts";
+export * from "./Providers.ts"

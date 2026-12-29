@@ -5,21 +5,23 @@
  * @since 0.0.0
  */
 
-import { $GithubActionsId } from "@beep/identity/packages";
-import * as Bool from "effect/Boolean";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { detailText } from "./internal/messageText.ts";
+import * as Bool from "effect/Boolean"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $GithubActionsId.create("ActionEnvironment");
+import { $GithubActionsId } from "@beep/identity/packages"
 
-const Json = S.fromJsonString(S.Unknown);
+import { detailText } from "./internal/messageText.ts"
+
+const $I = $GithubActionsId.create("ActionEnvironment")
+
+const Json = S.fromJsonString(S.Unknown)
 
 /**
  * **Details**
@@ -54,7 +56,7 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
      */
     reason: S.Literals(["missing", "malformed"]).pipe(
       $I.annoteKey("ActionEnvironmentError.reason", {
-        description: "`missing` — absent or empty; `malformed` — present but unusable.",
+        description: "`missing` — absent or empty; `malformed` — present but unusable."
       })
     ),
     /**
@@ -70,10 +72,10 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
      */
     detail: S.optionalKey(S.String).pipe(
       $I.annoteKey("ActionEnvironmentError.detail", { description: "What was wrong, when the reason is `malformed`." })
-    ),
+    )
   },
   $I.annoteError<ActionEnvironmentError>("ActionEnvironmentError", {
-    description: "Raised when the runner environment does not say what an action needs.",
+    description: "Raised when the runner environment does not say what an action needs."
   })
 ) {
   /**
@@ -94,7 +96,7 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
   override get message(): string {
     return this.reason === "missing"
       ? `Required environment variable "${this.variable}" is not set`
-      : `Environment variable "${this.variable}" is malformed${detailText(this.detail)}`;
+      : `Environment variable "${this.variable}" is malformed${detailText(this.detail)}`
   }
 }
 
@@ -157,7 +159,7 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
      */
     headRef: S.OptionFromNullOr(S.String).pipe(
       $I.annoteKey("GitHubContext.headRef", {
-        description: "The source branch of the pull request, when the event has one.",
+        description: "The source branch of the pull request, when the event has one."
       })
     ),
     /**
@@ -197,7 +199,7 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
      */
     eventName: S.String.pipe(
       $I.annoteKey("GitHubContext.eventName", {
-        description: "The name of the event that triggered the workflow, e.g. `push`.",
+        description: "The name of the event that triggered the workflow, e.g. `push`."
       })
     ),
     /**
@@ -232,7 +234,7 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
      */
     workspace: S.String.pipe(
       $I.annoteKey("GitHubContext.workspace", { description: "The default working directory on the runner for steps." })
-    ),
+    )
   },
   $I.annote("GitHubContext", { description: "The workflow's GitHub context, projected from the `GITHUB_*` variables." })
 ) {
@@ -263,7 +265,7 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
    * @since 0.0.0
    */
   get branch(): string {
-    return O.getOrElse(this.headRef, () => this.refName);
+    return O.getOrElse(this.headRef, () => this.refName)
   }
 }
 
@@ -317,10 +319,10 @@ export class RunnerContext extends S.Opaque<RunnerContext, { readonly brand: uni
      */
     toolCache: S.String.pipe(
       $I.annoteKey("RunnerContext.toolCache", { description: "Where the runner caches toolchains." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RunnerContext", {
-      description: "The runner's own context, projected from the `RUNNER_*` variables.",
+      description: "The runner's own context, projected from the `RUNNER_*` variables."
     })
   )
 ) {}
@@ -336,7 +338,7 @@ export declare namespace RunnerContext {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RunnerContext.Encoded;
+  export type Encoded = typeof RunnerContext.Encoded
 }
 
 /**
@@ -352,8 +354,8 @@ export declare namespace RunnerContext {
  * @internal
  */
 const EnvOverrides = Context.Reference<Readonly<Record<string, string>>>($I`EnvOverrides`, {
-  defaultValue: () => ({}),
-});
+  defaultValue: () => ({})
+})
 
 /**
  * The members of the {@link ActionEnvironment} service: variable lookup, the
@@ -368,22 +370,22 @@ export interface ActionEnvironmentShape {
    * A required variable. Absent or empty fails typed.
    * @since 0.0.0
    */
-  readonly get: (name: string) => Effect.Effect<string, ActionEnvironmentError>;
+  readonly get: (name: string) => Effect.Effect<string, ActionEnvironmentError>
   /**
    * An optional variable. Empty reads as absent, as the runner treats it.
    * @since 0.0.0
    */
-  readonly getOptional: (name: string) => Effect.Effect<O.Option<string>>;
+  readonly getOptional: (name: string) => Effect.Effect<O.Option<string>>
   /**
    * The `GITHUB_*` context.
    * @since 0.0.0
    */
-  readonly github: Effect.Effect<GitHubContext, ActionEnvironmentError>;
+  readonly github: Effect.Effect<GitHubContext, ActionEnvironmentError>
   /**
    * Whether the runner is in step-debug mode.
    * @since 0.0.0
    */
-  readonly isDebug: Effect.Effect<boolean>;
+  readonly isDebug: Effect.Effect<boolean>
   /**
    * The webhook event payload.
    *
@@ -393,12 +395,12 @@ export interface ActionEnvironmentShape {
    * a caller never re-injects one to keep its own requirements clean.
    * @since 0.0.0
    */
-  readonly payload: Effect.Effect<unknown, ActionEnvironmentError>;
+  readonly payload: Effect.Effect<unknown, ActionEnvironmentError>
   /**
    * The `RUNNER_*` context.
    * @since 0.0.0
    */
-  readonly runner: Effect.Effect<RunnerContext, ActionEnvironmentError>;
+  readonly runner: Effect.Effect<RunnerContext, ActionEnvironmentError>
   /**
    * Run an effect with environment overrides applied.
    *
@@ -415,40 +417,40 @@ export interface ActionEnvironmentShape {
    * @since 0.0.0
    */
   readonly withEnv: {
-    <A, E, R>(overrides: Readonly<Record<string, string>>, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R>;
-    <A, E, R>(effect: Effect.Effect<A, E, R>): (overrides: Readonly<Record<string, string>>) => Effect.Effect<A, E, R>;
-  };
+    <A, E, R>(overrides: Readonly<Record<string, string>>, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R>
+    <A, E, R>(effect: Effect.Effect<A, E, R>): (overrides: Readonly<Record<string, string>>) => Effect.Effect<A, E, R>
+  }
 }
 
 const numeric: {
-  (raw: string, name: string): Effect.Effect<number, ActionEnvironmentError>;
-  (name: string): (raw: string) => Effect.Effect<number, ActionEnvironmentError>;
+  (raw: string, name: string): Effect.Effect<number, ActionEnvironmentError>
+  (name: string): (raw: string) => Effect.Effect<number, ActionEnvironmentError>
 } = dual(2, (raw: string, name: string): Effect.Effect<number, ActionEnvironmentError> => {
-  const parsed = Number(raw);
+  const parsed = Number(raw)
   return Bool.match(Number.isFinite(parsed), {
     onTrue: () => Effect.succeed(parsed),
     onFalse: () =>
       Effect.fail(
         ActionEnvironmentError.make({ reason: "malformed", variable: name, detail: `expected a number, got "${raw}"` })
-      ),
-  });
-});
+      )
+  })
+})
 
 const make = Effect.fn("make")(function* (base: Readonly<Record<string, string | undefined>>) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
 
   const lookup = (name: string): Effect.Effect<O.Option<string>> =>
     Effect.map(EnvOverrides, (overrides) => {
-      const value = O.getOrUndefined(R.get(overrides, name)) ?? O.getOrUndefined(R.get(base, name));
+      const value = O.getOrUndefined(R.get(overrides, name)) ?? O.getOrUndefined(R.get(base, name))
       // The runner sets absent inputs to the empty string; treating "" as
       // present would make every unset optional input look supplied.
-      return value === undefined || value === "" ? O.none() : O.some(value);
-    });
+      return value === undefined || value === "" ? O.none() : O.some(value)
+    })
 
   const get = (name: string): Effect.Effect<string, ActionEnvironmentError> =>
     Effect.flatMap(lookup(name), (found) =>
       Effect.fromOption(found, () => ActionEnvironmentError.make({ reason: "missing", variable: name }))
-    );
+    )
 
   return {
     get,
@@ -475,7 +477,7 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
           serverUrl: get("GITHUB_SERVER_URL"),
           apiUrl: get("GITHUB_API_URL"),
           graphqlUrl: get("GITHUB_GRAPHQL_URL"),
-          workspace: get("GITHUB_WORKSPACE"),
+          workspace: get("GITHUB_WORKSPACE")
         },
         { concurrency: 1 }
       ),
@@ -489,7 +491,7 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
           arch: get("RUNNER_ARCH"),
           name: get("RUNNER_NAME"),
           temp: get("RUNNER_TEMP"),
-          toolCache: get("RUNNER_TOOL_CACHE"),
+          toolCache: get("RUNNER_TOOL_CACHE")
         },
         { concurrency: 1 }
       ),
@@ -497,25 +499,25 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
     ),
 
     payload: Effect.gen(function* () {
-      const path = yield* get("GITHUB_EVENT_PATH");
+      const path = yield* get("GITHUB_EVENT_PATH")
       const raw = yield* fs.readFileString(path).pipe(
         Effect.mapError((cause) =>
           ActionEnvironmentError.make({
             reason: "malformed",
             variable: "GITHUB_EVENT_PATH",
-            detail: `could not read "${path}": ${String(cause)}`,
+            detail: `could not read "${path}": ${String(cause)}`
           })
         )
-      );
+      )
       return yield* S.decodeEffect(Json)(raw).pipe(
         Effect.mapError((cause) =>
           ActionEnvironmentError.make({
             reason: "malformed",
             variable: "GITHUB_EVENT_PATH",
-            detail: `not valid JSON: ${String(cause)}`,
+            detail: `not valid JSON: ${String(cause)}`
           })
         )
-      );
+      )
     }),
 
     withEnv: dual(
@@ -524,9 +526,9 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
         Effect.flatMap(EnvOverrides, (current) =>
           Effect.provideService(effect, EnvOverrides, { ...current, ...overrides })
         )
-    ),
-  } satisfies ActionEnvironmentShape;
-});
+    )
+  } satisfies ActionEnvironmentShape
+})
 
 /**
  * The `GITHUB_*` / `RUNNER_*` block a test double seeds so suites do not restate it.
@@ -551,8 +553,8 @@ const TEST_DEFAULTS: Readonly<Record<string, string>> = {
   RUNNER_ARCH: "X64",
   RUNNER_NAME: "test-runner",
   RUNNER_TEMP: "/tmp",
-  RUNNER_TOOL_CACHE: "/opt/hostedtoolcache",
-};
+  RUNNER_TOOL_CACHE: "/opt/hostedtoolcache"
+}
 
 /**
  * The runner environment an action is executing inside.
@@ -604,7 +606,7 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
       Effect.sync(() => ({ ...process.env })),
       make
     )
-  );
+  )
 
   /**
    * Seeded from an explicit record.
@@ -629,7 +631,7 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    */
   static readonly layerFrom = (
     env: Readonly<Record<string, string>>
-  ): Layer.Layer<ActionEnvironment, never, FileSystem.FileSystem> => Layer.effect(ActionEnvironment, make(env));
+  ): Layer.Layer<ActionEnvironment, never, FileSystem.FileSystem> => Layer.effect(ActionEnvironment, make(env))
 
   /**
    * A test double seeded with a complete `GITHUB_*` / `RUNNER_*` block.
@@ -684,7 +686,7 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
   ): Effect.Effect<ActionEnvironmentShape, never, FileSystem.FileSystem> =>
     Effect.map(make({ ...TEST_DEFAULTS, ...overrides }), (shape) =>
       payload === undefined ? shape : { ...shape, payload: Effect.succeed(payload) }
-    );
+    )
 
   /**
    * {@link ActionEnvironment.makeTest} behind a layer, with `FileSystem` stubbed
@@ -722,5 +724,5 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
   ): Layer.Layer<ActionEnvironment> =>
     Layer.effect(ActionEnvironment, ActionEnvironment.makeTest(overrides, payload)).pipe(
       Layer.provide(FileSystem.layerNoop({}))
-    );
+    )
 }

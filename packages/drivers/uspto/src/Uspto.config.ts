@@ -5,16 +5,17 @@
  * @since 0.0.0
  */
 
-import { $UsptoId } from "@beep/identity";
-import { URLStr } from "@beep/schema";
-import * as Bool from "effect/Boolean";
-import * as Effect from "effect/Effect";
-import { identity } from "effect/Function";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as Bool from "effect/Boolean"
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
-const $I = $UsptoId.create("Uspto.config");
+import { $UsptoId } from "@beep/identity"
+import { URLStr } from "@beep/schema"
+
+const $I = $UsptoId.create("Uspto.config")
 
 /**
  * Default USPTO Open Data Portal API base URL.
@@ -30,9 +31,9 @@ const $I = $UsptoId.create("Uspto.config");
  * @category utilities
  * @since 0.0.0
  */
-export const USPTO_API_URL = "https://api.uspto.gov";
+export const USPTO_API_URL = "https://api.uspto.gov"
 
-const stripTrailingSlash = Str.replace(/\/+$/, "");
+const stripTrailingSlash = Str.replace(/\/+$/, "")
 const NormalizedUsptoApiUrl = S.String.check(
   S.makeFilter(
     (value) => Bool.and(URLStr.is(value), Bool.not(Str.endsWith("/")(value))),
@@ -40,22 +41,22 @@ const NormalizedUsptoApiUrl = S.String.check(
       title: "Normalized USPTO API URL",
       description: "A valid USPTO API base URL without trailing slashes.",
       message: "USPTO API URL must not end with a slash",
-      arbitraryConstraint: { patterns: [{ source: "^https://[a-z]{1,12}\\.example(?:/[a-z0-9]{1,12})?$", flags: "" }] },
+      arbitraryConstraint: { patterns: [{ source: "^https://[a-z]{1,12}\\.example(?:/[a-z0-9]{1,12})?$", flags: "" }] }
     })
   )
-);
+)
 
 const UsptoApiUrl = S.String.pipe(
   S.decodeTo(
     NormalizedUsptoApiUrl,
     SchemaTransformation.transform({
       decode: stripTrailingSlash,
-      encode: identity,
+      encode: identity
     })
   ),
   S.withConstructorDefault(Effect.succeed(USPTO_API_URL)),
   S.withDecodingDefaultTypeKey(Effect.succeed(USPTO_API_URL))
-);
+)
 
 /**
  * Runtime configuration accepted by {@link Uspto.makeLayer}.
@@ -76,14 +77,14 @@ const UsptoApiUrl = S.String.pipe(
 export class UsptoConfigInput extends S.Opaque<UsptoConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
     apiKey: S.optionalKey(S.String.pipe(S.RedactedFromValue)).annotateKey({
-      description: "USPTO API key used for authenticated Open Data Portal requests.",
+      description: "USPTO API key used for authenticated Open Data Portal requests."
     }),
     apiUrl: UsptoApiUrl.annotateKey({
-      description: "USPTO Open Data Portal API base URL with trailing slash normalization.",
-    }),
+      description: "USPTO Open Data Portal API base URL with trailing slash normalization."
+    })
   }).pipe(
     $I.annoteSchema("UsptoConfigInput", {
-      description: "Typed configuration for the USPTO Open Data Portal driver: API key and base URL.",
+      description: "Typed configuration for the USPTO Open Data Portal driver: API key and base URL."
     })
   )
 ) {}

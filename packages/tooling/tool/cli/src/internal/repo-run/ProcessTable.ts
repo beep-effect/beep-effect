@@ -8,42 +8,43 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Bool from "effect/Boolean";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Bool from "effect/Boolean"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("internal/repo-run/ProcessTable");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const PID_DIRECTORY_NAME = /^[0-9]+$/u;
-const LINK_SCAN_CONCURRENCY = 16;
-const STATUS_NAME_LINE = /^Name:\s*(.*?)\s*$/mu;
-const STATUS_PARENT_LINE = /^PPid:\s*(\d+)\s*$/mu;
-const STATUS_VOLUNTARY_SWITCHES_LINE = /^voluntary_ctxt_switches:\s*(\d+)\s*$/mu;
-const STATUS_INVOLUNTARY_SWITCHES_LINE = /^nonvoluntary_ctxt_switches:\s*(\d+)\s*$/mu;
-const INIT_PID = 1;
+const $I = $RepoCliId.create("internal/repo-run/ProcessTable")
+
+const PID_DIRECTORY_NAME = /^[0-9]+$/u
+const LINK_SCAN_CONCURRENCY = 16
+const STATUS_NAME_LINE = /^Name:\s*(.*?)\s*$/mu
+const STATUS_PARENT_LINE = /^PPid:\s*(\d+)\s*$/mu
+const STATUS_VOLUNTARY_SWITCHES_LINE = /^voluntary_ctxt_switches:\s*(\d+)\s*$/mu
+const STATUS_INVOLUNTARY_SWITCHES_LINE = /^nonvoluntary_ctxt_switches:\s*(\d+)\s*$/mu
+const INIT_PID = 1
 // Zero-based positions in the space-separated tail of `/proc/<pid>/stat` that
 // follows the parenthesized command name: state, ppid, pgrp, session, tty_nr, tpgid.
-const STAT_PROCESS_GROUP_FIELD = 2;
-const STAT_TERMINAL_FIELD = 4;
-const STAT_FOREGROUND_GROUP_FIELD = 5;
-const NO_TERMINAL = 0;
-const NO_FOREGROUND_GROUP = -1;
-const GROUP_SCAN_CONCURRENCY = 16;
+const STAT_PROCESS_GROUP_FIELD = 2
+const STAT_TERMINAL_FIELD = 4
+const STAT_FOREGROUND_GROUP_FIELD = 5
+const NO_TERMINAL = 0
+const NO_FOREGROUND_GROUP = -1
+const GROUP_SCAN_CONCURRENCY = 16
 // The link target of an inotify instance's descriptor. Its fdinfo lists one
 // watch per line: `inotify wd:<hex> ino:<hex> sdev:<hex> mask:<hex> ...`.
-const INOTIFY_LINK_TARGET = "anon_inode:inotify";
-const HEX_RADIX = 16;
+const INOTIFY_LINK_TARGET = "anon_inode:inotify"
+const HEX_RADIX = 16
 
 /**
  * **Example** (Validate a pid)
@@ -61,27 +62,27 @@ const HEX_RADIX = 16;
  */
 export const ProcessPid = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("ProcessPid", {
-    description: "Numeric /proc entry name of a running process.",
+    description: "Numeric /proc entry name of a running process."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ProcessPid = typeof ProcessPid.Type;
+export type ProcessPid = typeof ProcessPid.Type
 
 const ProcessParentPid = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ProcessParentPid", {
-    description: "Parent pid as /proc reports it; init reports 0 because it has no parent.",
+    description: "Parent pid as /proc reports it; init reports 0 because it has no parent."
   })
-);
+)
 
 const ProcessContextSwitches = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ProcessContextSwitches", {
-    description: "Voluntary plus involuntary context switches a process has made since it started.",
+    description: "Voluntary plus involuntary context switches a process has made since it started."
   })
-);
+)
 
 /**
  * What `/proc/<pid>/status` says about one process: its parent, command name, and context switches.
@@ -110,17 +111,17 @@ export class ProcessStatus extends S.Opaque<ProcessStatus, { readonly brand: uni
     pid: ProcessPid,
     parent: ProcessParentPid,
     command: S.String,
-    contextSwitches: ProcessContextSwitches.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    contextSwitches: ProcessContextSwitches.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ProcessStatus", {
       description:
-        "A process id with the parent pid, command name, and context-switch count its /proc status file reports.",
+        "A process id with the parent pid, command name, and context-switch count its /proc status file reports."
     })
   )
 ) {}
 
 const statusCount = (pattern: RegExp, text: string): O.Option<number> =>
-  O.flatMap(O.fromNullishOr(pattern.exec(text)), (match) => O.flatMap(O.fromNullishOr(match[1]), N.parse));
+  O.flatMap(O.fromNullishOr(pattern.exec(text)), (match) => O.flatMap(O.fromNullishOr(match[1]), N.parse))
 
 /**
  * Parse the parent pid and command name out of a `/proc/<pid>/status` document.
@@ -151,37 +152,35 @@ const statusCount = (pattern: RegExp, text: string): O.Option<number> =>
  * @since 0.0.0
  */
 export const parseProcessStatus: {
-  (text: string, pid: number): O.Option<ProcessStatus>;
-  (pid: number): (text: string) => O.Option<ProcessStatus>;
-} = dual(
-  2,
-  (text: string, pid: number): O.Option<ProcessStatus> =>
-    O.all({
-      command: O.flatMap(O.fromNullishOr(STATUS_NAME_LINE.exec(text)), (match) => O.fromNullishOr(match[1])),
-      parent: statusCount(STATUS_PARENT_LINE, text),
-    }).pipe(
-      O.map(({ command, parent }) =>
-        ProcessStatus.make({
-          pid,
-          parent,
-          command,
-          contextSwitches: O.map(
-            O.all([
-              statusCount(STATUS_VOLUNTARY_SWITCHES_LINE, text),
-              statusCount(STATUS_INVOLUNTARY_SWITCHES_LINE, text),
-            ]),
-            ([voluntary, involuntary]) => voluntary + involuntary
-          ),
-        })
-      )
+  (text: string, pid: number): O.Option<ProcessStatus>
+  (pid: number): (text: string) => O.Option<ProcessStatus>
+} = dual(2, (text: string, pid: number): O.Option<ProcessStatus> =>
+  O.all({
+    command: O.flatMap(O.fromNullishOr(STATUS_NAME_LINE.exec(text)), (match) => O.fromNullishOr(match[1])),
+    parent: statusCount(STATUS_PARENT_LINE, text)
+  }).pipe(
+    O.map(({ command, parent }) =>
+      ProcessStatus.make({
+        pid,
+        parent,
+        command,
+        contextSwitches: O.map(
+          O.all([
+            statusCount(STATUS_VOLUNTARY_SWITCHES_LINE, text),
+            statusCount(STATUS_INVOLUNTARY_SWITCHES_LINE, text)
+          ]),
+          ([voluntary, involuntary]) => voluntary + involuntary
+        )
+      })
     )
-);
+  )
+)
 
 const ProcessGroupId = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ProcessGroupId", {
-    description: "Process group id as /proc reports it; kernel threads report 0.",
+    description: "Process group id as /proc reports it; kernel threads report 0."
   })
-);
+)
 
 /**
  * What `/proc/<pid>/stat` says about a process's place in terminal job control.
@@ -213,16 +212,16 @@ export class ProcessJobControl extends S.Opaque<ProcessJobControl, { readonly br
     pid: ProcessPid,
     processGroup: ProcessGroupId,
     terminal: S.Int,
-    foregroundGroup: S.Int,
+    foregroundGroup: S.Int
   }).pipe(
     $I.annoteSchema("ProcessJobControl", {
       description:
-        "A process id with its process group, controlling terminal device (0 for none), and that terminal's foreground group (-1 for none).",
+        "A process id with its process group, controlling terminal device (0 for none), and that terminal's foreground group (-1 for none)."
     })
   )
 ) {}
 
-const decodeProcessJobControl = S.decodeUnknownOption(ProcessJobControl);
+const decodeProcessJobControl = S.decodeUnknownOption(ProcessJobControl)
 
 /**
  * Parse the job-control fields out of a `/proc/<pid>/stat` document.
@@ -253,23 +252,23 @@ const decodeProcessJobControl = S.decodeUnknownOption(ProcessJobControl);
  * @since 0.0.0
  */
 export const parseProcessJobControl: {
-  (text: string, pid: number): O.Option<ProcessJobControl>;
-  (pid: number): (text: string) => O.Option<ProcessJobControl>;
+  (text: string, pid: number): O.Option<ProcessJobControl>
+  (pid: number): (text: string) => O.Option<ProcessJobControl>
 } = dual(2, (text: string, pid: number): O.Option<ProcessJobControl> => {
-  const fields = O.map(Str.lastIndexOf(")")(text), (at) => pipe(text, Str.slice(at + 1), Str.trim, Str.split(" ")));
-  const field = (index: number): O.Option<number> => O.flatMap(fields, (all) => O.flatMap(A.get(all, index), N.parse));
+  const fields = O.map(Str.lastIndexOf(")")(text), (at) => pipe(text, Str.slice(at + 1), Str.trim, Str.split(" ")))
+  const field = (index: number): O.Option<number> => O.flatMap(fields, (all) => O.flatMap(A.get(all, index), N.parse))
   return O.all({
     processGroup: field(STAT_PROCESS_GROUP_FIELD),
     terminal: field(STAT_TERMINAL_FIELD),
-    foregroundGroup: field(STAT_FOREGROUND_GROUP_FIELD),
-  }).pipe(O.flatMap((parsed) => decodeProcessJobControl({ pid, ...parsed })));
-});
+    foregroundGroup: field(STAT_FOREGROUND_GROUP_FIELD)
+  }).pipe(O.flatMap((parsed) => decodeProcessJobControl({ pid, ...parsed })))
+})
 
 const ProcessWatchNumber = S.BigInt.check(S.isGreaterThanOrEqualToBigInt(BigInt(0))).pipe(
   $I.annoteSchema("ProcessWatchNumber", {
-    description: "A non-negative inode or device number as an inotify fdinfo line prints it.",
+    description: "A non-negative inode or device number as an inotify fdinfo line prints it."
   })
-);
+)
 
 /**
  * One inotify watch a process holds, as the kernel reports it in fdinfo.
@@ -297,15 +296,15 @@ const ProcessWatchNumber = S.BigInt.check(S.isGreaterThanOrEqualToBigInt(BigInt(
 export class ProcessInotifyWatch extends S.Opaque<ProcessInotifyWatch, { readonly brand: unique symbol }>()(
   S.Struct({
     device: ProcessWatchNumber,
-    inode: ProcessWatchNumber,
+    inode: ProcessWatchNumber
   }).pipe(
     $I.annoteSchema("ProcessInotifyWatch", {
-      description: "An inotify watch: the watched inode and the kernel dev_t of the superblock it lives on.",
+      description: "An inotify watch: the watched inode and the kernel dev_t of the superblock it lives on."
     })
   )
 ) {}
 
-const inotifyWatchEquivalence = S.toEquivalence(ProcessInotifyWatch);
+const inotifyWatchEquivalence = S.toEquivalence(ProcessInotifyWatch)
 
 /**
  * Whether an inotify descriptor's fdinfo document lists a watch on the target.
@@ -336,11 +335,11 @@ const inotifyWatchEquivalence = S.toEquivalence(ProcessInotifyWatch);
  * @since 0.0.0
  */
 export const fdinfoWatches: {
-  (fdinfo: string, target: ProcessInotifyWatch): boolean;
-  (target: ProcessInotifyWatch): (fdinfo: string) => boolean;
+  (fdinfo: string, target: ProcessInotifyWatch): boolean
+  (target: ProcessInotifyWatch): (fdinfo: string) => boolean
 } = dual(2, (fdinfo: string, target: ProcessInotifyWatch): boolean =>
   Str.includes(` ino:${target.inode.toString(HEX_RADIX)} sdev:${target.device.toString(HEX_RADIX)} `)(fdinfo)
-);
+)
 
 /**
  * How a process table answers the questions a retirement fence asks of `/proc`.
@@ -361,35 +360,35 @@ export const fdinfoWatches: {
  */
 export interface ProcessTableShape {
   /** The resolved working directory of a process, when readable. */
-  readonly cwd: (pid: number) => Effect.Effect<O.Option<string>, never, FileSystem.FileSystem>;
+  readonly cwd: (pid: number) => Effect.Effect<O.Option<string>, never, FileSystem.FileSystem>
   /** The resolved targets of a process's open descriptors, empty when unreadable. */
-  readonly descriptors: (pid: number) => Effect.Effect<ReadonlyArray<string>, never, FileSystem.FileSystem>;
+  readonly descriptors: (pid: number) => Effect.Effect<ReadonlyArray<string>, never, FileSystem.FileSystem>
   /** The process group and controlling terminal of a process, when readable. */
-  readonly jobControl: (pid: number) => Effect.Effect<O.Option<ProcessJobControl>, never, FileSystem.FileSystem>;
+  readonly jobControl: (pid: number) => Effect.Effect<O.Option<ProcessJobControl>, never, FileSystem.FileSystem>
   /** Every listed pid, or `None` when the table cannot be listed. */
-  readonly pids: Effect.Effect<O.Option<ReadonlyArray<number>>, never, FileSystem.FileSystem>;
+  readonly pids: Effect.Effect<O.Option<ReadonlyArray<number>>, never, FileSystem.FileSystem>
   /** The pid of the process consulting the table. */
-  readonly self: number;
+  readonly self: number
   /** The parent pid and command name of a process, when readable. */
-  readonly status: (pid: number) => Effect.Effect<O.Option<ProcessStatus>, never, FileSystem.FileSystem>;
+  readonly status: (pid: number) => Effect.Effect<O.Option<ProcessStatus>, never, FileSystem.FileSystem>
   /** Whether a process holds an inotify watch on the target, `false` when unreadable. */
-  readonly watching: (pid: number, target: ProcessInotifyWatch) => Effect.Effect<boolean, never, FileSystem.FileSystem>;
+  readonly watching: (pid: number, target: ProcessInotifyWatch) => Effect.Effect<boolean, never, FileSystem.FileSystem>
 }
 
 const readLinkTarget = Effect.fnUntraced(function* (
   link: string
 ): Effect.fn.Return<O.Option<string>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  return yield* fs.readLink(link).pipe(Effect.option);
-});
+  const fs = yield* FileSystem.FileSystem
+  return yield* fs.readLink(link).pipe(Effect.option)
+})
 
 const listProcPids = Effect.fnUntraced(function* (): Effect.fn.Return<
   O.Option<ReadonlyArray<number>>,
   never,
   FileSystem.FileSystem
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const names = yield* fs.readDirectory("/proc").pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const names = yield* fs.readDirectory("/proc").pipe(Effect.option)
   return O.map(
     names,
     flow(
@@ -397,67 +396,67 @@ const listProcPids = Effect.fnUntraced(function* (): Effect.fn.Return<
       A.map(N.parse),
       A.getSomes
     )
-  );
-});
+  )
+})
 
 const readProcDescriptors = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const names = yield* fs.readDirectory(`/proc/${pid}/fd`).pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const names = yield* fs.readDirectory(`/proc/${pid}/fd`).pipe(Effect.option)
   if (O.isNone(names)) {
-    return A.empty();
+    return A.empty()
   }
   const targets = yield* Effect.forEach(names.value, (name) => readLinkTarget(`/proc/${pid}/fd/${name}`), {
-    concurrency: LINK_SCAN_CONCURRENCY,
-  });
-  return A.getSomes(targets);
-});
+    concurrency: LINK_SCAN_CONCURRENCY
+  })
+  return A.getSomes(targets)
+})
 
 const descriptorWatches = Effect.fnUntraced(function* (
   pid: number,
   descriptor: string,
   target: ProcessInotifyWatch
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const link = yield* readLinkTarget(`/proc/${pid}/fd/${descriptor}`);
+  const fs = yield* FileSystem.FileSystem
+  const link = yield* readLinkTarget(`/proc/${pid}/fd/${descriptor}`)
   if (!O.exists(link, (resolved) => resolved === INOTIFY_LINK_TARGET)) {
-    return false;
+    return false
   }
-  const fdinfo = yield* fs.readFileString(`/proc/${pid}/fdinfo/${descriptor}`).pipe(Effect.option);
-  return O.exists(fdinfo, fdinfoWatches(target));
-});
+  const fdinfo = yield* fs.readFileString(`/proc/${pid}/fdinfo/${descriptor}`).pipe(Effect.option)
+  return O.exists(fdinfo, fdinfoWatches(target))
+})
 
 const readProcWatching = Effect.fnUntraced(function* (
   pid: number,
   target: ProcessInotifyWatch
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const names = yield* fs.readDirectory(`/proc/${pid}/fd`).pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const names = yield* fs.readDirectory(`/proc/${pid}/fd`).pipe(Effect.option)
   if (O.isNone(names)) {
-    return false;
+    return false
   }
   const answers = yield* Effect.forEach(names.value, (name) => descriptorWatches(pid, name, target), {
-    concurrency: LINK_SCAN_CONCURRENCY,
-  });
-  return Bool.some(answers);
-});
+    concurrency: LINK_SCAN_CONCURRENCY
+  })
+  return Bool.some(answers)
+})
 
 const readProcStatus = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<O.Option<ProcessStatus>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(`/proc/${pid}/status`).pipe(Effect.option);
-  return O.flatMap(text, parseProcessStatus(pid));
-});
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(`/proc/${pid}/status`).pipe(Effect.option)
+  return O.flatMap(text, parseProcessStatus(pid))
+})
 
 const readProcJobControl = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<O.Option<ProcessJobControl>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(`/proc/${pid}/stat`).pipe(Effect.option);
-  return O.flatMap(text, parseProcessJobControl(pid));
-});
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(`/proc/${pid}/stat`).pipe(Effect.option)
+  return O.flatMap(text, parseProcessJobControl(pid))
+})
 
 /**
  * The live process table, read from `/proc` through the ambient file system.
@@ -480,8 +479,8 @@ export const procProcessTable: ProcessTableShape = {
   descriptors: readProcDescriptors,
   watching: readProcWatching,
   jobControl: readProcJobControl,
-  status: readProcStatus,
-};
+  status: readProcStatus
+}
 
 /**
  * The process table a fence consults, injectable so tests can describe a process tree.
@@ -505,8 +504,8 @@ export const procProcessTable: ProcessTableShape = {
  * @since 0.0.0
  */
 export const ProcessTable: Context.Reference<ProcessTableShape> = Context.Reference($I`ProcessTable`, {
-  defaultValue: () => procProcessTable,
-});
+  defaultValue: () => procProcessTable
+})
 
 /**
  * One row of a fake process table: lineage plus the paths the process holds.
@@ -543,33 +542,33 @@ export class ProcessTableEntry extends S.Opaque<ProcessTableEntry, { readonly br
     processGroup: S.optionalKey(ProcessGroupId),
     terminal: S.optionalKey(S.Int),
     foregroundGroup: S.optionalKey(S.Int),
-    contextSwitches: S.optionalKey(ProcessContextSwitches),
+    contextSwitches: S.optionalKey(ProcessContextSwitches)
   }).pipe(
     $I.annoteSchema("ProcessTableEntry", {
       description:
-        "A fake process-table row: pid, parent, command name, the resolved paths it holds, and optional job control.",
+        "A fake process-table row: pid, parent, command name, the resolved paths it holds, and optional job control."
     })
   )
 ) {}
 
 const entryIndex = (entries: ReadonlyArray<ProcessTableEntry>): HashMap.HashMap<number, ProcessTableEntry> =>
-  HashMap.fromIterable(A.map(entries, (entry) => [entry.pid, entry] as const));
+  HashMap.fromIterable(A.map(entries, (entry) => [entry.pid, entry] as const))
 
 const entryStatus = (entry: ProcessTableEntry): ProcessStatus =>
   ProcessStatus.make({
     pid: entry.pid,
     parent: entry.parent,
     command: entry.command,
-    contextSwitches: O.fromUndefinedOr(entry.contextSwitches),
-  });
+    contextSwitches: O.fromUndefinedOr(entry.contextSwitches)
+  })
 
 const entryJobControl = (entry: ProcessTableEntry): ProcessJobControl =>
   ProcessJobControl.make({
     pid: entry.pid,
     processGroup: O.getOrElse(O.fromUndefinedOr(entry.processGroup), () => entry.pid),
     terminal: O.getOrElse(O.fromUndefinedOr(entry.terminal), () => NO_TERMINAL),
-    foregroundGroup: O.getOrElse(O.fromUndefinedOr(entry.foregroundGroup), () => NO_FOREGROUND_GROUP),
-  });
+    foregroundGroup: O.getOrElse(O.fromUndefinedOr(entry.foregroundGroup), () => NO_FOREGROUND_GROUP)
+  })
 
 /**
  * A fully fake process table built from rows.
@@ -601,13 +600,13 @@ const entryJobControl = (entry: ProcessTableEntry): ProcessJobControl =>
  */
 export const processTableFromEntries = ({
   entries,
-  self,
+  self
 }: {
-  readonly self: number;
-  readonly entries: ReadonlyArray<ProcessTableEntry>;
+  readonly self: number
+  readonly entries: ReadonlyArray<ProcessTableEntry>
 }): ProcessTableShape => {
-  const index = entryIndex(entries);
-  const lookup = (pid: number): O.Option<ProcessTableEntry> => HashMap.get(index, pid);
+  const index = entryIndex(entries)
+  const lookup = (pid: number): O.Option<ProcessTableEntry> => HashMap.get(index, pid)
   return {
     self,
     pids: Effect.succeedSome(A.map(entries, (entry) => entry.pid)),
@@ -627,9 +626,9 @@ export const processTableFromEntries = ({
         )
       ),
     jobControl: (pid) => Effect.succeed(O.map(lookup(pid), entryJobControl)),
-    status: (pid) => Effect.succeed(O.map(lookup(pid), entryStatus)),
-  };
-};
+    status: (pid) => Effect.succeed(O.map(lookup(pid), entryStatus))
+  }
+}
 
 /**
  * A process table whose attachments come from `base` while its lineage comes only from rows.
@@ -665,20 +664,20 @@ export const processTableFromEntries = ({
 export const processTableWithLineage = ({
   base,
   entries,
-  self,
+  self
 }: {
-  readonly base: ProcessTableShape;
-  readonly self: number;
-  readonly entries: ReadonlyArray<ProcessTableEntry>;
+  readonly base: ProcessTableShape
+  readonly self: number
+  readonly entries: ReadonlyArray<ProcessTableEntry>
 }): ProcessTableShape => {
-  const index = entryIndex(entries);
+  const index = entryIndex(entries)
   return {
     ...base,
     self,
     jobControl: (pid) => Effect.succeed(O.map(HashMap.get(index, pid), entryJobControl)),
-    status: (pid) => Effect.succeed(O.map(HashMap.get(index, pid), entryStatus)),
-  };
-};
+    status: (pid) => Effect.succeed(O.map(HashMap.get(index, pid), entryStatus))
+  }
+}
 
 /**
  * **Details**
@@ -703,9 +702,9 @@ export const processTableWithLineage = ({
  */
 export const ProcessSessionCommand = LiteralKit(["claude"]).pipe(
   $I.annoteSchema("ProcessSessionCommand", {
-    description: "Command names (kernel comm values) whose process heads an agent session.",
+    description: "Command names (kernel comm values) whose process heads an agent session."
   })
-);
+)
 
 /**
  * The command names of the service managers a session chain ends beneath.
@@ -724,9 +723,9 @@ export const ProcessSessionCommand = LiteralKit(["claude"]).pipe(
  */
 export const ProcessManagerCommand = LiteralKit(["systemd"]).pipe(
   $I.annoteSchema("ProcessManagerCommand", {
-    description: "Command names of the service managers (pid 1 and the per-user manager) that bound a session chain.",
+    description: "Command names of the service managers (pid 1 and the per-user manager) that bound a session chain."
   })
-);
+)
 
 /**
  * **Example** (Read the rule literals)
@@ -743,9 +742,9 @@ export const ProcessManagerCommand = LiteralKit(["systemd"]).pipe(
 export const ProcessSessionRootRule = LiteralKit(["session-command", "chain-top"]).pipe(
   $I.annoteSchema("ProcessSessionRootRule", {
     description:
-      "How the invoking session root was chosen: the nearest ancestor with a session command, or the top of the chain below the service manager.",
+      "How the invoking session root was chosen: the nearest ancestor with a session command, or the top of the chain below the service manager."
   })
-);
+)
 
 /**
  * The process every member of the invoking session descends from.
@@ -765,20 +764,20 @@ export const ProcessSessionRootRule = LiteralKit(["session-command", "chain-top"
 export class ProcessSessionRoot extends S.Opaque<ProcessSessionRoot, { readonly brand: unique symbol }>()(
   S.Struct({
     pid: ProcessPid,
-    rule: ProcessSessionRootRule,
+    rule: ProcessSessionRootRule
   }).pipe(
     $I.annoteSchema("ProcessSessionRoot", {
-      description: "The pid the invoking session's processes all descend from, and the rule that chose it.",
+      description: "The pid the invoking session's processes all descend from, and the rule that chose it."
     })
   )
 ) {}
 
-const isSessionCommand = S.is(ProcessSessionCommand);
-const isManagerCommand = S.is(ProcessManagerCommand);
+const isSessionCommand = S.is(ProcessSessionCommand)
+const isManagerCommand = S.is(ProcessManagerCommand)
 
 // A session chain ends where the service manager begins: at init or at the
 // per-user manager, whichever the walk reaches first.
-const isChainBoundary = (status: ProcessStatus): boolean => status.pid === INIT_PID || isManagerCommand(status.command);
+const isChainBoundary = (status: ProcessStatus): boolean => status.pid === INIT_PID || isManagerCommand(status.command)
 
 /**
  * A process's own status and each ancestor's, nearest first.
@@ -822,21 +821,21 @@ export const processLineage = Effect.fnUntraced(function* (
   pid: number,
   readStatus?: ProcessTableShape["status"]
 ): Effect.fn.Return<ReadonlyArray<ProcessStatus>, never, FileSystem.FileSystem> {
-  const read = readStatus ?? (yield* ProcessTable).status;
-  const seen = MutableHashSet.empty<number>();
-  let chain: ReadonlyArray<ProcessStatus> = A.empty();
-  let current = pid;
+  const read = readStatus ?? (yield* ProcessTable).status
+  const seen = MutableHashSet.empty<number>()
+  let chain: ReadonlyArray<ProcessStatus> = A.empty()
+  let current = pid
   while (current > 0 && !MutableHashSet.has(seen, current)) {
-    MutableHashSet.add(seen, current);
-    const status = yield* read(current);
+    MutableHashSet.add(seen, current)
+    const status = yield* read(current)
     if (O.isNone(status)) {
-      break;
+      break
     }
-    chain = A.append(chain, status.value);
-    current = status.value.parent;
+    chain = A.append(chain, status.value)
+    current = status.value.parent
   }
-  return chain;
-});
+  return chain
+})
 
 /**
  * The root of the invoking session: the process every member of the session descends from.
@@ -888,9 +887,9 @@ export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Retu
   never,
   FileSystem.FileSystem
 > {
-  const table = yield* ProcessTable;
-  const processLineage1 = yield* processLineage(table.self);
-  const session = A.takeWhile(processLineage1, (status) => !isChainBoundary(status));
+  const table = yield* ProcessTable
+  const processLineage1 = yield* processLineage(table.self)
+  const session = A.takeWhile(processLineage1, (status) => !isChainBoundary(status))
   return O.getOrElse(
     O.map(
       A.findFirst(session, (status) => isSessionCommand(status.command)),
@@ -899,10 +898,10 @@ export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Retu
     () =>
       ProcessSessionRoot.make({
         pid: O.match(A.last(session), { onNone: () => table.self, onSome: (top) => top.pid }),
-        rule: "chain-top",
+        rule: "chain-top"
       })
-  );
-});
+  )
+})
 
 /**
  * Whether a process's parent chain passes through a root, the root itself included.
@@ -934,16 +933,14 @@ export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Retu
  * @since 0.0.0
  */
 export const descendsFromProcess: {
-  (pid: number, root: number): Effect.Effect<boolean, never, FileSystem.FileSystem>;
-  (root: number): (pid: number) => Effect.Effect<boolean, never, FileSystem.FileSystem>;
-} = dual(
-  2,
-  (pid: number, root: number): Effect.Effect<boolean, never, FileSystem.FileSystem> =>
-    Effect.map(
-      processLineage(pid),
-      A.some((status) => status.pid === root)
-    )
-);
+  (pid: number, root: number): Effect.Effect<boolean, never, FileSystem.FileSystem>
+  (root: number): (pid: number) => Effect.Effect<boolean, never, FileSystem.FileSystem>
+} = dual(2, (pid: number, root: number): Effect.Effect<boolean, never, FileSystem.FileSystem> =>
+  Effect.map(
+    processLineage(pid),
+    A.some((status) => status.pid === root)
+  )
+)
 
 /**
  * The command names of the desktop app that hosts agent sessions and their Terminal panels.
@@ -963,9 +960,9 @@ export const descendsFromProcess: {
  */
 export const ProcessDesktopHostCommand = LiteralKit(["claude-desktop"]).pipe(
   $I.annoteSchema("ProcessDesktopHostCommand", {
-    description: "Command names (kernel comm values) of the desktop app whose Terminal panel starts a login shell.",
+    description: "Command names (kernel comm values) of the desktop app whose Terminal panel starts a login shell."
   })
-);
+)
 
 /**
  * The command names of the interactive shells a Terminal panel may start.
@@ -985,9 +982,9 @@ export const ProcessDesktopHostCommand = LiteralKit(["claude-desktop"]).pipe(
  */
 export const ProcessShellCommand = LiteralKit(["bash", "dash", "fish", "ksh", "sh", "tcsh", "zsh"]).pipe(
   $I.annoteSchema("ProcessShellCommand", {
-    description: "Command names (kernel comm values) of interactive shells.",
+    description: "Command names (kernel comm values) of interactive shells."
   })
-);
+)
 
 /**
  * Whether a desktop Terminal panel shell sits at its prompt or is running a command.
@@ -1006,18 +1003,18 @@ export const ProcessShellCommand = LiteralKit(["bash", "dash", "fish", "ksh", "s
 export const DesktopTerminalShellState = LiteralKit(["idle", "busy"]).pipe(
   $I.annoteSchema("DesktopTerminalShellState", {
     description:
-      "A desktop Terminal panel shell at its prompt (idle) or with a command in its terminal's foreground (busy).",
+      "A desktop Terminal panel shell at its prompt (idle) or with a command in its terminal's foreground (busy)."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type DesktopTerminalShellState = typeof DesktopTerminalShellState.Type;
+export type DesktopTerminalShellState = typeof DesktopTerminalShellState.Type
 
-const isDesktopHostCommand = S.is(ProcessDesktopHostCommand);
-const isShellCommand = S.is(ProcessShellCommand);
+const isDesktopHostCommand = S.is(ProcessDesktopHostCommand)
+const isShellCommand = S.is(ProcessShellCommand)
 
 // Nothing but the shell itself may belong to its group: a shell without job
 // control runs its foreground commands in its own group, so the foreground
@@ -1032,14 +1029,14 @@ const groupHasOtherMembers = Effect.fnUntraced(function* (
   table: ProcessTableShape,
   shell: number
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem> {
-  const pids = yield* table.pids;
+  const pids = yield* table.pids
   if (O.isNone(pids)) {
-    return true;
+    return true
   }
-  const others = A.filter(pids.value, (pid) => pid !== shell);
-  const controls = yield* Effect.forEach(others, table.jobControl, { concurrency: GROUP_SCAN_CONCURRENCY });
-  return A.some(A.getSomes(controls), (control) => control.processGroup === shell);
-});
+  const others = A.filter(pids.value, (pid) => pid !== shell)
+  const controls = yield* Effect.forEach(others, table.jobControl, { concurrency: GROUP_SCAN_CONCURRENCY })
+  return A.some(A.getSomes(controls), (control) => control.processGroup === shell)
+})
 
 /**
  * Whether a process is a Claude Desktop Terminal panel shell, and if so whether it is idle.
@@ -1085,22 +1082,22 @@ const groupHasOtherMembers = Effect.fnUntraced(function* (
 export const desktopTerminalShellState = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<O.Option<DesktopTerminalShellState>, never, FileSystem.FileSystem> {
-  const table = yield* ProcessTable;
-  const status = yield* table.status(pid);
+  const table = yield* ProcessTable
+  const status = yield* table.status(pid)
   if (O.isNone(status) || !isShellCommand(status.value.command)) {
-    return O.none();
+    return O.none()
   }
-  const parent = yield* table.status(status.value.parent);
-  const control = yield* table.jobControl(pid);
+  const parent = yield* table.status(status.value.parent)
+  const control = yield* table.jobControl(pid)
   if (
     !O.exists(parent, (host) => isDesktopHostCommand(host.command)) ||
     !O.exists(control, (job) => job.terminal !== NO_TERMINAL)
   ) {
-    return O.none();
+    return O.none()
   }
-  const atPrompt = O.exists(control, (job) => job.processGroup === pid && job.foregroundGroup === pid);
+  const atPrompt = O.exists(control, (job) => job.processGroup === pid && job.foregroundGroup === pid)
   if (!atPrompt) {
-    return O.some("busy");
+    return O.some("busy")
   }
-  return O.some((yield* groupHasOtherMembers(table, pid)) ? "busy" : "idle");
-});
+  return O.some((yield* groupHasOtherMembers(table, pid)) ? "busy" : "idle")
+})

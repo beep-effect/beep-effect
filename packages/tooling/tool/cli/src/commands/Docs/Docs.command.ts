@@ -5,17 +5,19 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { readDeadDocReferences } from "./DocsLinks.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Command from "effect/cli/Command"
 
-const $I = $RepoCliId.create("commands/Docs/Docs.command");
+import { $RepoCliId } from "@beep/identity/packages"
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+
+import { readDeadDocReferences } from "./DocsLinks.ts"
+
+const $I = $RepoCliId.create("commands/Docs/Docs.command")
 
 /**
  * The root command whose tree names every known `beep` command.
@@ -46,19 +48,19 @@ const docsLinksCommand = Command.make(
   "links",
   {},
   Effect.fn("Docs.links")(function* () {
-    const repoRoot = yield* findRepoRoot();
-    const root = yield* CommandTree;
-    const { documents, findings } = yield* readDeadDocReferences(repoRoot, root);
+    const repoRoot = yield* findRepoRoot()
+    const root = yield* CommandTree
+    const { documents, findings } = yield* readDeadDocReferences(repoRoot, root)
     yield* Effect.forEach(findings, ({ file, line, message }) => Console.error(`${file}:${line} ${message}`), {
       concurrency: 1,
-      discard: true,
-    });
-    yield* Console.log(`[docs:links] documents=${documents} findings=${A.length(findings)}`);
+      discard: true
+    })
+    yield* Console.log(`[docs:links] documents=${documents} findings=${A.length(findings)}`)
     if (A.isReadonlyArrayNonEmpty(findings)) {
-      return yield* failWithReportedExit("docs links: a document names a missing file or an unknown command.");
+      return yield* failWithReportedExit("docs links: a document names a missing file or an unknown command.")
     }
   })
-).pipe(Command.withDescription("Refuse dead relative links and unknown `bun run beep` commands in live documents"));
+).pipe(Command.withDescription("Refuse dead relative links and unknown `bun run beep` commands in live documents"))
 
 /**
  * Command group for checks over the repository's live documents.
@@ -77,4 +79,4 @@ const docsLinksCommand = Command.make(
 export const docsCommand = Command.make("docs").pipe(
   Command.withDescription("Check the repository's live documents"),
   Command.withSubcommands([docsLinksCommand])
-);
+)

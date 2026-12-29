@@ -13,22 +13,25 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import * as Vercel from "@beep/alchemy-vercel";
-import * as Alchemy from "alchemy";
-import { adopt } from "alchemy/AdoptPolicy";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { LiveStage, vercelTeamId } from "../../stack/OipWebConfig.ts";
-import { oipWebProviders } from "../../stack/OipWebStack.ts";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import * as AWS from "@alchemy.run/aws"
+import * as Alchemy from "alchemy"
+import { adopt } from "alchemy/AdoptPolicy"
+
+import * as Vercel from "@beep/alchemy-vercel"
+
+import { LiveStage, vercelTeamId } from "../../stack/OipWebConfig.ts"
+import { oipWebProviders } from "../../stack/OipWebStack.ts"
 
 const state = AWS.state({
   backend: "s3",
-  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] },
-});
+  encryption: { sseAlgorithm: "aws:kms", bucketKeyEnabled: true, blockedEncryptionTypes: ["SSE-C"] }
+})
 
 /**
  * The `OipWebRehearsal` stack: never `prod` or `staging`, never an oip.law object.
@@ -50,48 +53,46 @@ export default Alchemy.Stack(
   "OipWebRehearsal",
   { providers: oipWebProviders, state },
   Effect.gen(function* () {
-    const stack = yield* Alchemy.Stack;
+    const stack = yield* Alchemy.Stack
     if (S.is(LiveStage)(stack.stage)) {
-      return yield* Effect.die(`the rehearsal refuses the live stage ${stack.stage}`);
+      return yield* Effect.die(`the rehearsal refuses the live stage ${stack.stage}`)
     }
-    const adoptExisting = yield* Config.Boolean("OIP_WEB_REHEARSAL_ADOPT").pipe(Config.withDefault(false));
-    const adopted = adopt(adoptExisting);
-    const plainOnPreview = yield* Config.Boolean("OIP_WEB_REHEARSAL_PLAIN_PREVIEW").pipe(Config.withDefault(false));
-    const secretOnPreview = yield* Config.Boolean("OIP_WEB_REHEARSAL_SENSITIVE_PREVIEW").pipe(
-      Config.withDefault(false)
-    );
+    const adoptExisting = yield* Config.Boolean("OIP_WEB_REHEARSAL_ADOPT").pipe(Config.withDefault(false))
+    const adopted = adopt(adoptExisting)
+    const plainOnPreview = yield* Config.Boolean("OIP_WEB_REHEARSAL_PLAIN_PREVIEW").pipe(Config.withDefault(false))
+    const secretOnPreview = yield* Config.Boolean("OIP_WEB_REHEARSAL_SENSITIVE_PREVIEW").pipe(Config.withDefault(false))
     const secretKey = yield* Config.String("OIP_WEB_REHEARSAL_SENSITIVE_KEY").pipe(
       Config.withDefault("REHEARSAL_SENSITIVE")
-    );
+    )
 
     const project = yield* Vercel.Project("Project", {
       name: `oip-web-rehearsal-${Str.replaceAll("_", "-")(Str.toLowerCase(stack.stage))}`,
-      teamId: vercelTeamId,
-    }).pipe(adopted);
+      teamId: vercelTeamId
+    }).pipe(adopted)
     yield* Vercel.EnvVar("EnvEncrypted", {
       project: project.projectId,
       teamId: vercelTeamId,
       key: "REHEARSAL_ENCRYPTED",
       value: Redacted.make("0"),
       targets: ["production", "preview"],
-      type: "encrypted",
-    }).pipe(adopted);
+      type: "encrypted"
+    }).pipe(adopted)
     yield* Vercel.EnvVar("EnvSensitive", {
       project: project.projectId,
       teamId: vercelTeamId,
       key: secretKey,
       valueFrom: { config: "OIP_WEB_REHEARSAL_SECRET" },
       targets: secretOnPreview ? ["production", "preview"] : ["production"],
-      type: "sensitive",
-    }).pipe(adopted);
+      type: "sensitive"
+    }).pipe(adopted)
     yield* Vercel.EnvVar("EnvPlain", {
       project: project.projectId,
       teamId: vercelTeamId,
       key: "REHEARSAL_PLAIN",
       value: Redacted.make("1"),
       targets: plainOnPreview ? ["production", "preview"] : ["production"],
-      type: "plain",
-    }).pipe(adopted);
-    return { projectId: project.projectId };
+      type: "plain"
+    }).pipe(adopted)
+    return { projectId: project.projectId }
   })
-);
+)

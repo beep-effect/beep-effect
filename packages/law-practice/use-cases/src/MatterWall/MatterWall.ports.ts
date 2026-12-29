@@ -6,14 +6,16 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type { MatterAccessKind, PracticeKgFamilyKey, ScopeRef } from "@beep/law-practice-domain/values/MatterScope";
-import type * as Shared from "@beep/shared-domain/identity/Shared";
-import type * as Effect from "effect/Effect";
-import type { GrantedScopes, MatterAccess } from "./MatterWall.values.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.ports");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { MatterAccessKind, PracticeKgFamilyKey, ScopeRef } from "@beep/law-practice-domain/values/MatterScope"
+import type * as Shared from "@beep/shared-domain/identity/Shared"
+
+import type { GrantedScopes, MatterAccess } from "./MatterWall.values.ts"
+
+const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.ports")
 
 /**
  * The principal a walled path acts for, provided by the host and never read
@@ -62,18 +64,18 @@ export class LawPrincipal extends Context.Service<LawPrincipal, { readonly princ
 export interface MatterAuthorityShape {
   /** Answer whether the principal may take the access on the scope reference. */
   readonly authorize: (request: {
-    readonly principal: Shared.UserId;
-    readonly scope: ScopeRef;
-    readonly access: MatterAccessKind;
-  }) => Effect.Effect<MatterAccess>;
+    readonly principal: Shared.UserId
+    readonly scope: ScopeRef
+    readonly access: MatterAccessKind
+  }) => Effect.Effect<MatterAccess>
   /** Answer whether the principal may take the access on the family key. */
   readonly authorizeFamily: (request: {
-    readonly principal: Shared.UserId;
-    readonly family: PracticeKgFamilyKey;
-    readonly access: MatterAccessKind;
-  }) => Effect.Effect<MatterAccess>;
+    readonly principal: Shared.UserId
+    readonly family: PracticeKgFamilyKey
+    readonly access: MatterAccessKind
+  }) => Effect.Effect<MatterAccess>
   /** Every scope key bound to a matter the principal is staffed on. */
-  readonly grantedScopes: (principal: Shared.UserId) => Effect.Effect<GrantedScopes>;
+  readonly grantedScopes: (principal: Shared.UserId) => Effect.Effect<GrantedScopes>
 }
 
 /**

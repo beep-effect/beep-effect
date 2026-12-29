@@ -6,17 +6,19 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeUseCasesId.create("PracticeKg.correspondent-lookup");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts"
+
+const $I = $LawPracticeUseCasesId.create("PracticeKg.correspondent-lookup")
 
 /**
  * Where a contact's link to a client or matter came from.
@@ -49,12 +51,12 @@ export const PracticeKgContactLinkSource = LiteralKit([
   "attorney-docket-sheet",
   "attorney-filed-email",
   "org-name-match",
-  "email-subject-ref",
+  "email-subject-ref"
 ]).pipe(
   $I.annoteSchema("PracticeKgContactLinkSource", {
-    description: "Origin of a contact's link to a client or matter.",
+    description: "Origin of a contact's link to a client or matter."
   })
-);
+)
 
 /**
  * **Example** (Type a link source)
@@ -69,7 +71,7 @@ export const PracticeKgContactLinkSource = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgContactLinkSource = typeof PracticeKgContactLinkSource.Type;
+export type PracticeKgContactLinkSource = typeof PracticeKgContactLinkSource.Type
 
 /**
  * Link sources that are the attorney's own evidence; only these can make a
@@ -92,12 +94,12 @@ export const PracticeKgAttorneyLinkSource = PracticeKgContactLinkSource.pick([
   "attorney-answer",
   "attorney-pc-folder",
   "attorney-docket-sheet",
-  "attorney-filed-email",
+  "attorney-filed-email"
 ]).pipe(
   $I.annoteSchema("PracticeKgAttorneyLinkSource", {
-    description: "Contact link sources that are the attorney's own evidence.",
+    description: "Contact link sources that are the attorney's own evidence."
   })
-);
+)
 
 /**
  * **Example** (Type an attorney link source)
@@ -112,9 +114,9 @@ export const PracticeKgAttorneyLinkSource = PracticeKgContactLinkSource.pick([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgAttorneyLinkSource = typeof PracticeKgAttorneyLinkSource.Type;
+export type PracticeKgAttorneyLinkSource = typeof PracticeKgAttorneyLinkSource.Type
 
-const isAttorneyLinkSource = S.is(PracticeKgAttorneyLinkSource);
+const isAttorneyLinkSource = S.is(PracticeKgAttorneyLinkSource)
 
 /**
  * Resolution shown on one row of a correspondent lookup.
@@ -140,12 +142,12 @@ const isAttorneyLinkSource = S.is(PracticeKgAttorneyLinkSource);
  */
 export const PracticeKgCorrespondentRowResolution = LiteralKit([
   ...PracticeKgMatterResolution.literals,
-  "candidate",
+  "candidate"
 ]).pipe(
   $I.annoteSchema("PracticeKgCorrespondentRowResolution", {
-    description: "Per-row resolution of a correspondent lookup; only the decided row is unique.",
+    description: "Per-row resolution of a correspondent lookup; only the decided row is unique."
   })
-);
+)
 
 /**
  * **Example** (Type a row resolution)
@@ -160,7 +162,7 @@ export const PracticeKgCorrespondentRowResolution = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgCorrespondentRowResolution = typeof PracticeKgCorrespondentRowResolution.Type;
+export type PracticeKgCorrespondentRowResolution = typeof PracticeKgCorrespondentRowResolution.Type
 
 /**
  * The lookup input is not exactly one email address.
@@ -193,10 +195,10 @@ export class PracticeKgCorrespondentAddressError extends S.TaggedError<
   "PracticeKgCorrespondentAddressError",
   {
     addressCount: S.Finite,
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<PracticeKgCorrespondentAddressError>("PracticeKgCorrespondentAddressError", {
-    description: "Correspondent lookup input that holds no email address or more than one.",
+    description: "Correspondent lookup input that holds no email address or more than one."
   })
 ) {}
 
@@ -222,11 +224,11 @@ export class PracticeKgCorrespondentLookupRequest extends S.Opaque<
   S.Struct({
     address: S.NonEmptyString.annotateKey({
       description:
-        "One email address, bare or as one header entry (Pat Example <pat@example.com>); case and whitespace do not matter.",
-    }),
+        "One email address, bare or as one header entry (Pat Example <pat@example.com>); case and whitespace do not matter."
+    })
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentLookupRequest", {
-      description: "Single email address to resolve to the practice matters it corresponds about.",
+      description: "Single email address to resolve to the practice matters it corresponds about."
     })
   )
 ) {}
@@ -260,11 +262,11 @@ export class PracticeKgCorrespondentContact extends S.Opaque<
     displayName: S.String,
     organization: S.NullOr(S.String),
     roleAddress: S.Boolean.annotateKey({
-      description: "True for a shared role mailbox such as docketing@ or info@; never resolves uniquely.",
-    }),
+      description: "True for a shared role mailbox such as docketing@ or info@; never resolves uniquely."
+    })
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentContact", {
-      description: "Contact that owns an email address, with its role-mailbox flag.",
+      description: "Contact that owns an email address, with its role-mailbox flag."
     })
   )
 ) {}
@@ -297,10 +299,10 @@ export class PracticeKgCorrespondentLink extends S.Opaque<
     contactId: S.NonEmptyString,
     evidence: S.String.annotateKey({ description: "Short opaque note from the contacts producer." }),
     familyKey: S.NullOr(S.String),
-    source: PracticeKgContactLinkSource,
+    source: PracticeKgContactLinkSource
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentLink", {
-      description: "Contact link to a client number and, when known, one client-keyed matter.",
+      description: "Contact link to a client number and, when known, one client-keyed matter."
     })
   )
 ) {}
@@ -341,10 +343,10 @@ export class PracticeKgCorrespondentCandidate extends S.Opaque<
     fromCount: S.Finite,
     lastAt: S.NullOr(S.String),
     messageCount: S.Finite,
-    toCount: S.Finite,
+    toCount: S.Finite
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentCandidate", {
-      description: "Matter an address appears on in filed email, counted by message and header role.",
+      description: "Matter an address appears on in filed email, counted by message and header role."
     })
   )
 ) {}
@@ -379,14 +381,14 @@ export class PracticeKgCorrespondentEvidence extends S.Opaque<
     contacts: S.Array(PracticeKgCorrespondentContact),
     links: S.Array(PracticeKgCorrespondentLink),
     matterFamilyKeys: S.Array(S.String).annotateKey({
-      description: "Family keys named by the contact's links that are matters in this bundle.",
+      description: "Family keys named by the contact's links that are matters in this bundle."
     }),
     practiceAddress: S.Boolean.annotateKey({
-      description: "True when the address is on one of the practice's own domains.",
-    }),
+      description: "True when the address is on one of the practice's own domains."
+    })
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentEvidence", {
-      description: "Contacts, links, and message-count candidates found for one address.",
+      description: "Contacts, links, and message-count candidates found for one address."
     })
   )
 ) {}
@@ -412,10 +414,10 @@ export class PracticeKgCorrespondentDecision extends S.Opaque<
 >()(
   S.Struct({
     familyKey: S.NullOr(S.String),
-    resolution: PracticeKgMatterResolution,
+    resolution: PracticeKgMatterResolution
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentDecision", {
-      description: "Resolution of a correspondent lookup and its matter key when unique.",
+      description: "Resolution of a correspondent lookup and its matter key when unique."
     })
   )
 ) {}
@@ -453,10 +455,10 @@ export class PracticeKgCorrespondentLookupResult extends S.Opaque<
     ...PracticeKgCorrespondentEvidence.fields,
     ...PracticeKgCorrespondentDecision.fields,
     address: S.NonEmptyString,
-    bundleVersion: S.NonEmptyString,
+    bundleVersion: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgCorrespondentLookupResult", {
-      description: "Matters an email address corresponds about, the attorney's links for it, and the resolution.",
+      description: "Matters an email address corresponds about, the attorney's links for it, and the resolution."
     })
   )
 ) {}
@@ -465,7 +467,7 @@ const isSoleContact = (evidence: PracticeKgCorrespondentEvidence): boolean =>
   pipe(
     A.head(evidence.contacts),
     O.exists((contact) => A.length(evidence.contacts) === 1 && !contact.roleAddress)
-  );
+  )
 
 const linkedMatterKey =
   (matterFamilyKeys: ReadonlyArray<string>) =>
@@ -474,19 +476,19 @@ const linkedMatterKey =
       O.fromNullishOr(link.familyKey),
       O.filter(Str.startsWith(`${link.clientNumber}.`)),
       O.filter((familyKey) => A.contains(matterFamilyKeys, familyKey))
-    );
+    )
 
 const attorneyFamilyKey = (evidence: PracticeKgCorrespondentEvidence): O.Option<string> => {
-  const attorneyLinks = A.filter(evidence.links, (link) => isAttorneyLinkSource(link.source));
+  const attorneyLinks = A.filter(evidence.links, (link) => isAttorneyLinkSource(link.source))
   const targets = HashSet.fromIterable(
     A.map(attorneyLinks, (link) => `${link.clientNumber}\u0000${link.familyKey ?? ""}`)
-  );
+  )
   return pipe(
     A.head(attorneyLinks),
     O.filter(() => HashSet.size(targets) === 1),
     O.flatMap(linkedMatterKey(evidence.matterFamilyKeys))
-  );
-};
+  )
+}
 
 /**
  * Decide how a correspondent lookup resolves from the evidence found.
@@ -563,8 +565,8 @@ export const resolvePracticeKgCorrespondent = (
           resolution:
             A.isReadonlyArrayNonEmpty(evidence.candidates) || A.isReadonlyArrayNonEmpty(evidence.links)
               ? "ambiguous"
-              : "none",
+              : "none"
         }),
-      onSome: (familyKey) => PracticeKgCorrespondentDecision.make({ familyKey, resolution: "unique" }),
+      onSome: (familyKey) => PracticeKgCorrespondentDecision.make({ familyKey, resolution: "unique" })
     })
-  );
+  )

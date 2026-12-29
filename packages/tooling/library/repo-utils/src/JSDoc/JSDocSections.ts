@@ -5,19 +5,21 @@
  * @since 0.0.0
  */
 
-import { $RepoUtilsId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import { getSomesStruct } from "@beep/utils/Option";
-import { constant, dual } from "effect/Function";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Regex from "effect/RegExp";
-import * as S from "effect/Schema";
-import { Node } from "ts-morph";
-import type { SourceFile } from "ts-morph";
+import { constant, dual } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as Regex from "effect/RegExp"
+import * as S from "effect/Schema"
 
-const $I = $RepoUtilsId.create("JSDoc/JSDocSections");
+import type { SourceFile } from "ts-morph"
+import { Node } from "ts-morph"
+
+import { $RepoUtilsId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+import { getSomesStruct } from "@beep/utils/Option"
+
+const $I = $RepoUtilsId.create("JSDoc/JSDocSections")
 
 /**
  * **Example** (Create a raw span)
@@ -36,28 +38,28 @@ export class RawJSDocSpan extends S.Opaque<RawJSDocSpan, { readonly brand: uniqu
   S.Struct({
     start: S.Natural,
     end: S.Natural,
-    text: S.String,
+    text: S.String
   }).pipe(
     $I.annoteSchema("RawJSDocSpan", {
-      description: "One raw JSDoc block paired with its exact source start and end offsets.",
+      description: "One raw JSDoc block paired with its exact source start and end offsets."
     })
   )
 ) {}
 
 const fenceState = (line: string, openFence: string | undefined): readonly [string | undefined, boolean] => {
-  const match = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
-  const fence = match === null ? undefined : match[1];
+  const match = /^\s*(`{3,}|~{3,})(.*)$/.exec(line)
+  const fence = match === null ? undefined : match[1]
   if (openFence === undefined) {
-    return [fence, fence !== undefined];
+    return [fence, fence !== undefined]
   }
   if (fence === undefined) {
-    return [openFence, true];
+    return [openFence, true]
   }
   if (fence[0] === openFence[0] && fence.length >= openFence.length && Str.isEmpty(Str.trim(match?.[2] ?? ""))) {
-    return [undefined, true];
+    return [undefined, true]
   }
-  return [openFence, true];
-};
+  return [openFence, true]
+}
 
 /**
  * Advances the fenced-code-block scanner for one stripped JSDoc line.
@@ -75,40 +77,40 @@ const fenceState = (line: string, openFence: string | undefined): readonly [stri
  * @since 0.0.0
  */
 export const fencedLineState: {
-  (openFence: string | undefined): (line: string) => readonly [string | undefined, boolean];
-  (line: string, openFence: string | undefined): readonly [string | undefined, boolean];
-} = dual(2, fenceState);
+  (openFence: string | undefined): (line: string) => readonly [string | undefined, boolean]
+  (line: string, openFence: string | undefined): readonly [string | undefined, boolean]
+} = dual(2, fenceState)
 
 const jsdocCommentEnd = (sourceText: string, start: number): number => {
-  let cursor = start + 3;
-  let openFence: string | undefined;
-  const lineBreak = /\n/g;
+  let cursor = start + 3
+  let openFence: string | undefined
+  const lineBreak = /\n/g
   while (cursor < sourceText.length) {
-    lineBreak.lastIndex = cursor;
-    const lineBreakMatch = lineBreak.exec(sourceText);
-    const lineEnd = lineBreakMatch === null ? sourceText.length : lineBreakMatch.index;
-    const rawLine = Str.slice(cursor, lineEnd)(sourceText);
-    const line = Str.trimEnd(Str.replace(/^\s*\*\s?/, "")(rawLine));
-    const [nextOpenFence, isFenced] = fencedLineState(line, openFence);
-    openFence = nextOpenFence;
+    lineBreak.lastIndex = cursor
+    const lineBreakMatch = lineBreak.exec(sourceText)
+    const lineEnd = lineBreakMatch === null ? sourceText.length : lineBreakMatch.index
+    const rawLine = Str.slice(cursor, lineEnd)(sourceText)
+    const line = Str.trimEnd(Str.replace(/^\s*\*\s?/, "")(rawLine))
+    const [nextOpenFence, isFenced] = fencedLineState(line, openFence)
+    openFence = nextOpenFence
     if (!isFenced) {
-      const closingOffset = O.getOrElse(Str.indexOf("*/")(rawLine), constant(-1));
+      const closingOffset = O.getOrElse(Str.indexOf("*/")(rawLine), constant(-1))
       if (closingOffset !== -1) {
-        return cursor + closingOffset + 2;
+        return cursor + closingOffset + 2
       }
     }
-    cursor = lineEnd + 1;
+    cursor = lineEnd + 1
   }
-  return sourceText.length;
-};
+  return sourceText.length
+}
 
 const lineStartBefore = (sourceText: string, index: number): number => {
-  let lineStart = index;
+  let lineStart = index
   while (lineStart > 0 && sourceText[lineStart - 1] !== "\n") {
-    lineStart -= 1;
+    lineStart -= 1
   }
-  return lineStart;
-};
+  return lineStart
+}
 
 /**
  * Extracts complete line-leading JSDoc blocks while ignoring delimiters inside fenced examples.
@@ -127,37 +129,37 @@ const lineStartBefore = (sourceText: string, index: number): number => {
  * @since 0.0.0
  */
 export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<string> => {
-  const comments: Array<string> = [];
-  let cursor = 0;
-  const openers = /\/\*\*/g;
+  const comments: Array<string> = []
+  let cursor = 0
+  const openers = /\/\*\*/g
   while (cursor < sourceText.length) {
-    openers.lastIndex = cursor;
-    const openerMatch = openers.exec(sourceText);
+    openers.lastIndex = cursor
+    const openerMatch = openers.exec(sourceText)
     if (openerMatch === null) {
-      break;
+      break
     }
-    const start = openerMatch.index;
-    const lineStart = lineStartBefore(sourceText, start);
-    const linePrefix = Str.slice(lineStart, start)(sourceText);
-    const afterOpener = sourceText[start + 3];
-    const lineLeading = /^[ \t]*$/.test(linePrefix);
+    const start = openerMatch.index
+    const lineStart = lineStartBefore(sourceText, start)
+    const linePrefix = Str.slice(lineStart, start)(sourceText)
+    const afterOpener = sourceText[start + 3]
+    const lineLeading = /^[ \t]*$/.test(linePrefix)
     const plausibleBody =
       afterOpener === undefined ||
       afterOpener === "\n" ||
       afterOpener === "\r" ||
       afterOpener === " " ||
       afterOpener === "\t" ||
-      afterOpener === "*";
+      afterOpener === "*"
     if (!lineLeading || !plausibleBody) {
-      cursor = start + 3;
-      continue;
+      cursor = start + 3
+      continue
     }
-    const end = jsdocCommentEnd(sourceText, start);
-    A.appendInPlace(comments, Str.slice(start, end)(sourceText));
-    cursor = end;
+    const end = jsdocCommentEnd(sourceText, start)
+    A.appendInPlace(comments, Str.slice(start, end)(sourceText))
+    cursor = end
   }
-  return comments;
-};
+  return comments
+}
 
 /**
  * Locates raw JSDoc blocks and their exact source offsets.
@@ -176,54 +178,53 @@ export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<strin
  * @since 0.0.0
  */
 export const rawJSDocSpans = (sourceText: string): ReadonlyArray<RawJSDocSpan> => {
-  const spans: Array<RawJSDocSpan> = [];
-  let cursor = 0;
+  const spans: Array<RawJSDocSpan> = []
+  let cursor = 0
   for (const text of jsdocCommentsFromSource(sourceText)) {
-    const occurrence = new RegExp(Regex.escape(text), "g");
-    occurrence.lastIndex = cursor;
-    const match = occurrence.exec(sourceText);
+    const occurrence = new RegExp(Regex.escape(text), "g")
+    occurrence.lastIndex = cursor
+    const match = occurrence.exec(sourceText)
     if (match === null) {
-      break;
+      break
     }
-    const start = match.index;
-    A.appendInPlace(spans, RawJSDocSpan.make({ start, end: start + text.length, text }));
-    cursor = start + text.length;
+    const start = match.index
+    A.appendInPlace(spans, RawJSDocSpan.make({ start, end: start + text.length, text }))
+    cursor = start + text.length
   }
-  return spans;
-};
+  return spans
+}
 
-type NodeNameReader = (node: Node) => O.Option<string>;
+type NodeNameReader = (node: Node) => O.Option<string>
 
 const variableStatementName: NodeNameReader = (node) =>
-  Node.isVariableStatement(node) ? O.fromUndefinedOr(node.getDeclarations()[0]?.getName()) : O.none();
+  Node.isVariableStatement(node) ? O.fromUndefinedOr(node.getDeclarations()[0]?.getName()) : O.none()
 const constructorName: NodeNameReader = (node) =>
-  Node.isConstructorDeclaration(node) ? O.some("constructor") : O.none();
-const exportAssignmentName: NodeNameReader = (node) => (Node.isExportAssignment(node) ? O.some("<default>") : O.none());
-const moduleName: NodeNameReader = (node) => (Node.isModuleDeclaration(node) ? O.some(node.getName()) : O.none());
+  Node.isConstructorDeclaration(node) ? O.some("constructor") : O.none()
+const exportAssignmentName: NodeNameReader = (node) => (Node.isExportAssignment(node) ? O.some("<default>") : O.none())
+const moduleName: NodeNameReader = (node) => (Node.isModuleDeclaration(node) ? O.some(node.getName()) : O.none())
 const variableDeclarationName: NodeNameReader = (node) =>
-  Node.isVariableDeclaration(node) ? O.some(node.getName()) : O.none();
-const bindingElementName: NodeNameReader = (node) => (Node.isBindingElement(node) ? O.some(node.getName()) : O.none());
-const enumMemberName: NodeNameReader = (node) => (Node.isEnumMember(node) ? O.some(node.getName()) : O.none());
-const methodName: NodeNameReader = (node) => (Node.isMethodDeclaration(node) ? O.some(node.getName()) : O.none());
-const methodSignatureName: NodeNameReader = (node) =>
-  Node.isMethodSignature(node) ? O.some(node.getName()) : O.none();
-const propertyName: NodeNameReader = (node) => (Node.isPropertyDeclaration(node) ? O.some(node.getName()) : O.none());
+  Node.isVariableDeclaration(node) ? O.some(node.getName()) : O.none()
+const bindingElementName: NodeNameReader = (node) => (Node.isBindingElement(node) ? O.some(node.getName()) : O.none())
+const enumMemberName: NodeNameReader = (node) => (Node.isEnumMember(node) ? O.some(node.getName()) : O.none())
+const methodName: NodeNameReader = (node) => (Node.isMethodDeclaration(node) ? O.some(node.getName()) : O.none())
+const methodSignatureName: NodeNameReader = (node) => (Node.isMethodSignature(node) ? O.some(node.getName()) : O.none())
+const propertyName: NodeNameReader = (node) => (Node.isPropertyDeclaration(node) ? O.some(node.getName()) : O.none())
 const propertySignatureName: NodeNameReader = (node) =>
-  Node.isPropertySignature(node) ? O.some(node.getName()) : O.none();
+  Node.isPropertySignature(node) ? O.some(node.getName()) : O.none()
 const getAccessorName: NodeNameReader = (node) =>
-  Node.isGetAccessorDeclaration(node) ? O.some(node.getName()) : O.none();
+  Node.isGetAccessorDeclaration(node) ? O.some(node.getName()) : O.none()
 const setAccessorName: NodeNameReader = (node) =>
-  Node.isSetAccessorDeclaration(node) ? O.some(node.getName()) : O.none();
+  Node.isSetAccessorDeclaration(node) ? O.some(node.getName()) : O.none()
 const functionName: NodeNameReader = (node) =>
-  Node.isFunctionDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none();
+  Node.isFunctionDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none()
 const className: NodeNameReader = (node) =>
-  Node.isClassDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none();
+  Node.isClassDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none()
 const interfaceName: NodeNameReader = (node) =>
-  Node.isInterfaceDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none();
+  Node.isInterfaceDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none()
 const typeAliasName: NodeNameReader = (node) =>
-  Node.isTypeAliasDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none();
+  Node.isTypeAliasDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none()
 const enumName: NodeNameReader = (node) =>
-  Node.isEnumDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none();
+  Node.isEnumDeclaration(node) ? O.some(node.getName() ?? "<default>") : O.none()
 
 const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
   variableStatementName,
@@ -243,8 +244,8 @@ const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
   className,
   interfaceName,
   typeAliasName,
-  enumName,
-];
+  enumName
+]
 
 /**
  * Resolves the declaration-owned name used to anchor a JSDoc block.
@@ -266,26 +267,25 @@ const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
  * @category getters
  * @since 0.0.0
  */
-export const ownJSDocNodeName = (node: Node): O.Option<string> =>
-  A.findFirst(nodeNameReaders, (reader) => reader(node));
+export const ownJSDocNodeName = (node: Node): O.Option<string> => A.findFirst(nodeNameReaders, (reader) => reader(node))
 
 const recordJsDocOwner = (node: Node, owners: MutableHashMap.MutableHashMap<number, Node>): void => {
-  if (!Node.isJSDocable(node)) return;
+  if (!Node.isJSDocable(node)) return
   for (const doc of node.getJsDocs()) {
     if (!MutableHashMap.has(owners, doc.getStart())) {
-      MutableHashMap.set(owners, doc.getStart(), node);
+      MutableHashMap.set(owners, doc.getStart(), node)
     }
   }
-};
+}
 
 const recordBindingElementOwner = (node: Node, owners: MutableHashMap.MutableHashMap<number, Node>): void => {
-  if (!Node.isBindingElement(node)) return;
+  if (!Node.isBindingElement(node)) return
   for (const range of node.getLeadingCommentRanges()) {
     if (Str.startsWith("/**")(range.getText()) && !MutableHashMap.has(owners, range.getPos())) {
-      MutableHashMap.set(owners, range.getPos(), node);
+      MutableHashMap.set(owners, range.getPos(), node)
     }
   }
-};
+}
 
 /**
  * Indexes JSDoc comment starts by the ts-morph node that owns each block.
@@ -311,13 +311,13 @@ const recordBindingElementOwner = (node: Node, owners: MutableHashMap.MutableHas
  * @since 0.0.0
  */
 export const jsdocOwnersByStart = (sourceFile: SourceFile): MutableHashMap.MutableHashMap<number, Node> => {
-  const owners = MutableHashMap.empty<number, Node>();
+  const owners = MutableHashMap.empty<number, Node>()
   sourceFile.forEachDescendant((node) => {
-    recordJsDocOwner(node, owners);
-    recordBindingElementOwner(node, owners);
-  });
-  return owners;
-};
+    recordJsDocOwner(node, owners)
+    recordBindingElementOwner(node, owners)
+  })
+  return owners
+}
 
 /**
  * Schema for the four body-section headings the JSDoc documentation law recognizes.
@@ -342,9 +342,9 @@ export const jsdocOwnersByStart = (sourceFile: SourceFile): MutableHashMap.Mutab
  */
 export const JSDocSectionName = LiteralKit(["When to use", "Details", "Gotchas", "Example"]).pipe(
   $I.annoteSchema("JSDocSectionName", {
-    description: "Canonical body-section names accepted by the JSDoc documentation law.",
+    description: "Canonical body-section names accepted by the JSDoc documentation law."
   })
-);
+)
 
 /**
  * Union of the canonical body-section headings: `"When to use"`, `"Details"`, `"Gotchas"`, and `"Example"`.
@@ -352,8 +352,8 @@ export const JSDocSectionName = LiteralKit(["When to use", "Details", "Gotchas",
  * @category models
  * @since 0.0.0
  */
-export type JSDocSectionName = typeof JSDocSectionName.Type;
-const isJSDocSectionName = S.is(JSDocSectionName);
+export type JSDocSectionName = typeof JSDocSectionName.Type
+const isJSDocSectionName = S.is(JSDocSectionName)
 
 /**
  * One canonical body section parsed from a JSDoc block, with its optional Example title and raw body lines.
@@ -380,10 +380,10 @@ export class JSDocSection extends S.Opaque<JSDocSection, { readonly brand: uniqu
     name: JSDocSectionName,
     title: S.optionalKey(S.String),
     lineOffset: S.Int,
-    body: S.Array(S.String),
+    body: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("JSDocSection", {
-      description: "One parsed canonical JSDoc body section and its unfenced source lines.",
+      description: "One parsed canonical JSDoc body section and its unfenced source lines."
     })
   )
 ) {}
@@ -409,31 +409,31 @@ export class JSDocSection extends S.Opaque<JSDocSection, { readonly brand: uniqu
 export const jsDocSectionOrder: Record<Exclude<JSDocSectionName, "Example">, number> = {
   "When to use": 0,
   Details: 1,
-  Gotchas: 2,
-};
+  Gotchas: 2
+}
 
 const stripCommentFraming = (commentText: string): ReadonlyArray<string> =>
   A.map(Str.split(/\r?\n/)(Str.replace(/\*\/$/, "")(Str.replace(/^\/\*\*/, "")(commentText))), (line) =>
     Str.trimEnd(Str.replace(/^\s*\*\s?/, "")(line))
-  );
+  )
 
 const maskFencedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
-  let openFence: string | undefined;
+  let openFence: string | undefined
   return A.map(lines, (line) => {
-    const openBefore = openFence;
-    [openFence] = fencedLineState(line, openFence);
-    return openBefore !== undefined && openFence !== undefined ? "" : line;
-  });
-};
+    const openBefore = openFence
+    ;[openFence] = fencedLineState(line, openFence)
+    return openBefore !== undefined && openFence !== undefined ? "" : line
+  })
+}
 
 const dropFramingBlankLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
-  const withoutLeading = Str.isEmpty(Str.trim(lines[0] ?? "")) ? A.drop(lines, 1) : lines;
+  const withoutLeading = Str.isEmpty(Str.trim(lines[0] ?? "")) ? A.drop(lines, 1) : lines
   return Str.isEmpty(Str.trim(withoutLeading[withoutLeading.length - 1] ?? ""))
     ? A.dropRight(withoutLeading, 1)
-    : withoutLeading;
-};
+    : withoutLeading
+}
 
-const sectionHeadingPattern = /^\s*\*\*(When to use|Details|Gotchas|Example)\*\*(?:\s*\((.*)\))?\s*$/;
+const sectionHeadingPattern = /^\s*\*\*(When to use|Details|Gotchas|Example)\*\*(?:\s*\((.*)\))?\s*$/
 
 /**
  * Supplies the raw comment text parsed by {@link parseJSDocSections}.
@@ -453,7 +453,7 @@ const sectionHeadingPattern = /^\s*\*\*(When to use|Details|Gotchas|Example)\*\*
 export class ParseJSDocSectionsOptions extends S.Opaque<ParseJSDocSectionsOptions, { readonly brand: unique symbol }>()(
   S.Struct({ commentText: S.String }).pipe(
     $I.annoteSchema("ParseJSDocSectionsOptions", {
-      description: "Raw JSDoc comment text supplied to the canonical section parser.",
+      description: "Raw JSDoc comment text supplied to the canonical section parser."
     })
   )
 ) {}
@@ -474,10 +474,10 @@ export class ParseJSDocSectionsOptions extends S.Opaque<ParseJSDocSectionsOption
 export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult, { readonly brand: unique symbol }>()(
   S.Struct({
     bodyLines: S.Array(S.String),
-    sections: S.Array(JSDocSection),
+    sections: S.Array(JSDocSection)
   }).pipe(
     $I.annoteSchema("ParseJSDocSectionsResult", {
-      description: "Unfenced JSDoc body lines and the canonical sections parsed from them.",
+      description: "Unfenced JSDoc body lines and the canonical sections parsed from them."
     })
   )
 ) {}
@@ -507,34 +507,34 @@ export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult,
  * @since 0.0.0
  */
 export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): ParseJSDocSectionsResult => {
-  const bodyLines = dropFramingBlankLines(stripCommentFraming(commentText));
-  const maskedLines = maskFencedLines(bodyLines);
+  const bodyLines = dropFramingBlankLines(stripCommentFraming(commentText))
+  const maskedLines = maskFencedLines(bodyLines)
   const tagIndex = A.findFirstIndex(maskedLines, (line) => /^\s*@\w/.test(line)).pipe(
     O.getOrElse(() => bodyLines.length)
-  );
-  const maskedBodyLines = A.take(maskedLines, tagIndex);
+  )
+  const maskedBodyLines = A.take(maskedLines, tagIndex)
   const sectionStarts: Array<{
-    readonly index: number;
-    readonly name: JSDocSectionName;
-    readonly title: string | undefined;
-  }> = [];
+    readonly index: number
+    readonly name: JSDocSectionName
+    readonly title: string | undefined
+  }> = []
   for (const [index, line] of A.entries(maskedBodyLines)) {
-    const match = sectionHeadingPattern.exec(line);
+    const match = sectionHeadingPattern.exec(line)
     if (match !== null && isJSDocSectionName(match[1])) {
-      A.appendInPlace(sectionStarts, { index, name: match[1], title: match[2] });
+      A.appendInPlace(sectionStarts, { index, name: match[1], title: match[2] })
     }
   }
   const sections = A.map(sectionStarts, (section, index) => {
-    const next = sectionStarts[index + 1];
+    const next = sectionStarts[index + 1]
     return JSDocSection.make({
       name: section.name,
       lineOffset: section.index + 1,
       body: A.slice(bodyLines, { start: section.index + 1, end: next?.index ?? tagIndex }),
-      ...getSomesStruct({ title: O.map(O.fromUndefinedOr(section.title), Str.trim) }),
-    });
-  });
-  return ParseJSDocSectionsResult.make({ bodyLines: A.take(bodyLines, tagIndex), sections });
-};
+      ...getSomesStruct({ title: O.map(O.fromUndefinedOr(section.title), Str.trim) })
+    })
+  })
+  return ParseJSDocSectionsResult.make({ bodyLines: A.take(bodyLines, tagIndex), sections })
+}
 
 /**
  * Joins a parsed section's body lines into one newline-separated string for content checks.
@@ -553,4 +553,4 @@ export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): 
  * @category getters
  * @since 0.0.0
  */
-export const jsDocSectionBodyText = (section: JSDocSection): string => A.join(section.body, "\n");
+export const jsDocSectionBodyText = (section: JSDocSection): string => A.join(section.body, "\n")

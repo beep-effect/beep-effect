@@ -5,25 +5,27 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as BI from "effect/BigInt";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Match from "effect/Match";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { ProcessInotifyWatch, ProcessPid, ProcessStatus, ProcessTable, processLineage } from "./ProcessTable.ts";
-import type { ProcessTableShape } from "./ProcessTable.ts";
+import * as A from "effect/Array"
+import * as BI from "effect/BigInt"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, dual, flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Match from "effect/Match"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("internal/repo-run/ProcessAttachment");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const PID_SCAN_CONCURRENCY = 8;
+import type { ProcessTableShape } from "./ProcessTable.ts"
+import { ProcessInotifyWatch, ProcessPid, ProcessStatus, ProcessTable, processLineage } from "./ProcessTable.ts"
+
+const $I = $RepoCliId.create("internal/repo-run/ProcessAttachment")
+
+const PID_SCAN_CONCURRENCY = 8
 
 /**
  * The attachment kinds that give a process a handle it could write through.
@@ -49,15 +51,15 @@ const PID_SCAN_CONCURRENCY = 8;
 export const ProcessHandleKind = LiteralKit(["cwd", "descriptor"]).pipe(
   $I.annoteSchema("ProcessHandleKind", {
     description:
-      "Link family under /proc/<pid> that hands a process a writable way into a path: its cwd or an open descriptor.",
+      "Link family under /proc/<pid> that hands a process a writable way into a path: its cwd or an open descriptor."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ProcessHandleKind = typeof ProcessHandleKind.Type;
+export type ProcessHandleKind = typeof ProcessHandleKind.Type
 
 /**
  * How a process holds a path inside a scanned directory.
@@ -84,9 +86,9 @@ export type ProcessHandleKind = typeof ProcessHandleKind.Type;
 export const ProcessAttachmentKind = LiteralKit([...ProcessHandleKind.literals, "watch"]).pipe(
   $I.annoteSchema("ProcessAttachmentKind", {
     description:
-      "Link family under /proc/<pid> through which a process holds a path: its cwd, an open descriptor, or an inotify watch.",
+      "Link family under /proc/<pid> through which a process holds a path: its cwd, an open descriptor, or an inotify watch."
   })
-);
+)
 
 /**
  * Attachment kind recognized by the `/proc` scan.
@@ -94,7 +96,7 @@ export const ProcessAttachmentKind = LiteralKit([...ProcessHandleKind.literals, 
  * @category type-level
  * @since 0.0.0
  */
-export type ProcessAttachmentKind = typeof ProcessAttachmentKind.Type;
+export type ProcessAttachmentKind = typeof ProcessAttachmentKind.Type
 
 /**
  * One same-uid process holding a path inside a scanned directory.
@@ -115,10 +117,10 @@ export class ProcessAttachment extends S.Opaque<ProcessAttachment, { readonly br
   S.Struct({
     pid: ProcessPid,
     kind: ProcessAttachmentKind,
-    target: S.String,
+    target: S.String
   }).pipe(
     $I.annoteSchema("ProcessAttachment", {
-      description: "A process id, the /proc link family it was found through, and the resolved path it holds.",
+      description: "A process id, the /proc link family it was found through, and the resolved path it holds."
     })
   )
 ) {}
@@ -126,45 +128,45 @@ export class ProcessAttachment extends S.Opaque<ProcessAttachment, { readonly br
 // Internal call-argument shape (never decoded or serialized), so it stays a private
 // type alias like the other repo-run request shapes rather than an exported schema.
 type ProcessAttachmentScan = {
-  readonly directory: string;
-  readonly kinds: ReadonlyArray<ProcessAttachmentKind>;
-};
+  readonly directory: string
+  readonly kinds: ReadonlyArray<ProcessAttachmentKind>
+}
 
 // What one scan compares every process against: the resolved directory, a
 // path test for the handle kinds, and the inotify identity of the directory
 // itself for `watch` (`None` when it could not be read).
 type ProcessAttachmentProbe = {
-  readonly root: string;
-  readonly within: (candidate: string) => boolean;
-  readonly watched: O.Option<ProcessInotifyWatch>;
-};
+  readonly root: string
+  readonly within: (candidate: string) => boolean
+  readonly watched: O.Option<ProcessInotifyWatch>
+}
 
 const isPathWithin =
   (root: string) =>
   (candidate: string): boolean =>
-    Str.Equivalence(candidate, root) || Str.startsWith(`${root}/`)(candidate);
+    Str.Equivalence(candidate, root) || Str.startsWith(`${root}/`)(candidate)
 
 // A mount point covers itself and everything below it; `/` covers every path.
 const isMountedUnder =
   (path: string) =>
   (mountPoint: string): boolean =>
-    mountPoint === "/" || isPathWithin(mountPoint)(path);
+    mountPoint === "/" || isPathWithin(mountPoint)(path)
 
 // `/proc/self/mountinfo` fields: mount id, parent id, `major:minor` of the
 // superblock, root within it, and the mount point, which escapes space, tab,
 // newline, and backslash as three-digit octal (the backslash goes last, so an
 // escaped backslash never starts another escape).
-const MOUNTINFO_LINE = /^\d+ \d+ (\d+):(\d+) \S+ (\S+)/u;
-const KERNEL_MINOR_BITS = BigInt(20);
+const MOUNTINFO_LINE = /^\d+ \d+ (\d+):(\d+) \S+ (\S+)/u
+const KERNEL_MINOR_BITS = BigInt(20)
 
 const unescapeMountPoint = flow(
   Str.replaceAll("\\040", " "),
   Str.replaceAll("\\011", "\t"),
   Str.replaceAll("\\012", "\n"),
   Str.replaceAll("\\134", "\\")
-);
+)
 
-type MountRow = { readonly mountPoint: string; readonly device: bigint };
+type MountRow = { readonly mountPoint: string; readonly device: bigint }
 
 const parseMountRow = (line: string): O.Option<MountRow> =>
   O.flatMap(O.fromNullishOr(MOUNTINFO_LINE.exec(line)), (match) =>
@@ -172,11 +174,11 @@ const parseMountRow = (line: string): O.Option<MountRow> =>
       O.all({
         major: O.flatMap(O.fromNullishOr(match[1]), BI.fromString),
         minor: O.flatMap(O.fromNullishOr(match[2]), BI.fromString),
-        mountPoint: O.map(O.fromNullishOr(match[3]), unescapeMountPoint),
+        mountPoint: O.map(O.fromNullishOr(match[3]), unescapeMountPoint)
       }),
       ({ major, minor, mountPoint }) => ({ mountPoint, device: (major << KERNEL_MINOR_BITS) | minor })
     )
-  );
+  )
 
 /**
  * The superblock device a path lives on, read from a `/proc/self/mountinfo` document.
@@ -209,20 +211,18 @@ const parseMountRow = (line: string): O.Option<MountRow> =>
  * @since 0.0.0
  */
 export const superblockDeviceOf: {
-  (mountinfo: string, path: string): O.Option<bigint>;
-  (path: string): (mountinfo: string) => O.Option<bigint>;
-} = dual(
-  2,
-  (mountinfo: string, path: string): O.Option<bigint> =>
-    pipe(
-      A.getSomes(A.map(Str.split(mountinfo, "\n"), parseMountRow)),
-      A.filter((row) => isMountedUnder(path)(row.mountPoint)),
-      A.reduce(O.none<MountRow>(), (best, row) =>
-        O.exists(best, (current) => Str.length(current.mountPoint) > Str.length(row.mountPoint)) ? best : O.some(row)
-      ),
-      O.map((row) => row.device)
-    )
-);
+  (mountinfo: string, path: string): O.Option<bigint>
+  (path: string): (mountinfo: string) => O.Option<bigint>
+} = dual(2, (mountinfo: string, path: string): O.Option<bigint> =>
+  pipe(
+    A.getSomes(A.map(Str.split(mountinfo, "\n"), parseMountRow)),
+    A.filter((row) => isMountedUnder(path)(row.mountPoint)),
+    A.reduce(O.none<MountRow>(), (best, row) =>
+      O.exists(best, (current) => Str.length(current.mountPoint) > Str.length(row.mountPoint)) ? best : O.some(row)
+    ),
+    O.map((row) => row.device)
+  )
+)
 
 /**
  * The inotify identity of a directory: the watch an fdinfo line would print for it.
@@ -250,44 +250,44 @@ export const superblockDeviceOf: {
 export const inotifyWatchTarget = Effect.fnUntraced(function* (
   directory: string
 ): Effect.fn.Return<O.Option<ProcessInotifyWatch>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const resolved = yield* fs.realPath(directory).pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const resolved = yield* fs.realPath(directory).pipe(Effect.option)
   if (O.isNone(resolved)) {
-    return O.none();
+    return O.none()
   }
-  const info = yield* fs.stat(resolved.value).pipe(Effect.option);
-  const mountinfo = yield* fs.readFileString("/proc/self/mountinfo").pipe(Effect.option);
+  const info = yield* fs.stat(resolved.value).pipe(Effect.option)
+  const mountinfo = yield* fs.readFileString("/proc/self/mountinfo").pipe(Effect.option)
   return O.map(
     O.all({
       inode: O.flatMap(info, (stat) => stat.ino),
-      device: O.flatMap(mountinfo, superblockDeviceOf(resolved.value)),
+      device: O.flatMap(mountinfo, superblockDeviceOf(resolved.value))
     }),
     ProcessInotifyWatch.make
-  );
-});
+  )
+})
 
 const attachmentWithin =
   (pid: number, kind: ProcessAttachmentKind, within: (candidate: string) => boolean) =>
   (target: string): O.Option<ProcessAttachment> =>
-    O.map(O.liftPredicate(target, within), (held) => ProcessAttachment.make({ pid, kind, target: held }));
+    O.map(O.liftPredicate(target, within), (held) => ProcessAttachment.make({ pid, kind, target: held }))
 
 const cwdAttachments = Effect.fnUntraced(function* (
   table: ProcessTableShape,
   pid: number,
   probe: ProcessAttachmentProbe
 ): Effect.fn.Return<ReadonlyArray<ProcessAttachment>, never, FileSystem.FileSystem> {
-  const cwd = yield* table.cwd(pid);
-  return A.fromOption(O.flatMap(cwd, attachmentWithin(pid, "cwd", probe.within)));
-});
+  const cwd = yield* table.cwd(pid)
+  return A.fromOption(O.flatMap(cwd, attachmentWithin(pid, "cwd", probe.within)))
+})
 
 const descriptorAttachments = Effect.fnUntraced(function* (
   table: ProcessTableShape,
   pid: number,
   probe: ProcessAttachmentProbe
 ): Effect.fn.Return<ReadonlyArray<ProcessAttachment>, never, FileSystem.FileSystem> {
-  const targets = yield* table.descriptors(pid);
-  return A.getSomes(A.map(targets, attachmentWithin(pid, "descriptor", probe.within)));
-});
+  const targets = yield* table.descriptors(pid)
+  return A.getSomes(A.map(targets, attachmentWithin(pid, "descriptor", probe.within)))
+})
 
 const watchAttachments = Effect.fnUntraced(function* (
   table: ProcessTableShape,
@@ -295,12 +295,12 @@ const watchAttachments = Effect.fnUntraced(function* (
   probe: ProcessAttachmentProbe
 ): Effect.fn.Return<ReadonlyArray<ProcessAttachment>, never, FileSystem.FileSystem> {
   if (O.isNone(probe.watched)) {
-    return A.empty();
+    return A.empty()
   }
   return (yield* table.watching(pid, probe.watched.value))
     ? A.of(ProcessAttachment.make({ pid, kind: "watch", target: probe.root }))
-    : A.empty();
-});
+    : A.empty()
+})
 
 const pidAttachments = (
   table: ProcessTableShape,
@@ -318,7 +318,7 @@ const pidAttachments = (
         Match.exhaustive
       ),
     { concurrency: 1 }
-  ).pipe(Effect.map(A.flatten));
+  ).pipe(Effect.map(A.flatten))
 
 /**
  * Enumerate the same-uid processes attached to a directory tree through `/proc`.
@@ -365,30 +365,30 @@ const pidAttachments = (
 export const scanProcessAttachments = Effect.fnUntraced(function* (
   request: ProcessAttachmentScan
 ): Effect.fn.Return<O.Option<ReadonlyArray<ProcessAttachment>>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const table = yield* ProcessTable;
-  const pids = yield* table.pids;
-  const resolved = yield* fs.realPath(request.directory).pipe(Effect.option);
+  const fs = yield* FileSystem.FileSystem
+  const table = yield* ProcessTable
+  const pids = yield* table.pids
+  const resolved = yield* fs.realPath(request.directory).pipe(Effect.option)
   if (O.isNone(pids) || O.isNone(resolved)) {
-    return O.none();
+    return O.none()
   }
   const watched = A.contains(request.kinds, "watch")
     ? yield* inotifyWatchTarget(resolved.value)
-    : O.none<ProcessInotifyWatch>();
-  const probe: ProcessAttachmentProbe = { root: resolved.value, within: isPathWithin(resolved.value), watched };
+    : O.none<ProcessInotifyWatch>()
+  const probe: ProcessAttachmentProbe = { root: resolved.value, within: isPathWithin(resolved.value), watched }
   const attachments = yield* Effect.forEach(pids.value, (pid) => pidAttachments(table, pid, probe, request.kinds), {
-    concurrency: PID_SCAN_CONCURRENCY,
-  });
-  return O.some(A.flatten(attachments));
-});
+    concurrency: PID_SCAN_CONCURRENCY
+  })
+  return O.some(A.flatten(attachments))
+})
 
-const PARENT_PID_LINE = /^PPid:\s*(\d+)\s*$/mu;
+const PARENT_PID_LINE = /^PPid:\s*(\d+)\s*$/mu
 
 // The walk ends at init, whose parent is 0; a shared thunk, not a lambda per call.
-const noParent = constant(0);
+const noParent = constant(0)
 
 const parentPidOf = (status: string): O.Option<number> =>
-  O.flatMap(O.fromNullishOr(PARENT_PID_LINE.exec(status)), (match) => O.flatMap(O.fromNullishOr(match[1]), N.parse));
+  O.flatMap(O.fromNullishOr(PARENT_PID_LINE.exec(status)), (match) => O.flatMap(O.fromNullishOr(match[1]), N.parse))
 
 /**
  * One process and every ancestor up to init, nearest first, read from `/proc`.
@@ -415,7 +415,7 @@ const parentPidOf = (status: string): O.Option<number> =>
 export const ancestryChainOf = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<ReadonlyArray<number>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   // Read the real kernel ancestry for marker proofs even when attachment scans
   // use a scripted table. An unreadable status retains the current pid and stops.
   const chain = yield* processLineage(pid, (current) =>
@@ -425,13 +425,13 @@ export const ancestryChainOf = Effect.fnUntraced(function* (
         ProcessStatus.makeOption({
           pid: current,
           parent: O.getOrElse(O.flatMap(status, parentPidOf), noParent),
-          command: "",
+          command: ""
         })
       )
     )
-  );
-  return A.map(chain, (status) => status.pid);
-});
+  )
+  return A.map(chain, (status) => status.pid)
+})
 
 /**
  * The pids of one process and every ancestor up to init, read from `/proc`.
@@ -457,7 +457,7 @@ export const ancestryChainOf = Effect.fnUntraced(function* (
  * @since 0.0.0
  */
 export const ancestryPidsOf = (pid: number): Effect.Effect<HashSet.HashSet<number>, never, FileSystem.FileSystem> =>
-  Effect.map(ancestryChainOf(pid), HashSet.fromIterable);
+  Effect.map(ancestryChainOf(pid), HashSet.fromIterable)
 
 /**
  * The pids of this process and every ancestor up to init, read from `/proc`.
@@ -491,8 +491,8 @@ export const invokerAncestryPids = Effect.fnUntraced(function* (): Effect.fn.Ret
   never,
   FileSystem.FileSystem
 > {
-  return yield* ancestryPidsOf(process.pid);
-});
+  return yield* ancestryPidsOf(process.pid)
+})
 
 /**
  * The command name a running process reports through `/proc/<pid>/comm`.
@@ -520,10 +520,10 @@ export const invokerAncestryPids = Effect.fnUntraced(function* (): Effect.fn.Ret
 export const processName = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<O.Option<string>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const comm = yield* fs.readFileString(`/proc/${pid}/comm`).pipe(Effect.option);
-  return O.filter(O.map(comm, Str.trim), Str.isNonEmpty);
-});
+  const fs = yield* FileSystem.FileSystem
+  const comm = yield* fs.readFileString(`/proc/${pid}/comm`).pipe(Effect.option)
+  return O.filter(O.map(comm, Str.trim), Str.isNonEmpty)
+})
 
 /**
  * One variable from a running process's initial environment, read from `/proc/<pid>/environ`.
@@ -553,13 +553,13 @@ export const processEnvironmentValue = Effect.fnUntraced(function* (
   pid: number,
   name: string
 ): Effect.fn.Return<O.Option<string>, never, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
-  const environ = yield* fs.readFileString(`/proc/${pid}/environ`).pipe(Effect.option);
-  const prefix = `${name}=`;
+  const fs = yield* FileSystem.FileSystem
+  const environ = yield* fs.readFileString(`/proc/${pid}/environ`).pipe(Effect.option)
+  const prefix = `${name}=`
   return O.flatMap(environ, (text) =>
     O.map(A.findFirst(Str.split(text, "\0"), Str.startsWith(prefix)), (entry) => Str.slice(prefix.length)(entry))
-  );
-});
+  )
+})
 
 /**
  * The session process an invoker runs under, proven by the marker that session exported.
@@ -593,14 +593,14 @@ export const sessionRootOf = Effect.fnUntraced(function* (
   invoker: number,
   marker: { readonly name: string; readonly pid: number }
 ): Effect.fn.Return<O.Option<number>, never, FileSystem.FileSystem> {
-  const chain = yield* ancestryChainOf(invoker);
-  const index = A.findFirstIndex(chain, (pid) => pid === marker.pid);
+  const chain = yield* ancestryChainOf(invoker)
+  const index = A.findFirstIndex(chain, (pid) => pid === marker.pid)
   // The chain is nearest-first: the entry before the session, toward index 0
   // and the invoker, is its child. Only that child's environment proves the claim.
-  const child = O.flatMap(index, (at) => A.get(chain, at - 1));
+  const child = O.flatMap(index, (at) => A.get(chain, at - 1))
   if (O.isNone(child)) {
-    return O.none();
+    return O.none()
   }
-  const exported = yield* processEnvironmentValue(child.value, marker.name);
-  return O.exists(exported, (value) => value === String(marker.pid)) ? O.some(marker.pid) : O.none();
-});
+  const exported = yield* processEnvironmentValue(child.value, marker.name)
+  return O.exists(exported, (value) => value === String(marker.pid)) ? O.some(marker.pid) : O.none()
+})

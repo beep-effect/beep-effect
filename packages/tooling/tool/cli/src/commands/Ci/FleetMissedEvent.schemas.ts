@@ -12,13 +12,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.schemas")
 
 /**
  * The seconds between the two org-runner reads of one run.
@@ -35,7 +36,7 @@ const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.schemas");
  * @category configuration
  * @since 0.0.0
  */
-export const FLEET_RUNNER_READ_GAP = Duration.seconds(300);
+export const FLEET_RUNNER_READ_GAP = Duration.seconds(300)
 
 /**
  * The thresholds the verdicts read, in milliseconds.
@@ -77,8 +78,8 @@ export const FLEET_THRESHOLDS = {
   deliveryLag: Duration.toMillis(Duration.minutes(5)),
   guardWindow: Duration.toMillis(Duration.minutes(8)),
   cadenceGap: Duration.toMillis(Duration.minutes(30)),
-  firstReadMaxAge: Duration.toMillis(Duration.minutes(15)),
-} as const;
+  firstReadMaxAge: Duration.toMillis(Duration.minutes(15))
+} as const
 
 /**
  * **Example** (Accept a time)
@@ -95,7 +96,7 @@ export const FLEET_THRESHOLDS = {
  */
 export const EpochMillis = S.Finite.pipe(
   $I.annoteSchema("EpochMillis", { description: "Milliseconds since the Unix epoch." })
-);
+)
 
 /**
  * A webhook delivery id: decimal digits kept as a string, because GitHub's
@@ -115,7 +116,7 @@ export const EpochMillis = S.Finite.pipe(
  */
 export const FleetDeliveryId = S.String.check(S.isPattern(/^\d+$/u)).pipe(
   $I.annoteSchema("FleetDeliveryId", { description: "A webhook delivery id as a decimal string." })
-);
+)
 
 /**
  * Decimal digits only: delivery ids outgrow a safe JavaScript number, so they stay strings.
@@ -123,7 +124,7 @@ export const FleetDeliveryId = S.String.check(S.isPattern(/^\d+$/u)).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FleetDeliveryId = typeof FleetDeliveryId.Type;
+export type FleetDeliveryId = typeof FleetDeliveryId.Type
 
 /**
  * One runner pool the check watches: its name, the job and runner label,
@@ -144,7 +145,7 @@ export class FleetPoolCap extends S.Opaque<FleetPoolCap, { readonly brand: uniqu
   S.Struct({
     pool: S.String,
     label: S.String,
-    cap: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    cap: S.Int.check(S.isGreaterThanOrEqualTo(0))
   }).pipe($I.annoteSchema("FleetPoolCap", { description: "A watched pool's name, label and cap." }))
 ) {}
 
@@ -164,7 +165,7 @@ export class FleetPoolCap extends S.Opaque<FleetPoolCap, { readonly brand: uniqu
  */
 export const FleetCapPhase = LiteralKit(["overlap", "primary"]).pipe(
   $I.annoteSchema("FleetCapPhase", { description: "A fleet phase of the caps projection." })
-);
+)
 
 /**
  * Selects which of a pool's two caps, `overlap` or `primary`, the check reads.
@@ -172,7 +173,7 @@ export const FleetCapPhase = LiteralKit(["overlap", "primary"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FleetCapPhase = typeof FleetCapPhase.Type;
+export type FleetCapPhase = typeof FleetCapPhase.Type
 
 /**
  * The generated caps projection's shape, so the check decodes it rather
@@ -202,9 +203,9 @@ export class FleetPoolCapsInput extends S.Opaque<FleetPoolCapsInput, { readonly 
         pool: S.String,
         label: S.String,
         overlap: S.Int.check(S.isGreaterThanOrEqualTo(0)),
-        primary: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+        primary: S.Int.check(S.isGreaterThanOrEqualTo(0))
       })
-    ),
+    )
   }).pipe($I.annoteSchema("FleetPoolCapsInput", { description: "The generated per-phase caps of every pool." }))
 ) {}
 
@@ -229,7 +230,7 @@ export class FleetRunner extends S.Opaque<FleetRunner, { readonly brand: unique 
     name: S.String,
     online: S.Boolean,
     busy: S.Boolean,
-    labels: S.Array(S.String),
+    labels: S.Array(S.String)
   }).pipe($I.annoteSchema("FleetRunner", { description: "One org runner's id, name, status, busy flag and labels." }))
 ) {}
 
@@ -282,7 +283,7 @@ export class FleetFirstRead extends S.Opaque<FleetFirstRead, { readonly brand: u
     endedAt: EpochMillis,
     runners: S.Array(FleetRunner),
     listingNotes: S.Array(S.String),
-    githubRequests: S.Finite,
+    githubRequests: S.Finite
   }).pipe(
     $I.annoteSchema("FleetFirstRead", { description: "The first org-runner read of a check, saved for a later job." })
   )
@@ -311,10 +312,10 @@ export class FleetFirstRead extends S.Opaque<FleetFirstRead, { readonly brand: u
  */
 export const FleetFirstReadDecision = S.TaggedUnion({
   Reuse: { read: FleetFirstRead, gapLeft: S.Finite },
-  ReadBoth: { reason: S.String },
+  ReadBoth: { reason: S.String }
 }).pipe(
   $I.annoteSchema("FleetFirstReadDecision", { description: "Reuse a saved first runner read, or take both reads." })
-);
+)
 
 /**
  * `Reuse` carries the saved read and the gap left; `ReadBoth` carries its reason.
@@ -322,7 +323,7 @@ export const FleetFirstReadDecision = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetFirstReadDecision = typeof FleetFirstReadDecision.Type;
+export type FleetFirstReadDecision = typeof FleetFirstReadDecision.Type
 
 /**
  * **Example** (Read the listed statuses)
@@ -338,7 +339,7 @@ export type FleetFirstReadDecision = typeof FleetFirstReadDecision.Type;
  */
 export const FleetRunStatus = LiteralKit(["queued", "in_progress"]).pipe(
   $I.annoteSchema("FleetRunStatus", { description: "A workflow run status the check lists." })
-);
+)
 
 /**
  * `queued` or `in_progress`, the two statuses whose runs can hold a waiting job.
@@ -346,7 +347,7 @@ export const FleetRunStatus = LiteralKit(["queued", "in_progress"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FleetRunStatus = typeof FleetRunStatus.Type;
+export type FleetRunStatus = typeof FleetRunStatus.Type
 
 /**
  * Which workflow runs one listing reads: those with a status, or those
@@ -365,8 +366,8 @@ export type FleetRunStatus = typeof FleetRunStatus.Type;
  */
 export const FleetRunsQuery = S.TaggedUnion({
   ByStatus: { status: FleetRunStatus },
-  CreatedSince: { since: EpochMillis },
-}).pipe($I.annoteSchema("FleetRunsQuery", { description: "A workflow-run listing by status or creation time." }));
+  CreatedSince: { since: EpochMillis }
+}).pipe($I.annoteSchema("FleetRunsQuery", { description: "A workflow-run listing by status or creation time." }))
 
 /**
  * `ByStatus` lists runs in one status; `CreatedSince` lists runs created after an epoch-millisecond time.
@@ -374,7 +375,7 @@ export const FleetRunsQuery = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetRunsQuery = typeof FleetRunsQuery.Type;
+export type FleetRunsQuery = typeof FleetRunsQuery.Type
 
 /**
  * **Example** (One queued run)
@@ -428,7 +429,7 @@ export class FleetJob extends S.Opaque<FleetJob, { readonly brand: unique symbol
     labels: S.Array(S.String),
     createdAt: EpochMillis,
     startedAt: S.Option(EpochMillis),
-    runnerName: S.Option(S.String),
+    runnerName: S.Option(S.String)
   }).pipe($I.annoteSchema("FleetJob", { description: "One workflow job's ids, status, labels, times and runner." }))
 ) {}
 
@@ -476,7 +477,7 @@ export class FleetHookDelivery extends S.Opaque<FleetHookDelivery, { readonly br
     id: FleetDeliveryId,
     deliveredAt: EpochMillis,
     statusCode: S.Finite,
-    action: S.Option(S.String),
+    action: S.Option(S.String)
   }).pipe($I.annoteSchema("FleetHookDelivery", { description: "One hook delivery's id, time, status and action." }))
 ) {}
 
@@ -556,7 +557,7 @@ export class FleetWorkflowRun extends S.Opaque<FleetWorkflowRun, { readonly bran
  * @category configuration
  * @since 0.0.0
  */
-export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check";
+export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check"
 
 /**
  * The name of the job that takes the first runner read, ahead of the check
@@ -573,7 +574,7 @@ export const FLEET_CHECK_JOB_NAME = "Fleet Missed-Event Check";
  * @category configuration
  * @since 0.0.0
  */
-export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
+export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read"
 
 /**
  * The name of the check job's step that runs only when the check reused the
@@ -591,7 +592,7 @@ export const FLEET_FIRST_READ_JOB_NAME = "Fleet Missed-Event First Read";
  * @category configuration
  * @since 0.0.0
  */
-export const FLEET_FIRST_READ_REUSED_STEP_NAME = "Record that the first read was reused";
+export const FLEET_FIRST_READ_REUSED_STEP_NAME = "Record that the first read was reused"
 
 /**
  * Whether one run of the check's workflow ran its check job.
@@ -620,10 +621,10 @@ export const FleetCheckJob = S.TaggedUnion({
   Ran: {
     startedAt: EpochMillis,
     firstReadStartedAt: S.Option(EpochMillis).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    reusedFirstRead: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    reusedFirstRead: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   },
-  NotRan: {},
-}).pipe($I.annoteSchema("FleetCheckJob", { description: "A run's check job that ran, or none that ran." }));
+  NotRan: {}
+}).pipe($I.annoteSchema("FleetCheckJob", { description: "A run's check job that ran, or none that ran." }))
 
 /**
  * `Ran` carries the job starts a check is counted from; `NotRan` carries nothing.
@@ -631,7 +632,7 @@ export const FleetCheckJob = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetCheckJob = typeof FleetCheckJob.Type;
+export type FleetCheckJob = typeof FleetCheckJob.Type
 
 /**
  * **Example** (A checking run)
@@ -672,8 +673,8 @@ export class FleetCheckingRun extends S.Opaque<FleetCheckingRun, { readonly bran
  */
 export const FleetGuardDecision = S.TaggedUnion({
   Run: { reason: S.String },
-  Skip: { runId: S.Finite, startedAt: EpochMillis },
-}).pipe($I.annoteSchema("FleetGuardDecision", { description: "Run the check job, or skip it behind a recent check." }));
+  Skip: { runId: S.Finite, startedAt: EpochMillis }
+}).pipe($I.annoteSchema("FleetGuardDecision", { description: "Run the check job, or skip it behind a recent check." }))
 
 /**
  * `Run` carries its reason; `Skip` names the recent checking run.
@@ -681,7 +682,7 @@ export const FleetGuardDecision = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetGuardDecision = typeof FleetGuardDecision.Type;
+export type FleetGuardDecision = typeof FleetGuardDecision.Type
 
 /**
  * Where a job's `queued` delivery is read from: a repository hook, or no
@@ -700,8 +701,8 @@ export type FleetGuardDecision = typeof FleetGuardDecision.Type;
  */
 export const FleetHookSource = S.TaggedUnion({
   RepositoryHook: { hookId: FleetDeliveryId },
-  NoHook: {},
-}).pipe($I.annoteSchema("FleetHookSource", { description: "A repository hook, or no hook source." }));
+  NoHook: {}
+}).pipe($I.annoteSchema("FleetHookSource", { description: "A repository hook, or no hook source." }))
 
 /**
  * `RepositoryHook` names the hook whose deliveries are read; `NoHook` reads none.
@@ -709,7 +710,7 @@ export const FleetHookSource = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetHookSource = typeof FleetHookSource.Type;
+export type FleetHookSource = typeof FleetHookSource.Type
 
 /**
  * One hook source and the time it takes effect.
@@ -757,9 +758,9 @@ export class FleetHookSourceEntry extends S.Opaque<FleetHookSourceEntry, { reado
 export const fleetHookSources: readonly [FleetHookSourceEntry, ...Array<FleetHookSourceEntry>] = [
   FleetHookSourceEntry.make({
     source: FleetHookSource.cases.RepositoryHook.make({ hookId: "714397446" }),
-    effectiveFrom: 0,
-  }),
-];
+    effectiveFrom: 0
+  })
+]
 
 /**
  * **Details**
@@ -788,8 +789,8 @@ export const FleetDeliveryEvidence = S.TaggedUnion({
   DeliveryFailed: { hookId: FleetDeliveryId, deliveryId: FleetDeliveryId, statusCode: S.Finite },
   NotDelivered: { windowStart: EpochMillis, windowEnd: EpochMillis, oldestReached: EpochMillis },
   Unreadable: { reason: S.String, oldestReached: S.Option(EpochMillis) },
-  Gate: {},
-}).pipe($I.annoteSchema("FleetDeliveryEvidence", { description: "What the hook deliveries say about one job." }));
+  Gate: {}
+}).pipe($I.annoteSchema("FleetDeliveryEvidence", { description: "What the hook deliveries say about one job." }))
 
 /**
  * Five cases: `Delivered` and `DeliveryFailed` with the delivery and its status code, `NotDelivered` with the window searched, `Unreadable` with the reason, and `Gate`.
@@ -797,7 +798,7 @@ export const FleetDeliveryEvidence = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetDeliveryEvidence = typeof FleetDeliveryEvidence.Type;
+export type FleetDeliveryEvidence = typeof FleetDeliveryEvidence.Type
 
 /**
  * The classification delivery evidence gives a `NoLaunch`: `lost` (a 2xx
@@ -822,7 +823,7 @@ export type FleetDeliveryEvidence = typeof FleetDeliveryEvidence.Type;
  */
 export const FleetClassification = LiteralKit(["lost", "unknown", "gate"]).pipe(
   $I.annoteSchema("FleetClassification", { description: "What a job's delivery evidence classifies it as." })
-);
+)
 
 /**
  * One of `lost`, `unknown` or `gate`.
@@ -830,7 +831,7 @@ export const FleetClassification = LiteralKit(["lost", "unknown", "gate"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FleetClassification = typeof FleetClassification.Type;
+export type FleetClassification = typeof FleetClassification.Type
 
 /**
  * Which `NoLaunch` condition held: the launches cover the job's rank, the
@@ -849,7 +850,7 @@ export type FleetClassification = typeof FleetClassification.Type;
  */
 export const FleetNoLaunchReason = LiteralKit(["launches-cover-rank", "no-progress", "queued-two-hours"]).pipe(
   $I.annoteSchema("FleetNoLaunchReason", { description: "The NoLaunch condition that held." })
-);
+)
 
 /**
  * One of `launches-cover-rank`, `no-progress` or `queued-two-hours`.
@@ -857,7 +858,7 @@ export const FleetNoLaunchReason = LiteralKit(["launches-cover-rank", "no-progre
  * @category models
  * @since 0.0.0
  */
-export type FleetNoLaunchReason = typeof FleetNoLaunchReason.Type;
+export type FleetNoLaunchReason = typeof FleetNoLaunchReason.Type
 
 /**
  * **Example** (The first verdict)
@@ -877,8 +878,8 @@ export const FleetVerdictTag = LiteralKit([
   "MissedDelivery",
   "NoLaunch",
   "WaitingAtCap",
-  "Waiting",
-]).pipe($I.annoteSchema("FleetVerdictTag", { description: "A verdict tag, in precedence order." }));
+  "Waiting"
+]).pipe($I.annoteSchema("FleetVerdictTag", { description: "A verdict tag, in precedence order." }))
 
 /**
  * Listed with `Stuck` first and `Waiting` last; an earlier tag wins.
@@ -886,7 +887,7 @@ export const FleetVerdictTag = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type FleetVerdictTag = typeof FleetVerdictTag.Type;
+export type FleetVerdictTag = typeof FleetVerdictTag.Type
 
 /**
  * A queued job's verdict. `Stuck`, `Wedged`, `MissedDelivery` and `NoLaunch`
@@ -910,8 +911,8 @@ export const FleetVerdict = S.TaggedUnion({
   MissedDelivery: {},
   NoLaunch: { reason: FleetNoLaunchReason, launches: S.Finite, rank: S.Finite },
   WaitingAtCap: {},
-  Waiting: { launches: S.Finite, rank: S.Finite },
-}).pipe($I.annoteSchema("FleetVerdict", { description: "One queued job's verdict." }));
+  Waiting: { launches: S.Finite, rank: S.Finite }
+}).pipe($I.annoteSchema("FleetVerdict", { description: "One queued job's verdict." }))
 
 /**
  * Six cases from `Stuck`, with idle runner ids, to `Waiting`, with launches and rank; `NoLaunch` also names its reason.
@@ -919,7 +920,7 @@ export const FleetVerdict = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetVerdict = typeof FleetVerdict.Type;
+export type FleetVerdict = typeof FleetVerdict.Type
 
 /**
  * Whether a verdict alerts.
@@ -935,7 +936,7 @@ export type FleetVerdict = typeof FleetVerdict.Type;
  * @category predicates
  * @since 0.0.0
  */
-export const isFleetAlert = FleetVerdict.isAnyOf(["Stuck", "Wedged", "MissedDelivery", "NoLaunch"]);
+export const isFleetAlert = FleetVerdict.isAnyOf(["Stuck", "Wedged", "MissedDelivery", "NoLaunch"])
 
 /**
  * One pool as the two runner reads and the jobs saw it.
@@ -989,7 +990,7 @@ export class FleetPoolObservation extends S.Opaque<FleetPoolObservation, { reado
     notBusyRunnerIds: S.Array(S.Finite),
     currentNotBusy: S.Finite,
     progress: S.Boolean,
-    p95QueueToStart: S.Option(S.Finite),
+    p95QueueToStart: S.Option(S.Finite)
   }).pipe($I.annoteSchema("FleetPoolObservation", { description: "One pool's runner reads, cap and progress." }))
 ) {}
 
@@ -1051,7 +1052,7 @@ export class FleetQueuedJob extends S.Opaque<FleetQueuedJob, { readonly brand: u
     rank: S.Finite,
     launches: S.Finite,
     oldestQueuedAge: S.Finite,
-    source: FleetHookSource,
+    source: FleetHookSource
   }).pipe($I.annoteSchema("FleetQueuedJob", { description: "One queued pool job with its rank, launches and source." }))
 ) {}
 
@@ -1101,7 +1102,7 @@ export class FleetJobFinding extends S.Opaque<FleetJobFinding, { readonly brand:
     source: FleetHookSource,
     verdict: FleetVerdict,
     evidence: S.Option(FleetDeliveryEvidence),
-    classification: S.Option(FleetClassification),
+    classification: S.Option(FleetClassification)
   }).pipe($I.annoteSchema("FleetJobFinding", { description: "One queued job's verdict, evidence and inputs." }))
 ) {}
 
@@ -1133,11 +1134,11 @@ export const FleetPreviousRun = S.TaggedUnion({
     runId: S.Finite,
     startedAt: EpochMillis,
     currentStartedAt: S.Option(EpochMillis),
-    fleetJobsInGap: S.Finite,
+    fleetJobsInGap: S.Finite
   },
   NoneFound: {},
-  Unreadable: { reason: S.String },
-}).pipe($I.annoteSchema("FleetPreviousRun", { description: "The previous checking run, none, or unreadable." }));
+  Unreadable: { reason: S.String }
+}).pipe($I.annoteSchema("FleetPreviousRun", { description: "The previous checking run, none, or unreadable." }))
 
 /**
  * `Found` carries the run id, check starts and fleet jobs in the gap; `NoneFound` and `Unreadable` say why there is none.
@@ -1145,7 +1146,7 @@ export const FleetPreviousRun = S.TaggedUnion({
  * @category models
  * @since 0.0.0
  */
-export type FleetPreviousRun = typeof FleetPreviousRun.Type;
+export type FleetPreviousRun = typeof FleetPreviousRun.Type
 
 /**
  * **Details**
@@ -1183,7 +1184,7 @@ export class FleetCheckReport extends S.Opaque<FleetCheckReport, { readonly bran
     findings: S.Array(FleetJobFinding),
     previousRun: FleetPreviousRun,
     githubRequests: S.Finite.pipe(S.withConstructorDefault(Effect.succeed(0))),
-    listingNotes: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([]))),
+    listingNotes: S.Array(S.String).pipe(S.withConstructorDefault(Effect.succeed<ReadonlyArray<string>>([])))
   }).pipe($I.annoteSchema("FleetCheckReport", { description: "Every pool observation and job finding of one run." }))
 ) {}
 
@@ -1226,10 +1227,10 @@ export class FleetMissedEventInput extends S.Opaque<FleetMissedEventInput, { rea
     pools: S.Array(FleetPoolCap),
     hookSources: S.NonEmptyArray(FleetHookSourceEntry),
     savedFirstRead: S.Option(S.String).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    githubOutput: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    githubOutput: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   }).pipe(
     $I.annoteSchema("FleetMissedEventInput", {
-      description: "Repository, workflow, pools, hook sources and saved first read of one missed-event check run.",
+      description: "Repository, workflow, pools, hook sources and saved first read of one missed-event check run."
     })
   )
 ) {}
@@ -1265,10 +1266,10 @@ export class FleetGuardInput extends S.Opaque<FleetGuardInput, { readonly brand:
     workflowFile: S.String,
     currentRunId: S.Option(S.Finite),
     event: S.String,
-    githubOutput: S.Boolean,
+    githubOutput: S.Boolean
   }).pipe(
     $I.annoteSchema("FleetGuardInput", {
-      description: "Repository, workflow, run id and starting event of one missed-event check guard run.",
+      description: "Repository, workflow, run id and starting event of one missed-event check guard run."
     })
   )
 ) {}

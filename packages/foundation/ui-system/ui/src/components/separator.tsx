@@ -4,10 +4,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-"use client";
+"use client"
 
-import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
-import { cn } from "../lib/index.ts";
+import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Separator component.
@@ -34,11 +35,11 @@ function Separator({ className, orientation = "horizontal", ...props }: Separato
       )}
       {...props}
     />
-  );
+  )
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Separator };
+export { Separator }

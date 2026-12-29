@@ -5,18 +5,20 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { Fn, LiteralKit, SchemaUtils } from "@beep/schema";
-import { O, Str } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { HatchAxis, ShadingStyle } from "./Geometry.schemas.ts";
-import { SANS_FACE, SERIF_FACE } from "./internal/LabelGlyphs.ts";
-import { LabelFace } from "./internal/LabelOutline.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $TechnicalDrawingId.create("Sheet.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { Fn, LiteralKit, SchemaUtils } from "@beep/schema"
+import { O, Str } from "@beep/utils"
 
-const SheetFormatBase = LiteralKit(["letter", "a4"]);
+import { HatchAxis, ShadingStyle } from "./Geometry.schemas.ts"
+import { SANS_FACE, SERIF_FACE } from "./internal/LabelGlyphs.ts"
+import { LabelFace } from "./internal/LabelOutline.ts"
+
+const $I = $TechnicalDrawingId.create("Sheet.schemas")
+
+const SheetFormatBase = LiteralKit(["letter", "a4"])
 
 /**
  * Permitted sheet formats (37 CFR 1.84(f)).
@@ -34,10 +36,10 @@ const SheetFormatBase = LiteralKit(["letter", "a4"]);
  */
 export const SheetFormat = SheetFormatBase.pipe(
   $I.annoteSchema("SheetFormat", {
-    description: "US Letter (8.5 × 11 in) or A4 (21.0 × 29.7 cm), portrait.",
+    description: "US Letter (8.5 × 11 in) or A4 (21.0 × 29.7 cm), portrait."
   }),
   SchemaUtils.withLiteralKitStatics(SheetFormatBase)
-);
+)
 
 /**
  * **Example** (Annotate a format)
@@ -52,7 +54,7 @@ export const SheetFormat = SheetFormatBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type SheetFormat = typeof SheetFormat.Type;
+export type SheetFormat = typeof SheetFormat.Type
 
 const PositiveFinite = S.Finite.check(
   S.isGreaterThan(
@@ -60,10 +62,10 @@ const PositiveFinite = S.Finite.check(
     $I.annote("PositiveFiniteCheck", {
       title: "Positive Finite",
       description: "Page dimensions are strictly positive.",
-      message: "Expected a strictly positive number",
+      message: "Expected a strictly positive number"
     })
   )
-);
+)
 
 /**
  * Points per centimetre.
@@ -79,7 +81,7 @@ const PositiveFinite = S.Finite.check(
  * @category constants
  * @since 0.0.0
  */
-export const PT_PER_CM = 72 / 2.54;
+export const PT_PER_CM = 72 / 2.54
 
 /**
  * Points per millimetre.
@@ -95,7 +97,7 @@ export const PT_PER_CM = 72 / 2.54;
  * @category constants
  * @since 0.0.0
  */
-export const PT_PER_MM = PT_PER_CM / 10;
+export const PT_PER_MM = PT_PER_CM / 10
 
 /**
  * **Example** (Letter)
@@ -112,19 +114,19 @@ export const PT_PER_MM = PT_PER_CM / 10;
 export class PagePoints extends S.Opaque<PagePoints, { readonly brand: unique symbol }>()(
   S.Struct({
     width: PositiveFinite.annotateKey({ description: "Page width in points." }),
-    height: PositiveFinite.annotateKey({ description: "Page height in points." }),
+    height: PositiveFinite.annotateKey({ description: "Page height in points." })
   }).pipe(
     $I.annoteSchema("PagePoints", {
-      description: "Page width and height in points.",
+      description: "Page width and height in points."
     })
   )
 ) {}
 
 const PageSizePt = Fn({ input: SheetFormat, output: PagePoints }).pipe(
   $I.annoteSchema("PageSizePt", {
-    description: "Schema-backed page size of a sheet format in points.",
+    description: "Schema-backed page size of a sheet format in points."
   })
-);
+)
 
 /**
  * Page size of a format in points.
@@ -143,9 +145,9 @@ const PageSizePt = Fn({ input: SheetFormat, output: PagePoints }).pipe(
 export const pageSizePt: (format: SheetFormat) => PagePoints = PageSizePt.implementSync((format) =>
   SheetFormat.match(format, {
     letter: () => PagePoints.make({ width: 612, height: 792 }),
-    a4: () => PagePoints.make({ width: 21 * PT_PER_CM, height: 29.7 * PT_PER_CM }),
+    a4: () => PagePoints.make({ width: 21 * PT_PER_CM, height: 29.7 * PT_PER_CM })
   })
-);
+)
 
 /**
  * Minimum margins of 37 CFR 1.84(g), in centimetres.
@@ -161,7 +163,7 @@ export const pageSizePt: (format: SheetFormat) => PagePoints = PageSizePt.implem
  * @category constants
  * @since 0.0.0
  */
-export const MARGINS_CM = { top: 2.5, left: 2.5, right: 1.5, bottom: 1.0 } as const;
+export const MARGINS_CM = { top: 2.5, left: 2.5, right: 1.5, bottom: 1.0 } as const
 
 /**
  * Minimum lettering height of 37 CFR 1.84(p)(3), in centimetres.
@@ -177,11 +179,11 @@ export const MARGINS_CM = { top: 2.5, left: 2.5, right: 1.5, bottom: 1.0 } as co
  * @category constants
  * @since 0.0.0
  */
-export const MIN_LETTER_HEIGHT_CM = 0.32;
+export const MIN_LETTER_HEIGHT_CM = 0.32
 
-const INCH_MARGINS_CM = { top: 2.54, left: 2.54, right: 0.625 * 2.54, bottom: 0.375 * 2.54 } as const;
+const INCH_MARGINS_CM = { top: 2.54, left: 2.54, right: 0.625 * 2.54, bottom: 0.375 * 2.54 } as const
 
-const MarginStandardBase = LiteralKit(["cfr-cm", "cfr-strict"]);
+const MarginStandardBase = LiteralKit(["cfr-cm", "cfr-strict"])
 
 /**
  * Margin standard a sheet is laid out to.
@@ -209,10 +211,10 @@ const MarginStandardBase = LiteralKit(["cfr-cm", "cfr-strict"]);
 export const MarginStandard = MarginStandardBase.pipe(
   $I.annoteSchema("MarginStandard", {
     description:
-      "`cfr-cm` (the 1.84(g) centimetre minimums) or `cfr-strict` (per side, the larger of the centimetre and inch minimums).",
+      "`cfr-cm` (the 1.84(g) centimetre minimums) or `cfr-strict` (per side, the larger of the centimetre and inch minimums)."
   }),
   SchemaUtils.withLiteralKitStatics(MarginStandardBase)
-);
+)
 
 /**
  * **Example** (Annotate a standard)
@@ -227,7 +229,7 @@ export const MarginStandard = MarginStandardBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type MarginStandard = typeof MarginStandard.Type;
+export type MarginStandard = typeof MarginStandard.Type
 
 /**
  * **Example** (The centimetre minimums)
@@ -246,19 +248,19 @@ export class SheetMargins extends S.Opaque<SheetMargins, { readonly brand: uniqu
     top: PositiveFinite.annotateKey({ description: "Top margin in cm." }),
     left: PositiveFinite.annotateKey({ description: "Left margin in cm." }),
     right: PositiveFinite.annotateKey({ description: "Right margin in cm." }),
-    bottom: PositiveFinite.annotateKey({ description: "Bottom margin in cm." }),
+    bottom: PositiveFinite.annotateKey({ description: "Bottom margin in cm." })
   }).pipe(
     $I.annoteSchema("SheetMargins", {
-      description: "Top, left, right, and bottom page margins of a sheet in centimetres.",
+      description: "Top, left, right, and bottom page margins of a sheet in centimetres."
     })
   )
 ) {}
 
 const MarginsCm = Fn({ input: MarginStandard, output: SheetMargins }).pipe(
   $I.annoteSchema("MarginsCm", {
-    description: "Schema-backed page margins of a margin standard in centimetres.",
+    description: "Schema-backed page margins of a margin standard in centimetres."
   })
-);
+)
 
 /**
  * Page margins of a margin standard, in centimetres.
@@ -288,12 +290,12 @@ export const marginsCm: (standard: MarginStandard) => SheetMargins = MarginsCm.i
         top: Math.max(MARGINS_CM.top, INCH_MARGINS_CM.top),
         left: Math.max(MARGINS_CM.left, INCH_MARGINS_CM.left),
         right: Math.max(MARGINS_CM.right, INCH_MARGINS_CM.right),
-        bottom: Math.max(MARGINS_CM.bottom, INCH_MARGINS_CM.bottom),
-      }),
+        bottom: Math.max(MARGINS_CM.bottom, INCH_MARGINS_CM.bottom)
+      })
   })
-);
+)
 
-const LabelTypefaceBase = LiteralKit(["stroke", "sans", "serif"]);
+const LabelTypefaceBase = LiteralKit(["stroke", "sans", "serif"])
 
 /**
  * **Details**
@@ -320,10 +322,10 @@ const LabelTypefaceBase = LiteralKit(["stroke", "sans", "serif"]);
 export const LabelTypeface = LabelTypefaceBase.pipe(
   $I.annoteSchema("LabelTypeface", {
     description:
-      "`stroke` (single-stroke glyphs), `sans` (Arial-metric outlines), or `serif` (Times New Roman-metric outlines).",
+      "`stroke` (single-stroke glyphs), `sans` (Arial-metric outlines), or `serif` (Times New Roman-metric outlines)."
   }),
   SchemaUtils.withLiteralKitStatics(LabelTypefaceBase)
-);
+)
 
 /**
  * **Example** (Annotate a typeface)
@@ -338,26 +340,26 @@ export const LabelTypeface = LabelTypefaceBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type LabelTypeface = typeof LabelTypeface.Type;
+export type LabelTypeface = typeof LabelTypeface.Type
 
 const capPerEm = (typeface: LabelTypeface): number =>
   LabelTypeface.match(typeface, {
     stroke: () => SANS_FACE.capHeight / SANS_FACE.unitsPerEm,
     sans: () => SANS_FACE.capHeight / SANS_FACE.unitsPerEm,
-    serif: () => SERIF_FACE.capHeight / SERIF_FACE.unitsPerEm,
-  });
+    serif: () => SERIF_FACE.capHeight / SERIF_FACE.unitsPerEm
+  })
 
 const LabelCapHeightCm = Fn({
   input: S.Struct({
     typeface: LabelTypeface.annotateKey({ description: "Typeface of the label." }),
-    sizePt: PositiveFinite.annotateKey({ description: "Font size in points." }),
+    sizePt: PositiveFinite.annotateKey({ description: "Font size in points." })
   }),
-  output: S.Finite,
+  output: S.Finite
 }).pipe(
   $I.annoteSchema("LabelCapHeightCm", {
-    description: "Schema-backed cap height in centimetres of a label typeface at a point size.",
+    description: "Schema-backed cap height in centimetres of a label typeface at a point size."
   })
-);
+)
 
 /**
  * Cap height in centimetres of a typeface at a point size, from the vendored
@@ -375,9 +377,9 @@ const LabelCapHeightCm = Fn({
  * @since 0.0.0
  */
 export const labelCapHeightCm: (style: typeof LabelCapHeightCm.inputSchema.Type) => number =
-  LabelCapHeightCm.implementSync((style) => (style.sizePt * capPerEm(style.typeface)) / PT_PER_CM);
+  LabelCapHeightCm.implementSync((style) => (style.sizePt * capPerEm(style.typeface)) / PT_PER_CM)
 
-const LabelRenderBase = LiteralKit(["outline", "text"]);
+const LabelRenderBase = LiteralKit(["outline", "text"])
 
 /**
  * How a sheet label reaches the PDF.
@@ -403,10 +405,10 @@ const LabelRenderBase = LiteralKit(["outline", "text"]);
  */
 export const LabelRender = LabelRenderBase.pipe(
   $I.annoteSchema("LabelRender", {
-    description: "`outline` (filled outlines or strokes, no font) or `text` (embedded font text).",
+    description: "`outline` (filled outlines or strokes, no font) or `text` (embedded font text)."
   }),
   SchemaUtils.withLiteralKitStatics(LabelRenderBase)
-);
+)
 
 /**
  * **Example** (Annotate a route)
@@ -421,7 +423,7 @@ export const LabelRender = LabelRenderBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type LabelRender = typeof LabelRender.Type;
+export type LabelRender = typeof LabelRender.Type
 
 const AbsolutePath = S.NonEmptyString.check(
   S.makeFilter(
@@ -429,10 +431,10 @@ const AbsolutePath = S.NonEmptyString.check(
     $I.annote("AbsolutePathCheck", {
       title: "Absolute Path",
       description: "A font location is an absolute path, so a render does not depend on its working directory.",
-      message: "Expected an absolute path",
+      message: "Expected an absolute path"
     })
   )
-);
+)
 
 const AbsoluteFontFile = S.NonEmptyString.check(
   S.makeFilter(
@@ -441,10 +443,10 @@ const AbsoluteFontFile = S.NonEmptyString.check(
       title: "Label Font File",
       description:
         "A label font file is named by an absolute path, so a render does not depend on its working directory.",
-      message: "Expected an absolute font file path",
+      message: "Expected an absolute font file path"
     })
   )
-);
+)
 
 /**
  * **Details**
@@ -476,13 +478,13 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Absolute path of a TrueType file outlined instead of the vendored face. Never committed; its sha256 goes in the manifest.",
+          "Absolute path of a TrueType file outlined instead of the vendored face. Never committed; its sha256 goes in the manifest."
       })
     ),
     render: LabelRender.pipe(
       S.withConstructorDefault(Effect.succeed("outline" as const)),
       S.annotateKey({
-        description: "How the label reaches the PDF: outlines or embedded text. Defaults to `outline`.",
+        description: "How the label reaches the PDF: outlines or embedded text. Defaults to `outline`."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("outline" as const))
     ),
@@ -490,9 +492,9 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Font family a `text` label requests, for example `Arial`. Absent, the typeface's metric family: `Arial` for sans, `Times New Roman` for serif.",
+          "Font family a `text` label requests, for example `Arial`. Absent, the typeface's metric family: `Arial` for sans, `Times New Roman` for serif."
       })
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -500,7 +502,7 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
         $I.annote("LabelStyleCapHeightCheck", {
           title: "Label Cap Height",
           description: "37 CFR 1.84(p)(3) requires lettering at least 0.32 cm high.",
-          message: "Expected a label size whose cap height is at least 0.32 cm",
+          message: "Expected a label size whose cap height is at least 0.32 cm"
         })
       ),
       S.makeFilter(
@@ -508,7 +510,7 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
         $I.annote("LabelStyleFontFileCheck", {
           title: "Label Font File Typeface",
           description: "Only outlined typefaces read a font file.",
-          message: "Expected no font file on a stroke label",
+          message: "Expected no font file on a stroke label"
         })
       ),
       S.makeFilter(
@@ -516,7 +518,7 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
         $I.annote("LabelStyleTextTypefaceCheck", {
           title: "Label Text Typeface",
           description: "A text label is set in a font, so it needs the sans or serif typeface.",
-          message: "Expected the sans or serif typeface on a text label",
+          message: "Expected the sans or serif typeface on a text label"
         })
       ),
       S.makeFilter(
@@ -524,7 +526,7 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
         $I.annote("LabelStyleTextFontFileCheck", {
           title: "Label Text Font File",
           description: "A text label takes its font from the sheet's font directory, not from a font file.",
-          message: "Expected no font file on a text label",
+          message: "Expected no font file on a text label"
         })
       ),
       S.makeFilter(
@@ -532,14 +534,14 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
         $I.annote("LabelStyleFontFamilyCheck", {
           title: "Label Font Family",
           description: "Only a text label requests a font family.",
-          message: "Expected no font family on an outline label",
+          message: "Expected no font family on an outline label"
         })
       )
     )
     .pipe(
       $I.annoteSchema("LabelStyle", {
         description:
-          "Typeface, point size, optional operator font file, render route, and requested font family of one sheet label.",
+          "Typeface, point size, optional operator font file, render route, and requested font family of one sheet label."
       })
     )
 ) {}
@@ -569,9 +571,9 @@ export const labelFontFamily = (style: LabelStyle): string =>
     LabelTypeface.match(style.typeface, {
       stroke: () => "Times New Roman",
       sans: () => "Arial",
-      serif: () => "Times New Roman",
+      serif: () => "Times New Roman"
     })
-  );
+  )
 
 /**
  * **Details**
@@ -600,10 +602,10 @@ export class SheetLabelFaces extends S.Opaque<SheetLabelFaces, { readonly brand:
     sheetNumber: S.OptionFromOptionalKey(LabelFace).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({ description: "Face replacing the vendored one for the n/N sheet number." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("SheetLabelFaces", {
-      description: "Label faces loaded by the caller from fontFile label styles, per label.",
+      description: "Label faces loaded by the caller from fontFile label styles, per label."
     })
   )
 ) {}
@@ -626,10 +628,10 @@ export class SheetLabelFaces extends S.Opaque<SheetLabelFaces, { readonly brand:
 export class LabelFontAlias extends S.Opaque<LabelFontAlias, { readonly brand: unique symbol }>()(
   S.Struct({
     requested: S.NonEmptyString.annotateKey({ description: "Family name the SVG `<text>` element requests." }),
-    family: S.NonEmptyString.annotateKey({ description: "Family name recorded in the resolved font file." }),
+    family: S.NonEmptyString.annotateKey({ description: "Family name recorded in the resolved font file." })
   }).pipe(
     $I.annoteSchema("LabelFontAlias", {
-      description: "A requested label font family and the family name of the font file it resolved to.",
+      description: "A requested label font family and the family name of the font file it resolved to."
     })
   )
 ) {}
@@ -662,10 +664,10 @@ export class LabelFontAlias extends S.Opaque<LabelFontAlias, { readonly brand: u
 export class SheetFonts extends S.Opaque<SheetFonts, { readonly brand: unique symbol }>()(
   S.Struct({
     directory: AbsolutePath.annotateKey({ description: "The only directory the converter reads fonts from." }),
-    families: S.Array(LabelFontAlias).annotateKey({ description: "Requested families and their resolved names." }),
+    families: S.Array(LabelFontAlias).annotateKey({ description: "Requested families and their resolved names." })
   }).pipe(
     $I.annoteSchema("SheetFonts", {
-      description: "Font directory and family bindings a PDF converter uses for text labels.",
+      description: "Font directory and family bindings a PDF converter uses for text labels."
     })
   )
 ) {}
@@ -704,7 +706,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("LineWeightCheck", {
           title: "Line Weight",
           description: "Strokes thinner than 0.2 mm fade when the sheet is reduced to two-thirds.",
-          message: "Expected a line weight of at least 0.2 mm",
+          message: "Expected a line weight of at least 0.2 mm"
         })
       )
     ).pipe(
@@ -718,7 +720,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("LetterHeightCheck", {
           title: "Letter Height",
           description: "37 CFR 1.84(p)(3) requires lettering at least 0.32 cm high.",
-          message: "Expected lettering at least 0.32 cm high",
+          message: "Expected lettering at least 0.32 cm high"
         })
       )
     ).pipe(
@@ -732,7 +734,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("SafetyCheck", {
           title: "Safety Gap",
           description: "Extra clearance kept inside the legal margins.",
-          message: "Expected a non-negative safety gap",
+          message: "Expected a non-negative safety gap"
         })
       )
     ).pipe(
@@ -752,7 +754,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
           $I.annote("LabelGapCheck", {
             title: "Label Gap",
             description: "Gap between a page margin and the nearest label ink.",
-            message: "Expected a non-negative label gap",
+            message: "Expected a non-negative label gap"
           })
         )
       )
@@ -760,28 +762,28 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Gap in mm between the top margin and the sheet number's ink top, and between the bottom margin and the `FIG. n` ink bottom. Absent, the labels sit at the safety gap, as before the option existed.",
+          "Gap in mm between the top margin and the sheet number's ink top, and between the bottom margin and the `FIG. n` ink bottom. Absent, the labels sit at the safety gap, as before the option existed."
       })
     ),
     sheetNumberLabel: S.OptionFromOptionalKey(LabelStyle).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Style of the `n/N` sheet number. Absent, it is stroked at `letterHeightCm`, as before the option existed.",
+          "Style of the `n/N` sheet number. Absent, it is stroked at `letterHeightCm`, as before the option existed."
       })
     ),
     figureLabel: S.OptionFromOptionalKey(LabelStyle).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Style of the `FIG. n` label. Absent, it is stroked at `letterHeightCm`, as before the option existed.",
+          "Style of the `FIG. n` label. Absent, it is stroked at `letterHeightCm`, as before the option existed."
       })
     ),
     fontDirectory: S.OptionFromOptionalKey(AbsolutePath).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Absolute directory holding the TrueType/OpenType files `text` labels are set in. The PDF converter sees only this directory. Supplied by the operator, never committed.",
+          "Absolute directory holding the TrueType/OpenType files `text` labels are set in. The PDF converter sees only this directory. Supplied by the operator, never committed."
       })
     ),
     shadingWeightMm: S.Finite.check(
@@ -790,7 +792,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingWeightCheck", {
           title: "Shading Weight",
           description: "Shading strokes thinner than 0.15 mm break up when the sheet is reduced to two-thirds.",
-          message: "Expected a shading weight of at least 0.15 mm",
+          message: "Expected a shading weight of at least 0.15 mm"
         })
       )
     ).pipe(
@@ -804,14 +806,14 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingMinPitchCheck", {
           title: "Shading Minimum Pitch",
           description: "Shading lines closer than 0.5 mm read as a solid black area.",
-          message: "Expected a minimum shading pitch of at least 0.5 mm",
+          message: "Expected a minimum shading pitch of at least 0.5 mm"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(1.2)),
       S.annotateKey({
         description:
-          "Line pitch on the darkest faces, in mm on the sheet. Defaults to 1.2, which stays open at two-thirds reduction (judge round 1, R1-02).",
+          "Line pitch on the darkest faces, in mm on the sheet. Defaults to 1.2, which stays open at two-thirds reduction (judge round 1, R1-02)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(1.2))
     ),
@@ -821,7 +823,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingMaxPitchCheck", {
           title: "Shading Maximum Pitch",
           description: "Shading lines closer than 0.5 mm read as a solid black area.",
-          message: "Expected a maximum shading pitch of at least 0.5 mm",
+          message: "Expected a maximum shading pitch of at least 0.5 mm"
         })
       )
     ).pipe(
@@ -835,7 +837,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingLitThresholdMinCheck", {
           title: "Shading Lit Threshold Minimum",
           description: "Exposure is a cosine; a threshold below -1 has no effect.",
-          message: "Expected a lit threshold of at least -1",
+          message: "Expected a lit threshold of at least -1"
         })
       ),
       S.isLessThanOrEqualTo(
@@ -843,14 +845,14 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingLitThresholdMaxCheck", {
           title: "Shading Lit Threshold Maximum",
           description: "Exposure is a cosine; a threshold above 1 shades every face.",
-          message: "Expected a lit threshold of at most 1",
+          message: "Expected a lit threshold of at most 1"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0.55)),
       S.annotateKey({
         description:
-          "Exposure above which a face stays unshaded under the uniform style. Defaults to 0.55, just below a face seen square-on (1/√3 under the 45° light), so plans and elevations stay line drawings and only oblique faces are shaded. Graded shading ignores it.",
+          "Exposure above which a face stays unshaded under the uniform style. Defaults to 0.55, just below a face seen square-on (1/√3 under the 45° light), so plans and elevations stay line drawings and only oblique faces are shaded. Graded shading ignores it."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0.55))
     ),
@@ -858,7 +860,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeed("uniform" as const)),
       S.annotateKey({
         description:
-          "Shading line spacing: `uniform` (the default, evenly spaced, lit faces blank) or `graded` (every visible planar face, lines from the shadow edge).",
+          "Shading line spacing: `uniform` (the default, evenly spaced, lit faces blank) or `graded` (every visible planar face, lines from the shadow edge)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("uniform" as const))
     ),
@@ -866,7 +868,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeed("longest-edge" as const)),
       S.annotateKey({
         description:
-          "Shading line direction: `longest-edge` (the default) or `surface-class` (walls vertical; inclined and level faces along their darkest major edge).",
+          "Shading line direction: `longest-edge` (the default) or `surface-class` (walls vertical; inclined and level faces along their darkest major edge)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("longest-edge" as const))
     ),
@@ -876,14 +878,14 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingMinFaceSpanMmCheck", {
           title: "Shading Minimum Face Span",
           description: "A face narrower than this on the sheet is a sliver and gets no shading lines.",
-          message: "Expected a non-negative minimum face span",
+          message: "Expected a non-negative minimum face span"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Width in mm on the sheet below which a face (a thin board edge, a tab root) gets no shading lines. Defaults to 0 (no slivers).",
+          "Width in mm on the sheet below which a face (a thin board edge, a tab root) gets no shading lines. Defaults to 0 (no slivers)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -893,14 +895,14 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("ShadingMinStrokeMmCheck", {
           title: "Shading Minimum Stroke",
           description: "A shading stroke shorter than this on the sheet is not drawn.",
-          message: "Expected a non-negative minimum stroke length",
+          message: "Expected a non-negative minimum stroke length"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Length in mm on the sheet below which a shading stroke (a chord near a face's pointed corner) is dropped. Defaults to 0 (every chord is drawn).",
+          "Length in mm on the sheet below which a shading stroke (a chord near a face's pointed corner) is dropped. Defaults to 0 (every chord is drawn)."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -910,7 +912,7 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("BrokenDashCheck", {
           title: "Broken-Line Dash",
           description: "Dashes shorter than 1 mm read as dots once the sheet is reduced to two-thirds.",
-          message: "Expected a broken-line dash of at least 1 mm",
+          message: "Expected a broken-line dash of at least 1 mm"
         })
       )
     ).pipe(
@@ -924,14 +926,14 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("BrokenGapCheck", {
           title: "Broken-Line Gap",
           description: "Gaps narrower than 0.75 mm close up once round line caps and two-thirds reduction are applied.",
-          message: "Expected a broken-line gap of at least 0.75 mm",
+          message: "Expected a broken-line gap of at least 0.75 mm"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(1.5)),
       S.annotateKey({
         description:
-          "Gap between dashes of broken (unclaimed) lines, in mm on the sheet, measured before the round caps. Defaults to 1.5.",
+          "Gap between dashes of broken (unclaimed) lines, in mm on the sheet, measured before the round caps. Defaults to 1.5."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(1.5))
     ),
@@ -941,20 +943,20 @@ export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: uniqu
         $I.annote("EmphasisWeightCheck", {
           title: "Emphasis Weight",
           description: "An emphasis line must not read lighter than the default outline weight of 0.35 mm.",
-          message: "Expected an emphasis weight of at least 0.35 mm",
+          message: "Expected an emphasis weight of at least 0.35 mm"
         })
       )
     ).pipe(
       S.withConstructorDefault(Effect.succeed(0.7)),
       S.annotateKey({
-        description: "Stroke width of emphasis overlay lines in mm (the tab-in-slot edge). Defaults to 0.7.",
+        description: "Stroke width of emphasis overlay lines in mm (the tab-in-slot edge). Defaults to 0.7."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0.7))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("SheetOptions", {
       description:
-        "Page format, margin standard, stroke, shading and emphasis widths, shading pitch range, style, axis, sliver width and minimum stroke, broken-line dash pattern, lettering height, label gap and styles, label font directory, and margin safety gap of a render.",
+        "Page format, margin standard, stroke, shading and emphasis widths, shading pitch range, style, axis, sliver width and minimum stroke, broken-line dash pattern, lettering height, label gap and styles, label font directory, and margin safety gap of a render."
     })
   )
 ) {}

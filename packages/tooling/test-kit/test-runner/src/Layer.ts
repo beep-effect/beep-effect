@@ -4,8 +4,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 /**
  * Provide a pure stub layer to an effect inside a scoped lifetime.
  *
@@ -50,4 +50,4 @@ export const provideScopedLayer =
     Layer.build(layer).pipe(
       Effect.flatMap((context) => effect.pipe(Effect.provide(context))),
       Effect.scoped
-    );
+    )

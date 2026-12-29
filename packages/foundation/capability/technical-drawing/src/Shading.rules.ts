@@ -21,12 +21,24 @@
  * @since 0.0.0
  */
 
-import { A, O } from "@beep/utils";
-import { flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import { HatchAxis, ShadingCoverage, ShadingSkip, ShadingSkipReason } from "./Geometry.schemas.ts";
+import { flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+
+import { A, O } from "@beep/utils"
+
+import type { Camera, Segment2, ShadingBand, ShadingPlan, Vec3 } from "./Geometry.schemas.ts"
+import { HatchAxis, ShadingCoverage, ShadingSkip, ShadingSkipReason } from "./Geometry.schemas.ts"
+import type {
+  BandInk,
+  BandRun,
+  FaceAspect,
+  FaceEdge,
+  FaceFacts,
+  ShadingRoom,
+  ShadingWindow
+} from "./Shading.schemas.ts"
 import {
   BandTaper,
   FaceAnchor,
@@ -36,50 +48,40 @@ import {
   ShadingSkipped,
   ShadingTone,
   SurfaceClass,
-  ViewFacts,
-} from "./Shading.schemas.ts";
-import type { Camera, Segment2, ShadingBand, ShadingPlan, Vec3 } from "./Geometry.schemas.ts";
-import type {
-  BandInk,
-  BandRun,
-  FaceAspect,
-  FaceEdge,
-  FaceFacts,
-  ShadingRoom,
-  ShadingWindow,
-} from "./Shading.schemas.ts";
+  ViewFacts
+} from "./Shading.schemas.ts"
 
-type V3 = Vec3;
+type V3 = Vec3
 
-const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const crossOf = ([ax, ay, az]: V3, [bx, by, bz]: V3): V3 => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const times = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
-const unitOf = (a: V3): V3 => times(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
-const minus = (a: V3, b: V3): V3 => plus(a, times(b, -1));
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const crossOf = ([ax, ay, az]: V3, [bx, by, bz]: V3): V3 => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
+const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const times = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]
+const unitOf = (a: V3): V3 => times(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1))
+const minus = (a: V3, b: V3): V3 => plus(a, times(b, -1))
 
-const MODEL_UP: V3 = [0, 0, 1];
-const MODEL_X: V3 = [1, 0, 0];
-const ANGLE_TOLERANCE = Math.sin(Math.PI / 180);
-const COS_TOLERANCE = Math.cos(Math.PI / 180);
-const MIN_SPREAD = 0.2;
-const BACK_FACING = 1e-9;
+const MODEL_UP: V3 = [0, 0, 1]
+const MODEL_X: V3 = [1, 0, 0]
+const ANGLE_TOLERANCE = Math.sin(Math.PI / 180)
+const COS_TOLERANCE = Math.cos(Math.PI / 180)
+const MIN_SPREAD = 0.2
+const BACK_FACING = 1e-9
 // decision: edge-on-light-switch-is-hard
-const EDGE_ON_LIGHT = 0.2;
-const GROWTH = 1.4;
-const FULL_LINES = 2;
-const TAPER_FROM = 0.6;
-const TAPER_TO = 0.4;
-const FAINT_FROM = 0.6;
-const FAINT_TO = 0.7;
+const EDGE_ON_LIGHT = 0.2
+const GROWTH = 1.4
+const FULL_LINES = 2
+const TAPER_FROM = 0.6
+const TAPER_TO = 0.4
+const FAINT_FROM = 0.6
+const FAINT_TO = 0.7
 
 const frameOf = (eye: V3, upHint: V3): { readonly eye: V3; readonly right: V3; readonly up: V3 } => {
-  const right = unitOf(crossOf(unitOf(upHint), eye));
-  return { eye, right, up: crossOf(eye, right) };
-};
+  const right = unitOf(crossOf(unitOf(upHint), eye))
+  return { eye, right, up: crossOf(eye, right) }
+}
 
 const lightOf = (frame: { readonly eye: V3; readonly right: V3; readonly up: V3 }): V3 =>
-  unitOf(plus(plus(times(frame.right, -1), frame.up), frame.eye));
+  unitOf(plus(plus(times(frame.right, -1), frame.up), frame.eye))
 
 /**
  * Sheet frame and 1.84(m) light of a camera, in model coordinates.
@@ -130,18 +132,18 @@ const lightOf = (frame: { readonly eye: V3; readonly right: V3; readonly up: V3 
  * @since 0.0.0
  */
 export const viewFactsOf = (camera: Camera): ViewFacts => {
-  const picture = frameOf(unitOf(camera.eye), camera.up);
-  const light = lightOf(picture);
+  const picture = frameOf(unitOf(camera.eye), camera.up)
+  const light = lightOf(picture)
   return O.match(camera.sight, {
     onNone: () => ViewFacts.make({ ...picture, light }),
-    onSome: (sight) => ViewFacts.make({ ...frameOf(unitOf(sight), camera.up), light, picture: O.some(picture.eye) }),
-  });
-};
+    onSome: (sight) => ViewFacts.make({ ...frameOf(unitOf(sight), camera.up), light, picture: O.some(picture.eye) })
+  })
+}
 
 const sheetLightOf = (view: ViewFacts): V3 => {
-  const normal = O.getOrElse(view.picture, () => view.eye);
-  return minus(view.light, times(normal, dot(view.light, normal)));
-};
+  const normal = O.getOrElse(view.picture, () => view.eye)
+  return minus(view.light, times(normal, dot(view.light, normal)))
+}
 
 /**
  * Orientation class of a face normal against model +Z, within one degree.
@@ -158,36 +160,36 @@ const sheetLightOf = (view: ViewFacts): V3 => {
  * @since 0.0.0
  */
 export const surfaceClassOf = (normal: Vec3): SurfaceClass => {
-  const vertical = Math.abs(dot(unitOf(normal), MODEL_UP));
+  const vertical = Math.abs(dot(unitOf(normal), MODEL_UP))
   if (vertical >= COS_TOLERANCE) {
-    return "level";
+    return "level"
   }
-  return vertical <= ANGLE_TOLERANCE ? "upright" : "inclined";
-};
+  return vertical <= ANGLE_TOLERANCE ? "upright" : "inclined"
+}
 
 const onSheet =
   (view: ViewFacts) =>
-  (point: V3): readonly [number, number] => [dot(point, view.right), dot(point, view.up)];
+  (point: V3): readonly [number, number] => [dot(point, view.right), dot(point, view.up)]
 
 const projectedSpan = (face: FaceFacts, view: ViewFacts): number => {
-  const points = A.map(face.outline, onSheet(view));
+  const points = A.map(face.outline, onSheet(view))
   const edgeDirections = pipe(
     face.edges,
     A.map((edge) => {
-      const [x, y] = onSheet(view)(minus(edge.end, edge.start));
-      return Math.atan2(x, -y);
+      const [x, y] = onSheet(view)(minus(edge.end, edge.start))
+      return Math.atan2(x, -y)
     })
-  );
-  const directions = [...A.makeBy(36, (i) => (i * Math.PI) / 36), ...edgeDirections];
+  )
+  const directions = [...A.makeBy(36, (i) => (i * Math.PI) / 36), ...edgeDirections]
   return pipe(
     directions,
     A.map((angle) => {
-      const across = A.map(points, ([x, y]) => x * Math.cos(angle) + y * Math.sin(angle));
-      return A.isReadonlyArrayNonEmpty(across) ? Math.max(...across) - Math.min(...across) : 0;
+      const across = A.map(points, ([x, y]) => x * Math.cos(angle) + y * Math.sin(angle))
+      return A.isReadonlyArrayNonEmpty(across) ? Math.max(...across) - Math.min(...across) : 0
     }),
     A.reduce(Number.POSITIVE_INFINITY, (least, width) => Math.min(least, width))
-  );
-};
+  )
+}
 
 /**
  * Presentation of a face in a view: `sliver` when its projected width is
@@ -221,16 +223,16 @@ const projectedSpan = (face: FaceFacts, view: ViewFacts): number => {
  * @since 0.0.0
  */
 export const aspectOf = (input: {
-  readonly face: FaceFacts;
-  readonly view: ViewFacts;
-  readonly minFaceSpan: number;
+  readonly face: FaceFacts
+  readonly view: ViewFacts
+  readonly minFaceSpan: number
 }): FaceAspect => {
-  const { face, view, minFaceSpan } = input;
+  const { face, view, minFaceSpan } = input
   if (minFaceSpan > 0 && projectedSpan(face, view) < minFaceSpan) {
-    return "sliver";
+    return "sliver"
   }
-  return dot(unitOf(face.normal), view.eye) >= COS_TOLERANCE ? "square-on" : "oblique";
-};
+  return dot(unitOf(face.normal), view.eye) >= COS_TOLERANCE ? "square-on" : "oblique"
+}
 
 /**
  * Exposure band: the cosine between a face normal and the 1.84(m) light,
@@ -258,15 +260,15 @@ export const aspectOf = (input: {
  */
 export const toneOf = (exposure: number): ShadingTone => {
   if (exposure >= 0.6) {
-    return "faint";
+    return "faint"
   }
   if (exposure >= 0.2) {
-    return "light";
+    return "light"
   }
-  return exposure >= -0.2 ? "medium" : "dark";
-};
+  return exposure >= -0.2 ? "medium" : "dark"
+}
 
-const clampShare = (share: number): number => Math.max(0, Math.min(1, share));
+const clampShare = (share: number): number => Math.max(0, Math.min(1, share))
 
 /**
  * How far a graded band lit at `exposure` has turned from the light recipe
@@ -296,26 +298,26 @@ const clampShare = (share: number): number => Math.max(0, Math.min(1, share));
  * @category utilities
  * @since 0.0.0
  */
-export const faintShareOf = (exposure: number): number => clampShare((exposure - FAINT_FROM) / (FAINT_TO - FAINT_FROM));
+export const faintShareOf = (exposure: number): number => clampShare((exposure - FAINT_FROM) / (FAINT_TO - FAINT_FROM))
 
-const LIGHT_SPACING = { coverage: 0.3, maxLines: 5 };
-const FAINT_SPACING = { coverage: 0.15, maxLines: 4 };
+const LIGHT_SPACING = { coverage: 0.3, maxLines: 5 }
+const FAINT_SPACING = { coverage: 0.15, maxLines: 4 }
 const faintRamp = (share: number) => {
-  const s = clampShare(share);
+  const s = clampShare(share)
   return {
     coverage: (1 - s) * LIGHT_SPACING.coverage + s * FAINT_SPACING.coverage,
-    maxLines: Math.round((1 - s) * LIGHT_SPACING.maxLines + s * FAINT_SPACING.maxLines),
-  };
-};
+    maxLines: Math.round((1 - s) * LIGHT_SPACING.maxLines + s * FAINT_SPACING.maxLines)
+  }
+}
 const toneSpacing = (tone: ShadingTone, faintShare: O.Option<number>) =>
   ShadingTone.match(tone, {
     faint: () => faintRamp(O.getOrElse(faintShare, () => 1)),
     light: () => faintRamp(O.getOrElse(faintShare, () => 0)),
     medium: () => ({ coverage: 0.35, maxLines: 7 }),
-    dark: () => ({ coverage: 0.35, maxLines: 8 }),
-  });
+    dark: () => ({ coverage: 0.35, maxLines: 8 })
+  })
 
-const BAND_FLOOR = 2;
+const BAND_FLOOR = 2
 
 /**
  * Line offsets of graded shading across a face `span` wide on the sheet,
@@ -377,32 +379,32 @@ const BAND_FLOOR = 2;
  * @since 0.0.0
  */
 export const gradedOffsets = (input: {
-  readonly span: number;
-  readonly minPitch: number;
-  readonly maxPitch: number;
-  readonly tone: ShadingTone;
-  readonly keep?: (offset: number, index: number) => boolean;
-  readonly lead?: number;
-  readonly faintShare?: number;
+  readonly span: number
+  readonly minPitch: number
+  readonly maxPitch: number
+  readonly tone: ShadingTone
+  readonly keep?: (offset: number, index: number) => boolean
+  readonly lead?: number
+  readonly faintShare?: number
 }): ReadonlyArray<number> => {
-  const { span, minPitch } = input;
-  const maxPitch = Math.max(input.maxPitch, minPitch);
-  const keep = input.keep ?? (() => true);
-  const lead = Math.max(minPitch, input.lead ?? minPitch);
-  const { coverage, maxLines } = toneSpacing(input.tone, O.fromUndefinedOr(input.faintShare));
-  const limit = span - minPitch;
+  const { span, minPitch } = input
+  const maxPitch = Math.max(input.maxPitch, minPitch)
+  const keep = input.keep ?? (() => true)
+  const lead = Math.max(minPitch, input.lead ?? minPitch)
+  const { coverage, maxLines } = toneSpacing(input.tone, O.fromUndefinedOr(input.faintShare))
+  const limit = span - minPitch
   const next = (offsets: ReadonlyArray<number>, offset: number, gap: number): ReadonlyArray<number> => {
-    const drawn = A.length(offsets);
+    const drawn = A.length(offsets)
     if (offset > limit || drawn >= maxLines || (drawn >= BAND_FLOOR && offset > coverage * span)) {
-      return offsets;
+      return offsets
     }
-    const grown = Math.min(maxPitch, gap * GROWTH);
-    return keep(offset, drawn) ? next([...offsets, offset], offset + grown, grown) : next(offsets, offset + gap, gap);
-  };
-  return next([], lead, minPitch);
-};
+    const grown = Math.min(maxPitch, gap * GROWTH)
+    return keep(offset, drawn) ? next([...offsets, offset], offset + grown, grown) : next(offsets, offset + gap, gap)
+  }
+  return next([], lead, minPitch)
+}
 
-const GUTTER_RATIO = 1.5;
+const GUTTER_RATIO = 1.5
 
 /**
  * Distance of a graded band's first line from its shadow edge, given the
@@ -435,29 +437,29 @@ const GUTTER_RATIO = 1.5;
 export const bandLead = (input: { readonly minPitch: number; readonly groupPitch: O.Option<number> }): number =>
   O.match(input.groupPitch, {
     onNone: () => input.minPitch,
-    onSome: (pitch) => Math.max(input.minPitch, GUTTER_RATIO * Math.max(input.minPitch * GROWTH, pitch)),
-  });
+    onSome: (pitch) => Math.max(input.minPitch, GUTTER_RATIO * Math.max(input.minPitch * GROWTH, pitch))
+  })
 
 const chordAt =
   (face: FaceFacts, anchor: FaceAnchor, direction: V3) =>
   (offset: number): number => {
-    const u = (p: V3) => dot(minus(p, anchor.point), direction);
-    const v = (p: V3) => dot(minus(p, anchor.point), anchor.step);
+    const u = (p: V3) => dot(minus(p, anchor.point), direction)
+    const v = (p: V3) => dot(minus(p, anchor.point), anchor.step)
     const hits = pipe(
       face.edges,
       A.map((e): O.Option<number> => {
-        const v0 = v(e.start);
-        const v1 = v(e.end);
+        const v0 = v(e.start)
+        const v1 = v(e.end)
         if (v0 === v1 || (v0 - offset) * (v1 - offset) > 0) {
-          return O.none();
+          return O.none()
         }
-        const t = (offset - v0) / (v1 - v0);
-        return O.some(u(e.start) + t * (u(e.end) - u(e.start)));
+        const t = (offset - v0) / (v1 - v0)
+        return O.some(u(e.start) + t * (u(e.end) - u(e.start)))
       }),
       A.getSomes
-    );
-    return A.isReadonlyArrayNonEmpty(hits) ? Math.max(...hits) - Math.min(...hits) : Number.POSITIVE_INFINITY;
-  };
+    )
+    return A.isReadonlyArrayNonEmpty(hits) ? Math.max(...hits) - Math.min(...hits) : Number.POSITIVE_INFINITY
+  }
 
 /**
  * Drawn fraction of each graded line's chord, by line count: the first
@@ -496,19 +498,19 @@ const chordAt =
  * @since 0.0.0
  */
 export const gradedExtents = (input: {
-  readonly count: number;
-  readonly fullLines?: number;
-  readonly faintShare?: number;
+  readonly count: number
+  readonly fullLines?: number
+  readonly faintShare?: number
 }): ReadonlyArray<number> => {
-  const { count } = input;
-  const fullLines = input.fullLines ?? FULL_LINES;
-  const share = clampShare(input.faintShare ?? 0);
+  const { count } = input
+  const fullLines = input.fullLines ?? FULL_LINES
+  const share = clampShare(input.faintShare ?? 0)
   const tapered = (full: number, index: number): number =>
-    index < full ? 1 : TAPER_FROM - (TAPER_FROM - TAPER_TO) * ((index - full) / Math.max(1, count - full - 1));
+    index < full ? 1 : TAPER_FROM - (TAPER_FROM - TAPER_TO) * ((index - full) / Math.max(1, count - full - 1))
   return count <= 0
     ? A.empty()
-    : A.makeBy(count, (index) => (1 - share) * tapered(fullLines, index) + share * tapered(0, index));
-};
+    : A.makeBy(count, (index) => (1 - share) * tapered(fullLines, index) + share * tapered(0, index))
+}
 
 /**
  * Shortest graded stroke that stays legible on the view plane: the plan's
@@ -536,10 +538,10 @@ export const gradedExtents = (input: {
  * @category utilities
  * @since 0.0.0
  */
-export const legibleStrokeLength = (plan: ShadingPlan): number => plan.minStroke + 2 * plan.minPitch;
+export const legibleStrokeLength = (plan: ShadingPlan): number => plan.minStroke + 2 * plan.minPitch
 
-const PARALLEL_SINE = Math.sin((2 * Math.PI) / 180);
-const COLLINEAR = 0.01;
+const PARALLEL_SINE = Math.sin((2 * Math.PI) / 180)
+const COLLINEAR = 0.01
 
 /**
  * Distance between two segments that sit side by side: within two degrees
@@ -561,35 +563,35 @@ const COLLINEAR = 0.01;
  * @since 0.0.0
  */
 export const sideBySideGap = (input: {
-  readonly first: Segment2;
-  readonly second: Segment2;
-  readonly minSpacing: number;
-  readonly maxGap?: number;
-  readonly minOverlap?: number;
+  readonly first: Segment2
+  readonly second: Segment2
+  readonly minSpacing: number
+  readonly maxGap?: number
+  readonly minOverlap?: number
 }): O.Option<number> => {
-  const { first: a, second: b, minSpacing } = input;
-  const maxGap = input.maxGap ?? minSpacing;
-  const minOverlap = input.minOverlap ?? minSpacing;
-  const [ax, ay, bx, by] = a;
-  const length = Math.hypot(bx - ax, by - ay);
-  const otherLength = Math.hypot(b[2] - b[0], b[3] - b[1]);
+  const { first: a, second: b, minSpacing } = input
+  const maxGap = input.maxGap ?? minSpacing
+  const minOverlap = input.minOverlap ?? minSpacing
+  const [ax, ay, bx, by] = a
+  const length = Math.hypot(bx - ax, by - ay)
+  const otherLength = Math.hypot(b[2] - b[0], b[3] - b[1])
   if (length < COLLINEAR || otherLength < COLLINEAR) {
-    return O.none();
+    return O.none()
   }
-  const ux = (bx - ax) / length;
-  const uy = (by - ay) / length;
-  const sine = Math.abs(ux * (b[3] - b[1]) - uy * (b[2] - b[0])) / otherLength;
-  const along = (x: number, y: number) => (x - ax) * ux + (y - ay) * uy;
-  const start = along(b[0], b[1]);
-  const end = along(b[2], b[3]);
-  const overlap = Math.min(length, Math.max(start, end)) - Math.max(0, Math.min(start, end));
-  const distance = Math.abs(((b[1] + b[3]) / 2 - ay) * ux - ((b[0] + b[2]) / 2 - ax) * uy);
+  const ux = (bx - ax) / length
+  const uy = (by - ay) / length
+  const sine = Math.abs(ux * (b[3] - b[1]) - uy * (b[2] - b[0])) / otherLength
+  const along = (x: number, y: number) => (x - ax) * ux + (y - ay) * uy
+  const start = along(b[0], b[1])
+  const end = along(b[2], b[3])
+  const overlap = Math.min(length, Math.max(start, end)) - Math.max(0, Math.min(start, end))
+  const distance = Math.abs(((b[1] + b[3]) / 2 - ay) * ux - ((b[0] + b[2]) / 2 - ax) * uy)
   return sine <= PARALLEL_SINE && overlap > minOverlap && distance > COLLINEAR && distance < maxGap
     ? O.some(distance)
-    : O.none();
-};
+    : O.none()
+}
 
-const segmentLength = (s: Segment2): number => Math.hypot(s[2] - s[0], s[3] - s[1]);
+const segmentLength = (s: Segment2): number => Math.hypot(s[2] - s[0], s[3] - s[1])
 
 /**
  * Distance from a point to a segment, in the segment's units.
@@ -606,17 +608,17 @@ const segmentLength = (s: Segment2): number => Math.hypot(s[2] - s[0], s[3] - s[
  * @since 0.0.0
  */
 export const pointToSegmentDistance = (input: {
-  readonly x: number;
-  readonly y: number;
-  readonly segment: Segment2;
+  readonly x: number
+  readonly y: number
+  readonly segment: Segment2
 }): number => {
-  const { x, y, segment: s } = input;
-  const dx = s[2] - s[0];
-  const dy = s[3] - s[1];
-  const length2 = dx * dx + dy * dy;
-  const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / length2));
-  return Math.hypot(x - (s[0] + t * dx), y - (s[1] + t * dy));
-};
+  const { x, y, segment: s } = input
+  const dx = s[2] - s[0]
+  const dy = s[3] - s[1]
+  const length2 = dx * dx + dy * dy
+  const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / length2))
+  return Math.hypot(x - (s[0] + t * dx), y - (s[1] + t * dy))
+}
 
 /**
  * Distance from a point to the nearest of a set of outline segments;
@@ -634,75 +636,73 @@ export const pointToSegmentDistance = (input: {
  * @since 0.0.0
  */
 export const nearestOutlineDistance = (input: {
-  readonly x: number;
-  readonly y: number;
-  readonly outlines: ReadonlyArray<Segment2>;
+  readonly x: number
+  readonly y: number
+  readonly outlines: ReadonlyArray<Segment2>
 }): number =>
   pipe(
     input.outlines,
     A.map((segment) => pointToSegmentDistance({ x: input.x, y: input.y, segment })),
     A.reduce(Number.POSITIVE_INFINITY, (least, d) => Math.min(least, d))
-  );
+  )
 
-const LADDER_SINE = Math.sin((5 * Math.PI) / 180);
+const LADDER_SINE = Math.sin((5 * Math.PI) / 180)
 
-type Span = readonly [number, number];
+type Span = readonly [number, number]
 
-type Beside = { readonly distance: number; readonly from: number; readonly to: number };
+type Beside = { readonly distance: number; readonly from: number; readonly to: number }
 
-type Beyond = { readonly beyond: number; readonly from: number; readonly to: number };
+type Beyond = { readonly beyond: number; readonly from: number; readonly to: number }
 
 const besideOf = (stroke: Segment2, lines: ReadonlyArray<Segment2>): ReadonlyArray<Beside> => {
-  const [px, py, qx, qy] = stroke;
-  const length = Math.hypot(qx - px, qy - py);
+  const [px, py, qx, qy] = stroke
+  const length = Math.hypot(qx - px, qy - py)
   if (length < COLLINEAR) {
-    return A.empty();
+    return A.empty()
   }
-  const ux = (qx - px) / length;
-  const uy = (qy - py) / length;
+  const ux = (qx - px) / length
+  const uy = (qy - py) / length
   return pipe(
     lines,
     A.map(([x1, y1, x2, y2]): O.Option<Beside> => {
-      const own = Math.hypot(x2 - x1, y2 - y1);
+      const own = Math.hypot(x2 - x1, y2 - y1)
       if (own < COLLINEAR || Math.abs(ux * (y2 - y1) - uy * (x2 - x1)) / own > LADDER_SINE) {
-        return O.none();
+        return O.none()
       }
-      const ta = (x1 - px) * ux + (y1 - py) * uy;
-      const tb = (x2 - px) * ux + (y2 - py) * uy;
-      const from = Math.max(0, Math.min(ta, tb));
-      const to = Math.min(length, Math.max(ta, tb));
+      const ta = (x1 - px) * ux + (y1 - py) * uy
+      const tb = (x2 - px) * ux + (y2 - py) * uy
+      const from = Math.max(0, Math.min(ta, tb))
+      const to = Math.min(length, Math.max(ta, tb))
       if (!(to > from)) {
-        return O.none();
+        return O.none()
       }
-      const f = ((from + to) / 2 - ta) / (tb - ta);
-      const x = x1 + f * (x2 - x1);
-      const y = y1 + f * (y2 - y1);
-      return O.some({ distance: ux * (y - py) - uy * (x - px), from, to });
+      const f = ((from + to) / 2 - ta) / (tb - ta)
+      const x = x1 + f * (x2 - x1)
+      const y = y1 + f * (y2 - y1)
+      return O.some({ distance: ux * (y - py) - uy * (x - px), from, to })
     }),
     A.getSomes
-  );
-};
+  )
+}
 
-type Run = { readonly from: number; readonly to: number };
+type Run = { readonly from: number; readonly to: number }
 const spansOf: (runs: ReadonlyArray<Run>) => ReadonlyArray<Span> = flow(
   A.sort(Order.mapInput(Order.Number, (run: Run) => run.from)),
-  A.reduce(
-    A.empty<Span>(),
-    (spans: ReadonlyArray<Span>, run: Run): ReadonlyArray<Span> =>
-      O.match(A.last(spans), {
-        onNone: (): ReadonlyArray<Span> => [[run.from, run.to]],
-        onSome: ([lo, hi]): ReadonlyArray<Span> =>
-          run.from <= hi ? [...A.dropRight(spans, 1), [lo, Math.max(hi, run.to)]] : [...spans, [run.from, run.to]],
-      })
+  A.reduce(A.empty<Span>(), (spans: ReadonlyArray<Span>, run: Run): ReadonlyArray<Span> =>
+    O.match(A.last(spans), {
+      onNone: (): ReadonlyArray<Span> => [[run.from, run.to]],
+      onSome: ([lo, hi]): ReadonlyArray<Span> =>
+        run.from <= hi ? [...A.dropRight(spans, 1), [lo, Math.max(hi, run.to)]] : [...spans, [run.from, run.to]]
+    })
   )
-);
+)
 
-const spannedLength = (spans: ReadonlyArray<Span>): number => A.reduce(spans, 0, (sum, [lo, hi]) => sum + (hi - lo));
+const spannedLength = (spans: ReadonlyArray<Span>): number => A.reduce(spans, 0, (sum, [lo, hi]) => sum + (hi - lo))
 
 const sharedLength = (a: ReadonlyArray<Span>, b: ReadonlyArray<Span>): number =>
   A.reduce(a, 0, (sum, [lo1, hi1]) =>
     A.reduce(b, sum, (acc, [lo2, hi2]) => acc + Math.max(0, Math.min(hi1, hi2) - Math.max(lo1, lo2)))
-  );
+  )
 
 const linesBeyond = (
   runs: ReadonlyArray<Beyond>,
@@ -717,11 +717,11 @@ const linesBeyond = (
         onSome: (line) =>
           run.beyond - A.lastNonEmpty(line).beyond <= tolerance
             ? [...A.dropRight(lines, 1), A.append(line, run)]
-            : [...lines, A.of(run)],
+            : [...lines, A.of(run)]
       })
     ),
     A.map((line) => ({ beyond: A.headNonEmpty(line).beyond, spans: spansOf(line) }))
-  );
+  )
 
 /**
  * Spacing from a band's edge to the nearest drawn line that runs alongside
@@ -762,27 +762,28 @@ const linesBeyond = (
  * @since 0.0.0
  */
 export const ladderPitch = (input: {
-  readonly stroke: Segment2;
-  readonly edge: Segment2;
-  readonly outlines: ReadonlyArray<Segment2>;
-  readonly reach: number;
-  readonly tolerance: number;
+  readonly stroke: Segment2
+  readonly edge: Segment2
+  readonly outlines: ReadonlyArray<Segment2>
+  readonly reach: number
+  readonly tolerance: number
 }): O.Option<number> => {
-  const { stroke, edge, tolerance } = input;
-  const length = segmentLength(stroke);
+  const { stroke, edge, tolerance } = input
+  const length = segmentLength(stroke)
   if (length < COLLINEAR) {
-    return O.none();
+    return O.none()
   }
   const edgeMidDistance =
     ((stroke[2] - stroke[0]) * ((edge[1] + edge[3]) / 2 - stroke[1]) -
       (stroke[3] - stroke[1]) * ((edge[0] + edge[2]) / 2 - stroke[0])) /
-    length;
-  const side = edgeMidDistance < 0 ? -1 : 1;
-  const runs = A.map(
-    besideOf(stroke, input.outlines),
-    (run): Beyond => ({ beyond: run.distance * side - Math.abs(edgeMidDistance), from: run.from, to: run.to })
-  );
-  const edgeSpans = spansOf(A.filter(runs, (run) => Math.abs(run.beyond) <= tolerance));
+    length
+  const side = edgeMidDistance < 0 ? -1 : 1
+  const runs = A.map(besideOf(stroke, input.outlines), (run): Beyond => ({
+    beyond: run.distance * side - Math.abs(edgeMidDistance),
+    from: run.from,
+    to: run.to
+  }))
+  const edgeSpans = spansOf(A.filter(runs, (run) => Math.abs(run.beyond) <= tolerance))
   return pipe(
     linesBeyond(
       A.filter(runs, (run) => run.beyond > tolerance && run.beyond <= input.reach),
@@ -790,8 +791,8 @@ export const ladderPitch = (input: {
     ),
     A.findFirst((line) => sharedLength(line.spans, edgeSpans) >= length / 2),
     O.map((line) => line.beyond)
-  );
-};
+  )
+}
 
 /**
  * Distance from a stroke to the nearest drawn line on one side of it, within
@@ -826,14 +827,14 @@ export const ladderPitch = (input: {
  * @since 0.0.0
  */
 export const coveringOutlineDistance = (input: {
-  readonly stroke: Segment2;
-  readonly side: number;
-  readonly outlines: ReadonlyArray<Segment2>;
-  readonly within: number;
-  readonly tolerance: number;
+  readonly stroke: Segment2
+  readonly side: number
+  readonly outlines: ReadonlyArray<Segment2>
+  readonly within: number
+  readonly tolerance: number
 }): O.Option<number> => {
-  const length = segmentLength(input.stroke);
-  const side = input.side < 0 ? -1 : 1;
+  const length = segmentLength(input.stroke)
+  const side = input.side < 0 ? -1 : 1
   return pipe(
     besideOf(input.stroke, input.outlines),
     A.map((run): Beyond => ({ beyond: run.distance * side, from: run.from, to: run.to })),
@@ -841,8 +842,8 @@ export const coveringOutlineDistance = (input: {
     (runs) => linesBeyond(runs, input.tolerance),
     A.findFirst((line) => spannedLength(line.spans) >= length / 2),
     O.map((line) => line.beyond)
-  );
-};
+  )
+}
 
 /**
  * Shading segments kept legible after hidden-line removal: every piece is
@@ -871,93 +872,93 @@ export const coveringOutlineDistance = (input: {
  * @since 0.0.0
  */
 export const legibleShading = (input: {
-  readonly segments: ReadonlyArray<Segment2>;
-  readonly minStroke: number;
-  readonly minSpacing: number;
-  readonly inset?: number;
-  readonly outlines?: ReadonlyArray<Segment2>;
-  readonly clearance?: number;
+  readonly segments: ReadonlyArray<Segment2>
+  readonly minStroke: number
+  readonly minSpacing: number
+  readonly inset?: number
+  readonly outlines?: ReadonlyArray<Segment2>
+  readonly clearance?: number
 }): ReadonlyArray<Segment2> => {
-  const inset = Math.max(0, input.inset ?? 0);
-  const clearance = Math.max(0, input.clearance ?? 0);
-  const outlines = input.outlines ?? [];
+  const inset = Math.max(0, input.inset ?? 0)
+  const clearance = Math.max(0, input.clearance ?? 0)
+  const outlines = input.outlines ?? []
   const drawnBack = (s: Segment2): Segment2 => {
-    const length = segmentLength(s);
+    const length = segmentLength(s)
     if (inset <= 0 || length <= 2 * inset) {
-      return inset <= 0 ? s : [s[0], s[1], s[0], s[1]];
+      return inset <= 0 ? s : [s[0], s[1], s[0], s[1]]
     }
-    const ux = (s[2] - s[0]) / length;
-    const uy = (s[3] - s[1]) / length;
-    return [s[0] + ux * inset, s[1] + uy * inset, s[2] - ux * inset, s[3] - uy * inset];
-  };
-  const nearest = (x: number, y: number): number => nearestOutlineDistance({ x, y, outlines });
+    const ux = (s[2] - s[0]) / length
+    const uy = (s[3] - s[1]) / length
+    return [s[0] + ux * inset, s[1] + uy * inset, s[2] - ux * inset, s[3] - uy * inset]
+  }
+  const nearest = (x: number, y: number): number => nearestOutlineDistance({ x, y, outlines })
   const cleared = (s: Segment2): Segment2 => {
-    const length = segmentLength(s);
+    const length = segmentLength(s)
     if (clearance <= 0 || A.length(outlines) === 0 || length <= 0) {
-      return s;
+      return s
     }
-    const ux = (s[2] - s[0]) / length;
-    const uy = (s[3] - s[1]) / length;
-    const step = clearance / 2;
-    const most = 2 * clearance;
+    const ux = (s[2] - s[0]) / length
+    const uy = (s[3] - s[1]) / length
+    const step = clearance / 2
+    const most = 2 * clearance
     const back = (x: number, y: number, dx: number, dy: number, soFar: number): number =>
-      soFar >= most || nearest(x + dx * soFar, y + dy * soFar) >= clearance ? soFar : back(x, y, dx, dy, soFar + step);
-    const a = back(s[0], s[1], ux, uy, 0);
-    const b = back(s[2], s[3], -ux, -uy, 0);
-    return a + b >= length ? [s[0], s[1], s[0], s[1]] : [s[0] + ux * a, s[1] + uy * a, s[2] - ux * b, s[3] - uy * b];
-  };
+      soFar >= most || nearest(x + dx * soFar, y + dy * soFar) >= clearance ? soFar : back(x, y, dx, dy, soFar + step)
+    const a = back(s[0], s[1], ux, uy, 0)
+    const b = back(s[2], s[3], -ux, -uy, 0)
+    return a + b >= length ? [s[0], s[1], s[0], s[1]] : [s[0] + ux * a, s[1] + uy * a, s[2] - ux * b, s[3] - uy * b]
+  }
   const besideOutline = (s: Segment2): boolean =>
-    clearance > 0 && A.some(outlines, (o) => O.isSome(sideBySideGap({ first: s, second: o, minSpacing: clearance })));
+    clearance > 0 && A.some(outlines, (o) => O.isSome(sideBySideGap({ first: s, second: o, minSpacing: clearance })))
   const long = pipe(
     input.segments,
     A.map(drawnBack),
     A.map(cleared),
     A.filter((s) => segmentLength(s) >= Math.max(input.minStroke, COLLINEAR) && !besideOutline(s))
-  );
+  )
   const yieldsTo = (s: Segment2, i: number) => (other: Segment2, j: number) =>
     j !== i &&
     O.isSome(sideBySideGap({ first: s, second: other, minSpacing: input.minSpacing })) &&
-    (segmentLength(other) > segmentLength(s) || (segmentLength(other) === segmentLength(s) && j < i));
-  return A.filter(long, (s, i) => !A.some(long, yieldsTo(s, i)));
-};
+    (segmentLength(other) > segmentLength(s) || (segmentLength(other) === segmentLength(s) && j < i))
+  return A.filter(long, (s, i) => !A.some(long, yieldsTo(s, i)))
+}
 
-type Planar = readonly [number, number];
-type Stretch = readonly [number, number];
+type Planar = readonly [number, number]
+type Stretch = readonly [number, number]
 
-const REACH_MARGIN = 1e-9;
+const REACH_MARGIN = 1e-9
 
-const byStart = Order.mapInput(Order.Number, (stretch: Stretch) => stretch[0]);
+const byStart = Order.mapInput(Order.Number, (stretch: Stretch) => stretch[0])
 
 const overlapOf = (x: Stretch, y: Stretch): O.Option<Stretch> => {
-  const [lo, hi] = [Math.max(x[0], y[0]), Math.min(x[1], y[1])];
-  return lo < hi ? O.some([lo, hi]) : O.none();
-};
+  const [lo, hi] = [Math.max(x[0], y[0]), Math.min(x[1], y[1])]
+  return lo < hi ? O.some([lo, hi]) : O.none()
+}
 
 const nearPoint = (from: Planar, u: Planar, centre: Planar, reach: number): O.Option<Stretch> => {
-  const [dx, dy] = [from[0] - centre[0], from[1] - centre[1]];
-  const b = u[0] * dx + u[1] * dy;
-  const discriminant = b * b - (dx * dx + dy * dy - reach * reach);
-  return discriminant > 0 ? O.some([-b - Math.sqrt(discriminant), -b + Math.sqrt(discriminant)]) : O.none();
-};
+  const [dx, dy] = [from[0] - centre[0], from[1] - centre[1]]
+  const b = u[0] * dx + u[1] * dy
+  const discriminant = b * b - (dx * dx + dy * dy - reach * reach)
+  return discriminant > 0 ? O.some([-b - Math.sqrt(discriminant), -b + Math.sqrt(discriminant)]) : O.none()
+}
 
 const insideFor = (offset: number, rate: number, bounds: Stretch): O.Option<Stretch> => {
   if (rate === 0) {
     return offset > bounds[0] && offset < bounds[1]
       ? O.some([Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY])
-      : O.none();
+      : O.none()
   }
-  const [t1, t2] = [(bounds[0] - offset) / rate, (bounds[1] - offset) / rate];
-  return O.some([Math.min(t1, t2), Math.max(t1, t2)]);
-};
+  const [t1, t2] = [(bounds[0] - offset) / rate, (bounds[1] - offset) / rate]
+  return O.some([Math.min(t1, t2), Math.max(t1, t2)])
+}
 
 const nearRun = (from: Planar, u: Planar, line: Segment2, reach: number): O.Option<Stretch> => {
-  const length = segmentLength(line);
-  const v: Planar = length > 0 ? [(line[2] - line[0]) / length, (line[3] - line[1]) / length] : [1, 0];
-  const [dx, dy] = [from[0] - line[0], from[1] - line[1]];
-  const across = insideFor(v[0] * dy - v[1] * dx, v[0] * u[1] - v[1] * u[0], [-reach, reach]);
-  const along = insideFor(v[0] * dx + v[1] * dy, v[0] * u[0] + v[1] * u[1], [0, length]);
-  return O.flatMap(across, (a) => O.flatMap(along, (b) => overlapOf(a, b)));
-};
+  const length = segmentLength(line)
+  const v: Planar = length > 0 ? [(line[2] - line[0]) / length, (line[3] - line[1]) / length] : [1, 0]
+  const [dx, dy] = [from[0] - line[0], from[1] - line[1]]
+  const across = insideFor(v[0] * dy - v[1] * dx, v[0] * u[1] - v[1] * u[0], [-reach, reach])
+  const along = insideFor(v[0] * dx + v[1] * dy, v[0] * u[0] + v[1] * u[1], [0, length])
+  return O.flatMap(across, (a) => O.flatMap(along, (b) => overlapOf(a, b)))
+}
 
 // Where the line from `from` in direction `u` runs closer than `reach` to a segment: one stretch, since the points
 // within reach of a segment form a convex region (the run between its ends, and a disc at each end).
@@ -966,23 +967,23 @@ const nearSegment = (from: Planar, u: Planar, line: Segment2, reach: number): O.
     [
       nearPoint(from, u, [line[0], line[1]], reach),
       nearPoint(from, u, [line[2], line[3]], reach),
-      nearRun(from, u, line, reach),
+      nearRun(from, u, line, reach)
     ],
     A.getSomes,
     A.match({
       onEmpty: O.none,
       onNonEmpty: (stretches) =>
-        O.some([Math.min(...A.map(stretches, ([lo]) => lo)), Math.max(...A.map(stretches, ([, hi]) => hi))] as const),
+        O.some([Math.min(...A.map(stretches, ([lo]) => lo)), Math.max(...A.map(stretches, ([, hi]) => hi))] as const)
     })
-  );
+  )
 
 const stretchesOutside = (length: number, blocked: ReadonlyArray<Stretch>): ReadonlyArray<Stretch> => {
   const swept = A.reduce(A.sort(blocked, byStart), { kept: A.empty<Stretch>(), from: 0 }, (acc, [lo, hi]) => ({
     kept: lo > acc.from ? A.append(acc.kept, [acc.from, lo] as const) : acc.kept,
-    from: Math.max(acc.from, hi),
-  }));
-  return swept.from < length ? A.append(swept.kept, [swept.from, length] as const) : swept.kept;
-};
+    from: Math.max(acc.from, hi)
+  }))
+  return swept.from < length ? A.append(swept.kept, [swept.from, length] as const) : swept.kept
+}
 
 const clearPieces = (
   stroke: Segment2,
@@ -990,15 +991,15 @@ const clearPieces = (
   reach: number,
   minStroke: number
 ): O.Option<ReadonlyArray<Segment2>> => {
-  const length = segmentLength(stroke);
-  const from: Planar = [stroke[0], stroke[1]];
-  const u: Planar = length > 0 ? [(stroke[2] - stroke[0]) / length, (stroke[3] - stroke[1]) / length] : [1, 0];
-  const at = (t: number): Planar => [from[0] + u[0] * t, from[1] + u[1] * t];
+  const length = segmentLength(stroke)
+  const from: Planar = [stroke[0], stroke[1]]
+  const u: Planar = length > 0 ? [(stroke[2] - stroke[0]) / length, (stroke[3] - stroke[1]) / length] : [1, 0]
+  const at = (t: number): Planar => [from[0] + u[0] * t, from[1] + u[1] * t]
   const blocked = pipe(
     lines,
     A.map((line) => O.flatMap(nearSegment(from, u, line, reach), (near) => overlapOf(near, [0, length]))),
     A.getSomes
-  );
+  )
   return A.isReadonlyArrayNonEmpty(blocked)
     ? O.some(
         pipe(
@@ -1007,25 +1008,24 @@ const clearPieces = (
           A.map(([lo, hi]): Segment2 => [...at(lo), ...at(hi)])
         )
       )
-    : O.none();
-};
+    : O.none()
+}
 
 const thinnedStrokes = (
   bands: ReadonlyArray<ShadingBand>,
   clipped: ReadonlyArray<O.Option<ReadonlyArray<Segment2>>>
 ): HashSet.HashSet<number> => {
-  const piecesAt = (at: number): number =>
-    O.match(O.flatten(A.get(clipped, at)), { onNone: () => 1, onSome: A.length });
+  const piecesAt = (at: number): number => O.match(O.flatten(A.get(clipped, at)), { onNone: () => 1, onSome: A.length })
   return pipe(
     bands,
     A.filter((band) => {
-      const kept = A.reduce(band.strokes, 0, (sum, at) => sum + piecesAt(at));
-      return kept < 2 && kept < A.length(band.strokes);
+      const kept = A.reduce(band.strokes, 0, (sum, at) => sum + piecesAt(at))
+      return kept < 2 && kept < A.length(band.strokes)
     }),
     A.flatMap((band) => band.strokes),
     HashSet.fromIterable
-  );
-};
+  )
+}
 
 /**
  * Shading strokes clipped again against drawn lines that moved after the
@@ -1080,32 +1080,32 @@ const thinnedStrokes = (
  * @since 0.0.0
  */
 export const reclippedShading = (input: {
-  readonly segments: ReadonlyArray<Segment2>;
-  readonly bands: ReadonlyArray<ShadingBand>;
-  readonly lines: ReadonlyArray<Segment2>;
-  readonly clearance: number;
-  readonly minStroke: number;
+  readonly segments: ReadonlyArray<Segment2>
+  readonly bands: ReadonlyArray<ShadingBand>
+  readonly lines: ReadonlyArray<Segment2>
+  readonly clearance: number
+  readonly minStroke: number
 }): {
-  readonly segments: ReadonlyArray<Segment2>;
-  readonly trimmed: number;
-  readonly dropped: number;
-  readonly droppedAt: ReadonlyArray<number>;
+  readonly segments: ReadonlyArray<Segment2>
+  readonly trimmed: number
+  readonly dropped: number
+  readonly droppedAt: ReadonlyArray<number>
 } => {
-  const reach = input.clearance * (1 + REACH_MARGIN);
-  const clipped = A.map(input.segments, (stroke) => clearPieces(stroke, input.lines, reach, input.minStroke));
-  const thinned = thinnedStrokes(input.bands, clipped);
-  const pieces = A.map(clipped, (kept, at) => (HashSet.has(thinned, at) ? O.some(A.empty<Segment2>()) : kept));
-  const cut = A.getSomes(pieces);
-  const droppedAt = A.flatMap(pieces, (kept, at) => (O.exists(kept, A.isReadonlyArrayEmpty) ? [at] : []));
+  const reach = input.clearance * (1 + REACH_MARGIN)
+  const clipped = A.map(input.segments, (stroke) => clearPieces(stroke, input.lines, reach, input.minStroke))
+  const thinned = thinnedStrokes(input.bands, clipped)
+  const pieces = A.map(clipped, (kept, at) => (HashSet.has(thinned, at) ? O.some(A.empty<Segment2>()) : kept))
+  const cut = A.getSomes(pieces)
+  const droppedAt = A.flatMap(pieces, (kept, at) => (O.exists(kept, A.isReadonlyArrayEmpty) ? [at] : []))
   return A.isReadonlyArrayNonEmpty(cut)
     ? {
         segments: A.flatten(A.zipWith(input.segments, pieces, (stroke, kept) => O.getOrElse(kept, () => [stroke]))),
         trimmed: A.length(A.filter(cut, A.isReadonlyArrayNonEmpty)),
         dropped: A.length(droppedAt),
-        droppedAt,
+        droppedAt
       }
-    : { segments: input.segments, trimmed: 0, dropped: 0, droppedAt };
-};
+    : { segments: input.segments, trimmed: 0, dropped: 0, droppedAt }
+}
 
 /**
  * Shading coverage of a view counted again on the strokes the sheet draws: a
@@ -1150,33 +1150,33 @@ export const reclippedShading = (input: {
  * @since 0.0.0
  */
 export const reclippedCoverage = (input: {
-  readonly coverage: ShadingCoverage;
-  readonly bands: ReadonlyArray<ShadingBand>;
-  readonly dropped: ReadonlyArray<number>;
+  readonly coverage: ShadingCoverage
+  readonly bands: ReadonlyArray<ShadingBand>
+  readonly dropped: ReadonlyArray<number>
 }): ShadingCoverage => {
-  const dropped = HashSet.fromIterable(input.dropped);
-  const emptied = (band: ShadingBand): boolean => A.every(band.strokes, (stroke) => HashSet.has(dropped, stroke));
+  const dropped = HashSet.fromIterable(input.dropped)
+  const emptied = (band: ShadingBand): boolean => A.every(band.strokes, (stroke) => HashSet.has(dropped, stroke))
   const facesOf = (bands: ReadonlyArray<ShadingBand>): HashSet.HashSet<number> =>
-    HashSet.fromIterable(A.map(bands, (band) => band.face));
-  const bare = A.filter(input.bands, emptied);
-  const drawing = facesOf(A.filter(input.bands, (band) => !emptied(band)));
+    HashSet.fromIterable(A.map(bands, (band) => band.face))
+  const bare = A.filter(input.bands, emptied)
+  const drawing = facesOf(A.filter(input.bands, (band) => !emptied(band)))
   return A.isReadonlyArrayNonEmpty(bare)
     ? ShadingCoverage.make({
         ...input.coverage,
         lostFaces: input.coverage.lostFaces + HashSet.size(HashSet.difference(facesOf(bare), drawing)),
-        lostStretches: input.coverage.lostStretches + A.length(bare),
+        lostStretches: input.coverage.lostStretches + A.length(bare)
       })
-    : input.coverage;
-};
+    : input.coverage
+}
 
-const micrometreLength = (edge: FaceEdge): number => Math.round(edge.length * 1e3) / 1e3;
+const micrometreLength = (edge: FaceEdge): number => Math.round(edge.length * 1e3) / 1e3
 
-const rise = (edge: FaceEdge): number => Math.abs(edge.end[2] - edge.start[2]);
+const rise = (edge: FaceEdge): number => Math.abs(edge.end[2] - edge.start[2])
 
 const hatchEdgeOrder = Order.combine(
   Order.flip(Order.mapInput(Order.Number, micrometreLength)),
   Order.mapInput(Order.Number, rise)
-);
+)
 
 const longestEdgeDirection = (face: FaceFacts): O.Option<V3> =>
   pipe(
@@ -1184,57 +1184,57 @@ const longestEdgeDirection = (face: FaceFacts): O.Option<V3> =>
     A.sort(hatchEdgeOrder),
     A.head,
     O.map((edge) => unitOf(plus(edge.end, times(edge.start, -1))))
-  );
+  )
 
-const MAJOR_EDGE_SHARE = 0.25;
+const MAJOR_EDGE_SHARE = 0.25
 
-const WALL_HATCH_COS = Math.cos((15 * Math.PI) / 180);
+const WALL_HATCH_COS = Math.cos((15 * Math.PI) / 180)
 
 const majorEdgesOf = (face: FaceFacts): ReadonlyArray<FaceEdge> => {
   const longest = pipe(
     face.edges,
     A.map((edge) => edge.length),
     A.reduce(0, (most, length) => Math.max(most, length))
-  );
-  return A.filter(face.edges, (edge) => edge.length > 0 && edge.length >= MAJOR_EDGE_SHARE * longest);
-};
+  )
+  return A.filter(face.edges, (edge) => edge.length > 0 && edge.length >= MAJOR_EDGE_SHARE * longest)
+}
 
 const darkestEdge = (face: FaceFacts, view: ViewFacts): O.Option<FaceEdge> => {
-  const normal = unitOf(face.normal);
-  const onSheet = (v: V3): V3 => minus(v, times(view.eye, dot(v, view.eye)));
-  const sheetLight = sheetLightOf(view);
+  const normal = unitOf(face.normal)
+  const onSheet = (v: V3): V3 => minus(v, times(view.eye, dot(v, view.eye)))
+  const sheetLight = sheetLightOf(view)
   const darkness = (edge: FaceEdge): number => {
-    const along = unitOf(minus(edge.end, edge.start));
-    const side = unitOf(crossOf(normal, along));
-    const mid = times(plus(edge.start, edge.end), 0.5);
-    const outward = dot(side, minus(mid, face.center)) < 0 ? times(side, -1) : side;
-    const seen = onSheet(outward);
-    const length = Math.hypot(seen[0], seen[1], seen[2]);
-    return length < 1e-9 ? 0 : -dot(times(seen, 1 / length), sheetLight);
-  };
+    const along = unitOf(minus(edge.end, edge.start))
+    const side = unitOf(crossOf(normal, along))
+    const mid = times(plus(edge.start, edge.end), 0.5)
+    const outward = dot(side, minus(mid, face.center)) < 0 ? times(side, -1) : side
+    const seen = onSheet(outward)
+    const length = Math.hypot(seen[0], seen[1], seen[2])
+    return length < 1e-9 ? 0 : -dot(times(seen, 1 / length), sheetLight)
+  }
   const verticality = (edge: FaceEdge): number => {
-    const seen = onSheet(minus(edge.end, edge.start));
-    const length = Math.hypot(seen[0], seen[1], seen[2]);
-    return length < 1e-9 ? 1 : Math.abs(dot(times(seen, 1 / length), view.up));
-  };
+    const seen = onSheet(minus(edge.end, edge.start))
+    const length = Math.hypot(seen[0], seen[1], seen[2])
+    return length < 1e-9 ? 1 : Math.abs(dot(times(seen, 1 / length), view.up))
+  }
   const order = Order.combine(
     Order.flip(Order.mapInput(Order.Number, (edge: FaceEdge) => Math.round(darkness(edge) * 1e6) / 1e6)),
     Order.combine(
       Order.mapInput(Order.Number, (edge: FaceEdge) => Math.round(verticality(edge) * 1e6) / 1e6),
       Order.flip(Order.mapInput(Order.Number, micrometreLength))
     )
-  );
-  const majors = majorEdgesOf(face);
-  const wallsHatch = Math.abs(dot(view.eye, MODEL_UP)) < COS_TOLERANCE;
+  )
+  const majors = majorEdgesOf(face)
+  const wallsHatch = Math.abs(dot(view.eye, MODEL_UP)) < COS_TOLERANCE
   const offWall =
     wallsHatch && surfaceClassOf(face.normal) === "inclined"
       ? A.filter(majors, (edge) => verticality(edge) < WALL_HATCH_COS && darkness(edge) > 0)
-      : A.empty<FaceEdge>();
-  return pipe(A.isReadonlyArrayNonEmpty(offWall) ? offWall : majors, A.sort(order), A.head);
-};
+      : A.empty<FaceEdge>()
+  return pipe(A.isReadonlyArrayNonEmpty(offWall) ? offWall : majors, A.sort(order), A.head)
+}
 
 const darkestEdgeDirection = (face: FaceFacts, view: ViewFacts): O.Option<V3> =>
-  O.map(darkestEdge(face, view), (edge) => unitOf(minus(edge.end, edge.start)));
+  O.map(darkestEdge(face, view), (edge) => unitOf(minus(edge.end, edge.start)))
 
 /**
  * Direction the shading lines run along a face, by hatch axis.
@@ -1287,15 +1287,15 @@ const darkestEdgeDirection = (face: FaceFacts, view: ViewFacts): O.Option<V3> =>
  * @since 0.0.0
  */
 export const hatchDirectionOf = (input: {
-  readonly face: FaceFacts;
-  readonly axis: HatchAxis;
-  readonly view?: ViewFacts;
+  readonly face: FaceFacts
+  readonly axis: HatchAxis
+  readonly view?: ViewFacts
 }): O.Option<Vec3> => {
-  const { face } = input;
+  const { face } = input
   const darkest = pipe(
     O.fromNullishOr(input.view),
     O.flatMap((view) => darkestEdgeDirection(face, view))
-  );
+  )
   return HatchAxis.match(input.axis, {
     "longest-edge": () => longestEdgeDirection(face),
     "surface-class": () =>
@@ -1307,21 +1307,21 @@ export const hatchDirectionOf = (input: {
             darkest,
             O.orElse(() => longestEdgeDirection(face)),
             O.orElse(() => O.some(MODEL_X))
-          ),
-      }),
-  });
-};
+          )
+      })
+  })
+}
 
-const spread = (step: V3, eye: V3): number => Math.sqrt(Math.max(0, 1 - dot(step, eye) ** 2));
+const spread = (step: V3, eye: V3): number => Math.sqrt(Math.max(0, 1 - dot(step, eye) ** 2))
 
 const sheetSpacing = (direction: V3, step: V3, view: ViewFacts): number => {
-  const [dx, dy] = onSheet(view)(direction);
-  const [sx, sy] = onSheet(view)(step);
-  const length = Math.hypot(dx, dy);
-  return length < 1e-9 ? 0 : Math.abs(dx * sy - dy * sx) / length;
-};
+  const [dx, dy] = onSheet(view)(direction)
+  const [sx, sy] = onSheet(view)(step)
+  const length = Math.hypot(dx, dy)
+  return length < 1e-9 ? 0 : Math.abs(dx * sy - dy * sx) / length
+}
 
-const sign = (value: number): number => (value < 0 ? -1 : 1);
+const sign = (value: number): number => (value < 0 ? -1 : 1)
 
 /**
  * Shadow-side anchor of graded lines on a face.
@@ -1365,75 +1365,73 @@ const sign = (value: number): number => (value < 0 ? -1 : 1);
  * @since 0.0.0
  */
 export const anchorOf = (input: {
-  readonly face: FaceFacts;
-  readonly view: ViewFacts;
-  readonly direction: Vec3;
-  readonly shadowEdge?: FaceEdge;
+  readonly face: FaceFacts
+  readonly view: ViewFacts
+  readonly direction: Vec3
+  readonly shadowEdge?: FaceEdge
 }): FaceAnchor => {
-  const { face, view, direction } = input;
-  const normal = unitOf(face.normal);
-  const across = unitOf(crossOf(normal, direction));
-  const sheetLight = sheetLightOf(view);
-  const inPlaneLight = minus(sheetLight, times(normal, dot(sheetLight, normal)));
-  const toLight = dot(across, inPlaneLight);
-  const sheetRight = dot(across, view.right);
-  const sheetShadow = Math.abs(sheetRight) > 1e-6 ? sheetRight : -dot(across, view.up);
+  const { face, view, direction } = input
+  const normal = unitOf(face.normal)
+  const across = unitOf(crossOf(normal, direction))
+  const sheetLight = sheetLightOf(view)
+  const inPlaneLight = minus(sheetLight, times(normal, dot(sheetLight, normal)))
+  const toLight = dot(across, inPlaneLight)
+  const sheetRight = dot(across, view.right)
+  const sheetShadow = Math.abs(sheetRight) > 1e-6 ? sheetRight : -dot(across, view.up)
   const edgeSide = O.map(O.fromNullishOr(input.shadowEdge), (edge) =>
     sign(dot(across, minus(times(plus(edge.start, edge.end), 0.5), face.center)))
-  );
-  const toShadow = O.getOrElse(edgeSide, () =>
-    Math.abs(toLight) > EDGE_ON_LIGHT ? -sign(toLight) : sign(sheetShadow)
-  );
-  const shadow = times(across, toShadow);
-  const majors = majorEdgesOf(face);
-  const candidates = A.isReadonlyArrayNonEmpty(majors) ? A.flatMap(majors, (e) => [e.start, e.end]) : face.outline;
+  )
+  const toShadow = O.getOrElse(edgeSide, () => (Math.abs(toLight) > EDGE_ON_LIGHT ? -sign(toLight) : sign(sheetShadow)))
+  const shadow = times(across, toShadow)
+  const majors = majorEdgesOf(face)
+  const candidates = A.isReadonlyArrayNonEmpty(majors) ? A.flatMap(majors, (e) => [e.start, e.end]) : face.outline
   const point = pipe(
     candidates,
     A.reduce(O.none<V3>(), (best, candidate) =>
       O.match(best, {
         onNone: () => O.some(candidate),
-        onSome: (current) => (dot(candidate, shadow) > dot(current, shadow) + 1e-9 ? O.some(candidate) : best),
+        onSome: (current) => (dot(candidate, shadow) > dot(current, shadow) + 1e-9 ? O.some(candidate) : best)
       })
     ),
     O.getOrElse(() => face.center)
-  );
-  const reach = dot(point, shadow);
-  const tolerance = 1e-6 * Math.max(1, Math.abs(reach));
+  )
+  const reach = dot(point, shadow)
+  const tolerance = 1e-6 * Math.max(1, Math.abs(reach))
   const edge = A.findFirst(
     face.edges,
     (e) =>
       Math.abs(dot(e.start, shadow) - reach) <= tolerance &&
       Math.abs(dot(e.end, shadow) - reach) <= tolerance &&
       e.length > 0
-  );
-  return FaceAnchor.make({ point, step: times(shadow, -1), edge });
-};
+  )
+  return FaceAnchor.make({ point, step: times(shadow, -1), edge })
+}
 
-const skipped = (reason: ShadingSkipReason): FaceTreatment => ShadingSkipped.make({ reason });
+const skipped = (reason: ShadingSkipReason): FaceTreatment => ShadingSkipped.make({ reason })
 
 const shadowEdgeOf = (face: FaceFacts, view: ViewFacts, plan: ShadingPlan): O.Option<FaceEdge> =>
-  plan.axis === "surface-class" && surfaceClassOf(face.normal) !== "upright" ? darkestEdge(face, view) : O.none();
+  plan.axis === "surface-class" && surfaceClassOf(face.normal) !== "upright" ? darkestEdge(face, view) : O.none()
 
 const uniformPitch = (exposure: number, plan: ShadingPlan): O.Option<number> => {
   if (exposure > plan.litThreshold) {
-    return O.none();
+    return O.none()
   }
-  const t = (exposure + 1) / (plan.litThreshold + 1);
-  return O.some(plan.minPitch + (plan.maxPitch - plan.minPitch) * Math.max(0, Math.min(1, t)));
-};
+  const t = (exposure + 1) / (plan.litThreshold + 1)
+  return O.some(plan.minPitch + (plan.maxPitch - plan.minPitch) * Math.max(0, Math.min(1, t)))
+}
 
-const OFF_BOUNDARY_PHASE = 0.5;
+const OFF_BOUNDARY_PHASE = 0.5
 
 const centredLines = (face: FaceFacts, step: V3, pitch: number): FaceTreatment => {
-  const { min, max } = face.bounds;
-  const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
-  const count = Math.floor((2 * reach) / pitch);
+  const { min, max } = face.bounds
+  const reach = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2])
+  const count = Math.floor((2 * reach) / pitch)
   return ShadingLines.make({
     origin: face.center,
     step,
-    cuts: A.makeBy(count + 1, (i) => ShadingCut.make({ offset: -reach + pitch * (i + OFF_BOUNDARY_PHASE) })),
-  });
-};
+    cuts: A.makeBy(count + 1, (i) => ShadingCut.make({ offset: -reach + pitch * (i + OFF_BOUNDARY_PHASE) }))
+  })
+}
 
 const legacyTreatment = (face: FaceFacts, view: ViewFacts, pitch: number): FaceTreatment =>
   pipe(
@@ -1441,18 +1439,18 @@ const legacyTreatment = (face: FaceFacts, view: ViewFacts, pitch: number): FaceT
     O.match({
       onNone: () => skipped("no-straight-edge"),
       onSome: (direction) => {
-        const across = unitOf(crossOf(face.normal, direction));
+        const across = unitOf(crossOf(face.normal, direction))
         const step =
           spread(across, view.eye) >= MIN_SPREAD || spread(across, view.eye) >= spread(direction, view.eye)
             ? across
-            : direction;
-        const visibleSpread = spread(step, view.eye);
-        return visibleSpread < MIN_SPREAD ? skipped("edge-on") : centredLines(face, step, pitch / visibleSpread);
-      },
+            : direction
+        const visibleSpread = spread(step, view.eye)
+        return visibleSpread < MIN_SPREAD ? skipped("edge-on") : centredLines(face, step, pitch / visibleSpread)
+      }
     })
-  );
+  )
 
-const byRoomOffset = Order.mapInput(Order.Number, (sample: ShadingRoom) => sample.offset);
+const byRoomOffset = Order.mapInput(Order.Number, (sample: ShadingRoom) => sample.offset)
 
 const measuredRoomOf = (window: O.Option<ShadingWindow>): O.Option<A.NonEmptyReadonlyArray<ShadingRoom>> =>
   pipe(
@@ -1460,12 +1458,12 @@ const measuredRoomOf = (window: O.Option<ShadingWindow>): O.Option<A.NonEmptyRea
     O.flatMap((w) => w.room),
     O.map(A.sort(byRoomOffset)),
     O.flatMap(A.match({ onEmpty: O.none, onNonEmpty: O.some }))
-  );
+  )
 
 const roomBetween = (before: ShadingRoom, after: ShadingRoom, offset: number): number =>
   after.offset - before.offset < 1e-12
     ? after.length
-    : before.length + ((after.length - before.length) * (offset - before.offset)) / (after.offset - before.offset);
+    : before.length + ((after.length - before.length) * (offset - before.offset)) / (after.offset - before.offset)
 
 const measuredRoomAt =
   (samples: A.NonEmptyReadonlyArray<ShadingRoom>) =>
@@ -1477,7 +1475,7 @@ const measuredRoomAt =
       O.getOrElse(() =>
         offset <= A.headNonEmpty(samples).offset ? A.headNonEmpty(samples).length : A.lastNonEmpty(samples).length
       )
-    );
+    )
 
 const roomOf = (
   face: FaceFacts,
@@ -1485,64 +1483,64 @@ const roomOf = (
   direction: V3,
   measured: O.Option<A.NonEmptyReadonlyArray<ShadingRoom>>
 ): ((offset: number) => number) => {
-  const chord = chordAt(face, anchor, direction);
+  const chord = chordAt(face, anchor, direction)
   return O.match(measured, {
     onNone: () => chord,
     onSome: (samples) => {
-      const visible = measuredRoomAt(samples);
-      return (offset) => Math.min(chord(offset), visible(offset));
-    },
-  });
-};
+      const visible = measuredRoomAt(samples)
+      return (offset) => Math.min(chord(offset), visible(offset))
+    }
+  })
+}
 
 const bandTreatment = (
   anchor: FaceAnchor,
   cuts: ReadonlyArray<{ readonly offset: number; readonly extent: number }>
 ): FaceTreatment => {
   if (A.length(cuts) === 1) {
-    return skipped("narrow");
+    return skipped("narrow")
   }
   return A.isReadonlyArrayNonEmpty(cuts)
     ? ShadingLines.make({ origin: anchor.point, step: anchor.step, cuts: A.map(cuts, (cut) => ShadingCut.make(cut)) })
-    : skipped("sliver");
-};
+    : skipped("sliver")
+}
 
 const gradedTreatment = (input: {
-  readonly face: FaceFacts;
-  readonly view: ViewFacts;
-  readonly plan: ShadingPlan;
-  readonly direction: V3;
-  readonly factor: number;
-  readonly window: O.Option<ShadingWindow>;
-  readonly shadowEdge: O.Option<FaceEdge>;
-  readonly taper: BandTaper;
+  readonly face: FaceFacts
+  readonly view: ViewFacts
+  readonly plan: ShadingPlan
+  readonly direction: V3
+  readonly factor: number
+  readonly window: O.Option<ShadingWindow>
+  readonly shadowEdge: O.Option<FaceEdge>
+  readonly taper: BandTaper
 }): FaceTreatment => {
-  const { face, view, plan, direction, factor, window, taper } = input;
+  const { face, view, plan, direction, factor, window, taper } = input
   const anchor = anchorOf({
     face,
     view,
     direction,
-    ...O.getOrUndefined(O.map(input.shadowEdge, (shadowEdge) => ({ shadowEdge }))),
-  });
+    ...O.getOrUndefined(O.map(input.shadowEdge, (shadowEdge) => ({ shadowEdge })))
+  })
   const reach = pipe(
     face.outline,
     A.map((point) => dot(minus(point, anchor.point), anchor.step)),
     A.reduce(0, (most, r) => Math.max(most, r))
-  );
-  const start = O.match(window, { onNone: () => 0, onSome: (w) => Math.max(0, w.start) });
+  )
+  const start = O.match(window, { onNone: () => 0, onSome: (w) => Math.max(0, w.start) })
   const span =
-    O.match(window, { onNone: () => reach, onSome: (w) => w.span - (Math.max(0, w.start) - w.start) }) * factor;
-  const exposure = dot(face.normal, view.light);
-  const tone = toneOf(exposure);
-  const faintShare = faintShareOf(exposure);
-  const measured = measuredRoomOf(window);
-  const room = roomOf(face, anchor, direction, measured);
-  const seen = spread(direction, view.eye);
-  const needed = legibleStrokeLength(plan);
-  const fullLines = taper === "full" ? FULL_LINES : 0;
-  const fullExtent = 1 - faintShare + faintShare * TAPER_TO;
-  const taperedExtent = (index: number): number => (index < fullLines ? fullExtent : TAPER_TO);
-  const extentOf = O.isSome(measured) ? (): number => 1 : taperedExtent;
+    O.match(window, { onNone: () => reach, onSome: (w) => w.span - (Math.max(0, w.start) - w.start) }) * factor
+  const exposure = dot(face.normal, view.light)
+  const tone = toneOf(exposure)
+  const faintShare = faintShareOf(exposure)
+  const measured = measuredRoomOf(window)
+  const room = roomOf(face, anchor, direction, measured)
+  const seen = spread(direction, view.eye)
+  const needed = legibleStrokeLength(plan)
+  const fullLines = taper === "full" ? FULL_LINES : 0
+  const fullExtent = 1 - faintShare + faintShare * TAPER_TO
+  const taperedExtent = (index: number): number => (index < fullLines ? fullExtent : TAPER_TO)
+  const extentOf = O.isSome(measured) ? (): number => 1 : taperedExtent
   const offsets = gradedOffsets({
     span,
     minPitch: plan.minPitch,
@@ -1553,15 +1551,15 @@ const gradedTreatment = (input: {
       O.flatMap(window, (w) => w.lead),
       () => plan.minPitch
     ),
-    faintShare,
-  });
-  const band = taper === "lit-floor" ? A.take(offsets, BAND_FLOOR) : offsets;
-  const extents = gradedExtents({ count: A.length(band), fullLines, faintShare });
+    faintShare
+  })
+  const band = taper === "lit-floor" ? A.take(offsets, BAND_FLOOR) : offsets
+  const extents = gradedExtents({ count: A.length(band), fullLines, faintShare })
   return bandTreatment(
     anchor,
     A.zipWith(band, extents, (offset, extent) => ({ offset: start + offset / factor, extent }))
-  );
-};
+  )
+}
 
 /**
  * Shading decided for one planar face in one view.
@@ -1617,40 +1615,40 @@ const gradedTreatment = (input: {
  * @since 0.0.0
  */
 export const treatmentFor = (input: {
-  readonly face: FaceFacts;
-  readonly view: ViewFacts;
-  readonly plan: ShadingPlan;
-  readonly window?: ShadingWindow;
-  readonly taper?: BandTaper;
+  readonly face: FaceFacts
+  readonly view: ViewFacts
+  readonly plan: ShadingPlan
+  readonly window?: ShadingWindow
+  readonly taper?: BandTaper
 }): FaceTreatment => {
-  const { face, view, plan } = input;
+  const { face, view, plan } = input
   if (!(dot(face.normal, view.eye) > BACK_FACING)) {
-    return skipped("back-facing");
+    return skipped("back-facing")
   }
   if (aspectOf({ face, view, minFaceSpan: plan.minFaceSpan }) === "sliver") {
-    return skipped("sliver");
+    return skipped("sliver")
   }
-  const exposure = dot(face.normal, view.light);
-  const pitch = uniformPitch(exposure, plan);
+  const exposure = dot(face.normal, view.light)
+  const pitch = uniformPitch(exposure, plan)
   if (plan.style === "uniform" && O.isNone(pitch)) {
-    return skipped("lit");
+    return skipped("lit")
   }
   if (plan.style === "uniform" && plan.axis === "longest-edge") {
     return legacyTreatment(
       face,
       view,
       O.getOrElse(pitch, () => plan.maxPitch)
-    );
+    )
   }
   return pipe(
     hatchDirectionOf({ face, axis: plan.axis, view }),
     O.match({
       onNone: () => skipped("no-straight-edge"),
       onSome: (direction) => {
-        const step = unitOf(crossOf(unitOf(face.normal), direction));
-        const factor = sheetSpacing(direction, step, view);
+        const step = unitOf(crossOf(unitOf(face.normal), direction))
+        const factor = sheetSpacing(direction, step, view)
         if (factor < MIN_SPREAD) {
-          return skipped("edge-on");
+          return skipped("edge-on")
         }
         return plan.style === "graded"
           ? gradedTreatment({
@@ -1661,45 +1659,45 @@ export const treatmentFor = (input: {
               factor,
               window: input.window === undefined ? O.none() : O.some(input.window),
               shadowEdge: shadowEdgeOf(face, view, plan),
-              taper: input.taper ?? "full",
+              taper: input.taper ?? "full"
             })
-          : centredLines(face, step, O.getOrElse(pitch, () => plan.maxPitch) / factor);
-      },
+          : centredLines(face, step, O.getOrElse(pitch, () => plan.maxPitch) / factor)
+      }
     })
-  );
-};
+  )
+}
 
-const BAND_ROOM_PITCHES = 1 + GROWTH + 1;
+const BAND_ROOM_PITCHES = 1 + GROWTH + 1
 
-const ROOM_READINGS_PER_PITCH = 4;
+const ROOM_READINGS_PER_PITCH = 4
 
 const legibleWidthOf = (input: {
-  readonly face: FaceFacts;
-  readonly anchor: FaceAnchor;
-  readonly direction: V3;
-  readonly factor: number;
-  readonly view: ViewFacts;
-  readonly plan: ShadingPlan;
-  readonly window: ShadingWindow;
+  readonly face: FaceFacts
+  readonly anchor: FaceAnchor
+  readonly direction: V3
+  readonly factor: number
+  readonly view: ViewFacts
+  readonly plan: ShadingPlan
+  readonly window: ShadingWindow
 }): number => {
-  const { face, anchor, direction, factor, view, plan, window } = input;
-  const start = Math.max(0, window.start);
-  const span = window.span - (start - window.start);
-  const measured = measuredRoomOf(O.some(window));
+  const { face, anchor, direction, factor, view, plan, window } = input
+  const start = Math.max(0, window.start)
+  const span = window.span - (start - window.start)
+  const measured = measuredRoomOf(O.some(window))
   const tall = O.match(O.all([window.low, window.high]), {
     onNone: () => Number.POSITIVE_INFINITY,
-    onSome: ([low, high]) => high - low,
-  });
-  const room = roomOf(face, anchor, direction, measured);
-  const roomAt = (offset: number): number => (O.isSome(measured) ? room(offset) : Math.min(room(offset), tall));
-  const readings = Math.max(1, Math.ceil((span * factor * ROOM_READINGS_PER_PITCH) / plan.minPitch));
-  const seen = spread(direction, view.eye);
+    onSome: ([low, high]) => high - low
+  })
+  const room = roomOf(face, anchor, direction, measured)
+  const roomAt = (offset: number): number => (O.isSome(measured) ? room(offset) : Math.min(room(offset), tall))
+  const readings = Math.max(1, Math.ceil((span * factor * ROOM_READINGS_PER_PITCH) / plan.minPitch))
+  const seen = spread(direction, view.eye)
   const legible = A.filter(
     A.makeBy(readings, (k) => start + (span * (k + 0.5)) / readings),
     (offset) => roomAt(offset) * seen >= legibleStrokeLength(plan)
-  );
-  return span > 0 ? (A.length(legible) * span * factor) / readings : 0;
-};
+  )
+  return span > 0 ? (A.length(legible) * span * factor) / readings : 0
+}
 
 /**
  * Whether a visible stretch of a face, as a geometry engine measured it,
@@ -1741,17 +1739,17 @@ const legibleWidthOf = (input: {
  * @since 0.0.0
  */
 export const stretchFitsBand = (input: {
-  readonly face: FaceFacts;
-  readonly view: ViewFacts;
-  readonly plan: ShadingPlan;
-  readonly window: ShadingWindow;
+  readonly face: FaceFacts
+  readonly view: ViewFacts
+  readonly plan: ShadingPlan
+  readonly window: ShadingWindow
 }): boolean => {
-  const { face, view, plan, window } = input;
+  const { face, view, plan, window } = input
   return pipe(
     hatchDirectionOf({ face, axis: plan.axis, view }),
     O.map((direction) => ({
       direction,
-      factor: sheetSpacing(direction, unitOf(crossOf(unitOf(face.normal), direction)), view),
+      factor: sheetSpacing(direction, unitOf(crossOf(unitOf(face.normal), direction)), view)
     })),
     O.filter(({ factor }) => factor >= MIN_SPREAD && dot(face.normal, view.eye) > BACK_FACING),
     O.exists(({ direction, factor }) => {
@@ -1759,16 +1757,16 @@ export const stretchFitsBand = (input: {
         face,
         view,
         direction,
-        ...O.match(shadowEdgeOf(face, view, plan), { onNone: () => ({}), onSome: (shadowEdge) => ({ shadowEdge }) }),
-      });
+        ...O.match(shadowEdgeOf(face, view, plan), { onNone: () => ({}), onSome: (shadowEdge) => ({ shadowEdge }) })
+      })
       return (
         legibleWidthOf({ face, anchor, direction, factor, view, plan, window }) >= BAND_ROOM_PITCHES * plan.minPitch
-      );
+      )
     })
-  );
-};
+  )
+}
 
-const EXPOSURE_TIE = 1e-3;
+const EXPOSURE_TIE = 1e-3
 
 /**
  * The lighter faces whose band out-inks a darker face beside them: for every
@@ -1802,10 +1800,10 @@ const EXPOSURE_TIE = 1e-3;
  * @since 0.0.0
  */
 export const inkOrderSteps = (input: {
-  readonly bands: ReadonlyArray<BandInk>;
-  readonly shared: ReadonlyArray<readonly [number, number]>;
+  readonly bands: ReadonlyArray<BandInk>
+  readonly shared: ReadonlyArray<readonly [number, number]>
 }): HashSet.HashSet<number> => {
-  const byFace = HashMap.fromIterable(A.map(input.bands, (band) => [band.face, band] as const));
+  const byFace = HashMap.fromIterable(A.map(input.bands, (band) => [band.face, band] as const))
   return pipe(
     input.shared,
     A.map(([a, b]) =>
@@ -1818,11 +1816,11 @@ export const inkOrderSteps = (input: {
     ),
     A.getSomes,
     HashSet.fromIterable
-  );
-};
+  )
+}
 
-const TWIN_AREA_SHARE = 0.1;
-const TWIN_EXPOSURE_STEP = 0.2;
+const TWIN_AREA_SHARE = 0.1
+const TWIN_EXPOSURE_STEP = 0.2
 
 /**
  * Pairs of banded faces whose ink order matters without a shared edge: their
@@ -1857,38 +1855,38 @@ const TWIN_EXPOSURE_STEP = 0.2;
  * @since 0.0.0
  */
 export const inkTwins = (input: {
-  readonly bands: ReadonlyArray<BandInk>;
-  readonly seen: (face: number) => number;
+  readonly bands: ReadonlyArray<BandInk>
+  readonly seen: (face: number) => number
 }): ReadonlyArray<readonly [number, number]> => {
   const isTwin = (first: BandInk, second: BandInk): boolean => {
-    const [a, b] = [input.seen(first.face), input.seen(second.face)];
+    const [a, b] = [input.seen(first.face), input.seen(second.face)]
     return (
       a > 0 &&
       b > 0 &&
       Math.abs(a - b) <= TWIN_AREA_SHARE * Math.max(a, b) &&
       Math.abs(first.exposure - second.exposure) > TWIN_EXPOSURE_STEP
-    );
-  };
+    )
+  }
   return A.flatMap(input.bands, (first, i) =>
     pipe(
       A.drop(input.bands, i + 1),
       A.filter((second) => isTwin(first, second)),
       A.map((second) => [Math.min(first.face, second.face), Math.max(first.face, second.face)] as const)
     )
-  );
-};
+  )
+}
 
 const rankCeilings = (cuts: ReadonlyArray<{ readonly rank: number; readonly length: number }>) =>
   pipe(
     A.dedupe(A.map(cuts, (cut) => cut.rank)),
     A.sort(Order.Number),
     A.reduce({ ceiling: Number.POSITIVE_INFINITY, ceilings: HashMap.empty<number, number>() }, (acc, rank) => {
-      const longest = A.reduce(cuts, 0, (most, cut) => (cut.rank === rank ? Math.max(most, cut.length) : most));
-      const ceiling = Math.min(acc.ceiling, longest);
-      return { ceiling, ceilings: HashMap.set(acc.ceilings, rank, ceiling) };
+      const longest = A.reduce(cuts, 0, (most, cut) => (cut.rank === rank ? Math.max(most, cut.length) : most))
+      const ceiling = Math.min(acc.ceiling, longest)
+      return { ceiling, ceilings: HashMap.set(acc.ceilings, rank, ceiling) }
     }),
     (acc) => acc.ceilings
-  );
+  )
 
 /**
  * The lengths the visible runs of one band drawn on its whole chords are cut
@@ -1921,21 +1919,21 @@ const rankCeilings = (cuts: ReadonlyArray<{ readonly rank: number; readonly leng
  * @since 0.0.0
  */
 export const bandRunLengths = (input: {
-  readonly runs: ReadonlyArray<BandRun>;
-  readonly minStroke: number;
+  readonly runs: ReadonlyArray<BandRun>
+  readonly minStroke: number
 }): ReadonlyArray<number> => {
-  const longest = A.reduce(input.runs, 0, (most, run) => Math.max(most, run.length));
-  const least = A.reduce(input.runs, Number.POSITIVE_INFINITY, (most, run) => Math.min(most, run.extent));
-  const planned = (extent: number): number => Math.max(extent * longest, (input.minStroke * extent) / least);
-  const cuts = A.map(input.runs, (run) => ({ rank: run.rank, length: Math.min(run.length, planned(run.extent)) }));
-  const ceilings = rankCeilings(cuts);
+  const longest = A.reduce(input.runs, 0, (most, run) => Math.max(most, run.length))
+  const least = A.reduce(input.runs, Number.POSITIVE_INFINITY, (most, run) => Math.min(most, run.extent))
+  const planned = (extent: number): number => Math.max(extent * longest, (input.minStroke * extent) / least)
+  const cuts = A.map(input.runs, (run) => ({ rank: run.rank, length: Math.min(run.length, planned(run.extent)) }))
+  const ceilings = rankCeilings(cuts)
   return A.map(cuts, (cut) =>
     Math.min(
       cut.length,
       O.getOrElse(HashMap.get(ceilings, cut.rank), () => cut.length)
     )
-  );
-};
+  )
+}
 
 /**
  * The next cut a band takes against a darker neighbour: `full` steps to
@@ -1956,8 +1954,8 @@ export const nextBandTaper = (taper: BandTaper): O.Option<BandTaper> =>
   BandTaper.match(taper, {
     full: () => O.some<BandTaper>("lit"),
     lit: () => O.some<BandTaper>("lit-floor"),
-    "lit-floor": O.none<BandTaper>,
-  });
+    "lit-floor": O.none<BandTaper>
+  })
 
 /**
  * Settle the band tapers of one view so no face turned toward the light
@@ -1999,16 +1997,16 @@ export const nextBandTaper = (taper: BandTaper): O.Option<BandTaper> =>
  * @since 0.0.0
  */
 export const settleBandTapers = (input: {
-  readonly shared: ReadonlyArray<readonly [number, number]>;
-  readonly inkOf: (tapers: HashMap.HashMap<number, BandTaper>) => ReadonlyArray<BandInk>;
+  readonly shared: ReadonlyArray<readonly [number, number]>
+  readonly inkOf: (tapers: HashMap.HashMap<number, BandTaper>) => ReadonlyArray<BandInk>
 }): HashMap.HashMap<number, BandTaper> => {
   const taperOf = (tapers: HashMap.HashMap<number, BandTaper>, face: number): BandTaper =>
-    O.getOrElse(HashMap.get(tapers, face), (): BandTaper => "full");
+    O.getOrElse(HashMap.get(tapers, face), (): BandTaper => "full")
   const densities = (bands: ReadonlyArray<BandInk>): HashMap.HashMap<number, number> =>
-    HashMap.fromIterable(A.map(bands, (band) => [band.face, band.density] as const));
+    HashMap.fromIterable(A.map(bands, (band) => [band.face, band.density] as const))
   const laterTapers = (taper: BandTaper): ReadonlyArray<BandTaper> =>
-    O.match(nextBandTaper(taper), { onNone: A.empty, onSome: (next) => [next, ...laterTapers(next)] });
-  type Trying = { readonly face: number; readonly later: ReadonlyArray<BandTaper> };
+    O.match(nextBandTaper(taper), { onNone: A.empty, onSome: (next) => [next, ...laterTapers(next)] })
+  type Trying = { readonly face: number; readonly later: ReadonlyArray<BandTaper> }
   const settle = (
     tapers: HashMap.HashMap<number, BandTaper>,
     held: HashSet.HashSet<number>,
@@ -2017,11 +2015,11 @@ export const settleBandTapers = (input: {
     const named = pipe(
       A.fromIterable(inkOrderSteps({ bands, shared: input.shared })),
       A.filter((face) => !HashSet.has(held, face))
-    );
+    )
     if (!A.isReadonlyArrayNonEmpty(named)) {
-      return tapers;
+      return tapers
     }
-    const before = densities(bands);
+    const before = densities(bands)
     const attempt = (
       taken: HashMap.HashMap<number, BandTaper>,
       trying: ReadonlyArray<Trying>,
@@ -2031,7 +2029,7 @@ export const settleBandTapers = (input: {
         trying,
         A.map((t) => O.map(A.head(t.later), (taper) => ({ face: t.face, taper, later: A.drop(t.later, 1) }))),
         A.getSomes
-      );
+      )
       const spent = HashSet.union(
         refused,
         HashSet.fromIterable(
@@ -2040,33 +2038,33 @@ export const settleBandTapers = (input: {
             A.map((t) => t.face)
           )
         )
-      );
+      )
       if (!A.isReadonlyArrayNonEmpty(steps)) {
-        return [taken, spent];
+        return [taken, spent]
       }
       const after = densities(
         input.inkOf(A.reduce(steps, taken, (acc, step) => HashMap.set(acc, step.face, step.taper)))
-      );
+      )
       const thinned = (step: { readonly face: number }): boolean =>
         O.exists(HashMap.get(after, step.face), (density) =>
           O.exists(HashMap.get(before, step.face), (was) => density < was)
-        );
+        )
       return attempt(
         A.reduce(A.filter(steps, thinned), taken, (acc, step) => HashMap.set(acc, step.face, step.taper)),
         A.filter(steps, (step) => !thinned(step)),
         spent
-      );
-    };
+      )
+    }
     const [taken, refused] = attempt(
       tapers,
       A.map(named, (face) => ({ face, later: laterTapers(taperOf(tapers, face)) })),
       HashSet.empty()
-    );
-    return settle(taken, HashSet.union(held, refused), input.inkOf(taken));
-  };
-  const none = HashMap.empty<number, BandTaper>();
-  return settle(none, HashSet.empty(), input.inkOf(none));
-};
+    )
+    return settle(taken, HashSet.union(held, refused), input.inkOf(taken))
+  }
+  const none = HashMap.empty<number, BandTaper>()
+  return settle(none, HashSet.empty(), input.inkOf(none))
+}
 
 /**
  * Coverage counts of a view: faces given lines, and skipped faces per reason
@@ -2090,13 +2088,13 @@ export const coverageOf = (treatments: ReadonlyArray<FaceTreatment>): ShadingCov
     treatments,
     A.filter(FaceTreatment.guards.skipped),
     A.map((t) => t.reason)
-  );
+  )
   return ShadingCoverage.make({
     shadedFaces: A.length(treatments) - A.length(reasons),
     skippedFaces: pipe(
       ShadingSkipReason.literals,
       A.map((reason) => ShadingSkip.make({ reason, faces: A.length(A.filter(reasons, (r) => r === reason)) })),
       A.filter((skip) => skip.faces > 0)
-    ),
-  });
-};
+    )
+  })
+}

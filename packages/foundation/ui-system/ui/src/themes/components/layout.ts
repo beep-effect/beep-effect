@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Layout theme theme value.
@@ -23,7 +23,7 @@ import type { ThemeComponents } from "../types.ts";
 export const layoutTheme: ThemeComponents = {
   MuiStack: {
     defaultProps: {
-      useFlexGap: true,
-    },
-  },
-};
+      useFlexGap: true
+    }
+  }
+}

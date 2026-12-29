@@ -5,29 +5,31 @@
  * @packageDocumentation
  */
 
-import { defect } from "@beep/identity/Defect";
-import { A } from "@beep/utils";
-import * as HashSet from "effect/HashSet";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { deriveKeys, literalKey, literalKitBuilders, makeMatch, makeMatchOrElse } from "./internal/builders.ts";
-import { LiteralKitEmptySubsetError, LiteralKitTaggedUnionLiteralError } from "./LiteralKit.errors.ts";
-import type * as SchemaAST from "effect/SchemaAST";
-import type * as Struct from "effect/Struct";
-import type * as Types from "effect/Types";
-import type * as Unify from "effect/Unify";
+import * as HashSet from "effect/HashSet"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
+import type * as Struct from "effect/Struct"
+import type * as Types from "effect/Types"
+import type * as Unify from "effect/Unify"
 
-type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>;
+import { defect } from "@beep/identity/Defect"
+import { A } from "@beep/utils"
+
+import { LiteralKitEmptySubsetError, LiteralKitTaggedUnionLiteralError } from "./LiteralKit.errors.ts"
+import { deriveKeys, literalKey, literalKitBuilders, makeMatch, makeMatchOrElse } from "./internal/builders.ts"
+
+type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
 
 /**
  * The tuple shape the kit interface is generic over. It admits the empty
  * tuple so the inherited `pick` signature stays compatible with upstream;
  * the constructor and the subset helpers require a non-empty tuple.
  */
-type LiteralTuple = ReadonlyArray<SchemaAST.LiteralValue>;
+type LiteralTuple = ReadonlyArray<SchemaAST.LiteralValue>
 
 type SingletonMember<M extends SchemaAST.LiteralValue> =
-  true extends Types.IsUnion<M> ? never : {} extends Record<`${M}`, unknown> ? never : M;
+  true extends Types.IsUnion<M> ? never : {} extends Record<`${M}`, unknown> ? never : M
 
 type ExactSelection<Members extends LiteralTuple> = number extends Members["length"]
   ? never
@@ -35,21 +37,21 @@ type ExactSelection<Members extends LiteralTuple> = number extends Members["leng
     ? never
     : Members extends Array<unknown>
       ? never
-      : { readonly [I in keyof Members]: SingletonMember<Members[I]> };
+      : { readonly [I in keyof Members]: SingletonMember<Members[I]> }
 
 type AnyOfFn<Value extends SchemaAST.LiteralValue> = {
   <const Members extends ReadonlyArray<Value>>(
     members: Members & ExactSelection<Members>
-  ): (value: Value) => value is Members[number];
-  (members: ReadonlyArray<Value>): (value: Value) => boolean;
-};
+  ): (value: Value) => value is Members[number]
+  (members: ReadonlyArray<Value>): (value: Value) => boolean
+}
 
 /**
  * Collapses an argument to `never` unless it is a non-empty tuple type.
  */
 type NonEmptyTuple<T extends ReadonlyArray<unknown>> = T extends readonly [unknown, ...ReadonlyArray<unknown>]
   ? unknown
-  : never;
+  : never
 
 /**
  * Maps a literal value to its string key representation used in `Enum`, `is`,
@@ -83,35 +85,35 @@ export type LiteralToKey<L extends SchemaAST.LiteralValue> = L extends boolean
     ? `bigint${L}n`
     : L extends number
       ? `number${L}`
-      : L & string;
+      : L & string
 
 type EnumType<L extends LiteralTuple> = {
-  readonly [K in L[number] as LiteralToKey<K>]: K;
-};
+  readonly [K in L[number] as LiteralToKey<K>]: K
+}
 
 type IsGuards<L extends LiteralTuple> = {
-  readonly [K in L[number] as LiteralToKey<K>]: (i: unknown) => i is K;
-};
+  readonly [K in L[number] as LiteralToKey<K>]: (i: unknown) => i is K
+}
 
 type MatchCases<L extends LiteralTuple> = {
-  readonly [K in L[number] as LiteralToKey<K>]: (value: K) => unknown;
-};
+  readonly [K in L[number] as LiteralToKey<K>]: (value: K) => unknown
+}
 
 type PartialMatchCases<L extends LiteralTuple> = {
-  readonly [K in L[number] as LiteralToKey<K>]?: (value: K) => unknown;
-};
+  readonly [K in L[number] as LiteralToKey<K>]?: (value: K) => unknown
+}
 
 /**
  * Valid keys for a cases object derived from the literal set.
  */
-type MatchKeys<L extends LiteralTuple> = LiteralToKey<L[number]>;
+type MatchKeys<L extends LiteralTuple> = LiteralToKey<L[number]>
 
 /**
  * Rejects keys that name no member of the kit.
  */
 type NoExcessCases<L extends LiteralTuple, Cases> = {
-  readonly [K in Exclude<keyof Cases, MatchKeys<L>>]: never;
-};
+  readonly [K in Exclude<keyof Cases, MatchKeys<L>>]: never
+}
 
 /**
  * Extract the union of return types from a cases object.
@@ -123,16 +125,16 @@ type NoExcessCases<L extends LiteralTuple, Cases> = {
  * replacing it with `undefined`.
  */
 type MatchReturn<Cases> = {
-  [K in keyof Cases]-?: NonNullable<Cases[K]> extends (...args: never) => infer R ? R : never;
-}[keyof Cases];
+  [K in keyof Cases]-?: NonNullable<Cases[K]> extends (...args: never) => infer R ? R : never
+}[keyof Cases]
 
 /**
  * The keys a cases object is guaranteed to carry. An optional key may be
  * absent at runtime, so its member still reaches `orElse`.
  */
 type RequiredCaseKeys<Cases> = {
-  [K in keyof Cases]-?: {} extends Pick<Cases, K> ? never : K;
-}[keyof Cases];
+  [K in keyof Cases]-?: {} extends Pick<Cases, K> ? never : K
+}[keyof Cases]
 
 /**
  * The members a partial cases object handles, read back from its required keys.
@@ -141,102 +143,102 @@ type HandledLiteral<K, Cases> = K extends SchemaAST.LiteralValue
   ? LiteralToKey<K> extends RequiredCaseKeys<Cases>
     ? K
     : never
-  : never;
+  : never
 
-type HandledLiterals<L extends LiteralTuple, Cases> = HandledLiteral<L[number], Cases>;
+type HandledLiterals<L extends LiteralTuple, Cases> = HandledLiteral<L[number], Cases>
 
-type Unhandled<L extends LiteralTuple, Cases> = Exclude<L[number], HandledLiterals<L, Cases>>;
+type Unhandled<L extends LiteralTuple, Cases> = Exclude<L[number], HandledLiterals<L, Cases>>
 
 type MatchFn<L extends LiteralTuple> = {
   <const Cases extends MatchCases<L>>(
     cases: Cases & NoExcessCases<L, Cases>
-  ): (value: L[number]) => Unify.Unify<MatchReturn<Cases>>;
+  ): (value: L[number]) => Unify.Unify<MatchReturn<Cases>>
   <const Cases extends MatchCases<L>>(
     value: L[number],
     cases: Cases & NoExcessCases<L, Cases>
-  ): Unify.Unify<MatchReturn<Cases>>;
-};
+  ): Unify.Unify<MatchReturn<Cases>>
+}
 
 type MatchOrElseFn<L extends LiteralTuple> = {
   <const Cases extends PartialMatchCases<L>, B>(
     cases: Cases & NoExcessCases<L, Cases>,
     orElse: (value: Unhandled<L, Cases>) => B
-  ): (value: L[number]) => Unify.Unify<MatchReturn<Cases> | B>;
+  ): (value: L[number]) => Unify.Unify<MatchReturn<Cases> | B>
   <const Cases extends PartialMatchCases<L>, B>(
     value: L[number],
     cases: Cases & NoExcessCases<L, Cases>,
     orElse: (value: Unhandled<L, Cases>) => B
-  ): Unify.Unify<MatchReturn<Cases> | B>;
-};
+  ): Unify.Unify<MatchReturn<Cases> | B>
+}
 
-type NonEmptyOf<U> = readonly [U, ...Array<U>];
+type NonEmptyOf<U> = readonly [U, ...Array<U>]
 
-type Complement<L extends LiteralTuple, Dropped extends ReadonlyArray<L[number]>> = Exclude<L[number], Dropped[number]>;
+type Complement<L extends LiteralTuple, Dropped extends ReadonlyArray<L[number]>> = Exclude<L[number], Dropped[number]>
 
 /**
  * Collapses the `omit` argument to `never` when it would drop every member, so
  * the call itself fails to compile.
  */
 type NonEmptyComplement<L extends LiteralTuple, Dropped extends ReadonlyArray<L[number]>> = [
-  Complement<L, Dropped>,
+  Complement<L, Dropped>
 ] extends [never]
   ? never
-  : unknown;
+  : unknown
 
 type OmitFn<L extends LiteralTuple> = <const Dropped extends ReadonlyArray<L[number]>>(
   literals: Dropped & NonEmptyTuple<Dropped> & NonEmptyComplement<L, Dropped>
-) => LiteralKit<NonEmptyOf<Complement<L, Dropped>>>;
+) => LiteralKit<NonEmptyOf<Complement<L, Dropped>>>
 
-type PropertyKeyLiteral = Extract<SchemaAST.LiteralValue, PropertyKey>;
-type PropertyKeyLiteralArray = ReadonlyArray<PropertyKeyLiteral>;
+type PropertyKeyLiteral = Extract<SchemaAST.LiteralValue, PropertyKey>
+type PropertyKeyLiteralArray = ReadonlyArray<PropertyKeyLiteral>
 
 type PropertyKeyLiterals<L extends LiteralTuple> = {
-  readonly [I in keyof L]: Extract<L[I], PropertyKeyLiteral>;
-};
+  readonly [I in keyof L]: Extract<L[I], PropertyKeyLiteral>
+}
 
-type StructFields = Readonly<Record<string, S.Top>>;
+type StructFields = Readonly<Record<string, S.Top>>
 
 type TaggedUnionCases<L extends PropertyKeyLiteralArray> = {
-  readonly [K in L[number] as LiteralToKey<K>]: StructFields;
-};
+  readonly [K in L[number] as LiteralToKey<K>]: StructFields
+}
 
 type TaggedUnionCaseFields<
   L extends PropertyKeyLiteralArray,
   Tag extends string,
   Cases extends TaggedUnionCases<L> = TaggedUnionCases<L>,
-  Literal extends L[number] = L[number],
-> = Struct.Simplify<{ readonly [K in Tag]: S.tag<Literal> } & Cases[LiteralToKey<Literal> & keyof Cases]>;
+  Literal extends L[number] = L[number]
+> = Struct.Simplify<{ readonly [K in Tag]: S.tag<Literal> } & Cases[LiteralToKey<Literal> & keyof Cases]>
 
 type TaggedUnionMember<
   L extends PropertyKeyLiteralArray,
   Tag extends string,
   Cases extends TaggedUnionCases<L> = TaggedUnionCases<L>,
-  Literal extends L[number] = L[number],
+  Literal extends L[number] = L[number]
 > = Literal extends L[number]
   ? S.Struct<TaggedUnionCaseFields<L, Tag, Cases, Literal>> & {
-      readonly Type: Struct.Simplify<{ readonly [K in Tag]: Literal }>;
+      readonly Type: Struct.Simplify<{ readonly [K in Tag]: Literal }>
     }
-  : never;
+  : never
 
 type TaggedUnionMembers<
   L extends PropertyKeyLiteralArray,
   Tag extends string,
-  Cases extends TaggedUnionCases<L> = TaggedUnionCases<L>,
+  Cases extends TaggedUnionCases<L> = TaggedUnionCases<L>
 > = {
   readonly [I in keyof L]: L[I] extends infer Literal extends L[number]
     ? TaggedUnionMember<L, Tag, Cases, Literal>
-    : never;
-};
+    : never
+}
 
 type NoTagCollision<Tag extends string, Cases extends Record<string, StructFields>> = {
-  readonly [K in keyof Cases]: Cases[K] & { readonly [P in Tag]?: never };
-};
+  readonly [K in keyof Cases]: Cases[K] & { readonly [P in Tag]?: never }
+}
 
 type ToTaggedUnionFn<L extends PropertyKeyLiteralArray> = <const Tag extends string>(
   tag: Tag
 ) => <const Cases extends TaggedUnionCases<L>>(
   cases: Cases & NoTagCollision<Tag, Cases> & NoExcessCases<L, Cases>
-) => S.toTaggedUnion<Tag, TaggedUnionMembers<L, Tag, Cases>>;
+) => S.toTaggedUnion<Tag, TaggedUnionMembers<L, Tag, Cases>>
 
 // ============================================================================
 // Utility Functions
@@ -259,7 +261,7 @@ type ToTaggedUnionFn<L extends PropertyKeyLiteralArray> = <const Tag extends str
  * @since 0.0.0
  */
 export const matchLiteral = <L extends SchemaAST.LiteralValue>(literal: L): LiteralToKey<L> =>
-  literalKey(literal) as LiteralToKey<L>;
+  literalKey(literal) as LiteralToKey<L>
 
 /**
  * The helpers {@link LiteralKit} attaches on top of upstream `Schema.Literals`.
@@ -269,7 +271,7 @@ export const matchLiteral = <L extends SchemaAST.LiteralValue>(literal: L): Lite
 type LiteralKitHelpers<L extends LiteralTuple> = Pick<
   LiteralKit<L>,
   "Enum" | "is" | "anyOf" | "match" | "matchOrElse" | "pick" | "omit" | "toTaggedUnion"
->;
+>
 
 /**
  * Runtime literal kit returned by {@link LiteralKit}: `Schema.Literals` plus
@@ -306,15 +308,15 @@ type LiteralKitHelpers<L extends LiteralTuple> = Pick<
  * @since 0.0.0
  */
 export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
-  readonly anyOf: AnyOfFn<L[number]>;
-  readonly Enum: EnumType<L>;
-  readonly is: IsGuards<L>;
-  readonly match: MatchFn<L>;
-  readonly matchOrElse: MatchOrElseFn<L>;
-  readonly omit: OmitFn<L>;
-  pick<const Picked extends ReadonlyArray<L[number]>>(literals: Picked & NonEmptyTuple<Picked>): LiteralKit<Picked>;
-  readonly Rebuild: LiteralKit<L>;
-  readonly toTaggedUnion: L[number] extends PropertyKeyLiteral ? ToTaggedUnionFn<PropertyKeyLiterals<L>> : never;
+  readonly anyOf: AnyOfFn<L[number]>
+  readonly Enum: EnumType<L>
+  readonly is: IsGuards<L>
+  readonly match: MatchFn<L>
+  readonly matchOrElse: MatchOrElseFn<L>
+  readonly omit: OmitFn<L>
+  pick<const Picked extends ReadonlyArray<L[number]>>(literals: Picked & NonEmptyTuple<Picked>): LiteralKit<Picked>
+  readonly Rebuild: LiteralKit<L>
+  readonly toTaggedUnion: L[number] extends PropertyKeyLiteral ? ToTaggedUnionFn<PropertyKeyLiterals<L>> : never
 }
 
 /**
@@ -406,60 +408,60 @@ export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
  * @since 0.0.0
  */
 export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L> {
-  const keys = deriveKeys(literals);
-  literalKitBuilders.assertUniqueHelperKeys(literals, keys);
-  const base = S.Literals(literals);
+  const keys = deriveKeys(literals)
+  literalKitBuilders.assertUniqueHelperKeys(literals, keys)
+  const base = S.Literals(literals)
 
   const toTaggedUnion =
     <const Tag extends string>(tag: Tag) =>
     <const Cases extends Record<string, StructFields>>(cases: Cases) => {
       const union = base.mapMembers((members) => {
-        const literalMembers: ReadonlyArray<S.Literal<L[number]>> = members;
+        const literalMembers: ReadonlyArray<S.Literal<L[number]>> = members
 
         return A.map(literalMembers, (member) => {
           if (!P.isPropertyKey(member.literal)) {
-            return defect(LiteralKitTaggedUnionLiteralError.make({ literal: member.literal }));
+            return defect(LiteralKitTaggedUnionLiteralError.make({ literal: member.literal }))
           }
 
           return S.Struct({
             [tag]: S.tag(member.literal),
-            ...cases[literalKey(member.literal)],
-          });
-        });
-      });
+            ...cases[literalKey(member.literal)]
+          })
+        })
+      })
 
       return S.toTaggedUnion(tag)(
         union as unknown as S.Union<ReadonlyArray<S.Top & { readonly Type: { readonly [K in Tag]: PropertyKey } }>>
-      );
-    };
+      )
+    }
 
   // The subset helpers construct a fresh kit over the kept literals; their
   // precise types live on the interface and the runtime shape is the loose one.
   const pick = (picked: Literals): LiteralKit<Literals> =>
     A.isReadonlyArrayNonEmpty(picked)
       ? LiteralKit<Literals>(picked)
-      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals, argument: picked }));
+      : defect(LiteralKitEmptySubsetError.make({ operation: "pick", literals, argument: picked }))
   const omit = (dropped: Literals): LiteralKit<Literals> => {
-    const droppedSet = HashSet.fromIterable<SchemaAST.LiteralValue>(dropped);
-    const kept = A.filter(literals, (literal: SchemaAST.LiteralValue) => !HashSet.has(droppedSet, literal));
+    const droppedSet = HashSet.fromIterable<SchemaAST.LiteralValue>(dropped)
+    const kept = A.filter(literals, (literal: SchemaAST.LiteralValue) => !HashSet.has(droppedSet, literal))
     return A.isReadonlyArrayNonEmpty(kept)
       ? LiteralKit<Literals>(kept)
-      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped }));
-  };
+      : defect(LiteralKitEmptySubsetError.make({ operation: "omit", literals, argument: dropped }))
+  }
 
   const helpers: LiteralKitHelpers<L> = {
     Enum: literalKitBuilders.enum(literals, keys) as EnumType<L>,
     is: literalKitBuilders.guards(literals, keys) as IsGuards<L>,
     anyOf: <const Members extends ReadonlyArray<L[number]>>(members: Members) => {
-      const selected = A.copy(members);
-      return (value: L[number]): value is Members[number] => A.contains(selected, value);
+      const selected = A.copy(members)
+      return (value: L[number]): value is Members[number] => A.contains(selected, value)
     },
     match: makeMatch(literals) as MatchFn<L>,
     matchOrElse: makeMatchOrElse(literals) as MatchOrElseFn<L>,
     pick: pick as unknown as LiteralKit<L>["pick"],
     omit: omit as unknown as OmitFn<L>,
-    toTaggedUnion: toTaggedUnion as unknown as LiteralKit<L>["toTaggedUnion"],
-  };
+    toTaggedUnion: toTaggedUnion as unknown as LiteralKit<L>["toTaggedUnion"]
+  }
 
-  return literalKitBuilders.attachStatics(base, () => helpers) as LiteralKit<L>;
+  return literalKitBuilders.attachStatics(base, () => helpers) as LiteralKit<L>
 }

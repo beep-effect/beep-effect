@@ -11,8 +11,9 @@
  * @since 0.0.0
  */
 
-import * as O from "effect/Option";
-import { drainProcessStreams, ProcessStreamName, writeBestEffortLine } from "./Stdout.ts";
+import * as O from "effect/Option"
+
+import { ProcessStreamName, drainProcessStreams, writeBestEffortLine } from "./Stdout.ts"
 
 /**
  * Drain the process streams, report any dropped lines, then call `onDrained`.
@@ -33,22 +34,22 @@ import { drainProcessStreams, ProcessStreamName, writeBestEffortLine } from "./S
 export const drainThenExit = ({
   label,
   code,
-  onDrained,
+  onDrained
 }: {
-  readonly label: string;
-  readonly code: number;
-  readonly onDrained: () => void;
+  readonly label: string
+  readonly code: number
+  readonly onDrained: () => void
 }): void =>
   drainProcessStreams((failure) => {
     if (O.isSome(failure)) {
-      const { stream, message, droppedLines } = failure.value;
-      const channel = ProcessStreamName.is.stderr(stream) ? process.stdout : process.stderr;
-      const fallback = ProcessStreamName.is.stderr(stream) ? process.stderr : process.stdout;
+      const { stream, message, droppedLines } = failure.value
+      const channel = ProcessStreamName.is.stderr(stream) ? process.stdout : process.stderr
+      const fallback = ProcessStreamName.is.stderr(stream) ? process.stderr : process.stdout
       writeBestEffortLine(
         channel,
         fallback,
         `[${label}] exiting with code ${code}; ${stream} write failed: ${message}; ${droppedLines} line(s) dropped\n`
-      );
+      )
     }
-    onDrained();
-  });
+    onDrained()
+  })

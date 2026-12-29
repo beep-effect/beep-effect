@@ -14,9 +14,9 @@
  * @since 0.0.0
  */
 
-import { clsx } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
-import type { ClassValue } from "clsx";
+import type { ClassValue } from "clsx"
+import { clsx } from "clsx"
+import { extendTailwindMerge } from "tailwind-merge"
 
 // decision: register-theme-tokens-with-twmerge
 const twMerge = extendTailwindMerge({
@@ -30,7 +30,7 @@ const twMerge = extendTailwindMerge({
       tracking: ["oip-wide", "oip-wider", "oip-widest"],
       font: ["oip-body", "oip-display", "oip-mono"],
       ease: ["in-expo", "out-quint", "out-strong"],
-      animate: ["progress-indeterminate"],
+      animate: ["progress-indeterminate"]
     },
     classGroups: {
       "border-w": [{ border: ["indicator"] }],
@@ -44,8 +44,8 @@ const twMerge = extendTailwindMerge({
       "min-w": [{ "min-w": ["combobox-popup"] }],
       "grid-cols": [
         {
-          "grid-cols": ["emoji", "fr-auto", "key-value", "oip-contact", "oip-hero", "workbench-lg", "workbench-xl"],
-        },
+          "grid-cols": ["emoji", "fr-auto", "key-value", "oip-contact", "oip-hero", "workbench-lg", "workbench-xl"]
+        }
       ],
       "grid-rows": [{ "grid-rows": ["auto-auto"] }],
       transition: [
@@ -58,14 +58,14 @@ const twMerge = extendTailwindMerge({
             "opacity-transform-width",
             "size-padding",
             "translate-scale-opacity",
-            "width",
-          ],
-        },
+            "width"
+          ]
+        }
       ],
-      "translate-x": [{ "translate-x": ["switch-thumb"] }],
-    },
-  },
-});
+      "translate-x": [{ "translate-x": ["switch-thumb"] }]
+    }
+  }
+})
 
 /**
  * Merge class names with the design system's theme scales registered in tailwind-merge.
@@ -94,5 +94,5 @@ const twMerge = extendTailwindMerge({
  * @since 0.0.0
  */
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+  return twMerge(clsx(inputs))
 }

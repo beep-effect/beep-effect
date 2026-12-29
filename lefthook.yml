@@ -1,10 +1,10 @@
 pre-commit:
   parallel: true
   commands:
-    biome:
+    oxfmt:
       glob: "*.{ts,tsx,js,jsx,json,jsonc,css}"
       exclude: ".beep/**|goals/**|outputs/**"
-      run: bunx biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
+      run: bunx oxfmt --write --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     # lefthook's default glob matcher needs at least one directory for `**/`; each `**/` glob
     # below is paired with a pattern for the files directly under its root.
@@ -26,9 +26,6 @@ pre-commit:
       glob: "*.{ts,tsx,js,jsx,md,json}"
       exclude: ".beep/**|goals/**|outputs/**"
       run: typos --exclude '.beep/**'
-    cache-profile:
-      glob: "{biome.jsonc,biome.identity.jsonc}"
-      run: bun run beep cache profile
     # The no-tracked-python law (`bun run lint:no-tracked-python`) has no allowlist,
     # so a staged add or edit of a Python file fails without starting bun. Deletions are not staged
     # files here, so commits that remove Python pass.

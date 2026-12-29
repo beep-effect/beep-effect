@@ -10,12 +10,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type { Env } from "../types.ts";
 
-const $I = $RuntimeEnvId.create("internal/osc8/wrappers");
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $RuntimeEnvId } from "@beep/identity/packages"
+
+import type { Env } from "../types.ts"
+
+const $I = $RuntimeEnvId.create("internal/osc8/wrappers")
 
 /**
  * **Example** (Validate a detected multiplexer)
@@ -42,13 +45,13 @@ export class WrapperInfo extends S.Opaque<WrapperInfo, { readonly brand: unique 
     passesThrough: S.Boolean.pipe(
       $I.annoteKey("WrapperInfo.passesThrough", {
         description:
-          "Whether the wrapper passes OSC8 through to the outer terminal. Conservatively false without subprocess verification.",
+          "Whether the wrapper passes OSC8 through to the outer terminal. Conservatively false without subprocess verification."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("WrapperInfo", { description: "Multiplexer info, when detected." }))
 ) {}
 
-const isSet = (value: string | undefined): boolean => value !== undefined && value !== "";
+const isSet = (value: string | undefined): boolean => value !== undefined && value !== ""
 
 /**
  * Detect a multiplexer wrapper from the supplied environment snapshot.
@@ -79,7 +82,7 @@ const isSet = (value: string | undefined): boolean => value !== undefined && val
  * @since 0.0.0
  */
 export const detectWrapper = (env: Env): O.Option<WrapperInfo> => {
-  if (isSet(env.TMUX)) return WrapperInfo.makeOption({ name: "tmux", passesThrough: false });
-  if (isSet(env.STY)) return WrapperInfo.makeOption({ name: "screen", passesThrough: false });
-  return O.none();
-};
+  if (isSet(env.TMUX)) return WrapperInfo.makeOption({ name: "tmux", passesThrough: false })
+  if (isSet(env.STY)) return WrapperInfo.makeOption({ name: "screen", passesThrough: false })
+  return O.none()
+}

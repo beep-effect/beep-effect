@@ -5,18 +5,20 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as HashSet from "effect/HashSet";
-import * as S from "effect/Schema";
-import { SqlClient as SqlClientService } from "effect/sql/SqlClient";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { decodePracticeKgGraphRows } from "./PracticeKg.rows.ts";
-import type * as SqlClient from "effect/sql/SqlClient";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as HashSet from "effect/HashSet"
+import * as S from "effect/Schema"
+import type * as SqlClient from "effect/sql/SqlClient"
+import { SqlClient as SqlClientService } from "effect/sql/SqlClient"
 
-const $I = $LawPracticeServerId.create("PracticeKg.verify");
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { decodePracticeKgGraphRows } from "./PracticeKg.rows.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.verify")
 
 /**
  * Counts from one bundle acceptance sweep.
@@ -78,10 +80,10 @@ export class PracticeKgVerifySummary extends S.Opaque<PracticeKgVerifySummary, {
     matters: S.Finite,
     nodes: S.Finite,
     nodesResolved: S.Finite,
-    ok: S.Boolean,
+    ok: S.Boolean
   }).pipe(
     $I.annoteSchema("PracticeKgVerifySummary", {
-      description: "Provenance-resolution and consistency counts for one built bundle.",
+      description: "Provenance-resolution and consistency counts for one built bundle."
     })
   )
 ) {}
@@ -93,51 +95,51 @@ class RefRow extends S.Opaque<RefRow, { readonly brand: unique symbol }>()(
   S.Struct({ ref: S.String }).pipe($I.annoteSchema("RefRow"))
 ) {}
 
-const decodeCountRows = S.decodeUnknownEffect(S.NonEmptyArray(CountRow));
-const decodeRefRows = S.decodeUnknownEffect(S.Array(RefRow));
+const decodeCountRows = S.decodeUnknownEffect(S.NonEmptyArray(CountRow))
+const decodeRefRows = S.decodeUnknownEffect(S.Array(RefRow))
 
 const allNodesSql = `
 SELECT iri, kind, natural_key AS "naturalKey", label, docket_family AS "docketFamily",
   client, attribution_source AS "attributionSource", epistemic_status AS "epistemicStatus",
   provenance_kind AS "provenanceKind", provenance_ref AS "provenanceRef", NULL::FLOAT8 AS count
 FROM kg_node
-ORDER BY iri`;
+ORDER BY iri`
 
 const provenanceRefsSql = (kind: "catalog-digest" | "uspto-anchor"): string =>
   `SELECT DISTINCT provenance_ref AS ref FROM (
   SELECT provenance_ref FROM kg_node WHERE provenance_kind = '${kind}'
   UNION ALL
   SELECT provenance_ref FROM kg_edge WHERE provenance_kind = '${kind}'
-) refs ORDER BY ref`;
+) refs ORDER BY ref`
 
 const usptoRecordsSql = `
 SELECT application_number AS ref FROM enrichment WHERE application_number IS NOT NULL
 UNION
-SELECT patent_number FROM enrichment WHERE patent_number IS NOT NULL`;
+SELECT patent_number FROM enrichment WHERE patent_number IS NOT NULL`
 
 const correspondentsWithoutMatterSql = `
 SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matter_correspondents c
-WHERE NOT EXISTS (SELECT 1 FROM matters m WHERE m.family_key = c.family_key)`;
+WHERE NOT EXISTS (SELECT 1 FROM matters m WHERE m.family_key = c.family_key)`
 
 const contactLinksWithoutMatterSql = `
 SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM contact_client_links l
-WHERE l.family_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM matters m WHERE m.family_key = l.family_key)`;
+WHERE l.family_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM matters m WHERE m.family_key = l.family_key)`
 
 const danglingEdgesSql = `
 SELECT COUNT(*)::FLOAT8 AS count FROM kg_edge e
 WHERE NOT EXISTS (SELECT 1 FROM kg_node n WHERE n.iri = e.subject_iri)
-   OR NOT EXISTS (SELECT 1 FROM kg_node n WHERE n.iri = e.object_iri)`;
+   OR NOT EXISTS (SELECT 1 FROM kg_node n WHERE n.iri = e.object_iri)`
 
 const pgCount = (sql: SqlClient.SqlClient, statement: string) =>
   sql.unsafe(statement).pipe(
     Effect.flatMap(decodeCountRows),
     Effect.map((rows) => A.headNonEmpty(rows).count)
-  );
+  )
 
 const missingFrom = (references: ReadonlyArray<RefRow>, known: ReadonlyArray<RefRow>): number => {
-  const knownSet = HashSet.fromIterable(A.map(known, (row) => row.ref));
-  return A.length(A.filter(references, (row) => !HashSet.has(knownSet, row.ref)));
-};
+  const knownSet = HashSet.fromIterable(A.map(known, (row) => row.ref))
+  return A.length(A.filter(references, (row) => !HashSet.has(knownSet, row.ref)))
+}
 
 /**
  * Sweep the ambient bundle stores and report whether every graph row resolves.
@@ -165,34 +167,34 @@ export const verifyPracticeKgBundle: Effect.Effect<
   PracticeKgProjectionError,
   DuckDb | SqlClient.SqlClient
 > = Effect.gen(function* () {
-  const sql = (yield* SqlClientService).withoutTransforms();
-  const duckdb = yield* DuckDb;
+  const sql = (yield* SqlClientService).withoutTransforms()
+  const duckdb = yield* DuckDb
   const duckCount = (statement: string) =>
     duckdb.query(statement).pipe(
       Effect.flatMap(decodeCountRows),
       Effect.map((rows) => A.headNonEmpty(rows).count)
-    );
-  const nodes = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node");
-  const resolvedNodes = yield* sql.unsafe(allNodesSql).pipe(Effect.flatMap(decodePracticeKgGraphRows));
-  const edges = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_edge");
-  const danglingEdges = yield* pgCount(sql, danglingEdgesSql);
-  const families = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node WHERE kind = 'docket_family'");
-  const dockets = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node WHERE kind = 'docket'");
-  const catalogRefs = yield* sql.unsafe(provenanceRefsSql("catalog-digest")).pipe(Effect.flatMap(decodeRefRows));
-  const anchorRefs = yield* sql.unsafe(provenanceRefsSql("uspto-anchor")).pipe(Effect.flatMap(decodeRefRows));
-  const documents = yield* duckdb.query("SELECT digest AS ref FROM documents").pipe(Effect.flatMap(decodeRefRows));
-  const usptoRecords = yield* duckdb.query(usptoRecordsSql).pipe(Effect.flatMap(decodeRefRows));
-  const matters = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matters");
-  const matterDockets = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matter_dockets");
-  const correspondents = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matter_correspondents");
+    )
+  const nodes = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node")
+  const resolvedNodes = yield* sql.unsafe(allNodesSql).pipe(Effect.flatMap(decodePracticeKgGraphRows))
+  const edges = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_edge")
+  const danglingEdges = yield* pgCount(sql, danglingEdgesSql)
+  const families = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node WHERE kind = 'docket_family'")
+  const dockets = yield* pgCount(sql, "SELECT COUNT(*)::FLOAT8 AS count FROM kg_node WHERE kind = 'docket'")
+  const catalogRefs = yield* sql.unsafe(provenanceRefsSql("catalog-digest")).pipe(Effect.flatMap(decodeRefRows))
+  const anchorRefs = yield* sql.unsafe(provenanceRefsSql("uspto-anchor")).pipe(Effect.flatMap(decodeRefRows))
+  const documents = yield* duckdb.query("SELECT digest AS ref FROM documents").pipe(Effect.flatMap(decodeRefRows))
+  const usptoRecords = yield* duckdb.query(usptoRecordsSql).pipe(Effect.flatMap(decodeRefRows))
+  const matters = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matters")
+  const matterDockets = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matter_dockets")
+  const correspondents = yield* duckCount("SELECT CAST(COUNT(*) AS DOUBLE) AS count FROM matter_correspondents")
   const correspondentMatters = yield* duckCount(
     "SELECT CAST(COUNT(DISTINCT family_key) AS DOUBLE) AS count FROM matter_correspondents"
-  );
-  const correspondentsWithoutMatter = yield* duckCount(correspondentsWithoutMatterSql);
-  const contactLinksWithoutMatter = yield* duckCount(contactLinksWithoutMatterSql);
-  const catalogReferencesUnresolved = missingFrom(catalogRefs, documents);
-  const anchorReferencesUnresolved = missingFrom(anchorRefs, usptoRecords);
-  const nodesResolved = A.length(resolvedNodes);
+  )
+  const correspondentsWithoutMatter = yield* duckCount(correspondentsWithoutMatterSql)
+  const contactLinksWithoutMatter = yield* duckCount(contactLinksWithoutMatterSql)
+  const catalogReferencesUnresolved = missingFrom(catalogRefs, documents)
+  const anchorReferencesUnresolved = missingFrom(anchorRefs, usptoRecords)
+  const nodesResolved = A.length(resolvedNodes)
   return PracticeKgVerifySummary.make({
     anchorReferencesUnresolved,
     catalogReferencesUnresolved,
@@ -215,6 +217,6 @@ export const verifyPracticeKgBundle: Effect.Effect<
       danglingEdges === 0 &&
       correspondentsWithoutMatter === 0 &&
       matters === families &&
-      matterDockets === dockets,
-  });
-}).pipe(PracticeKgProjectionError.mapError("Practice KG bundle verification could not read the bundle stores."));
+      matterDockets === dockets
+  })
+}).pipe(PracticeKgProjectionError.mapError("Practice KG bundle verification could not read the bundle stores."))

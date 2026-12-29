@@ -7,13 +7,15 @@
  * @since 0.0.0
  */
 
-import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { findRepoRoot } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import type { IdiomIndexDrift, IdiomIndexFile } from "./IdiomIndex.model.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Flag from "effect/cli/Flag"
+
+import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+import { findRepoRoot } from "@beep/repo-utils"
+
+import type { IdiomIndexDrift, IdiomIndexFile } from "./IdiomIndex.model.ts"
 
 /**
  * What one generated idiom index gives the shared `index` handler.
@@ -32,20 +34,20 @@ import type { IdiomIndexDrift, IdiomIndexFile } from "./IdiomIndex.model.ts";
  * @since 0.0.0
  */
 export interface IdiomIndexCommandOptions<E, R> {
-  readonly command: string;
-  readonly committedIndex: string;
+  readonly command: string
+  readonly committedIndex: string
   readonly diff: (
     repoRoot: string,
     files: ReadonlyArray<IdiomIndexFile>
-  ) => Effect.Effect<ReadonlyArray<IdiomIndexDrift>, E, R>;
-  readonly directory: string;
-  readonly entryNoun: string;
-  readonly generate: (repoRoot: string) => Effect.Effect<ReadonlyArray<IdiomIndexFile>, E, R>;
-  readonly source: string;
+  ) => Effect.Effect<ReadonlyArray<IdiomIndexDrift>, E, R>
+  readonly directory: string
+  readonly entryNoun: string
+  readonly generate: (repoRoot: string) => Effect.Effect<ReadonlyArray<IdiomIndexFile>, E, R>
+  readonly source: string
   readonly write: (
     repoRoot: string,
     files: ReadonlyArray<IdiomIndexFile>
-  ) => Effect.Effect<ReadonlyArray<IdiomIndexDrift>, E, R>;
+  ) => Effect.Effect<ReadonlyArray<IdiomIndexDrift>, E, R>
 }
 
 /**
@@ -80,8 +82,8 @@ export const idiomIndexFlags = (
     Flag.withDescription(
       `Exit non-zero when the committed ${options.committedIndex} differs from the ${options.source}`
     )
-  ),
-});
+  )
+})
 
 /**
  * The handler of one generated idiom index's `index [--write | --check]`
@@ -122,52 +124,49 @@ export const idiomIndexFlags = (
  * @since 0.0.0
  */
 export const idiomIndexHandler = <E, R>(options: IdiomIndexCommandOptions<E, R>) => {
-  const driftLine = (drift: IdiomIndexDrift): string => `${drift.change}: ${options.directory}/${drift.file}`;
+  const driftLine = (drift: IdiomIndexDrift): string => `${drift.change}: ${options.directory}/${drift.file}`
   const summaryLines = (files: ReadonlyArray<IdiomIndexFile>): ReadonlyArray<string> =>
     A.map(
       A.filter(files, (file) => file.file !== "README.md"),
       (file) => `${file.file}: ${file.entries} ${options.entryNoun}`
-    );
+    )
   const writeLines = (repaired: ReadonlyArray<IdiomIndexDrift>): ReadonlyArray<string> =>
     A.match(repaired, {
       onEmpty: () => [`${options.command} index: already current.`],
-      onNonEmpty: (drift) => [
-        ...A.map(drift, driftLine),
-        `${options.command} index: wrote ${A.length(drift)} file(s).`,
-      ],
-    });
+      onNonEmpty: (drift) => [...A.map(drift, driftLine), `${options.command} index: wrote ${A.length(drift)} file(s).`]
+    })
   const checkIndex = Effect.fn("IdiomIndex.checkIndex")(function* (
     repoRoot: string,
     files: ReadonlyArray<IdiomIndexFile>
   ) {
-    const drift = yield* options.diff(repoRoot, files);
+    const drift = yield* options.diff(repoRoot, files)
     if (A.isReadonlyArrayNonEmpty(drift)) {
-      yield* printLines(A.map(drift, driftLine));
+      yield* printLines(A.map(drift, driftLine))
       return yield* failWithPrintedExit(
         `beep ${options.command} index --check: the committed ${options.committedIndex} differs from the ${options.source}; run bun run beep ${options.command} index --write`
-      );
+      )
     }
-    return yield* printLines([`${options.command} index: current.`]);
-  });
+    return yield* printLines([`${options.command} index: current.`])
+  })
   return Effect.fn("IdiomIndex.indexCommand")(function* ({
     write,
-    check,
+    check
   }: {
-    readonly write: boolean;
-    readonly check: boolean;
+    readonly write: boolean
+    readonly check: boolean
   }) {
     if (write && check) {
-      return yield* failWithPrintedExit(`beep ${options.command} index: pass --write or --check, not both.`);
+      return yield* failWithPrintedExit(`beep ${options.command} index: pass --write or --check, not both.`)
     }
-    const repoRoot = yield* findRepoRoot();
-    const files = yield* options.generate(repoRoot);
+    const repoRoot = yield* findRepoRoot()
+    const files = yield* options.generate(repoRoot)
     if (write) {
-      const repaired = yield* options.write(repoRoot, files);
-      return yield* printLines(writeLines(repaired));
+      const repaired = yield* options.write(repoRoot, files)
+      return yield* printLines(writeLines(repaired))
     }
     if (check) {
-      return yield* checkIndex(repoRoot, files);
+      return yield* checkIndex(repoRoot, files)
     }
-    return yield* printLines(summaryLines(files));
-  });
-};
+    return yield* printLines(summaryLines(files))
+  })
+}

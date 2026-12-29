@@ -6,19 +6,21 @@
  * @since 0.0.0
  */
 
-import { $LintRulesId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { ESTree } from "@oxlint/plugins";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LintRulesId.create("rules/utils");
+import type { ESTree } from "@oxlint/plugins"
+
+import { $LintRulesId } from "@beep/identity/packages"
+
+const $I = $LintRulesId.create("rules/utils")
 
 /**
  * Track function-local identifier bindings for rules that inspect globals.
@@ -41,31 +43,31 @@ const $I = $LintRulesId.create("rules/utils");
  * @since 0.0.0
  */
 export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
-  const tracked = HashSet.fromIterable(names);
-  const ancestorsOutermostFirst: Array<MutableHashSet.MutableHashSet<string>> = [];
-  let innermost = MutableHashSet.empty<string>();
+  const tracked = HashSet.fromIterable(names)
+  const ancestorsOutermostFirst: Array<MutableHashSet.MutableHashSet<string>> = []
+  let innermost = MutableHashSet.empty<string>()
   const reset = () => {
-    ancestorsOutermostFirst.length = 0;
-    innermost = MutableHashSet.empty<string>();
-  };
+    ancestorsOutermostFirst.length = 0
+    innermost = MutableHashSet.empty<string>()
+  }
   const pushScope = (params: ReadonlyArray<ESTree.ParamPattern>) => {
-    ancestorsOutermostFirst.push(innermost);
-    innermost = MutableHashSet.empty<string>();
+    ancestorsOutermostFirst.push(innermost)
+    innermost = MutableHashSet.empty<string>()
     for (const param of params) {
-      if (param.type === "Identifier" && HashSet.has(tracked, param.name)) MutableHashSet.add(innermost, param.name);
+      if (param.type === "Identifier" && HashSet.has(tracked, param.name)) MutableHashSet.add(innermost, param.name)
     }
-  };
+  }
   const popScope = () => {
-    const parent = ancestorsOutermostFirst.pop();
-    if (parent !== undefined) innermost = parent;
-  };
+    const parent = ancestorsOutermostFirst.pop()
+    if (parent !== undefined) innermost = parent
+  }
   const recordDeclarator = (node: ESTree.VariableDeclarator) => {
     if (node.id.type === "Identifier" && HashSet.has(tracked, node.id.name)) {
-      MutableHashSet.add(innermost, node.id.name);
+      MutableHashSet.add(innermost, node.id.name)
     }
-  };
+  }
   const isShadowed = (name: string): boolean =>
-    MutableHashSet.has(innermost, name) || A.some(ancestorsOutermostFirst, (scope) => MutableHashSet.has(scope, name));
+    MutableHashSet.has(innermost, name) || A.some(ancestorsOutermostFirst, (scope) => MutableHashSet.has(scope, name))
   const visitors = {
     FunctionDeclaration: (node: ESTree.Function) => pushScope(node.params),
     "FunctionDeclaration:exit": popScope,
@@ -73,10 +75,10 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     "FunctionExpression:exit": popScope,
     ArrowFunctionExpression: (node: ESTree.ArrowFunctionExpression) => pushScope(node.params),
     "ArrowFunctionExpression:exit": popScope,
-    VariableDeclarator: recordDeclarator,
-  };
-  return { reset, pushScope, popScope, isShadowed, visitors };
-};
+    VariableDeclarator: recordDeclarator
+  }
+  return { reset, pushScope, popScope, isShadowed, visitors }
+}
 
 /**
  * Node families the rule visitors hand to these helpers: expressions, call
@@ -104,7 +106,7 @@ export type AstNode =
   | ESTree.IdentifierName
   | ESTree.PrivateIdentifier
   | ESTree.BindingIdentifier
-  | ESTree.ModuleExportName;
+  | ESTree.ModuleExportName
 
 /**
  * A slot that may also be empty (the typed AST exposes nullable child positions).
@@ -123,27 +125,27 @@ export type AstNode =
  * @category models
  * @since 0.0.0
  */
-export type MaybeNode = AstNode | null | undefined;
+export type MaybeNode = AstNode | null | undefined
 
 type ExpressionWrapper =
   | ESTree.ChainExpression
   | ESTree.ParenthesizedExpression
   | ESTree.TSNonNullExpression
   | ESTree.TSAsExpression
-  | ESTree.TSTypeAssertion;
+  | ESTree.TSTypeAssertion
 
-const asAstNode = (node: MaybeNode): O.Option<AstNode> => (P.isNotNullish(node) ? O.some(node) : O.none());
+const asAstNode = (node: MaybeNode): O.Option<AstNode> => (P.isNotNullish(node) ? O.some(node) : O.none())
 
 const EXPRESSION_WRAPPER_TYPES = HashSet.fromIterable([
   "ChainExpression",
   "ParenthesizedExpression",
   "TSNonNullExpression",
   "TSAsExpression",
-  "TSTypeAssertion",
-]);
+  "TSTypeAssertion"
+])
 
 const isExpressionWrapper = (node: AstNode): node is ExpressionWrapper =>
-  HashSet.has(EXPRESSION_WRAPPER_TYPES, node.type);
+  HashSet.has(EXPRESSION_WRAPPER_TYPES, node.type)
 
 /**
  * Peel expression wrappers (chains, parens, TS assertions) to the inner node.
@@ -164,14 +166,14 @@ const isExpressionWrapper = (node: AstNode): node is ExpressionWrapper =>
  * @since 0.0.0
  */
 export const unwrapExpression = (node: MaybeNode): O.Option<AstNode> => {
-  let current = asAstNode(node);
+  let current = asAstNode(node)
 
   while (O.isSome(current) && isExpressionWrapper(current.value)) {
-    current = asAstNode(current.value.expression);
+    current = asAstNode(current.value.expression)
   }
 
-  return current;
-};
+  return current
+}
 
 /**
  * A peeled member access: the unwrapped receiver (`object`) and the raw property
@@ -193,12 +195,12 @@ export const unwrapExpression = (node: MaybeNode): O.Option<AstNode> => {
  * @since 0.0.0
  */
 export type MemberAccess = {
-  readonly object: O.Option<AstNode>;
-  readonly property: MaybeNode;
-};
+  readonly object: O.Option<AstNode>
+  readonly property: MaybeNode
+}
 
 const staticProperty = ({ computed, property }: ESTree.MemberExpression): MaybeNode =>
-  computed && property.type !== "Literal" ? null : property;
+  computed && property.type !== "Literal" ? null : property
 
 /**
  * Peel wrappers off `node`, confirm it is a `MemberExpression`, and expose its
@@ -226,16 +228,16 @@ export const unwrapMemberExpression = (node: MaybeNode): O.Option<MemberAccess> 
     expression.type === "MemberExpression"
       ? O.some({ object: unwrapExpression(expression.object), property: staticProperty(expression) })
       : O.none()
-  );
+  )
 
-const NAME_BEARING_TYPES = HashSet.fromIterable(["Identifier", "PrivateIdentifier"]);
+const NAME_BEARING_TYPES = HashSet.fromIterable(["Identifier", "PrivateIdentifier"])
 
 const carriedSlot = (expression: AstNode): unknown =>
   HashSet.has(NAME_BEARING_TYPES, expression.type) && "name" in expression
     ? expression.name
     : expression.type === "Literal"
       ? expression.value
-      : undefined;
+      : undefined
 
 /**
  * Resolve the textual name of an identifier / private identifier / string literal node.
@@ -256,7 +258,7 @@ const carriedSlot = (expression: AstNode): unknown =>
  * @since 0.0.0
  */
 export const getPropertyName = (node: MaybeNode): O.Option<string> =>
-  asAstNode(node).pipe(O.map(carriedSlot), O.filter(P.isString));
+  asAstNode(node).pipe(O.map(carriedSlot), O.filter(P.isString))
 
 /**
  * Test whether an already-unwrapped node is an identifier (optionally with a given name).
@@ -278,8 +280,8 @@ export const getPropertyName = (node: MaybeNode): O.Option<string> =>
  * @since 0.0.0
  */
 export const isIdentifier: {
-  (name?: string): (node: O.Option<AstNode>) => boolean;
-  (node: O.Option<AstNode>, name?: string): boolean;
+  (name?: string): (node: O.Option<AstNode>) => boolean
+  (node: O.Option<AstNode>, name?: string): boolean
 } = dual(
   (args) => O.isOption(args[0]),
   (node: O.Option<AstNode>, name?: string): boolean =>
@@ -290,7 +292,7 @@ export const isIdentifier: {
         P.isString(expression.name) &&
         (name === undefined || expression.name === name)
     )
-);
+)
 
 /**
  * Resolve the string value of a string-literal node.
@@ -313,7 +315,7 @@ export const isIdentifier: {
 export const literalStringValue = (node: MaybeNode): O.Option<string> =>
   O.flatMap(asAstNode(node), (expression) =>
     expression.type === "Literal" && P.isString(expression.value) ? O.some(expression.value) : O.none()
-  );
+  )
 
 /**
  * Resolve the local name of an identifier node.
@@ -336,27 +338,27 @@ export const literalStringValue = (node: MaybeNode): O.Option<string> =>
 export const identifierName = (node: MaybeNode): O.Option<string> =>
   O.flatMap(asAstNode(node), (expression) =>
     expression.type === "Identifier" && P.isString(expression.name) ? O.some(expression.name) : O.none()
-  );
+  )
 
 class NamedImportBinding extends S.Opaque<NamedImportBinding, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("named"),
     imported: S.String,
-    local: S.String,
+    local: S.String
   }).pipe($I.annoteSchema("NamedImportBinding"))
 ) {}
 
 class NamespaceImportBinding extends S.Opaque<NamespaceImportBinding, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("namespace"),
-    local: S.String,
+    local: S.String
   }).pipe($I.annoteSchema("NamespaceImportBinding"))
 ) {}
 
 class DefaultImportBinding extends S.Opaque<DefaultImportBinding, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("default"),
-    local: S.String,
+    local: S.String
   }).pipe($I.annoteSchema("DefaultImportBinding"))
 ) {}
 
@@ -385,10 +387,10 @@ class DefaultImportBinding extends S.Opaque<DefaultImportBinding, { readonly bra
  */
 export const ImportBinding = S.Union([NamedImportBinding, NamespaceImportBinding, DefaultImportBinding]).pipe(
   $I.annoteSchema("ImportBinding", {
-    description: "Value (non-type) import specifier classified by how it binds a local name.",
+    description: "Value (non-type) import specifier classified by how it binds a local name."
   }),
   S.toTaggedUnion("kind")
-);
+)
 
 /**
  * **Example** (Named binding shape)
@@ -405,10 +407,10 @@ export const ImportBinding = S.Union([NamedImportBinding, NamespaceImportBinding
  * @category models
  * @since 0.0.0
  */
-export type ImportBinding = typeof ImportBinding.Type;
+export type ImportBinding = typeof ImportBinding.Type
 
 const makeModuleBinding = (kind: "namespace" | "default", local: string): ImportBinding =>
-  kind === "namespace" ? NamespaceImportBinding.make({ local }) : DefaultImportBinding.make({ local });
+  kind === "namespace" ? NamespaceImportBinding.make({ local }) : DefaultImportBinding.make({ local })
 
 /**
  * Classify a single import specifier into an {@link ImportBinding}, dropping type-only
@@ -422,8 +424,8 @@ const makeModuleBinding = (kind: "namespace" | "default", local: string): Import
  */
 const MODULE_BINDING_KINDS = HashMap.fromIterable<string, "namespace" | "default">([
   ["ImportNamespaceSpecifier", "namespace"],
-  ["ImportDefaultSpecifier", "default"],
-]);
+  ["ImportDefaultSpecifier", "default"]
+])
 
 /**
  * Classify an import specifier into a normalized {@link ImportBinding} (named / namespace /
@@ -454,13 +456,13 @@ export const classifyImportSpecifier = (
         ? O.map(getPropertyName(specifier.imported), (imported) =>
             NamedImportBinding.make({
               imported,
-              local: specifier.local.name,
+              local: specifier.local.name
             })
           )
-        : O.none(),
-  });
+        : O.none()
+  })
 
-const normalizePath = (path: string): string => Str.replaceAll("\\", "/")(path);
+const normalizePath = (path: string): string => Str.replaceAll("\\", "/")(path)
 
 /**
  * Convert an absolute `filename` to a repo-relative path by stripping the `${cwd}/` prefix.
@@ -484,14 +486,14 @@ const normalizePath = (path: string): string => Str.replaceAll("\\", "/")(path);
  * @since 0.0.0
  */
 export const toRepoPath: {
-  (cwd: string): (filename: string) => string;
-  (filename: string, cwd: string): string;
+  (cwd: string): (filename: string) => string
+  (filename: string, cwd: string): string
 } = dual(2, (filename: string, cwd: string): string => {
-  const normalizedFilename = normalizePath(filename);
-  const normalizedCwd = Str.replace(/\/+$/u, "")(normalizePath(cwd));
-  const prefix = `${normalizedCwd}/`;
-  return Str.startsWith(prefix)(normalizedFilename) ? Str.slice(prefix.length)(normalizedFilename) : normalizedFilename;
-});
+  const normalizedFilename = normalizePath(filename)
+  const normalizedCwd = Str.replace(/\/+$/u, "")(normalizePath(cwd))
+  const prefix = `${normalizedCwd}/`
+  return Str.startsWith(prefix)(normalizedFilename) ? Str.slice(prefix.length)(normalizedFilename) : normalizedFilename
+})
 
 /**
  * Test whether a repo-relative `path` equals `suffix` or ends at a path boundary (`/suffix`).
@@ -514,6 +516,6 @@ export const toRepoPath: {
  * @since 0.0.0
  */
 export const pathMatchesSuffix: {
-  (suffix: string): (path: string) => boolean;
-  (path: string, suffix: string): boolean;
-} = dual(2, (path: string, suffix: string): boolean => path === suffix || Str.endsWith(`/${suffix}`)(path));
+  (suffix: string): (path: string) => boolean
+  (path: string, suffix: string): boolean
+} = dual(2, (path: string, suffix: string): boolean => path === suffix || Str.endsWith(`/${suffix}`)(path))

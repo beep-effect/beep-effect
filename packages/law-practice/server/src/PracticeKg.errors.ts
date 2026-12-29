@@ -5,13 +5,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { SchemaUtils } from "@beep/schema";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.errors");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { SchemaUtils } from "@beep/schema"
+import { Err } from "@beep/utils"
+
+const $I = $LawPracticeServerId.create("PracticeKg.errors")
 
 /**
  * **Gotchas**
@@ -51,10 +52,10 @@ export class PracticeKgProjectionError extends S.TaggedError<
   "PracticeKgProjectionError",
   {
     message: S.String,
-    cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
+    cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent)))
   },
   $I.annoteError<PracticeKgProjectionError>("PracticeKgProjectionError", {
-    description: "A failure raised while projecting a deterministic practice knowledge-graph bundle.",
+    description: "A failure raised while projecting a deterministic practice knowledge-graph bundle."
   })
 ) {
   /**
@@ -82,12 +83,11 @@ export class PracticeKgProjectionError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly new: {
-    (cause: unknown, message: string): PracticeKgProjectionError;
-    (message: string): (cause: unknown) => PracticeKgProjectionError;
-  } = dual(
-    2,
-    (cause: unknown, message: string): PracticeKgProjectionError => PracticeKgProjectionError.make({ cause, message })
-  );
+    (cause: unknown, message: string): PracticeKgProjectionError
+    (message: string): (cause: unknown) => PracticeKgProjectionError
+  } = dual(2, (cause: unknown, message: string): PracticeKgProjectionError =>
+    PracticeKgProjectionError.make({ cause, message })
+  )
 
   /**
    * Map any failure on an effect onto a projection error carrying the given message.
@@ -115,5 +115,5 @@ export class PracticeKgProjectionError extends S.TaggedError<
    * @category error-handling
    * @since 0.0.0
    */
-  static readonly mapError = Err.mapToError(this.new);
+  static readonly mapError = Err.mapToError(this.new)
 }

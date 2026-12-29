@@ -6,17 +6,19 @@
  * @since 0.0.0
  */
 
-import { defineRule } from "@oxlint/plugins";
-import * as O from "effect/Option";
-import { identifierName, literalStringValue } from "./utils.ts";
-import type { MaybeNode } from "./utils.ts";
+import * as O from "effect/Option"
 
-const EFFECT_BARREL = /^effect(?:\/[a-z][a-z-]*)*$/u;
+import { defineRule } from "@oxlint/plugins"
 
-const MESSAGE = 'Import the module itself, such as "effect/Effect" or "effect/http/HttpClient".';
+import type { MaybeNode } from "./utils.ts"
+import { identifierName, literalStringValue } from "./utils.ts"
+
+const EFFECT_BARREL = /^effect(?:\/[a-z][a-z-]*)*$/u
+
+const MESSAGE = 'Import the module itself, such as "effect/Effect" or "effect/http/HttpClient".'
 
 const namesEffectBarrel = (source: MaybeNode): boolean =>
-  O.exists(literalStringValue(source), (specifier) => EFFECT_BARREL.test(specifier));
+  O.exists(literalStringValue(source), (specifier) => EFFECT_BARREL.test(specifier))
 
 /**
  * Oxlint rule that refuses the root and folder barrels of `effect` in import types and `require` calls.
@@ -38,18 +40,18 @@ const namesEffectBarrel = (source: MaybeNode): boolean =>
 export default defineRule({
   meta: {
     type: "problem",
-    docs: { description: "Disallow effect barrels in import types and require calls" },
+    docs: { description: "Disallow effect barrels in import types and require calls" }
   },
   create(context) {
     return {
       TSImportType(node) {
-        if (namesEffectBarrel(node.source)) context.report({ node, message: MESSAGE });
+        if (namesEffectBarrel(node.source)) context.report({ node, message: MESSAGE })
       },
       CallExpression(node) {
         if (O.contains(identifierName(node.callee), "require") && namesEffectBarrel(node.arguments[0])) {
-          context.report({ node, message: MESSAGE });
+          context.report({ node, message: MESSAGE })
         }
-      },
-    };
-  },
-});
+      }
+    }
+  }
+})

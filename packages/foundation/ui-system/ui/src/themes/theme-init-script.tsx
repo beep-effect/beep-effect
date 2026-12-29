@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
-import type { ComponentProps } from "react";
+import InitColorSchemeScript from "@mui/material/InitColorSchemeScript"
+import type { ComponentProps } from "react"
 
-type AppThemeInitScriptProps = ComponentProps<typeof InitColorSchemeScript>;
+type AppThemeInitScriptProps = ComponentProps<typeof InitColorSchemeScript>
 
 /**
  * App theme init script component.
@@ -24,5 +24,5 @@ type AppThemeInitScriptProps = ComponentProps<typeof InitColorSchemeScript>;
  * @since 0.0.0
  */
 export function AppThemeInitScript(props: AppThemeInitScriptProps) {
-  return <InitColorSchemeScript {...props} />;
+  return <InitColorSchemeScript {...props} />
 }

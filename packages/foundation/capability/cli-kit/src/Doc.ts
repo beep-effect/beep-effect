@@ -5,43 +5,46 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import * as SchemaAST from "effect/SchemaAST";
-import * as SchemaGetter from "effect/SchemaGetter";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import { GithubAnnotationProperties } from "./GithubAnnotation.ts";
-import { autoFormat } from "./internal/autoFormat.ts";
-import { totalOf, visibleCountersOf } from "./internal/counts.ts";
-import { AnyNumber, DisplayPath } from "./internal/declared.ts";
-import { admitLinkTarget, LinkTarget } from "./LinkTarget.ts";
-import { Render } from "./Render.ts";
-import { StatusDef } from "./Status.ts";
-import { Style, TokenName } from "./Token.ts";
-import type { Audience, TerminalEnv } from "@beep/runtime-env";
-import type { CliLinks } from "./CliLinks.ts";
-import type { CliTheme } from "./CliTheme.ts";
-import type { LinkTargetInput } from "./LinkTarget.ts";
-import type { Status } from "./Status.ts";
 
-const $I = $CliKitId.create("Doc");
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+
+import { $CliKitId } from "@beep/identity/packages"
+import type { Audience, TerminalEnv } from "@beep/runtime-env"
+import * as O from "@beep/utils/Option"
+
+import type { CliLinks } from "./CliLinks.ts"
+import type { CliTheme } from "./CliTheme.ts"
+import { GithubAnnotationProperties } from "./GithubAnnotation.ts"
+import type { LinkTargetInput } from "./LinkTarget.ts"
+import { LinkTarget, admitLinkTarget } from "./LinkTarget.ts"
+import { Render } from "./Render.ts"
+import type { Status } from "./Status.ts"
+import { StatusDef } from "./Status.ts"
+import { Style, TokenName } from "./Token.ts"
+import { autoFormat } from "./internal/autoFormat.ts"
+import { totalOf, visibleCountersOf } from "./internal/counts.ts"
+import { AnyNumber, DisplayPath } from "./internal/declared.ts"
+
+const $I = $CliKitId.create("Doc")
 
 const OverflowOptionsOverflow = S.declare<(hidden: number) => InlineInput>(
   (value): value is (hidden: number) => InlineInput => P.isFunction(value)
 ).pipe(
   $I.annoteSchema("OverflowOptionsOverflow", {
-    description: "Content shown in place of the hidden items, given their count.",
+    description: "Content shown in place of the hidden items, given their count."
   })
-);
+)
 const CountsOptionsTotal = S.declare<(counters: ReadonlyArray<Counter.Encoded>) => number>(
   (value): value is (counters: ReadonlyArray<Counter.Encoded>) => number => P.isFunction(value)
-).pipe($I.annoteSchema("CountsOptionsTotal", { description: "Computes the total a counts block shows." }));
+).pipe($I.annoteSchema("CountsOptionsTotal", { description: "Computes the total a counts block shows." }))
 
 /**
  * A status as a document stores it: its name and its resolved definition.
@@ -69,7 +72,7 @@ export class StatusRef extends S.Opaque<StatusRef, { readonly brand: unique symb
     /** The name in the vocabulary it was resolved from. */
     name: S.String.pipe($I.annoteKey("StatusRef.name", { description: "The name field of StatusRef." })),
     /** The resolved definition. */
-    def: StatusDef.pipe($I.annoteKey("StatusRef.def", { description: "The def field of StatusRef." })),
+    def: StatusDef.pipe($I.annoteKey("StatusRef.def", { description: "The def field of StatusRef." }))
   }).pipe($I.annoteSchema("StatusRef", { description: "A status name and its resolved definition." }))
 ) {}
 /**
@@ -90,7 +93,7 @@ export declare namespace StatusRef {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof StatusRef.Encoded;
+  export type Encoded = typeof StatusRef.Encoded
 }
 
 const inlineShape = <Children extends S.Constraint>(children: Children) =>
@@ -99,10 +102,10 @@ const inlineShape = <Children extends S.Constraint>(children: Children) =>
       value: S.String.pipe($I.annoteKey("Inline.Text.value", { description: "The value field of Inline.Text." })),
       token: S.optionalKey(S.Union([TokenName, Style])).pipe(
         $I.annoteKey("Inline.Text.token", { description: "The token field of Inline.Text." })
-      ),
+      )
     }).pipe($I.annoteSchema("Inline.Text", { description: "The Inline.Text document variant." })),
     S.TaggedStruct("Code", {
-      value: S.String.pipe($I.annoteKey("Inline.Code.value", { description: "The value field of Inline.Code." })),
+      value: S.String.pipe($I.annoteKey("Inline.Code.value", { description: "The value field of Inline.Code." }))
     }).pipe($I.annoteSchema("Inline.Code", { description: "The Inline.Code document variant." })),
     S.TaggedStruct("Link", {
       target: LinkTarget.pipe($I.annoteKey("Inline.Link.target", { description: "The target field of Inline.Link." })),
@@ -115,7 +118,7 @@ const inlineShape = <Children extends S.Constraint>(children: Children) =>
        */
       suffix: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Inline.Link.suffix", { description: "The suffix field of Inline.Link." })
-      ),
+      )
     }).pipe($I.annoteSchema("Inline.Link", { description: "The Inline.Link document variant." })),
     S.TaggedStruct("StatusMark", { ...StatusRef.fields }).pipe(
       $I.annoteSchema("Inline.StatusMark", { description: "The Inline.StatusMark document variant." })
@@ -123,34 +126,34 @@ const inlineShape = <Children extends S.Constraint>(children: Children) =>
     S.TaggedStruct("Path", {
       segments: S.Array(S.String).pipe(
         $I.annoteKey("Inline.Path.segments", { description: "The segments field of Inline.Path." })
-      ),
+      )
     }).pipe($I.annoteSchema("Inline.Path", { description: "The Inline.Path document variant." })),
     S.TaggedStruct("Strong", {
       content: S.suspend(() => children).pipe(
         $I.annoteKey("Inline.content", { description: "The ordered nested inline content." })
-      ),
+      )
     }).pipe($I.annoteSchema("Inline.Strong", { description: "The Inline.Strong document variant." })),
     S.TaggedStruct("Emphasis", {
       content: S.suspend(() => children).pipe(
         $I.annoteKey("Inline.content", { description: "The ordered nested inline content." })
-      ),
+      )
     }).pipe($I.annoteSchema("Inline.Emphasis", { description: "The Inline.Emphasis document variant." })),
     S.TaggedStruct("File", {
-      path: S.String.pipe($I.annoteKey("Inline.File.path", { description: "The path field of Inline.File." })),
-    }).pipe($I.annoteSchema("Inline.File", { description: "The Inline.File document variant." })),
-  ]).pipe($I.annoteSchema("Inline", { description: "Plain tagged content flowing inside a document line." }));
+      path: S.String.pipe($I.annoteKey("Inline.File.path", { description: "The path field of Inline.File." }))
+    }).pipe($I.annoteSchema("Inline.File", { description: "The Inline.File document variant." }))
+  ]).pipe($I.annoteSchema("Inline", { description: "Plain tagged content flowing inside a document line." }))
 
 // Array interfaces break recursive inference without duplicating any variant's fields.
 interface InlineChildren extends ReadonlyArray<Inline> {}
 interface InlineEncodedChildren extends ReadonlyArray<InlineEncoded> {}
-type InlineEncoded = ReturnType<typeof inlineShape<S.Codec<InlineEncodedChildren>>>["Encoded"];
+type InlineEncoded = ReturnType<typeof inlineShape<S.Codec<InlineEncodedChildren>>>["Encoded"]
 /**
  * The decoded inline content flowing inside a document line.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, InlineEncodedChildren>>>["Type"];
+export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, InlineEncodedChildren>>>["Type"]
 /**
  * Content that flows inside a line.
  *
@@ -177,7 +180,7 @@ export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, Inlin
  * @category schemas
  * @since 0.0.0
  */
-export const Inline = S.suspend((): S.Codec<Inline, InlineEncoded> => Inline).pipe(S.Array, inlineShape);
+export const Inline = S.suspend((): S.Codec<Inline, InlineEncoded> => Inline).pipe(S.Array, inlineShape)
 
 const treeNodeShape = <Children extends S.Constraint>(children: Children) =>
   S.Struct({
@@ -188,18 +191,18 @@ const treeNodeShape = <Children extends S.Constraint>(children: Children) =>
     /** Its children, in order. */
     children: S.suspend(() => children).pipe(
       $I.annoteKey("TreeNode.children", { description: "The ordered child tree nodes." })
-    ),
-  }).pipe($I.annoteSchema("TreeNode", { description: "A tree label and its ordered children." }));
+    )
+  }).pipe($I.annoteSchema("TreeNode", { description: "A tree label and its ordered children." }))
 interface TreeChildren extends ReadonlyArray<TreeNode> {}
 interface TreeNodeEncodedChildren extends ReadonlyArray<TreeNodeEncoded> {}
-type TreeNodeEncoded = ReturnType<typeof treeNodeShape<S.Codec<TreeNodeEncodedChildren>>>["Encoded"];
+type TreeNodeEncoded = ReturnType<typeof treeNodeShape<S.Codec<TreeNodeEncodedChildren>>>["Encoded"]
 /**
  * The decoded tree label and its ordered child nodes.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, TreeNodeEncodedChildren>>>["Type"];
+export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, TreeNodeEncodedChildren>>>["Type"]
 /**
  * A node of a {@link TreeNode} tree: a label and its children.
  *
@@ -216,7 +219,7 @@ export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, Tre
  * @category schemas
  * @since 0.0.0
  */
-export const TreeNode = S.suspend((): S.Codec<TreeNode, TreeNodeEncoded> => TreeNode).pipe(S.Array, treeNodeShape);
+export const TreeNode = S.suspend((): S.Codec<TreeNode, TreeNodeEncoded> => TreeNode).pipe(S.Array, treeNodeShape)
 
 /**
  * A table column: its header cell and optional alignment. A tagged node, so a renderer that builds a table from
@@ -241,14 +244,14 @@ export const Column = S.TaggedStruct("Column", {
   /** How the column's cells align; left when unset. */
   align: S.optionalKey(S.Literals(["left", "right", "center"])).pipe(
     $I.annoteKey("Column.align", { description: "How the column's cells align; left when unset." })
-  ),
-}).pipe($I.annoteSchema("Column", { description: "A table header and optional alignment." }));
+  )
+}).pipe($I.annoteSchema("Column", { description: "A table header and optional alignment." }))
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type Column = typeof Column.Type;
+export type Column = typeof Column.Type
 
 /**
  * Describes a labelled count and its resolved status for a `Counts` block.
@@ -282,8 +285,8 @@ export class Counter extends S.Opaque<Counter, { readonly brand: unique symbol }
       S.String,
       S.Struct({
         one: S.String.pipe($I.annoteKey("Counter.one", { description: "The one field of Counter." })),
-        other: S.String.pipe($I.annoteKey("Counter.other", { description: "The other field of Counter." })),
-      }),
+        other: S.String.pipe($I.annoteKey("Counter.other", { description: "The other field of Counter." }))
+      })
     ]).pipe($I.annoteKey("Counter.label", { description: "The label field of Counter." })),
     /** The count. */
     n: S.Finite.pipe($I.annoteKey("Counter.n", { description: "The n field of Counter." })),
@@ -292,7 +295,7 @@ export class Counter extends S.Opaque<Counter, { readonly brand: unique symbol }
     /** Show the counter when `n` is zero; by default a zero counter is hidden. */
     showZero: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("Counter.showZero", { description: "The showZero field of Counter." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("Counter", { description: "A labeled count with its resolved status and zero-display policy." })
   )
@@ -317,7 +320,7 @@ export declare namespace Counter {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Counter.Encoded;
+  export type Encoded = typeof Counter.Encoded
 }
 
 const Overflow = S.declare<(hidden: number) => ReadonlyArray<Inline>>(
@@ -330,11 +333,11 @@ const Overflow = S.declare<(hidden: number) => ReadonlyArray<Inline>>(
         S.Array(Inline).ast,
         SchemaTransformation.makeTransformation({
           decode: SchemaGetter.transform((content: ReadonlyArray<Inline>) => () => content),
-          encode: SchemaGetter.forbiddenEncoding,
+          encode: SchemaGetter.forbiddenEncoding
         })
-      ),
+      )
   })
-);
+)
 const Total = S.declare<(counters: ReadonlyArray<Counter.Encoded>) => number>(
   (value): value is (counters: ReadonlyArray<Counter.Encoded>) => number => P.isFunction(value)
 ).pipe(
@@ -345,11 +348,11 @@ const Total = S.declare<(counters: ReadonlyArray<Counter.Encoded>) => number>(
         S.Finite.ast,
         SchemaTransformation.makeTransformation({
           decode: SchemaGetter.transform((total: number) => () => total),
-          encode: SchemaGetter.forbiddenEncoding,
+          encode: SchemaGetter.forbiddenEncoding
         })
-      ),
+      )
   })
-);
+)
 const blockShape = <Children extends S.Constraint>(children: Children) =>
   S.Union([
     S.TaggedStruct("Heading", {
@@ -358,12 +361,12 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       content: S.Array(Inline).pipe(
         $I.annoteKey("Block.Heading.content", { description: "The content field of Block.Heading." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Heading", { description: "The Block.Heading document variant." })),
     S.TaggedStruct("Paragraph", {
       content: S.Array(Inline).pipe(
         $I.annoteKey("Block.Paragraph.content", { description: "The content field of Block.Paragraph." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Paragraph", { description: "The Block.Paragraph document variant." })),
     S.TaggedStruct("List", {
       items: S.suspend(() => children).pipe(
@@ -377,7 +380,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       compact: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Block.List.compact", { description: "The compact field of Block.List." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.List", { description: "The Block.List document variant." })),
     S.TaggedStruct("Table", {
       columns: S.Array(Column).pipe(
@@ -397,10 +400,10 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       style: S.optionalKey(S.Literal("pipe")).pipe(
         $I.annoteKey("Block.Table.style", { description: "The style field of Block.Table." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Table", { description: "The Block.Table document variant." })),
     S.TaggedStruct("Tree", {
-      root: TreeNode.pipe($I.annoteKey("Block.Tree.root", { description: "The root field of Block.Tree." })),
+      root: TreeNode.pipe($I.annoteKey("Block.Tree.root", { description: "The root field of Block.Tree." }))
     }).pipe($I.annoteSchema("Block.Tree", { description: "The Block.Tree document variant." })),
     S.TaggedStruct("Collapsible", {
       title: S.Array(Inline).pipe(
@@ -411,7 +414,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       open: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Block.Collapsible.open", { description: "The open field of Block.Collapsible." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Collapsible", { description: "The Block.Collapsible document variant." })),
     S.TaggedStruct("Callout", {
       kind: S.Literals(["note", "tip", "important", "warning", "caution"]).pipe(
@@ -419,13 +422,13 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       body: S.suspend(() => children).pipe(
         $I.annoteKey("Block.Callout.body", { description: "The callout body blocks." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Callout", { description: "The Block.Callout document variant." })),
     S.TaggedStruct("CodeBlock", {
       lang: S.optionalKey(S.String).pipe(
         $I.annoteKey("Block.CodeBlock.lang", { description: "The lang field of Block.CodeBlock." })
       ),
-      text: S.String.pipe($I.annoteKey("Block.CodeBlock.text", { description: "The text field of Block.CodeBlock." })),
+      text: S.String.pipe($I.annoteKey("Block.CodeBlock.text", { description: "The text field of Block.CodeBlock." }))
     }).pipe($I.annoteSchema("Block.CodeBlock", { description: "The Block.CodeBlock document variant." })),
     S.TaggedStruct("Diff", {
       expected: S.String.pipe(
@@ -434,9 +437,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       received: S.String.pipe(
         $I.annoteKey("Block.Diff.received", { description: "The received field of Block.Diff." })
       ),
-      cap: S.optionalKey(S.Finite).pipe(
-        $I.annoteKey("Block.Diff.cap", { description: "The cap field of Block.Diff." })
-      ),
+      cap: S.optionalKey(S.Finite).pipe($I.annoteKey("Block.Diff.cap", { description: "The cap field of Block.Diff." }))
     }).pipe($I.annoteSchema("Block.Diff", { description: "The Block.Diff document variant." })),
     S.TaggedStruct("Section", {
       title: Inline.pipe(
@@ -446,7 +447,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       children: S.suspend(() => children).pipe(
         $I.annoteKey("Block.Section.children", { description: "The ordered section blocks." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Section", { description: "The Block.Section document variant." })),
     S.TaggedStruct("Counts", {
       label: Inline.pipe(
@@ -481,7 +482,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
         S.Array,
         S.optionalKey,
         $I.annoteKey("Block.Counts.suffix", { description: "The suffix field of Block.Counts." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Counts", { description: "The Block.Counts document variant." })),
     S.TaggedStruct("CountsTable", {
       rows: S.Array(CountsRow).pipe(
@@ -499,16 +500,16 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
         S.Array,
         S.optionalKey,
         $I.annoteKey("Block.CountsTable.durationHeader", {
-          description: "The durationHeader field of Block.CountsTable.",
+          description: "The durationHeader field of Block.CountsTable."
         })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.CountsTable", { description: "The Block.CountsTable document variant." })),
     S.TaggedStruct("Lines", {
       lines: Inline.pipe(
         S.Array,
         S.Array,
         $I.annoteKey("Block.Lines.lines", { description: "The lines field of Block.Lines." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Lines", { description: "The Block.Lines document variant." })),
     S.TaggedStruct("Line", {
       content: S.Array(Inline).pipe(
@@ -519,7 +520,7 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       wrap: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Block.Line.wrap", { description: "The wrap field of Block.Line." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Line", { description: "The Block.Line document variant." })),
     S.TaggedStruct("DiffText", {
       text: S.String.pipe($I.annoteKey("Block.DiffText.text", { description: "The text field of Block.DiffText." })),
@@ -528,35 +529,35 @@ const blockShape = <Children extends S.Constraint>(children: Children) =>
       ),
       truncate: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Block.DiffText.truncate", { description: "The truncate field of Block.DiffText." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.DiffText", { description: "The Block.DiffText document variant." })),
     S.TaggedStruct("Verbatim", {
       text: S.String.pipe($I.annoteKey("Block.Verbatim.text", { description: "The text field of Block.Verbatim." })),
       indent: S.optionalKey(S.Finite).pipe(
         $I.annoteKey("Block.Verbatim.indent", { description: "The indent field of Block.Verbatim." })
-      ),
+      )
     }).pipe($I.annoteSchema("Block.Verbatim", { description: "The Block.Verbatim document variant." })),
     S.TaggedStruct("Annotation", {
       message: S.String.pipe(
         $I.annoteKey("Block.Annotation.message", { description: "The message field of Block.Annotation." })
       ),
-      ...AnnotationOptions.fields,
-    }).pipe($I.annoteSchema("Block.Annotation", { description: "The Block.Annotation document variant." })),
+      ...AnnotationOptions.fields
+    }).pipe($I.annoteSchema("Block.Annotation", { description: "The Block.Annotation document variant." }))
   ]).pipe(
     $I.annoteSchema("Block", {
-      description: "Plain tagged document blocks, including recursive containers and callbacks.",
+      description: "Plain tagged document blocks, including recursive containers and callbacks."
     })
-  );
+  )
 interface BlockChildren extends ReadonlyArray<Block> {}
 interface BlockEncodedChildren extends ReadonlyArray<BlockEncoded> {}
-type BlockEncoded = ReturnType<typeof blockShape<S.Codec<BlockEncodedChildren>>>["Encoded"];
+type BlockEncoded = ReturnType<typeof blockShape<S.Codec<BlockEncodedChildren>>>["Encoded"]
 /**
  * The decoded document block, including recursive containers.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type Block = ReturnType<typeof blockShape<S.Codec<BlockChildren, BlockEncodedChildren>>>["Type"];
+export type Block = ReturnType<typeof blockShape<S.Codec<BlockChildren, BlockEncodedChildren>>>["Type"]
 /**
  * **Details**
  *
@@ -601,7 +602,7 @@ export const Block: S.Codec<Block, BlockEncoded> = S.suspend(() =>
   S.suspend((): S.Codec<Block, BlockEncoded> => Block).pipe(S.Array, blockShape)
 ).pipe(
   $I.annoteSchema("Block", { description: "Plain tagged document blocks with recursive containers and callbacks." })
-);
+)
 
 /**
  * Where and how a GitHub Actions annotation is shown: its level, and an optional position and title.
@@ -621,16 +622,16 @@ export const Block: S.Codec<Block, BlockEncoded> = S.suspend(() =>
  */
 export const AnnotationOptions = S.Struct(GithubAnnotationProperties.fields).pipe(
   $I.annoteSchema("AnnotationOptions", {
-    description: "A GitHub Actions annotation level and optional position and title.",
+    description: "A GitHub Actions annotation level and optional position and title."
   })
-);
+)
 /**
  * The decoded level and optional source position of a workflow annotation.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type AnnotationOptions = typeof AnnotationOptions.Type;
+export type AnnotationOptions = typeof AnnotationOptions.Type
 
 /**
  * One row of a `CountsTable`: its label, its counters and how long it took.
@@ -659,7 +660,7 @@ export class CountsRow extends S.Opaque<CountsRow, { readonly brand: unique symb
     /** How long it took, in milliseconds, shown with `Fmt.duration` in the duration column. */
     durationMs: S.optionalKey(S.Finite).pipe(
       $I.annoteKey("CountsRow.durationMs", { description: "The durationMs field of CountsRow." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CountsRow", { description: "A counts-table row with label, counters and optional duration." })
   )
@@ -682,7 +683,7 @@ export declare namespace CountsRow {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CountsRow.Encoded;
+  export type Encoded = typeof CountsRow.Encoded
 }
 
 /**
@@ -706,7 +707,7 @@ export class CountsTableOptions extends S.Opaque<CountsTableOptions, { readonly 
       S.Union([S.String, S.toType(Inline), S.Array(S.Union([S.String, S.toType(Inline)]))])
     ).pipe(
       $I.annoteKey("CountsTableOptions.durationHeader", {
-        description: "The durationHeader field of CountsTableOptions.",
+        description: "The durationHeader field of CountsTableOptions."
       })
     ),
     /** The header of the label column, such as `Project`; empty when unset. */
@@ -718,7 +719,7 @@ export class CountsTableOptions extends S.Opaque<CountsTableOptions, { readonly 
     /** A last row summing each column: labelled with a plain `Total` when `true`, or with the content given (`Doc.strong("Total")` for a bold one). */
     totalRow: S.optionalKey(
       S.Union([S.Boolean, S.Union([S.String, S.toType(Inline), S.Array(S.Union([S.String, S.toType(Inline)]))])])
-    ).pipe($I.annoteKey("CountsTableOptions.totalRow", { description: "The totalRow field of CountsTableOptions." })),
+    ).pipe($I.annoteKey("CountsTableOptions.totalRow", { description: "The totalRow field of CountsTableOptions." }))
   }).pipe($I.annoteSchema("CountsTableOptions", { description: "Plain CountsTableOptions data." }))
 ) {}
 /**
@@ -740,7 +741,7 @@ export declare namespace CountsTableOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CountsTableOptions.Encoded;
+  export type Encoded = typeof CountsTableOptions.Encoded
 }
 
 /**
@@ -768,7 +769,7 @@ export class OverflowOptions extends S.Opaque<OverflowOptions, { readonly brand:
     /** Says what the hidden rows amount to, given how many there are; it is a function and is never serialised. */
     overflow: S.optionalKey(OverflowOptionsOverflow).pipe(
       $I.annoteKey("OverflowOptions.overflow", { description: "The overflow field of OverflowOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("OverflowOptions", { description: "Plain OverflowOptions data." }))
 ) {}
 /**
@@ -790,7 +791,7 @@ export declare namespace OverflowOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof OverflowOptions.Encoded;
+  export type Encoded = typeof OverflowOptions.Encoded
 }
 
 /**
@@ -813,7 +814,7 @@ export class ListOptions extends S.Opaque<ListOptions, { readonly brand: unique 
     /** No blank lines between the children of an item, such as a section's title and body. */
     compact: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("ListOptions.compact", { description: "The compact field of ListOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("ListOptions", { description: "Plain ListOptions data." }))
 ) {}
 /**
@@ -835,7 +836,7 @@ export declare namespace ListOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ListOptions.Encoded;
+  export type Encoded = typeof ListOptions.Encoded
 }
 
 /**
@@ -861,7 +862,7 @@ export class TableOptions extends S.Opaque<TableOptions, { readonly brand: uniqu
      */
     style: S.optionalKey(S.Literal("pipe")).pipe(
       $I.annoteKey("TableOptions.style", { description: "The style field of TableOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("TableOptions", { description: "Plain TableOptions data." }))
 ) {}
 /**
@@ -883,7 +884,7 @@ export declare namespace TableOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TableOptions.Encoded;
+  export type Encoded = typeof TableOptions.Encoded
 }
 
 /**
@@ -909,7 +910,7 @@ export class LinkOptions extends S.Opaque<LinkOptions, { readonly brand: unique 
      */
     suffix: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("LinkOptions.suffix", { description: "The suffix field of LinkOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("LinkOptions", { description: "Plain LinkOptions data." }))
 ) {}
 /**
@@ -931,7 +932,7 @@ export declare namespace LinkOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof LinkOptions.Encoded;
+  export type Encoded = typeof LinkOptions.Encoded
 }
 
 /**
@@ -941,7 +942,7 @@ export declare namespace LinkOptions {
  * @category type-level
  * @since 0.0.0
  */
-export type Document = ReadonlyArray<Block>;
+export type Document = ReadonlyArray<Block>
 
 /**
  * What a constructor accepts for content: a string, one `Inline`, or an array of either.
@@ -954,7 +955,7 @@ export type Document = ReadonlyArray<Block>;
  * @category type-level
  * @since 0.0.0
  */
-export type InlineInput = string | Inline | ReadonlyArray<string | Inline>;
+export type InlineInput = string | Inline | ReadonlyArray<string | Inline>
 
 /**
  * A tree node as a constructor accepts it: the label may be a string and `children` may be left out.
@@ -981,7 +982,7 @@ export class TreeInput extends S.Opaque<TreeInput, { readonly brand: unique symb
     /** What the node says. */
     label: S.Union([S.String, S.toType(Inline), S.Array(S.Union([S.String, S.toType(Inline)]))]).pipe(
       $I.annoteKey("TreeInput.label", { description: "The label field of TreeInput." })
-    ),
+    )
   }).pipe($I.annoteSchema("TreeInput", { description: "Plain TreeInput data." }))
 ) {}
 /**
@@ -1004,8 +1005,8 @@ export declare namespace TreeInput {
    * @since 0.0.0
    */
   export interface Encoded {
-    readonly children?: ReadonlyArray<Encoded>;
-    readonly label: InlineInput;
+    readonly children?: ReadonlyArray<Encoded>
+    readonly label: InlineInput
   }
 }
 
@@ -1016,7 +1017,7 @@ export declare namespace TreeInput {
  * @category type-level
  * @since 0.0.0
  */
-export type InlineOf<Tag extends Inline["_tag"]> = Extract<Inline, { readonly _tag: Tag }>;
+export type InlineOf<Tag extends Inline["_tag"]> = Extract<Inline, { readonly _tag: Tag }>
 
 /**
  * The block node with a given `_tag`, so a constructor can return its precise type.
@@ -1025,7 +1026,7 @@ export type InlineOf<Tag extends Inline["_tag"]> = Extract<Inline, { readonly _t
  * @category type-level
  * @since 0.0.0
  */
-export type BlockOf<Tag extends Block["_tag"]> = Extract<Block, { readonly _tag: Tag }>;
+export type BlockOf<Tag extends Block["_tag"]> = Extract<Block, { readonly _tag: Tag }>
 
 /**
  * **Example** (Validate plain options)
@@ -1081,7 +1082,7 @@ export class CountsOptions extends S.Opaque<CountsOptions, { readonly brand: uni
     /** Replaces the default total, the sum of `n` over every counter, for example to fold timed-out runs in. */
     total: S.optionalKey(CountsOptionsTotal).pipe(
       $I.annoteKey("CountsOptions.total", { description: "The total field of CountsOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("CountsOptions", { description: "Plain CountsOptions data." }))
 ) {}
 /**
@@ -1103,76 +1104,76 @@ export declare namespace CountsOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof CountsOptions.Encoded;
+  export type Encoded = typeof CountsOptions.Encoded
 }
 
 /** What {@link Doc.counter} counts: the counter's key, label, number and zero policy. */
 type CounterOptions = {
-  readonly key: string;
-  readonly label: string | { readonly one: string; readonly other: string };
-  readonly n: number;
-  readonly showZero?: boolean;
-};
+  readonly key: string
+  readonly label: string | { readonly one: string; readonly other: string }
+  readonly n: number
+  readonly showZero?: boolean
+}
 
 /** One row of a {@link Doc.countsTable}: its label, its counters and an optional duration. */
 type CountsTableRowInput = {
-  readonly label: InlineInput;
-  readonly counters: ReadonlyArray<Counter.Encoded>;
-  readonly durationMs?: number;
-};
+  readonly label: InlineInput
+  readonly counters: ReadonlyArray<Counter.Encoded>
+  readonly durationMs?: number
+}
 
 /** One column of a {@link Doc.table}: its header and alignment. */
-type TableColumnInput = { readonly header: InlineInput; readonly align?: "left" | "right" | "center" };
+type TableColumnInput = { readonly header: InlineInput; readonly align?: "left" | "right" | "center" }
 
 /** How a {@link Doc.line} is laid out: cut to the width, or kept on one line. */
-type LineOptions = { readonly truncate?: boolean; readonly wrap?: boolean };
+type LineOptions = { readonly truncate?: boolean; readonly wrap?: boolean }
 
-const isList = (input: InlineInput): input is ReadonlyArray<string | Inline> => A.isArray(input);
+const isList = (input: InlineInput): input is ReadonlyArray<string | Inline> => A.isArray(input)
 
 /** Write a rendered document only when it has content. */
 const writeRendered = (text: string, stream: "stdout" | "stderr") =>
-  text === "" ? Effect.void : stream === "stderr" ? Console.error(text) : Console.log(text);
+  text === "" ? Effect.void : stream === "stderr" ? Console.error(text) : Console.log(text)
 
 const text = (value: string, token?: TokenName | Style.Encoded): InlineOf<"Text"> => ({
   _tag: "Text",
   value,
   ...O.getSomesStruct({
-    token: O.map(O.fromUndefinedOr(token), (value) => (P.isString(value) ? value : Style.make(value))),
-  }),
-});
+    token: O.map(O.fromUndefinedOr(token), (value) => (P.isString(value) ? value : Style.make(value)))
+  })
+})
 
-const inlineOne = (part: string | Inline): Inline => (P.isString(part) ? text(part) : part);
+const inlineOne = (part: string | Inline): Inline => (P.isString(part) ? text(part) : part)
 
 const inlines = (input: InlineInput): ReadonlyArray<Inline> =>
-  A.copy(isList(input) ? A.map(input, inlineOne) : [inlineOne(input)]);
+  A.copy(isList(input) ? A.map(input, inlineOne) : [inlineOne(input)])
 
 const overflowOf =
   (overflow: (hidden: number) => InlineInput): ((hidden: number) => ReadonlyArray<Inline>) =>
   (hidden) =>
-    inlines(overflow(hidden));
+    inlines(overflow(hidden))
 
 const overflowFields = (options: OverflowOptions.Encoded | undefined) => ({
   ...O.getSomesStruct({ cap: O.fromUndefinedOr(options?.cap) }),
-  ...O.getSomesStruct({ overflow: O.map(O.fromUndefinedOr(options?.overflow), overflowOf) }),
-});
+  ...O.getSomesStruct({ overflow: O.map(O.fromUndefinedOr(options?.overflow), overflowOf) })
+})
 
 const treeNode = (input: TreeInput.Encoded): TreeNode => ({
   label: inlines(input.label),
-  children: A.copy(A.map(input.children ?? [], treeNode)),
-});
+  children: A.copy(A.map(input.children ?? [], treeNode))
+})
 
 const statusDef = (def: StatusDef.Encoded): StatusDef =>
   StatusDef.make({
     ...def,
-    token: P.isString(def.token) ? def.token : Style.make(def.token),
-  });
+    token: P.isString(def.token) ? def.token : Style.make(def.token)
+  })
 
 const counterOf = (counter: Counter.Encoded): Counter =>
   Counter.make({
     ...counter,
     label: P.isString(counter.label) ? counter.label : { one: counter.label.one, other: counter.label.other },
-    status: StatusRef.make({ name: counter.status.name, def: statusDef(counter.status.def) }),
-  });
+    status: StatusRef.make({ name: counter.status.name, def: statusDef(counter.status.def) })
+  })
 
 /**
  * **Example** (Validate plain options)
@@ -1208,7 +1209,7 @@ export class DocPrintOptions extends S.Opaque<DocPrintOptions, { readonly brand:
     /** The display columns to lay out at, replacing the audience's default; see `Render.context`. */
     width: S.optionalKey(AnyNumber).pipe(
       $I.annoteKey("DocPrintOptions.width", { description: "The width field of DocPrintOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("DocPrintOptions", { description: "Plain DocPrintOptions data." }))
 ) {}
 /**
@@ -1230,7 +1231,7 @@ export declare namespace DocPrintOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof DocPrintOptions.Encoded;
+  export type Encoded = typeof DocPrintOptions.Encoded
 }
 
 /**
@@ -1285,7 +1286,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static text(value: string, token?: TokenName | Style.Encoded): InlineOf<"Text"> {
-    return text(value, token);
+    return text(value, token)
   }
 
   /**
@@ -1304,7 +1305,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static code(value: string): InlineOf<"Code"> {
-    return { _tag: "Code", value };
+    return { _tag: "Code", value }
   }
 
   /**
@@ -1324,7 +1325,7 @@ export abstract class Doc {
    * @category constructors
    * @since 0.0.0
    */
-  static link(target: LinkTargetInput, label?: InlineInput, options?: LinkOptions.Encoded): InlineOf<"Link">;
+  static link(target: LinkTargetInput, label?: InlineInput, options?: LinkOptions.Encoded): InlineOf<"Link">
   /**
    * A link when there is a target, and its label alone when there is none: a string label as a `Text`, every other
    * inline as itself.
@@ -1343,21 +1344,21 @@ export abstract class Doc {
    * @category constructors
    * @since 0.0.0
    */
-  static link(target: LinkTargetInput | undefined, label: string | Inline, options?: LinkOptions.Encoded): Inline;
+  static link(target: LinkTargetInput | undefined, label: string | Inline, options?: LinkOptions.Encoded): Inline
   static link(
     target: LinkTargetInput | undefined,
     label?: InlineInput,
     options?: LinkOptions.Encoded
   ): InlineInput | undefined {
-    if (target === undefined) return P.isString(label) ? text(label) : label;
-    const admitted = admitLinkTarget(target);
-    const fallback = "url" in admitted ? admitted.url : admitted.file;
+    if (target === undefined) return P.isString(label) ? text(label) : label
+    const admitted = admitLinkTarget(target)
+    const fallback = "url" in admitted ? admitted.url : admitted.file
     return {
       _tag: "Link",
       target: admitted,
       label: inlines(label ?? fallback),
-      ...O.getSomesStruct({ suffix: O.fromUndefinedOr(options?.suffix) }),
-    };
+      ...O.getSomesStruct({ suffix: O.fromUndefinedOr(options?.suffix) })
+    }
   }
 
   /**
@@ -1382,16 +1383,13 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly status: {
-    <N extends string>(vocab: Status<N>, name: NoInfer<N>): InlineOf<"StatusMark">;
-    <N extends string>(name: N): (vocab: Status<N>) => InlineOf<"StatusMark">;
-  } = dual(
-    2,
-    <N extends string>(vocab: Status<N>, name: NoInfer<N>): InlineOf<"StatusMark"> => ({
-      _tag: "StatusMark",
-      name,
-      def: statusDef(vocab.resolve(name)),
-    })
-  );
+    <N extends string>(vocab: Status<N>, name: NoInfer<N>): InlineOf<"StatusMark">
+    <N extends string>(name: N): (vocab: Status<N>) => InlineOf<"StatusMark">
+  } = dual(2, <N extends string>(vocab: Status<N>, name: NoInfer<N>): InlineOf<"StatusMark"> => ({
+    _tag: "StatusMark",
+    name,
+    def: statusDef(vocab.resolve(name))
+  }))
 
   /**
    * Content in bold: markdown `**…**`, bold in `ansi`, and the content as is in plain and `githubLog`.
@@ -1409,7 +1407,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static strong(...content: Array<InlineInput>): InlineOf<"Strong"> {
-    return { _tag: "Strong", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) };
+    return { _tag: "Strong", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
   }
 
   /**
@@ -1429,7 +1427,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static em(...content: Array<InlineInput>): InlineOf<"Emphasis"> {
-    return { _tag: "Emphasis", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) };
+    return { _tag: "Emphasis", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
   }
 
   /**
@@ -1448,7 +1446,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static file(path: string): InlineOf<"File"> {
-    return { _tag: "File", path };
+    return { _tag: "File", path }
   }
 
   /**
@@ -1467,7 +1465,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static path(...segments: Array<string>): InlineOf<"Path"> {
-    return { _tag: "Path", segments: A.copy(segments) };
+    return { _tag: "Path", segments: A.copy(segments) }
   }
 
   /**
@@ -1487,16 +1485,13 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly heading: {
-    (level: 1 | 2 | 3 | 4, content: InlineInput): BlockOf<"Heading">;
-    (content: InlineInput): (level: 1 | 2 | 3 | 4) => BlockOf<"Heading">;
-  } = dual(
-    2,
-    (level: 1 | 2 | 3 | 4, content: InlineInput): BlockOf<"Heading"> => ({
-      _tag: "Heading",
-      level,
-      content: inlines(content),
-    })
-  );
+    (level: 1 | 2 | 3 | 4, content: InlineInput): BlockOf<"Heading">
+    (content: InlineInput): (level: 1 | 2 | 3 | 4) => BlockOf<"Heading">
+  } = dual(2, (level: 1 | 2 | 3 | 4, content: InlineInput): BlockOf<"Heading"> => ({
+    _tag: "Heading",
+    level,
+    content: inlines(content)
+  }))
 
   /**
    * One logical line of content.
@@ -1514,7 +1509,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static paragraph(...content: Array<InlineInput>): BlockOf<"Paragraph"> {
-    return { _tag: "Paragraph", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) };
+    return { _tag: "Paragraph", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
   }
 
   /**
@@ -1534,17 +1529,17 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly list: {
-    (items: ReadonlyArray<Block>, options?: ListOptions.Encoded): BlockOf<"List">;
-    (options?: ListOptions.Encoded): (items: ReadonlyArray<Block>) => BlockOf<"List">;
+    (items: ReadonlyArray<Block>, options?: ListOptions.Encoded): BlockOf<"List">
+    (options?: ListOptions.Encoded): (items: ReadonlyArray<Block>) => BlockOf<"List">
   } = dual(
     (args) => A.isArray(args[0]),
     (items: ReadonlyArray<Block>, options?: ListOptions.Encoded): BlockOf<"List"> => ({
       _tag: "List",
       items: A.copy(items),
       ...overflowFields(options),
-      ...O.getSomesStruct({ compact: O.fromUndefinedOr(options?.compact) }),
+      ...O.getSomesStruct({ compact: O.fromUndefinedOr(options?.compact) })
     })
-  );
+  )
 
   /**
    * Arranges inline content into columns and rows for tabular rendering.
@@ -1569,11 +1564,11 @@ export abstract class Doc {
       columns: ReadonlyArray<TableColumnInput>,
       rows: ReadonlyArray<ReadonlyArray<InlineInput>>,
       options?: TableOptions.Encoded
-    ): BlockOf<"Table">;
+    ): BlockOf<"Table">
     (
       rows: ReadonlyArray<ReadonlyArray<InlineInput>>,
       options?: TableOptions.Encoded
-    ): (columns: ReadonlyArray<TableColumnInput>) => BlockOf<"Table">;
+    ): (columns: ReadonlyArray<TableColumnInput>) => BlockOf<"Table">
   } = dual(
     // The data-first form always has the rows, an array, second; the data-last form has the options there, or nothing.
     (args) => A.isArray(args[1]),
@@ -1587,14 +1582,14 @@ export abstract class Doc {
         A.map(columns, (column) => ({
           _tag: "Column" as const,
           header: inlines(column.header),
-          ...O.getSomesStruct({ align: O.fromUndefinedOr(column.align) }),
+          ...O.getSomesStruct({ align: O.fromUndefinedOr(column.align) })
         }))
       ),
       rows: A.copy(A.map(rows, (row) => A.copy(A.map(row, inlines)))),
       ...overflowFields(options),
-      ...O.getSomesStruct({ style: O.fromUndefinedOr(options?.style) }),
+      ...O.getSomesStruct({ style: O.fromUndefinedOr(options?.style) })
     })
-  );
+  )
 
   /**
    * Builds nested labels for tree rendering.
@@ -1612,7 +1607,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static tree(root: TreeInput.Encoded): BlockOf<"Tree"> {
-    return { _tag: "Tree", root: treeNode(root) };
+    return { _tag: "Tree", root: treeNode(root) }
   }
 
   /**
@@ -1633,8 +1628,8 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly collapsible: {
-    (title: InlineInput, body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): BlockOf<"Collapsible">;
-    (body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): (title: InlineInput) => BlockOf<"Collapsible">;
+    (title: InlineInput, body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): BlockOf<"Collapsible">
+    (body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): (title: InlineInput) => BlockOf<"Collapsible">
   } = dual(
     // The data-first form always has the body, an array, second; the data-last form has the options there, or nothing.
     (args) => A.isArray(args[1]),
@@ -1646,9 +1641,9 @@ export abstract class Doc {
       _tag: "Collapsible",
       title: inlines(title),
       body: A.copy(body),
-      ...O.getSomesStruct({ open: O.fromUndefinedOr(options?.open) }),
+      ...O.getSomesStruct({ open: O.fromUndefinedOr(options?.open) })
     })
-  );
+  )
 
   /**
    * Highlights a body of blocks with a callout kind.
@@ -1667,16 +1662,16 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly callout: {
-    (kind: "note" | "tip" | "important" | "warning" | "caution", body: ReadonlyArray<Block>): BlockOf<"Callout">;
-    (body: ReadonlyArray<Block>): (kind: "note" | "tip" | "important" | "warning" | "caution") => BlockOf<"Callout">;
+    (kind: "note" | "tip" | "important" | "warning" | "caution", body: ReadonlyArray<Block>): BlockOf<"Callout">
+    (body: ReadonlyArray<Block>): (kind: "note" | "tip" | "important" | "warning" | "caution") => BlockOf<"Callout">
   } = dual(
     2,
     (kind: "note" | "tip" | "important" | "warning" | "caution", body: ReadonlyArray<Block>): BlockOf<"Callout"> => ({
       _tag: "Callout",
       kind,
-      body: A.copy(body),
+      body: A.copy(body)
     })
-  );
+  )
 
   /**
    * Preserves code text with an optional language for fenced rendering.
@@ -1695,7 +1690,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static codeBlock(text: string, lang?: string): BlockOf<"CodeBlock"> {
-    return { _tag: "CodeBlock", ...O.getSomesStruct({ lang: O.fromUndefinedOr(lang) }), text };
+    return { _tag: "CodeBlock", ...O.getSomesStruct({ lang: O.fromUndefinedOr(lang) }), text }
   }
 
   /**
@@ -1716,8 +1711,8 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly diff: {
-    (expected: string, received: string, options?: { readonly cap?: number }): BlockOf<"Diff">;
-    (received: string, options?: { readonly cap?: number }): (expected: string) => BlockOf<"Diff">;
+    (expected: string, received: string, options?: { readonly cap?: number }): BlockOf<"Diff">
+    (received: string, options?: { readonly cap?: number }): (expected: string) => BlockOf<"Diff">
   } = dual(
     // The data-first form always has `received`, a string, second; the data-last form has the options there, or nothing.
     (args) => P.isString(args[1]),
@@ -1725,9 +1720,9 @@ export abstract class Doc {
       _tag: "Diff",
       expected,
       received,
-      ...O.getSomesStruct({ cap: O.fromUndefinedOr(options?.cap) }),
+      ...O.getSomesStruct({ cap: O.fromUndefinedOr(options?.cap) })
     })
-  );
+  )
 
   /**
    * Children under an optional title.
@@ -1752,16 +1747,13 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly section: {
-    (title: InlineInput | undefined, children: ReadonlyArray<Block>): BlockOf<"Section">;
-    (children: ReadonlyArray<Block>): (title: InlineInput | undefined) => BlockOf<"Section">;
-  } = dual(
-    2,
-    (title: InlineInput | undefined, children: ReadonlyArray<Block>): BlockOf<"Section"> => ({
-      _tag: "Section",
-      ...O.getSomesStruct({ title: O.map(O.fromUndefinedOr(title), inlines) }),
-      children: A.copy(children),
-    })
-  );
+    (title: InlineInput | undefined, children: ReadonlyArray<Block>): BlockOf<"Section">
+    (children: ReadonlyArray<Block>): (title: InlineInput | undefined) => BlockOf<"Section">
+  } = dual(2, (title: InlineInput | undefined, children: ReadonlyArray<Block>): BlockOf<"Section"> => ({
+    _tag: "Section",
+    ...O.getSomesStruct({ title: O.map(O.fromUndefinedOr(title), inlines) }),
+    children: A.copy(children)
+  }))
 
   /**
    * One counter of a `Counts` block, with its status definition resolved.
@@ -1793,20 +1785,18 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly counter: {
-    <N extends string>(vocab: Status<N>, name: NoInfer<N>, options: CounterOptions): Counter;
-    <N extends string>(name: N, options: CounterOptions): (vocab: Status<N>) => Counter;
-  } = dual(
-    3,
-    <N extends string>(vocab: Status<N>, name: NoInfer<N>, options: CounterOptions): Counter =>
-      counterOf({
-        key: options.key,
-        label: options.label,
-        n: options.n,
-        // Plain fields: `counterOf` admits the status, its definition and the counter once each.
-        status: { name, def: vocab.resolve(name) },
-        ...O.getSomesStruct({ showZero: O.fromUndefinedOr(options.showZero) }),
-      })
-  );
+    <N extends string>(vocab: Status<N>, name: NoInfer<N>, options: CounterOptions): Counter
+    <N extends string>(name: N, options: CounterOptions): (vocab: Status<N>) => Counter
+  } = dual(3, <N extends string>(vocab: Status<N>, name: NoInfer<N>, options: CounterOptions): Counter =>
+    counterOf({
+      key: options.key,
+      label: options.label,
+      n: options.n,
+      // Plain fields: `counterOf` admits the status, its definition and the counter once each.
+      status: { name, def: vocab.resolve(name) },
+      ...O.getSomesStruct({ showZero: O.fromUndefinedOr(options.showZero) })
+    })
+  )
 
   /**
    * Builds a counter summary in the requested layout.
@@ -1834,8 +1824,8 @@ export abstract class Doc {
       layout: options.layout,
       ...O.getSomesStruct({ share: O.fromUndefinedOr(options.share) }),
       ...O.getSomesStruct({ paint: O.fromUndefinedOr(options.paint) }),
-      ...O.getSomesStruct({ suffix: O.map(O.fromUndefinedOr(options.suffix), inlines) }),
-    };
+      ...O.getSomesStruct({ suffix: O.map(O.fromUndefinedOr(options.suffix), inlines) })
+    }
   }
 
   /**
@@ -1868,12 +1858,12 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly countsTable: {
-    (rows: ReadonlyArray<CountsTableRowInput>, options?: CountsTableOptions.Encoded): BlockOf<"CountsTable">;
-    (options?: CountsTableOptions.Encoded): (rows: ReadonlyArray<CountsTableRowInput>) => BlockOf<"CountsTable">;
+    (rows: ReadonlyArray<CountsTableRowInput>, options?: CountsTableOptions.Encoded): BlockOf<"CountsTable">
+    (options?: CountsTableOptions.Encoded): (rows: ReadonlyArray<CountsTableRowInput>) => BlockOf<"CountsTable">
   } = dual(
     (args) => A.isArray(args[0]),
     (rows: ReadonlyArray<CountsTableRowInput>, options?: CountsTableOptions.Encoded): BlockOf<"CountsTable"> => {
-      const totalRow = options?.totalRow;
+      const totalRow = options?.totalRow
       return {
         _tag: "CountsTable",
         rows: A.copy(
@@ -1881,18 +1871,18 @@ export abstract class Doc {
             CountsRow.make({
               label: inlines(row.label),
               counters: A.copy(A.map(row.counters, counterOf)),
-              ...O.getSomesStruct({ durationMs: O.fromUndefinedOr(row.durationMs) }),
+              ...O.getSomesStruct({ durationMs: O.fromUndefinedOr(row.durationMs) })
             })
           )
         ),
         ...O.getSomesStruct({
-          totalRow: O.map(O.fromUndefinedOr(totalRow), (row) => (P.isBoolean(row) ? row : inlines(row))),
+          totalRow: O.map(O.fromUndefinedOr(totalRow), (row) => (P.isBoolean(row) ? row : inlines(row)))
         }),
         ...O.getSomesStruct({ labelHeader: O.map(O.fromUndefinedOr(options?.labelHeader), inlines) }),
-        ...O.getSomesStruct({ durationHeader: O.map(O.fromUndefinedOr(options?.durationHeader), inlines) }),
-      };
+        ...O.getSomesStruct({ durationHeader: O.map(O.fromUndefinedOr(options?.durationHeader), inlines) })
+      }
     }
-  );
+  )
 
   /**
    * Lines, one per entry, in every renderer: markdown joins them with hard breaks so they never collapse into one.
@@ -1910,7 +1900,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static lines(lines: ReadonlyArray<InlineInput>): BlockOf<"Lines"> {
-    return { _tag: "Lines", lines: A.copy(A.map(lines, inlines)) };
+    return { _tag: "Lines", lines: A.copy(A.map(lines, inlines)) }
   }
 
   /**
@@ -1939,17 +1929,17 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly line: {
-    (content: InlineInput, options?: LineOptions): BlockOf<"Line">;
-    (options?: LineOptions): (content: InlineInput) => BlockOf<"Line">;
+    (content: InlineInput, options?: LineOptions): BlockOf<"Line">
+    (options?: LineOptions): (content: InlineInput) => BlockOf<"Line">
   } = dual(
     (args) => P.isString(args[0]) || A.isArray(args[0]) || P.hasProperty(args[0], "_tag"),
     (content: InlineInput, options?: { readonly truncate?: boolean; readonly wrap?: boolean }): BlockOf<"Line"> => ({
       _tag: "Line",
       content: inlines(content),
       ...O.getSomesStruct({ truncate: O.fromUndefinedOr(options?.truncate) }),
-      ...O.getSomesStruct({ wrap: O.fromUndefinedOr(options?.wrap) }),
+      ...O.getSomesStruct({ wrap: O.fromUndefinedOr(options?.wrap) })
     })
-  );
+  )
 
   /**
    * A unified diff as given, such as a test runner's: sanitized, its `+` and `-` lines painted `success` and
@@ -1978,17 +1968,17 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly diffText: {
-    (unified: string, options?: { readonly cap?: number; readonly truncate?: boolean }): BlockOf<"DiffText">;
-    (options?: { readonly cap?: number; readonly truncate?: boolean }): (unified: string) => BlockOf<"DiffText">;
+    (unified: string, options?: { readonly cap?: number; readonly truncate?: boolean }): BlockOf<"DiffText">
+    (options?: { readonly cap?: number; readonly truncate?: boolean }): (unified: string) => BlockOf<"DiffText">
   } = dual(
     (args) => P.isString(args[0]),
     (unified: string, options?: { readonly cap?: number; readonly truncate?: boolean }): BlockOf<"DiffText"> => ({
       _tag: "DiffText",
       text: unified,
       ...O.getSomesStruct({ cap: O.fromUndefinedOr(options?.cap) }),
-      ...O.getSomesStruct({ truncate: O.fromUndefinedOr(options?.truncate) }),
+      ...O.getSomesStruct({ truncate: O.fromUndefinedOr(options?.truncate) })
     })
-  );
+  )
 
   /**
    * Lines kept exactly: each indented by `indent` spaces, sanitized, and never wrapped.
@@ -2014,16 +2004,16 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly verbatim: {
-    (text: string, options?: { readonly indent?: number }): BlockOf<"Verbatim">;
-    (options?: { readonly indent?: number }): (text: string) => BlockOf<"Verbatim">;
+    (text: string, options?: { readonly indent?: number }): BlockOf<"Verbatim">
+    (options?: { readonly indent?: number }): (text: string) => BlockOf<"Verbatim">
   } = dual(
     (args) => P.isString(args[0]),
     (text: string, options?: { readonly indent?: number }): BlockOf<"Verbatim"> => ({
       _tag: "Verbatim",
       text,
-      ...O.getSomesStruct({ indent: O.fromUndefinedOr(options?.indent) }),
+      ...O.getSomesStruct({ indent: O.fromUndefinedOr(options?.indent) })
     })
-  );
+  )
 
   /**
    * A GitHub Actions annotation: `Render.githubLog` writes it as one workflow command (`::error file=…::message`),
@@ -2049,22 +2039,19 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static readonly annotation: {
-    (options: AnnotationOptions, message: string): BlockOf<"Annotation">;
-    (message: string): (options: AnnotationOptions) => BlockOf<"Annotation">;
-  } = dual(
-    2,
-    (options: AnnotationOptions, message: string): BlockOf<"Annotation"> => ({
-      _tag: "Annotation",
-      level: options.level,
-      ...O.getSomesStruct({ file: O.fromUndefinedOr(options.file) }),
-      ...O.getSomesStruct({ line: O.fromUndefinedOr(options.line) }),
-      ...O.getSomesStruct({ col: O.fromUndefinedOr(options.col) }),
-      ...O.getSomesStruct({ endLine: O.fromUndefinedOr(options.endLine) }),
-      ...O.getSomesStruct({ endColumn: O.fromUndefinedOr(options.endColumn) }),
-      ...O.getSomesStruct({ title: O.fromUndefinedOr(options.title) }),
-      message,
-    })
-  );
+    (options: AnnotationOptions, message: string): BlockOf<"Annotation">
+    (message: string): (options: AnnotationOptions) => BlockOf<"Annotation">
+  } = dual(2, (options: AnnotationOptions, message: string): BlockOf<"Annotation"> => ({
+    _tag: "Annotation",
+    level: options.level,
+    ...O.getSomesStruct({ file: O.fromUndefinedOr(options.file) }),
+    ...O.getSomesStruct({ line: O.fromUndefinedOr(options.line) }),
+    ...O.getSomesStruct({ col: O.fromUndefinedOr(options.col) }),
+    ...O.getSomesStruct({ endLine: O.fromUndefinedOr(options.endLine) }),
+    ...O.getSomesStruct({ endColumn: O.fromUndefinedOr(options.endColumn) }),
+    ...O.getSomesStruct({ title: O.fromUndefinedOr(options.title) }),
+    message
+  }))
 
   /**
    * The total of a `Counts` block: the caller's rule when it has one, otherwise the sum of `n` over every counter.
@@ -2088,7 +2075,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static total(block: BlockOf<"Counts">): number {
-    return totalOf(block);
+    return totalOf(block)
   }
 
   /**
@@ -2109,7 +2096,7 @@ export abstract class Doc {
    * @since 0.0.0
    */
   static visibleCounters(block: BlockOf<"Counts">): ReadonlyArray<Counter.Encoded> {
-    return visibleCountersOf(block);
+    return visibleCountersOf(block)
   }
 
   /**
@@ -2152,23 +2139,23 @@ export abstract class Doc {
     (
       doc: Document,
       options?: DocPrintOptions.Encoded
-    ): Effect.Effect<void, never, CliTheme | TerminalEnv | Audience | CliLinks>;
+    ): Effect.Effect<void, never, CliTheme | TerminalEnv | Audience | CliLinks>
     (
       options?: DocPrintOptions.Encoded
-    ): (doc: Document) => Effect.Effect<void, never, CliTheme | TerminalEnv | Audience | CliLinks>;
+    ): (doc: Document) => Effect.Effect<void, never, CliTheme | TerminalEnv | Audience | CliLinks>
   } = dual(
     (args) => A.isArray(args[0]),
     Effect.fn("Doc.print")(function* (doc: Document, options?: DocPrintOptions.Encoded) {
-      const stream = options?.stream ?? "stdout";
+      const stream = options?.stream ?? "stdout"
       const ctx = yield* Render.context(stream, {
         ...O.getSomesStruct({ displayPath: O.fromUndefinedOr(options?.displayPath) }),
-        ...O.getSomesStruct({ width: O.fromUndefinedOr(options?.width) }),
-      });
-      const requested = options?.format ?? "auto";
-      const format = requested === "auto" ? yield* autoFormat(ctx.audience) : requested;
-      const text = Render[format](doc, ctx);
+        ...O.getSomesStruct({ width: O.fromUndefinedOr(options?.width) })
+      })
+      const requested = options?.format ?? "auto"
+      const format = requested === "auto" ? yield* autoFormat(ctx.audience) : requested
+      const text = Render[format](doc, ctx)
       // An empty document prints nothing, not a blank line.
-      yield* writeRendered(text, stream);
+      yield* writeRendered(text, stream)
     })
-  );
+  )
 }

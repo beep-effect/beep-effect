@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $FileProcessingId } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $FileProcessingId.create("Strategy");
+import { $FileProcessingId } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $FileProcessingId.create("Strategy")
 
 /**
  * Engine families an operation may ask for.
@@ -27,9 +28,9 @@ const $I = $FileProcessingId.create("Strategy");
  */
 export const FileProcessingEngineFamily = LiteralKit(["auto", "libpff"]).pipe(
   $I.annoteSchema("FileProcessingEngineFamily", {
-    description: "Engine families selectable by a file-processing operation.",
+    description: "Engine families selectable by a file-processing operation."
   })
-);
+)
 
 /**
  * **Example** (Type libpff engine guard)
@@ -44,7 +45,7 @@ export const FileProcessingEngineFamily = LiteralKit(["auto", "libpff"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FileProcessingEngineFamily = typeof FileProcessingEngineFamily.Type;
+export type FileProcessingEngineFamily = typeof FileProcessingEngineFamily.Type
 
 /**
  * **Example** (Check pdf-text-layer option)
@@ -74,12 +75,12 @@ export const FileFormatFamily = LiteralKit([
   "image-metadata",
   "xls",
   "xlsx",
-  "unknown",
+  "unknown"
 ]).pipe(
   $I.annoteSchema("FileFormatFamily", {
-    description: "File format families named by file-processing operations.",
+    description: "File format families named by file-processing operations."
   })
-);
+)
 
 /**
  * **Example** (Type format family guard)
@@ -94,7 +95,7 @@ export const FileFormatFamily = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type FileFormatFamily = typeof FileFormatFamily.Type;
+export type FileFormatFamily = typeof FileFormatFamily.Type
 
 /**
  * Preferred engine selection for an operation.
@@ -113,10 +114,10 @@ export type FileFormatFamily = typeof FileFormatFamily.Type;
  */
 export class StrategyPreference extends S.Opaque<StrategyPreference, { readonly brand: unique symbol }>()(
   S.Struct({
-    engine: FileProcessingEngineFamily,
+    engine: FileProcessingEngineFamily
   }).pipe(
     $I.annoteSchema("StrategyPreference", {
-      description: "Engine preference requested for a file-processing operation.",
+      description: "Engine preference requested for a file-processing operation."
     })
   )
 ) {}

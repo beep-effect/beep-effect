@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./PracticeKgProvenanceKind.model.ts";
+export * from "./PracticeKgProvenanceKind.model.ts"

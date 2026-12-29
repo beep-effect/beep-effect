@@ -8,8 +8,8 @@
  * @since 0.0.0
  */
 
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
 /**
  * Overloads of a text-format composer built by {@link makeTextDecodeTo}.
@@ -43,13 +43,13 @@ export type TextDecodeTo<Options> = {
   <Target extends S.Top>(
     target: Target,
     options?: Options
-  ): S.Codec<Target["Type"], string, Target["DecodingServices"], Target["EncodingServices"]>;
+  ): S.Codec<Target["Type"], string, Target["DecodingServices"], Target["EncodingServices"]>
   (
     options?: Options
   ): <Target extends S.Top>(
     target: Target
-  ) => S.Codec<Target["Type"], string, Target["DecodingServices"], Target["EncodingServices"]>;
-};
+  ) => S.Codec<Target["Type"], string, Target["DecodingServices"], Target["EncodingServices"]>
+}
 
 /**
  * Builds the dual `schema` composer of a text format from its string codec.
@@ -95,4 +95,4 @@ export const makeTextDecodeTo = <Options>(
       options?: Options
     ): S.Codec<Target["Type"], string, Target["DecodingServices"], Target["EncodingServices"]> =>
       fromString(options).pipe(S.decodeTo(target))
-  );
+  )

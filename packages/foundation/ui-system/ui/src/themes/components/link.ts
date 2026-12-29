@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Link theme theme value.
@@ -27,9 +27,9 @@ export const linkTheme: ThemeComponents = {
         verticalAlign: "var(--va)",
         "&:focus-visible": {
           outlineOffset: "4px",
-          outlineColor: "var(--Link-underlineColor)",
-        },
-      },
-    },
-  },
-};
+          outlineColor: "var(--Link-underlineColor)"
+        }
+      }
+    }
+  }
+}

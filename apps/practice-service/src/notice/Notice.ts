@@ -6,35 +6,37 @@
  * @since 0.0.0
  */
 
-import { ReviewItem } from "@beep/law-practice-domain";
-import { makeNoticeMailboxLayer, NoticeClaudeLink, NoticeMailboxConfig } from "@beep/law-practice-server/NoticeMailbox";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { flow } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
+import { ReviewItem } from "@beep/law-practice-domain"
+import type { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox"
+import { NoticeClaudeLink, NoticeMailboxConfig, makeNoticeMailboxLayer } from "@beep/law-practice-server/NoticeMailbox"
 import {
   DailyNotice,
   DailyNoticeLive,
   DailyNoticeOutcome,
-  docketDayInZone,
-} from "@beep/law-practice-use-cases/DailyNotice";
-import { DigestSelection, QuestionQueue, QuestionQueueLive } from "@beep/law-practice-use-cases/QuestionQueue";
-import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore";
-import { loadM365AppOnlyEnv, M365AppOnlyConfigInput, M365MailAddress } from "@beep/m365";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { runWith } from "../Run.ts";
-import type { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
-import type { AnswerLog } from "@beep/law-practice-use-cases/QuestionQueue";
-import type { M365 } from "@beep/m365";
-import type * as FileSystem from "effect/FileSystem";
-import type * as Path from "effect/Path";
-import type { ReviewNoticeConfig } from "../hub/Config.ts";
+  docketDayInZone
+} from "@beep/law-practice-use-cases/DailyNotice"
+import type { AnswerLog } from "@beep/law-practice-use-cases/QuestionQueue"
+import { DigestSelection, QuestionQueue, QuestionQueueLive } from "@beep/law-practice-use-cases/QuestionQueue"
+import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
+import type { M365 } from "@beep/m365"
+import { M365AppOnlyConfigInput, M365MailAddress, loadM365AppOnlyEnv } from "@beep/m365"
 
-const NOTICE_ENV_PREFIX = "PRACTICE_REVIEW_NOTICE";
+import { runWith } from "../Run.ts"
+import type { ReviewNoticeConfig } from "../hub/Config.ts"
 
-const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions.";
+const NOTICE_ENV_PREFIX = "PRACTICE_REVIEW_NOTICE"
+
+const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions."
 
 /**
  * Send today's notice if one is due: count the questions the digest selects
@@ -58,15 +60,15 @@ const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions.";
  * @since 0.0.0
  */
 export const sendDailyNotice = Effect.fn("ReviewNotice.send")(function* (timeZone: DateTime.TimeZone) {
-  const now1 = yield* DateTime.now;
-  const today = docketDayInZone(now1, timeZone);
-  const list2 = yield* (yield* ReviewItemStore).list;
-  const questions = A.filter(list2, ReviewItem.guards.question);
-  const digest = yield* (yield* QuestionQueue).digest(DigestSelection.make({ today, items: questions }));
-  return yield* (yield* DailyNotice).sendIfDue({ digest, today });
-});
+  const now1 = yield* DateTime.now
+  const today = docketDayInZone(now1, timeZone)
+  const list2 = yield* (yield* ReviewItemStore).list
+  const questions = A.filter(list2, ReviewItem.guards.question)
+  const digest = yield* (yield* QuestionQueue).digest(DigestSelection.make({ today, items: questions }))
+  return yield* (yield* DailyNotice).sendIfDue({ digest, today })
+})
 
-const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome));
+const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome))
 
 /**
  * Send today's notice if one is due, and return its outcome as the one JSON
@@ -92,7 +94,7 @@ const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome));
  * @category workflows
  * @since 0.0.0
  */
-export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutcomeLine));
+export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutcomeLine))
 
 /**
  * The services `sendDailyNotice` needs besides the hub's stores, over a notice
@@ -127,9 +129,9 @@ export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutc
  * @since 0.0.0
  */
 export const makeNoticeLayer = (options: {
-  readonly claudeFolder: O.Option<NoticeClaudeFolder>;
-  readonly dataDirectory: string;
-  readonly mailbox: M365MailAddress;
+  readonly claudeFolder: O.Option<NoticeClaudeFolder>
+  readonly dataDirectory: string
+  readonly mailbox: M365MailAddress
 }): Layer.Layer<DailyNotice | QuestionQueue, never, AnswerLog | FileSystem.FileSystem | M365 | Path.Path> =>
   Layer.merge(
     DailyNoticeLive.pipe(
@@ -140,13 +142,13 @@ export const makeNoticeLayer = (options: {
               NoticeClaudeLink.make({ folder, prompt: REVIEW_QUESTIONS_PROMPT })
             ),
             dataDirectory: options.dataDirectory,
-            mailbox: options.mailbox,
+            mailbox: options.mailbox
           })
         )
       )
     ),
     QuestionQueueLive
-  );
+  )
 
 /**
  * Read the notice's mailbox settings and return `send`, the program that
@@ -169,15 +171,15 @@ export const makeNoticeLayer = (options: {
  * @since 0.0.0
  */
 export const prepareNotice = Effect.fn("ReviewNotice.prepare")(function* <E, R>(options: {
-  readonly config: ReviewNoticeConfig;
-  readonly mailbox: (appOnly: M365AppOnlyConfigInput) => Layer.Layer<M365, E, R>;
+  readonly config: ReviewNoticeConfig
+  readonly mailbox: (appOnly: M365AppOnlyConfigInput) => Layer.Layer<M365, E, R>
 }) {
-  const connection = yield* loadM365AppOnlyEnv(NOTICE_ENV_PREFIX);
-  const mailbox = yield* S.decodeEffect(M365MailAddress)(connection.mailbox);
+  const connection = yield* loadM365AppOnlyEnv(NOTICE_ENV_PREFIX)
+  const mailbox = yield* S.decodeEffect(M365MailAddress)(connection.mailbox)
   const layer = makeNoticeLayer({
     claudeFolder: options.config.claudeFolder,
     dataDirectory: options.config.dataDirectory,
-    mailbox,
-  }).pipe(Layer.provide(options.mailbox(M365AppOnlyConfigInput.make(connection.appOnly))));
-  return { send: runWith(noticeOutcomeLine(options.config.timeZone), layer) };
-});
+    mailbox
+  }).pipe(Layer.provide(options.mailbox(M365AppOnlyConfigInput.make(connection.appOnly))))
+  return { send: runWith(noticeOutcomeLine(options.config.timeZone), layer) }
+})

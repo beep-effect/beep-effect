@@ -5,50 +5,52 @@
  * @since 0.0.0
  */
 
-import { ReviewItem, VerdictRow } from "@beep/law-practice-domain";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Semaphore from "effect/Semaphore";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Semaphore from "effect/Semaphore"
+
+import type { ReviewBatchId } from "@beep/law-practice-domain"
+import { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
+
 import {
   batchLockedAt,
   isFinalVerdict,
   latestBatchRow,
   latestVerdictByItem,
-  nextRevision,
-} from "../internal/latestVerdict.ts";
-import { VerdictBatchEmptyError, VerdictBatchLockedError } from "./ReviewQueue.errors.ts";
-import { ReviewQueue, VerdictLog } from "./ReviewQueue.ports.ts";
-import type { ReviewBatchId } from "@beep/law-practice-domain";
-import type { RecordVerdictInput, ReviewQueueShape, VerdictLogShape } from "./ReviewQueue.ports.ts";
+  nextRevision
+} from "../internal/latestVerdict.ts"
+import { VerdictBatchEmptyError, VerdictBatchLockedError } from "./ReviewQueue.errors.ts"
+import type { RecordVerdictInput, ReviewQueueShape, VerdictLogShape } from "./ReviewQueue.ports.ts"
+import { ReviewQueue, VerdictLog } from "./ReviewQueue.ports.ts"
 
-const isQuestion = ReviewItem.guards.question;
+const isQuestion = ReviewItem.guards.question
 
 const ensureUnlocked = (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId) =>
   O.match(batchLockedAt(rows, batchId), {
     onNone: () => Effect.void,
-    onSome: (lockedAt) => Effect.fail(VerdictBatchLockedError.make({ batchId, lockedAt })),
-  });
+    onSome: (lockedAt) => Effect.fail(VerdictBatchLockedError.make({ batchId, lockedAt }))
+  })
 
 const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): ReviewQueueShape => {
   const append = Effect.fnUntraced(function* (row: VerdictRow) {
-    yield* log.append(row);
-    return row;
-  });
+    yield* log.append(row)
+    return row
+  })
 
   const openItems = Effect.fn("ReviewQueue.openItems")(function* (items: ReadonlyArray<ReviewItem>) {
-    const rows1 = yield* log.rows;
-    const latest = latestVerdictByItem(rows1);
-    return A.filter(items, (item) => !isQuestion(item) && !O.exists(HashMap.get(latest, item.itemId), isFinalVerdict));
-  });
+    const rows1 = yield* log.rows
+    const latest = latestVerdictByItem(rows1)
+    return A.filter(items, (item) => !isQuestion(item) && !O.exists(HashMap.get(latest, item.itemId), isFinalVerdict))
+  })
 
   const recordVerdict = Effect.fn("ReviewQueue.recordVerdict")(function* (input: RecordVerdictInput) {
-    const rows = yield* log.rows;
-    yield* ensureUnlocked(rows, input.batchId);
-    const recordedAt = yield* DateTime.now;
+    const rows = yield* log.rows
+    yield* ensureUnlocked(rows, input.batchId)
+    const recordedAt = yield* DateTime.now
     return yield* append(
       VerdictRow.make({
         itemId: input.itemId,
@@ -56,18 +58,18 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
         verdict: input.verdict,
         note: input.note,
         revision: nextRevision(rows, input.itemId, input.batchId),
-        recordedAt,
+        recordedAt
       })
-    );
-  }, writeLock.withPermits(1));
+    )
+  }, writeLock.withPermits(1))
 
   const lockBatch = Effect.fn("ReviewQueue.lockBatch")(function* (batchId: ReviewBatchId) {
-    const rows = yield* log.rows;
-    yield* ensureUnlocked(rows, batchId);
+    const rows = yield* log.rows
+    yield* ensureUnlocked(rows, batchId)
     const closing = yield* Effect.fromOption(latestBatchRow(rows, batchId), () =>
       VerdictBatchEmptyError.make({ batchId })
-    );
-    const lockedAt = yield* DateTime.now;
+    )
+    const lockedAt = yield* DateTime.now
     return yield* append(
       VerdictRow.make({
         itemId: closing.itemId,
@@ -76,18 +78,18 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
         note: closing.note,
         revision: nextRevision(rows, closing.itemId, batchId),
         recordedAt: closing.recordedAt,
-        lockedAt: O.some(lockedAt),
+        lockedAt: O.some(lockedAt)
       })
-    );
-  }, writeLock.withPermits(1));
+    )
+  }, writeLock.withPermits(1))
 
   return ReviewQueue.of({
     lockBatch,
     openItems,
     readLog: log.rows.pipe(Effect.withSpan("ReviewQueue.readLog")),
-    recordVerdict,
-  });
-};
+    recordVerdict
+  })
+}
 
 /**
  * Layer providing the review queue over whichever {@link VerdictLog} store
@@ -125,8 +127,8 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
 export const ReviewQueueLive: Layer.Layer<ReviewQueue, never, VerdictLog> = Layer.effect(
   ReviewQueue,
   Effect.gen(function* () {
-    const log = yield* VerdictLog;
-    const writeLock = yield* Semaphore.make(1);
-    return makeReviewQueue(log, writeLock);
+    const log = yield* VerdictLog
+    const writeLock = yield* Semaphore.make(1)
+    return makeReviewQueue(log, writeLock)
   })
-);
+)

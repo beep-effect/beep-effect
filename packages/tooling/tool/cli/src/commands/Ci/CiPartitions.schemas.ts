@@ -13,12 +13,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
-import { CiLanePartitionId } from "./CiLanePartitions.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CiLanePartitionId } from "./CiLanePartitions.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas")
 
 /**
  * Serial package-wall budget of one Test Unit bin, in seconds.
@@ -41,7 +44,7 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360;
+export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360
 
 /**
  * Measured wall from which a Test Unit bin package is listed in its bin's `startFirst`, in seconds.
@@ -63,7 +66,7 @@ export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360;
  * @category constants
  * @since 0.0.0
  */
-export const CI_UNIT_BIN_START_FIRST_SECONDS = 30;
+export const CI_UNIT_BIN_START_FIRST_SECONDS = 30
 
 /**
  * A package's saved test file timings, read and written as `vitest.timings.json`.
@@ -94,10 +97,10 @@ export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly br
   S.Struct({
     sourceRun: S.Finite,
     sourceCommit: S.String,
-    fileMilliseconds: S.Record(S.String, S.Finite),
+    fileMilliseconds: S.Record(S.String, S.Finite)
   }).pipe(
     $I.annoteSchema("VitestFileTimings", {
-      description: "Saved test file durations of one package and the newest of the green runs they were measured in.",
+      description: "Saved test file durations of one package and the newest of the green runs they were measured in."
     })
   )
 ) {}
@@ -118,9 +121,9 @@ export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly br
  */
 export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
   $I.annoteSchema("CiShardedPartitionFamily", {
-    description: "Partition id prefix of one sharded Test Unit package.",
+    description: "Partition id prefix of one sharded Test Unit package."
   })
-);
+)
 
 /**
  * Stable name of one sharded Test Unit family.
@@ -137,7 +140,7 @@ export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type;
+export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type
 
 /**
  * Where one sharded family's package and saved timings live, and how much a shard may hold.
@@ -173,10 +176,10 @@ export class CiShardedPartitionSource extends S.Opaque<CiShardedPartitionSource,
     packageName: S.String,
     packagePath: S.String,
     timingsPath: S.String,
-    fileBudgetSeconds: S.Finite,
+    fileBudgetSeconds: S.Finite
   }).pipe(
     $I.annoteSchema("CiShardedPartitionSource", {
-      description: "Package, saved timings path and per-shard file budget of one sharded Test Unit family.",
+      description: "Package, saved timings path and per-shard file budget of one sharded Test Unit family."
     })
   )
 ) {}
@@ -202,9 +205,9 @@ export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSourc
     packageName: "@beep/repo-cli",
     packagePath: "packages/tooling/tool/cli",
     timingsPath: "packages/tooling/tool/cli/vitest.timings.json",
-    fileBudgetSeconds: 130,
-  }),
-];
+    fileBudgetSeconds: 130
+  })
+]
 
 /**
  * **Example** (Record a file timing)
@@ -227,10 +230,10 @@ export class CiPartitionFileTiming extends S.Opaque<CiPartitionFileTiming, { rea
   S.Struct({
     partitionId: CiLanePartitionId,
     file: S.String,
-    milliseconds: S.Finite,
+    milliseconds: S.Finite
   }).pipe(
     $I.annoteSchema("CiPartitionFileTiming", {
-      description: "Measured duration of one test file in one hosted Test Unit shard.",
+      description: "Measured duration of one test file in one hosted Test Unit shard."
     })
   )
 ) {}
@@ -256,10 +259,10 @@ export class CiPartitionPackageTiming extends S.Opaque<CiPartitionPackageTiming,
   S.Struct({
     partitionId: CiLanePartitionId,
     packagePath: S.String,
-    seconds: S.Finite,
+    seconds: S.Finite
   }).pipe(
     $I.annoteSchema("CiPartitionPackageTiming", {
-      description: "Measured Vitest wall of one package in one hosted Test Unit bin.",
+      description: "Measured Vitest wall of one package in one hosted Test Unit bin."
     })
   )
 ) {}
@@ -284,10 +287,10 @@ export class CiPartitionRunTimings extends S.Opaque<CiPartitionRunTimings, { rea
     runId: S.Finite,
     headSha: S.String,
     files: S.Array(CiPartitionFileTiming),
-    packages: S.Array(CiPartitionPackageTiming),
+    packages: S.Array(CiPartitionPackageTiming)
   }).pipe(
     $I.annoteSchema("CiPartitionRunTimings", {
-      description: "Per-file and per-package Test Unit measurements of one green hosted run.",
+      description: "Per-file and per-package Test Unit measurements of one green hosted run."
     })
   )
 ) {}
@@ -307,10 +310,10 @@ export class CiPartitionRunTimings extends S.Opaque<CiPartitionRunTimings, { rea
 export class ParsedHostedTestUnitLog extends S.Opaque<ParsedHostedTestUnitLog, { readonly brand: unique symbol }>()(
   S.Struct({
     files: S.Array(CiPartitionFileTiming),
-    packages: S.Array(CiPartitionPackageTiming),
+    packages: S.Array(CiPartitionPackageTiming)
   }).pipe(
     $I.annoteSchema("ParsedHostedTestUnitLog", {
-      description: "File and package timings parsed from one hosted Test Unit job log.",
+      description: "File and package timings parsed from one hosted Test Unit job log."
     })
   )
 ) {}
@@ -331,9 +334,9 @@ export class ParsedHostedTestUnitLog extends S.Opaque<ParsedHostedTestUnitLog, {
  */
 export const CiPartitionBudgetStatus = LiteralKit(["within", "over"]).pipe(
   $I.annoteSchema("CiPartitionBudgetStatus", {
-    description: "Budget verdict of one hosted Test Unit partition.",
+    description: "Budget verdict of one hosted Test Unit partition."
   })
-);
+)
 
 /**
  * **Example** (Type a verdict)
@@ -348,7 +351,7 @@ export const CiPartitionBudgetStatus = LiteralKit(["within", "over"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type;
+export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type
 
 /**
  * One partition's row in a rebalance report.
@@ -375,10 +378,10 @@ export class CiPartitionBudgetRow extends S.Opaque<CiPartitionBudgetRow, { reado
     partitionId: CiLanePartitionId,
     estimatedSeconds: S.Finite,
     budgetSeconds: S.Finite,
-    status: CiPartitionBudgetStatus,
+    status: CiPartitionBudgetStatus
   }).pipe(
     $I.annoteSchema("CiPartitionBudgetRow", {
-      description: "Estimate, budget and verdict of one hosted Test Unit partition.",
+      description: "Estimate, budget and verdict of one hosted Test Unit partition."
     })
   )
 ) {}
@@ -404,10 +407,10 @@ export class CiPartitionRebalanceReport extends S.Opaque<
 >()(
   S.Struct({
     rows: S.Array(CiPartitionBudgetRow),
-    warnings: S.Array(S.String),
+    warnings: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CiPartitionRebalanceReport", {
-      description: "Budget rows and advisory warnings of one Test Unit partition check.",
+      description: "Budget rows and advisory warnings of one Test Unit partition check."
     })
   )
 ) {}

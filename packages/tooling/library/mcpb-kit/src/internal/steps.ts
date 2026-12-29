@@ -10,35 +10,36 @@
  * @since 0.0.0
  */
 
-import { $McpbKitId } from "@beep/identity/packages";
-import * as OptionUtils from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { McpbPackageFailure } from "../McpbKit.errors.ts";
-import type { McpbRuntimePin } from "../McpbKit.models.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+import * as Base64 from "effect/encoding/Base64"
 
-const $I = $McpbKitId.create("internal/steps");
+import { $McpbKitId } from "@beep/identity/packages"
+import * as OptionUtils from "@beep/utils/Option"
 
-const DuckDbVersion = "2.0.1-r.2";
-const WindowsBindingsSha512 =
-  "E3QYSYD59h6YHWrUMR9Rw6Dmpv2f6taTJFXFlbQvNbj5GET0u92L9TP2JIuNQhaTN7rg28/b1uMwQCoPRHczrw==";
-const WindowsBindingsUrl = `https://registry.npmjs.org/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-${DuckDbVersion}.tgz`;
+import { McpbPackageFailure } from "../McpbKit.errors.ts"
+import type { McpbRuntimePin } from "../McpbKit.models.ts"
+
+const $I = $McpbKitId.create("internal/steps")
+
+const DuckDbVersion = "2.0.1-r.2"
+const WindowsBindingsSha512 = "E3QYSYD59h6YHWrUMR9Rw6Dmpv2f6taTJFXFlbQvNbj5GET0u92L9TP2JIuNQhaTN7rg28/b1uMwQCoPRHczrw=="
+const WindowsBindingsUrl = `https://registry.npmjs.org/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-${DuckDbVersion}.tgz`
 
 class BindingsManifest extends S.Opaque<BindingsManifest, { readonly brand: unique symbol }>()(
   S.Struct({ version: S.String }).pipe(
     $I.annoteSchema("BindingsManifest", {
-      description: "Version field of an installed DuckDB bindings package manifest.",
+      description: "Version field of an installed DuckDB bindings package manifest."
     })
   )
 ) {}
-const decodeBindingsPackageJson = S.decodeUnknownEffect(S.fromJsonString(BindingsManifest));
+const decodeBindingsPackageJson = S.decodeUnknownEffect(S.fromJsonString(BindingsManifest))
 
 /**
  * Native addons `bun build` must leave external; the matching bindings
@@ -54,8 +55,8 @@ export const NativeAddonExternals = [
   "@duckdb/node-bindings-darwin-arm64/duckdb.node",
   "@duckdb/node-bindings-darwin-x64/duckdb.node",
   "@duckdb/node-bindings-win32-arm64/duckdb.node",
-  "@duckdb/node-bindings-win32-x64/duckdb.node",
-];
+  "@duckdb/node-bindings-win32-x64/duckdb.node"
+]
 
 /**
  * Run a command, inheriting stdio; a non-zero exit fails.
@@ -71,16 +72,16 @@ export const run = Effect.fn("McpbPackage.run")(function* (
       Bun.spawn([...command], {
         ...OptionUtils.getSomesStruct({ cwd: O.fromUndefinedOr(options?.cwd) }),
         stderr: "inherit",
-        stdout: "inherit",
+        stdout: "inherit"
       }).exited.then((exitCode) => ({ exitCode })),
-    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed to launch "${A.join(command, " ")}".` }),
-  });
+    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed to launch "${A.join(command, " ")}".` })
+  })
   if (result.exitCode !== 0) {
     return yield* McpbPackageFailure.make({
-      message: `Command failed with exit code ${result.exitCode}: ${A.join(command, " ")}`,
-    });
+      message: `Command failed with exit code ${result.exitCode}: ${A.join(command, " ")}`
+    })
   }
-});
+})
 
 /**
  * Copy a DuckDB sidecar directory's entries into the bundle.
@@ -88,14 +89,14 @@ export const run = Effect.fn("McpbPackage.run")(function* (
  * @since 0.0.0
  */
 export const copyDirectory = Effect.fn("McpbPackage.copyDirectory")(function* (source: string, destination: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(destination, { recursive: true });
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(destination, { recursive: true })
   const entries = yield* fs
     .readDirectory(source)
     .pipe(
       Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed reading sidecars at "${source}".` }))
-    );
+    )
   yield* Effect.forEach(
     entries,
     (entry) =>
@@ -107,15 +108,15 @@ export const copyDirectory = Effect.fn("McpbPackage.copyDirectory")(function* (s
           )
         ),
     { concurrency: 1, discard: true }
-  );
-});
+  )
+})
 
 const readDownload = Effect.fn("McpbPackage.readDownload")(function* (file: string, what: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fs = yield* FileSystem.FileSystem
   return yield* fs
     .readFile(file)
-    .pipe(Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed reading ${what}.` })));
-});
+    .pipe(Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed reading ${what}.` })))
+})
 
 /**
  * Fill one cache entry atomically and return its directory, reusing an entry
@@ -138,20 +139,20 @@ const fillCacheEntry = Effect.fnUntraced(function* <E, R>(
   marker: string,
   fill: (staging: string, entryDir: string) => Effect.Effect<void, E, R>
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entryDir = path.join(cacheDir, entry);
-  const complete = fs.exists(path.join(entryDir, marker));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const entryDir = path.join(cacheDir, entry)
+  const complete = fs.exists(path.join(entryDir, marker))
   if (yield* complete) {
-    return entryDir;
+    return entryDir
   }
-  yield* fs.makeDirectory(cacheDir, { recursive: true });
+  yield* fs.makeDirectory(cacheDir, { recursive: true })
   yield* Effect.scoped(
     Effect.gen(function* () {
-      const staging = yield* fs.makeTempDirectoryScoped({ directory: cacheDir, prefix: `.${entry}-` });
-      const unpacked = path.join(staging, entry);
-      yield* fs.makeDirectory(unpacked);
-      yield* fill(staging, unpacked);
+      const staging = yield* fs.makeTempDirectoryScoped({ directory: cacheDir, prefix: `.${entry}-` })
+      const unpacked = path.join(staging, entry)
+      yield* fs.makeDirectory(unpacked)
+      yield* fill(staging, unpacked)
       yield* fs
         .rename(unpacked, entryDir)
         .pipe(
@@ -164,11 +165,11 @@ const fillCacheEntry = Effect.fnUntraced(function* <E, R>(
                     .pipe(Effect.andThen(fs.rename(unpacked, entryDir)))
             )
           )
-        );
+        )
     })
-  );
-  return entryDir;
-});
+  )
+  return entryDir
+})
 
 /**
  * Download, verify and unpack the pinned win32 DuckDB bindings into the cache,
@@ -180,9 +181,9 @@ export const ensureWindowsBindings = Effect.fn("McpbPackage.ensureWindowsBinding
   cacheDir: string,
   repoRoot: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const digest = yield* Digest.Digest;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const digest = yield* Digest.Digest
   const installedManifest = yield* fs
     .readFileString(path.join(repoRoot, "node_modules", "@duckdb", "node-bindings-linux-x64", "package.json"))
     .pipe(
@@ -190,31 +191,31 @@ export const ensureWindowsBindings = Effect.fn("McpbPackage.ensureWindowsBinding
       Effect.mapError((cause) =>
         McpbPackageFailure.make({ cause, message: "Failed reading installed DuckDB bindings." })
       )
-    );
+    )
   if (installedManifest.version !== DuckDbVersion) {
     return yield* McpbPackageFailure.make({
-      message: `Installed DuckDB bindings ${installedManifest.version} differ from pinned ${DuckDbVersion}; update DuckDbVersion and WindowsBindingsSha512 together.`,
-    });
+      message: `Installed DuckDB bindings ${installedManifest.version} differ from pinned ${DuckDbVersion}; update DuckDbVersion and WindowsBindingsSha512 together.`
+    })
   }
-  const bindingsEntryPerPinnedVersion = `node-bindings-win32-x64-${DuckDbVersion}`;
+  const bindingsEntryPerPinnedVersion = `node-bindings-win32-x64-${DuckDbVersion}`
   return yield* fillCacheEntry(
     cacheDir,
     bindingsEntryPerPinnedVersion,
     "duckdb.node",
     Effect.fnUntraced(function* (staging, packageDir) {
-      const tarball = path.join(staging, `node-bindings-win32-x64-${DuckDbVersion}.tgz`);
-      yield* run(["curl", "--fail", "--location", "--silent", "--show-error", WindowsBindingsUrl, "--output", tarball]);
-      const tarballBytes = yield* readDownload(tarball, "bindings tarball");
-      const digestBase64 = yield* Effect.map(digest.digest(Digest.sha512, tarballBytes), Base64.encode);
+      const tarball = path.join(staging, `node-bindings-win32-x64-${DuckDbVersion}.tgz`)
+      yield* run(["curl", "--fail", "--location", "--silent", "--show-error", WindowsBindingsUrl, "--output", tarball])
+      const tarballBytes = yield* readDownload(tarball, "bindings tarball")
+      const digestBase64 = yield* Effect.map(digest.digest(Digest.sha512, tarballBytes), Base64.encode)
       if (digestBase64 !== WindowsBindingsSha512) {
         return yield* McpbPackageFailure.make({
-          message: `DuckDB win32 bindings tarball failed sha512 verification (got ${digestBase64}).`,
-        });
+          message: `DuckDB win32 bindings tarball failed sha512 verification (got ${digestBase64}).`
+        })
       }
-      yield* run(["tar", "-xzf", tarball, "--strip-components=1", "-C", packageDir]);
+      yield* run(["tar", "-xzf", tarball, "--strip-components=1", "-C", packageDir])
     })
-  );
-});
+  )
+})
 
 /**
  * Download, verify and unpack a pinned official Bun runtime into the cache,
@@ -234,27 +235,27 @@ export const ensureRuntime = Effect.fn("McpbPackage.ensureRuntime")(function* (
   cacheDir: string,
   repoRoot: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const digest = yield* Digest.Digest;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const digest = yield* Digest.Digest
   const repoVersion = yield* fs.readFileString(path.join(repoRoot, ".bun-version")).pipe(
     Effect.mapBoth({
       onFailure: (cause) => McpbPackageFailure.make({ cause, message: "Failed reading the repository .bun-version." }),
-      onSuccess: Str.trim,
+      onSuccess: Str.trim
     })
-  );
+  )
   if (repoVersion !== pin.version) {
     return yield* McpbPackageFailure.make({
-      message: `Repository .bun-version ${repoVersion} differs from the pinned Bun runtime ${pin.version}; update the runtime pin's version and sha256 together.`,
-    });
+      message: `Repository .bun-version ${repoVersion} differs from the pinned Bun runtime ${pin.version}; update the runtime pin's version and sha256 together.`
+    })
   }
-  const runtimeEntryPerPinnedVersion = `${pin.asset}-${pin.version}`;
+  const runtimeEntryPerPinnedVersion = `${pin.asset}-${pin.version}`
   const runtimeDir = yield* fillCacheEntry(
     cacheDir,
     runtimeEntryPerPinnedVersion,
     pin.executable,
     Effect.fnUntraced(function* (staging, unpacked) {
-      const archive = path.join(staging, `${pin.asset}-${pin.version}.zip`);
+      const archive = path.join(staging, `${pin.asset}-${pin.version}.zip`)
       yield* run([
         "curl",
         "--fail",
@@ -263,35 +264,35 @@ export const ensureRuntime = Effect.fn("McpbPackage.ensureRuntime")(function* (
         "--show-error",
         `https://github.com/oven-sh/bun/releases/download/bun-v${pin.version}/${pin.asset}.zip`,
         "--output",
-        archive,
-      ]);
-      const archiveBytes = yield* readDownload(archive, "Bun runtime archive");
-      const archiveSha256 = yield* digest.digestHex(Digest.sha256, archiveBytes);
+        archive
+      ])
+      const archiveBytes = yield* readDownload(archive, "Bun runtime archive")
+      const archiveSha256 = yield* digest.digestHex(Digest.sha256, archiveBytes)
       if (archiveSha256 !== pin.sha256) {
         return yield* McpbPackageFailure.make({
-          message: `Bun runtime archive ${pin.asset}.zip failed sha256 verification (got ${archiveSha256}).`,
-        });
+          message: `Bun runtime archive ${pin.asset}.zip failed sha256 verification (got ${archiveSha256}).`
+        })
       }
-      yield* run(["unzip", "-q", "-j", "-o", archive, `${pin.asset}/${pin.executable}`, "-d", unpacked]);
+      yield* run(["unzip", "-q", "-j", "-o", archive, `${pin.asset}/${pin.executable}`, "-d", unpacked])
     })
-  );
-  return path.join(runtimeDir, pin.executable);
-});
+  )
+  return path.join(runtimeDir, pin.executable)
+})
 
-const DosMagic = 0x5a4d;
-const DosPeHeaderOffsetField = 0x3c;
-const PeSignature = 0x4550;
-const OptionalHeaderOffsetAfterSignature = 24;
+const DosMagic = 0x5a4d
+const DosPeHeaderOffsetField = 0x3c
+const PeSignature = 0x4550
+const OptionalHeaderOffsetAfterSignature = 24
 const OptionalHeaders = [
   { magic: 0x10b, directories: 96 },
-  { magic: 0x20b, directories: 112 },
-];
-const CertificateTableIndex = 4;
+  { magic: 0x20b, directories: 112 }
+]
+const CertificateTableIndex = 4
 
 const readUint = (view: DataView, offset: number, width: 2 | 4): O.Option<number> =>
   offset >= 0 && offset + width <= view.byteLength
     ? O.some(width === 2 ? view.getUint16(offset, true) : view.getUint32(offset, true))
-    : O.none();
+    : O.none()
 
 /**
  * Whether Portable Executable bytes carry an Authenticode certificate table
@@ -308,17 +309,17 @@ const readUint = (view: DataView, offset: number, width: 2 | 4): O.Option<number
  */
 export const hasCertificateTable = (bytes: Uint8Array): boolean =>
   O.gen(function* () {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const dosMagic = yield* readUint(view, 0, 2);
-    const peOffset = yield* readUint(view, DosPeHeaderOffsetField, 4);
-    const signature = yield* readUint(view, peOffset, 4);
-    const optionalHeader = peOffset + OptionalHeaderOffsetAfterSignature;
-    const optionalMagic = yield* readUint(view, optionalHeader, 2);
-    const layout = yield* A.findFirst(OptionalHeaders, ({ magic }) => magic === optionalMagic);
-    const directories = optionalHeader + layout.directories;
-    const directoryCount = yield* readUint(view, directories - 4, 4);
-    const tableOffset = yield* readUint(view, directories + CertificateTableIndex * 8, 4);
-    const tableSize = yield* readUint(view, directories + CertificateTableIndex * 8 + 4, 4);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const dosMagic = yield* readUint(view, 0, 2)
+    const peOffset = yield* readUint(view, DosPeHeaderOffsetField, 4)
+    const signature = yield* readUint(view, peOffset, 4)
+    const optionalHeader = peOffset + OptionalHeaderOffsetAfterSignature
+    const optionalMagic = yield* readUint(view, optionalHeader, 2)
+    const layout = yield* A.findFirst(OptionalHeaders, ({ magic }) => magic === optionalMagic)
+    const directories = optionalHeader + layout.directories
+    const directoryCount = yield* readUint(view, directories - 4, 4)
+    const tableOffset = yield* readUint(view, directories + CertificateTableIndex * 8, 4)
+    const tableSize = yield* readUint(view, directories + CertificateTableIndex * 8 + 4, 4)
     return (
       dosMagic === DosMagic &&
       signature === PeSignature &&
@@ -326,10 +327,10 @@ export const hasCertificateTable = (bytes: Uint8Array): boolean =>
       tableOffset > 0 &&
       tableSize > 0 &&
       tableOffset + tableSize <= view.byteLength
-    );
-  }).pipe(O.getOrElse(() => false));
+    )
+  }).pipe(O.getOrElse(() => false))
 
-const WindowsBinaryExtensions = [".exe", ".dll", ".node"];
+const WindowsBinaryExtensions = [".exe", ".dll", ".node"]
 
 /**
  * Fail unless every Windows binary staged in the bundle carries an
@@ -346,37 +347,37 @@ const WindowsBinaryExtensions = [".exe", ".dll", ".node"];
  * @since 0.0.0
  */
 export const assertSignedBinaries = Effect.fn("McpbPackage.assertSignedBinaries")(function* (options: {
-  readonly bundleDir: string;
-  readonly allowedUnsigned: ReadonlyArray<string>;
+  readonly bundleDir: string
+  readonly allowedUnsigned: ReadonlyArray<string>
 }) {
-  const { allowedUnsigned, bundleDir } = options;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const { allowedUnsigned, bundleDir } = options
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const entries = yield* fs
     .readDirectory(bundleDir, { recursive: true })
-    .pipe(Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed listing "${bundleDir}".` })));
+    .pipe(Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed listing "${bundleDir}".` })))
   const binaries = A.filter(A.map(entries, Str.replaceAll("\\", "/")), (entry) =>
     A.some(WindowsBinaryExtensions, (extension) => Str.endsWith(extension)(Str.toLowerCase(entry)))
-  );
+  )
   const unsigned = yield* Effect.filter(binaries, (entry) =>
     fs.readFile(path.join(bundleDir, entry)).pipe(
       Effect.mapBoth({
         onFailure: (cause) => McpbPackageFailure.make({ cause, message: `Failed reading "${entry}".` }),
-        onSuccess: (bytes) => !hasCertificateTable(bytes),
+        onSuccess: (bytes) => !hasCertificateTable(bytes)
       })
     )
-  );
-  const refused = A.difference(unsigned, allowedUnsigned);
-  const accepted = A.intersection(unsigned, allowedUnsigned);
+  )
+  const refused = A.difference(unsigned, allowedUnsigned)
+  const accepted = A.intersection(unsigned, allowedUnsigned)
   if (A.isReadonlyArrayNonEmpty(refused)) {
     return yield* McpbPackageFailure.make({
-      message: `Unsigned Windows binary in MCPB: ${A.join(refused, ", ")}. Windows application control blocks unsigned executables.`,
-    });
+      message: `Unsigned Windows binary in MCPB: ${A.join(refused, ", ")}. Windows application control blocks unsigned executables.`
+    })
   }
   yield* Effect.logWarning("MCPB ships unsigned Windows binaries that pass on reputation only", {
-    entries: accepted,
-  }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(accepted))));
-});
+    entries: accepted
+  }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(accepted))))
+})
 
 /**
  * Fail (and delete the archive) unless it holds exactly the manifest, the
@@ -385,54 +386,54 @@ export const assertSignedBinaries = Effect.fn("McpbPackage.assertSignedBinaries"
  * @since 0.0.0
  */
 export const assertArchive = Effect.fn("McpbPackage.assertArchive")(function* (options: {
-  readonly archivePath: string;
-  readonly files: ReadonlyArray<string>;
-  readonly nativePackage: string;
-  readonly forbiddenFragments: ReadonlyArray<string>;
+  readonly archivePath: string
+  readonly files: ReadonlyArray<string>
+  readonly nativePackage: string
+  readonly forbiddenFragments: ReadonlyArray<string>
 }) {
-  const { archivePath, files, forbiddenFragments, nativePackage } = options;
-  const fs = yield* FileSystem.FileSystem;
+  const { archivePath, files, forbiddenFragments, nativePackage } = options
+  const fs = yield* FileSystem.FileSystem
   const process = yield* Effect.try({
     try: () => Bun.spawn(["unzip", "-Z1", archivePath], { stderr: "pipe", stdout: "pipe" }),
-    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed inspecting "${archivePath}".` }),
-  });
+    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed inspecting "${archivePath}".` })
+  })
   const output = yield* Effect.tryPromise({
     try: () => new Response(process.stdout).text(),
-    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed reading "${archivePath}" inventory.` }),
-  });
+    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed reading "${archivePath}" inventory.` })
+  })
   const exitCode = yield* Effect.tryPromise({
     try: () => process.exited,
-    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed waiting for unzip on "${archivePath}".` }),
-  });
+    catch: (cause) => McpbPackageFailure.make({ cause, message: `Failed waiting for unzip on "${archivePath}".` })
+  })
   if (exitCode !== 0) {
-    return yield* McpbPackageFailure.make({ message: `unzip could not inspect "${archivePath}".` });
+    return yield* McpbPackageFailure.make({ message: `unzip could not inspect "${archivePath}".` })
   }
-  const entries = Str.split("\n")(Str.trim(output));
+  const entries = Str.split("\n")(Str.trim(output))
   const refuse = Effect.fnUntraced(function* (message: string) {
-    yield* fs.remove(archivePath, { force: true });
-    return yield* McpbPackageFailure.make({ message });
-  });
+    yield* fs.remove(archivePath, { force: true })
+    return yield* McpbPackageFailure.make({ message })
+  })
   const forbidden = A.findFirst(entries, (entry) =>
     A.some(forbiddenFragments, (fragment) => Str.includes(fragment)(entry))
-  );
+  )
   if (O.isSome(forbidden)) {
-    return yield* refuse(`Forbidden entry leaked into MCPB: ${forbidden.value}`);
+    return yield* refuse(`Forbidden entry leaked into MCPB: ${forbidden.value}`)
   }
-  const nativePrefix = `node_modules/@duckdb/${nativePackage}/`;
-  const required = ["manifest.json", ...files, `${nativePrefix}duckdb.node`];
-  const allowedExact = [...required, "node_modules/", "node_modules/@duckdb/"];
+  const nativePrefix = `node_modules/@duckdb/${nativePackage}/`
+  const required = ["manifest.json", ...files, `${nativePrefix}duckdb.node`]
+  const allowedExact = [...required, "node_modules/", "node_modules/@duckdb/"]
   const unexpected = A.findFirst(
     entries,
     (entry) => !(A.contains(allowedExact, entry) || Str.startsWith(nativePrefix)(entry))
-  );
+  )
   if (O.isSome(unexpected)) {
-    return yield* refuse(`Unexpected entry in MCPB: ${unexpected.value}`);
+    return yield* refuse(`Unexpected entry in MCPB: ${unexpected.value}`)
   }
-  const missing = A.findFirst(required, (entry) => !A.contains(entries, entry));
+  const missing = A.findFirst(required, (entry) => !A.contains(entries, entry))
   if (O.isSome(missing)) {
-    return yield* refuse(`Missing entry in MCPB: ${missing.value}`);
+    return yield* refuse(`Missing entry in MCPB: ${missing.value}`)
   }
   if (!(yield* fs.exists(archivePath))) {
-    return yield* McpbPackageFailure.make({ message: `MCPB was not created at "${archivePath}".` });
+    return yield* McpbPackageFailure.make({ message: `MCPB was not created at "${archivePath}".` })
   }
-});
+})

@@ -4,17 +4,18 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import { LiteralKit } from "../LiteralKit/index.ts";
-import { LocalDateFromString } from "../LocalDate/index.ts";
-import { Sha256Hex } from "../Sha256.ts";
-import { URLStr } from "../URL.ts";
+import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $SchemaId.create("Conformance/source");
+import { LiteralKit } from "../LiteralKit/index.ts"
+import { LocalDateFromString } from "../LocalDate/index.ts"
+import { Sha256Hex } from "../Sha256.ts"
+import { URLStr } from "../URL.ts"
+import { $SchemaId } from "../internal/SchemaId.ts"
+
+const $I = $SchemaId.create("Conformance/source")
 
 /**
  * Full immutable Git object identifier using the widely deployed SHA-1 or SHA-256 widths.
@@ -39,14 +40,14 @@ export const GitObjectId = S.String.check(
     /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/,
     $I.annote("GitObjectIdPattern", {
       title: "Canonical Git object identifier",
-      description: "A full lowercase hexadecimal Git object identifier with SHA-1 or SHA-256 width.",
+      description: "A full lowercase hexadecimal Git object identifier with SHA-1 or SHA-256 width."
     })
   )
 ).pipe(
   $I.annoteSchema("GitObjectId", {
-    description: "Canonical lowercase full 40- or 64-hexadecimal Git object identifier.",
+    description: "Canonical lowercase full 40- or 64-hexadecimal Git object identifier."
   })
-);
+)
 
 /**
  * String value accepted by {@link GitObjectId}.
@@ -54,17 +55,17 @@ export const GitObjectId = S.String.check(
  * @category specifications
  * @since 0.0.0
  */
-export type GitObjectId = typeof GitObjectId.Type;
+export type GitObjectId = typeof GitObjectId.Type
 
-const decodeLocalDate = S.decodeUnknownResult(LocalDateFromString);
+const decodeLocalDate = S.decodeUnknownResult(LocalDateFromString)
 const ValidCalendarDate = S.makeFilter(
   (value: string) => Result.isSuccess(decodeLocalDate(value)),
   $I.annote("ValidCalendarDate", {
     title: "Valid ISO calendar date",
     description: "The YYYY-MM-DD value denotes a possible Gregorian calendar date.",
-    message: "Expected a valid ISO calendar date in YYYY-MM-DD form",
+    message: "Expected a valid ISO calendar date in YYYY-MM-DD form"
   })
-);
+)
 
 /**
  * Valid ISO calendar date retained as its canonical `YYYY-MM-DD` string.
@@ -87,9 +88,9 @@ export const SpecificationDate = S.String.check(
   S.makeFilterGroup([S.isPattern(/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/), ValidCalendarDate])
 ).pipe(
   $I.annoteSchema("SpecificationDate", {
-    description: "Valid ISO Gregorian calendar date retained as a canonical YYYY-MM-DD string.",
+    description: "Valid ISO Gregorian calendar date retained as a canonical YYYY-MM-DD string."
   })
-);
+)
 
 /**
  * String value accepted by {@link SpecificationDate}.
@@ -97,7 +98,7 @@ export const SpecificationDate = S.String.check(
  * @category specifications
  * @since 0.0.0
  */
-export type SpecificationDate = typeof SpecificationDate.Type;
+export type SpecificationDate = typeof SpecificationDate.Type
 
 /**
  * Semantic role an authority plays in a conformance profile.
@@ -120,12 +121,12 @@ export const SpecificationSourceRole = LiteralKit([
   "conformanceCorpus",
   "bestPractice",
   "implementationReference",
-  "registry",
+  "registry"
 ]).pipe(
   $I.annoteSchema("SpecificationSourceRole", {
-    description: "Semantic role an authority plays in a conformance profile.",
+    description: "Semantic role an authority plays in a conformance profile."
   })
-);
+)
 
 /**
  * Runtime value accepted by {@link SpecificationSourceRole}.
@@ -134,7 +135,7 @@ export const SpecificationSourceRole = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type SpecificationSourceRole = typeof SpecificationSourceRole.Type;
+export type SpecificationSourceRole = typeof SpecificationSourceRole.Type
 
 const SpecificationRevisionKind = LiteralKit([
   "gitCommit",
@@ -142,8 +143,8 @@ const SpecificationRevisionKind = LiteralKit([
   "datedSnapshot",
   "registryVersion",
   "retrievedSnapshot",
-  "packageRevision",
-]);
+  "packageRevision"
+])
 
 /**
  * Specification revision pinned to an immutable source-control commit.
@@ -170,10 +171,10 @@ export class GitCommitRevision extends S.Opaque<GitCommitRevision, { readonly br
   S.Struct({
     kind: S.tag("gitCommit"),
     repository: URLStr,
-    commit: GitObjectId,
+    commit: GitObjectId
   }).pipe(
     $I.annoteSchema("GitCommitRevision", {
-      description: "Specification revision pinned to an immutable source-control commit.",
+      description: "Specification revision pinned to an immutable source-control commit."
     })
   )
 ) {}
@@ -197,10 +198,10 @@ export class GitCommitRevision extends S.Opaque<GitCommitRevision, { readonly br
 export class ReleaseRevision extends S.Opaque<ReleaseRevision, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("release"),
-    version: S.NonEmptyString,
+    version: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ReleaseRevision", {
-      description: "Specification revision identified by a published release label.",
+      description: "Specification revision identified by a published release label."
     })
   )
 ) {}
@@ -225,10 +226,10 @@ export class ReleaseRevision extends S.Opaque<ReleaseRevision, { readonly brand:
 export class DatedSnapshotRevision extends S.Opaque<DatedSnapshotRevision, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("datedSnapshot"),
-    date: SpecificationDate,
+    date: SpecificationDate
   }).pipe(
     $I.annoteSchema("DatedSnapshotRevision", {
-      description: "Specification revision identified by the authority's snapshot date.",
+      description: "Specification revision identified by the authority's snapshot date."
     })
   )
 ) {}
@@ -253,10 +254,10 @@ export class RegistryVersionRevision extends S.Opaque<RegistryVersionRevision, {
   S.Struct({
     kind: S.tag("registryVersion"),
     registry: S.NonEmptyString,
-    version: S.NonEmptyString,
+    version: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("RegistryVersionRevision", {
-      description: "Specification revision identified by a named registry and registry version.",
+      description: "Specification revision identified by a named registry and registry version."
     })
   )
 ) {}
@@ -281,10 +282,10 @@ export class RegistryVersionRevision extends S.Opaque<RegistryVersionRevision, {
 export class RetrievedSnapshotRevision extends S.Opaque<RetrievedSnapshotRevision, { readonly brand: unique symbol }>()(
   S.Struct({
     kind: S.tag("retrievedSnapshot"),
-    retrievedOn: SpecificationDate,
+    retrievedOn: SpecificationDate
   }).pipe(
     $I.annoteSchema("RetrievedSnapshotRevision", {
-      description: "Unversioned specification snapshot identified by its retrieval date.",
+      description: "Unversioned specification snapshot identified by its retrieval date."
     })
   )
 ) {}
@@ -309,10 +310,10 @@ export class PackageRevision extends S.Opaque<PackageRevision, { readonly brand:
   S.Struct({
     kind: S.tag("packageRevision"),
     packageName: S.NonEmptyString,
-    version: S.NonEmptyString,
+    version: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PackageRevision", {
-      description: "Implementation reference pinned to a package name and package version.",
+      description: "Implementation reference pinned to a package name and package version."
     })
   )
 ) {}
@@ -351,14 +352,14 @@ export const SpecificationRevision = SpecificationRevisionKind.mapMembers(
     () => DatedSnapshotRevision,
     () => RegistryVersionRevision,
     () => RetrievedSnapshotRevision,
-    () => PackageRevision,
+    () => PackageRevision
   ])
 ).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("SpecificationRevision", {
-    description: "Discriminated revision identity for an authoritative source.",
+    description: "Discriminated revision identity for an authoritative source."
   })
-);
+)
 
 /**
  * Runtime revision represented by {@link SpecificationRevision}.
@@ -367,7 +368,7 @@ export const SpecificationRevision = SpecificationRevisionKind.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type SpecificationRevision = typeof SpecificationRevision.Type;
+export type SpecificationRevision = typeof SpecificationRevision.Type
 
 /**
  * Immutable authority record used to ground conformance claims.
@@ -403,10 +404,10 @@ export class SpecificationSource extends S.Opaque<SpecificationSource, { readonl
     revision: SpecificationRevision,
     contentSha256: Sha256Hex,
     license: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    scope: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    scope: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("SpecificationSource", {
-      description: "Immutable authority record used to ground conformance claims.",
+      description: "Immutable authority record used to ground conformance claims."
     })
   )
 ) {}
@@ -438,10 +439,10 @@ export class SpecificationReference extends S.Opaque<SpecificationReference, { r
     sourceId: S.NonEmptyString,
     section: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)),
     url: S.OptionFromOptionalKey(URLStr).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    localRef: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    localRef: S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("SpecificationReference", {
-      description: "Locator from an invariant to a section of a registered authority.",
+      description: "Locator from an invariant to a section of a registered authority."
     })
   )
 ) {}

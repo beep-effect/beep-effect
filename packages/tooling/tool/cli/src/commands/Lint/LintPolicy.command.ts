@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { runRootLintPolicyTask } from "../Quality/index.ts";
-import { lintBaseFlag, lintFullFlag } from "./internal/LintPackage.ts";
+import * as Effect from "effect/Effect"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+
+import { runRootLintPolicyTask } from "../Quality/index.ts"
+import { lintBaseFlag, lintFullFlag } from "./internal/LintPackage.ts"
 
 /**
  * Lint command for repo-wide root policy checks.
@@ -40,16 +42,16 @@ export const lintPolicyCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Run the changed scope against --base even under CI (the pull-request shape)")
     ),
-    base: lintBaseFlag,
+    base: lintBaseFlag
   },
   Effect.fn("Lint.policy")(function* ({ full, affected, base }) {
     if (full && affected) {
-      return yield* failWithPrintedExit("lint policy: choose at most one of --full and --affected.");
+      return yield* failWithPrintedExit("lint policy: choose at most one of --full and --affected.")
     }
-    return yield* runRootLintPolicyTask(full || (!affected && (yield* isCi)), base);
+    return yield* runRootLintPolicyTask(full || (!affected && (yield* isCi)), base)
   })
 ).pipe(
   Command.withDescription(
     "Run repo-wide lint policy checks; changed scope locally and with --affected, full scope with --full or CI"
   )
-);
+)

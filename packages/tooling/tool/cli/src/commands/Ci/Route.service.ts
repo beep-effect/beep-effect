@@ -5,13 +5,16 @@
  *
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import * as S from "effect/Schema";
-import type * as Effect from "effect/Effect";
-import type { ChangeSet, RouteError } from "./Route.schemas.ts";
 
-const $I = $RepoCliId.create("commands/Ci/Route.service");
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
+import type { ChangeSet, RouteError } from "./Route.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Ci/Route.service")
 
 /**
  * What the classifier reads: a repository root and the two commits whose
@@ -33,10 +36,10 @@ export class ClassifyInput extends S.Opaque<ClassifyInput, { readonly brand: uni
   S.Struct({
     repoRoot: S.NonEmptyString,
     base: S.NonEmptyString,
-    head: S.NonEmptyString,
+    head: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("ClassifyInput", {
-      description: "Repository root and the base and head commits whose diff is classified.",
+      description: "Repository root and the base and head commits whose diff is classified."
     })
   )
 ) {}
@@ -50,7 +53,7 @@ export class ClassifyInput extends S.Opaque<ClassifyInput, { readonly brand: uni
  */
 export interface ChangeClassifierShape {
   /** Classify every changed path between `base` and `head`; unclassifiable hunks are `unknown`, never a failure. */
-  readonly classify: (input: ClassifyInput) => Effect.Effect<ChangeSet, RouteError>;
+  readonly classify: (input: ClassifyInput) => Effect.Effect<ChangeSet, RouteError>
 }
 
 /**

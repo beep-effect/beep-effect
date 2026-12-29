@@ -5,20 +5,21 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import type { DocketIntakeError, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake";
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $PracticeServiceId.create("Errors");
+import { $PracticeServiceId } from "@beep/identity/packages"
+import type { DocketIntakeError, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $PracticeServiceId.create("Errors")
 
 const PracticeServiceFailureKind = LiteralKit(["failed", "refused", "stopped", "throttled"]).pipe(
   $I.annoteSchema("PracticeServiceFailureKind", {
     description:
-      "A command is refused when it may not do what was asked, throttled when Graph rate-limits it, stopped when every loop of `serve` has ended, and failed for other failures.",
+      "A command is refused when it may not do what was asked, throttled when Graph rate-limits it, stopped when every loop of `serve` has ended, and failed for other failures."
   })
-);
+)
 
 /**
  * Why a command ended without doing its work: `refused`, `throttled`,
@@ -36,7 +37,7 @@ const PracticeServiceFailureKind = LiteralKit(["failed", "refused", "stopped", "
  * @category models
  * @since 0.0.0
  */
-export type PracticeServiceFailureKind = typeof PracticeServiceFailureKind.Type;
+export type PracticeServiceFailureKind = typeof PracticeServiceFailureKind.Type
 
 /**
  * Process exit code of a failure kind: 1 for `failed`, 2 for `refused`, 3 for
@@ -57,8 +58,8 @@ export const practiceServiceExitCode: (kind: PracticeServiceFailureKind) => numb
   failed: () => 1,
   refused: () => 2,
   stopped: () => 4,
-  throttled: () => 3,
-});
+  throttled: () => 3
+})
 
 /**
  * Failure of one command. Its message is made of ids, stage names and
@@ -82,12 +83,12 @@ export class PracticeServiceCommandError extends S.TaggedError<
   "PracticeServiceCommandError",
   {
     kind: PracticeServiceFailureKind.annotateKey({
-      description: "Whether the command was refused, throttled, stopped or failed.",
+      description: "Whether the command was refused, throttled, stopped or failed."
     }),
-    message: S.NonEmptyString.annotateKey({ description: "Diagnostic made of ids, stages and labels only." }),
+    message: S.NonEmptyString.annotateKey({ description: "Diagnostic made of ids, stages and labels only." })
   },
   $I.annote("PracticeServiceCommandError", {
-    description: "A practice service command was refused, throttled, stopped or failed.",
+    description: "A practice service command was refused, throttled, stopped or failed."
   })
 ) {
   /**
@@ -97,7 +98,7 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
-    return practiceServiceExitCode(this.kind);
+    return practiceServiceExitCode(this.kind)
   }
 
   /**
@@ -108,7 +109,7 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly refused = (message: string): PracticeServiceCommandError =>
-    PracticeServiceCommandError.make({ kind: "refused", message });
+    PracticeServiceCommandError.make({ kind: "refused", message })
 
   /**
    * A failure that is not a pipeline error, such as an unknown run id.
@@ -117,7 +118,7 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly failed = (message: string): PracticeServiceCommandError =>
-    PracticeServiceCommandError.make({ kind: "failed", message });
+    PracticeServiceCommandError.make({ kind: "failed", message })
 
   /**
    * The end of `serve` after every loop that is switched on has stopped.
@@ -126,7 +127,7 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly stopped = (message: string): PracticeServiceCommandError =>
-    PracticeServiceCommandError.make({ kind: "stopped", message });
+    PracticeServiceCommandError.make({ kind: "stopped", message })
 
   /**
    * A pipeline or adapter failure; `throttled` when Graph refused with a rate limit.
@@ -137,8 +138,8 @@ export class PracticeServiceCommandError extends S.TaggedError<
   static readonly fromIntake = (error: DocketIntakeError): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({
       kind: error.cause === "throttled" ? "throttled" : "failed",
-      message: `stage ${error.stage}: ${error.cause}`,
-    });
+      message: `stage ${error.stage}: ${error.cause}`
+    })
 
   /**
    * A model that refused the key or could not be reached before the cycle.
@@ -147,5 +148,5 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * @since 0.0.0
    */
   static readonly fromModelAccess = (error: DocketModelAccessError): PracticeServiceCommandError =>
-    PracticeServiceCommandError.make({ kind: "failed", message: `model ${error.problem}: ${error.cause}` });
+    PracticeServiceCommandError.make({ kind: "failed", message: `model ${error.problem}: ${error.cause}` })
 }

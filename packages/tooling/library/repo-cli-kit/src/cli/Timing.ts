@@ -14,9 +14,10 @@
  * @since 0.0.0
  */
 
-import { P, Str } from "@beep/utils";
-import * as DateTime from "effect/DateTime";
-import { dual } from "effect/Function";
+import * as DateTime from "effect/DateTime"
+import { dual } from "effect/Function"
+
+import { P, Str } from "@beep/utils"
 
 /**
  * Current wall-clock instant formatted as an ISO-8601 string.
@@ -33,7 +34,7 @@ import { dual } from "effect/Function";
  * @category utilities
  * @since 0.0.0
  */
-export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe());
+export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe())
 
 /**
  * Milliseconds elapsed since a high-resolution start mark, floored at zero.
@@ -52,7 +53,7 @@ export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe(
  * @since 0.0.0
  */
 export const durationMsSince = (startedAtMs: number): number =>
-  Math.max(0, Math.round(globalThis.performance.now() - startedAtMs));
+  Math.max(0, Math.round(globalThis.performance.now() - startedAtMs))
 
 /**
  * First physical line of a multi-line value, trimmed of surrounding whitespace.
@@ -71,9 +72,9 @@ export const durationMsSince = (startedAtMs: number): number =>
  * @since 0.0.0
  */
 export const firstLine = (value: string): string => {
-  const [line] = Str.split(/\r?\n/)(value);
-  return Str.trim(line ?? value);
-};
+  const [line] = Str.split(/\r?\n/)(value)
+  return Str.trim(line ?? value)
+}
 
 /**
  * Truncate text to a maximum length, appending an ellipsis when it overflows.
@@ -94,11 +95,11 @@ export const firstLine = (value: string): string => {
  * @since 0.0.0
  */
 export const boundedText: {
-  (value: string, maxLength: number): string;
-  (maxLength: number): (value: string) => string;
+  (value: string, maxLength: number): string
+  (maxLength: number): (value: string) => string
 } = dual(2, (value: string, maxLength: number): string =>
   value.length <= maxLength ? value : `${Str.slice(0, maxLength - 3)(value)}...`
-);
+)
 
 /**
  * Extract a human-readable message from an unknown error, falling back to a
@@ -120,8 +121,8 @@ export const boundedText: {
  * @since 0.0.0
  */
 export const errorMessage: {
-  (error: unknown, fallback: string): string;
-  (fallback: string): (error: unknown) => string;
+  (error: unknown, fallback: string): string
+  (fallback: string): (error: unknown) => string
 } = dual(2, (error: unknown, fallback: string): string =>
   P.isObject(error) && P.hasProperty(error, "message") && P.isString(error.message) ? error.message : fallback
-);
+)

@@ -14,9 +14,10 @@
  * @since 0.0.0
  */
 
-import { EffectModuleTables } from "./EffectIdioms.model.ts";
-import type * as A from "effect/Array";
-import type { EffectNeed } from "./EffectIdioms.model.ts";
+import type * as A from "effect/Array"
+
+import type { EffectNeed } from "./EffectIdioms.model.ts"
+import { EffectModuleTables } from "./EffectIdioms.model.ts"
 
 /**
  * Import specifier to the needs the module answers, for every installed
@@ -601,8 +602,8 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "effect/workflow/Workflow": ["distributed"],
   "effect/workflow/WorkflowEngine": ["distributed"],
   "effect/workflow/WorkflowProxy": ["distributed", "network"],
-  "effect/workflow/WorkflowProxyServer": ["distributed", "network"],
-};
+  "effect/workflow/WorkflowProxyServer": ["distributed", "network"]
+}
 
 /**
  * Import specifier to the one-line reason an installed module is left out of
@@ -628,8 +629,8 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
   "effect/schema/SchemaCompiler/runtime": "Runtime support imported only by modules the schema AOT compiler generates.",
   "effect/Types": "Compile-time utility types; no runtime need.",
   "effect/Unify": "Type-level unification protocol for Effect's own data types.",
-  "effect/Utils": "Generator and variance internals behind `gen` APIs; documented as not for application code.",
-};
+  "effect/Utils": "Generator and variance internals behind `gen` APIs; documented as not for application code."
+}
 
 /**
  * Import specifier to the `@beep/*` workspace package the repo chose for a
@@ -664,8 +665,8 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "effect/persistence/UserDirectories": "@beep/xdg",
   "effect/process/ChildProcess": "@beep/commands",
   "effect/process/ChildProcessSpawner": "@beep/commands",
-  "effect/Schema": "@beep/schema",
-};
+  "effect/Schema": "@beep/schema"
+}
 
 /**
  * The three curated tables together, as `beep effect-idioms index` joins them
@@ -686,5 +687,5 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
 export const EFFECT_MODULE_TABLES: EffectModuleTables = EffectModuleTables.make({
   needs: EFFECT_MODULE_NEEDS,
   exclusions: EFFECT_MODULE_EXCLUSIONS,
-  overlay: BEEP_MODULE_OVERLAY,
-});
+  overlay: BEEP_MODULE_OVERLAY
+})

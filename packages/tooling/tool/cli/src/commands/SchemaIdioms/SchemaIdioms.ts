@@ -6,24 +6,25 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import { diffIdiomIndexDirectory, writeIdiomIndexDirectory } from "../IdiomIndex/IdiomIndex.ts";
-import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts";
-import { schemaIdiomHints } from "./SchemaIdiomHints.ts";
-import { SchemaIdiomsError } from "./SchemaIdioms.errors.ts";
-import { extractSchemaIndex } from "./SchemaIdioms.extract.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+
+import type { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts"
+import { diffIdiomIndexDirectory, writeIdiomIndexDirectory } from "../IdiomIndex/IdiomIndex.ts"
+import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts"
+import { schemaIdiomHints } from "./SchemaIdiomHints.ts"
+import { SchemaIdiomsError } from "./SchemaIdioms.errors.ts"
+import { extractSchemaIndex } from "./SchemaIdioms.extract.ts"
+import type { SchemaIdiomsLookupTopic } from "./SchemaIdioms.model.ts"
 import {
+  SCHEMA_INDEX_DIRECTORY,
   lookupSliceFile,
   renderSchemaIdiomHints,
-  renderSchemaIndexFiles,
-  SCHEMA_INDEX_DIRECTORY,
-} from "./SchemaIdioms.render.ts";
-import type { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
-import type { SchemaIdiomsLookupTopic } from "./SchemaIdioms.model.ts";
+  renderSchemaIndexFiles
+} from "./SchemaIdioms.render.ts"
 
 /**
  * Extract the index from the installed effect and render its files.
@@ -47,14 +48,14 @@ import type { SchemaIdiomsLookupTopic } from "./SchemaIdioms.model.ts";
 export const generateSchemaIndexFiles = Effect.fn("SchemaIdioms.generateSchemaIndexFiles")(function* (
   repoRoot: string
 ) {
-  const index = yield* extractSchemaIndex(repoRoot);
-  return renderSchemaIndexFiles(index);
-});
+  const index = yield* extractSchemaIndex(repoRoot)
+  return renderSchemaIndexFiles(index)
+})
 
 const indexDirectory = Effect.fn("SchemaIdioms.indexDirectory")(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  return path.join(repoRoot, SCHEMA_INDEX_DIRECTORY);
-});
+  const path = yield* Path.Path
+  return path.join(repoRoot, SCHEMA_INDEX_DIRECTORY)
+})
 
 /**
  * Compare the committed index directory against generated files.
@@ -79,9 +80,9 @@ export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles
   repoRoot: string,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const directory = yield* indexDirectory(repoRoot);
-  return yield* diffIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files);
-});
+  const directory = yield* indexDirectory(repoRoot)
+  return yield* diffIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files)
+})
 
 /**
  * Write the generated files into the index directory and delete committed
@@ -107,9 +108,9 @@ export const writeSchemaIndexFiles = Effect.fn("SchemaIdioms.writeSchemaIndexFil
   repoRoot: string,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const directory = yield* indexDirectory(repoRoot);
-  return yield* writeIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files);
-});
+  const directory = yield* indexDirectory(repoRoot)
+  return yield* writeIdiomIndexDirectory(directory, SCHEMA_INDEX_DIRECTORY, SchemaIdiomsError.mapError, files)
+})
 
 /**
  * Read the committed slice a lookup topic names.
@@ -134,18 +135,18 @@ export const readSchemaIndexSlice = Effect.fn("SchemaIdioms.readSchemaIndexSlice
   repoRoot: string,
   topic: SchemaIdiomsLookupTopic
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = lookupSliceFile(topic);
-  const directory = yield* indexDirectory(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = lookupSliceFile(topic)
+  const directory = yield* indexDirectory(repoRoot)
   return yield* fs
     .readFileString(path.join(directory, file))
     .pipe(
       SchemaIdiomsError.mapError(
         `could not read ${SCHEMA_INDEX_DIRECTORY}/${file}; run bun run beep schema-idioms index --write`
       )
-    );
-});
+    )
+})
 
 /**
  * Read one file and render its name-tell hints as the advisory message.
@@ -166,7 +167,7 @@ export const readSchemaIndexSlice = Effect.fn("SchemaIdioms.readSchemaIndexSlice
  * @since 0.0.0
  */
 export const hintSchemaIdiomsFile = Effect.fn("SchemaIdioms.hintSchemaIdiomsFile")(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const text = yield* fs.readFileString(file).pipe(SchemaIdiomsError.mapError(`could not read ${file}`));
-  return pipe(SchemaIdiomHintInput.make({ file, text, written: O.none() }), schemaIdiomHints, renderSchemaIdiomHints);
-});
+  const fs = yield* FileSystem.FileSystem
+  const text = yield* fs.readFileString(file).pipe(SchemaIdiomsError.mapError(`could not read ${file}`))
+  return pipe(SchemaIdiomHintInput.make({ file, text, written: O.none() }), schemaIdiomHints, renderSchemaIdiomHints)
+})

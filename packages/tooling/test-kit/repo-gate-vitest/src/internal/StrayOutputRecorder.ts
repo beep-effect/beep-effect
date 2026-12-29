@@ -6,12 +6,14 @@
  *
  * @since 0.0.0
  */
-import { StrayOutput } from "@beep/gate-report/StrayOutput";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import { StrayOutput } from "@beep/gate-report/StrayOutput"
 
 /**
  * The key a stray-output capture publishes its snapshot source under, on the
@@ -20,9 +22,9 @@ import * as S from "effect/Schema";
  *
  * @since 0.0.0
  */
-export const STRAY_OUTPUT_SOURCE: unique symbol = Symbol.for("@beep/repo-gate-vitest/stray-output");
+export const STRAY_OUTPUT_SOURCE: unique symbol = Symbol.for("@beep/repo-gate-vitest/stray-output")
 
-const isStrayOutput = S.is(StrayOutput);
+const isStrayOutput = S.is(StrayOutput)
 
 const snapshotOf = (source: unknown): O.Option<StrayOutput> =>
   pipe(
@@ -37,7 +39,7 @@ const snapshotOf = (source: unknown): O.Option<StrayOutput> =>
     ),
     O.flatMap((value: unknown) => (O.isOption(value) ? value : O.fromNullishOr(value))),
     O.filter(isStrayOutput)
-  );
+  )
 
 /**
  * Read the current run's stray output from a Vitest `Logger` a capture was
@@ -49,4 +51,4 @@ export const readStrayOutput = (logger: unknown): O.Option<StrayOutput> =>
   pipe(
     O.liftPredicate(logger, P.hasProperty(STRAY_OUTPUT_SOURCE)),
     O.flatMap((value) => snapshotOf(value[STRAY_OUTPUT_SOURCE]))
-  );
+  )

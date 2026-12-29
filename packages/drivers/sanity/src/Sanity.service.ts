@@ -5,26 +5,28 @@
  * @since 0.0.0
  */
 
-import { $SanityId } from "@beep/identity";
-import { URLStr } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as Layer from "effect/Layer";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { SanityConfigInput } from "./Sanity.config.ts";
-import { SanityError, SanityErrorOptions } from "./Sanity.errors.ts";
-import type * as HttpClientError from "effect/http/HttpClientError";
-import type * as HttpClientResponse from "effect/http/HttpClientResponse";
-import type * as RedactedType from "effect/Redacted";
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as R from "effect/Record"
+import type * as RedactedType from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as HttpClient from "effect/http/HttpClient"
+import type * as HttpClientError from "effect/http/HttpClientError"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import type * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-const $I = $SanityId.create("Sanity.service");
+import { $SanityId } from "@beep/identity"
+import { URLStr } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+import { SanityConfigInput } from "./Sanity.config.ts"
+import { SanityError, SanityErrorOptions } from "./Sanity.errors.ts"
+
+const $I = $SanityId.create("Sanity.service")
 
 /**
  * **Example** (Scalar param value check)
@@ -42,9 +44,9 @@ const $I = $SanityId.create("Sanity.service");
  */
 export const SanityQueryParamValue = S.Union([S.Boolean, S.Finite, S.String]).pipe(
   $I.annoteSchema("SanityQueryParamValue", {
-    description: "Scalar JSON value accepted in Sanity query params.",
+    description: "Scalar JSON value accepted in Sanity query params."
   })
-);
+)
 
 /**
  * **Example** (Typed query params record)
@@ -64,9 +66,9 @@ export const SanityQueryParamValue = S.Union([S.Boolean, S.Finite, S.String]).pi
  * @category models
  * @since 0.0.0
  */
-export type SanityQueryParamValue = typeof SanityQueryParamValue.Type;
+export type SanityQueryParamValue = typeof SanityQueryParamValue.Type
 
-const sanityQueryRequestParamsDefault = R.empty();
+const sanityQueryRequestParamsDefault = R.empty()
 /**
  * **Example** (Make GROQ query request)
  *
@@ -89,20 +91,20 @@ export class SanityQueryRequest extends S.Opaque<SanityQueryRequest, { readonly 
     params: S.Record(S.String, SanityQueryParamValue).pipe(
       S.withConstructorDefault(Effect.succeed(sanityQueryRequestParamsDefault)),
       S.annotateKey({
-        description: "GROQ query variables serialized as scalar JSON values.",
+        description: "GROQ query variables serialized as scalar JSON values."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(sanityQueryRequestParamsDefault))
     ),
     query: S.String.annotateKey({
-      description: "GROQ query text submitted to the Sanity content API.",
-    }),
+      description: "GROQ query text submitted to the Sanity content API."
+    })
   }).pipe(
     $I.annoteSchema("SanityQueryRequest", {
-      description: "Sanity GROQ query request.",
+      description: "Sanity GROQ query request."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(SanityQueryRequest);
+  static readonly decodeEffect = S.decodeUnknownEffect(SanityQueryRequest)
 }
 
 /**
@@ -128,18 +130,18 @@ export class SanityQueryResponse extends S.Opaque<SanityQueryResponse, { readonl
     ms: S.OptionFromOptionalKey(S.Finite.check(S.isGreaterThanOrEqualTo(0)))
       .pipe(S.withConstructorDefault(Effect.succeedNone))
       .annotateKey({
-        description: "Optional Sanity query latency in non-negative milliseconds.",
+        description: "Optional Sanity query latency in non-negative milliseconds."
       }),
     result: S.Unknown.annotateKey({
-      description: "Raw Sanity query result payload selected by the caller's GROQ projection.",
-    }),
+      description: "Raw Sanity query result payload selected by the caller's GROQ projection."
+    })
   }).pipe(
     $I.annoteSchema("SanityQueryResponse", {
-      description: "Sanity query response containing the raw result payload.",
+      description: "Sanity query response containing the raw result payload."
     })
   )
 ) {
-  static readonly decodeEffect = S.decodeUnknownEffect(SanityQueryResponse);
+  static readonly decodeEffect = S.decodeUnknownEffect(SanityQueryResponse)
 }
 
 /**
@@ -164,8 +166,8 @@ export class SanityQueryResponse extends S.Opaque<SanityQueryResponse, { readonl
  * @since 0.0.0
  */
 export type SanityShape = {
-  readonly fetch: (request: SanityQueryRequest) => Effect.Effect<SanityQueryResponse, SanityError>;
-};
+  readonly fetch: (request: SanityQueryRequest) => Effect.Effect<SanityQueryResponse, SanityError>
+}
 
 class ResolvedSanityConfig extends S.Opaque<ResolvedSanityConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,17 +176,17 @@ class ResolvedSanityConfig extends S.Opaque<ResolvedSanityConfig, { readonly bra
     apiVersion: S.String,
     dataset: S.String,
     headers: S.Record(S.String, S.String),
-    projectId: S.String,
+    projectId: S.String
   }).pipe(
     $I.annoteSchema("ResolvedSanityConfig", {
-      description: "Resolved runtime configuration for the Sanity service.",
+      description: "Resolved runtime configuration for the Sanity service."
     })
   )
 ) {}
 
-const encodeConfigInput = S.encodeEffect(SanityConfigInput);
-const decodeConfigInput = S.decodeUnknownEffect(SanityConfigInput);
-const decodeApiHost = S.decodeUnknownEffect(URLStr);
+const encodeConfigInput = S.encodeEffect(SanityConfigInput)
+const decodeConfigInput = S.decodeUnknownEffect(SanityConfigInput)
+const decodeApiHost = S.decodeUnknownEffect(URLStr)
 
 const resolveConfig = Effect.fn("Sanity.resolveConfig")(function* (
   input: SanityConfigInput
@@ -193,19 +195,19 @@ const resolveConfig = Effect.fn("Sanity.resolveConfig")(function* (
     encodeConfigInput(input),
     Effect.flatMap(decodeConfigInput),
     Effect.mapError((cause) => SanityError.fromReason("config", SanityErrorOptions.make({ cause })))
-  );
+  )
   const projectId = yield* pipe(
     O.fromNullishOr(config.projectId),
     Effect.fromOption(() => SanityError.fromReason("config"))
-  );
+  )
   const dataset = yield* pipe(
     O.fromNullishOr(config.dataset),
     Effect.fromOption(() => SanityError.fromReason("config"))
-  );
+  )
   const apiHost = yield* pipe(
     decodeApiHost(config.apiHost),
     Effect.mapError((cause) => SanityError.fromReason("config", SanityErrorOptions.make({ cause })))
-  );
+  )
 
   return ResolvedSanityConfig.make({
     apiHost,
@@ -213,28 +215,28 @@ const resolveConfig = Effect.fn("Sanity.resolveConfig")(function* (
     apiVersion: config.apiVersion,
     dataset,
     headers: config.headers,
-    projectId,
-  });
-});
+    projectId
+  })
+})
 
 const queryUrl = (config: ResolvedSanityConfig): string =>
-  `${projectScopedApiHost(config)}/v${config.apiVersion}/data/query/${config.dataset}`;
+  `${projectScopedApiHost(config)}/v${config.apiVersion}/data/query/${config.dataset}`
 
 const projectScopedApiHost = (config: ResolvedSanityConfig): string => {
   if (config.apiHost === "https://api.sanity.io") {
-    return `https://${config.projectId}.api.sanity.io`;
+    return `https://${config.projectId}.api.sanity.io`
   }
 
   if (config.apiHost === "https://apicdn.sanity.io") {
-    return `https://${config.projectId}.apicdn.sanity.io`;
+    return `https://${config.projectId}.apicdn.sanity.io`
   }
 
-  return config.apiHost;
-};
+  return config.apiHost
+}
 
 const addHeaders: {
-  (request: HttpClientRequest.HttpClientRequest, config: ResolvedSanityConfig): HttpClientRequest.HttpClientRequest;
-  (config: ResolvedSanityConfig): (request: HttpClientRequest.HttpClientRequest) => HttpClientRequest.HttpClientRequest;
+  (request: HttpClientRequest.HttpClientRequest, config: ResolvedSanityConfig): HttpClientRequest.HttpClientRequest
+  (config: ResolvedSanityConfig): (request: HttpClientRequest.HttpClientRequest) => HttpClientRequest.HttpClientRequest
 } = dual(
   2,
   (request: HttpClientRequest.HttpClientRequest, config: ResolvedSanityConfig): HttpClientRequest.HttpClientRequest =>
@@ -247,11 +249,11 @@ const addHeaders: {
           config.apiToken,
           O.match({
             onNone: () => current,
-            onSome: (token: RedactedType.Redacted) => HttpClientRequest.bearerToken(current, token),
+            onSome: (token: RedactedType.Redacted) => HttpClientRequest.bearerToken(current, token)
           })
         )
     )
-);
+)
 
 const makeRequest = Effect.fn("Sanity.makeRequest")(function* (
   config: ResolvedSanityConfig,
@@ -260,8 +262,8 @@ const makeRequest = Effect.fn("Sanity.makeRequest")(function* (
   const decoded = yield* pipe(
     SanityQueryRequest.decodeEffect(request),
     Effect.mapError((cause) => SanityError.fromReason("request encoding", SanityErrorOptions.make({ cause })))
-  );
-  const url = queryUrl(config);
+  )
+  const url = queryUrl(config)
 
   return yield* pipe(
     HttpClientRequest.post(url),
@@ -269,45 +271,45 @@ const makeRequest = Effect.fn("Sanity.makeRequest")(function* (
     (base) =>
       HttpClientRequest.bodyJson(base, {
         query: decoded.query,
-        params: decoded.params,
+        params: decoded.params
       }),
     Effect.mapError((cause) =>
       SanityError.fromReason(
         "request encoding",
         SanityErrorOptions.make({
           cause,
-          url,
+          url
         })
       )
     )
-  );
-});
+  )
+})
 
 const ensureSuccess = Effect.fnUntraced(function* (
   url: string,
   response: HttpClientResponse.HttpClientResponse
 ): Effect.fn.Return<HttpClientResponse.HttpClientResponse, SanityError> {
   if (response.status >= 200 && response.status < 300) {
-    return response;
+    return response
   }
 
   return yield* SanityError.fromReason(
     "response status",
     SanityErrorOptions.make({
       status: response.status,
-      url,
+      url
     })
-  );
-});
+  )
+})
 
 const decodeResponse = Effect.fnUntraced(
   function* (
     _url: string,
     response: HttpClientResponse.HttpClientResponse
   ): Effect.fn.Return<SanityQueryResponse, HttpClientError.HttpClientError | S.SchemaError> {
-    const body = yield* response.json;
+    const body = yield* response.json
 
-    return yield* SanityQueryResponse.decodeEffect(body);
+    return yield* SanityQueryResponse.decodeEffect(body)
   },
   (effect, url) =>
     effect.pipe(
@@ -316,32 +318,32 @@ const decodeResponse = Effect.fnUntraced(
           "response decoding",
           SanityErrorOptions.make({
             cause,
-            url,
+            url
           })
         )
       )
     )
-);
+)
 
 const makeService = (client: HttpClient.HttpClient, config: ResolvedSanityConfig): SanityShape => ({
   fetch: Effect.fn("Sanity.fetch")(function* (request) {
-    const httpRequest = yield* makeRequest(config, request);
-    const url = queryUrl(config);
+    const httpRequest = yield* makeRequest(config, request)
+    const url = queryUrl(config)
     const response = yield* client.execute(httpRequest).pipe(
       Effect.mapError((cause) =>
         SanityError.fromReason(
           "transport",
           SanityErrorOptions.make({
             cause,
-            url,
+            url
           })
         )
       )
-    );
-    const success = yield* ensureSuccess(url, response);
-    return yield* decodeResponse(url, success);
-  }),
-});
+    )
+    const success = yield* ensureSuccess(url, response)
+    return yield* decodeResponse(url, success)
+  })
+})
 
 /**
  * Effect service for Sanity content API requests.
@@ -398,11 +400,11 @@ export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
     Layer.effect(
       Sanity,
       Effect.gen(function* () {
-        const client = yield* HttpClient.HttpClient;
-        const resolved = yield* resolveConfig(config);
-        return Sanity.of(makeService(client, resolved));
+        const client = yield* HttpClient.HttpClient
+        const resolved = yield* resolveConfig(config)
+        return Sanity.of(makeService(client, resolved))
       })
-    );
+    )
 
   /**
    * Live Sanity layer backed by ambient Effect Config values.
@@ -421,13 +423,13 @@ export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
   static readonly layer: Layer.Layer<Sanity, SanityError> = Layer.effect(
     Sanity,
     Effect.gen(function* () {
-      const projectId = yield* Config.String("SANITY_PROJECT_ID").pipe(Config.option);
-      const dataset = yield* Config.String("SANITY_DATASET").pipe(Config.option);
-      const apiVersion = yield* Config.String("SANITY_API_VERSION").pipe(Config.option);
-      const apiToken = yield* Config.Redacted("SANITY_API_TOKEN").pipe(Config.option);
-      const apiHost = yield* Config.String("SANITY_API_HOST").pipe(Config.option);
+      const projectId = yield* Config.String("SANITY_PROJECT_ID").pipe(Config.option)
+      const dataset = yield* Config.String("SANITY_DATASET").pipe(Config.option)
+      const apiVersion = yield* Config.String("SANITY_API_VERSION").pipe(Config.option)
+      const apiToken = yield* Config.Redacted("SANITY_API_TOKEN").pipe(Config.option)
+      const apiHost = yield* Config.String("SANITY_API_HOST").pipe(Config.option)
 
-      const client = yield* HttpClient.HttpClient;
+      const client = yield* HttpClient.HttpClient
       const resolved = yield* resolveConfig(
         SanityConfigInput.make(
           O.getSomesStruct({
@@ -435,12 +437,12 @@ export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
             projectId,
             apiToken,
             apiVersion,
-            dataset,
+            dataset
           })
         )
-      );
+      )
 
-      return Sanity.of(makeService(client, resolved));
+      return Sanity.of(makeService(client, resolved))
     }).pipe(Effect.mapError((cause) => SanityError.fromReason("config", SanityErrorOptions.make({ cause }))))
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+  ).pipe(Layer.provide(FetchHttpClient.layer))
 }

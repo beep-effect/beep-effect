@@ -6,12 +6,13 @@
  * @since 0.0.0
  */
 
-import { cast, dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as Regex from "effect/RegExp";
-import * as Str from "effect/String";
-import type * as Ordering from "effect/Ordering";
-import type * as TF from "type-fest";
+import { cast, dual } from "effect/Function"
+import type * as Ordering from "effect/Ordering"
+import * as P from "effect/Predicate"
+import * as Regex from "effect/RegExp"
+import * as Str from "effect/String"
+
+import type * as TF from "type-fest"
 
 /**
  * Compare two strings for equality with data-first and data-last call forms.
@@ -39,9 +40,9 @@ import type * as TF from "type-fest";
  * @since 0.0.0
  */
 export const equivalence: {
-  (self: string, that: string): boolean;
-  (that: string): (self: string) => boolean;
-} = dual(2, Str.Equivalence);
+  (self: string, that: string): boolean
+  (that: string): (self: string) => boolean
+} = dual(2, Str.Equivalence)
 
 /**
  * Ascending lexicographic order for strings.
@@ -70,9 +71,9 @@ export const equivalence: {
  * @since 0.0.0
  */
 export const orderAsc: {
-  (that: string): (self: string) => Ordering.Ordering;
-  (self: string, that: string): Ordering.Ordering;
-} = dual(2, Str.Order);
+  (that: string): (self: string) => Ordering.Ordering
+  (self: string, that: string): Ordering.Ordering
+} = dual(2, Str.Order)
 
 /**
  * Selects the template-literal result of {@link prefix}.
@@ -86,7 +87,7 @@ export const orderAsc: {
  * @category type-level
  * @since 0.0.0
  */
-export type Prefixed<Pre extends string, S extends string> = Pre extends string ? `${Pre}${S}` : never;
+export type Prefixed<Pre extends string, S extends string> = Pre extends string ? `${Pre}${S}` : never
 
 /**
  * Prepends `prefix` to a string, preserving template-literal types.
@@ -117,14 +118,12 @@ export type Prefixed<Pre extends string, S extends string> = Pre extends string 
  * @since 0.0.0
  */
 export const prefix: {
-  <const Pre extends string>(prefix: Pre): <S extends string>(str: S) => Prefixed<Pre, S>;
-  <const Pre extends string, const S extends string>(prefix: Pre): (str: S) => Prefixed<Pre, S>;
-  <const Pre extends string, const S extends string>(str: S, prefix: Pre): Prefixed<Pre, S>;
-} = dual(
-  2,
-  <const Pre extends string, const S extends string>(str: S, prefix: Pre): Prefixed<Pre, S> =>
-    cast(`${prefix}${str}` as const)
-);
+  <const Pre extends string>(prefix: Pre): <S extends string>(str: S) => Prefixed<Pre, S>
+  <const Pre extends string, const S extends string>(prefix: Pre): (str: S) => Prefixed<Pre, S>
+  <const Pre extends string, const S extends string>(str: S, prefix: Pre): Prefixed<Pre, S>
+} = dual(2, <const Pre extends string, const S extends string>(str: S, prefix: Pre): Prefixed<Pre, S> =>
+  cast(`${prefix}${str}` as const)
+)
 
 /**
  * Selects the template-literal result of {@link postfix}.
@@ -138,7 +137,7 @@ export const prefix: {
  * @category type-level
  * @since 0.0.0
  */
-export type Postfixed<S extends string, Post extends string> = Post extends string ? `${S}${Post}` : never;
+export type Postfixed<S extends string, Post extends string> = Post extends string ? `${S}${Post}` : never
 
 /**
  * Appends `postfix` to a string, preserving template-literal types.
@@ -169,14 +168,12 @@ export type Postfixed<S extends string, Post extends string> = Post extends stri
  * @since 0.0.0
  */
 export const postfix: {
-  <const Post extends string>(postfix: Post): <S extends string>(str: S) => Postfixed<S, Post>;
-  <const Post extends string, const S extends string>(postfix: Post): (str: S) => Postfixed<S, Post>;
-  <const Post extends string, const S extends string>(str: S, postfix: Post): Postfixed<S, Post>;
-} = dual(
-  2,
-  <const Post extends string, const S extends string>(str: S, postfix: Post): Postfixed<S, Post> =>
-    cast(`${str}${postfix}` as const)
-);
+  <const Post extends string>(postfix: Post): <S extends string>(str: S) => Postfixed<S, Post>
+  <const Post extends string, const S extends string>(postfix: Post): (str: S) => Postfixed<S, Post>
+  <const Post extends string, const S extends string>(str: S, postfix: Post): Postfixed<S, Post>
+} = dual(2, <const Post extends string, const S extends string>(str: S, postfix: Post): Postfixed<S, Post> =>
+  cast(`${str}${postfix}` as const)
+)
 
 /**
  * Converts a string to `snake_case` with a type-level `SnakeCase` return.
@@ -194,7 +191,7 @@ export const postfix: {
  * @category combinators
  * @since 0.0.0
  */
-export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TStr> => cast(Str.snakeCase(str));
+export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TStr> => cast(Str.snakeCase(str))
 
 /**
  * Converts a string to `kebab-case` with a type-level `KebabCase` return.
@@ -212,7 +209,7 @@ export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TS
  * @category combinators
  * @since 0.0.0
  */
-export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TStr> => cast(Str.kebabCase(str));
+export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TStr> => cast(Str.kebabCase(str))
 
 /**
  * Converts a string to `PascalCase` with a type-level `PascalCase` return.
@@ -230,7 +227,7 @@ export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TS
  * @category combinators
  * @since 0.0.0
  */
-export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<TStr> => cast(Str.pascalCase(str));
+export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<TStr> => cast(Str.pascalCase(str))
 
 /**
  * Converts a `snake_case` string to `PascalCase` at both type and value level.
@@ -249,7 +246,7 @@ export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<
  * @since 0.0.0
  */
 export const snakeToPascal = <const TStr extends TF.SnakeCase<string>>(str: TStr): TF.PascalCase<TStr> =>
-  cast(Str.snakeToPascal(str));
+  cast(Str.snakeToPascal(str))
 
 /**
  * Type-narrowing predicate that checks whether a string starts with `searchString`.
@@ -278,18 +275,18 @@ export const snakeToPascal = <const TStr extends TF.SnakeCase<string>>(str: TStr
 export const startsWith: {
   <const SearchString extends string>(
     searchString: SearchString
-  ): <const TStr extends string>(str: TStr) => str is TStr & `${SearchString}${string}`;
+  ): <const TStr extends string>(str: TStr) => str is TStr & `${SearchString}${string}`
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
-  ): str is TStr & `${SearchString}${string}`;
+  ): str is TStr & `${SearchString}${string}`
 } = dual(
   2,
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
   ): str is TStr & `${SearchString}${string}` => Str.startsWith(searchString)(str)
-);
+)
 
 /**
  * Type-narrowing predicate that checks whether a string ends with `searchString`.
@@ -318,18 +315,18 @@ export const startsWith: {
 export const endsWith: {
   <const SearchString extends string>(
     searchString: SearchString
-  ): <const TStr extends string>(str: TStr) => str is TStr & `${string}${SearchString}`;
+  ): <const TStr extends string>(str: TStr) => str is TStr & `${string}${SearchString}`
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
-  ): str is TStr & `${string}${SearchString}`;
+  ): str is TStr & `${string}${SearchString}`
 } = dual(
   2,
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
   ): str is TStr & `${string}${SearchString}` => Str.endsWith(searchString)(str)
-);
+)
 
 /**
  * Type-narrowing predicate that checks whether a string contains `searchString`.
@@ -363,18 +360,18 @@ export const endsWith: {
 export const contains: {
   <const SearchString extends string>(
     searchString: SearchString
-  ): <const TStr extends string>(str: TStr) => str is TStr & `${string}${SearchString}${string}`;
+  ): <const TStr extends string>(str: TStr) => str is TStr & `${string}${SearchString}${string}`
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
-  ): str is TStr & `${string}${SearchString}${string}`;
+  ): str is TStr & `${string}${SearchString}${string}`
 } = dual(
   2,
   <const TStr extends string, const SearchString extends string>(
     str: TStr,
     searchString: SearchString
   ): str is TStr & `${string}${SearchString}${string}` => Str.includes(searchString)(str)
-);
+)
 
 /**
  * Repeats a string `count` times with a type-level `StringRepeat` return.
@@ -405,15 +402,13 @@ export const contains: {
  * @since 0.0.0
  */
 export const repeat: {
-  <const Count extends number>(
-    count: Count
-  ): <const Input extends string>(self: Input) => TF.StringRepeat<Input, Count>;
-  <const Input extends string, const Count extends number>(self: Input, count: Count): TF.StringRepeat<Input, Count>;
+  <const Count extends number>(count: Count): <const Input extends string>(self: Input) => TF.StringRepeat<Input, Count>
+  <const Input extends string, const Count extends number>(self: Input, count: Count): TF.StringRepeat<Input, Count>
 } = dual(
   2,
   <const Input extends string, const Count extends number>(self: Input, count: Count): TF.StringRepeat<Input, Count> =>
     cast(Str.repeat(count)(self))
-);
+)
 
 /**
  * The RegExp a callback replace runs. `String.prototype.replace` hands a RegExp
@@ -422,7 +417,7 @@ export const repeat: {
  * `(match, offset, string)` arguments.
  */
 const searchPattern = (searchValue: string | RegExp, flags: string): RegExp =>
-  P.isString(searchValue) ? new RegExp(Regex.escape(searchValue), flags) : searchValue;
+  P.isString(searchValue) ? new RegExp(Regex.escape(searchValue), flags) : searchValue
 
 /**
  * The global RegExp `replaceAllWith` runs: a string search matches literally,
@@ -430,9 +425,9 @@ const searchPattern = (searchValue: string | RegExp, flags: string): RegExp =>
  * sticky included, are kept) where native `replaceAll` would throw a `TypeError`.
  */
 const globalSearchPattern = (searchValue: string | RegExp): RegExp => {
-  if (P.isString(searchValue)) return searchPattern(searchValue, "g");
-  return searchValue.global ? searchValue : new RegExp(searchValue, `${searchValue.flags}g`);
-};
+  if (P.isString(searchValue)) return searchPattern(searchValue, "g")
+  return searchValue.global ? searchValue : new RegExp(searchValue, `${searchValue.flags}g`)
+}
 
 /**
  * Replaces the first occurrence of `searchValue` using a callback replacer.
@@ -462,12 +457,12 @@ export const replaceWith: {
   (
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
-  ): (self: string) => string;
+  ): (self: string) => string
   (
     self: string,
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
-  ): string;
+  ): string
 } = dual(
   3,
   (
@@ -475,7 +470,7 @@ export const replaceWith: {
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
   ): string => searchPattern(searchValue, "")[Symbol.replace](self, replacer)
-);
+)
 
 /**
  * Replaces every occurrence of `searchValue` using a callback replacer.
@@ -516,12 +511,12 @@ export const replaceAllWith: {
   (
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
-  ): (self: string) => string;
+  ): (self: string) => string
   (
     self: string,
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
-  ): string;
+  ): string
 } = dual(
   3,
   (
@@ -529,7 +524,7 @@ export const replaceAllWith: {
     searchValue: string | RegExp,
     replacer: (substring: string, ...args: ReadonlyArray<unknown>) => string
   ): string => globalSearchPattern(searchValue)[Symbol.replace](self, replacer)
-);
+)
 /**
  * **Example** (Call a re-exported helper)
  *
@@ -543,7 +538,7 @@ export const replaceAllWith: {
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/String";
+export * from "effect/String"
 
 /**
  * Trim text and truncate it to the requested visible character count.
@@ -576,12 +571,12 @@ export * from "effect/String";
  * @since 0.0.0
  */
 export const truncate: {
-  (text: string, maxLength: number): string;
-  (maxLength: number): (text: string) => string;
+  (text: string, maxLength: number): string
+  (maxLength: number): (text: string) => string
 } = dual(2, (text: string, maxLength: number): string => {
-  const trimmed = Str.trim(text);
+  const trimmed = Str.trim(text)
   if (Str.length(trimmed) <= maxLength) {
-    return trimmed;
+    return trimmed
   }
-  return `${Str.slice(0, maxLength)(trimmed)}...`;
-});
+  return `${Str.slice(0, maxLength)(trimmed)}...`
+})

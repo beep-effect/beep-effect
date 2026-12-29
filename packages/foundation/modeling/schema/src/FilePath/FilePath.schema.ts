@@ -4,33 +4,36 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Str, thunkTrue } from "@beep/utils";
-import * as F from "effect/Function";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { LiteralKit } from "../LiteralKit/index.ts";
-import { HasNullByte, SupportedWindowsNamespace, UsesPosixSeparator, UsesWindowsSeparator } from "./FilePath.guards.ts";
-import { HasLeafSegment } from "./FilePath.roots.ts";
-import { $I, isWindowsDrivePrefix } from "./FilePath.shared.ts";
-import { WindowsDrivePath, WindowsRelativePath, WindowsUncPath } from "./FilePath.windows.ts";
+
+import * as F from "effect/Function"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { Str, thunkTrue } from "@beep/utils"
+
+import { LiteralKit } from "../LiteralKit/index.ts"
+import { HasNullByte, SupportedWindowsNamespace, UsesPosixSeparator, UsesWindowsSeparator } from "./FilePath.guards.ts"
+import { HasLeafSegment } from "./FilePath.roots.ts"
+import { $I, isWindowsDrivePrefix } from "./FilePath.shared.ts"
+import { WindowsDrivePath, WindowsRelativePath, WindowsUncPath } from "./FilePath.windows.ts"
 
 const SupportedPathFamilyKit = LiteralKit([
   "posixAbsolute",
   "posixRelative",
   "windowsDrive",
   "windowsUnc",
-  "windowsRelative",
-]);
+  "windowsRelative"
+])
 
-const isSupportedWindowsNamespace = S.is(SupportedWindowsNamespace);
-const isUsesPosixSeparator = S.is(UsesPosixSeparator);
-const isUsesWindowsSeparator = S.is(UsesWindowsSeparator);
-const isWindowsDrivePath = S.is(WindowsDrivePath);
-const isWindowsUncPath = S.is(WindowsUncPath);
-const isWindowsRelativePath = S.is(WindowsRelativePath);
-const isHasNullByte = S.is(HasNullByte);
-const isHasLeafSegment = S.is(HasLeafSegment);
+const isSupportedWindowsNamespace = S.is(SupportedWindowsNamespace)
+const isUsesPosixSeparator = S.is(UsesPosixSeparator)
+const isUsesWindowsSeparator = S.is(UsesWindowsSeparator)
+const isWindowsDrivePath = S.is(WindowsDrivePath)
+const isWindowsUncPath = S.is(WindowsUncPath)
+const isWindowsRelativePath = S.is(WindowsRelativePath)
+const isHasNullByte = S.is(HasNullByte)
+const isHasLeafSegment = S.is(HasLeafSegment)
 
 const classifyPathFamily = Match.type<string>().pipe(
   Match.when(Str.startsWith("\\\\"), F.constant(SupportedPathFamilyKit.Enum.windowsUnc)),
@@ -39,7 +42,7 @@ const classifyPathFamily = Match.type<string>().pipe(
   Match.when(isUsesPosixSeparator, F.constant(SupportedPathFamilyKit.Enum.posixRelative)),
   Match.when(isUsesWindowsSeparator, F.constant(SupportedPathFamilyKit.Enum.windowsRelative)),
   Match.orElse(F.constant(SupportedPathFamilyKit.Enum.posixRelative))
-);
+)
 
 const matchesSupportedPathFamily = (value: string): boolean =>
   isSupportedWindowsNamespace(value) &&
@@ -48,8 +51,8 @@ const matchesSupportedPathFamily = (value: string): boolean =>
     posixRelative: thunkTrue,
     windowsDrive: () => isWindowsDrivePath(value),
     windowsUnc: () => isWindowsUncPath(value),
-    windowsRelative: () => isWindowsRelativePath(value),
-  });
+    windowsRelative: () => isWindowsRelativePath(value)
+  })
 
 const FilePathChecks = S.makeFilterGroup(
   [
@@ -57,7 +60,7 @@ const FilePathChecks = S.makeFilterGroup(
       $I.annote("FilePathNonEmptyCheck", {
         title: "File Path Non-empty",
         description: "A file path string that is not empty.",
-        message: "File path must not be empty",
+        message: "File path must not be empty"
       })
     ),
     S.makeFilter(
@@ -65,7 +68,7 @@ const FilePathChecks = S.makeFilterGroup(
       $I.annote("FilePathNoNullByteCheck", {
         title: "File Path No Null Byte",
         description: "A file path string without embedded NUL bytes.",
-        message: "File path must not contain embedded NUL bytes",
+        message: "File path must not contain embedded NUL bytes"
       })
     ),
     S.makeFilter(
@@ -73,7 +76,7 @@ const FilePathChecks = S.makeFilterGroup(
       $I.annote("FilePathHasLeafSegmentCheck", {
         title: "File Path Has Leaf Segment",
         description: "A file path string that includes a leaf segment and is not just a root.",
-        message: "File path must include a leaf segment",
+        message: "File path must include a leaf segment"
       })
     ),
     S.makeFilter(
@@ -81,15 +84,15 @@ const FilePathChecks = S.makeFilterGroup(
       $I.annote("FilePathSupportedFamilyCheck", {
         title: "File Path Supported Family",
         description: "A file path string that matches a supported POSIX or Windows path family.",
-        message: "File path must use supported POSIX or Windows file path syntax",
+        message: "File path must use supported POSIX or Windows file path syntax"
       })
-    ),
+    )
   ],
   $I.annote("FilePathChecks", {
     title: "File Path",
-    description: "Checks for a file path string accepted by at least one supported filesystem path family.",
+    description: "Checks for a file path string accepted by at least one supported filesystem path family."
   })
-);
+)
 
 /**
  * Branded schema for file path strings that are valid on at least one major OS.
@@ -129,9 +132,9 @@ const FilePathChecks = S.makeFilterGroup(
 export const FilePath = S.String.check(FilePathChecks).pipe(
   S.brand("FilePath"),
   $I.annoteSchema("FilePath", {
-    description: "A file path string valid for at least one supported operating-system path family.",
+    description: "A file path string valid for at least one supported operating-system path family."
   })
-);
+)
 
 /**
  * Branded file path string type extracted from {@link FilePath}.
@@ -149,4 +152,4 @@ export const FilePath = S.String.check(FilePathChecks).pipe(
  * @category models
  * @since 0.0.0
  */
-export type FilePath = typeof FilePath.Type;
+export type FilePath = typeof FilePath.Type

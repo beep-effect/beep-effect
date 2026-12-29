@@ -6,15 +6,16 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-references");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+
+const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-references")
 
 /**
  * Country stages a practice docket can carry, in the order the patterns try them.
@@ -68,21 +69,21 @@ export const practiceKgDocketCountryCodes: ReadonlyArray<string> = [
   "MY",
   "EM",
   "EO",
-  "ZK",
-];
-const docketBody = `[0-9]{5,6}(?:${A.join(practiceKgDocketCountryCodes, "|")})[0-9]{0,3}(?:-[A-Z]{2}[0-9]+)?(?![0-9A-Z])`;
-const docketReferencePattern = new RegExp(`(?<![0-9.A-Z])(?:[0-9]{4,6}\\.)?${docketBody}`, "giu");
-const keyedDocketPattern = new RegExp(`(?<![0-9.A-Z])([0-9]{4,6})\\.(${docketBody})`, "giu");
-const clientPrefixPattern = /^[0-9]{4,6}\./u;
-const attorneyMatterNumberPattern = /(?<![0-9.])[0-9]{4,6}\.0[0-9]{4}(?![0-9A-Z])/giu;
-const clientFolderPattern = /(?:^|\s)([0-9]{5})$/u;
-const familyOfDocketPattern = /^[0-9]{5,6}/u;
-const pathSeparatorPattern = /[\\/]+/u;
-const applicationReferencePattern = /(?<![0-9/])[0-9]{2}\/[0-9]{3},?[0-9]{3}(?![0-9])/gu;
-const patentReferencePattern = /(?<![0-9,])(?:US[ -]?)?[0-9]{1,2},[0-9]{3},[0-9]{3}(?![0-9,])/giu;
+  "ZK"
+]
+const docketBody = `[0-9]{5,6}(?:${A.join(practiceKgDocketCountryCodes, "|")})[0-9]{0,3}(?:-[A-Z]{2}[0-9]+)?(?![0-9A-Z])`
+const docketReferencePattern = new RegExp(`(?<![0-9.A-Z])(?:[0-9]{4,6}\\.)?${docketBody}`, "giu")
+const keyedDocketPattern = new RegExp(`(?<![0-9.A-Z])([0-9]{4,6})\\.(${docketBody})`, "giu")
+const clientPrefixPattern = /^[0-9]{4,6}\./u
+const attorneyMatterNumberPattern = /(?<![0-9.])[0-9]{4,6}\.0[0-9]{4}(?![0-9A-Z])/giu
+const clientFolderPattern = /(?:^|\s)([0-9]{5})$/u
+const familyOfDocketPattern = /^[0-9]{5,6}/u
+const pathSeparatorPattern = /[\\/]+/u
+const applicationReferencePattern = /(?<![0-9/])[0-9]{2}\/[0-9]{3},?[0-9]{3}(?![0-9])/gu
+const patentReferencePattern = /(?<![0-9,])(?:US[ -]?)?[0-9]{1,2},[0-9]{3},[0-9]{3}(?![0-9,])/giu
 
 const matchesOf = (pattern: RegExp, text: string): ReadonlyArray<string> =>
-  A.map(A.fromIterable(Str.matchAll(pattern)(text)), (match) => match[0]);
+  A.map(A.fromIterable(Str.matchAll(pattern)(text)), (match) => match[0])
 
 /**
  * Pull candidate matter references out of free text such as a mail subject,
@@ -116,8 +117,8 @@ export const extractPracticeKgReferences = (text: string): ReadonlyArray<string>
   distinctSorted([
     ...matchesOf(docketReferencePattern, text),
     ...matchesOf(applicationReferencePattern, text),
-    ...matchesOf(patentReferencePattern, text),
-  ]);
+    ...matchesOf(patentReferencePattern, text)
+  ])
 
 /**
  * Matter evidence read from a file path in the attorney's working folders.
@@ -157,14 +158,14 @@ export const extractPracticeKgReferences = (text: string): ReadonlyArray<string>
 export class PracticeKgPathEvidence extends S.Opaque<PracticeKgPathEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
     attorneyMatterNumbers: S.Array(S.String).annotateKey({
-      description: "Dotted client.matter-number folder suffixes; the attorney's own sequence, never a family key.",
+      description: "Dotted client.matter-number folder suffixes; the attorney's own sequence, never a family key."
     }),
     clientNumber: S.NullOr(S.String),
     dockets: S.Array(S.String),
-    familyKeys: S.Array(S.String),
+    familyKeys: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgPathEvidence", {
-      description: "Client number, dockets, matter keys, and attorney matter numbers read from a file path.",
+      description: "Client number, dockets, matter keys, and attorney matter numbers read from a file path."
     })
   )
 ) {}
@@ -173,22 +174,22 @@ const distinctSorted: (values: ReadonlyArray<string>) => ReadonlyArray<string> =
   A.map(Str.toUpperCase),
   A.dedupe,
   A.sort(Order.String)
-);
+)
 
 const familyOfDocket = (docket: string): O.Option<string> =>
   pipe(
     O.fromNullishOr(familyOfDocketPattern.exec(docket)),
     O.map((match) => match[0])
-  );
+  )
 
 const clientOfFolder = (folder: string): O.Option<string> =>
   pipe(
     O.fromNullishOr(clientFolderPattern.exec(Str.trim(folder))),
     O.flatMap((match) => O.fromNullishOr(match[1]))
-  );
+  )
 
 const bareDocketsOf = (text: string): ReadonlyArray<string> =>
-  A.map(matchesOf(docketReferencePattern, text), Str.replace(clientPrefixPattern, ""));
+  A.map(matchesOf(docketReferencePattern, text), Str.replace(clientPrefixPattern, ""))
 
 const keyedFamilyKeys = (path: string): ReadonlyArray<string> =>
   A.getSomes(
@@ -199,7 +200,7 @@ const keyedFamilyKeys = (path: string): ReadonlyArray<string> =>
         O.map((family) => `${match[1]}.${family}`)
       )
     )
-  );
+  )
 
 const clientFamilyKeys = (client: O.Option<string>, dockets: ReadonlyArray<string>): ReadonlyArray<string> =>
   O.match(client, {
@@ -213,8 +214,8 @@ const clientFamilyKeys = (client: O.Option<string>, dockets: ReadonlyArray<strin
             O.map((family) => `${number}.${family}`)
           )
         )
-      ),
-  });
+      )
+  })
 
 /**
  * Read matter evidence from a file path in the attorney's working folders.
@@ -242,16 +243,16 @@ const clientFamilyKeys = (client: O.Option<string>, dockets: ReadonlyArray<strin
  * @since 0.0.0
  */
 export const extractPracticeKgPathEvidence = (path: string): PracticeKgPathEvidence => {
-  const segments = Str.split(path, pathSeparatorPattern);
-  const folders = A.join(A.dropRight(segments, 1), "/");
-  const folderDockets = bareDocketsOf(folders);
-  const dockets = A.isReadonlyArrayNonEmpty(folderDockets) ? folderDockets : bareDocketsOf(path);
-  const client = A.findFirst(A.dropRight(segments, 1), clientOfFolder);
-  const keyed = keyedFamilyKeys(path);
+  const segments = Str.split(path, pathSeparatorPattern)
+  const folders = A.join(A.dropRight(segments, 1), "/")
+  const folderDockets = bareDocketsOf(folders)
+  const dockets = A.isReadonlyArrayNonEmpty(folderDockets) ? folderDockets : bareDocketsOf(path)
+  const client = A.findFirst(A.dropRight(segments, 1), clientOfFolder)
+  const keyed = keyedFamilyKeys(path)
   return PracticeKgPathEvidence.make({
     attorneyMatterNumbers: distinctSorted(matchesOf(attorneyMatterNumberPattern, path)),
     clientNumber: O.getOrNull(client),
     dockets: distinctSorted(dockets),
-    familyKeys: distinctSorted(A.isReadonlyArrayNonEmpty(keyed) ? keyed : clientFamilyKeys(client, dockets)),
-  });
-};
+    familyKeys: distinctSorted(A.isReadonlyArrayNonEmpty(keyed) ? keyed : clientFamilyKeys(client, dockets))
+  })
+}

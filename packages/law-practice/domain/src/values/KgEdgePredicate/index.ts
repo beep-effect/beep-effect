@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./KgEdgePredicate.model.ts";
+export * from "./KgEdgePredicate.model.ts"

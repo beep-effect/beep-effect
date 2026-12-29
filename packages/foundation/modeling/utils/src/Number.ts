@@ -4,8 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { defect } from "@beep/identity/Defect";
-import { dual } from "effect/Function";
+
+import { dual } from "effect/Function"
+
+import { defect } from "@beep/identity/Defect"
 
 /**
  * **Example** (Import Number helpers)
@@ -19,7 +21,7 @@ import { dual } from "effect/Function";
  * @category utilities
  * @since 0.0.0
  */
-export * from "effect/Number";
+export * from "effect/Number"
 
 /**
  * A dual assertion that validates a named, programmer-supplied cap.
@@ -43,9 +45,9 @@ export * from "effect/Number";
  * @since 0.0.0
  */
 export type CapAssertion = {
-  (name: string, value: number): number;
-  (value: number): (name: string) => number;
-};
+  (name: string, value: number): number
+  (value: number): (name: string) => number
+}
 
 /**
  * Builds the internal-cap assertion shared by bounded parsers and matchers.
@@ -83,17 +85,15 @@ export type CapAssertion = {
  * @since 0.0.0
  */
 export const makeCapAssertion: {
-  (onInvalid: (message: string) => CapError): (owner: string) => CapAssertion;
-  (owner: string, onInvalid: (message: string) => CapError): CapAssertion;
-} = dual(
-  2,
-  (owner: string, onInvalid: (message: string) => CapError): CapAssertion =>
-    dual(2, (name: string, value: number): number =>
-      Number.isSafeInteger(value) && value >= 1
-        ? value
-        : defect(onInvalid(`${owner} internal cap ${name} must be a positive integer, received ${value}`))
-    )
-);
+  (onInvalid: (message: string) => CapError): (owner: string) => CapAssertion
+  (owner: string, onInvalid: (message: string) => CapError): CapAssertion
+} = dual(2, (owner: string, onInvalid: (message: string) => CapError): CapAssertion =>
+  dual(2, (name: string, value: number): number =>
+    Number.isSafeInteger(value) && value >= 1
+      ? value
+      : defect(onInvalid(`${owner} internal cap ${name} must be a positive integer, received ${value}`))
+  )
+)
 
 /**
  * The tagged error a {@link makeCapAssertion} failure carries.
@@ -101,4 +101,4 @@ export const makeCapAssertion: {
  * @category type-level
  * @since 0.0.0
  */
-export type CapError = Error & { readonly _tag: string };
+export type CapError = Error & { readonly _tag: string }

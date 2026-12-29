@@ -11,11 +11,11 @@
  * @category errors
  * @since 0.0.0
  */
-export * from "./ReviewItemStore.errors.ts";
+export * from "./ReviewItemStore.errors.ts"
 /**
  * Review-item store service contract.
  *
  * @category ports
  * @since 0.0.0
  */
-export * from "./ReviewItemStore.ports.ts";
+export * from "./ReviewItemStore.ports.ts"

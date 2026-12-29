@@ -6,14 +6,15 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as Context from "effect/Context";
-import * as S from "effect/Schema";
-import type * as Effect from "effect/Effect";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup")
 
 /**
  * **Details**
@@ -42,12 +43,12 @@ export const PracticeKgMatterMatchedOn = LiteralKit([
   "family",
   "application",
   "patent",
-  "client",
+  "client"
 ]).pipe(
   $I.annoteSchema("PracticeKgMatterMatchedOn", {
-    description: "Identity of a matter that a lookup reference matched.",
+    description: "Identity of a matter that a lookup reference matched."
   })
-);
+)
 
 /**
  * **Example** (Type a matched-on label)
@@ -62,7 +63,7 @@ export const PracticeKgMatterMatchedOn = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgMatterMatchedOn = typeof PracticeKgMatterMatchedOn.Type;
+export type PracticeKgMatterMatchedOn = typeof PracticeKgMatterMatchedOn.Type
 
 /**
  * How decisively a reference resolved.
@@ -88,9 +89,9 @@ export type PracticeKgMatterMatchedOn = typeof PracticeKgMatterMatchedOn.Type;
  */
 export const PracticeKgMatterResolution = LiteralKit(["unique", "ambiguous", "none"]).pipe(
   $I.annoteSchema("PracticeKgMatterResolution", {
-    description: "Whether a matter reference resolved to one matter, several, or none.",
+    description: "Whether a matter reference resolved to one matter, several, or none."
   })
-);
+)
 
 /**
  * **Example** (Type a resolution)
@@ -105,7 +106,7 @@ export const PracticeKgMatterResolution = LiteralKit(["unique", "ambiguous", "no
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgMatterResolution = typeof PracticeKgMatterResolution.Type;
+export type PracticeKgMatterResolution = typeof PracticeKgMatterResolution.Type
 
 /**
  * One reference to resolve against the bundle.
@@ -136,11 +137,11 @@ export class PracticeKgMatterLookupRequest extends S.Opaque<
 >()(
   S.Struct({
     reference: S.NonEmptyString.annotateKey({
-      description: "One docket, family, application, patent, or client identifier to resolve.",
-    }),
+      description: "One docket, family, application, patent, or client identifier to resolve."
+    })
   }).pipe(
     $I.annoteSchema("PracticeKgMatterLookupRequest", {
-      description: "Single reference to resolve to practice matters.",
+      description: "Single reference to resolve to practice matters."
     })
   )
 ) {}
@@ -176,12 +177,12 @@ export class PracticeKgMatterDocket extends S.Opaque<PracticeKgMatterDocket, { r
     documentCount: S.Finite,
     epistemicStatus: PracticeKgEpistemicStatus,
     matched: S.Boolean.annotateKey({
-      description: "True when the lookup reference named this docket or a number filed from it.",
+      description: "True when the lookup reference named this docket or a number filed from it."
     }),
-    patentNumbers: S.Array(S.String),
+    patentNumbers: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgMatterDocket", {
-      description: "Docket of a practice matter with its application and patent numbers.",
+      description: "Docket of a practice matter with its application and patent numbers."
     })
   )
 ) {}
@@ -225,7 +226,7 @@ export class PracticeKgMatter extends S.Opaque<PracticeKgMatter, { readonly bran
     attributionSource: KgAttributionSource,
     client: S.NullOr(S.String),
     clientName: S.NullOr(S.String).annotateKey({
-      description: "Client name from the attorney's docket register; null when it does not name the client.",
+      description: "Client name from the attorney's docket register; null when it does not name the client."
     }),
     docketCount: S.Finite,
     dockets: S.Array(PracticeKgMatterDocket),
@@ -233,10 +234,10 @@ export class PracticeKgMatter extends S.Opaque<PracticeKgMatter, { readonly bran
     epistemicStatus: PracticeKgEpistemicStatus,
     family: S.NonEmptyString,
     familyKey: S.NonEmptyString,
-    matchedOn: S.Array(PracticeKgMatterMatchedOn),
+    matchedOn: S.Array(PracticeKgMatterMatchedOn)
   }).pipe(
     $I.annoteSchema("PracticeKgMatter", {
-      description: "Client-keyed docket family with its dockets, attribution, and how the reference matched it.",
+      description: "Client-keyed docket family with its dockets, attribution, and how the reference matched it."
     })
   )
 ) {}
@@ -267,10 +268,10 @@ export class PracticeKgMatterLookupResult extends S.Opaque<
     bundleVersion: S.NonEmptyString,
     matters: S.Array(PracticeKgMatter),
     reference: S.NonEmptyString,
-    resolution: PracticeKgMatterResolution,
+    resolution: PracticeKgMatterResolution
   }).pipe(
     $I.annoteSchema("PracticeKgMatterLookupResult", {
-      description: "Matters a reference resolved to, with the bundle version that answered.",
+      description: "Matters a reference resolved to, with the bundle version that answered."
     })
   )
 ) {}
@@ -297,10 +298,10 @@ export class PracticeKgMatterLookupError extends S.TaggedError<
   "PracticeKgMatterLookupError",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<PracticeKgMatterLookupError>("PracticeKgMatterLookupError", {
-    description: "Failure while resolving a matter reference against the bundle.",
+    description: "Failure while resolving a matter reference against the bundle."
   })
 ) {}
 
@@ -344,9 +345,9 @@ export class PracticeKgMatterLookup extends Context.Service<
   {
     readonly lookup: (
       request: PracticeKgMatterLookupRequest
-    ) => Effect.Effect<PracticeKgMatterLookupResult, PracticeKgMatterLookupError>;
+    ) => Effect.Effect<PracticeKgMatterLookupResult, PracticeKgMatterLookupError>
     readonly mentions: (
       request: PracticeKgMatterLookupRequest
-    ) => Effect.Effect<ReadonlyArray<string>, PracticeKgMatterLookupError>;
+    ) => Effect.Effect<ReadonlyArray<string>, PracticeKgMatterLookupError>
   }
 >()($I`PracticeKgMatterLookup`) {}

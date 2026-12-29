@@ -22,30 +22,33 @@
  * @since 0.0.0
  */
 
-import { A, Struct } from "@beep/utils";
-import { cast, pipe } from "effect/Function";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import mimeDb from "mime-db";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import { LiteralKit } from "./LiteralKit/index.ts";
+import { cast, pipe } from "effect/Function"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
 
-const $I = $SchemaId.create("FileExtension");
+import mimeDb from "mime-db"
+
+import { A, Struct } from "@beep/utils"
+
+import { LiteralKit } from "./LiteralKit/index.ts"
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("FileExtension")
 
 type MimeTypeProperty = {
   readonly [mimeType: string]: {
-    readonly extensions?: ReadonlyArray<string> | undefined;
-  };
-};
+    readonly extensions?: ReadonlyArray<string> | undefined
+  }
+}
 
-type MimeTypeExtension<T extends MimeTypeProperty> = NonNullable<T[keyof T]["extensions"]>[number];
+type MimeTypeExtension<T extends MimeTypeProperty> = NonNullable<T[keyof T]["extensions"]>[number]
 
-const namedKinds = ["application/", "video/", "text/", "image/", "audio/"] as const;
+const namedKinds = ["application/", "video/", "text/", "image/", "audio/"] as const
 
 const typesOf = (prefix: (typeof namedKinds)[number]) =>
-  R.filter(mimeDb, (_, mimeType) => Str.startsWith(prefix)(mimeType));
+  R.filter(mimeDb, (_, mimeType) => Str.startsWith(prefix)(mimeType))
 
-const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix) => Str.startsWith(prefix)(mimeType)));
+const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix) => Str.startsWith(prefix)(mimeType)))
 
 /**
  * Extracts the distinct file extensions from a mime-type dictionary.
@@ -89,7 +92,7 @@ export const extractMimeExtensions = <const T extends MimeTypeProperty>(
       A.flatMap(([_, { extensions }]) => extensions ?? A.empty<string>()),
       A.dedupe
     )
-  );
+  )
 
 /**
  * Schema for file extensions associated with `application/*` mime types.
@@ -112,9 +115,9 @@ export const ApplicationFileExtension = pipe(
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("ApplicationExtension", {
-    description: "A file extension for a mime type that is an application.",
+    description: "A file extension for a mime type that is an application."
   })
-);
+)
 
 /**
  * Union of literals accepted by {@link ApplicationFileExtension}.
@@ -132,16 +135,16 @@ export const ApplicationFileExtension = pipe(
  * @category models
  * @since 0.0.0
  */
-export type ApplicationFileExtension = typeof ApplicationFileExtension.Type;
+export type ApplicationFileExtension = typeof ApplicationFileExtension.Type
 
 const VideoFileExtension = pipe(
   typesOf("video/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("VideoExtension", {
-    description: "A file extension for a mime type that is a video.",
+    description: "A file extension for a mime type that is a video."
   })
-);
+)
 
 /**
  * Schema for file extensions associated with `text/*` mime types.
@@ -164,9 +167,9 @@ export const TextFileExtension = pipe(
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("TextExtension", {
-    description: "A file extension for a mime type that is text.",
+    description: "A file extension for a mime type that is text."
   })
-);
+)
 
 /**
  * Union of literals accepted by {@link TextFileExtension}.
@@ -184,16 +187,16 @@ export const TextFileExtension = pipe(
  * @category models
  * @since 0.0.0
  */
-export type TextFileExtension = typeof TextFileExtension.Type;
+export type TextFileExtension = typeof TextFileExtension.Type
 
 const ImageFileExtension = pipe(
   typesOf("image/"),
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("ImageExtension", {
-    description: "A file extension for a mime type that is an image.",
+    description: "A file extension for a mime type that is an image."
   })
-);
+)
 
 /**
  * Schema for file extensions associated with `audio/*` mime types.
@@ -216,9 +219,9 @@ export const AudioFileExtension = pipe(
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("AudioExtension", {
-    description: "A file extension for a mime type that is an audio file.",
+    description: "A file extension for a mime type that is an audio file."
   })
-);
+)
 
 /**
  * Union of literals accepted by {@link AudioFileExtension}.
@@ -236,7 +239,7 @@ export const AudioFileExtension = pipe(
  * @category models
  * @since 0.0.0
  */
-export type AudioFileExtension = typeof AudioFileExtension.Type;
+export type AudioFileExtension = typeof AudioFileExtension.Type
 
 /**
  * Schema for file extensions associated with miscellaneous mime types.
@@ -259,9 +262,9 @@ export const MiscFileExtension = pipe(
   extractMimeExtensions,
   (extensions) => LiteralKit(extensions),
   $I.annoteSchema("MiscExtension", {
-    description: "A file extension for a mime type that is miscellaneous.",
+    description: "A file extension for a mime type that is miscellaneous."
   })
-);
+)
 
 /**
  * Union of literals accepted by {@link MiscFileExtension}.
@@ -279,7 +282,7 @@ export const MiscFileExtension = pipe(
  * @category models
  * @since 0.0.0
  */
-export type MiscFileExtension = typeof MiscFileExtension.Type;
+export type MiscFileExtension = typeof MiscFileExtension.Type
 
 /**
  * Schema for any supported file extension across all mime-type categories.
@@ -303,12 +306,12 @@ export const FileExtension = LiteralKit([
   ...TextFileExtension.literals,
   ...ImageFileExtension.literals,
   ...AudioFileExtension.literals,
-  ...MiscFileExtension.literals,
+  ...MiscFileExtension.literals
 ]).pipe(
   $I.annoteSchema("FileExtension", {
-    description: "A file extension for a mime type.",
+    description: "A file extension for a mime type."
   })
-);
+)
 
 /**
  * Union of literals accepted by {@link FileExtension}.
@@ -326,4 +329,4 @@ export const FileExtension = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type FileExtension = typeof FileExtension.Type;
+export type FileExtension = typeof FileExtension.Type

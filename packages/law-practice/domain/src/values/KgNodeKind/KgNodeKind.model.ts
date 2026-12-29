@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/KgNodeKind");
+const $I = $LawPracticeDomainId.create("values/KgNodeKind")
 
 /**
  * Node kinds admitted to the deterministic practice knowledge-graph spine.
@@ -43,12 +43,12 @@ export const KgNodeKind = LiteralKit([
   "application",
   "patent",
   "document",
-  "email_archive",
+  "email_archive"
 ]).pipe(
   $I.annoteSchema("KgNodeKind", {
-    description: "Closed node-kind domain for practice knowledge-graph projections.",
+    description: "Closed node-kind domain for practice knowledge-graph projections."
   })
-);
+)
 
 /**
  * **Example** (Type prosecution spine kinds)
@@ -64,4 +64,4 @@ export const KgNodeKind = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type KgNodeKind = typeof KgNodeKind.Type;
+export type KgNodeKind = typeof KgNodeKind.Type

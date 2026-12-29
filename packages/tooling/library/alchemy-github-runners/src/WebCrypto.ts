@@ -11,11 +11,11 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import { dual } from "effect/Function";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Hex from "effect/encoding/Hex"
 
-const textEncoder = new TextEncoder();
+const textEncoder = new TextEncoder()
 
 /**
  * Lower-case hex HMAC-SHA256 of `body` under `secret`.
@@ -38,10 +38,10 @@ const textEncoder = new TextEncoder();
 export const hmacSha256Hex = Effect.fn("WebCrypto.hmacSha256Hex")(function* (secret: string, body: string) {
   const key = yield* Effect.promise(() =>
     crypto.subtle.importKey("raw", textEncoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
-  );
-  const signature = yield* Effect.promise(() => crypto.subtle.sign("HMAC", key, textEncoder.encode(body)));
-  return Hex.encode(new Uint8Array(signature));
-});
+  )
+  const signature = yield* Effect.promise(() => crypto.subtle.sign("HMAC", key, textEncoder.encode(body)))
+  return Hex.encode(new Uint8Array(signature))
+})
 
 /**
  * Compares two strings in time independent of where they first differ.
@@ -61,15 +61,15 @@ export const hmacSha256Hex = Effect.fn("WebCrypto.hmacSha256Hex")(function* (sec
  * @since 0.0.0
  */
 export const constantTimeEqual: {
-  (right: string): (left: string) => boolean;
-  (left: string, right: string): boolean;
+  (right: string): (left: string) => boolean
+  (left: string, right: string): boolean
 } = dual(2, (left: string, right: string): boolean => {
-  const a = textEncoder.encode(left);
-  const b = textEncoder.encode(right);
-  const length = Math.max(a.length, b.length);
-  let difference = a.length ^ b.length;
+  const a = textEncoder.encode(left)
+  const b = textEncoder.encode(right)
+  const length = Math.max(a.length, b.length)
+  let difference = a.length ^ b.length
   for (let index = 0; index < length; index += 1) {
-    difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
+    difference |= (a[index] ?? 0) ^ (b[index] ?? 0)
   }
-  return difference === 0;
-});
+  return difference === 0
+})

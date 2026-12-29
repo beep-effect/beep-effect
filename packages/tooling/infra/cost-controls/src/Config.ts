@@ -7,17 +7,18 @@
  * @since 0.0.0
  */
 
-import { $InfraCostControlsId } from "@beep/identity/packages";
-import { EmailString, LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
-const $I = $InfraCostControlsId.create("Config");
+import { $InfraCostControlsId } from "@beep/identity/packages"
+import { EmailString, LiteralKit } from "@beep/schema"
+
+const $I = $InfraCostControlsId.create("Config")
 
 /**
  * Twelve-digit AWS account id.
@@ -40,10 +41,10 @@ export const AccountId = S.String.check(
     $I.annote("AccountIdFormat", {
       title: "AWS Account ID",
       description: "A twelve-digit AWS account id.",
-      message: "Expected a twelve-digit AWS account ID",
+      message: "Expected a twelve-digit AWS account ID"
     })
   )
-).pipe($I.annoteSchema("AccountId", { description: "The AWS account the cost controls belong to." }));
+).pipe($I.annoteSchema("AccountId", { description: "The AWS account the cost controls belong to." }))
 
 /**
  * **Example** (Decode a dollar threshold)
@@ -60,7 +61,7 @@ export const AccountId = S.String.check(
  */
 export const PositiveUsd = S.Finite.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("PositiveUsd", { description: "A finite positive amount in US dollars." })
-);
+)
 
 /**
  * The only region the stack deploys to. Budgets and Cost Explorer are global
@@ -80,13 +81,13 @@ export const PositiveUsd = S.Finite.check(S.isGreaterThan(0)).pipe(
  */
 export const CostControlsRegion = LiteralKit(["us-east-1"]).pipe(
   $I.annoteSchema("CostControlsRegion", { description: "The region every cost-control API call targets." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CostControlsRegion = typeof CostControlsRegion.Type;
+export type CostControlsRegion = typeof CostControlsRegion.Type
 
 /**
  * Whether the stack's budget and anomaly subscription mail anyone.
@@ -113,15 +114,15 @@ export type CostControlsRegion = typeof CostControlsRegion.Type;
  */
 export const NotificationPhase = LiteralKit(["silent", "live"]).pipe(
   $I.annoteSchema("NotificationPhase", {
-    description: "Whether the budget and anomaly subscription notify recipients.",
+    description: "Whether the budget and anomaly subscription notify recipients."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type NotificationPhase = typeof NotificationPhase.Type;
+export type NotificationPhase = typeof NotificationPhase.Type
 
 /**
  * Cost allocation tag keys the account activates. The six keys billing had
@@ -144,14 +145,14 @@ export const CostAllocationTagKey = LiteralKit([
   "DataClass",
   "ghr:environment",
   "ManagedBy",
-  "Project",
-]).pipe($I.annoteSchema("CostAllocationTagKey", { description: "A cost allocation tag key the account activates." }));
+  "Project"
+]).pipe($I.annoteSchema("CostAllocationTagKey", { description: "A cost allocation tag key the account activates." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CostAllocationTagKey = typeof CostAllocationTagKey.Type;
+export type CostAllocationTagKey = typeof CostAllocationTagKey.Type
 
 /**
  * **Details**
@@ -185,10 +186,10 @@ export class CostControlsConfig extends S.Opaque<CostControlsConfig, { readonly 
     region: CostControlsRegion,
     monthlyBudgetUsd: PositiveUsd,
     anomalyImpactUsd: PositiveUsd,
-    notifications: NotificationPhase,
+    notifications: NotificationPhase
   }).pipe(
     $I.annoteSchema("CostControlsConfig", {
-      description: "Account guard, spend thresholds and notification phase of one stack stage.",
+      description: "Account guard, spend thresholds and notification phase of one stack stage."
     })
   )
 ) {}
@@ -204,7 +205,7 @@ export declare namespace CostControlsConfig {
    * @category configuration
    * @since 0.0.0
    */
-  export type Encoded = typeof CostControlsConfig.Encoded;
+  export type Encoded = typeof CostControlsConfig.Encoded
 }
 
 /**
@@ -221,7 +222,7 @@ export declare namespace CostControlsConfig {
  * @category configuration
  * @since 0.0.0
  */
-export const productionStage = "prod";
+export const productionStage = "prod"
 
 /**
  * Configuration input of the `prod` stage: the account the Pulumi component
@@ -246,8 +247,8 @@ export const productionConfig: CostControlsConfig.Encoded = {
   region: "us-east-1",
   monthlyBudgetUsd: 200,
   anomalyImpactUsd: 10,
-  notifications: "live",
-};
+  notifications: "live"
+}
 
 /**
  * Configuration input of every personal stage (`dev_$USER`, `live_$USER`):
@@ -265,9 +266,9 @@ export const productionConfig: CostControlsConfig.Encoded = {
  * @category configuration
  * @since 0.0.0
  */
-export const personalConfig: CostControlsConfig.Encoded = { ...productionConfig, notifications: "silent" };
+export const personalConfig: CostControlsConfig.Encoded = { ...productionConfig, notifications: "silent" }
 
-const splitRecipients = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty));
+const splitRecipients = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty))
 
 /**
  * Notification recipients as one comma-separated string, decoded to a
@@ -300,9 +301,9 @@ export const NotificationRecipients = S.String.pipe(
     SchemaTransformation.transform<ReadonlyArray<string>, string>({ decode: splitRecipients, encode: A.join(",") })
   ),
   $I.annoteSchema("NotificationRecipients", {
-    description: "Comma-separated email recipients of budget and anomaly notifications.",
+    description: "Comma-separated email recipients of budget and anomaly notifications."
   })
-);
+)
 
 /**
  * Decoded recipient list.
@@ -310,7 +311,7 @@ export const NotificationRecipients = S.String.pipe(
  * @category configuration
  * @since 0.0.0
  */
-export type NotificationRecipients = typeof NotificationRecipients.Type;
+export type NotificationRecipients = typeof NotificationRecipients.Type
 
 /**
  * Environment variable that carries the recipient list.
@@ -326,7 +327,7 @@ export type NotificationRecipients = typeof NotificationRecipients.Type;
  * @category configuration
  * @since 0.0.0
  */
-export const notificationRecipientsVariable = "COST_CONTROLS_NOTIFICATION_EMAILS";
+export const notificationRecipientsVariable = "COST_CONTROLS_NOTIFICATION_EMAILS"
 
 /**
  * Read the recipient list from the environment, deduplicated. Read only in
@@ -345,7 +346,7 @@ export const notificationRecipientsVariable = "COST_CONTROLS_NOTIFICATION_EMAILS
  */
 export const notificationRecipients = Config.schema(NotificationRecipients, notificationRecipientsVariable).pipe(
   Config.map(A.dedupe)
-);
+)
 
 /**
  * Decode a stage configuration from unknown input, failing with a
@@ -367,7 +368,7 @@ export const notificationRecipients = Config.schema(NotificationRecipients, noti
  * @since 0.0.0
  */
 export const decodeCostControlsConfig = (input: unknown): Effect.Effect<CostControlsConfig, S.SchemaError> =>
-  S.decodeUnknownEffect(CostControlsConfig)(input);
+  S.decodeUnknownEffect(CostControlsConfig)(input)
 
 /**
  * Decode the configuration of a stage: `prod` gets {@link productionConfig},
@@ -392,5 +393,5 @@ export const decodeCostControlsConfig = (input: unknown): Effect.Effect<CostCont
 export const resolveStageConfig = Effect.fn("CostControls.resolveStageConfig")(function* (stage: string) {
   return yield* decodeCostControlsConfig(stage === productionStage ? productionConfig : personalConfig).pipe(
     Effect.mapError((error) => new Config.ConfigError(error))
-  );
-});
+  )
+})

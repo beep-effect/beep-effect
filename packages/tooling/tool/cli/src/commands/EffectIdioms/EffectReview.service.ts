@@ -13,54 +13,56 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
-import { runCaptured } from "@beep/repo-cli-kit/process/StepExec";
-import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import * as FileSystem from "effect/FileSystem";
-import { flow, identity, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { flow, identity, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as Digest from "effect/crypto/Digest"
+import * as SecureRandom from "effect/crypto/SecureRandom"
+import * as Hex from "effect/encoding/Hex"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { Git } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
+import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
+import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
+
+import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts"
 import {
   checkoutRepositoryFromRemoteUrl,
   repositoryJsonLinesFileName,
-  resolveWorkstationStateDir,
-} from "../../internal/state/WorkstationState.ts";
-import { EFFECT_CHANGES_FILE } from "./EffectChanges.extract.ts";
-import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
-import { readEffectChange } from "./EffectReview.extract.ts";
-import { EffectAdviceLine, EffectAdviceLineJson, EffectOutcome, EffectProblem } from "./EffectReview.model.ts";
-import { EFFECT_READER_PAGE, renderEffectReview } from "./EffectReview.render.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { EffectAnswer, EffectSuggestion } from "./EffectReview.model.ts";
+  resolveWorkstationStateDir
+} from "../../internal/state/WorkstationState.ts"
+import { EFFECT_CHANGES_FILE } from "./EffectChanges.extract.ts"
+import { EffectIdiomsError } from "./EffectIdioms.errors.ts"
+import { readEffectChange } from "./EffectReview.extract.ts"
+import type { EffectAnswer, EffectSuggestion } from "./EffectReview.model.ts"
+import { EffectAdviceLine, EffectAdviceLineJson, EffectOutcome, EffectProblem } from "./EffectReview.model.ts"
+import { EFFECT_READER_PAGE, renderEffectReview } from "./EffectReview.render.ts"
 
 const reviewHarness = Effect.gen(function* () {
-  const configured = (name: string) => Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none));
-  const claude = yield* configured("CLAUDE_CODE_SESSION_ID");
-  if (O.isSome(claude)) return "claude-code" as const;
-  const codex = yield* configured("CODEX_THREAD_ID");
-  if (O.isSome(codex)) return "codex" as const;
-  return "unknown" as const;
-});
+  const configured = (name: string) => Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none))
+  const claude = yield* configured("CLAUDE_CODE_SESSION_ID")
+  if (O.isSome(claude)) return "claude-code" as const
+  const codex = yield* configured("CODEX_THREAD_ID")
+  if (O.isSome(codex)) return "codex" as const
+  return "unknown" as const
+})
 
-const $I = $RepoCliId.create("commands/EffectIdioms/EffectReview.service");
+const $I = $RepoCliId.create("commands/EffectIdioms/EffectReview.service")
 
 const TryProjectConfigJson = JsonStringCodec(
   S.Struct({
@@ -75,29 +77,29 @@ const TryProjectConfigJson = JsonStringCodec(
       declarationMap: S.Boolean,
       tsBuildInfoFile: S.Null,
       rootDir: S.String,
-      rootDirs: S.Array(S.String),
-    }),
+      rootDirs: S.Array(S.String)
+    })
   }).pipe(
     $I.annoteSchema("TryProjectConfig", {
-      description: "The tsconfig that type-checks one file as it stands and with a suggestion applied.",
+      description: "The tsconfig that type-checks one file as it stands and with a suggestion applied."
     })
   )
-);
+)
 
 const TYPE_FINDING =
-  /^(before|after)\/[^\n]*?\((\d+),\d+\): \w+ (TS\d+): ([^\n]*(?:\n(?![^\n]*\(\d+,\d+\): \w+ TS\d+: )[^\n]*)*)/gm;
+  /^(before|after)\/[^\n]*?\((\d+),\d+\): \w+ (TS\d+): ([^\n]*(?:\n(?![^\n]*\(\d+,\d+\): \w+ TS\d+: )[^\n]*)*)/gm
 
-const TYPESCRIPT_FILE = /\.tsx?$/;
+const TYPESCRIPT_FILE = /\.tsx?$/
 
-const TYPE_CHECK_TIMEOUT = "2 minutes";
+const TYPE_CHECK_TIMEOUT = "2 minutes"
 
-type Problems = ReadonlyArray<EffectProblem>;
+type Problems = ReadonlyArray<EffectProblem>
 
-type Texts = { readonly before: string; readonly after: string };
+type Texts = { readonly before: string; readonly after: string }
 
-type EditedPart = Texts & { readonly kept: string };
+type EditedPart = Texts & { readonly kept: string }
 
-type EditedFile = { readonly texts: Texts; readonly parts: ReadonlyArray<EditedPart> };
+type EditedFile = { readonly texts: Texts; readonly parts: ReadonlyArray<EditedPart> }
 
 type AdviceServices =
   | ChildProcessSpawner.ChildProcessSpawner
@@ -105,7 +107,7 @@ type AdviceServices =
   | FileSystem.FileSystem
   | Git
   | Path.Path
-  | SecureRandom.SecureRandom;
+  | SecureRandom.SecureRandom
 
 const applyEdits = (text: string, edits: EffectSuggestion["edits"]): Result.Result<EditedFile, string> => {
   const located = A.sortWith(
@@ -114,82 +116,82 @@ const applyEdits = (text: string, edits: EffectSuggestion["edits"]): Result.Resu
         O.map(O.all({ start: Str.indexOf(oldText)(text), last: Str.lastIndexOf(oldText)(text) }), (at) => ({
           ...at,
           oldText,
-          newText,
+          newText
         }))
       )
     ),
     (edit) => edit.start,
     Order.Number
-  );
+  )
   if (A.length(located) < A.length(edits)) {
-    return Result.fail("an oldText does not stand in the file");
+    return Result.fail("an oldText does not stand in the file")
   }
   if (A.some(located, ({ start, last }) => start !== last)) {
-    return Result.fail("an oldText stands more than once in the file");
+    return Result.fail("an oldText stands more than once in the file")
   }
   const [end, parts] = A.mapAccum(located, 0, (from, { start, oldText, newText }) => [
     start + Str.length(oldText),
-    { overlaps: start < from, kept: Str.slice(from, start)(text), before: oldText, after: newText },
-  ]);
+    { overlaps: start < from, kept: Str.slice(from, start)(text), before: oldText, after: newText }
+  ])
   if (A.some(parts, ({ overlaps }) => overlaps)) {
-    return Result.fail("two edits overlap");
+    return Result.fail("two edits overlap")
   }
-  const edited = A.join([...A.map(parts, ({ kept, after }) => `${kept}${after}`), Str.slice(end)(text)], "");
+  const edited = A.join([...A.map(parts, ({ kept, after }) => `${kept}${after}`), Str.slice(end)(text)], "")
   return edited === text
     ? Result.fail("the edits change nothing")
-    : Result.succeed({ texts: { before: text, after: edited }, parts });
-};
+    : Result.succeed({ texts: { before: text, after: edited }, parts })
+}
 
-const lineBreaksIn = (text: string): number => A.length(Str.split(text, "\n")) - 1;
+const lineBreaksIn = (text: string): number => A.length(Str.split(text, "\n")) - 1
 
 const placesIn = (parts: ReadonlyArray<EditedPart>, tree: keyof Texts): ((line: number) => string) => {
-  const start = { edit: 0, first: 1, last: 1 };
+  const start = { edit: 0, first: 1, last: 1 }
   const spans = A.scan(parts, start, (previous, part) => {
-    const first = previous.last + lineBreaksIn(part.kept);
+    const first = previous.last + lineBreaksIn(part.kept)
     return {
       edit: first > previous.last ? previous.edit + 1 : previous.edit,
       first,
-      last: first + lineBreaksIn(part[tree]),
-    };
-  });
+      last: first + lineBreaksIn(part[tree])
+    }
+  })
   return (line) => {
-    const { edit, last } = A.reduce(spans, start, (found, span) => (span.first <= line ? span : found));
-    return `${edit}:${Num.max(0, line - last)}`;
-  };
-};
+    const { edit, last } = A.reduce(spans, start, (found, span) => (span.first <= line ? span : found))
+    return `${edit}:${Num.max(0, line - last)}`
+  }
+}
 
 const newProblems = ({ parts }: EditedFile, before: Problems, after: Problems): Problems => {
   const byPlace = (tree: keyof Texts) => {
-    const placeOf = placesIn(parts, tree);
-    return A.groupBy(({ rule, line, message }: EffectProblem) => `${placeOf(line)} ${rule} ${message}`);
-  };
-  const known = byPlace("before")(before);
+    const placeOf = placesIn(parts, tree)
+    return A.groupBy(({ rule, line, message }: EffectProblem) => `${placeOf(line)} ${rule} ${message}`)
+  }
+  const known = byPlace("before")(before)
   return A.flatMap(R.toEntries(byPlace("after")(after)), ([key, found]) =>
     A.drop(found, A.length(O.getOrElse(R.get(known, key), A.empty<EffectProblem>)))
-  );
-};
+  )
+}
 
 const nearestConfig: (
   repoRoot: string,
   directory: string
 ) => Effect.Effect<string, EffectIdiomsError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(
   function* (repoRoot, directory) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const config = path.join(directory, "tsconfig.json");
-    const exists = yield* fs.exists(config).pipe(EffectIdiomsError.mapError("could not look for a tsconfig.json"));
-    return exists || directory === repoRoot ? config : yield* nearestConfig(repoRoot, path.dirname(directory));
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const config = path.join(directory, "tsconfig.json")
+    const exists = yield* fs.exists(config).pipe(EffectIdiomsError.mapError("could not look for a tsconfig.json"))
+    return exists || directory === repoRoot ? config : yield* nearestConfig(repoRoot, path.dirname(directory))
   }
-);
+)
 
 const typeProblems = Effect.fn("EffectReview.typeProblems")(
   function* (repoRoot: string, file: string, edited: EditedFile) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const staging = path.join(repoRoot, ".beep");
-    yield* fs.makeDirectory(staging, { recursive: true });
-    const directory = yield* fs.makeTempDirectoryScoped({ directory: staging, prefix: "effect-try-" });
-    const config = yield* nearestConfig(repoRoot, path.dirname(path.join(repoRoot, file)));
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const staging = path.join(repoRoot, ".beep")
+    yield* fs.makeDirectory(staging, { recursive: true })
+    const directory = yield* fs.makeTempDirectoryScoped({ directory: staging, prefix: "effect-try-" })
+    const config = yield* nearestConfig(repoRoot, path.dirname(path.join(repoRoot, file)))
     yield* Effect.forEach(
       R.toEntries(edited.texts),
       ([tree, text]) =>
@@ -197,8 +199,8 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
           .makeDirectory(path.dirname(path.join(directory, tree, file)), { recursive: true })
           .pipe(Effect.andThen(fs.writeFileString(path.join(directory, tree, file), text))),
       { concurrency: 1, discard: true }
-    );
-    const root = path.relative(directory, repoRoot);
+    )
+    const root = path.relative(directory, repoRoot)
     const project = yield* TryProjectConfigJson.encode({
       extends: path.relative(directory, config),
       files: [`before/${file}`, `after/${file}`],
@@ -211,19 +213,19 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
         declarationMap: false,
         tsBuildInfoFile: null,
         rootDir: root,
-        rootDirs: ["before", "after", root],
-      },
-    });
-    yield* fs.writeFileString(path.join(directory, "tsconfig.json"), project);
+        rootDirs: ["before", "after", root]
+      }
+    })
+    yield* fs.writeFileString(path.join(directory, "tsconfig.json"), project)
     const { exitCode, output } = yield* runCaptured({
       command: path.join(repoRoot, "node_modules", ".bin", "tsrs"),
       args: ["-p", "tsconfig.json", "--pretty", "false"],
       cwd: directory,
       source: "merge",
-      timeout: TYPE_CHECK_TIMEOUT,
-    });
+      timeout: TYPE_CHECK_TIMEOUT
+    })
     if (exitCode !== 0 && !Str.includes("): error TS")(output)) {
-      return yield* EffectIdiomsError.new(`the type check exited ${exitCode}: ${Str.trim(output)}`);
+      return yield* EffectIdiomsError.new(`the type check exited ${exitCode}: ${Str.trim(output)}`)
     }
     const found = A.map(
       A.fromIterable(Str.matchAll(TYPE_FINDING)(output)),
@@ -239,27 +241,27 @@ const typeProblems = Effect.fn("EffectReview.typeProblems")(
             Str.replaceAll(`${repoRoot}/`, ""),
             Str.replace(/\s*\n\s*/g, " "),
             Str.trim
-          ),
-        }),
+          )
+        })
       })
-    );
+    )
     const problemsIn = (wanted: keyof Texts): Problems =>
       A.map(
         A.filter(found, ({ tree }) => tree === wanted),
         ({ problem }) => problem
-      );
-    return newProblems(edited, problemsIn("before"), problemsIn("after"));
+      )
+    return newProblems(edited, problemsIn("before"), problemsIn("after"))
   },
   Effect.scoped,
   EffectIdiomsError.mapError("could not type-check the copy")
-);
+)
 
 const judge = Effect.fn("EffectReview.judge")(
   function* (repoRoot: string, file: string, edited: EditedFile) {
-    const problems = yield* typeProblems(repoRoot, file, edited);
+    const problems = yield* typeProblems(repoRoot, file, edited)
     return A.isReadonlyArrayNonEmpty(problems)
       ? EffectOutcome.cases.dropped.make({ problems })
-      : EffectOutcome.cases.kept.make({});
+      : EffectOutcome.cases.kept.make({})
   },
   Effect.catchDefect((defect) => Effect.fail(EffectIdiomsError.fromCause(defect, "the check broke off"))),
   (effect, repoRoot) =>
@@ -268,48 +270,48 @@ const judge = Effect.fn("EffectReview.judge")(
         EffectOutcome.cases["not-tried"].make({ reason: Str.replaceAll(`${repoRoot}/`, "")(error.message) })
       )
     )
-);
+)
 
 const tryOnCopy = Effect.fn("EffectReview.tryOnCopy")(function* (repoRoot: string, suggestion: EffectSuggestion) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* fs.realPath(repoRoot).pipe(EffectIdiomsError.mapError("could not read the repository root"));
-  const absolute = path.resolve(root, suggestion.file);
-  const real = yield* fs.realPath(absolute).pipe(Effect.orElseSucceed(() => absolute));
-  const file = path.relative(root, real);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = yield* fs.realPath(repoRoot).pipe(EffectIdiomsError.mapError("could not read the repository root"))
+  const absolute = path.resolve(root, suggestion.file)
+  const real = yield* fs.realPath(absolute).pipe(Effect.orElseSucceed(() => absolute))
+  const file = path.relative(root, real)
   if (O.isNone(path.resolveWithin(root, file))) {
-    return yield* EffectIdiomsError.new(`${suggestion.file} is outside the repository`);
+    return yield* EffectIdiomsError.new(`${suggestion.file} is outside the repository`)
   }
-  const notTried = (reason: string) => ({ file, outcome: EffectOutcome.cases["not-tried"].make({ reason }) });
+  const notTried = (reason: string) => ({ file, outcome: EffectOutcome.cases["not-tried"].make({ reason }) })
   if (!TYPESCRIPT_FILE.test(file)) {
-    return notTried("the file is not TypeScript");
+    return notTried("the file is not TypeScript")
   }
-  const before = yield* Effect.result(fs.readFileString(real));
+  const before = yield* Effect.result(fs.readFileString(real))
   if (Result.isFailure(before)) {
-    return notTried(before.failure.reason._tag === "NotFound" ? "there is no such file" : "the file could not be read");
+    return notTried(before.failure.reason._tag === "NotFound" ? "there is no such file" : "the file could not be read")
   }
-  const edited = applyEdits(before.success, suggestion.edits);
+  const edited = applyEdits(before.success, suggestion.edits)
   return Result.isFailure(edited)
     ? notTried(edited.failure)
-    : { file, outcome: yield* judge(root, file, edited.success) };
-});
+    : { file, outcome: yield* judge(root, file, edited.success) }
+})
 
 const openRecord = Effect.fn("EffectReview.openRecord")(function* (repoRoot: string) {
-  const git = yield* Git;
-  const origin = yield* git.configGet(repoRoot, "remote.origin.url");
+  const git = yield* Git
+  const origin = yield* git.configGet(repoRoot, "remote.origin.url")
   const repository = yield* O.flatMap(origin, checkoutRepositoryFromRemoteUrl).pipe(
     Effect.fromOption,
     Effect.mapError(() => EffectIdiomsError.new("Expected the origin URL to name host/owner/name."))
-  );
-  const home = yield* Config.option(Config.String("HOME"));
+  )
+  const home = yield* Config.option(Config.String("HOME"))
   const withoutHome = O.match(
     O.filter(home, (directory) => Str.length(directory) > 1),
     { onNone: () => identity<string>, onSome: (directory) => Str.replaceAll(directory, "~") }
-  );
+  )
   const directory = yield* resolveWorkstationStateDir({
     override: "BEEP_EFFECT_ADVICE_STATE_ROOT",
-    store: "effect-advice",
-  });
+    store: "effect-advice"
+  })
   const store = yield* makeJsonLinesStore({
     directory,
     fileName: repositoryJsonLinesFileName,
@@ -321,23 +323,23 @@ const openRecord = Effect.fn("EffectReview.openRecord")(function* (repoRoot: str
     ),
     decodeOption: EffectAdviceLineJson.decodeOption,
     onPlatformError: (cause) => EffectIdiomsError.fromCause(cause, "could not read or write the advice record"),
-    label: { scope: "effect-idioms", noun: "advice" },
-  });
-  return { append: store.append, list: store.list(repository) };
-}, EffectIdiomsError.mapError("could not open the advice record"));
+    label: { scope: "effect-idioms", noun: "advice" }
+  })
+  return { append: store.append, list: store.list(repository) }
+}, EffectIdiomsError.mapError("could not open the advice record"))
 
-const warnNotRecorded = (error: EffectIdiomsError) => Console.warn(`[effect-idioms] not recorded: ${error.message}`);
+const warnNotRecorded = (error: EffectIdiomsError) => Console.warn(`[effect-idioms] not recorded: ${error.message}`)
 
 const record = Effect.fn("EffectReview.record")(function* (repoRoot: string, line: EffectAdviceLine) {
-  const advice = yield* openRecord(repoRoot);
-  yield* advice.append(line);
-}, Effect.catch(warnNotRecorded));
+  const advice = yield* openRecord(repoRoot)
+  yield* advice.append(line)
+}, Effect.catch(warnNotRecorded))
 
 const holdsSuggestion = Effect.fn("EffectReview.holdsSuggestion")(function* (repoRoot: string, id: string) {
-  const advice = yield* openRecord(repoRoot);
-  const lines = yield* advice.list;
-  return A.some(lines, (line) => EffectAdviceLine.guards.suggestion(line) && line.id === id);
-});
+  const advice = yield* openRecord(repoRoot)
+  const lines = yield* advice.list
+  return A.some(lines, (line) => EffectAdviceLine.guards.suggestion(line) && line.id === id)
+})
 
 /**
  * Print a review, try a suggestion on a copy of its file, and answer it.
@@ -366,12 +368,12 @@ const holdsSuggestion = Effect.fn("EffectReview.holdsSuggestion")(function* (rep
 export class EffectReview extends Context.Service<
   EffectReview,
   {
-    readonly review: (repoRoot: string, since: O.Option<string>) => Effect.Effect<string, EffectIdiomsError>;
+    readonly review: (repoRoot: string, since: O.Option<string>) => Effect.Effect<string, EffectIdiomsError>
     readonly tryOut: (
       repoRoot: string,
       suggestion: EffectSuggestion
-    ) => Effect.Effect<typeof EffectAdviceLine.cases.suggestion.Type, EffectIdiomsError>;
-    readonly answer: (repoRoot: string, id: string, answer: EffectAnswer) => Effect.Effect<void, EffectIdiomsError>;
+    ) => Effect.Effect<typeof EffectAdviceLine.cases.suggestion.Type, EffectIdiomsError>
+    readonly answer: (repoRoot: string, id: string, answer: EffectAnswer) => Effect.Effect<void, EffectIdiomsError>
   }
 >()($I`EffectReview`) {
   /**
@@ -393,47 +395,47 @@ export class EffectReview extends Context.Service<
   static readonly layer: Layer.Layer<EffectReview, never, AdviceServices> = Layer.effect(
     EffectReview,
     Effect.gen(function* () {
-      const context = yield* Effect.context<AdviceServices>();
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const random = yield* SecureRandom.SecureRandom;
+      const context = yield* Effect.context<AdviceServices>()
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const random = yield* SecureRandom.SecureRandom
       const readReference = (repoRoot: string, file: string) =>
-        fs.readFileString(path.join(repoRoot, file)).pipe(EffectIdiomsError.mapError(`could not read ${file}`));
+        fs.readFileString(path.join(repoRoot, file)).pipe(EffectIdiomsError.mapError(`could not read ${file}`))
       return EffectReview.of({
         review: Effect.fn("EffectReview.review")(function* (repoRoot, since) {
-          const change = yield* readEffectChange(repoRoot, since);
-          const page = yield* readReference(repoRoot, EFFECT_READER_PAGE);
-          const changes = yield* readReference(repoRoot, EFFECT_CHANGES_FILE);
-          const { text, files, addedLines } = renderEffectReview(change, { page, changes });
+          const change = yield* readEffectChange(repoRoot, since)
+          const page = yield* readReference(repoRoot, EFFECT_READER_PAGE)
+          const changes = yield* readReference(repoRoot, EFFECT_CHANGES_FILE)
+          const { text, files, addedLines } = renderEffectReview(change, { page, changes })
           if (files > 0) {
-            const at = yield* DateTime.now;
-            const harness = yield* reviewHarness;
-            const run = EffectAdviceLine.cases.run.make({ at, harness, source: change.source, files, addedLines });
-            yield* record(repoRoot, run);
+            const at = yield* DateTime.now
+            const harness = yield* reviewHarness
+            const run = EffectAdviceLine.cases.run.make({ at, harness, source: change.source, files, addedLines })
+            yield* record(repoRoot, run)
           }
-          return text;
+          return text
         }, Effect.provideContext(context)),
         tryOut: Effect.fn("EffectReview.tryOut")(function* (repoRoot, suggestion) {
-          const tried = yield* tryOnCopy(repoRoot, suggestion);
-          const bytes = yield* random.randomBytes(4);
-          const id = Hex.encode(bytes);
-          const at = yield* DateTime.now;
-          const line = EffectAdviceLine.cases.suggestion.make({ ...suggestion, ...tried, id, at });
-          yield* record(repoRoot, line);
-          return line;
+          const tried = yield* tryOnCopy(repoRoot, suggestion)
+          const bytes = yield* random.randomBytes(4)
+          const id = Hex.encode(bytes)
+          const at = yield* DateTime.now
+          const line = EffectAdviceLine.cases.suggestion.make({ ...suggestion, ...tried, id, at })
+          yield* record(repoRoot, line)
+          return line
         }, Effect.provideContext(context)),
         answer: Effect.fn("EffectReview.answer")(function* (repoRoot, id, answer) {
-          const held = yield* Effect.result(holdsSuggestion(repoRoot, id));
+          const held = yield* Effect.result(holdsSuggestion(repoRoot, id))
           if (Result.isFailure(held)) {
-            return yield* warnNotRecorded(held.failure);
+            return yield* warnNotRecorded(held.failure)
           }
           if (!held.success) {
-            return yield* EffectIdiomsError.new(`the record holds no suggestion ${id}`);
+            return yield* EffectIdiomsError.new(`the record holds no suggestion ${id}`)
           }
-          const at = yield* DateTime.now;
-          yield* record(repoRoot, EffectAdviceLine.cases.answer.make({ id, at, answer }));
-        }, Effect.provideContext(context)),
-      });
+          const at = yield* DateTime.now
+          yield* record(repoRoot, EffectAdviceLine.cases.answer.make({ id, at, answer }))
+        }, Effect.provideContext(context))
+      })
     })
-  );
+  )
 }

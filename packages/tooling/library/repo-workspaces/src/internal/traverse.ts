@@ -1,27 +1,29 @@
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import { dual } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { MAX_ENUMERATION_ENTRIES, PRUNED_DIRECTORIES } from "./limits.ts";
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const $I = $RepoWorkspacesId.create("internal/traverse");
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+
+import { MAX_ENUMERATION_ENTRIES, PRUNED_DIRECTORIES } from "./limits.ts"
+
+const $I = $RepoWorkspacesId.create("internal/traverse")
 
 const MaxDepth = S.Finite.check(
   S.makeFilter(
     Number.isInteger,
     $I.annote("IntegerDepth", {
-      description: "An integer depth bound, with the same accepted range as Number.isInteger.",
+      description: "An integer depth bound, with the same accepted range as Number.isInteger."
     })
   ),
   S.isGreaterThanOrEqualTo(
     1,
     $I.annote("MinimumDepth", {
       message: "Minimum workspace traversal depth",
-      description: "A workspace traversal depth bound greater than or equal to one.",
+      description: "A workspace traversal depth bound greater than or equal to one."
     })
   )
-).pipe($I.annoteSchema("MaxDepth", { description: "A positive integer workspace traversal depth bound." }));
+).pipe($I.annoteSchema("MaxDepth", { description: "A positive integer workspace traversal depth bound." }))
 
 /**
  * A directory queued for reading: its root-relative POSIX path, its absolute path, and its depth below the base.
@@ -48,7 +50,7 @@ export class TraversalFrame extends S.Opaque<TraversalFrame, { readonly brand: u
     ),
     depth: S.declare(P.isNumber).pipe(
       $I.annoteKey("TraversalFrame.depth", { description: "The directory depth below the traversal base." })
-    ),
+    )
   }).pipe($I.annoteSchema("TraversalFrame", { description: "A plain directory frame queued by workspace traversal." }))
 ) {}
 /**
@@ -62,7 +64,7 @@ export declare namespace TraversalFrame {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof TraversalFrame.Encoded;
+  export type Encoded = typeof TraversalFrame.Encoded
 }
 
 /**
@@ -84,7 +86,7 @@ export class DepthStop extends S.Opaque<DepthStop, { readonly brand: unique symb
     ),
     detail: S.String.pipe(
       $I.annoteKey("TraversalStop.depthDetail", { description: "The caller-visible depth-limit diagnostic." })
-    ),
+    )
   }).pipe($I.annoteSchema("DepthStop", { description: "A traversal stopped at its depth bound." }))
 ) {}
 
@@ -99,7 +101,7 @@ export declare namespace DepthStop {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof DepthStop.Encoded;
+  export type Encoded = typeof DepthStop.Encoded
 }
 
 /**
@@ -118,12 +120,12 @@ export class BudgetStop extends S.Opaque<BudgetStop, { readonly brand: unique sy
   S.Struct({
     kind: S.tag("budgetExceeded").pipe(
       $I.annoteKey("TraversalStop.budgetExceeded", {
-        description: "The traversal exhausted its directory-read budget.",
+        description: "The traversal exhausted its directory-read budget."
       })
     ),
     detail: S.String.pipe(
       $I.annoteKey("TraversalStop.budgetDetail", { description: "The caller-visible visit-budget diagnostic." })
-    ),
+    )
   }).pipe($I.annoteSchema("BudgetStop", { description: "A traversal stopped at its directory-read budget." }))
 ) {}
 
@@ -138,7 +140,7 @@ export declare namespace BudgetStop {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof BudgetStop.Encoded;
+  export type Encoded = typeof BudgetStop.Encoded
 }
 
 /**
@@ -163,16 +165,16 @@ export declare namespace BudgetStop {
 export const TraversalStop = S.Union([DepthStop, BudgetStop]).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("TraversalStop", {
-    description: "The existing plain-record reasons a workspace traversal stops early.",
+    description: "The existing plain-record reasons a workspace traversal stops early."
   })
-);
+)
 /**
  * The readonly bound failure described by {@link TraversalStop}.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type TraversalStop = typeof TraversalStop.Type;
+export type TraversalStop = typeof TraversalStop.Type
 
 /**
  * Identifies directory names never descended into.
@@ -188,7 +190,7 @@ export type TraversalStop = typeof TraversalStop.Type;
  * @category predicates
  * @since 0.0.0
  */
-export const isPruned = (entry: string): boolean => HashSet.has(PRUNED_DIRECTORIES, entry);
+export const isPruned = (entry: string): boolean => HashSet.has(PRUNED_DIRECTORIES, entry)
 
 /**
  * Joins root-relative POSIX segments; `""` is the root itself.
@@ -206,9 +208,9 @@ export const isPruned = (entry: string): boolean => HashSet.has(PRUNED_DIRECTORI
  * @since 0.0.0
  */
 export const joinRelative: {
-  (entry: string): (base: string) => string;
-  (base: string, entry: string): string;
-} = dual(2, (base: string, entry: string): string => (base === "" ? entry : `${base}/${entry}`));
+  (entry: string): (base: string) => string
+  (base: string, entry: string): string
+} = dual(2, (base: string, entry: string): string => (base === "" ? entry : `${base}/${entry}`))
 
 /**
  * Validates that `maxDepth` is a usable positive integer bound.
@@ -234,7 +236,7 @@ export const joinRelative: {
  * @category predicates
  * @since 0.0.0
  */
-export const isValidMaxDepth = S.is(MaxDepth);
+export const isValidMaxDepth = S.is(MaxDepth)
 
 /**
  * Produces the message for a `maxDepth` that is not a positive integer.
@@ -251,7 +253,7 @@ export const isValidMaxDepth = S.is(MaxDepth);
  * @since 0.0.0
  */
 export const badMaxDepthMessage = (maxDepth: number): string =>
-  `maxDepth must be a positive integer, received ${String(maxDepth)}`;
+  `maxDepth must be a positive integer, received ${String(maxDepth)}`
 
 /**
  * Manages the shared worklist for one wildcard's descent.
@@ -289,7 +291,7 @@ export class Traversal {
    * @category models
    * @since 0.0.0
    */
-  readonly #frames: Array<TraversalFrame> = [];
+  readonly #frames: Array<TraversalFrame> = []
   /**
    * Tracks the next unread frame without reindexing the worklist.
    *
@@ -306,7 +308,7 @@ export class Traversal {
    * @category models
    * @since 0.0.0
    */
-  #head = 0;
+  #head = 0
   /**
    * Counts directory reads charged against the visit budget.
    *
@@ -323,7 +325,7 @@ export class Traversal {
    * @category models
    * @since 0.0.0
    */
-  #visited = 0;
+  #visited = 0
   /**
    * Retains the root-relative base path used in depth-limit diagnostics.
    *
@@ -339,7 +341,7 @@ export class Traversal {
    * @category models
    * @since 0.0.0
    */
-  readonly #base: string;
+  readonly #base: string
   /**
    * Stores the depth cap used to decide whether child directories are in scope.
    *
@@ -355,7 +357,7 @@ export class Traversal {
    * @category configuration
    * @since 0.0.0
    */
-  readonly #maxDepth: number;
+  readonly #maxDepth: number
   /**
    * Stores the maximum number of directory reads permitted by the visit budget.
    *
@@ -372,13 +374,13 @@ export class Traversal {
    * @category configuration
    * @since 0.0.0
    */
-  readonly #maxEntries: number;
+  readonly #maxEntries: number
 
   constructor(base: string, absoluteBase: string, maxDepth: number, maxEntries: number = MAX_ENUMERATION_ENTRIES) {
-    this.#base = base;
-    this.#maxDepth = maxDepth;
-    this.#maxEntries = maxEntries;
-    this.#frames.push(TraversalFrame.make({ relative: base, absolute: absoluteBase, depth: 0 }));
+    this.#base = base
+    this.#maxDepth = maxDepth
+    this.#maxEntries = maxEntries
+    this.#frames.push(TraversalFrame.make({ relative: base, absolute: absoluteBase, depth: 0 }))
   }
 
   /**
@@ -405,10 +407,10 @@ export class Traversal {
    * @since 0.0.0
    */
   next(): TraversalFrame | undefined {
-    if (this.#head >= this.#frames.length) return undefined;
-    const frame = this.#frames[this.#head];
-    this.#head += 1;
-    return frame;
+    if (this.#head >= this.#frames.length) return undefined
+    const frame = this.#frames[this.#head]
+    this.#head += 1
+    return frame
   }
 
   /**
@@ -428,11 +430,11 @@ export class Traversal {
    * @since 0.0.0
    */
   charge(): TraversalStop | undefined {
-    this.#visited += 1;
+    this.#visited += 1
     if (this.#visited > this.#maxEntries) {
-      return BudgetStop.make({ detail: `visited more than ${this.#maxEntries} directories` });
+      return BudgetStop.make({ detail: `visited more than ${this.#maxEntries} directories` })
     }
-    return undefined;
+    return undefined
   }
 
   /**
@@ -459,7 +461,7 @@ export class Traversal {
    * @since 0.0.0
    */
   admits(parent: TraversalFrame.Encoded): boolean {
-    return parent.depth + 1 <= this.#maxDepth;
+    return parent.depth + 1 <= this.#maxDepth
   }
 
   /**
@@ -478,7 +480,7 @@ export class Traversal {
    * @since 0.0.0
    */
   depthStop(): TraversalStop {
-    return DepthStop.make({ detail: `descended past ${this.#maxDepth} levels below "${this.#base}"` });
+    return DepthStop.make({ detail: `descended past ${this.#maxDepth} levels below "${this.#base}"` })
   }
 
   /**
@@ -505,6 +507,6 @@ export class Traversal {
    * @since 0.0.0
    */
   push(parent: TraversalFrame.Encoded, relative: string, absolute: string): void {
-    this.#frames.push(TraversalFrame.make({ relative, absolute, depth: parent.depth + 1 }));
+    this.#frames.push(TraversalFrame.make({ relative, absolute, depth: parent.depth + 1 }))
   }
 }

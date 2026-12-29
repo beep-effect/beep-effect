@@ -1,11 +1,12 @@
-import { identity } from "effect/Function";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import type * as Rest from "@beep/github/Rest";
+import { identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import type * as Rest from "@beep/github/Rest"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
 
 /**
  * A scripted `fetch` for driving the REAL request path.
@@ -20,16 +21,16 @@ const UnknownJson = S.fromJsonString(S.Unknown);
 
 /** One scripted reply. */
 export interface Reply {
-  readonly body?: unknown;
-  readonly headers?: Record<string, string>;
-  readonly status: number;
+  readonly body?: unknown
+  readonly headers?: Record<string, string>
+  readonly status: number
 }
 
 /** What the scripted fetch recorded about one call. */
 export interface Recorded {
-  readonly body: string | undefined;
-  readonly headers: Record<string, string>;
-  readonly method: string;
+  readonly body: string | undefined
+  readonly headers: Record<string, string>
+  readonly method: string
   /**
    * The path, percent-decoded.
    *
@@ -39,18 +40,18 @@ export interface Recorded {
    * and which octokit's own resource methods send too, but which makes a raw-URL
    * assertion read as a bug when it is not. Assertions use this.
    */
-  readonly path: string;
-  readonly url: string;
+  readonly path: string
+  readonly url: string
 }
 
 export interface ScriptedFetch {
   /** Every call, in order. */
-  readonly calls: ReadonlyArray<Recorded>;
+  readonly calls: ReadonlyArray<Recorded>
   /** `calls.length`, for readability at assertion sites. */
-  readonly count: () => number;
-  readonly fetch: typeof globalThis.fetch;
+  readonly count: () => number
+  readonly fetch: typeof globalThis.fetch
   /** The query parameters of call `index`. */
-  readonly queryOf: (index: number) => URLSearchParams;
+  readonly queryOf: (index: number) => URLSearchParams
 }
 
 // decision: scripted-responses-carry-their-url
@@ -59,49 +60,49 @@ const toResponse = (reply: Reply, url: string): Response => {
     reply.body === undefined ? null : Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(reply.body), identity),
     {
       status: reply.status,
-      headers: { "content-type": "application/json", ...reply.headers },
+      headers: { "content-type": "application/json", ...reply.headers }
     }
-  );
-  Object.defineProperty(response, "url", { value: url });
-  return response;
-};
+  )
+  Object.defineProperty(response, "url", { value: url })
+  return response
+}
 
 /**
  * A `fetch` that answers with `replies` in order, repeating the last one once
  * the script runs out.
  */
 export const scriptedFetch = (replies: ReadonlyArray<Reply>): ScriptedFetch => {
-  const calls: Array<Recorded> = [];
-  let index = 0;
+  const calls: Array<Recorded> = []
+  let index = 0
   const fetch = Object.assign(
     (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
-      const target = input instanceof URL ? input.href : input;
-      const request = typeof target === "string" ? new Request(target, init) : new Request(target, init);
+      const target = input instanceof URL ? input.href : input
+      const request = typeof target === "string" ? new Request(target, init) : new Request(target, init)
       calls.push({
         url: request.url,
         path: decodeURIComponent(new URL(request.url).pathname),
         method: request.method,
         headers: R.fromEntries(request.headers.entries()),
-        body: init?.body === undefined || init.body === null ? undefined : String(init.body),
-      });
-      const reply = replies[Math.min(index, replies.length - 1)] ?? { status: 500 };
-      index += 1;
+        body: init?.body === undefined || init.body === null ? undefined : String(init.body)
+      })
+      const reply = replies[Math.min(index, replies.length - 1)] ?? { status: 500 }
+      index += 1
       return init?.signal?.aborted === true
         ? Promise.reject(new DOMException("aborted", "AbortError"))
-        : Promise.resolve(toResponse(reply, request.url));
+        : Promise.resolve(toResponse(reply, request.url))
     },
     { preconnect: globalThis.fetch.preconnect }
-  );
+  )
   return {
     fetch,
     calls,
     count: () => calls.length,
-    queryOf: (at) => new URL(calls[at]?.url ?? "https://example.invalid").searchParams,
-  };
-};
+    queryOf: (at) => new URL(calls[at]?.url ?? "https://example.invalid").searchParams
+  }
+}
 
 /** A `Link` header pointing at the next page of the same route. */
-export const linkNext = (url: string): Record<string, string> => ({ link: `<${url}>; rel="next"` });
+export const linkNext = (url: string): Record<string, string> => ({ link: `<${url}>; rel="next"` })
 
 /**
  * GitHub's rate-limit header triple, plus `x-ratelimit-used` and
@@ -111,13 +112,13 @@ export const linkNext = (url: string): Record<string, string> => ({ link: `<${ur
  * passed back in to reproduce the headers it was parsed from.
  */
 export const rateLimitHeaders = (options: {
-  remaining: number;
-  limit?: number;
-  resetEpochSeconds?: number;
-  used?: number | O.Option<number>;
-  resource?: string;
+  remaining: number
+  limit?: number
+  resetEpochSeconds?: number
+  used?: number | O.Option<number>
+  resource?: string
 }): Record<string, string> => {
-  const used = O.isOption(options.used) ? O.getOrUndefined(options.used) : options.used;
+  const used = O.isOption(options.used) ? O.getOrUndefined(options.used) : options.used
   return {
     "x-ratelimit-remaining": String(options.remaining),
     "x-ratelimit-limit": String(options.limit ?? 5000),
@@ -125,9 +126,9 @@ export const rateLimitHeaders = (options: {
     ...(used === undefined ? {} : { "x-ratelimit-used": String(used) }),
     ...(options.resource === undefined || options.resource === "unknown"
       ? {}
-      : { "x-ratelimit-resource": options.resource }),
-  };
-};
+      : { "x-ratelimit-resource": options.resource })
+  }
+}
 
 const simpleUserFixture = () => ({
   login: "",
@@ -147,8 +148,8 @@ const simpleUserFixture = () => ({
   events_url: "",
   received_events_url: "",
   type: "",
-  site_admin: false,
-});
+  site_admin: false
+})
 
 const repositoryCoreFixture = () => ({
   owner: simpleUserFixture(),
@@ -209,8 +210,8 @@ const repositoryCoreFixture = () => ({
   has_issues: false,
   has_projects: false,
   has_wiki: false,
-  has_pages: false,
-});
+  has_pages: false
+})
 
 /** A complete GET /repos/{owner}/{repo} response with caller-selected test fields. */
 export const repositoryFixture = (
@@ -233,8 +234,8 @@ export const repositoryFixture = (
   forks: 0,
   open_issues: 0,
   watchers: 0,
-  ...overrides,
-});
+  ...overrides
+})
 
 /** A complete GET /users/{username} response with caller-selected test fields. */
 export const userFixture = (
@@ -260,10 +261,10 @@ export const userFixture = (
   disk_usage: 0,
   collaborators: 0,
   two_factor_authentication: false,
-  ...overrides,
-});
+  ...overrides
+})
 
-const deprecatedButRequiredWireFields: { readonly has_downloads: boolean } = { has_downloads: false };
+const deprecatedButRequiredWireFields: { readonly has_downloads: boolean } = { has_downloads: false }
 
 const pullRepositoryFixture = (): Rest.Item<"GET /repos/{owner}/{repo}/pulls">["base"]["repo"] => ({
   ...deprecatedButRequiredWireFields,
@@ -280,8 +281,8 @@ const pullRepositoryFixture = (): Rest.Item<"GET /repos/{owner}/{repo}/pulls">["
   created_at: null,
   updated_at: null,
   open_issues: 0,
-  watchers: 0,
-});
+  watchers: 0
+})
 
 /** A complete GET /repos/{owner}/{repo}/pulls response with caller-selected test fields. */
 export const pullFixture = (
@@ -318,42 +319,42 @@ export const pullFixture = (
     ref: "",
     repo: pullRepositoryFixture(),
     sha: "",
-    user: null,
+    user: null
   },
   base: {
     label: "",
     ref: "",
     repo: pullRepositoryFixture(),
     sha: "",
-    user: null,
+    user: null
   },
   _links: {
     comments: {
-      href: "",
+      href: ""
     },
     commits: {
-      href: "",
+      href: ""
     },
     statuses: {
-      href: "",
+      href: ""
     },
     html: {
-      href: "",
+      href: ""
     },
     issue: {
-      href: "",
+      href: ""
     },
     review_comments: {
-      href: "",
+      href: ""
     },
     review_comment: {
-      href: "",
+      href: ""
     },
     self: {
-      href: "",
-    },
+      href: ""
+    }
   },
   author_association: "COLLABORATOR",
   auto_merge: null,
-  ...overrides,
-});
+  ...overrides
+})

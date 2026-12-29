@@ -30,8 +30,8 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { IdentityAuthority } from "./Authority.ts";
-import * as Identity from "./Id.ts";
+import { IdentityAuthority } from "./Authority.ts"
+import * as Identity from "./Id.ts"
 
 /**
  * Root identity composer for the `@beep` namespace, built without the
@@ -59,5 +59,5 @@ import * as Identity from "./Id.ts";
  */
 export const $BeepId: Identity.IdentityComposer<"@beep"> = Identity.make("beep", {
   authority: IdentityAuthority,
-  prefix: "beep",
-}).$BeepId;
+  prefix: "beep"
+}).$BeepId

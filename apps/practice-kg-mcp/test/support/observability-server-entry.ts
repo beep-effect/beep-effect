@@ -1,3 +1,3 @@
-import * as ObservabilityServer from "@beep/observability/server";
+import * as ObservabilityServer from "@beep/observability/server"
 
-export const reachable = ObservabilityServer;
+export const reachable = ObservabilityServer

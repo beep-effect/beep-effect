@@ -1,11 +1,12 @@
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import { inlineSpans } from "./inlineSpans.ts";
-import { renderDocLines } from "./renderDoc.ts";
-import type { Document, Inline } from "../Doc.ts";
-import type { RenderContext } from "../Render.ts";
-import type { Span } from "./layout.ts";
-import type { Flavour, Line } from "./renderDoc.ts";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+
+import type { Document, Inline } from "../Doc.ts"
+import type { RenderContext } from "../Render.ts"
+import { inlineSpans } from "./inlineSpans.ts"
+import type { Span } from "./layout.ts"
+import type { Flavour, Line } from "./renderDoc.ts"
+import { renderDocLines } from "./renderDoc.ts"
 
 /**
  * Inline content as spans of plain text: code in backticks, and a link as its label followed by its target in
@@ -25,19 +26,17 @@ import type { Flavour, Line } from "./renderDoc.ts";
  * @since 0.0.0
  */
 export const plainInline: {
-  (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>;
-  (inlines: ReadonlyArray<Inline>, ctx: RenderContext.Encoded): ReadonlyArray<Span.Encoded>;
-} = dual(
-  2,
-  (inlines: ReadonlyArray<Inline>, ctx: RenderContext.Encoded): ReadonlyArray<Span.Encoded> =>
-    inlineSpans(
-      inlines,
-      ctx,
-      (span) => ({ text: span.code === true ? `\`${span.text}\`` : span.text }),
-      () => true,
-      (target) => ({ text: ` (${target})` })
-    )
-);
+  (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>
+  (inlines: ReadonlyArray<Inline>, ctx: RenderContext.Encoded): ReadonlyArray<Span.Encoded>
+} = dual(2, (inlines: ReadonlyArray<Inline>, ctx: RenderContext.Encoded): ReadonlyArray<Span.Encoded> =>
+  inlineSpans(
+    inlines,
+    ctx,
+    (span) => ({ text: span.code === true ? `\`${span.text}\`` : span.text }),
+    () => true,
+    (target) => ({ text: ` (${target})` })
+  )
+)
 
 const plain: Flavour = {
   inline: plainInline,
@@ -47,8 +46,8 @@ const plain: Flavour = {
       A.map((span) => span.text),
       A.join("")
     )
-  ),
-};
+  )
+}
 
 /**
  * {@link renderPlain}'s finished lines, one entry per line: a block that draws nothing contributes none.
@@ -68,15 +67,13 @@ const plain: Flavour = {
  * @since 0.0.0
  */
 export const renderPlainLines: {
-  (ctx: RenderContext.Encoded): (doc: Document) => ReadonlyArray<string>;
-  (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string>;
-} = dual(
-  2,
-  (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string> =>
-    // Plain text is for agents whatever the context says, so the path separator is always the agent one, and the
-    // context's paint and link are never reached: a span's token and link are dropped when its line is finished.
-    renderDocLines(doc, { ...ctx, audience: "agent" }, plain)
-);
+  (ctx: RenderContext.Encoded): (doc: Document) => ReadonlyArray<string>
+  (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string>
+} = dual(2, (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string> =>
+  // Plain text is for agents whatever the context says, so the path separator is always the agent one, and the
+  // context's paint and link are never reached: a span's token and link are dropped when its line is finished.
+  renderDocLines(doc, { ...ctx, audience: "agent" }, plain)
+)
 
 /**
  * Render a document as plain text for an agent: no escape sequences, no decoration.
@@ -96,6 +93,6 @@ export const renderPlainLines: {
  * @since 0.0.0
  */
 export const renderPlain: {
-  (ctx: RenderContext.Encoded): (doc: Document) => string;
-  (doc: Document, ctx: RenderContext.Encoded): string;
-} = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => A.join(renderPlainLines(doc, ctx), "\n"));
+  (ctx: RenderContext.Encoded): (doc: Document) => string
+  (doc: Document, ctx: RenderContext.Encoded): string
+} = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => A.join(renderPlainLines(doc, ctx), "\n"))

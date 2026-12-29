@@ -6,12 +6,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
-import { CiWorkflowJob } from "./WorkflowJobs.ts";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CiWorkflowJob } from "./WorkflowJobs.ts"
+
+const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas")
 
 /**
  * The longest median runner time a CI job may have, in seconds.
@@ -27,7 +29,7 @@ const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_JOB_BUDGET_SECONDS = 240;
+export const CI_JOB_BUDGET_SECONDS = 240
 
 /**
  * **Details**
@@ -51,10 +53,10 @@ export class CiJobBudgetWorkflow extends S.Opaque<CiJobBudgetWorkflow, { readonl
   S.Struct({
     id: S.Finite,
     name: S.String,
-    path: S.String,
+    path: S.String
   }).pipe(
     $I.annoteSchema("CiJobBudgetWorkflow", {
-      description: "One workflow GitHub has registered for the repository, whether or not its file still exists.",
+      description: "One workflow GitHub has registered for the repository, whether or not its file still exists."
     })
   )
 ) {}
@@ -74,10 +76,10 @@ export class CiJobBudgetWorkflow extends S.Opaque<CiJobBudgetWorkflow, { readonl
 export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage, { readonly brand: unique symbol }>()(
   S.Struct({
     total_count: S.Finite,
-    workflows: S.Array(CiJobBudgetWorkflow),
+    workflows: S.Array(CiJobBudgetWorkflow)
   }).pipe(
     $I.annoteSchema("CiJobBudgetWorkflowsPage", {
-      description: "One page of the repository's workflow listing with GitHub's own total.",
+      description: "One page of the repository's workflow listing with GitHub's own total."
     })
   )
 ) {}
@@ -120,11 +122,11 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
     head_repository: S.NullOr(S.Struct({ id: S.Finite })),
     id: S.Finite,
     run_attempt: S.optionalKey(S.Int),
-    updated_at: S.String,
+    updated_at: S.String
   }).pipe(
     $I.annoteSchema("CiJobBudgetRun", {
       description:
-        "The identity, attempt, start, end, trigger, head repository, head branch and conclusion of one completed workflow run.",
+        "The identity, attempt, start, end, trigger, head repository, head branch and conclusion of one completed workflow run."
     })
   )
 ) {}
@@ -144,10 +146,10 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
 export class CiJobBudgetRunsPage extends S.Opaque<CiJobBudgetRunsPage, { readonly brand: unique symbol }>()(
   S.Struct({
     total_count: S.Finite,
-    workflow_runs: S.Array(CiJobBudgetRun),
+    workflow_runs: S.Array(CiJobBudgetRun)
   }).pipe(
     $I.annoteSchema("CiJobBudgetRunsPage", {
-      description: "One page of a workflow's completed runs, newest first, with GitHub's own total.",
+      description: "One page of a workflow's completed runs, newest first, with GitHub's own total."
     })
   )
 ) {}
@@ -171,9 +173,9 @@ export class CiJobBudgetRunsPage extends S.Opaque<CiJobBudgetRunsPage, { readonl
  */
 export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
   $I.annoteSchema("CiJobBudgetPopulation", {
-    description: "The runs of a workflow that share one median: those on the default branch or those of pull requests.",
+    description: "The runs of a workflow that share one median: those on the default branch or those of pull requests."
   })
-);
+)
 
 /**
  * **Example** (Name a population)
@@ -188,7 +190,7 @@ export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
  * @category models
  * @since 0.0.0
  */
-export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type;
+export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type
 
 /**
  * **Example** (Describe a run without jobs)
@@ -206,10 +208,10 @@ export class CiJobBudgetRunJobs extends S.Opaque<CiJobBudgetRunJobs, { readonly 
   S.Struct({
     conclusion: S.NullOr(S.String),
     created_at: S.String,
-    jobs: S.Array(CiWorkflowJob),
+    jobs: S.Array(CiWorkflowJob)
   }).pipe(
     $I.annoteSchema("CiJobBudgetRunJobs", {
-      description: "The first-attempt jobs of one chosen run, with its conclusion and the time GitHub created it.",
+      description: "The first-attempt jobs of one chosen run, with its conclusion and the time GitHub created it."
     })
   )
 ) {}
@@ -230,10 +232,10 @@ export class CiJobBudgetSample extends S.Opaque<CiJobBudgetSample, { readonly br
   S.Struct({
     population: CiJobBudgetPopulation,
     runs: S.Array(CiJobBudgetRunJobs),
-    workflow: S.String,
+    workflow: S.String
   }).pipe(
     $I.annoteSchema("CiJobBudgetSample", {
-      description: "The first-attempt jobs of the measured runs of one workflow and population, newest run first.",
+      description: "The first-attempt jobs of the measured runs of one workflow and population, newest run first."
     })
   )
 ) {}
@@ -259,9 +261,9 @@ export class CiJobBudgetSample extends S.Opaque<CiJobBudgetSample, { readonly br
 export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "too-few-runs", "unlisted"]).pipe(
   $I.annoteSchema("CiJobBudgetVerdict", {
     description:
-      "Whether a job's median runner time fits the budget. A job with too few measured runs, or one no recent run lists, is not judged.",
+      "Whether a job's median runner time fits the budget. A job with too few measured runs, or one no recent run lists, is not judged."
   })
-);
+)
 
 /**
  * **Example** (Name a verdict)
@@ -276,7 +278,7 @@ export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "t
  * @category models
  * @since 0.0.0
  */
-export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type;
+export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type
 
 /**
  * **Example** (Describe a job over budget)
@@ -307,11 +309,11 @@ export class CiJobBudgetRow extends S.Opaque<CiJobBudgetRow, { readonly brand: u
     samples: S.Finite,
     slowestSeconds: S.Finite,
     verdict: CiJobBudgetVerdict,
-    workflow: S.String,
+    workflow: S.String
   }).pipe(
     $I.annoteSchema("CiJobBudgetRow", {
       description:
-        "The median and slowest runner time of one job over its green and cut-off first attempts, with the verdict.",
+        "The median and slowest runner time of one job over its green and cut-off first attempts, with the verdict."
     })
   )
 ) {}
@@ -333,11 +335,11 @@ export class CiJobBudgetReport extends S.Opaque<CiJobBudgetReport, { readonly br
   S.Struct({
     neverGreen: S.Array(S.String),
     rows: S.Array(CiJobBudgetRow),
-    unmeasured: S.Array(S.String),
+    unmeasured: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CiJobBudgetReport", {
       description:
-        "Every measured job, slowest median first, the jobs that failed without one measured time and the workflows with no measured job in the window.",
+        "Every measured job, slowest median first, the jobs that failed without one measured time and the workflows with no measured job in the window."
     })
   )
 ) {}

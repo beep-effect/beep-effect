@@ -1,12 +1,13 @@
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as Order from "effect/Order";
-import { MemoryFileSystemVolumeStat } from "./ports.ts";
-import { normalizeAbsolute } from "./seed.ts";
-import type { MemoryFileSystemVolume } from "../MemoryFileSystem.ts";
-import type { InspectableFileSystem } from "./volume.ts";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as Order from "effect/Order"
 
-const decoder = new TextDecoder();
+import type { MemoryFileSystemVolume } from "../MemoryFileSystem.ts"
+import { MemoryFileSystemVolumeStat } from "./ports.ts"
+import { normalizeAbsolute } from "./seed.ts"
+import type { InspectableFileSystem } from "./volume.ts"
+
+const decoder = new TextDecoder()
 
 /**
  * Adapts an inspectable engine into synchronous queries of its committed volume.
@@ -41,20 +42,20 @@ const decoder = new TextDecoder();
  * @since 0.0.0
  */
 export const makeVolumeService = (engine: InspectableFileSystem): MemoryFileSystemVolume => {
-  const at = (path: string) => engine.lookup(normalizeAbsolute(path));
+  const at = (path: string) => engine.lookup(normalizeAbsolute(path))
   return {
     snapshot: () => {
-      const record: Record<string, Uint8Array> = {};
+      const record: Record<string, Uint8Array> = {}
       for (const entry of engine.entries()) {
         if (entry.data !== undefined) {
-          record[entry.path] = entry.data.slice();
+          record[entry.path] = entry.data.slice()
         }
       }
-      return record;
+      return record
     },
     text: (path) => {
-      const data = at(path)?.data;
-      return data === undefined ? undefined : decoder.decode(data);
+      const data = at(path)?.data
+      return data === undefined ? undefined : decoder.decode(data)
     },
     bytes: (path) => at(path)?.data?.slice(),
     has: (path) => at(path) !== undefined,
@@ -69,14 +70,14 @@ export const makeVolumeService = (engine: InspectableFileSystem): MemoryFileSyst
     isDirectory: (path) => at(path)?.type === "Directory",
     mtime: (path) => at(path)?.mtime,
     readLink: (path) => {
-      const entry = at(path);
-      return entry?.type === "SymbolicLink" ? entry.target : undefined;
+      const entry = at(path)
+      return entry?.type === "SymbolicLink" ? entry.target : undefined
     },
     lstat: (path) => {
-      const entry = at(path);
-      if (entry === undefined) return undefined;
-      const kind = entry.type === "File" ? "file" : entry.type === "Directory" ? "directory" : "symlink";
-      return MemoryFileSystemVolumeStat.make({ kind, mtimeMs: entry.mtime, size: entry.size });
-    },
-  };
-};
+      const entry = at(path)
+      if (entry === undefined) return undefined
+      const kind = entry.type === "File" ? "file" : entry.type === "Directory" ? "directory" : "symlink"
+      return MemoryFileSystemVolumeStat.make({ kind, mtimeMs: entry.mtime, size: entry.size })
+    }
+  }
+}

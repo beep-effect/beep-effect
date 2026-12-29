@@ -3,22 +3,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "./CheckGate.ts";
 
-const $I = $RepoCliKitId.create("package-scripts/PackageScripts.schemas");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "./CheckGate.ts"
+
+const $I = $RepoCliKitId.create("package-scripts/PackageScripts.schemas")
 /**
  * **Example** (Inspect PackageScriptsRuleVersion)
  *
@@ -33,14 +36,14 @@ const $I = $RepoCliKitId.create("package-scripts/PackageScripts.schemas");
  */
 export const PackageScriptsRuleVersion = S.Literal("package-scripts-rules/v1").pipe(
   $I.annoteSchema("PackageScriptsRuleVersion", {
-    description: "Version selecting the canonical task binding contract.",
+    description: "Version selecting the canonical task binding contract."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type;
+export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type
 
 /**
  * **Example** (Inspect PackageKind)
@@ -56,12 +59,12 @@ export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type;
  */
 export const PackageKind = LiteralKit(["library", "tool", "ecosystem", "app", "exempt"]).pipe(
   $I.annoteSchema("PackageKind", { description: "Workspace classifications selecting task presence." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type PackageKind = typeof PackageKind.Type;
+export type PackageKind = typeof PackageKind.Type
 
 /**
  * **Example** (Inspect TaskScriptName)
@@ -88,13 +91,13 @@ export const TaskScriptName = LiteralKit([
   "package-test-typecheck",
   "codegen",
   "lint:deprecated-apis",
-  "doctest",
-]).pipe($I.annoteSchema("TaskScriptName", { description: "Task-facing keys governed by strict bindings." }));
+  "doctest"
+]).pipe($I.annoteSchema("TaskScriptName", { description: "Task-facing keys governed by strict bindings." }))
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type TaskScriptName = typeof TaskScriptName.Type;
+export type TaskScriptName = typeof TaskScriptName.Type
 
 /**
  * **Example** (Inspect ImplScriptName)
@@ -115,15 +118,15 @@ export const ImplScriptName = LiteralKit([
   "beep:lint:fix",
   "beep:test",
   "beep:test:integration",
-  "beep:doctest",
+  "beep:doctest"
 ]).pipe(
   $I.annoteSchema("ImplScriptName", { description: "Package-owned implementation keys whose values remain free." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ImplScriptName = typeof ImplScriptName.Type;
+export type ImplScriptName = typeof ImplScriptName.Type
 
 /**
  * **Example** (Inspect TaskScriptBinding)
@@ -140,18 +143,18 @@ export type ImplScriptName = typeof ImplScriptName.Type;
 export const TaskScriptBinding = S.TaggedUnion({
   indirection: { impl: ImplScriptName, ifPresent: S.Boolean, via: S.optionalKey(S.String) },
   cli: { command: S.String },
-  owned: {},
+  owned: {}
 }).pipe(
   $I.annoteSchema("TaskScriptBinding", {
     description:
-      "Binding from a task to an implementation (optionally run by a CLI command), CLI command, or package-owned text.",
+      "Binding from a task to an implementation (optionally run by a CLI command), CLI command, or package-owned text."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type TaskScriptBinding = typeof TaskScriptBinding.Type;
+export type TaskScriptBinding = typeof TaskScriptBinding.Type
 
 /**
  * Render the script text of an indirection or CLI binding, as the generator
@@ -187,7 +190,7 @@ export const renderTaskScriptBinding = (binding: Exclude<TaskScriptBinding, { re
     : O.getOrElse(
         O.fromUndefinedOr(binding.via),
         () => `bun run ${binding.ifPresent ? "--if-present " : ""}${binding.impl}`
-      );
+      )
 
 /**
  * **Example** (Inspect TaskScriptPresence)
@@ -205,17 +208,17 @@ export const TaskScriptPresence = S.TaggedUnion({
   required: {},
   optional: {},
   absent: {},
-  derived: { rule: S.Literal("doctest-sources") },
+  derived: { rule: S.Literal("doctest-sources") }
 }).pipe(
   $I.annoteSchema("TaskScriptPresence", {
-    description: "Required, optional, forbidden, or evidence-derived task presence.",
+    description: "Required, optional, forbidden, or evidence-derived task presence."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type TaskScriptPresence = typeof TaskScriptPresence.Type;
+export type TaskScriptPresence = typeof TaskScriptPresence.Type
 
 /**
  * **Example** (Inspect TaskScriptRule)
@@ -239,7 +242,7 @@ export class TaskScriptRule extends S.Opaque<TaskScriptRule, { readonly brand: u
  *
  * ```ts
  * import { ImplScriptDefault } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "biome check ." }).value)
+ * console.log(ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "oxfmt --check ." }).value)
  * ```
  *
  * @category models
@@ -265,7 +268,7 @@ export class ImplScriptDefault extends S.Opaque<ImplScriptDefault, { readonly br
  * @category configuration
  * @since 0.0.0
  */
-export const DECLARATION_ONLY_BUILD_FLAG = "--emitDeclarationOnly";
+export const DECLARATION_ONLY_BUILD_FLAG = "--emitDeclarationOnly"
 
 /**
  * Generated `beep:build` of the library, tool, and ecosystem kinds.
@@ -289,9 +292,9 @@ export const DECLARATION_ONLY_BUILD_FLAG = "--emitDeclarationOnly";
  * @category configuration
  * @since 0.0.0
  */
-export const DECLARATION_ONLY_BUILD_COMMAND = `tsrs -p tsconfig.json ${DECLARATION_ONLY_BUILD_FLAG}`;
+export const DECLARATION_ONLY_BUILD_COMMAND = `tsrs -p tsconfig.json ${DECLARATION_ONLY_BUILD_FLAG}`
 
-const commandSegments = flow(Str.split("&&"), A.map(Str.trim));
+const commandSegments = flow(Str.split("&&"), A.map(Str.trim))
 
 /**
  * Whether a `beep:build` runs `DECLARATION_ONLY_BUILD_COMMAND` as one of its
@@ -321,7 +324,7 @@ const commandSegments = flow(Str.split("&&"), A.map(Str.trim));
  * @since 0.0.0
  */
 export const isDeclarationOnlyBuild = (build: string): boolean =>
-  A.contains(commandSegments(build), DECLARATION_ONLY_BUILD_COMMAND);
+  A.contains(commandSegments(build), DECLARATION_ONLY_BUILD_COMMAND)
 
 /**
  * **Example** (Recognise the retired Babel script)
@@ -337,14 +340,14 @@ export const isDeclarationOnlyBuild = (build: string): boolean =>
  */
 export const RetiredScriptName = LiteralKit(["babel"]).pipe(
   $I.annoteSchema("RetiredScriptName", {
-    description: "Script keys the policy no longer generates; the gate rejects them and --write removes them.",
+    description: "Script keys the policy no longer generates; the gate rejects them and --write removes them."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type RetiredScriptName = typeof RetiredScriptName.Type;
+export type RetiredScriptName = typeof RetiredScriptName.Type
 
 /**
  * **Details**
@@ -371,7 +374,7 @@ export type RetiredScriptName = typeof RetiredScriptName.Type;
 export class RetiredImplScript extends S.Opaque<RetiredImplScript, { readonly brand: unique symbol }>()(
   S.Struct({ kind: PackageKind, name: ImplScriptName, value: S.String, replacement: S.String }).pipe(
     $I.annoteSchema("RetiredImplScript", {
-      description: "Implementation text the policy once generated, with the text --write puts in its place.",
+      description: "Implementation text the policy once generated, with the text --write puts in its place."
     })
   )
 ) {}
@@ -402,7 +405,7 @@ export class RetiredImplScript extends S.Opaque<RetiredImplScript, { readonly br
 export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, { readonly brand: unique symbol }>()(
   S.Struct({ manifest: S.String, reason: S.NonEmptyString }).pipe(
     $I.annoteSchema("JavaScriptBuildOverride", {
-      description: "Reviewed permission for one package's beep:build to keep emitting JavaScript.",
+      description: "Reviewed permission for one package's beep:build to keep emitting JavaScript."
     })
   )
 ) {}
@@ -430,7 +433,7 @@ export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, {
  * @category configuration
  * @since 0.0.0
  */
-export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json";
+export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json"
 
 /**
  * Package-relative directory `DECLARATION_CHECK_COMMAND` writes its
@@ -461,7 +464,7 @@ export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json";
  * @category configuration
  * @since 0.0.0
  */
-export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check";
+export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check"
 
 /**
  * Generated opening of `beep:check` for a package whose `beep:build` is not
@@ -495,7 +498,7 @@ export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check
  * @category configuration
  * @since 0.0.0
  */
-export const DECLARATION_CHECK_COMMAND = `tsrs -p tsconfig.json --noEmit false ${DECLARATION_ONLY_BUILD_FLAG} --declarationMap false --outDir ${DECLARATION_CHECK_DIR} --tsBuildInfoFile ${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`;
+export const DECLARATION_CHECK_COMMAND = `tsrs -p tsconfig.json --noEmit false ${DECLARATION_ONLY_BUILD_FLAG} --declarationMap false --outDir ${DECLARATION_CHECK_DIR} --tsBuildInfoFile ${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`
 
 /**
  * **Details**
@@ -524,7 +527,7 @@ export class RetiredCheckSegment extends S.Opaque<RetiredCheckSegment, { readonl
   S.Struct({ segment: S.NonEmptyString, replacement: S.NonEmptyString }).pipe(
     $I.annoteSchema("RetiredCheckSegment", {
       description:
-        "Leading beep:check segment a package's build program now serves, with the build command --write puts in its place.",
+        "Leading beep:check segment a package's build program now serves, with the build command --write puts in its place."
     })
   )
 ) {}
@@ -557,15 +560,15 @@ export class OwnSourceCheckOverride extends S.Opaque<OwnSourceCheckOverride, { r
   S.Struct({ manifest: S.String, reason: S.NonEmptyString }).pipe(
     $I.annoteSchema("OwnSourceCheckOverride", {
       description:
-        "Reviewed permission for one declaration-only package's beep:check to keep the no-emit own-source check.",
+        "Reviewed permission for one declaration-only package's beep:check to keep the no-emit own-source check."
     })
   )
 ) {}
 
-const isTaskScriptName = S.is(TaskScriptName);
-const isImplScriptName = S.is(ImplScriptName);
+const isTaskScriptName = S.is(TaskScriptName)
+const isImplScriptName = S.is(ImplScriptName)
 const DEPRECATED_APIS_COMMAND =
-  'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .';
+  'OXLINT_TSGOLINT_PATH="$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint" TSRS_FAST=0 oxlint --config "$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc" --disable-nested-config .'
 
 const ExtraScriptName = S.String.check(
   S.makeFilter(
@@ -573,10 +576,10 @@ const ExtraScriptName = S.String.check(
     $I.annote("ExtraScriptName", {
       title: "Extra script name",
       description: "A script key outside the task and implementation tiers.",
-      message: "Extra scripts cannot overlap task or implementation keys.",
+      message: "Extra scripts cannot overlap task or implementation keys."
     })
   )
-);
+)
 /**
  * **Example** (Inspect ScriptsBlock)
  *
@@ -594,10 +597,10 @@ export class ScriptsBlock extends S.Opaque<ScriptsBlock, { readonly brand: uniqu
     kind: PackageKind,
     tasks: S.HashMap(TaskScriptName, S.String),
     impls: S.HashMap(ImplScriptName, S.String),
-    extras: S.HashMap(ExtraScriptName, S.String),
+    extras: S.HashMap(ExtraScriptName, S.String)
   }).pipe(
     $I.annoteSchema("ScriptsBlock", {
-      description: "Disjoint task, implementation, and extra tiers of a manifest scripts record.",
+      description: "Disjoint task, implementation, and extra tiers of a manifest scripts record."
     })
   )
 ) {}
@@ -615,7 +618,7 @@ export declare namespace ScriptsBlock {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ScriptsBlock.Encoded;
+  export type Encoded = typeof ScriptsBlock.Encoded
 }
 
 /**
@@ -632,12 +635,12 @@ export declare namespace ScriptsBlock {
  */
 export const ScriptsRecord = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("ScriptsRecord", { description: "Flat JSON scripts record at the manifest boundary." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ScriptsRecord = typeof ScriptsRecord.Type;
+export type ScriptsRecord = typeof ScriptsRecord.Type
 
 /**
  * Losslessly partitions a flat scripts record and encodes tiers in stable key order.
@@ -663,25 +666,25 @@ export const scriptsBlockFromRecord = (kind: PackageKind) =>
       ScriptsBlock,
       SchemaTransformation.transform({
         decode: (record) => {
-          let tasks = HashMap.empty<TaskScriptName, string>();
-          let impls = HashMap.empty<ImplScriptName, string>();
-          let extras = HashMap.empty<string, string>();
+          let tasks = HashMap.empty<TaskScriptName, string>()
+          let impls = HashMap.empty<ImplScriptName, string>()
+          let extras = HashMap.empty<string, string>()
           for (const [key, value] of R.toEntries(record)) {
-            if (isTaskScriptName(key)) tasks = HashMap.set(tasks, key, value);
-            else if (isImplScriptName(key)) impls = HashMap.set(impls, key, value);
-            else extras = HashMap.set(extras, key, value);
+            if (isTaskScriptName(key)) tasks = HashMap.set(tasks, key, value)
+            else if (isImplScriptName(key)) impls = HashMap.set(impls, key, value)
+            else extras = HashMap.set(extras, key, value)
           }
-          return { kind, tasks, impls, extras };
+          return { kind, tasks, impls, extras }
         },
         encode: (block) =>
           R.fromEntries([
             ...A.sortWith(HashMap.toEntries(block.tasks), ([key]) => key, Order.String),
             ...A.sortWith(HashMap.toEntries(block.impls), ([key]) => key, Order.String),
-            ...A.sortWith(HashMap.toEntries(block.extras), ([key]) => key, Order.String),
-          ]),
+            ...A.sortWith(HashMap.toEntries(block.extras), ([key]) => key, Order.String)
+          ])
       })
     )
-  );
+  )
 
 /**
  * **Example** (Inspect TypeScriptChecker)
@@ -696,14 +699,14 @@ export const scriptsBlockFromRecord = (kind: PackageKind) =>
  */
 export const TypeScriptChecker = LiteralKit(["tsrs", "tsgo", "tsc"]).pipe(
   $I.annoteSchema("TypeScriptChecker", {
-    description: "TypeScript checkers a type-check or build script may invoke; tsrs is canonical.",
+    description: "TypeScript checkers a type-check or build script may invoke; tsrs is canonical."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type TypeScriptChecker = typeof TypeScriptChecker.Type;
+export type TypeScriptChecker = typeof TypeScriptChecker.Type
 
 /**
  * **Example** (Inspect NonCanonicalChecker)
@@ -719,14 +722,14 @@ export type TypeScriptChecker = typeof TypeScriptChecker.Type;
  */
 export const NonCanonicalChecker = TypeScriptChecker.omit(["tsrs"]).pipe(
   $I.annoteSchema("NonCanonicalChecker", {
-    description: "TypeScript checkers that fail the gate unless a manifest script carries an exemption.",
+    description: "TypeScript checkers that fail the gate unless a manifest script carries an exemption."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type NonCanonicalChecker = typeof NonCanonicalChecker.Type;
+export type NonCanonicalChecker = typeof NonCanonicalChecker.Type
 
 /**
  * **Example** (Inspect CheckerScriptName)
@@ -742,14 +745,14 @@ export type NonCanonicalChecker = typeof NonCanonicalChecker.Type;
  */
 export const CheckerScriptName = S.String.check(S.isPattern(/^beep:(?:build|check(?::[\w:-]+)?)$/u)).pipe(
   $I.annoteSchema("CheckerScriptName", {
-    description: "Script keys whose commands must type-check with tsrs: beep:build, beep:check, beep:check:*.",
+    description: "Script keys whose commands must type-check with tsrs: beep:build, beep:check, beep:check:*."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type CheckerScriptName = typeof CheckerScriptName.Type;
+export type CheckerScriptName = typeof CheckerScriptName.Type
 
 /**
  * **Example** (Inspect PackageScriptsDrift)
@@ -772,17 +775,17 @@ export const PackageScriptsDrift = S.TaggedUnion({
   "derivation-conflict": { name: S.Literals(["doctest", "build", "check"]), reason: S.String },
   "checker-engine": { name: CheckerScriptName, engine: NonCanonicalChecker, actual: S.String },
   "retired-impl": { name: ImplScriptName, expected: S.String, actual: S.String },
-  "retired-script": { name: RetiredScriptName, actual: S.String },
+  "retired-script": { name: RetiredScriptName, actual: S.String }
 }).pipe(
   $I.annoteSchema("PackageScriptsDrift", {
-    description: "Nine actionable deviations from the canonical scripts contract.",
+    description: "Nine actionable deviations from the canonical scripts contract."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type PackageScriptsDrift = typeof PackageScriptsDrift.Type;
+export type PackageScriptsDrift = typeof PackageScriptsDrift.Type
 
 /**
  * Advisory difference between a package-owned implementation and its scaffold default.
@@ -801,7 +804,7 @@ export class ImplScriptDrift extends S.Opaque<ImplScriptDrift, { readonly brand:
   S.Struct({ name: ImplScriptName, expected: S.String, actual: S.String }).pipe(
     $I.annoteSchema("ImplScriptDrift", {
       description:
-        "Advisory impl-script difference; package-owned values are preserved and fail the gate only through checker-engine drift.",
+        "Advisory impl-script difference; package-owned values are preserved and fail the gate only through checker-engine drift."
     })
   )
 ) {}
@@ -834,10 +837,10 @@ export class CheckerEngineExemption extends S.Opaque<CheckerEngineExemption, { r
     manifest: S.String,
     script: CheckerScriptName,
     engine: NonCanonicalChecker,
-    reason: S.NonEmptyString,
+    reason: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("CheckerEngineExemption", {
-      description: "Reviewed permission for one manifest script to run a non-canonical TypeScript checker.",
+      description: "Reviewed permission for one manifest script to run a non-canonical TypeScript checker."
     })
   )
 ) {}
@@ -855,7 +858,7 @@ export class CheckerEngineExemption extends S.Opaque<CheckerEngineExemption, { r
  * @category policies
  * @since 0.0.0
  */
-export const checkerEngineExemptions: ReadonlyArray<CheckerEngineExemption> = [];
+export const checkerEngineExemptions: ReadonlyArray<CheckerEngineExemption> = []
 
 /**
  * **Example** (Inspect ManifestCount)
@@ -871,12 +874,12 @@ export const checkerEngineExemptions: ReadonlyArray<CheckerEngineExemption> = []
  */
 export const ManifestCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ManifestCount", { description: "Non-negative number of workspace manifests examined." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type ManifestCount = typeof ManifestCount.Type;
+export type ManifestCount = typeof ManifestCount.Type
 
 /**
  * **Example** (Inspect PackageScriptsReportWire)
@@ -899,10 +902,10 @@ export class PackageScriptsReportWire extends S.Opaque<PackageScriptsReportWire,
       S.annotateKey({ description: "Added after v1 shipped: absent in earlier v1 payloads, decoded as empty." }),
       S.withDecodingDefaultKey(Effect.succeed({}))
     ),
-    written: S.Array(S.String),
+    written: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PackageScriptsReportWire", {
-      description: "JSON report of checked manifests, drift, and written paths.",
+      description: "JSON report of checked manifests, drift, and written paths."
     })
   )
 ) {}
@@ -927,7 +930,7 @@ export class PackageScriptsReport extends S.Opaque<PackageScriptsReport, { reado
     manifests: ManifestCount,
     drift: S.HashMap(S.String, S.Array(PackageScriptsDrift)),
     implDrift: S.HashMap(S.String, S.Array(ImplScriptDrift)),
-    written: S.HashSet(S.String),
+    written: S.HashSet(S.String)
   }).pipe($I.annoteSchema("PackageScriptsReport", { description: "Collection view of a scripts policy report." }))
 ) {}
 
@@ -953,14 +956,14 @@ export const PackageScriptsReportFromWire = PackageScriptsReportWire.pipe(
         manifests,
         drift,
         implDrift,
-        written,
+        written
       }): typeof PackageScriptsReport.Encoded => ({
         schemaVersion,
         rules,
         manifests,
         drift: HashMap.fromIterable(R.toEntries(drift)),
         implDrift: HashMap.fromIterable(R.toEntries(implDrift)),
-        written: HashSet.fromIterable(written),
+        written: HashSet.fromIterable(written)
       }),
       encode: (report) =>
         PackageScriptsReportWire.make({
@@ -972,19 +975,19 @@ export const PackageScriptsReportFromWire = PackageScriptsReportWire.pipe(
               ([key, rows]) => [key, A.map(rows, (row) => ImplScriptDrift.make(row))]
             )
           ),
-          written: A.sort(A.fromIterable(report.written), Order.String),
-        }),
+          written: A.sort(A.fromIterable(report.written), Order.String)
+        })
     })
   ),
   $I.annoteSchema("PackageScriptsReportFromWire", {
-    description: "Bidirectional codec between JSON-compatible reports and Effect collections.",
+    description: "Bidirectional codec between JSON-compatible reports and Effect collections."
   })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.Type;
+export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.Type
 
 /**
  * Canonical presence table in library, tool, ecosystem, app, and exempt order.
@@ -1004,25 +1007,25 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     kind: "library",
     name: "build",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "build",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "build",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "build",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:build", ifPresent: false }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "build", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
@@ -1033,8 +1036,8 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
       _tag: "indirection",
       impl: PACKAGE_CHECK_GATE_SCRIPT,
       ifPresent: false,
-      via: PACKAGE_CHECK_GATE_COMMAND,
-    },
+      via: PACKAGE_CHECK_GATE_COMMAND
+    }
   }),
   TaskScriptRule.make({
     kind: "tool",
@@ -1044,8 +1047,8 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
       _tag: "indirection",
       impl: PACKAGE_CHECK_GATE_SCRIPT,
       ifPresent: false,
-      via: PACKAGE_CHECK_GATE_COMMAND,
-    },
+      via: PACKAGE_CHECK_GATE_COMMAND
+    }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
@@ -1055,8 +1058,8 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
       _tag: "indirection",
       impl: PACKAGE_CHECK_GATE_SCRIPT,
       ifPresent: false,
-      via: PACKAGE_CHECK_GATE_COMMAND,
-    },
+      via: PACKAGE_CHECK_GATE_COMMAND
+    }
   }),
   TaskScriptRule.make({
     kind: "app",
@@ -1066,187 +1069,187 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
       _tag: "indirection",
       impl: PACKAGE_CHECK_GATE_SCRIPT,
       ifPresent: false,
-      via: PACKAGE_CHECK_GATE_COMMAND,
-    },
+      via: PACKAGE_CHECK_GATE_COMMAND
+    }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "check", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "lint",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "lint",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "lint",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "lint",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint", ifPresent: false }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "lint", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "test",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "test",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "test",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "test",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "test", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "lint:fix",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "lint:fix",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "lint:fix",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "lint:fix",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:lint:fix", ifPresent: false }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "lint:fix", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "test:property",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "test:property",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "test:property",
     presence: { _tag: "absent" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "test:property",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "exempt",
     name: "test:property",
     presence: { _tag: "optional" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "library",
     name: "test:integration",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "test:integration",
     presence: { _tag: "absent" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "test:integration",
     presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "test:integration",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "exempt",
     name: "test:integration",
     presence: { _tag: "optional" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "library",
     name: "test:integration:parallel",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "test:integration:parallel",
     presence: { _tag: "absent" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "test:integration:parallel",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "test:integration:parallel",
     presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:test:integration", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "exempt",
     name: "test:integration:parallel",
     presence: { _tag: "optional" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "library",
     name: "coverage",
     presence: { _tag: "required" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({ kind: "tool", name: "coverage", presence: { _tag: "required" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "coverage",
     presence: { _tag: "required" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({ kind: "app", name: "coverage", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({ kind: "exempt", name: "coverage", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
@@ -1254,113 +1257,113 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
     kind: "library",
     name: "package-test-typecheck",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
+    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "package-test-typecheck",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
+    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "package-test-typecheck",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
+    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "package-test-typecheck",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
+    binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" }
   }),
   TaskScriptRule.make({
     kind: "exempt",
     name: "package-test-typecheck",
     presence: { _tag: "optional" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "library",
     name: "codegen",
     presence: { _tag: "absent" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "codegen",
     presence: { _tag: "absent" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "codegen",
     presence: { _tag: "absent" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "codegen",
     presence: { _tag: "absent" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({ kind: "exempt", name: "codegen", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "lint:deprecated-apis",
     presence: { _tag: "required" },
-    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND },
+    binding: { _tag: "cli", command: DEPRECATED_APIS_COMMAND }
   }),
   TaskScriptRule.make({
     kind: "exempt",
     name: "lint:deprecated-apis",
     presence: { _tag: "absent" },
-    binding: { _tag: "owned" },
+    binding: { _tag: "owned" }
   }),
   TaskScriptRule.make({
     kind: "library",
     name: "doctest",
     presence: { _tag: "derived", rule: "doctest-sources" },
-    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "doctest",
     presence: { _tag: "derived", rule: "doctest-sources" },
-    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "doctest",
     presence: { _tag: "derived", rule: "doctest-sources" },
-    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false }
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "doctest",
     presence: { _tag: "derived", rule: "doctest-sources" },
-    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false },
+    binding: { _tag: "indirection", impl: "beep:doctest", ifPresent: false }
   }),
-  TaskScriptRule.make({ kind: "exempt", name: "doctest", presence: { _tag: "absent" }, binding: { _tag: "owned" } }),
-];
+  TaskScriptRule.make({ kind: "exempt", name: "doctest", presence: { _tag: "absent" }, binding: { _tag: "owned" } })
+]
 /**
  * Generator defaults used only for missing implementation keys; existing values are package-owned.
  *
@@ -1379,86 +1382,86 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:check",
-    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
+    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests"
   }),
-  ImplScriptDefault.make({ kind: "library", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "library", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "library", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "library", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:test",
-    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**"
   }),
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:test:integration",
-    value: "bunx --bun vitest run test/integration --passWithNoTests",
+    value: "bunx --bun vitest run test/integration --passWithNoTests"
   }),
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:doctest",
-    value: "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    value: "BEEP_VITEST_DOCTEST=1 bunx vitest run"
   }),
   ImplScriptDefault.make({ kind: "tool", name: "beep:build", value: DECLARATION_ONLY_BUILD_COMMAND }),
   ImplScriptDefault.make({
     kind: "tool",
     name: "beep:check",
-    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
+    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests"
   }),
-  ImplScriptDefault.make({ kind: "tool", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "tool", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "tool", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "tool", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "tool",
     name: "beep:test",
-    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**"
   }),
   ImplScriptDefault.make({
     kind: "tool",
     name: "beep:test:integration",
-    value: "bunx --bun vitest run test/integration --passWithNoTests",
+    value: "bunx --bun vitest run test/integration --passWithNoTests"
   }),
   ImplScriptDefault.make({ kind: "tool", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
   ImplScriptDefault.make({ kind: "ecosystem", name: "beep:build", value: DECLARATION_ONLY_BUILD_COMMAND }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:check",
-    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests",
+    value: "tsrs -p tsconfig.check.json && bun run beep:check:tests"
   }),
-  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:test",
-    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    value: "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**"
   }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:test:integration",
-    value: "bunx --bun vitest run test/integration --passWithNoTests",
+    value: "bunx --bun vitest run test/integration --passWithNoTests"
   }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:doctest",
-    value: "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    value: "BEEP_VITEST_DOCTEST=1 bunx vitest run"
   }),
   ImplScriptDefault.make({ kind: "app", name: "beep:build", value: "tsrs -p tsconfig.check.json" }),
   ImplScriptDefault.make({
     kind: "app",
     name: "beep:check",
-    value: "tsrs -p tsconfig.check.json",
+    value: "tsrs -p tsconfig.check.json"
   }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "biome check ." }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:lint:fix", value: "biome check . --write" }),
+  ImplScriptDefault.make({ kind: "app", name: "beep:lint", value: "oxfmt --check ." }),
+  ImplScriptDefault.make({ kind: "app", name: "beep:lint:fix", value: "oxfmt --write ." }),
   ImplScriptDefault.make({ kind: "app", name: "beep:test", value: "bunx --bun vitest run" }),
   ImplScriptDefault.make({
     kind: "app",
     name: "beep:test:integration",
-    value: "bunx --bun vitest run test/integration --passWithNoTests",
+    value: "bunx --bun vitest run test/integration --passWithNoTests"
   }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
-];
+  ImplScriptDefault.make({ kind: "app", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" })
+]
 
-const ManagedKind = PackageKind.omit(["exempt"]);
-const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel";
+const ManagedKind = PackageKind.omit(["exempt"])
+const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel"
 
 /**
  * Retired implementation values per kind; `--write` replaces each exact match with its replacement.
@@ -1494,15 +1497,15 @@ export const retiredImplScripts: ReadonlyArray<RetiredImplScript> = A.flatMap(Ma
     kind,
     name: "beep:build",
     value: "tsrs -p tsconfig.json",
-    replacement: DECLARATION_ONLY_BUILD_COMMAND,
+    replacement: DECLARATION_ONLY_BUILD_COMMAND
   }),
   RetiredImplScript.make({
     kind,
     name: "beep:build",
     value: `bun run codegen && ${BABEL_BUILD}`,
-    replacement: `bun run codegen && ${DECLARATION_ONLY_BUILD_COMMAND}`,
-  }),
-]);
+    replacement: `bun run codegen && ${DECLARATION_ONLY_BUILD_COMMAND}`
+  })
+])
 
 /**
  * Reviewed JavaScript-emit overrides; empty while nothing reads a workspace's `dist/*.js`.
@@ -1517,7 +1520,7 @@ export const retiredImplScripts: ReadonlyArray<RetiredImplScript> = A.flatMap(Ma
  * @category policies
  * @since 0.0.0
  */
-export const javaScriptBuildOverrides: ReadonlyArray<JavaScriptBuildOverride> = [];
+export const javaScriptBuildOverrides: ReadonlyArray<JavaScriptBuildOverride> = []
 
 /**
  * Leading `beep:check` segments the build program serves; `--write` replaces
@@ -1544,8 +1547,8 @@ export const javaScriptBuildOverrides: ReadonlyArray<JavaScriptBuildOverride> = 
  * @since 0.0.0
  */
 export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
-  RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_ONLY_BUILD_COMMAND }),
-];
+  RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_ONLY_BUILD_COMMAND })
+]
 
 /**
  * Leading `beep:check` segments `--write` replaces with the declaration check
@@ -1571,8 +1574,8 @@ export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * @since 0.0.0
  */
 export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
-  RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_CHECK_COMMAND }),
-];
+  RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_CHECK_COMMAND })
+]
 
 /**
  * Reviewed own-source check overrides: declaration-only packages whose
@@ -1597,30 +1600,30 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * @category policies
  * @since 0.0.0
  */
-export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = [];
+export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = []
 
 const opensAtBoundary = (rest: string): boolean =>
-  Str.isEmpty(rest) || Str.startsWith("&&")(rest) || Str.trimStart(rest) !== rest;
+  Str.isEmpty(rest) || Str.startsWith("&&")(rest) || Str.trimStart(rest) !== rest
 
 const afterLeadingProgram = (command: string, program: string): O.Option<string> =>
-  pipe(O.liftPredicate(command, Str.startsWith(program)), O.map(Str.slice(program.length)), O.filter(opensAtBoundary));
+  pipe(O.liftPredicate(command, Str.startsWith(program)), O.map(Str.slice(program.length)), O.filter(opensAtBoundary))
 
 const servedCheck = (check: string, build: string): O.Option<string> =>
   A.findFirst(retiredCheckSegments, (row) =>
     A.contains(commandSegments(build), row.replacement)
       ? O.map(afterLeadingProgram(check, row.segment), (rest) => `${row.replacement}${rest}`)
       : O.none()
-  );
+  )
 
 const declarationCheck = (check: string, build: string): O.Option<string> =>
   isDeclarationOnlyBuild(build)
     ? O.none()
     : A.findFirst(declarationCheckSegments, (row) =>
         O.map(afterLeadingProgram(check, row.segment), (rest) => `${row.replacement}${rest}`)
-      );
+      )
 
 const generated = (check: string, build: string): O.Option<string> =>
-  O.orElse(servedCheck(check, build), () => declarationCheck(check, build));
+  O.orElse(servedCheck(check, build), () => declarationCheck(check, build))
 
 /**
  * Whether a `beep:check` opens with the declaration-only build program, alone
@@ -1647,7 +1650,7 @@ const generated = (check: string, build: string): O.Option<string> =>
  * @since 0.0.0
  */
 export const checkLeadsWithBuild = (check: string): boolean =>
-  O.isSome(afterLeadingProgram(check, DECLARATION_ONLY_BUILD_COMMAND));
+  O.isSome(afterLeadingProgram(check, DECLARATION_ONLY_BUILD_COMMAND))
 
 /**
  * The `beep:check` a package runs once its build program serves the
@@ -1682,9 +1685,9 @@ export const checkLeadsWithBuild = (check: string): boolean =>
  * @since 0.0.0
  */
 export const buildServedCheck: {
-  (check: string, build: string): O.Option<string>;
-  (build: string): (check: string) => O.Option<string>;
-} = dual(2, servedCheck);
+  (check: string, build: string): O.Option<string>
+  (build: string): (check: string) => O.Option<string>
+} = dual(2, servedCheck)
 
 /**
  * Whether a `beep:check` opens with `DECLARATION_CHECK_COMMAND`, alone or
@@ -1711,7 +1714,7 @@ export const buildServedCheck: {
  * @since 0.0.0
  */
 export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
-  O.isSome(afterLeadingProgram(check, DECLARATION_CHECK_COMMAND));
+  O.isSome(afterLeadingProgram(check, DECLARATION_CHECK_COMMAND))
 
 /**
  * Whether a `beep:check` opens with a program over the package's
@@ -1738,7 +1741,7 @@ export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
  * @since 0.0.0
  */
 export const checkRunsBuildConfig = (check: string): boolean =>
-  checkLeadsWithBuild(check) || checkLeadsWithDeclarationCheck(check);
+  checkLeadsWithBuild(check) || checkLeadsWithDeclarationCheck(check)
 
 /**
  * The `beep:check` a package runs once it opens with the declaration check, or
@@ -1769,9 +1772,9 @@ export const checkRunsBuildConfig = (check: string): boolean =>
  * @since 0.0.0
  */
 export const declarationCheckFor: {
-  (check: string, build: string): O.Option<string>;
-  (build: string): (check: string) => O.Option<string>;
-} = dual(2, declarationCheck);
+  (check: string, build: string): O.Option<string>
+  (build: string): (check: string) => O.Option<string>
+} = dual(2, declarationCheck)
 
 /**
  * The generated `beep:check` for a package's `beep:build`: the build-served
@@ -1802,18 +1805,18 @@ export const declarationCheckFor: {
  * @since 0.0.0
  */
 export const generatedCheck: {
-  (check: string, build: string): O.Option<string>;
-  (build: string): (check: string) => O.Option<string>;
-} = dual(2, generated);
+  (check: string, build: string): O.Option<string>
+  (build: string): (check: string) => O.Option<string>
+} = dual(2, generated)
 
 const scaffoldRule = (scripts: HashMap.HashMap<string, string>, rule: TaskScriptRule) => {
-  const binding = rule.binding;
-  if (binding._tag === "owned") return scripts;
-  if (binding._tag === "cli") return HashMap.set(scripts, rule.name, binding.command);
-  const tasks = HashMap.set(scripts, rule.name, renderTaskScriptBinding(binding));
-  const implementation = A.findFirst(implScriptDefaults, (row) => row.kind === rule.kind && row.name === binding.impl);
-  return O.isSome(implementation) ? HashMap.set(tasks, binding.impl, implementation.value.value) : tasks;
-};
+  const binding = rule.binding
+  if (binding._tag === "owned") return scripts
+  if (binding._tag === "cli") return HashMap.set(scripts, rule.name, binding.command)
+  const tasks = HashMap.set(scripts, rule.name, renderTaskScriptBinding(binding))
+  const implementation = A.findFirst(implScriptDefaults, (row) => row.kind === rule.kind && row.name === binding.impl)
+  return O.isSome(implementation) ? HashMap.set(tasks, binding.impl, implementation.value.value) : tasks
+}
 
 /**
  * Exercise one decoded scaffold binding with caller-owned seed scripts in tests.
@@ -1837,9 +1840,9 @@ const scaffoldRule = (scripts: HashMap.HashMap<string, string>, rule: TaskScript
  * @since 0.0.0
  */
 export const applyScaffoldRuleForTesting: {
-  (scripts: HashMap.HashMap<string, string>, rule: TaskScriptRule): HashMap.HashMap<string, string>;
-  (rule: TaskScriptRule): (scripts: HashMap.HashMap<string, string>) => HashMap.HashMap<string, string>;
-} = dual(2, scaffoldRule);
+  (scripts: HashMap.HashMap<string, string>, rule: TaskScriptRule): HashMap.HashMap<string, string>
+  (rule: TaskScriptRule): (scripts: HashMap.HashMap<string, string>) => HashMap.HashMap<string, string>
+} = dual(2, scaffoldRule)
 
 const serveScaffoldCheck = (scripts: HashMap.HashMap<string, string>): HashMap.HashMap<string, string> =>
   pipe(
@@ -1847,12 +1850,12 @@ const serveScaffoldCheck = (scripts: HashMap.HashMap<string, string>): HashMap.H
     O.flatMap(([check, build]) => generated(check, build)),
     O.map((check) => HashMap.set(scripts, "beep:check", check)),
     O.getOrElse(() => scripts)
-  );
+  )
 
 const scaffoldRuleEnabled =
   (kind: PackageKind, optionalTasks: ReadonlyArray<TaskScriptName>) => (rule: TaskScriptRule) =>
     rule.kind === kind &&
-    (rule.presence._tag === "required" || (rule.presence._tag === "optional" && A.contains(optionalTasks, rule.name)));
+    (rule.presence._tag === "required" || (rule.presence._tag === "optional" && A.contains(optionalTasks, rule.name)))
 
 /**
  * Construct required scaffold bindings and explicitly selected optional tasks from the rule table.
@@ -1877,14 +1880,14 @@ const scaffoldRuleEnabled =
  * @since 0.0.0
  */
 export const scaffoldPackageScripts: {
-  (kind: PackageKind, optionalTasks: ReadonlyArray<TaskScriptName>): ScriptsRecord;
-  (optionalTasks: ReadonlyArray<TaskScriptName>): (kind: PackageKind) => ScriptsRecord;
+  (kind: PackageKind, optionalTasks: ReadonlyArray<TaskScriptName>): ScriptsRecord
+  (optionalTasks: ReadonlyArray<TaskScriptName>): (kind: PackageKind) => ScriptsRecord
 } = dual(2, (kind: PackageKind, optionalTasks: ReadonlyArray<TaskScriptName>): ScriptsRecord => {
   const scripts = A.reduce(
     A.filter(taskScriptRules, scaffoldRuleEnabled(kind, optionalTasks)),
     HashMap.empty<string, string>(),
     scaffoldRule
-  );
-  const entries = scripts.pipe(serveScaffoldCheck, HashMap.toEntries);
-  return R.fromEntries(A.sortWith(entries, ([key]) => key, Order.String));
-});
+  )
+  const entries = scripts.pipe(serveScaffoldCheck, HashMap.toEntries)
+  return R.fromEntries(A.sortWith(entries, ([key]) => key, Order.String))
+})

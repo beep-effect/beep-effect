@@ -1,49 +1,14 @@
 {
   "name": "@beep/ai-sync",
   "version": "0.0.2",
-  "description": "Schema-first AI agent configuration schemas, source metadata, and drift checks",
-  "license": "MIT",
   "private": true,
-  "type": "module",
+  "description": "Schema-first AI agent configuration schemas, source metadata, and drift checks",
   "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/tooling/library/ai-sync",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git@github.com:beep-effect/beep-effect.git",
     "directory": "packages/tooling/library/ai-sync"
-  },
-  "beep": {
-    "family": "tooling",
-    "kind": "library"
-  },
-  "scripts": {
-    "build": "bun run beep:build",
-    "check": "beep-cli gate run check",
-    "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
-    "lint": "bun run beep:lint",
-    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
-    "lint:fix": "bun run beep:lint:fix",
-    "package-test-typecheck": "beep-cli quality test-tsgo-package",
-    "test": "bun run beep:test",
-    "test:integration": "bun run beep:test:integration",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:scripts && bun run ai-sync check",
-    "beep:lint": "biome check .",
-    "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
-    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
-    "ai-sync": "bun run scripts/ai-sync.ts",
-    "beep:check:scripts": "tsrs -p tsconfig.scripts.json --noEmit",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    "drift": "bun run ai-sync drift",
-    "generate": "bun run ai-sync generate",
-    "validate": "bun run ai-sync validate"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
   },
   "files": [
     "src/**/*.ts",
@@ -52,16 +17,47 @@
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map"
   ],
+  "type": "module",
   "sideEffects": [],
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./package.json": "./package.json"
+  },
   "publishConfig": {
-    "access": "public",
-    "provenance": true,
     "exports": {
       ".": "./dist/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null,
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "ai-sync": "bun run scripts/ai-sync.ts",
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests && bun run beep:check:scripts && bun run ai-sync check",
+    "beep:check:scripts": "tsrs -p tsconfig.scripts.json --noEmit",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx --bun vitest run --passWithNoTests --exclude=test/integration/**",
+    "beep:test:integration": "bunx --bun vitest run test/integration --passWithNoTests",
+    "build": "bun run beep:build",
+    "check": "beep-cli gate run check",
+    "coverage": "bunx vitest run --coverage --exclude=test/integration/**",
+    "drift": "bun run ai-sync drift",
+    "generate": "bun run ai-sync generate",
+    "lint": "bun run beep:lint",
+    "lint:deprecated-apis": "OXLINT_TSGOLINT_PATH=\"$(git rev-parse --show-toplevel)/node_modules/.bin/tsrs-lint\" TSRS_FAST=0 oxlint --config \"$(git rev-parse --show-cdup).oxlintrc.deprecated-apis.jsonc\" --disable-nested-config .",
+    "lint:fix": "bun run beep:lint:fix",
+    "package-test-typecheck": "beep-cli quality test-tsgo-package",
+    "test": "bun run beep:test",
+    "test:integration": "bun run beep:test:integration",
+    "test:property": "bun run beep:test",
+    "validate": "bun run ai-sync validate"
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
@@ -75,5 +71,9 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
+  },
+  "beep": {
+    "family": "tooling",
+    "kind": "library"
   }
 }

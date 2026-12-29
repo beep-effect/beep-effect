@@ -5,17 +5,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import { dual, pipe } from "effect/Function";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Tuple from "effect/Tuple";
-import type * as Ordering from "effect/Ordering";
+import { dual, pipe } from "effect/Function"
+import * as Order from "effect/Order"
+import type * as Ordering from "effect/Ordering"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Tuple from "effect/Tuple"
 
-const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas")
 /**
  * Filename of the package check overlay that mirrors the canonical `tsconfig.json` references.
  *
@@ -30,9 +31,9 @@ const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas");
  * @category utilities
  * @since 0.0.0
  */
-export const CHECK_TSCONFIG_FILENAME = "tsconfig.check.json" as const;
+export const CHECK_TSCONFIG_FILENAME = "tsconfig.check.json" as const
 
-const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/;
+const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -51,9 +52,9 @@ const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/
 export const CanonicalAliasKey = S.String.check(S.isPattern(CANONICAL_ALIAS_KEY_PATTERN)).pipe(
   S.brand("CanonicalAliasKey"),
   $I.annoteSchema("CanonicalAliasKey", {
-    description: "Canonical @beep path alias key in root tsconfig paths.",
+    description: "Canonical @beep path alias key in root tsconfig paths."
   })
-);
+)
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -72,9 +73,9 @@ export const CanonicalAliasKey = S.String.check(S.isPattern(CANONICAL_ALIAS_KEY_
 export const BeepScopedPackageName = S.String.check(S.isStartingWith("@beep/")).pipe(
   S.brand("BeepScopedPackageName"),
   $I.annoteSchema("BeepScopedPackageName", {
-    description: "Package name under the @beep scope.",
+    description: "Package name under the @beep scope."
   })
-);
+)
 
 /**
  * Reusable string-array schema for parsed config fields.
@@ -94,9 +95,9 @@ export const BeepScopedPackageName = S.String.check(S.isStartingWith("@beep/")).
  */
 export const StringArray = S.Array(S.String).pipe(
   $I.annoteSchema("StringArray", {
-    description: "Reusable schema for arrays of strings.",
+    description: "Reusable schema for arrays of strings."
   })
-);
+)
 
 /**
  * Reusable string-array type for parsed config fields.
@@ -113,7 +114,7 @@ export const StringArray = S.Array(S.String).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type StringArray = typeof StringArray.Type;
+export type StringArray = typeof StringArray.Type
 
 /**
  * Predicate derived from the canonical alias-key schema.
@@ -129,7 +130,7 @@ export type StringArray = typeof StringArray.Type;
  * @category guards
  * @since 0.0.0
  */
-export const isCanonicalAliasKey = S.is(CanonicalAliasKey);
+export const isCanonicalAliasKey = S.is(CanonicalAliasKey)
 /**
  * Predicate derived from the `@beep` package-name schema.
  *
@@ -144,7 +145,7 @@ export const isCanonicalAliasKey = S.is(CanonicalAliasKey);
  * @category guards
  * @since 0.0.0
  */
-export const isBeepScopedPackageName = S.is(BeepScopedPackageName);
+export const isBeepScopedPackageName = S.is(BeepScopedPackageName)
 /**
  * Equivalence relation for arrays of strings.
  *
@@ -161,9 +162,9 @@ export const isBeepScopedPackageName = S.is(BeepScopedPackageName);
  * @since 0.0.0
  */
 export const stringArrayEquivalence: {
-  (that: StringArray): (self: StringArray) => boolean;
-  (self: StringArray, that: StringArray): boolean;
-} = dual(2, S.toEquivalence(StringArray));
+  (that: StringArray): (self: StringArray) => boolean
+  (self: StringArray, that: StringArray): boolean
+} = dual(2, S.toEquivalence(StringArray))
 /**
  * Ascending string order used for deterministic config output.
  *
@@ -179,49 +180,49 @@ export const stringArrayEquivalence: {
  * @since 0.0.0
  */
 export const byStringAscending: {
-  (that: string): (self: string) => Ordering.Ordering;
-  (self: string, that: string): Ordering.Ordering;
-} = Str.orderAsc;
-type SourceOnlyTestKitAlias = readonly [aliasKey: string, sourcePath: string];
-const repoCliPackageName = "@beep/repo-cli" as const;
+  (that: string): (self: string) => Ordering.Ordering
+  (self: string, that: string): Ordering.Ordering
+} = Str.orderAsc
+type SourceOnlyTestKitAlias = readonly [aliasKey: string, sourcePath: string]
+const repoCliPackageName = "@beep/repo-cli" as const
 const repoCliSourceOnlyTestKitAliases = [
   ["@beep/repo-cli/test/CreatePackage", "src/test/CreatePackage.test-kit.ts"],
   ["@beep/repo-cli/test/Docgen", "src/test/Docgen.test-kit.ts"],
   ["@beep/repo-cli/test/Laws", "src/test/Laws.test-kit.ts"],
-  ["@beep/repo-cli/test/Quality", "src/test/Quality.test-kit.ts"],
-] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
-const schemaPackageName = "@beep/schema" as const;
+  ["@beep/repo-cli/test/Quality", "src/test/Quality.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const schemaPackageName = "@beep/schema" as const
 const schemaSourceOnlyTestKitAliases = [
-  ["@beep/schema/test/Markdown", "src/internal/test/Markdown.test-kit.ts"],
-] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
-const mcpKitPackageName = "@beep/mcp-kit" as const;
+  ["@beep/schema/test/Markdown", "src/internal/test/Markdown.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const mcpKitPackageName = "@beep/mcp-kit" as const
 const mcpKitSourceOnlyTestKitAliases = [
-  ["@beep/mcp-kit/test/Conformance", "src/test/Conformance.test-kit.ts"],
-] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
-const corpusRestorePackageName = "@beep/corpus-restore" as const;
+  ["@beep/mcp-kit/test/Conformance", "src/test/Conformance.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
+const corpusRestorePackageName = "@beep/corpus-restore" as const
 const corpusRestoreSourceOnlyTestKitAliases = [
-  ["@beep/corpus-restore/test/CorpusRestore", "src/test/CorpusRestore.test-kit.ts"],
-] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
+  ["@beep/corpus-restore/test/CorpusRestore", "src/test/CorpusRestore.test-kit.ts"]
+] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>
 
 const sourceOnlyTestKitAliasesForPackage = (packageName: string): ReadonlyArray<SourceOnlyTestKitAlias> => {
   if (Str.equivalence(packageName, repoCliPackageName)) {
-    return repoCliSourceOnlyTestKitAliases;
+    return repoCliSourceOnlyTestKitAliases
   }
 
   if (Str.equivalence(packageName, schemaPackageName)) {
-    return schemaSourceOnlyTestKitAliases;
+    return schemaSourceOnlyTestKitAliases
   }
 
   if (Str.equivalence(packageName, mcpKitPackageName)) {
-    return mcpKitSourceOnlyTestKitAliases;
+    return mcpKitSourceOnlyTestKitAliases
   }
 
   if (Str.equivalence(packageName, corpusRestorePackageName)) {
-    return corpusRestoreSourceOnlyTestKitAliases;
+    return corpusRestoreSourceOnlyTestKitAliases
   }
 
-  return A.empty();
-};
+  return A.empty()
+}
 
 const buildSourceOnlySubpathAliasTargets = (
   packageName: string,
@@ -231,9 +232,9 @@ const buildSourceOnlySubpathAliasTargets = (
     sourceOnlyTestKitAliasesForPackage(packageName),
     A.map(([aliasKey, sourcePath]) => [aliasKey, `./${packageRelativePath}/${sourcePath}`] as const),
     R.fromEntries
-  );
+  )
 
-const TsconfigSyncModeKit = LiteralKit(["sync", "check"]);
+const TsconfigSyncModeKit = LiteralKit(["sync", "check"])
 /**
  * **Example** (Use tsconfig-sync schemas)
  *
@@ -250,9 +251,9 @@ const TsconfigSyncModeKit = LiteralKit(["sync", "check"]);
  */
 export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
   $I.annoteSchema("TsconfigSyncMode", {
-    description: "Command execution mode for tsconfig-sync.",
+    description: "Command execution mode for tsconfig-sync."
   })
-);
+)
 /**
  * Pattern matcher for tsconfig-sync execution modes.
  *
@@ -271,7 +272,7 @@ export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
  * @category models
  * @since 0.0.0
  */
-export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match;
+export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -285,7 +286,7 @@ export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match;
  * @category type-level
  * @since 0.0.0
  */
-export type TsconfigSyncMode = typeof TsconfigSyncMode.Type;
+export type TsconfigSyncMode = typeof TsconfigSyncMode.Type
 /**
  * Equivalence relation for tsconfig-sync modes.
  *
@@ -302,9 +303,9 @@ export type TsconfigSyncMode = typeof TsconfigSyncMode.Type;
  * @since 0.0.0
  */
 export const tsconfigSyncModeEquivalence: {
-  (that: TsconfigSyncMode): (self: TsconfigSyncMode) => boolean;
-  (self: TsconfigSyncMode, that: TsconfigSyncMode): boolean;
-} = dual(2, S.toEquivalence(TsconfigSyncMode));
+  (that: TsconfigSyncMode): (self: TsconfigSyncMode) => boolean
+  (self: TsconfigSyncMode, that: TsconfigSyncMode): boolean
+} = dual(2, S.toEquivalence(TsconfigSyncMode))
 
 /**
  * **Example** (Build sync-mode options)
@@ -325,10 +326,10 @@ export class TsconfigSyncRunOptionsSync extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.Struct({
-    mode: S.tag("sync"),
+    mode: S.tag("sync")
   }).pipe(
     $I.annoteSchema("TsconfigSyncRunOptionsSync", {
-      description: "Runtime options for sync mode execution.",
+      description: "Runtime options for sync mode execution."
     })
   )
 ) {}
@@ -352,10 +353,10 @@ export class TsconfigSyncRunOptionsCheck extends S.Opaque<
   { readonly brand: unique symbol }
 >()(
   S.Struct({
-    mode: S.tag("check"),
+    mode: S.tag("check")
   }).pipe(
     $I.annoteSchema("TsconfigSyncRunOptionsCheck", {
-      description: "Runtime options for check mode execution.",
+      description: "Runtime options for check mode execution."
     })
   )
 ) {}
@@ -379,10 +380,10 @@ export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
   Tuple.evolve([() => TsconfigSyncRunOptionsSync, () => TsconfigSyncRunOptionsCheck])
 ).pipe(
   $I.annoteSchema("TsconfigSyncRunOptions", {
-    description: "Runtime options for executing tsconfig sync at a repo root.",
+    description: "Runtime options for executing tsconfig sync at a repo root."
   }),
   S.toTaggedUnion("mode")
-);
+)
 /**
  * **Example** (Use tsconfig-sync schemas)
  *
@@ -396,7 +397,7 @@ export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type TsconfigSyncRunOptions = typeof TsconfigSyncRunOptions.Type;
+export type TsconfigSyncRunOptions = typeof TsconfigSyncRunOptions.Type
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -420,12 +421,12 @@ export const TsconfigSyncSection = LiteralKit([
   "package-check-references",
   "root-vitest-aliases",
   "root-fallow-boundaries",
-  "root-package-projection",
+  "root-package-projection"
 ]).pipe(
   $I.annoteSchema("TsconfigSyncSection", {
-    description: "Sync change section categories for tsconfig-sync.",
+    description: "Sync change section categories for tsconfig-sync."
   })
-);
+)
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -440,7 +441,7 @@ export const TsconfigSyncSection = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type TsconfigSyncSection = typeof TsconfigSyncSection.Type;
+export type TsconfigSyncSection = typeof TsconfigSyncSection.Type
 
 /**
  * **Example** (Report drift in the root project references)
@@ -464,10 +465,10 @@ export class RootReferencesChange extends S.Opaque<RootReferencesChange, { reado
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-references"),
+    section: S.tag("root-references")
   }).pipe(
     $I.annoteSchema("RootReferencesChange", {
-      description: "Planned change entry for root tsconfig references.",
+      description: "Planned change entry for root tsconfig references."
     })
   )
 ) {}
@@ -493,10 +494,10 @@ export class RootAliasesChange extends S.Opaque<RootAliasesChange, { readonly br
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-aliases"),
+    section: S.tag("root-aliases")
   }).pipe(
     $I.annoteSchema("RootAliasesChange", {
-      description: "Planned change entry for root tsconfig aliases.",
+      description: "Planned change entry for root tsconfig aliases."
     })
   )
 ) {}
@@ -522,10 +523,10 @@ export class RootSyncpackChange extends S.Opaque<RootSyncpackChange, { readonly 
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-syncpack"),
+    section: S.tag("root-syncpack")
   }).pipe(
     $I.annoteSchema("RootSyncpackChange", {
-      description: "Planned change entry for root syncpack config.",
+      description: "Planned change entry for root syncpack config."
     })
   )
 ) {}
@@ -552,10 +553,10 @@ export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, {
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("package-references"),
+    section: S.tag("package-references")
   }).pipe(
     $I.annoteSchema("PackageReferencesChange", {
-      description: "Planned change entry for package-level tsconfig references.",
+      description: "Planned change entry for package-level tsconfig references."
     })
   )
 ) {}
@@ -584,10 +585,10 @@ export class PackageCheckReferencesChange extends S.Opaque<
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("package-check-references"),
+    section: S.tag("package-check-references")
   }).pipe(
     $I.annoteSchema("PackageCheckReferencesChange", {
-      description: "Planned change entry for package check and test overlay references.",
+      description: "Planned change entry for package check and test overlay references."
     })
   )
 ) {}
@@ -624,10 +625,10 @@ export class RootVitestAliasesChange extends S.Opaque<RootVitestAliasesChange, {
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-vitest-aliases"),
+    section: S.tag("root-vitest-aliases")
   }).pipe(
     $I.annoteSchema("RootVitestAliasesChange", {
-      description: "Planned change entry for the generated root Vitest alias data.",
+      description: "Planned change entry for the generated root Vitest alias data."
     })
   )
 ) {}
@@ -656,10 +657,10 @@ export class RootFallowBoundariesChange extends S.Opaque<
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-fallow-boundaries"),
+    section: S.tag("root-fallow-boundaries")
   }).pipe(
     $I.annoteSchema("RootFallowBoundariesChange", {
-      description: "Planned change entry for the generated Fallow boundary config.",
+      description: "Planned change entry for the generated Fallow boundary config."
     })
   )
 ) {}
@@ -686,10 +687,10 @@ export class RootPackageProjectionChange extends S.Opaque<
   S.Struct({
     filePath: S.String,
     summary: S.String,
-    section: S.tag("root-package-projection"),
+    section: S.tag("root-package-projection")
   }).pipe(
     $I.annoteSchema("RootPackageProjectionChange", {
-      description: "Generated root manifest projection change summary.",
+      description: "Generated root manifest projection change summary."
     })
   )
 ) {}
@@ -718,14 +719,14 @@ export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
     () => PackageCheckReferencesChange,
     () => RootVitestAliasesChange,
     () => RootFallowBoundariesChange,
-    () => RootPackageProjectionChange,
+    () => RootPackageProjectionChange
   ])
 ).pipe(
   $I.annoteSchema("TsconfigSyncChange", {
-    description: "A single planned file change for tsconfig-sync.",
+    description: "A single planned file change for tsconfig-sync."
   }),
   S.toTaggedUnion("section")
-);
+)
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -740,7 +741,7 @@ export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type TsconfigSyncChange = typeof TsconfigSyncChange.Type;
+export type TsconfigSyncChange = typeof TsconfigSyncChange.Type
 
 /**
  * **Example** (Order planned writes by file path)
@@ -773,10 +774,10 @@ export class RootReferencesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-references"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootReferencesPlannedFileChange", {
-      description: "Planned file content change for root tsconfig references.",
+      description: "Planned file content change for root tsconfig references."
     })
   )
 ) {}
@@ -808,10 +809,10 @@ export class RootAliasesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-aliases"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootAliasesPlannedFileChange", {
-      description: "Planned file content change for root tsconfig aliases.",
+      description: "Planned file content change for root tsconfig aliases."
     })
   )
 ) {}
@@ -842,10 +843,10 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-syncpack"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootSyncpackPlannedFileChange", {
-      description: "Planned file content change for root syncpack config.",
+      description: "Planned file content change for root syncpack config."
     })
   )
 ) {}
@@ -881,10 +882,10 @@ export class PackageReferencesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("package-references"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("PackageReferencesPlannedFileChange", {
-      description: "Planned file content change for package tsconfig references.",
+      description: "Planned file content change for package tsconfig references."
     })
   )
 ) {}
@@ -915,10 +916,10 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("package-check-references"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("PackageCheckReferencesPlannedFileChange", {
-      description: "Planned file content change for package check and test overlay references.",
+      description: "Planned file content change for package check and test overlay references."
     })
   )
 ) {}
@@ -949,10 +950,10 @@ export class RootVitestAliasesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-vitest-aliases"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootVitestAliasesPlannedFileChange", {
-      description: "Planned file content change for the generated root Vitest alias data.",
+      description: "Planned file content change for the generated root Vitest alias data."
     })
   )
 ) {}
@@ -983,10 +984,10 @@ export class RootFallowBoundariesPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-fallow-boundaries"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootFallowBoundariesPlannedFileChange", {
-      description: "Planned file content change for the generated Fallow boundary config.",
+      description: "Planned file content change for the generated Fallow boundary config."
     })
   )
 ) {}
@@ -1015,10 +1016,10 @@ export class RootPackageProjectionPlannedFileChange extends S.Opaque<
     filePath: S.String,
     summary: S.String,
     section: S.tag("root-package-projection"),
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("RootPackageProjectionPlannedFileChange", {
-      description: "Generated root manifest projection content.",
+      description: "Generated root manifest projection content."
     })
   )
 ) {}
@@ -1049,14 +1050,14 @@ export const PlannedFileChange = TsconfigSyncSection.mapMembers(
     () => PackageCheckReferencesPlannedFileChange,
     () => RootVitestAliasesPlannedFileChange,
     () => RootFallowBoundariesPlannedFileChange,
-    () => RootPackageProjectionPlannedFileChange,
+    () => RootPackageProjectionPlannedFileChange
   ])
 ).pipe(
   $I.annoteSchema("TsconfigSyncChange", {
-    description: "A single planned file change for tsconfig-sync.",
+    description: "A single planned file change for tsconfig-sync."
   }),
   S.toTaggedUnion("section")
-);
+)
 
 /**
  * A planned file change with transformed file content.
@@ -1073,7 +1074,7 @@ export const PlannedFileChange = TsconfigSyncSection.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type PlannedFileChange = typeof PlannedFileChange.Type;
+export type PlannedFileChange = typeof PlannedFileChange.Type
 
 /**
  * **Example** (Summarize an applied sync)
@@ -1096,10 +1097,10 @@ export class TsconfigSyncResultSync extends S.Opaque<TsconfigSyncResultSync, { r
   S.Struct({
     mode: S.tag("sync"),
     changedFiles: S.Finite,
-    changes: S.Array(TsconfigSyncChange),
+    changes: S.Array(TsconfigSyncChange)
   }).pipe(
     $I.annoteSchema("TsconfigSyncResultSync", {
-      description: "Sync mode result payload.",
+      description: "Sync mode result payload."
     })
   )
 ) {}
@@ -1126,10 +1127,10 @@ export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, {
   S.Struct({
     mode: S.tag("check"),
     changedFiles: S.Finite,
-    changes: S.Array(TsconfigSyncChange),
+    changes: S.Array(TsconfigSyncChange)
   }).pipe(
     $I.annoteSchema("TsconfigSyncResultCheck", {
-      description: "Check mode result payload.",
+      description: "Check mode result payload."
     })
   )
 ) {}
@@ -1153,10 +1154,10 @@ export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
   Tuple.evolve([() => TsconfigSyncResultSync, () => TsconfigSyncResultCheck])
 ).pipe(
   $I.annoteSchema("TsconfigSyncResult", {
-    description: "Result emitted after a sync run.",
+    description: "Result emitted after a sync run."
   }),
   S.toTaggedUnion("mode")
-);
+)
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -1171,7 +1172,7 @@ export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
  * @category models
  * @since 0.0.0
  */
-export type TsconfigSyncResult = typeof TsconfigSyncResult.Type;
+export type TsconfigSyncResult = typeof TsconfigSyncResult.Type
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -1195,10 +1196,10 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
     ownerTsconfigPath: S.UndefinedOr(S.String),
     rootAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
     wildcardAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
-    subpathAliasTargets: S.Record(S.String, S.String).pipe(S.UndefinedOr, S.optionalKey),
+    subpathAliasTargets: S.Record(S.String, S.String).pipe(S.UndefinedOr, S.optionalKey)
   }).pipe(
     $I.annoteSchema("WorkspaceDescriptor", {
-      description: "A workspace package descriptor with metadata for tsconfig synchronization.",
+      description: "A workspace package descriptor with metadata for tsconfig synchronization."
     })
   )
 ) {}
@@ -1219,9 +1220,9 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
  */
 export const JsonObject = S.Record(S.String, S.Unknown).pipe(
   $I.annoteSchema("JsonObject", {
-    description: "Generic JSON object document.",
+    description: "Generic JSON object document."
   })
-);
+)
 
 /**
  * **Example** (Use tsconfig-sync schemas)
@@ -1236,7 +1237,7 @@ export const JsonObject = S.Record(S.String, S.Unknown).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type JsonObject = typeof JsonObject.Type;
+export type JsonObject = typeof JsonObject.Type
 
 /**
  * Workspace descriptor order by repo-relative directory.
@@ -1259,20 +1260,20 @@ export type JsonObject = typeof JsonObject.Type;
  * @since 0.0.0
  */
 export const byWorkspaceRelativeDirAscending: {
-  (that: WorkspaceDescriptor): (self: WorkspaceDescriptor) => Ordering.Ordering;
-  (self: WorkspaceDescriptor, that: WorkspaceDescriptor): Ordering.Ordering;
+  (that: WorkspaceDescriptor): (self: WorkspaceDescriptor) => Ordering.Ordering
+  (self: WorkspaceDescriptor, that: WorkspaceDescriptor): Ordering.Ordering
 } = dual(
   2,
   Order.mapInput(Str.orderAsc, (descriptor: WorkspaceDescriptor) => descriptor.relativeDir)
-);
+)
 const plannedChangeFileOrder: Order.Order<PlannedFileChange> = Order.mapInput(
   Str.orderAsc,
   (change: PlannedFileChange) => change.filePath
-);
+)
 const plannedChangeSectionOrder: Order.Order<PlannedFileChange> = Order.mapInput(
   Str.orderAsc,
   (change: PlannedFileChange) => change.section
-);
+)
 
 /**
  * Combined planned-change order for deterministic reporting.
@@ -1296,9 +1297,9 @@ const plannedChangeSectionOrder: Order.Order<PlannedFileChange> = Order.mapInput
  * @since 0.0.0
  */
 export const byPlannedChangeAscending: {
-  (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering;
-  (self: PlannedFileChange, that: PlannedFileChange): Ordering.Ordering;
-} = dual(2, Order.combine(plannedChangeFileOrder, plannedChangeSectionOrder));
+  (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering
+  (self: PlannedFileChange, that: PlannedFileChange): Ordering.Ordering
+} = dual(2, Order.combine(plannedChangeFileOrder, plannedChangeSectionOrder))
 
 /**
  * Internal schema helpers consumed by tsconfig-sync planner modules.
@@ -1315,5 +1316,5 @@ export const byPlannedChangeAscending: {
  * @since 0.0.0
  */
 export const TsconfigSyncSchemaInternals = {
-  buildSourceOnlySubpathAliasTargets,
-} as const;
+  buildSourceOnlySubpathAliasTargets
+} as const

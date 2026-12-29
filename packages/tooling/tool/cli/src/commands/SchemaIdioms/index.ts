@@ -10,54 +10,54 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./SchemaIdiomHints.model.ts";
+export * from "./SchemaIdiomHints.model.ts"
 /**
  * Name-tell hint core.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./SchemaIdiomHints.ts";
+export * from "./SchemaIdiomHints.ts"
 /**
  * @category cli-commands
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.command.ts";
+export * from "./SchemaIdioms.command.ts"
 /**
  * @category errors
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.errors.ts";
+export * from "./SchemaIdioms.errors.ts"
 /**
  * Index extraction from the installed effect package.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.extract.ts";
+export * from "./SchemaIdioms.extract.ts"
 /**
  * PostToolUse hook program.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.hook.ts";
+export * from "./SchemaIdioms.hook.ts"
 /**
  * @category models
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.model.ts";
+export * from "./SchemaIdioms.model.ts"
 /**
  * Index slice and hint message rendering.
  *
  * @category formatting
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.render.ts";
+export * from "./SchemaIdioms.render.ts"
 /**
  * Index write, check, lookup and file hint programs.
  *
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./SchemaIdioms.ts";
+export * from "./SchemaIdioms.ts"

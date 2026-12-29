@@ -4,12 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts";
-import type { ThemeComponents } from "../types.ts";
+import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"
+import type { ThemeComponents } from "../types.ts"
 
 declare module "@mui/material/Autocomplete" {
   interface AutocompletePropsSizeOverrides {
-    large: true;
+    large: true
   }
 }
 
@@ -32,9 +32,9 @@ export const autocompleteTheme: ThemeComponents = {
     defaultProps: {
       slotProps: {
         paper: {
-          elevation: 8,
-        },
-      },
+          elevation: 8
+        }
+      }
     },
     styleOverrides: {
       root: {
@@ -47,18 +47,18 @@ export const autocompleteTheme: ThemeComponents = {
                 paddingBottom: 2,
                 paddingRight: 40,
                 "&:has(.MuiChip-root)": {
-                  paddingLeft: "2px",
+                  paddingLeft: "2px"
                 },
                 "& .MuiAutocomplete-input": {
                   paddingBlock: CONTROL_HEIGHTS.md / 2 - 12.5,
                   ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
                     [TOUCH_MEDIA_QUERY]: {
-                      paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 14,
-                    },
-                  }),
-                },
-              },
-            },
+                      paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 14
+                    }
+                  })
+                }
+              }
+            }
           },
           {
             props: { size: "small" },
@@ -71,12 +71,12 @@ export const autocompleteTheme: ThemeComponents = {
                   paddingBlock: CONTROL_HEIGHTS.sm / 2 - 12.5,
                   ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
                     [TOUCH_MEDIA_QUERY]: {
-                      paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 14,
-                    },
-                  }),
-                },
-              },
-            },
+                      paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 14
+                    }
+                  })
+                }
+              }
+            }
           },
           {
             props: { size: "large" },
@@ -86,33 +86,33 @@ export const autocompleteTheme: ThemeComponents = {
                 paddingBottom: 4,
                 paddingLeft: 12,
                 "&:has(.MuiChip-root)": {
-                  paddingLeft: 4,
+                  paddingLeft: 4
                 },
                 "& .MuiAutocomplete-input": {
                   paddingBlock: CONTROL_HEIGHTS.lg / 2 - 14.5,
                   ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
                     [TOUCH_MEDIA_QUERY]: {
-                      paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 16,
-                    },
-                  }),
-                },
-              },
-            },
-          },
-        ],
+                      paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 16
+                    }
+                  })
+                }
+              }
+            }
+          }
+        ]
       },
       tag: {
-        margin: 2,
+        margin: 2
       },
       option: ({ theme }) => ({
         fontSize: theme.typography.body2.fontSize,
         padding: "6px",
-        borderRadius: 4,
+        borderRadius: 4
       }),
       paper: ({ theme }) => ({
         marginTop: 4,
         borderRadius: 8,
-        border: `1px solid ${(theme.vars || theme).palette.divider}`,
+        border: `1px solid ${(theme.vars || theme).palette.divider}`
       }),
       listbox: ({ theme }) => ({
         padding: "6px",
@@ -122,20 +122,20 @@ export const autocompleteTheme: ThemeComponents = {
         "& .MuiAutocomplete-option": {
           minHeight: 40,
           [theme.breakpoints.up("sm")]: {
-            minHeight: "auto",
-          },
-        },
+            minHeight: "auto"
+          }
+        }
       }),
       noOptions: ({ theme }) => ({
         fontSize: theme.typography.body2.fontSize,
-        color: (theme.vars || theme).palette.text.secondary,
+        color: (theme.vars || theme).palette.text.secondary
       }),
       loading: ({ theme }) => ({
         fontSize: theme.typography.body2.fontSize,
-        color: (theme.vars || theme).palette.text.secondary,
+        color: (theme.vars || theme).palette.text.secondary
       }),
       clearIndicator: {
-        borderRadius: 4,
+        borderRadius: 4
       },
       popupIndicator: {
         borderRadius: 4,
@@ -143,11 +143,11 @@ export const autocompleteTheme: ThemeComponents = {
           {
             props: { size: "small" },
             style: {
-              marginRight: -5,
-            },
-          },
-        ],
-      },
-    },
-  },
-};
+              marginRight: -5
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -16,4 +16,4 @@
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./AnswerRow.model.ts";
+export * from "./AnswerRow.model.ts"

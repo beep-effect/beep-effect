@@ -14,15 +14,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
 /**
  * Remove line comments, then block comments, from module text.
@@ -48,13 +48,13 @@ import * as Str from "effect/String";
  * @since 0.0.0
  */
 export const stripComments = (source: string): string =>
-  pipe(source, Str.replace(/(^|\n)\s*\/\/.*/g, "$1"), Str.replace(/\/\*[\s\S]*?\*\//g, ""));
+  pipe(source, Str.replace(/(^|\n)\s*\/\/.*/g, "$1"), Str.replace(/\/\*[\s\S]*?\*\//g, ""))
 
 const EDGE =
-  /(?:^|\n)\s*(?:import|export)\b(\s+type\b)?\s*(?:[\w$]+\s*,\s*)?(?:\{[^{};]*\}|\*\s*(?:as\s+[\w$]+)?|[\w$]+)\s*from\s*["']([^"']+)["']|(?:^|\n)\s*import\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+  /(?:^|\n)\s*(?:import|export)\b(\s+type\b)?\s*(?:[\w$]+\s*,\s*)?(?:\{[^{};]*\}|\*\s*(?:as\s+[\w$]+)?|[\w$]+)\s*from\s*["']([^"']+)["']|(?:^|\n)\s*import\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g
 
 const edgeOf = (match: RegExpMatchArray): ReadonlyArray<string> =>
-  match[1] === undefined ? A.fromNullishOr(match[2] ?? match[3] ?? match[4]) : [];
+  match[1] === undefined ? A.fromNullishOr(match[2] ?? match[3] ?? match[4]) : []
 
 /**
  * The runtime specifiers one module's text imports, in source order.
@@ -84,7 +84,7 @@ const edgeOf = (match: RegExpMatchArray): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const runtimeImportsOf = (source: string): ReadonlyArray<string> =>
-  A.flatMap(A.fromIterable(Str.matchAll(EDGE)(stripComments(source))), edgeOf);
+  A.flatMap(A.fromIterable(Str.matchAll(EDGE)(stripComments(source))), edgeOf)
 
 /**
  * Module texts keyed by module id: what {@link closure} walks.
@@ -92,11 +92,11 @@ export const runtimeImportsOf = (source: string): ReadonlyArray<string> =>
  * @category models
  * @since 0.0.0
  */
-export type Sources = HashMap.HashMap<string, string>;
+export type Sources = HashMap.HashMap<string, string>
 
 interface FromGlobOptions {
-  readonly prefix: string;
-  readonly root?: string | undefined;
+  readonly prefix: string
+  readonly root?: string | undefined
 }
 
 /**
@@ -125,18 +125,16 @@ interface FromGlobOptions {
  * @since 0.0.0
  */
 export const fromGlob: {
-  (options: FromGlobOptions): (glob: Readonly<Record<string, string>>) => Sources;
-  (glob: Readonly<Record<string, string>>, options: FromGlobOptions): Sources;
-} = dual(
-  2,
-  (glob: Readonly<Record<string, string>>, options: FromGlobOptions): Sources =>
-    HashMap.fromIterable(
-      A.map(
-        R.toEntries(glob),
-        ([path, text]) => [`${options.root ?? ""}${Str.slice(options.prefix.length)(path)}`, text] as const
-      )
+  (options: FromGlobOptions): (glob: Readonly<Record<string, string>>) => Sources
+  (glob: Readonly<Record<string, string>>, options: FromGlobOptions): Sources
+} = dual(2, (glob: Readonly<Record<string, string>>, options: FromGlobOptions): Sources =>
+  HashMap.fromIterable(
+    A.map(
+      R.toEntries(glob),
+      ([path, text]) => [`${options.root ?? ""}${Str.slice(options.prefix.length)(path)}`, text] as const
     )
-);
+  )
+)
 
 /**
  * **Example** (Construct a missing-source error)
@@ -159,17 +157,17 @@ export class ImportGraphMissingSourceError extends S.TaggedError<
   {
     module: S.String.pipe(
       S.annotateKey({
-        description: "The module id the walk looked up.",
+        description: "The module id the walk looked up."
       })
     ),
     message: S.String.pipe(
       S.annotateKey({
-        description: "Human-readable description of the missing module.",
+        description: "Human-readable description of the missing module."
       })
-    ),
+    )
   },
   {
-    description: "An import-graph walk reached a module id that has no source text.",
+    description: "An import-graph walk reached a module id that has no source text."
   }
 ) {}
 
@@ -191,17 +189,17 @@ export class ImportGraphMissingSourceError extends S.TaggedError<
  * @since 0.0.0
  */
 export const moduleImportsOf: {
-  (module: string): (sources: Sources) => Effect.Effect<ReadonlyArray<string>, ImportGraphMissingSourceError>;
-  (sources: Sources, module: string): Effect.Effect<ReadonlyArray<string>, ImportGraphMissingSourceError>;
+  (module: string): (sources: Sources) => Effect.Effect<ReadonlyArray<string>, ImportGraphMissingSourceError>
+  (sources: Sources, module: string): Effect.Effect<ReadonlyArray<string>, ImportGraphMissingSourceError>
 } = dual(
   2,
   Effect.fn("ImportGraph.moduleImportsOf")(function* (sources: Sources, module: string) {
     const source = yield* Effect.fromOption(HashMap.get(sources, module), () =>
       ImportGraphMissingSourceError.make({ module, message: `no source module ${module}` })
-    );
-    return runtimeImportsOf(source);
+    )
+    return runtimeImportsOf(source)
   })
-);
+)
 
 /**
  * **Example** (Construct a closure value)
@@ -220,30 +218,30 @@ export class ImportClosure extends S.Opaque<ImportClosure, { readonly brand: uni
   S.Struct({
     modules: S.Array(S.String).pipe(
       S.annotateKey({
-        description: "Every module id reached, the entry included, in string order.",
+        description: "Every module id reached, the entry included, in string order."
       })
     ),
     packages: S.Array(S.String).pipe(
       S.annotateKey({
-        description: "Every bare (package) specifier a reached module imports at runtime, in string order.",
+        description: "Every bare (package) specifier a reached module imports at runtime, in string order."
       })
-    ),
+    )
   }).pipe(
     S.annotate({
-      description: "The runtime import closure of one entry module: the modules it reaches and the packages they name.",
+      description: "The runtime import closure of one entry module: the modules it reaches and the packages they name."
     })
   )
 ) {}
 
 interface ClosureOptions {
-  readonly enter?: ((specifier: string) => ReadonlyArray<string>) | undefined;
-  readonly entry: string;
-  readonly sources: Sources;
+  readonly enter?: ((specifier: string) => ReadonlyArray<string>) | undefined
+  readonly entry: string
+  readonly sources: Sources
 }
 
-const isRelative = Str.startsWith(".");
+const isRelative = Str.startsWith(".")
 
-const enterNothing = (_specifier: string): ReadonlyArray<string> => [];
+const enterNothing = (_specifier: string): ReadonlyArray<string> => []
 
 const resolveFrom = (module: string, specifier: string): string =>
   A.join(
@@ -251,9 +249,9 @@ const resolveFrom = (module: string, specifier: string): string =>
       part === ".." ? A.dropRight(segments, 1) : part === "." ? segments : A.append(segments, part)
     ),
     "/"
-  );
+  )
 
-const sorted = (values: HashSet.HashSet<string>): ReadonlyArray<string> => A.sort(A.fromIterable(values), Str.Order);
+const sorted = (values: HashSet.HashSet<string>): ReadonlyArray<string> => A.sort(A.fromIterable(values), Str.Order)
 
 /**
  * Walk an entry module's runtime import closure.
@@ -287,31 +285,31 @@ const sorted = (values: HashSet.HashSet<string>): ReadonlyArray<string> => A.sor
  * @since 0.0.0
  */
 export const closure = Effect.fn("ImportGraph.closure")(function* (options: ClosureOptions) {
-  const enter = options.enter ?? enterNothing;
-  let modules = HashSet.empty<string>();
-  let packages = HashSet.empty<string>();
-  let frontier: ReadonlyArray<string> = [options.entry];
+  const enter = options.enter ?? enterNothing
+  let modules = HashSet.empty<string>()
+  let packages = HashSet.empty<string>()
+  let frontier: ReadonlyArray<string> = [options.entry]
   while (A.isReadonlyArrayNonEmpty(frontier)) {
-    const visited = modules;
-    const fresh = A.dedupe(A.filter(frontier, (module) => !HashSet.has(visited, module)));
-    modules = HashSet.union(modules, HashSet.fromIterable(fresh));
+    const visited = modules
+    const fresh = A.dedupe(A.filter(frontier, (module) => !HashSet.has(visited, module)))
+    modules = HashSet.union(modules, HashSet.fromIterable(fresh))
     const steps = yield* Effect.forEach(
       fresh,
       (module) =>
         Effect.map(moduleImportsOf(options.sources, module), (edges) => {
-          const bare = A.filter(edges, P.not(isRelative));
+          const bare = A.filter(edges, P.not(isRelative))
           return [
             A.appendAll(
               A.map(A.filter(edges, isRelative), (specifier) => resolveFrom(module, specifier)),
               A.flatMap(bare, enter)
             ),
-            bare,
-          ] as const;
+            bare
+          ] as const
         }),
       { concurrency: 1 }
-    );
-    packages = HashSet.union(packages, HashSet.fromIterable(A.flatMap(steps, ([, bare]) => bare)));
-    frontier = A.flatMap(steps, ([next]) => next);
+    )
+    packages = HashSet.union(packages, HashSet.fromIterable(A.flatMap(steps, ([, bare]) => bare)))
+    frontier = A.flatMap(steps, ([next]) => next)
   }
-  return ImportClosure.make({ modules: sorted(modules), packages: sorted(packages) });
-});
+  return ImportClosure.make({ modules: sorted(modules), packages: sorted(packages) })
+})

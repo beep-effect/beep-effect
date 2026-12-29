@@ -5,15 +5,17 @@
  * @since 0.0.0
  */
 
-import { defect } from "@beep/identity/Defect";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { $SchemaId } from "../../internal/SchemaId.ts";
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("SchemaUtils/internal/staticDescriptors");
+import { defect } from "@beep/identity/Defect"
 
-type WithStatics<Target extends object, Statics extends Record<string, unknown>> = Target & Statics;
-type ExistingStaticPreserver = (key: string) => boolean;
+import { $SchemaId } from "../../internal/SchemaId.ts"
+
+const $I = $SchemaId.create("SchemaUtils/internal/staticDescriptors")
+
+type WithStatics<Target extends object, Statics extends Record<string, unknown>> = Target & Statics
+type ExistingStaticPreserver = (key: string) => boolean
 
 class StaticDescriptorRedefinitionError extends S.TaggedError<
   StaticDescriptorRedefinitionError,
@@ -22,15 +24,15 @@ class StaticDescriptorRedefinitionError extends S.TaggedError<
   "StaticDescriptorRedefinitionError",
   {
     key: S.String,
-    message: S.String,
+    message: S.String
   },
   $I.annoteError<StaticDescriptorRedefinitionError>("StaticDescriptorRedefinitionError", {
-    description: "Raised when schema statics would redefine a protected property with a different value.",
+    description: "Raised when schema statics would redefine a protected property with a different value."
   })
 ) {}
 
 const descriptorValue = (source: object, key: string, descriptor: PropertyDescriptor): unknown =>
-  "value" in descriptor ? descriptor.value : Reflect.get(source, key);
+  "value" in descriptor ? descriptor.value : Reflect.get(source, key)
 
 const shouldInstallDescriptor = (
   target: object,
@@ -38,31 +40,31 @@ const shouldInstallDescriptor = (
   nextValue: unknown,
   preserveExisting?: ExistingStaticPreserver
 ): boolean => {
-  const existing = Reflect.getOwnPropertyDescriptor(target, key);
+  const existing = Reflect.getOwnPropertyDescriptor(target, key)
   if (existing === undefined) {
-    return true;
+    return true
   }
   if (preserveExisting?.(key) === true) {
-    return false;
+    return false
   }
   if (Object.is(descriptorValue(target, key, existing), nextValue)) {
-    return false;
+    return false
   }
   return existing.configurable === false
     ? defect(
         StaticDescriptorRedefinitionError.make({
           key,
-          message: `Cannot redefine non-configurable static '${key}'.`,
+          message: `Cannot redefine non-configurable static '${key}'.`
         })
       )
-    : true;
-};
+    : true
+}
 
 const defineStaticDescriptor = (target: object, key: string, descriptor: PropertyDescriptor): void => {
   if (!Reflect.defineProperty(target, key, descriptor)) {
-    defect(StaticDescriptorRedefinitionError.make({ key, message: `Cannot define static '${key}'.` }));
+    defect(StaticDescriptorRedefinitionError.make({ key, message: `Cannot define static '${key}'.` }))
   }
-};
+}
 
 /**
  * Internal installer behind `withStatics`.
@@ -94,10 +96,10 @@ export const staticDescriptorInstaller = {
   ): WithStatics<Target, Statics> {
     for (const [key, descriptor] of R.toEntries(Object.getOwnPropertyDescriptors(statics))) {
       if (shouldInstallDescriptor(target, key, descriptorValue(statics, key, descriptor), preserveExisting)) {
-        defineStaticDescriptor(target, key, descriptor);
+        defineStaticDescriptor(target, key, descriptor)
       }
     }
 
-    return target as Target & Statics;
-  },
-};
+    return target as Target & Statics
+  }
+}

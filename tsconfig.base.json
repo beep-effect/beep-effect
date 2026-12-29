@@ -96,13 +96,7 @@
         ],
         // @effect-identifier constructor matching stays off; $I identity annotations are the repo's key source.
         "extendedKeyDetection": false,
-        "brandedSchemaClasses": [
-          "Class",
-          "TaggedClass",
-          "Error",
-          "TaggedError",
-          "Opaque"
-        ],
+        "brandedSchemaClasses": ["Class", "TaggedClass", "Error", "TaggedError", "Opaque"],
         // missedPipeableOpportunity fires from two contiguous pipeable calls (upstream default, explicit).
         "pipeableMinArgCount": 2,
         // No package may ship twice in the graph; duplicatePackage reports every duplicate.

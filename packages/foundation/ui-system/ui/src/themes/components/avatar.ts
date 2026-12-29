@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Avatar theme theme value.
@@ -29,9 +29,9 @@ export const avatarTheme: ThemeComponents = {
         backgroundColor: (theme.vars || theme).palette.secondary.light,
         color: (theme.vars || theme).palette.text.secondary,
         ...theme.applyStyles("dark", {
-          backgroundColor: (theme.vars || theme).palette.secondary.dark,
-        }),
-      }),
-    },
-  },
-};
+          backgroundColor: (theme.vars || theme).palette.secondary.dark
+        })
+      })
+    }
+  }
+}

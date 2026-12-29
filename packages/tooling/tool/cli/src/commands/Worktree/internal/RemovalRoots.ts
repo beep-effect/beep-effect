@@ -12,22 +12,23 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
+
 import {
   CLAUDE_WORKTREES_RELATIVE_ROOT,
   T3_WORKTREES_RELATIVE_ROOT,
-  WORKTREES_ROOT_SUFFIX,
-} from "../Worktree.constants.ts";
-import { readCloneFleetRepository, readConfiguredFleetRoots } from "./FleetRoots.ts";
-import { WorktreeRemovalRoot } from "./RemovalRoots.schemas.ts";
-import type * as FileSystem from "effect/FileSystem";
-import type { ConfiguredFleetRoots } from "./FleetRoots.schemas.ts";
+  WORKTREES_ROOT_SUFFIX
+} from "../Worktree.constants.ts"
+import type { ConfiguredFleetRoots } from "./FleetRoots.schemas.ts"
+import { readCloneFleetRepository, readConfiguredFleetRoots } from "./FleetRoots.ts"
+import { WorktreeRemovalRoot } from "./RemovalRoots.schemas.ts"
 
 /**
  * List a clone's removal roots from already-resolved inputs.
@@ -66,33 +67,33 @@ export const worktreeRemovalRoots = ({
   path,
   mainCheckout,
   home,
-  configured,
+  configured
 }: {
-  readonly path: Path.Path;
-  readonly mainCheckout: string;
-  readonly home: O.Option<string>;
-  readonly configured: O.Option<ConfiguredFleetRoots>;
+  readonly path: Path.Path
+  readonly mainCheckout: string
+  readonly home: O.Option<string>
+  readonly configured: O.Option<ConfiguredFleetRoots>
 }): ReadonlyArray<WorktreeRemovalRoot> => {
-  const clone = path.resolve(mainCheckout);
-  const cloneName = path.basename(clone);
+  const clone = path.resolve(mainCheckout)
+  const cloneName = path.basename(clone)
   const builtIn = [
     WorktreeRemovalRoot.make({
       kind: "managed",
-      path: path.join(path.dirname(clone), `${cloneName}${WORKTREES_ROOT_SUFFIX}`),
+      path: path.join(path.dirname(clone), `${cloneName}${WORKTREES_ROOT_SUFFIX}`)
     }),
-    WorktreeRemovalRoot.make({ kind: "nested", path: path.join(clone, CLAUDE_WORKTREES_RELATIVE_ROOT) }),
-  ];
+    WorktreeRemovalRoot.make({ kind: "nested", path: path.join(clone, CLAUDE_WORKTREES_RELATIVE_ROOT) })
+  ]
   const t3 = pipe(
     home,
     O.filter((value) => path.isAbsolute(value)),
     O.map((value) =>
       WorktreeRemovalRoot.make({
         kind: "t3",
-        path: path.join(path.resolve(value), T3_WORKTREES_RELATIVE_ROOT, cloneName),
+        path: path.join(path.resolve(value), T3_WORKTREES_RELATIVE_ROOT, cloneName)
       })
     ),
     A.fromOption
-  );
+  )
   const fleet = pipe(
     configured,
     O.map((list) =>
@@ -100,18 +101,18 @@ export const worktreeRemovalRoots = ({
         WorktreeRemovalRoot.make({
           kind: "fleet",
           path: path.resolve(entry.path),
-          ...(entry.namePrefix === undefined ? {} : { namePrefix: entry.namePrefix }),
+          ...(entry.namePrefix === undefined ? {} : { namePrefix: entry.namePrefix })
         })
       )
     ),
     O.getOrElse(A.empty<WorktreeRemovalRoot>)
-  );
-  return A.dedupeWith([...builtIn, ...t3, ...fleet], (left, right) => Str.Equivalence(left.path, right.path));
-};
+  )
+  return A.dedupeWith([...builtIn, ...t3, ...fleet], (left, right) => Str.Equivalence(left.path, right.path))
+}
 
 // A fleet root with a `namePrefix` admits only children whose name starts with it.
 const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boolean =>
-  root.namePrefix === undefined || Str.startsWith(root.namePrefix)(name);
+  root.namePrefix === undefined || Str.startsWith(root.namePrefix)(name)
 
 /**
  * The paths a lane name may resolve to, one per admitting root, deduplicated.
@@ -142,17 +143,17 @@ const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boo
 export const worktreeRemovalCandidates = ({
   path,
   roots,
-  name,
+  name
 }: {
-  readonly path: Path.Path;
-  readonly roots: ReadonlyArray<WorktreeRemovalRoot>;
-  readonly name: string;
+  readonly path: Path.Path
+  readonly roots: ReadonlyArray<WorktreeRemovalRoot>
+  readonly name: string
 }): ReadonlyArray<{ readonly root: WorktreeRemovalRoot; readonly target: string }> =>
   pipe(
     A.filter(roots, (root) => worktreeRemovalRootAdmits(root, name)),
     A.map((root) => ({ root, target: path.join(root.path, name) })),
     A.dedupeWith((left, right) => Str.Equivalence(left.target, right.target))
-  );
+  )
 
 /**
  * Resolve a clone's removal roots from the environment and its fleet registry.
@@ -181,12 +182,12 @@ export const worktreeRemovalCandidates = ({
 export const resolveWorktreeRemovalRoots = Effect.fn("RemovalRoots.resolve")(function* (
   mainCheckout: string
 ): Effect.fn.Return<ReadonlyArray<WorktreeRemovalRoot>, never, FileSystem.FileSystem | Path.Path> {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const home = yield* Config.option(Config.String("HOME")).pipe(
     Effect.map(O.filter(Str.isNonEmpty)),
     Effect.orElseSucceed(O.none)
-  );
-  const repository = yield* readCloneFleetRepository(mainCheckout);
-  const configured = yield* readConfiguredFleetRoots(repository).pipe(Effect.orElseSucceed(O.none));
-  return worktreeRemovalRoots({ path, mainCheckout, home, configured });
-});
+  )
+  const repository = yield* readCloneFleetRepository(mainCheckout)
+  const configured = yield* readConfiguredFleetRoots(repository).pipe(Effect.orElseSucceed(O.none))
+  return worktreeRemovalRoots({ path, mainCheckout, home, configured })
+})

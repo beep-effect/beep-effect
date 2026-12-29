@@ -1,24 +1,25 @@
-import { Git, GitCommandError, GitOptions, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
-import { runCollected } from "@beep/git/internal/run";
-import { $GitId } from "@beep/identity/packages";
-import { NodeServices } from "@effect/platform-node";
-import { assert, describe, it } from "@effect/vitest";
-import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import { NodeServices } from "@effect/platform-node"
+import { assert, describe, it } from "@effect/vitest"
+import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $GitId.create("Git.int.test");
+import { Git, GitCommandError, GitOptions, NotARepositoryError, UnknownRefError } from "@beep/git/Git"
+import { runCollected } from "@beep/git/internal/run"
+import { $GitId } from "@beep/identity/packages"
+
+const $I = $GitId.create("Git.int.test")
 
 class FixtureSetupError extends S.TaggedError<FixtureSetupError, { readonly brand: unique symbol }>(
   $I`FixtureSetupError`
@@ -31,18 +32,18 @@ class FixtureSetupError extends S.TaggedError<FixtureSetupError, { readonly bran
 const FixtureServices = Layer.effect(
   ChildProcessSpawner.ChildProcessSpawner,
   Effect.gen(function* () {
-    const real = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const real = yield* ChildProcessSpawner.ChildProcessSpawner
     return ChildProcessSpawner.make((command) =>
       real.spawn(ChildProcess.setEnv(command, { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" }))
-    );
+    )
   })
-).pipe(Layer.provideMerge(NodeServices.layer));
+).pipe(Layer.provideMerge(NodeServices.layer))
 
-const TestLayer = Git.layer.pipe(Layer.provideMerge(FixtureServices));
+const TestLayer = Git.layer.pipe(Layer.provideMerge(FixtureServices))
 
-const encodeSshArgvJson = S.encodeEffect(S.fromJsonString(S.Array(S.String)));
+const encodeSshArgvJson = S.encodeEffect(S.fromJsonString(S.Array(S.String)))
 
-const SERVICE_LOCALE_AND_PROMPT_PINS = { LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" } as const;
+const SERVICE_LOCALE_AND_PROMPT_PINS = { LC_ALL: "C", GIT_TERMINAL_PROMPT: "0" } as const
 
 const runFixtureGit = (
   cwd: string,
@@ -57,135 +58,135 @@ const runFixtureGit = (
         ? Effect.succeed(result.stdout)
         : Effect.die(
             FixtureSetupError.make({
-              message: `fixture setup failed: git ${A.join(args, " ")} in ${cwd} (exit ${result.exitCode}): ${result.stderr}`,
+              message: `fixture setup failed: git ${A.join(args, " ")} in ${cwd} (exit ${result.exitCode}): ${result.stderr}`
             })
           )
     )
-  );
+  )
 
 interface RepoFixture {
-  readonly bigContent: string;
-  readonly branchCommit: string;
-  readonly commit1: string;
-  readonly commit2: string;
-  readonly commit3: string;
-  readonly dir: string;
-  readonly forkPoint: string;
-  readonly tag: string;
+  readonly bigContent: string
+  readonly branchCommit: string
+  readonly commit1: string
+  readonly commit2: string
+  readonly commit3: string
+  readonly dir: string
+  readonly forkPoint: string
+  readonly tag: string
 }
 
-const OVER_ANY_PIPE_BUFFER_BYTES = 1_500_000;
+const OVER_ANY_PIPE_BUFFER_BYTES = 1_500_000
 
 const generateBigText = (size: number): string => {
-  const line = "the quick brown fox jumps over the lazy dog\n";
-  return pipe(line, Str.repeat(Math.ceil(size / line.length)), Str.slice(0, size));
-};
+  const line = "the quick brown fox jumps over the lazy dog\n"
+  return pipe(line, Str.repeat(Math.ceil(size / line.length)), Str.slice(0, size))
+}
 
 const buildFixture = Effect.fnUntraced(function* (dir: string) {
-  const nonSurfaceGit = (args: ReadonlyArray<string>) => runFixtureGit(dir, args);
-  const git = yield* Git;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const join = (...parts: ReadonlyArray<string>) => path.join(...parts);
+  const nonSurfaceGit = (args: ReadonlyArray<string>) => runFixtureGit(dir, args)
+  const git = yield* Git
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const join = (...parts: ReadonlyArray<string>) => path.join(...parts)
 
-  yield* nonSurfaceGit(["-c", "init.defaultBranch=main", "init"]);
-  yield* nonSurfaceGit(["config", "user.email", "git-integration@example.com"]);
-  yield* nonSurfaceGit(["config", "user.name", "Git Integration"]);
+  yield* nonSurfaceGit(["-c", "init.defaultBranch=main", "init"])
+  yield* nonSurfaceGit(["config", "user.email", "git-integration@example.com"])
+  yield* nonSurfaceGit(["config", "user.name", "Git Integration"])
 
-  yield* fs.writeFileString(join(dir, "a.txt"), "one\n");
-  yield* fs.writeFileString(join(dir, "file with space.txt"), "space content\n");
-  yield* fs.writeFileString(join(dir, "deleted.txt"), "will be deleted\n");
-  yield* nonSurfaceGit(["add", "-A"]);
-  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit1"]);
-  const raw1 = yield* nonSurfaceGit(["rev-parse", "HEAD"]);
-  const commit1 = Str.trim(raw1);
+  yield* fs.writeFileString(join(dir, "a.txt"), "one\n")
+  yield* fs.writeFileString(join(dir, "file with space.txt"), "space content\n")
+  yield* fs.writeFileString(join(dir, "deleted.txt"), "will be deleted\n")
+  yield* nonSurfaceGit(["add", "-A"])
+  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit1"])
+  const raw1 = yield* nonSurfaceGit(["rev-parse", "HEAD"])
+  const commit1 = Str.trim(raw1)
 
-  yield* nonSurfaceGit(["branch", "feature/git"]);
-  yield* git.checkout(dir, "feature/git").pipe(Effect.orDie);
-  yield* fs.writeFileString(join(dir, "feature.txt"), "feature content\n");
-  yield* nonSurfaceGit(["add", "-A"]);
-  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "branch commit"]);
-  const raw2 = yield* nonSurfaceGit(["rev-parse", "HEAD"]);
-  const branchCommit = Str.trim(raw2);
+  yield* nonSurfaceGit(["branch", "feature/git"])
+  yield* git.checkout(dir, "feature/git").pipe(Effect.orDie)
+  yield* fs.writeFileString(join(dir, "feature.txt"), "feature content\n")
+  yield* nonSurfaceGit(["add", "-A"])
+  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "branch commit"])
+  const raw2 = yield* nonSurfaceGit(["rev-parse", "HEAD"])
+  const branchCommit = Str.trim(raw2)
 
-  yield* git.checkout(dir, "main").pipe(Effect.orDie);
-  yield* fs.writeFileString(join(dir, "a.txt"), "two\n");
-  yield* fs.remove(join(dir, "deleted.txt"));
-  yield* nonSurfaceGit(["add", "-A"]);
-  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit2"]);
-  const raw3 = yield* nonSurfaceGit(["rev-parse", "HEAD"]);
-  const commit2 = Str.trim(raw3);
+  yield* git.checkout(dir, "main").pipe(Effect.orDie)
+  yield* fs.writeFileString(join(dir, "a.txt"), "two\n")
+  yield* fs.remove(join(dir, "deleted.txt"))
+  yield* nonSurfaceGit(["add", "-A"])
+  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit2"])
+  const raw3 = yield* nonSurfaceGit(["rev-parse", "HEAD"])
+  const commit2 = Str.trim(raw3)
 
-  yield* nonSurfaceGit(["tag", "v1.0.0", commit2]);
+  yield* nonSurfaceGit(["tag", "v1.0.0", commit2])
 
-  const bigContent = generateBigText(OVER_ANY_PIPE_BUFFER_BYTES);
-  yield* fs.writeFileString(join(dir, "big.txt"), bigContent);
-  yield* nonSurfaceGit(["add", "-A"]);
-  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit3: add big file"]);
-  const raw4 = yield* nonSurfaceGit(["rev-parse", "HEAD"]);
-  const commit3 = Str.trim(raw4);
+  const bigContent = generateBigText(OVER_ANY_PIPE_BUFFER_BYTES)
+  yield* fs.writeFileString(join(dir, "big.txt"), bigContent)
+  yield* nonSurfaceGit(["add", "-A"])
+  yield* nonSurfaceGit(["-c", "commit.gpgsign=false", "commit", "-m", "commit3: add big file"])
+  const raw4 = yield* nonSurfaceGit(["rev-parse", "HEAD"])
+  const commit3 = Str.trim(raw4)
 
-  const raw5 = yield* nonSurfaceGit(["merge-base", "main", "feature/git"]);
-  const forkPoint = Str.trim(raw5);
+  const raw5 = yield* nonSurfaceGit(["merge-base", "main", "feature/git"])
+  const forkPoint = Str.trim(raw5)
 
-  return { dir, commit1, commit2, commit3, branchCommit, forkPoint, tag: "v1.0.0", bigContent };
-});
+  return { dir, commit1, commit2, commit3, branchCommit, forkPoint, tag: "v1.0.0", bigContent }
+})
 
-let fixture: RepoFixture;
+let fixture: RepoFixture
 
 const RepoFixtureLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const fixtureDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-" });
-    fixture = yield* buildFixture(fixtureDir);
+    const fs = yield* FileSystem.FileSystem
+    const fixtureDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-" })
+    fixture = yield* buildFixture(fixtureDir)
   })
-);
+)
 
 it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds" })(
   "Git against a real git binary and filesystem, beyond the scripted spawner",
   (it) => {
     it.effect("show at both commits: changed content differs", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const atCommit1 = yield* git.show(fixture.dir, fixture.commit1, "a.txt");
-        const atCommit2 = yield* git.show(fixture.dir, fixture.commit2, "a.txt");
-        assertSome(atCommit1, "one\n");
-        assertSome(atCommit2, "two\n");
-        assert.notDeepEqual(atCommit1, atCommit2);
+        const git = yield* Git
+        const atCommit1 = yield* git.show(fixture.dir, fixture.commit1, "a.txt")
+        const atCommit2 = yield* git.show(fixture.dir, fixture.commit2, "a.txt")
+        assertSome(atCommit1, "one\n")
+        assertSome(atCommit2, "two\n")
+        assert.notDeepEqual(atCommit1, atCommit2)
       })
-    );
+    )
 
     it.effect("show of a file deleted at the later ref resolves Option.none", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const beforeDeletion = yield* git.show(fixture.dir, fixture.commit1, "deleted.txt");
-        const afterDeletion = yield* git.show(fixture.dir, fixture.commit2, "deleted.txt");
-        assertSome(beforeDeletion, "will be deleted\n");
-        assertNone(afterDeletion);
+        const git = yield* Git
+        const beforeDeletion = yield* git.show(fixture.dir, fixture.commit1, "deleted.txt")
+        const afterDeletion = yield* git.show(fixture.dir, fixture.commit2, "deleted.txt")
+        assertSome(beforeDeletion, "will be deleted\n")
+        assertNone(afterDeletion)
       })
-    );
+    )
 
     it.effect("show of the index resolves Option.none for a path removed from it or never added", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const tracked = yield* git.show(fixture.dir, "", "a.txt");
-        const removed = yield* git.show(fixture.dir, "", "deleted.txt");
-        assertSome(tracked, "two\n");
-        assertNone(removed);
-        const onDisk = path.join(fixture.dir, "untracked.txt");
+        const git = yield* Git
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const tracked = yield* git.show(fixture.dir, "", "a.txt")
+        const removed = yield* git.show(fixture.dir, "", "deleted.txt")
+        assertSome(tracked, "two\n")
+        assertNone(removed)
+        const onDisk = path.join(fixture.dir, "untracked.txt")
         yield* Effect.acquireUseRelease(
           fs.writeFileString(onDisk, "present on disk but not in the index\n"),
           () => git.show(fixture.dir, "", "untracked.txt").pipe(Effect.map(assertNone)),
           () => fs.remove(onDisk).pipe(Effect.orDie)
-        );
+        )
       })
-    );
+    )
 
     it.effect("show recognizes missing paths after Git configuration warnings", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
+        const git = yield* Git
         yield* Effect.acquireUseRelease(
           runFixtureGit(fixture.dir, ["config", "--local", "core.fsyncObjectFiles", "true"]),
           () =>
@@ -194,30 +195,30 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
                 ChildProcess.setCwd(
                   ChildProcess.make("git", ["show", `${fixture.commit1}:missing.txt`], {
                     env: SERVICE_LOCALE_AND_PROMPT_PINS,
-                    extendEnv: true,
+                    extendEnv: true
                   }),
                   fixture.dir
                 )
-              );
-              assert.strictEqual(raw.exitCode, 128);
-              assert.isTrue(Str.startsWith("warning: core.fsyncObjectFiles is deprecated")(raw.stderr));
-              assert.isTrue(Str.includes("\nfatal: path 'missing.txt' does not exist in")(raw.stderr));
+              )
+              assert.strictEqual(raw.exitCode, 128)
+              assert.isTrue(Str.startsWith("warning: core.fsyncObjectFiles is deprecated")(raw.stderr))
+              assert.isTrue(Str.includes("\nfatal: path 'missing.txt' does not exist in")(raw.stderr))
               yield* Effect.forEach(
                 ["missing.txt", "unknown revision", "prefix\nnot a git repository"],
                 (path) => git.show(fixture.dir, fixture.commit1, path).pipe(Effect.map(assertNone)),
                 { concurrency: 1, discard: true }
-              );
+              )
             }),
           () => runFixtureGit(fixture.dir, ["config", "--local", "--unset", "core.fsyncObjectFiles"])
-        );
+        )
       })
-    );
+    )
 
     it.effect("show keeps diagnostic-like missing filenames in the absent-at-ref case", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+        const git = yield* Git
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
         yield* Effect.forEach(
           A.make(
             "not a git repository",
@@ -230,190 +231,190 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
           ),
           (path) => git.show(fixture.dir, fixture.commit1, path).pipe(Effect.map(assertNone)),
           { concurrency: 1, discard: true }
-        );
-        const onDisk = path.join(fixture.dir, "unknown revision");
+        )
+        const onDisk = path.join(fixture.dir, "unknown revision")
         yield* Effect.acquireUseRelease(
           fs.writeFileString(onDisk, "present on disk but not committed\n"),
           () => git.show(fixture.dir, fixture.commit1, "unknown revision").pipe(Effect.map(assertNone)),
           () => fs.remove(onDisk).pipe(Effect.orDie)
-        );
+        )
       })
-    );
+    )
 
     it.effect("show does not turn an invalid ref containing absence wording into a missing file", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
+        const git = yield* Git
         for (const ref of ["does not exist in", "missing\nfatal: path 'spoof' does not exist in 'HEAD'"]) {
-          const failure = yield* git.show(fixture.dir, ref, "a.txt").pipe(Effect.flip);
-          assert.instanceOf(failure, UnknownRefError);
+          const failure = yield* git.show(fixture.dir, ref, "a.txt").pipe(Effect.flip)
+          assert.instanceOf(failure, UnknownRefError)
         }
       })
-    );
+    )
 
     it.effect("lsTree includes the space-path entry", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const entries = yield* git.lsTree(fixture.dir, fixture.commit1);
-        const spaced = O.getOrUndefined(A.findFirst(entries, (entry) => entry.path === "file with space.txt"));
-        assert.isDefined(spaced);
-        assert.strictEqual(spaced?.type, "blob");
-        assert.match(spaced?.oid ?? "", /^[0-9a-f]{40}$/);
+        const git = yield* Git
+        const entries = yield* git.lsTree(fixture.dir, fixture.commit1)
+        const spaced = O.getOrUndefined(A.findFirst(entries, (entry) => entry.path === "file with space.txt"))
+        assert.isDefined(spaced)
+        assert.strictEqual(spaced?.type, "blob")
+        assert.match(spaced?.oid ?? "", /^[0-9a-f]{40}$/)
       })
-    );
+    )
 
     it.effect("refExists: true for the tag, false for a bogus ref", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const refExists6 = yield* git.refExists(fixture.dir, "v1.0.0");
-        assert.isTrue(refExists6);
-        const refExists7 = yield* git.refExists(fixture.dir, "no-such-branch");
-        assert.isFalse(refExists7, "a real nonexistent branch resolves Success(false), never a defect");
+        const git = yield* Git
+        const refExists6 = yield* git.refExists(fixture.dir, "v1.0.0")
+        assert.isTrue(refExists6)
+        const refExists7 = yield* git.refExists(fixture.dir, "no-such-branch")
+        assert.isFalse(refExists7, "a real nonexistent branch resolves Success(false), never a defect")
       })
-    );
+    )
 
     it.effect("mergeBase on branched history equals the fork-point SHA captured during setup", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const base = yield* git.mergeBase(fixture.dir, "main", "feature/git");
-        assert.strictEqual(base, fixture.forkPoint);
-        assert.strictEqual(base, fixture.commit1);
-        const probeSiblingWrapsSameSha = yield* git.mergeBaseOption(fixture.dir, "main", "feature/git");
-        assertSome(probeSiblingWrapsSameSha, fixture.forkPoint);
+        const git = yield* Git
+        const base = yield* git.mergeBase(fixture.dir, "main", "feature/git")
+        assert.strictEqual(base, fixture.forkPoint)
+        assert.strictEqual(base, fixture.commit1)
+        const probeSiblingWrapsSameSha = yield* git.mergeBaseOption(fixture.dir, "main", "feature/git")
+        assertSome(probeSiblingWrapsSameSha, fixture.forkPoint)
       })
-    );
+    )
 
     it.effect("isAncestor reads reachability from the exit code: fork point yes, branch tip into main no", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const isAncestor8 = yield* git.isAncestor(fixture.dir, fixture.commit1, fixture.branchCommit);
-        assert.isTrue(isAncestor8);
-        const isAncestor9 = yield* git.isAncestor(fixture.dir, fixture.commit1, "main");
-        assert.isTrue(isAncestor9);
-        const commitIsItsOwnAncestor = yield* git.isAncestor(fixture.dir, fixture.commit2, fixture.commit2);
-        assert.isTrue(commitIsItsOwnAncestor);
-        const isAncestor11 = yield* git.isAncestor(fixture.dir, fixture.branchCommit, "main");
-        assert.isFalse(isAncestor11);
-        const isAncestor12 = yield* git.isAncestor(fixture.dir, fixture.commit2, "feature/git");
-        assert.isFalse(isAncestor12);
-        const unknown = yield* Effect.flip(git.isAncestor(fixture.dir, Str.repeat(40)("0"), "main"));
-        assert.instanceOf(unknown, UnknownRefError);
+        const git = yield* Git
+        const isAncestor8 = yield* git.isAncestor(fixture.dir, fixture.commit1, fixture.branchCommit)
+        assert.isTrue(isAncestor8)
+        const isAncestor9 = yield* git.isAncestor(fixture.dir, fixture.commit1, "main")
+        assert.isTrue(isAncestor9)
+        const commitIsItsOwnAncestor = yield* git.isAncestor(fixture.dir, fixture.commit2, fixture.commit2)
+        assert.isTrue(commitIsItsOwnAncestor)
+        const isAncestor11 = yield* git.isAncestor(fixture.dir, fixture.branchCommit, "main")
+        assert.isFalse(isAncestor11)
+        const isAncestor12 = yield* git.isAncestor(fixture.dir, fixture.commit2, "feature/git")
+        assert.isFalse(isAncestor12)
+        const unknown = yield* Effect.flip(git.isAncestor(fixture.dir, Str.repeat(40)("0"), "main"))
+        assert.instanceOf(unknown, UnknownRefError)
       })
-    );
+    )
 
     it.effect("worktreePrune drops the registration of a linked worktree whose directory was removed", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-prune-" });
-        const linked = path.join(parent, "linked");
-        yield* git.worktreeAdd(fixture.dir, linked, { ref: fixture.commit1, detach: true });
-        const realLinked = yield* fs.realPath(linked);
-        const before = yield* git.worktreeList(fixture.dir);
-        assert.isTrue(A.some(before, (entry) => entry.path === realLinked));
-        yield* fs.remove(linked, { recursive: true });
-        yield* git.worktreePrune(fixture.dir);
-        const after = yield* git.worktreeList(fixture.dir);
-        assert.isFalse(A.some(after, (entry) => entry.path === realLinked));
+        const git = yield* Git
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-prune-" })
+        const linked = path.join(parent, "linked")
+        yield* git.worktreeAdd(fixture.dir, linked, { ref: fixture.commit1, detach: true })
+        const realLinked = yield* fs.realPath(linked)
+        const before = yield* git.worktreeList(fixture.dir)
+        assert.isTrue(A.some(before, (entry) => entry.path === realLinked))
+        yield* fs.remove(linked, { recursive: true })
+        yield* git.worktreePrune(fixture.dir)
+        const after = yield* git.worktreeList(fixture.dir)
+        assert.isFalse(A.some(after, (entry) => entry.path === realLinked))
       })
-    );
+    )
 
     it.effect("worktreeLock keeps a missing worktree's registration through prune until worktreeUnlock", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-lock-" });
-        const linked = path.join(parent, "linked");
-        yield* git.worktreeAdd(fixture.dir, linked, { ref: fixture.commit1, detach: true });
-        const realLinked = yield* fs.realPath(linked);
-        yield* git.worktreeLock(fixture.dir, linked, { reason: "fenced" });
-        yield* fs.rename(linked, `${linked}.aside`);
-        yield* git.worktreePrune(fixture.dir);
-        const locked = yield* git.worktreeList(fixture.dir);
+        const git = yield* Git
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const parent = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-lock-" })
+        const linked = path.join(parent, "linked")
+        yield* git.worktreeAdd(fixture.dir, linked, { ref: fixture.commit1, detach: true })
+        const realLinked = yield* fs.realPath(linked)
+        yield* git.worktreeLock(fixture.dir, linked, { reason: "fenced" })
+        yield* fs.rename(linked, `${linked}.aside`)
+        yield* git.worktreePrune(fixture.dir)
+        const locked = yield* git.worktreeList(fixture.dir)
         assert.deepStrictEqual(
           A.findFirst(locked, (entry) => entry.path === realLinked).pipe(O.map((entry) => entry.locked)),
           O.some("fenced")
-        );
-        yield* git.worktreeUnlock(fixture.dir, linked);
-        yield* git.worktreePrune(fixture.dir);
-        const after = yield* git.worktreeList(fixture.dir);
-        assert.isFalse(A.some(after, (entry) => entry.path === realLinked));
+        )
+        yield* git.worktreeUnlock(fixture.dir, linked)
+        yield* git.worktreePrune(fixture.dir)
+        const after = yield* git.worktreeList(fixture.dir)
+        assert.isFalse(A.some(after, (entry) => entry.path === realLinked))
       })
-    );
+    )
 
     it.effect("changedFiles across the two commits names exactly the changed and deleted files", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const changed = yield* git.changedFiles(fixture.dir, { base: fixture.commit1, head: fixture.commit2 });
-        assert.deepStrictEqual([...changed].sort(), ["a.txt", "deleted.txt"]);
+        const git = yield* Git
+        const changed = yield* git.changedFiles(fixture.dir, { base: fixture.commit1, head: fixture.commit2 })
+        assert.deepStrictEqual([...changed].sort(), ["a.txt", "deleted.txt"])
       })
-    );
+    )
 
     it.effect("revParse of the tag resolves a 40-char SHA equal to commit2", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const resolved = yield* git.revParse(fixture.dir, "v1.0.0");
-        assert.match(resolved, /^[0-9a-f]{40}$/);
-        assert.strictEqual(resolved, fixture.commit2);
+        const git = yield* Git
+        const resolved = yield* git.revParse(fixture.dir, "v1.0.0")
+        assert.match(resolved, /^[0-9a-f]{40}$/)
+        assert.strictEqual(resolved, fixture.commit2)
       })
-    );
+    )
 
     it.effect(
       "show round-trips a file well over pipe-buffer size — content fidelity, not the concurrency guard",
       () =>
         Effect.gen(function* () {
-          const git = yield* Git;
-          const shown = yield* git.show(fixture.dir, fixture.commit3, "big.txt");
-          assertSome(shown, fixture.bigContent);
-          const content = O.getOrThrow(shown);
-          assert.strictEqual(content.length, fixture.bigContent.length);
-          assert.strictEqual(Str.slice(0, 200)(content), Str.slice(0, 200)(fixture.bigContent));
-          assert.strictEqual(Str.slice(-200)(content), Str.slice(-200)(fixture.bigContent));
+          const git = yield* Git
+          const shown = yield* git.show(fixture.dir, fixture.commit3, "big.txt")
+          assertSome(shown, fixture.bigContent)
+          const content = O.getOrThrow(shown)
+          assert.strictEqual(content.length, fixture.bigContent.length)
+          assert.strictEqual(Str.slice(0, 200)(content), Str.slice(0, 200)(fixture.bigContent))
+          assert.strictEqual(Str.slice(-200)(content), Str.slice(-200)(fixture.bigContent))
           assert.strictEqual(
             content,
             fixture.bigContent,
             "stdout is index 0 of runCollected's Effect.all, so even a sequential collector drains this one-stream read"
-          );
+          )
         }),
       10_000
-    );
+    )
 
     it.effect(
       "show of big.txt under a 64 KiB maxOutputBytes fails kind truncated without deadlocking; the default succeeds",
       () =>
         Effect.gen(function* () {
-          const bounded = yield* Git.makeWith(GitOptions.make({ maxOutputBytes: 64 * 1024 }));
-          const failure = yield* Effect.flip(bounded.show(fixture.dir, fixture.commit3, "big.txt"));
-          assert.instanceOf(failure, GitCommandError);
+          const bounded = yield* Git.makeWith(GitOptions.make({ maxOutputBytes: 64 * 1024 }))
+          const failure = yield* Effect.flip(bounded.show(fixture.dir, fixture.commit3, "big.txt"))
+          assert.instanceOf(failure, GitCommandError)
           if (S.is(GitCommandError)(failure)) {
             assert.strictEqual(
               failure.kind,
               "truncated",
               "past the ceiling the collector kills the child and fails typed, never deadlocking on a half-drained pipe"
-            );
-            assert.include(failure.detail, "stdout");
-            assert.include(failure.detail, `${64 * 1024} byte`);
+            )
+            assert.include(failure.detail, "stdout")
+            assert.include(failure.detail, `${64 * 1024} byte`)
           }
-          const git = yield* Git;
-          const show13 = yield* git.show(fixture.dir, fixture.commit3, "big.txt");
-          assertSome(show13, fixture.bigContent);
+          const git = yield* Git
+          const show13 = yield* git.show(fixture.dir, fixture.commit3, "big.txt")
+          assertSome(show13, fixture.bigContent)
         }),
       10_000
-    );
+    )
 
     it.effect("revParse: quiet and plain forms both classify a real nonexistent ref as UnknownRefError", () =>
       Effect.gen(function* () {
-        const git = yield* Git;
-        const quiet = yield* Effect.flip(git.revParse(fixture.dir, "refs/heads/does-not-exist", { quiet: true }));
-        assert.instanceOf(quiet, UnknownRefError);
-        if (S.is(UnknownRefError)(quiet)) assert.strictEqual(quiet.ref, "refs/heads/does-not-exist");
-        const loud = yield* Effect.flip(git.revParse(fixture.dir, "refs/heads/does-not-exist"));
-        assert.instanceOf(loud, UnknownRefError);
-        const tagPeeledToCommit = yield* git.revParse(fixture.dir, fixture.tag, { peel: "commit", quiet: true });
-        assert.strictEqual(tagPeeledToCommit, fixture.commit2);
+        const git = yield* Git
+        const quiet = yield* Effect.flip(git.revParse(fixture.dir, "refs/heads/does-not-exist", { quiet: true }))
+        assert.instanceOf(quiet, UnknownRefError)
+        if (S.is(UnknownRefError)(quiet)) assert.strictEqual(quiet.ref, "refs/heads/does-not-exist")
+        const loud = yield* Effect.flip(git.revParse(fixture.dir, "refs/heads/does-not-exist"))
+        assert.instanceOf(loud, UnknownRefError)
+        const tagPeeledToCommit = yield* git.revParse(fixture.dir, fixture.tag, { peel: "commit", quiet: true })
+        assert.strictEqual(tagPeeledToCommit, fixture.commit2)
       })
-    );
+    )
 
     it.effect(
       "runCollected drains stdout and stderr concurrently under simultaneous backpressure on both pipes",
@@ -422,168 +423,168 @@ it.layer(Layer.provideMerge(RepoFixtureLayer, TestLayer), { timeout: "30 seconds
           const result = yield* runCollected(
             ChildProcess.make("sh", [
               "-c",
-              "head -c 2000000 /dev/zero | tr '\\0' 'e' >&2; head -c 2000000 /dev/zero | tr '\\0' 'o'",
+              "head -c 2000000 /dev/zero | tr '\\0' 'e' >&2; head -c 2000000 /dev/zero | tr '\\0' 'o'"
             ])
-          );
+          )
           assert.strictEqual(
             result.exitCode,
             0,
             "stderr fills first while a sequential collector would wait on stdout: only concurrent draining completes"
-          );
-          assert.strictEqual(result.stdout.length, 2_000_000);
-          assert.strictEqual(result.stderr.length, 2_000_000);
-          assert.strictEqual(result.stdout[0], "o");
-          assert.strictEqual(result.stderr[0], "e");
+          )
+          assert.strictEqual(result.stdout.length, 2_000_000)
+          assert.strictEqual(result.stderr.length, 2_000_000)
+          assert.strictEqual(result.stdout[0], "o")
+          assert.strictEqual(result.stderr[0], "e")
         }),
       15_000
-    );
+    )
 
-    let dirtyDir = "";
+    let dirtyDir = ""
 
     const DirtyRepoLayer = Layer.effectDiscard(
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const join = (...parts: ReadonlyArray<string>) => path.join(...parts);
-        dirtyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-dirty-" });
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const join = (...parts: ReadonlyArray<string>) => path.join(...parts)
+        dirtyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-dirty-" })
 
-        const raw = (args: ReadonlyArray<string>) => runFixtureGit(dirtyDir, args);
-        yield* raw(["-c", "init.defaultBranch=main", "init"]);
-        yield* raw(["config", "user.email", "git-integration@example.com"]);
-        yield* raw(["config", "user.name", "Git Integration"]);
-        yield* raw(["config", "diff.relative", "true"]);
-        yield* fs.writeFileString(join(dirtyDir, "tracked.txt"), "one\n");
-        yield* fs.makeDirectory(join(dirtyDir, "pkg"), { recursive: true });
-        yield* fs.writeFileString(join(dirtyDir, "pkg", "mod.txt"), "one\n");
-        yield* raw(["add", "-A"]);
-        yield* raw(["-c", "commit.gpgsign=false", "commit", "-m", "base"]);
-        yield* fs.writeFileString(join(dirtyDir, "tracked.txt"), "two\n");
-        yield* fs.writeFileString(join(dirtyDir, "pkg", "mod.txt"), "two\n");
-        yield* fs.writeFileString(join(dirtyDir, "staged.txt"), "new\n");
-        yield* raw(["add", "staged.txt"]);
-        yield* fs.writeFileString(join(dirtyDir, "untracked.txt"), "loose\n");
+        const raw = (args: ReadonlyArray<string>) => runFixtureGit(dirtyDir, args)
+        yield* raw(["-c", "init.defaultBranch=main", "init"])
+        yield* raw(["config", "user.email", "git-integration@example.com"])
+        yield* raw(["config", "user.name", "Git Integration"])
+        yield* raw(["config", "diff.relative", "true"])
+        yield* fs.writeFileString(join(dirtyDir, "tracked.txt"), "one\n")
+        yield* fs.makeDirectory(join(dirtyDir, "pkg"), { recursive: true })
+        yield* fs.writeFileString(join(dirtyDir, "pkg", "mod.txt"), "one\n")
+        yield* raw(["add", "-A"])
+        yield* raw(["-c", "commit.gpgsign=false", "commit", "-m", "base"])
+        yield* fs.writeFileString(join(dirtyDir, "tracked.txt"), "two\n")
+        yield* fs.writeFileString(join(dirtyDir, "pkg", "mod.txt"), "two\n")
+        yield* fs.writeFileString(join(dirtyDir, "staged.txt"), "new\n")
+        yield* raw(["add", "staged.txt"])
+        yield* fs.writeFileString(join(dirtyDir, "untracked.txt"), "loose\n")
       })
-    );
+    )
 
     it.layer(DirtyRepoLayer, { timeout: "30 seconds" })("workingChanges, in its own dirty repository", (it) => {
       it.effect("relative:true reports cwd-relative paths from the repo root (--relative honored)", () =>
         Effect.gen(function* () {
-          const git = yield* Git;
-          const changed = yield* git.workingChanges(dirtyDir, { relative: true });
-          assert.deepStrictEqual([...changed].sort(), ["pkg/mod.txt", "staged.txt", "tracked.txt", "untracked.txt"]);
+          const git = yield* Git
+          const changed = yield* git.workingChanges(dirtyDir, { relative: true })
+          assert.deepStrictEqual([...changed].sort(), ["pkg/mod.txt", "staged.txt", "tracked.txt", "untracked.txt"])
         })
-      );
+      )
 
       it.effect(
         "relative:false from a NESTED cwd stays repo-root-relative despite diff.relative=true (--no-relative overrides the config)",
         () =>
           Effect.gen(function* () {
-            const git = yield* Git;
-            const path = yield* Path.Path;
-            const changed = yield* git.workingChanges(path.join(dirtyDir, "pkg"), { relative: false });
+            const git = yield* Git
+            const path = yield* Path.Path
+            const changed = yield* git.workingChanges(path.join(dirtyDir, "pkg"), { relative: false })
             assert.deepStrictEqual(
               [...changed].sort(),
               ["pkg/mod.txt", "staged.txt", "tracked.txt"],
               "--no-relative keeps the diffs repo-wide and repo-root-spelled from pkg/, where an inherited diff.relative would leave a lone mod.txt; untracked.txt is absent because ls-files is cwd-scoped"
-            );
+            )
           })
-      );
-    });
+      )
+    })
 
-    let cloneDir = "";
+    let cloneDir = ""
 
     const CloneLayer = Layer.effectDiscard(
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        cloneDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-clone-" });
-        yield* runFixtureGit(path.dirname(cloneDir), ["clone", fixture.dir, cloneDir]);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        cloneDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-clone-" })
+        yield* runFixtureGit(path.dirname(cloneDir), ["clone", fixture.dir, cloneDir])
       })
-    );
+    )
 
     it.layer(CloneLayer, { timeout: "30 seconds" })("checkout, in its own clone", (it) => {
       it.effect("checkout moves HEAD, verified via revParse", () =>
         Effect.gen(function* () {
-          const git = yield* Git;
-          const before = yield* git.revParse(cloneDir, "HEAD");
-          assert.strictEqual(before, fixture.commit3, "a fresh clone checks out the default branch, main, at commit3");
+          const git = yield* Git
+          const before = yield* git.revParse(cloneDir, "HEAD")
+          assert.strictEqual(before, fixture.commit3, "a fresh clone checks out the default branch, main, at commit3")
 
-          yield* git.checkout(cloneDir, fixture.branchCommit);
+          yield* git.checkout(cloneDir, fixture.branchCommit)
 
-          const after = yield* git.revParse(cloneDir, "HEAD");
-          assert.strictEqual(after, fixture.branchCommit);
-          assert.notStrictEqual(after, before);
+          const after = yield* git.revParse(cloneDir, "HEAD")
+          assert.strictEqual(after, fixture.branchCommit)
+          assert.notStrictEqual(after, before)
         })
-      );
-    });
+      )
+    })
 
     describe("an empty directory is not a repository", () => {
       it.effect("revParse fails with NotARepositoryError", () =>
         Effect.gen(function* () {
-          const git = yield* Git;
-          const fs = yield* FileSystem.FileSystem;
-          const emptyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-empty-" });
-          const failure = yield* Effect.flip(git.revParse(emptyDir, "HEAD"));
-          assert.instanceOf(failure, NotARepositoryError);
+          const git = yield* Git
+          const fs = yield* FileSystem.FileSystem
+          const emptyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-empty-" })
+          const failure = yield* Effect.flip(git.revParse(emptyDir, "HEAD"))
+          assert.instanceOf(failure, NotARepositoryError)
         })
-      );
+      )
 
       it.effect("refExists fails with NotARepositoryError, never silently false", () =>
         Effect.gen(function* () {
-          const git = yield* Git;
-          const fs = yield* FileSystem.FileSystem;
-          const emptyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-empty-" });
-          const failure = yield* Effect.flip(git.refExists(emptyDir, "HEAD"));
-          assert.instanceOf(failure, NotARepositoryError);
+          const git = yield* Git
+          const fs = yield* FileSystem.FileSystem
+          const emptyDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-int-empty-" })
+          const failure = yield* Effect.flip(git.refExists(emptyDir, "HEAD"))
+          assert.instanceOf(failure, NotARepositoryError)
         })
-      );
-    });
+      )
+    })
 
-    let sshDir = "";
-    let argvLog = "";
+    let sshDir = ""
+    let argvLog = ""
 
     const SshGitLayer = Layer.fresh(Git.layer).pipe(
       Layer.provide(
         Layer.effect(
           ConfigProvider.ConfigProvider,
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            sshDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-ssh-" });
-            argvLog = path.join(sshDir, "argv.txt");
-            const standInWithOpenSshBasename = path.join(sshDir, "ssh");
+            const fs = yield* FileSystem.FileSystem
+            const path = yield* Path.Path
+            sshDir = yield* fs.makeTempDirectoryScoped({ prefix: "effected-git-ssh-" })
+            argvLog = path.join(sshDir, "argv.txt")
+            const standInWithOpenSshBasename = path.join(sshDir, "ssh")
             yield* fs.writeFileString(
               standInWithOpenSshBasename,
               `#!/bin/sh\nprintf '%s\\n' "$@" >> "${argvLog}"\nexit 1\n`,
               {
-                mode: 0o755,
+                mode: 0o755
               }
-            );
-            return ConfigProvider.fromEnvRecord({ GIT_SSH_COMMAND: standInWithOpenSshBasename });
+            )
+            return ConfigProvider.fromEnvRecord({ GIT_SSH_COMMAND: standInWithOpenSshBasename })
           })
         )
       )
-    );
+    )
 
     it.layer(SshGitLayer, { timeout: "30 seconds" })("ssh pins reach a real git invocation (#670)", (it) => {
       it.effect("appends BatchMode to the caller's own GIT_SSH_COMMAND", () =>
         Effect.gen(function* () {
           const failedLsRemoteViaStandIn = yield* Effect.exit(
             Effect.gen(function* () {
-              const git = yield* Git;
-              return yield* git.lsRemote(sshDir, "ssh://git@example.invalid/repo.git");
+              const git = yield* Git
+              return yield* git.lsRemote(sshDir, "ssh://git@example.invalid/repo.git")
             })
-          );
-          assertExitFailure(failedLsRemoteViaStandIn, failedLsRemoteViaStandIn.pipe(Exit.getCause, O.getOrThrow));
-          const fs = yield* FileSystem.FileSystem;
-          const recorded = yield* fs.readFileString(argvLog, "utf8");
-          const argv = A.filter(Str.split(recorded, "\n"), (line) => line !== "");
+          )
+          assertExitFailure(failedLsRemoteViaStandIn, failedLsRemoteViaStandIn.pipe(Exit.getCause, O.getOrThrow))
+          const fs = yield* FileSystem.FileSystem
+          const recorded = yield* fs.readFileString(argvLog, "utf8")
+          const argv = A.filter(Str.split(recorded, "\n"), (line) => line !== "")
           assert.isTrue(
             A.some(argv, (token, index) => token === "-o" && argv[index + 1] === "BatchMode=yes"),
             `the mock proves the pin is computed; the stand-in is named ssh because only an OpenSSH basename gets it, and a REAL git must hand "-o BatchMode=yes" to ssh, got: ${yield* encodeSshArgvJson(argv)}`
-          );
+          )
         })
-      );
-    });
+      )
+    })
   }
-);
+)

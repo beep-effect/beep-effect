@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { ReviewBatchId } from "@beep/law-practice-domain";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
-import { DefectCause } from "../internal/DefectCause.ts";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.errors");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { ReviewBatchId } from "@beep/law-practice-domain"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { DefectCause } from "../internal/DefectCause.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.errors")
 
 /**
  * **Details**
@@ -42,15 +44,15 @@ export class VerdictBatchLockedError extends S.TaggedError<VerdictBatchLockedErr
   "VerdictBatchLockedError",
   {
     batchId: ReviewBatchId.annotateKey({
-      description: "Locked batch the write targeted.",
+      description: "Locked batch the write targeted."
     }),
     lockedAt: S.DateTimeUtcFromMillis.annotateKey({
-      description: "When the batch was locked, from the closing row's lockedAt.",
-    }),
+      description: "When the batch was locked, from the closing row's lockedAt."
+    })
   },
   $I.annoteError<VerdictBatchLockedError>("VerdictBatchLockedError", {
     title: "Review batch locked",
-    description: "A write targeted a review batch that a lock row has already closed.",
+    description: "A write targeted a review batch that a lock row has already closed."
   })
 ) {}
 
@@ -78,16 +80,16 @@ export class VerdictBatchEmptyError extends S.TaggedError<VerdictBatchEmptyError
   "VerdictBatchEmptyError",
   {
     batchId: ReviewBatchId.annotateKey({
-      description: "Batch the lock targeted; it has no verdict rows.",
-    }),
+      description: "Batch the lock targeted; it has no verdict rows."
+    })
   },
   $I.annoteError<VerdictBatchEmptyError>("VerdictBatchEmptyError", {
     title: "Review batch empty",
-    description: "A lock targeted a review batch that has no verdict rows to carry it.",
+    description: "A lock targeted a review batch that has no verdict rows to carry it."
   })
 ) {}
 
-const VerdictLogOperationBase = LiteralKit(["read", "append"]);
+const VerdictLogOperationBase = LiteralKit(["read", "append"])
 
 /**
  * **Example** (Guard a store operation)
@@ -103,17 +105,17 @@ const VerdictLogOperationBase = LiteralKit(["read", "append"]);
  */
 export const VerdictLogOperation = VerdictLogOperationBase.pipe(
   $I.annoteSchema("VerdictLogOperation", {
-    description: "Verdict-log store operation that failed: reading the rows or appending one.",
+    description: "Verdict-log store operation that failed: reading the rows or appending one."
   }),
   SchemaUtils.withLiteralKitStatics(VerdictLogOperationBase)
-);
+)
 
 /**
  * @see {@link VerdictLogOperation} for the operation names.
  * @category errors
  * @since 0.0.0
  */
-export type VerdictLogOperation = typeof VerdictLogOperation.Type;
+export type VerdictLogOperation = typeof VerdictLogOperation.Type
 
 /**
  * **Details**
@@ -142,17 +144,17 @@ export class VerdictLogError extends S.TaggedError<VerdictLogError, { readonly b
   "VerdictLogError",
   {
     cause: DefectCause.annotateKey({
-      description: "Optional underlying store defect.",
+      description: "Optional underlying store defect."
     }),
     operation: VerdictLogOperation.annotateKey({
-      description: "Store operation that failed.",
+      description: "Store operation that failed."
     }),
     reason: S.NonEmptyString.annotateKey({
-      description: "Diagnostic made of ids, counts and status text only; never verdict notes.",
-    }),
+      description: "Diagnostic made of ids, counts and status text only; never verdict notes."
+    })
   },
   $I.annoteError<VerdictLogError>("VerdictLogError", {
     title: "Verdict log unavailable",
-    description: "The verdict-log store could not read its rows or append one.",
+    description: "The verdict-log store could not read its rows or append one."
   })
 ) {}

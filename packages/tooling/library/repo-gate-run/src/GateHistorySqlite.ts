@@ -21,51 +21,45 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { flow, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Inspectable from "effect/Inspectable"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Ref from "effect/Ref"
+import * as References from "effect/References"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import * as Scope from "effect/Scope"
+import * as Semaphore from "effect/Semaphore"
+import * as Str from "effect/String"
+import * as Reactivity from "effect/reactivity/Reactivity"
+import type * as SqlClient from "effect/sql/SqlClient"
+import * as SqlError from "effect/sql/SqlError"
+
+import type { GateHistoryErrorReason } from "@beep/gate-report/History"
 import {
   DeltaFailure,
   DeltaRun,
   GateHistoryError,
   HistoryConfig,
-  isFlaky,
   Observation,
   ObservationOrigin,
   ObservedOutcome,
-} from "@beep/gate-report/History";
-import { ItemKind } from "@beep/gate-report/Vocabulary";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { flow, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as Inspectable from "effect/Inspectable";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Ref from "effect/Ref";
-import * as References from "effect/References";
-import * as Reactivity from "effect/reactivity/Reactivity";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import * as Scope from "effect/Scope";
-import * as Semaphore from "effect/Semaphore";
-import * as Str from "effect/String";
-import * as SqlError from "effect/sql/SqlError";
-import { HistoryAnswer } from "./GateHistory.ts";
-import {
-  BaselineSnapshot,
-  HistoryItemSeries,
-  HistoryRunView,
-  KnownKey,
-  observesAbsence,
-  withAbsentPassed,
-} from "./GateHistoryRecord.ts";
-import { GateHistoryStore, makeGateHistoryStore } from "./GateHistoryStore.ts";
-import type { GateHistoryErrorReason } from "@beep/gate-report/History";
-import type * as SqlClient from "effect/sql/SqlClient";
+  isFlaky
+} from "@beep/gate-report/History"
+import { ItemKind } from "@beep/gate-report/Vocabulary"
+import { $RepoGateRunId } from "@beep/identity/packages"
+
+import { HistoryAnswer } from "./GateHistory.ts"
 import type {
   HistoryBackend,
   HistoryItemQuery,
@@ -73,10 +67,19 @@ import type {
   HistoryRunsQuery,
   LaneQuery,
   PreviousRunQuery,
-  RecordedRunQuery,
-} from "./GateHistoryRecord.ts";
+  RecordedRunQuery
+} from "./GateHistoryRecord.ts"
+import {
+  BaselineSnapshot,
+  HistoryItemSeries,
+  HistoryRunView,
+  KnownKey,
+  observesAbsence,
+  withAbsentPassed
+} from "./GateHistoryRecord.ts"
+import { GateHistoryStore, makeGateHistoryStore } from "./GateHistoryStore.ts"
 
-const $I = $RepoGateRunId.create("GateHistorySqlite");
+const $I = $RepoGateRunId.create("GateHistorySqlite")
 
 /**
  * Where the SQLite store lives and how it keeps history.
@@ -105,32 +108,32 @@ export class GateHistorySqliteOptions extends S.Opaque<GateHistorySqliteOptions,
   S.Struct({
     filename: S.NonEmptyString,
     config: HistoryConfig.pipe(S.withConstructorDefault(Effect.sync(() => HistoryConfig.make({})))),
-    busyTimeoutMs: S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(S.withConstructorDefault(Effect.succeed(5000))),
+    busyTimeoutMs: S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(S.withConstructorDefault(Effect.succeed(5000)))
   }).pipe(
     $I.annoteSchema("GateHistorySqliteOptions", {
-      description: "The SQLite history store's database file, its history configuration and its busy timeout.",
+      description: "The SQLite history store's database file, its history configuration and its busy timeout."
     })
   )
 ) {}
 
-type Sql = SqlClient.SqlClient;
+type Sql = SqlClient.SqlClient
 
-const BUSY_REASONS = ["LockTimeoutError", "DeadlockError"];
+const BUSY_REASONS = ["LockTimeoutError", "DeadlockError"]
 
 const unwrappedOptionField = (error: unknown, key: "cause" | "message"): unknown => {
-  const value = P.hasProperty(error, key) ? error[key] : undefined;
-  return O.isOption(value) ? O.getOrUndefined(value) : value;
-};
+  const value = P.hasProperty(error, key) ? error[key] : undefined
+  return O.isOption(value) ? O.getOrUndefined(value) : value
+}
 
 const isBusy = (error: unknown): boolean =>
   SqlError.isSqlError(error)
     ? A.contains(BUSY_REASONS, error.reason._tag)
-    : SqlError.isSqlError(unwrappedOptionField(error, "cause")) && isBusy(unwrappedOptionField(error, "cause"));
+    : SqlError.isSqlError(unwrappedOptionField(error, "cause")) && isBusy(unwrappedOptionField(error, "cause"))
 
 const messageOf = (error: unknown): string => {
-  const message = unwrappedOptionField(error, "message");
-  return P.isString(message) && Str.isNonEmpty(message) ? message : Inspectable.toStringUnknown(error);
-};
+  const message = unwrappedOptionField(error, "message")
+  return P.isString(message) && Str.isNonEmpty(message) ? message : Inspectable.toStringUnknown(error)
+}
 
 /**
  * Translate a driver failure into the store's error: a busy or deadlocked
@@ -153,14 +156,14 @@ const messageOf = (error: unknown): string => {
 export const translateStoreError =
   (reason: GateHistoryErrorReason) =>
   (error: unknown): GateHistoryError =>
-    GateHistoryError.make({ reason: isBusy(error) ? "open-busy" : reason, message: messageOf(error) });
+    GateHistoryError.make({ reason: isBusy(error) ? "open-busy" : reason, message: messageOf(error) })
 
-const translate = translateStoreError;
+const translate = translateStoreError
 
 const decodeRows =
   <Row, I>(schema: S.Codec<ReadonlyArray<Row>, I>) =>
   <E>(rows: Effect.Effect<ReadonlyArray<unknown>, E>) =>
-    Effect.flatMap(rows, (raw) => Effect.orDie(S.decodeUnknownEffect(schema)(raw)));
+    Effect.flatMap(rows, (raw) => Effect.orDie(S.decodeUnknownEffect(schema)(raw)))
 
 const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.SqlError>> = [
   (sql) =>
@@ -200,7 +203,7 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
         sql`CREATE INDEX IF NOT EXISTS gate_history_observations_series
           ON gate_history_observations (gate, subject, fingerprint, branch, origin, at_ms)`,
         sql`CREATE INDEX IF NOT EXISTS gate_history_observations_units
-          ON gate_history_observations (gate, subject, branch, origin, unit)`,
+          ON gate_history_observations (gate, subject, branch, origin, unit)`
       ],
       { concurrency: 1, discard: true }
     ),
@@ -215,15 +218,15 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
         sql`INSERT OR IGNORE INTO gate_history_ingested (run_id, branch) SELECT run_id, branch FROM gate_history_runs`,
         sql`INSERT OR IGNORE INTO gate_history_ingested (run_id, branch)
           SELECT DISTINCT run_id, branch FROM gate_history_observations`,
-        sql`ALTER TABLE gate_history_runs ADD COLUMN partial INTEGER NOT NULL DEFAULT 0`,
+        sql`ALTER TABLE gate_history_runs ADD COLUMN partial INTEGER NOT NULL DEFAULT 0`
       ],
       { concurrency: 1, discard: true }
     ),
   (sql) => sql`CREATE TABLE IF NOT EXISTS gate_history_baselines (
     merge_base TEXT NOT NULL, gate TEXT NOT NULL, subject TEXT NOT NULL, run_id TEXT NOT NULL, snapshot_json TEXT NOT NULL,
     PRIMARY KEY (merge_base, gate, subject, run_id)
-  )`,
-];
+  )`
+]
 
 /**
  * The schema version the store migrates to.
@@ -239,27 +242,27 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
  * @category constants
  * @since 0.0.0
  */
-export const SCHEMA_VERSION = MIGRATIONS.length;
+export const SCHEMA_VERSION = MIGRATIONS.length
 
-const VersionRows = S.Array(S.Struct({ user_version: S.Finite }));
+const VersionRows = S.Array(S.Struct({ user_version: S.Finite }))
 
 const schemaVersion = (sql: Sql) =>
-  sql`PRAGMA user_version`.pipe(decodeRows(VersionRows), Effect.map(A.reduce(0, (_, row) => row.user_version)));
+  sql`PRAGMA user_version`.pipe(decodeRows(VersionRows), Effect.map(A.reduce(0, (_, row) => row.user_version)))
 
 const migrate = Effect.fnUntraced(function* (sql: Sql) {
-  const found = yield* schemaVersion(sql);
-  if (found >= SCHEMA_VERSION) return;
+  const found = yield* schemaVersion(sql)
+  if (found >= SCHEMA_VERSION) return
   yield* sql.withTransaction(
     Effect.gen(function* () {
-      const current = yield* schemaVersion(sql);
-      yield* Effect.forEach(A.drop(MIGRATIONS, current), (step) => step(sql), { concurrency: 1, discard: true });
-      yield* sql.unsafe(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+      const current = yield* schemaVersion(sql)
+      yield* Effect.forEach(A.drop(MIGRATIONS, current), (step) => step(sql), { concurrency: 1, discard: true })
+      yield* sql.unsafe(`PRAGMA user_version = ${SCHEMA_VERSION}`)
     })
-  );
-});
+  )
+})
 
-const Units = S.String.pipe(S.Array, S.fromJsonString);
-const Failures = DeltaFailure.pipe(S.Array, S.fromJsonString);
+const Units = S.String.pipe(S.Array, S.fromJsonString)
+const Failures = DeltaFailure.pipe(S.Array, S.fromJsonString)
 
 const ObservationRow = S.Struct({
   run_id: S.String,
@@ -272,10 +275,10 @@ const ObservationRow = S.Struct({
   head: S.NullOr(S.String),
   at_ms: S.Finite,
   outcome: ObservedOutcome,
-  attempt: S.Finite,
-});
-type ObservationRow = typeof ObservationRow.Type;
-const ObservationRows = S.Array(ObservationRow);
+  attempt: S.Finite
+})
+type ObservationRow = typeof ObservationRow.Type
+const ObservationRows = S.Array(ObservationRow)
 
 const RunRow = S.Struct({
   run_id: S.String,
@@ -287,17 +290,17 @@ const RunRow = S.Struct({
   item_kind: ItemKind,
   units_json: Units,
   failed_json: Failures,
-  observations: S.Finite,
-});
-const RunRows = S.Array(RunRow);
-const KnownRows = S.Array(S.Struct({ fingerprint: S.String, unit: S.String, title: S.String }));
-const AnswerRows = S.Array(S.Struct({ branch: S.String, answer_json: S.NullOr(S.String) }));
-const Answer = S.fromJsonString(HistoryAnswer);
-const SnapshotJson = S.fromJsonString(BaselineSnapshot);
-const SnapshotRows = S.Array(S.Struct({ snapshot_json: SnapshotJson }));
-const encodeSnapshot = S.encodeEffect(SnapshotJson);
+  observations: S.Finite
+})
+const RunRows = S.Array(RunRow)
+const KnownRows = S.Array(S.Struct({ fingerprint: S.String, unit: S.String, title: S.String }))
+const AnswerRows = S.Array(S.Struct({ branch: S.String, answer_json: S.NullOr(S.String) }))
+const Answer = S.fromJsonString(HistoryAnswer)
+const SnapshotJson = S.fromJsonString(BaselineSnapshot)
+const SnapshotRows = S.Array(S.Struct({ snapshot_json: SnapshotJson }))
+const encodeSnapshot = S.encodeEffect(SnapshotJson)
 
-const millis = (at: DateTime.Utc): number => DateTime.toEpochMillis(at);
+const millis = (at: DateTime.Utc): number => DateTime.toEpochMillis(at)
 
 const observationOf = (row: ObservationRow): Observation =>
   Observation.make({
@@ -308,27 +311,27 @@ const observationOf = (row: ObservationRow): Observation =>
     origin: row.origin,
     outcome: row.outcome,
     attempt: row.attempt,
-    at: DateTime.makeUnsafe(row.at_ms),
-  });
+    at: DateTime.makeUnsafe(row.at_ms)
+  })
 
 const ingestedRow = (sql: Sql, runId: string) =>
   sql`SELECT branch, answer_json FROM gate_history_ingested WHERE run_id = ${runId}`.pipe(
     decodeRows(AnswerRows),
     Effect.map(A.head)
-  );
+  )
 
 const insertIngested = Effect.fnUntraced(function* (sql: Sql, record: HistoryRunRecord) {
   const answer = yield* pipe(
     O.toArray(record.answer),
     Effect.forEach((kept) => S.encodeEffect(Answer)(kept), { concurrency: 1 }),
     Effect.orDie
-  );
+  )
   return yield* sql`INSERT INTO gate_history_ingested ${sql.insert({
     run_id: record.runId,
     branch: record.branch,
-    answer_json: O.getOrNull(A.head(answer)),
-  })}`;
-});
+    answer_json: O.getOrNull(A.head(answer))
+  })}`
+})
 
 const knownKeys = (sql: Sql, record: HistoryRunRecord) =>
   sql`SELECT DISTINCT fingerprint, unit, title FROM gate_history_observations
@@ -336,11 +339,11 @@ const knownKeys = (sql: Sql, record: HistoryRunRecord) =>
         AND branch = ${record.branch} AND origin = ${record.origin}`.pipe(
     decodeRows(KnownRows),
     Effect.map(A.map((row) => KnownKey.make(row)))
-  );
+  )
 
 const insertRun = Effect.fnUntraced(function* (sql: Sql, record: HistoryRunRecord) {
-  const units = yield* Effect.orDie(S.encodeEffect(Units)(record.units));
-  const failed = yield* Effect.orDie(S.encodeEffect(Failures)(record.failed));
+  const units = yield* Effect.orDie(S.encodeEffect(Units)(record.units))
+  const failed = yield* Effect.orDie(S.encodeEffect(Failures)(record.failed))
   return yield* sql`INSERT INTO gate_history_runs ${sql.insert({
     run_id: record.runId,
     gate: record.gate,
@@ -354,9 +357,9 @@ const insertRun = Effect.fnUntraced(function* (sql: Sql, record: HistoryRunRecor
     units_json: units,
     failed_json: failed,
     observations: A.length(record.entries),
-    partial: record.partial ? 1 : 0,
-  })}`;
-});
+    partial: record.partial ? 1 : 0
+  })}`
+})
 
 const insertObservations = (sql: Sql, record: HistoryRunRecord) =>
   Effect.forEach(
@@ -376,11 +379,11 @@ const insertObservations = (sql: Sql, record: HistoryRunRecord) =>
           head: O.getOrNull(record.head),
           at_ms: millis(record.at),
           outcome: entry.outcome,
-          attempt: entry.attempt,
+          attempt: entry.attempt
         }))
       )}`,
     { concurrency: 1, discard: true }
-  );
+  )
 
 const prune = (sql: Sql, record: HistoryRunRecord, config: HistoryConfig) =>
   Effect.all(
@@ -399,23 +402,23 @@ const prune = (sql: Sql, record: HistoryRunRecord, config: HistoryConfig) =>
               WHERE gate = ${record.gate} AND subject = ${record.subject}
                 AND branch = ${record.branch} AND origin = ${record.origin}
                 AND fingerprint IN (SELECT fingerprint FROM gate_history_observations WHERE run_id = ${record.runId}))
-            WHERE position > ${config.window})`,
+            WHERE position > ${config.window})`
     ],
     { concurrency: 1, discard: true }
-  );
+  )
 
 const insertWithin = (sql: Sql, config: HistoryConfig) =>
   Effect.fnUntraced(function* (record: HistoryRunRecord) {
-    const ingested = yield* ingestedRow(sql, record.runId);
-    if (O.isSome(ingested)) return false;
-    const known = observesAbsence(record) ? yield* knownKeys(sql, record) : [];
-    const full = withAbsentPassed(record, known);
-    yield* insertIngested(sql, full);
-    yield* insertRun(sql, full);
-    yield* insertObservations(sql, full);
-    yield* prune(sql, full, config);
-    return true;
-  });
+    const ingested = yield* ingestedRow(sql, record.runId)
+    if (O.isSome(ingested)) return false
+    const known = observesAbsence(record) ? yield* knownKeys(sql, record) : []
+    const full = withAbsentPassed(record, known)
+    yield* insertIngested(sql, full)
+    yield* insertRun(sql, full)
+    yield* insertObservations(sql, full)
+    yield* prune(sql, full, config)
+    return true
+  })
 
 const laneRows = (sql: Sql, query: LaneQuery) =>
   sql`SELECT * FROM (
@@ -425,7 +428,7 @@ const laneRows = (sql: Sql, query: LaneQuery) =>
           AND origin = 'local' AND run_id <> ${query.excludeRunId} AND at_ms < ${millis(query.before)}
           AND ${sql.in("fingerprint", query.fingerprints)})
       WHERE position <= ${query.window}
-      ORDER BY fingerprint, position`.pipe(decodeRows(ObservationRows));
+      ORDER BY fingerprint, position`.pipe(decodeRows(ObservationRows))
 
 const laneOf = (sql: Sql) => (query: LaneQuery) =>
   A.isReadonlyArrayEmpty(query.fingerprints)
@@ -439,7 +442,7 @@ const laneOf = (sql: Sql) => (query: LaneQuery) =>
             )
           )
         )
-      );
+      )
 
 const recordedOf = (sql: Sql) => (query: RecordedRunQuery) =>
   Effect.map(
@@ -449,7 +452,7 @@ const recordedOf = (sql: Sql) => (query: RecordedRunQuery) =>
       O.flatMapNullishOr((row) => row.answer_json),
       O.flatMap(S.decodeUnknownOption(Answer))
     )
-  );
+  )
 
 const previousOf = (sql: Sql) => (query: PreviousRunQuery) =>
   sql`SELECT * FROM gate_history_runs
@@ -464,7 +467,7 @@ const previousOf = (sql: Sql) => (query: PreviousRunQuery) =>
         O.map((row) => DeltaRun.make({ units: row.units_json, failed: row.failed_json }))
       )
     )
-  );
+  )
 
 const runsOf = (sql: Sql) => (query: HistoryRunsQuery) =>
   sql`SELECT * FROM gate_history_runs
@@ -483,24 +486,24 @@ const runsOf = (sql: Sql) => (query: HistoryRunsQuery) =>
           at: DateTime.makeUnsafe(row.at_ms),
           units: A.length(row.units_json),
           failed: A.length(row.failed_json),
-          observations: row.observations,
+          observations: row.observations
         })
       )
     )
-  );
+  )
 
 const seriesOfRows = (rows: A.NonEmptyReadonlyArray<ObservationRow>): HistoryItemSeries => {
-  const first = A.headNonEmpty(rows);
-  const observations = A.map(rows, observationOf);
+  const first = A.headNonEmpty(rows)
+  const observations = A.map(rows, observationOf)
   return HistoryItemSeries.make({
     fingerprint: first.fingerprint,
     title: first.title,
     branch: first.branch,
     origin: first.origin,
     flaky: isFlaky(observations),
-    observations,
-  });
-};
+    observations
+  })
+}
 
 const seriesOf = (sql: Sql) => (query: HistoryItemQuery) =>
   sql`SELECT * FROM gate_history_observations
@@ -515,14 +518,14 @@ const seriesOf = (sql: Sql) => (query: HistoryItemQuery) =>
         A.map(seriesOfRows)
       )
     )
-  );
+  )
 
-const waitAtMost = (sql: Sql, millis: number) => sql.unsafe(`PRAGMA busy_timeout = ${millis}`);
+const waitAtMost = (sql: Sql, millis: number) => sql.unsafe(`PRAGMA busy_timeout = ${millis}`)
 
 const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend => {
-  const insert = insertWithin(sql, options.config);
+  const insert = insertWithin(sql, options.config)
   const read = <A>(effect: Effect.Effect<A, SqlError.SqlError>) =>
-    waitAtMost(sql, options.config.deadlineMs).pipe(Effect.andThen(effect), Effect.mapError(translate("open-failed")));
+    waitAtMost(sql, options.config.deadlineMs).pipe(Effect.andThen(effect), Effect.mapError(translate("open-failed")))
   return {
     baseline: (query) =>
       read(
@@ -537,17 +540,17 @@ const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend 
         Effect.andThen(
           sql.withTransaction(
             Effect.gen(function* () {
-              const inserted = yield* insert(record);
+              const inserted = yield* insert(record)
               if (baseline !== undefined) {
                 const snapshot = yield* encodeSnapshot(BaselineSnapshot.make({ coordinates: baseline, record })).pipe(
                   Effect.orDie
-                );
+                )
                 yield* sql`INSERT INTO gate_history_baselines (merge_base, gate, subject, run_id, snapshot_json)
               VALUES (${baseline.mergeBase}, ${record.gate}, ${record.subject}, ${record.runId}, ${snapshot})
               ON CONFLICT (merge_base, gate, subject, run_id) DO UPDATE SET snapshot_json = excluded.snapshot_json
-              WHERE json_extract(gate_history_baselines.snapshot_json, '$.coordinates.distance') > ${baseline.distance}`;
+              WHERE json_extract(gate_history_baselines.snapshot_json, '$.coordinates.distance') > ${baseline.distance}`
               }
-              return inserted;
+              return inserted
             })
           )
         ),
@@ -558,9 +561,9 @@ const backendOn = (sql: Sql, options: GateHistorySqliteOptions): HistoryBackend 
     lane: (query) => read(laneOf(sql)(query)),
     previous: (query) => read(previousOf(sql)(query)),
     runs: (query) => read(runsOf(sql)(query)),
-    series: (query) => read(seriesOf(sql)(query)),
-  };
-};
+    series: (query) => read(seriesOf(sql)(query))
+  }
+}
 
 const retryBusy =
   (config: HistoryConfig) =>
@@ -568,19 +571,19 @@ const retryBusy =
     Effect.retry(effect, {
       schedule: Duration.millis(config.retryBaseMs).pipe(Schedule.exponential, Schedule.jittered),
       times: config.retryAttempts - 1,
-      while: (error) => error.reason === "open-busy",
-    });
+      while: (error) => error.reason === "open-busy"
+    })
 
-const loadDriver = Effect.promise(() => import("@beep/sqlite"));
+const loadDriver = Effect.promise(() => import("@beep/sqlite"))
 
 const openBackend = Effect.fnUntraced(function* (options: GateHistorySqliteOptions) {
-  const driver = yield* loadDriver;
+  const driver = yield* loadDriver
   const sql = yield* driver
     .make({ filename: options.filename, busyTimeout: Duration.millis(options.config.deadlineMs) })
-    .pipe(Effect.mapError(translate("open-failed")), retryBusy(options.config));
-  yield* migrate(sql).pipe(Effect.mapError(translate("migrate-failed")), retryBusy(options.config));
-  return backendOn(sql, options);
-});
+    .pipe(Effect.mapError(translate("open-failed")), retryBusy(options.config))
+  yield* migrate(sql).pipe(Effect.mapError(translate("migrate-failed")), retryBusy(options.config))
+  return backendOn(sql, options)
+})
 
 const lazyBackend = (opened: Effect.Effect<HistoryBackend, GateHistoryError>): HistoryBackend => ({
   baseline: (query) => Effect.flatMap(opened, (backend) => backend.baseline(query)),
@@ -589,33 +592,33 @@ const lazyBackend = (opened: Effect.Effect<HistoryBackend, GateHistoryError>): H
   lane: (query) => Effect.flatMap(opened, (backend) => backend.lane(query)),
   previous: (query) => Effect.flatMap(opened, (backend) => backend.previous(query)),
   runs: (query) => Effect.flatMap(opened, (backend) => backend.runs(query)),
-  series: (query) => Effect.flatMap(opened, (backend) => backend.series(query)),
-});
+  series: (query) => Effect.flatMap(opened, (backend) => backend.series(query))
+})
 
 const makeLazyBackend = Effect.fnUntraced(function* (options: GateHistorySqliteOptions) {
-  const scope = yield* Effect.scope;
-  const context = yield* Effect.context<Reactivity.Reactivity>();
-  const held = yield* Ref.make(O.none<HistoryBackend>());
+  const scope = yield* Effect.scope
+  const context = yield* Effect.context<Reactivity.Reactivity>()
+  const held = yield* Ref.make(O.none<HistoryBackend>())
   const open = Effect.gen(function* () {
-    const child = yield* Scope.fork(scope);
+    const child = yield* Scope.fork(scope)
     const backend = yield* openBackend(options).pipe(
       Scope.provide(child),
       Effect.provideContext(context),
       Effect.onError((cause) => Scope.close(child, Exit.failCause(cause)))
-    );
-    yield* Ref.set(held, O.some(backend));
-    return backend;
-  });
-  const shared = Effect.flatMap(Ref.get(held), O.match({ onNone: () => open, onSome: Effect.succeed }));
-  const gate = yield* Semaphore.make(1);
-  return lazyBackend(gate.withPermit(shared));
-});
+    )
+    yield* Ref.set(held, O.some(backend))
+    return backend
+  })
+  const shared = Effect.flatMap(Ref.get(held), O.match({ onNone: () => open, onSome: Effect.succeed }))
+  const gate = yield* Semaphore.make(1)
+  return lazyBackend(gate.withPermit(shared))
+})
 
 const makeStore = Effect.fnUntraced(function* (options: GateHistorySqliteOptions) {
-  const backend = yield* makeLazyBackend(options);
-  const store = yield* makeGateHistoryStore(options.config, backend);
-  return GateHistoryStore.of(store);
-});
+  const backend = yield* makeLazyBackend(options)
+  const store = yield* makeGateHistoryStore(options.config, backend)
+  return GateHistoryStore.of(store)
+})
 
 /**
  * The history store over a SQLite file.
@@ -660,4 +663,4 @@ const makeStore = Effect.fnUntraced(function* (options: GateHistorySqliteOptions
  * @since 0.0.0
  */
 export const layerSqlite = (options: GateHistorySqliteOptions): Layer.Layer<GateHistoryStore> =>
-  Layer.effect(GateHistoryStore, makeStore(options)).pipe(Layer.provide(Reactivity.layer));
+  Layer.effect(GateHistoryStore, makeStore(options)).pipe(Layer.provide(Reactivity.layer))

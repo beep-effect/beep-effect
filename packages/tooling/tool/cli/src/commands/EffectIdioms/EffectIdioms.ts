@@ -7,30 +7,31 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as SemVer from "effect/SemVer";
-import { diffIdiomIndexDirectory, writeIdiomIndexDirectory } from "../IdiomIndex/IdiomIndex.ts";
-import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
-import { extractEffectModules } from "./EffectIdioms.extract.ts";
-import { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from "./EffectIdioms.model.ts";
-import { EFFECT_MODULE_INDEX_DIRECTORY, needSliceFile, renderEffectModuleIndexFiles } from "./EffectIdioms.render.ts";
-import { EFFECT_MODULE_TABLES } from "./EffectModuleNeeds.model.ts";
-import type { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as SemVer from "effect/SemVer"
+
+import type { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts"
+import { diffIdiomIndexDirectory, writeIdiomIndexDirectory } from "../IdiomIndex/IdiomIndex.ts"
+import { EffectIdiomsError } from "./EffectIdioms.errors.ts"
+import { extractEffectModules } from "./EffectIdioms.extract.ts"
 import type {
   EffectInstalledModule,
   EffectInstalledModules,
   EffectModuleTables,
-  EffectNeed,
-} from "./EffectIdioms.model.ts";
+  EffectNeed
+} from "./EffectIdioms.model.ts"
+import { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from "./EffectIdioms.model.ts"
+import { EFFECT_MODULE_INDEX_DIRECTORY, needSliceFile, renderEffectModuleIndexFiles } from "./EffectIdioms.render.ts"
+import { EFFECT_MODULE_TABLES } from "./EffectModuleNeeds.model.ts"
 
-const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectModuleNeeds.model.ts";
+const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectModuleNeeds.model.ts"
 
 /**
  * Every way the curated tables disagree with the installed modules, one line
@@ -70,12 +71,12 @@ const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectM
  * @since 0.0.0
  */
 export const effectModuleTableProblems: {
-  (tables: EffectModuleTables): (installed: EffectInstalledModules) => ReadonlyArray<string>;
-  (installed: EffectInstalledModules, tables: EffectModuleTables): ReadonlyArray<string>;
+  (tables: EffectModuleTables): (installed: EffectInstalledModules) => ReadonlyArray<string>
+  (installed: EffectInstalledModules, tables: EffectModuleTables): ReadonlyArray<string>
 } = dual(2, (installed: EffectInstalledModules, tables: EffectModuleTables): ReadonlyArray<string> => {
-  const specifiers = HashSet.fromIterable(A.map(installed.modules, (module) => module.specifier));
-  const isInstalled = (specifier: string): boolean => HashSet.has(specifiers, specifier);
-  const listed = (specifier: string): boolean => R.has(tables.needs, specifier) && isInstalled(specifier);
+  const specifiers = HashSet.fromIterable(A.map(installed.modules, (module) => module.specifier))
+  const isInstalled = (specifier: string): boolean => HashSet.has(specifiers, specifier)
+  const listed = (specifier: string): boolean => R.has(tables.needs, specifier) && isInstalled(specifier)
   return [
     ...A.map(
       A.filter(
@@ -95,9 +96,9 @@ export const effectModuleTableProblems: {
     ...A.map(
       A.filter(R.keys(tables.overlay), (specifier) => !listed(specifier)),
       (specifier) => `stale overlay: ${specifier} is not a listed module`
-    ),
-  ];
-});
+    )
+  ]
+})
 
 const entryOf =
   (tables: EffectModuleTables) =>
@@ -109,16 +110,16 @@ const entryOf =
         version: module.version,
         summary: module.summary,
         needs,
-        overlay: R.get(tables.overlay, module.specifier),
+        overlay: R.get(tables.overlay, module.specifier)
       })
-    );
+    )
 
 const exclusionOf =
   (tables: EffectModuleTables) =>
   (module: EffectInstalledModule): O.Option<EffectModuleExclusion> =>
     O.map(R.get(tables.exclusions, module.specifier), (reason) =>
       EffectModuleExclusion.make({ specifier: module.specifier, reason })
-    );
+    )
 
 /**
  * Join the installed modules with the curated tables into the module index,
@@ -144,8 +145,8 @@ const exclusionOf =
 export const classifyEffectModules: {
   (
     tables: EffectModuleTables
-  ): (installed: EffectInstalledModules) => Effect.Effect<EffectModuleIndex, EffectIdiomsError>;
-  (installed: EffectInstalledModules, tables: EffectModuleTables): Effect.Effect<EffectModuleIndex, EffectIdiomsError>;
+  ): (installed: EffectInstalledModules) => Effect.Effect<EffectModuleIndex, EffectIdiomsError>
+  (installed: EffectInstalledModules, tables: EffectModuleTables): Effect.Effect<EffectModuleIndex, EffectIdiomsError>
 } = dual(
   2,
   (
@@ -158,7 +159,7 @@ export const classifyEffectModules: {
           EffectModuleIndex.make({
             effectVersion: installed.effectVersion,
             modules: A.getSomes(A.map(installed.modules, entryOf(tables))),
-            excluded: A.getSomes(A.map(installed.modules, exclusionOf(tables))),
+            excluded: A.getSomes(A.map(installed.modules, exclusionOf(tables)))
           })
         ),
       onNonEmpty: (problems) =>
@@ -167,14 +168,14 @@ export const classifyEffectModules: {
             A.join(
               [
                 `the curated module tables do not match the modules installed with effect ${SemVer.format(installed.effectVersion)}; edit ${TABLES_FILE}:`,
-                ...problems,
+                ...problems
               ],
               "\n"
             )
           )
-        ),
+        )
     })
-);
+)
 
 /**
  * Extract the installed modules, classify them and render the index files.
@@ -198,15 +199,15 @@ export const classifyEffectModules: {
 export const generateEffectModuleIndexFiles = Effect.fn("EffectIdioms.generateEffectModuleIndexFiles")(function* (
   repoRoot: string
 ) {
-  const installed = yield* extractEffectModules(repoRoot);
-  const index = yield* classifyEffectModules(installed, EFFECT_MODULE_TABLES);
-  return renderEffectModuleIndexFiles(index);
-});
+  const installed = yield* extractEffectModules(repoRoot)
+  const index = yield* classifyEffectModules(installed, EFFECT_MODULE_TABLES)
+  return renderEffectModuleIndexFiles(index)
+})
 
 const indexDirectory = Effect.fn("EffectIdioms.indexDirectory")(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  return path.join(repoRoot, EFFECT_MODULE_INDEX_DIRECTORY);
-});
+  const path = yield* Path.Path
+  return path.join(repoRoot, EFFECT_MODULE_INDEX_DIRECTORY)
+})
 
 /**
  * Compare the committed module index directory against generated files.
@@ -231,9 +232,9 @@ export const diffEffectModuleIndexFiles = Effect.fn("EffectIdioms.diffEffectModu
   repoRoot: string,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const directory = yield* indexDirectory(repoRoot);
-  return yield* diffIdiomIndexDirectory(directory, EFFECT_MODULE_INDEX_DIRECTORY, EffectIdiomsError.mapError, files);
-});
+  const directory = yield* indexDirectory(repoRoot)
+  return yield* diffIdiomIndexDirectory(directory, EFFECT_MODULE_INDEX_DIRECTORY, EffectIdiomsError.mapError, files)
+})
 
 /**
  * Write the generated files into the module index directory and delete
@@ -259,9 +260,9 @@ export const writeEffectModuleIndexFiles = Effect.fn("EffectIdioms.writeEffectMo
   repoRoot: string,
   files: ReadonlyArray<IdiomIndexFile>
 ) {
-  const directory = yield* indexDirectory(repoRoot);
-  return yield* writeIdiomIndexDirectory(directory, EFFECT_MODULE_INDEX_DIRECTORY, EffectIdiomsError.mapError, files);
-});
+  const directory = yield* indexDirectory(repoRoot)
+  return yield* writeIdiomIndexDirectory(directory, EFFECT_MODULE_INDEX_DIRECTORY, EffectIdiomsError.mapError, files)
+})
 
 /**
  * Read the committed slice of one need.
@@ -286,14 +287,14 @@ export const readEffectModuleIndexSlice = Effect.fn("EffectIdioms.readEffectModu
   repoRoot: string,
   need: EffectNeed
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = needSliceFile(need);
-  const directory = yield* indexDirectory(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = needSliceFile(need)
+  const directory = yield* indexDirectory(repoRoot)
   return yield* pipe(
     fs.readFileString(path.join(directory, file)),
     EffectIdiomsError.mapError(
       `could not read ${EFFECT_MODULE_INDEX_DIRECTORY}/${file}; run bun run beep effect-idioms index --write`
     )
-  );
-});
+  )
+})

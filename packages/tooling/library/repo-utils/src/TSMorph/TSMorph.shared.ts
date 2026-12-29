@@ -5,17 +5,14 @@
  * @since 0.0.0
  */
 
-import { $RepoUtilsId } from "@beep/identity";
-import { A, Str, Text, thunkEmptyStr } from "@beep/utils";
-import { dual, flow, pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { DiagnosticCategory, Node } from "ts-morph";
-import { SymbolKind, symbolCategoryFromKind } from "./TSMorph.model.ts";
-import type * as Ordering from "effect/Ordering";
+import { dual, flow, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import type * as Ordering from "effect/Ordering"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import type {
   ClassDeclaration,
   ConstructorDeclaration,
@@ -26,11 +23,17 @@ import type {
   InterfaceDeclaration,
   MethodDeclaration,
   SetAccessorDeclaration,
-  TypeAliasDeclaration,
-} from "ts-morph";
-import type { SourceText, TsMorphDiagnostic, Symbol as TsMorphSymbol } from "./TSMorph.model.ts";
+  TypeAliasDeclaration
+} from "ts-morph"
+import { DiagnosticCategory, Node } from "ts-morph"
 
-const $I = $RepoUtilsId.create("TSMorph/TSMorph.shared");
+import { $RepoUtilsId } from "@beep/identity"
+import { A, Str, Text, thunkEmptyStr } from "@beep/utils"
+
+import type { SourceText, TsMorphDiagnostic, Symbol as TsMorphSymbol } from "./TSMorph.model.ts"
+import { SymbolKind, symbolCategoryFromKind } from "./TSMorph.model.ts"
+
+const $I = $RepoUtilsId.create("TSMorph/TSMorph.shared")
 
 /**
  * Supported declaration nodes for normalized TSMorph symbol extraction.
@@ -54,14 +57,14 @@ export type OutlineDeclaration =
   | InterfaceDeclaration
   | MethodDeclaration
   | SetAccessorDeclaration
-  | TypeAliasDeclaration;
+  | TypeAliasDeclaration
 
-const bySymbolNameAscending: Order.Order<TsMorphSymbol> = Order.mapInput(Order.String, (symbol) => symbol.name);
-const bySymbolFilePathAscending: Order.Order<TsMorphSymbol> = Order.mapInput(Order.String, (symbol) => symbol.filePath);
+const bySymbolNameAscending: Order.Order<TsMorphSymbol> = Order.mapInput(Order.String, (symbol) => symbol.name)
+const bySymbolFilePathAscending: Order.Order<TsMorphSymbol> = Order.mapInput(Order.String, (symbol) => symbol.filePath)
 const bySymbolStartLineAscending: Order.Order<TsMorphSymbol> = Order.mapInput(
   Order.Number,
   (symbol) => symbol.startLine
-);
+)
 
 /**
  * Deterministic symbol ordering used by normalized TSMorph symbol collections.
@@ -119,22 +122,22 @@ const bySymbolStartLineAscending: Order.Order<TsMorphSymbol> = Order.mapInput(
  * @since 0.0.0
  */
 export const byTsMorphSymbolAscending: {
-  (that: TsMorphSymbol): (self: TsMorphSymbol) => Ordering.Ordering;
-  (self: TsMorphSymbol, that: TsMorphSymbol): Ordering.Ordering;
-} = dual(2, Order.combine(bySymbolNameAscending, Order.combine(bySymbolFilePathAscending, bySymbolStartLineAscending)));
+  (that: TsMorphSymbol): (self: TsMorphSymbol) => Ordering.Ordering
+  (self: TsMorphSymbol, that: TsMorphSymbol): Ordering.Ordering
+} = dual(2, Order.combine(bySymbolNameAscending, Order.combine(bySymbolFilePathAscending, bySymbolStartLineAscending)))
 
 const byDiagnosticStartLineAscending: Order.Order<TsMorphDiagnostic> = Order.mapInput(
   Order.Number,
   (diagnostic) => diagnostic.startLine
-);
+)
 const byDiagnosticStartColumnAscending: Order.Order<TsMorphDiagnostic> = Order.mapInput(
   Order.Number,
   (diagnostic) => diagnostic.startColumn
-);
+)
 const byDiagnosticCodeAscending: Order.Order<TsMorphDiagnostic> = Order.mapInput(
   Order.Number,
   (diagnostic) => diagnostic.code
-);
+)
 
 /**
  * Deterministic ordering for normalized diagnostics.
@@ -174,15 +177,15 @@ const byDiagnosticCodeAscending: Order.Order<TsMorphDiagnostic> = Order.mapInput
  * @since 0.0.0
  */
 export const byNormalizedDiagnosticAscending: {
-  (that: TsMorphDiagnostic): (self: TsMorphDiagnostic) => Ordering.Ordering;
-  (self: TsMorphDiagnostic, that: TsMorphDiagnostic): Ordering.Ordering;
+  (that: TsMorphDiagnostic): (self: TsMorphDiagnostic) => Ordering.Ordering
+  (self: TsMorphDiagnostic, that: TsMorphDiagnostic): Ordering.Ordering
 } = dual(
   2,
   Order.combine(
     byDiagnosticStartLineAscending,
     Order.combine(byDiagnosticStartColumnAscending, byDiagnosticCodeAscending)
   )
-);
+)
 
 const firstSignatureLine = (text: string): string =>
   pipe(
@@ -190,7 +193,7 @@ const firstSignatureLine = (text: string): string =>
     A.map(Str.trim),
     A.findFirst(Str.isNonEmpty),
     O.getOrElse(() => Str.trim(text))
-  );
+  )
 
 /**
  * Read the normalized JSDoc description text attached to a declaration.
@@ -216,7 +219,7 @@ const firstSignatureLine = (text: string): string =>
  */
 export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
   if (!Node.isJSDocable(node)) {
-    return O.none();
+    return O.none()
   }
 
   const descriptions = pipe(
@@ -224,10 +227,10 @@ export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
     A.map(flow((jsDoc) => jsDoc.getDescription(), Str.trim)),
     A.filter(Str.isNonEmpty),
     A.join("\n\n")
-  );
+  )
 
-  return Str.isNonEmpty(descriptions) ? O.some(descriptions) : O.none();
-};
+  return Str.isNonEmpty(descriptions) ? O.some(descriptions) : O.none()
+}
 
 /**
  * Read normalized decorator text attached to a declaration.
@@ -254,7 +257,7 @@ export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
 export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> =>
   Node.isDecoratable(node)
     ? pipe(node.getDecorators(), A.map(flow((decorator) => decorator.getText(), Str.trim)), A.filter(Str.isNonEmpty))
-    : A.empty();
+    : A.empty()
 
 /**
  * Read the first non-empty signature line for a declaration.
@@ -284,10 +287,10 @@ export const readSignature = (node: OutlineDeclaration): string => {
     A.last,
     O.map((decorator) => Str.slice(decorator.getEnd(), node.getEnd())(node.getSourceFile().getFullText())),
     O.getOrElse(() => node.getText())
-  );
+  )
 
-  return firstSignatureLine(signatureSourceText);
-};
+  return firstSignatureLine(signatureSourceText)
+}
 
 /**
  * Derive the normalized summary text for a declaration.
@@ -307,7 +310,7 @@ export const readSignature = (node: OutlineDeclaration): string => {
  * @category utilities
  * @since 0.0.0
  */
-export const makeSummary = (docstring: O.Option<string>): O.Option<string> => docstring;
+export const makeSummary = (docstring: O.Option<string>): O.Option<string> => docstring
 
 /**
  * Build stable symbol keywords from normalized declaration metadata.
@@ -334,26 +337,26 @@ export const makeKeywords: {
   (
     qualifiedName: string,
     options: {
-      readonly kind: SymbolKind;
+      readonly kind: SymbolKind
     }
-  ): (name: string) => ReadonlyArray<string>;
+  ): (name: string) => ReadonlyArray<string>
   (
     name: string,
     qualifiedName: string,
     options: {
-      readonly kind: SymbolKind;
+      readonly kind: SymbolKind
     }
-  ): ReadonlyArray<string>;
+  ): ReadonlyArray<string>
 } = dual(
   3,
   (
     name: string,
     qualifiedName: string,
     options: {
-      readonly kind: SymbolKind;
+      readonly kind: SymbolKind
     }
   ): ReadonlyArray<string> => A.make(name, qualifiedName, options.kind, symbolCategoryFromKind(options.kind))
-);
+)
 
 /**
  * Build deterministic lowercased search text for a normalized symbol entry.
@@ -396,8 +399,8 @@ export const makeKeywords: {
  * @since 0.0.0
  */
 export const makeScopeSymbolSearchText: {
-  (sourceText: SourceText): (symbol: TsMorphSymbol) => string;
-  (symbol: TsMorphSymbol, sourceText: SourceText): string;
+  (sourceText: SourceText): (symbol: TsMorphSymbol) => string
+  (symbol: TsMorphSymbol, sourceText: SourceText): string
 } = dual(2, (symbol: TsMorphSymbol, sourceText: SourceText): string =>
   pipe(
     A.make(
@@ -413,7 +416,7 @@ export const makeScopeSymbolSearchText: {
     A.join(" "),
     Str.toLowerCase
   )
-);
+)
 
 const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessageChain>().pipe(
   Match.when(P.isString, (text) => text),
@@ -421,14 +424,14 @@ const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessag
     pipe(
       messageChain.getNext() ?? A.empty<DiagnosticMessageChain>(),
       A.reduce(A.make(messageChain.getMessageText()), (lines, next) => {
-        const nextText = flattenDiagnosticMessageText(next);
-        return Str.isNonEmpty(nextText) ? A.append(lines, nextText) : lines;
+        const nextText = flattenDiagnosticMessageText(next)
+        return Str.isNonEmpty(nextText) ? A.append(lines, nextText) : lines
       }),
       A.filter(Str.isNonEmpty),
       Text.joinLines
     )
   )
-);
+)
 
 /**
  * Flatten a TypeScript diagnostic message chain into normalized text.
@@ -448,19 +451,19 @@ const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessag
  * @since 0.0.0
  */
 export const flattenDiagnosticMessageText = (message: string | DiagnosticMessageChain): string =>
-  flattenDiagnosticMessageTextMatcher(message);
+  flattenDiagnosticMessageTextMatcher(message)
 
-const errorDiagnosticCategory: TsMorphDiagnostic["category"] = "error";
-const warningDiagnosticCategory: TsMorphDiagnostic["category"] = "warning";
-const suggestionDiagnosticCategory: TsMorphDiagnostic["category"] = "suggestion";
-const messageDiagnosticCategory: TsMorphDiagnostic["category"] = "message";
+const errorDiagnosticCategory: TsMorphDiagnostic["category"] = "error"
+const warningDiagnosticCategory: TsMorphDiagnostic["category"] = "warning"
+const suggestionDiagnosticCategory: TsMorphDiagnostic["category"] = "suggestion"
+const messageDiagnosticCategory: TsMorphDiagnostic["category"] = "message"
 
 const normalizeDiagnosticCategoryMatcher = Match.type<DiagnosticCategory>().pipe(
   Match.when(DiagnosticCategory.Error, () => errorDiagnosticCategory),
   Match.when(DiagnosticCategory.Warning, () => warningDiagnosticCategory),
   Match.when(DiagnosticCategory.Suggestion, () => suggestionDiagnosticCategory),
   Match.orElse(() => messageDiagnosticCategory)
-);
+)
 
 /**
  * Normalize TypeScript diagnostic categories into the public service literal domain.
@@ -481,7 +484,7 @@ const normalizeDiagnosticCategoryMatcher = Match.type<DiagnosticCategory>().pipe
  * @since 0.0.0
  */
 export const normalizeDiagnosticCategory = (category: DiagnosticCategory): TsMorphDiagnostic["category"] =>
-  normalizeDiagnosticCategoryMatcher(category);
+  normalizeDiagnosticCategoryMatcher(category)
 
 /**
  * Named declaration summary discovered from a TypeScript source file.
@@ -504,27 +507,25 @@ export const normalizeDiagnosticCategory = (category: DiagnosticCategory): TsMor
 export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.String,
-    kind: SymbolKind,
+    kind: SymbolKind
   }).pipe(
     $I.annoteSchema("NamedDeclaration", {
-      description: "Represents a named declaration with a name and kind",
+      description: "Represents a named declaration with a name and kind"
     })
   )
 ) {
   static readonly newOption: {
-    (name: string, kind: SymbolKind): O.Option<NamedDeclaration>;
-    (kind: SymbolKind): (name: string) => O.Option<NamedDeclaration>;
-  } = dual(
-    2,
-    (name: string, kind: SymbolKind): O.Option<NamedDeclaration> =>
-      pipe(
-        NamedDeclaration.make({
-          name,
-          kind,
-        }),
-        O.some
-      )
-  );
+    (name: string, kind: SymbolKind): O.Option<NamedDeclaration>
+    (kind: SymbolKind): (name: string) => O.Option<NamedDeclaration>
+  } = dual(2, (name: string, kind: SymbolKind): O.Option<NamedDeclaration> =>
+    pipe(
+      NamedDeclaration.make({
+        name,
+        kind
+      }),
+      O.some
+    )
+  )
 }
 
 /**
@@ -551,47 +552,39 @@ export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly bran
  */
 export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<NamedDeclaration> => {
   if (Node.isConstructorDeclaration(declaration)) {
-    return NamedDeclaration.newOption("constructor", "Constructor");
+    return NamedDeclaration.newOption("constructor", "Constructor")
   }
 
   if (Node.isFunctionDeclaration(declaration)) {
-    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("FunctionDeclaration")));
+    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("FunctionDeclaration")))
   }
 
   if (Node.isClassDeclaration(declaration)) {
-    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("ClassDeclaration")));
+    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("ClassDeclaration")))
   }
 
   if (Node.isMethodDeclaration(declaration)) {
-    return NamedDeclaration.newOption(declaration.getName(), "MethodDeclaration");
+    return NamedDeclaration.newOption(declaration.getName(), "MethodDeclaration")
   }
 
   if (Node.isGetAccessorDeclaration(declaration)) {
-    return NamedDeclaration.newOption(declaration.getName(), "GetAccessor");
+    return NamedDeclaration.newOption(declaration.getName(), "GetAccessor")
   }
 
   if (Node.isSetAccessorDeclaration(declaration)) {
-    return NamedDeclaration.newOption(declaration.getName(), "SetAccessor");
+    return NamedDeclaration.newOption(declaration.getName(), "SetAccessor")
   }
 
   if (Node.isInterfaceDeclaration(declaration)) {
-    return pipe(
-      declaration.getName(),
-      O.fromUndefinedOr,
-      O.flatMap(NamedDeclaration.newOption("InterfaceDeclaration"))
-    );
+    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("InterfaceDeclaration")))
   }
 
   if (Node.isTypeAliasDeclaration(declaration)) {
-    return pipe(
-      declaration.getName(),
-      O.fromUndefinedOr,
-      O.flatMap(NamedDeclaration.newOption("TypeAliasDeclaration"))
-    );
+    return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("TypeAliasDeclaration")))
   }
 
-  return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("EnumDeclaration")));
-};
+  return pipe(declaration.getName(), O.fromUndefinedOr, O.flatMap(NamedDeclaration.newOption("EnumDeclaration")))
+}
 
 /**
  * Extend a parent symbol qualified name with one child declaration segment.
@@ -613,8 +606,8 @@ export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<Na
  * @since 0.0.0
  */
 export const pipeQualifiedName: {
-  (name: string): (parentSymbol: O.Option<TsMorphSymbol>) => string;
-  (parentSymbol: O.Option<TsMorphSymbol>, name: string): string;
+  (name: string): (parentSymbol: O.Option<TsMorphSymbol>) => string
+  (parentSymbol: O.Option<TsMorphSymbol>, name: string): string
 } = dual(2, (parentSymbol: O.Option<TsMorphSymbol>, name: string): string =>
   O.isSome(parentSymbol) ? `${parentSymbol.value.qualifiedName}.${name}` : name
-);
+)

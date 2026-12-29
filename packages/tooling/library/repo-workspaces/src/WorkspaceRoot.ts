@@ -11,25 +11,28 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual, identity } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import { badMaxDepthMessage, isValidMaxDepth } from "./internal/traverse.ts";
 
-const $I = $RepoWorkspacesId.create("WorkspaceRoot");
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, identity } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
-const JsonValue = S.fromJsonString(S.Unknown);
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+
+import { badMaxDepthMessage, isValidMaxDepth } from "./internal/traverse.ts"
+
+const $I = $RepoWorkspacesId.create("WorkspaceRoot")
+
+const JsonValue = S.fromJsonString(S.Unknown)
 
 /**
  * The marker filenames {@link WorkspaceRoot} probes for, in priority order.
@@ -46,9 +49,9 @@ const JsonValue = S.fromJsonString(S.Unknown);
  * @category constants
  * @since 0.0.0
  */
-export const WORKSPACE_MARKERS: ReadonlyArray<string> = ["pnpm-workspace.yaml", "package.json"];
+export const WORKSPACE_MARKERS: ReadonlyArray<string> = ["pnpm-workspace.yaml", "package.json"]
 
-const PACKAGE_JSON_MARKER_PROSE = 'package.json with a "workspaces" field';
+const PACKAGE_JSON_MARKER_PROSE = 'package.json with a "workspaces" field'
 
 /**
  * Bounds {@link WorkspaceRoot}'s `find` to a ceiling directory or a maximum probe depth.
@@ -105,17 +108,17 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
         $I.annoteSchema("ProbeDepth", {
           description: "The existing numeric probe cap, validated on use.",
           toCodecArbitrary: () =>
-            S.link<number>()(S.Finite, SchemaTransformation.transform({ decode: identity, encode: identity })),
+            S.link<number>()(S.Finite, SchemaTransformation.transform({ decode: identity, encode: identity }))
         })
       )
     ).pipe(
       $I.annoteKey("FindWorkspaceRootOptions.maxDepth", {
-        description: "Probe depth cap, validated on use.",
+        description: "Probe depth cap, validated on use."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("FindWorkspaceRootOptions", {
-      description: "Plain-object ascent bounds with defaults applied on use.",
+      description: "Plain-object ascent bounds with defaults applied on use."
     })
   )
 ) {}
@@ -131,7 +134,7 @@ export declare namespace FindWorkspaceRootOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof FindWorkspaceRootOptions.Encoded;
+  export type Encoded = typeof FindWorkspaceRootOptions.Encoded
 }
 
 /**
@@ -178,7 +181,7 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
      */
     markers: S.Array(S.String).pipe(
       $I.annoteKey("WorkspaceRootNotFoundError.markers", {
-        description: "The marker filenames probed at each ancestor.",
+        description: "The marker filenames probed at each ancestor."
       })
     ),
     /**
@@ -195,12 +198,12 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
      */
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspaceRootNotFoundError.stopAt", {
-        description: "The resolved ceiling the ascent was bounded by, when one was supplied.",
+        description: "The resolved ceiling the ascent was bounded by, when one was supplied."
       })
-    ),
+    )
   },
   $I.annoteError<WorkspaceRootNotFoundError>("WorkspaceRootNotFoundError", {
-    description: "Raised when no workspace root can be found by ascending from a directory.",
+    description: "Raised when no workspace root can be found by ascending from a directory."
   })
 ) {
   /**
@@ -220,33 +223,33 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
    * @since 0.0.0
    */
   override get message(): string {
-    const bound = this.stopAt === undefined ? "" : ` up to ${this.stopAt}`;
-    const looked = A.map(this.markers, (marker) => (marker === "package.json" ? PACKAGE_JSON_MARKER_PROSE : marker));
-    return `No workspace root above ${this.searchPath}${bound} (looked for ${A.join(looked, ", ")})`;
+    const bound = this.stopAt === undefined ? "" : ` up to ${this.stopAt}`
+    const looked = A.map(this.markers, (marker) => (marker === "package.json" ? PACKAGE_JSON_MARKER_PROSE : marker))
+    return `No workspace root above ${this.searchPath}${bound} (looked for ${A.join(looked, ", ")})`
   }
 }
 
 const isWorkspaceRoot = Effect.fn("WorkspaceRoot.isWorkspaceRoot")(function* (
   dir: string
 ): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
   const pnpmWorkspace = yield* fs.stat(path.join(dir, "pnpm-workspace.yaml")).pipe(
     Effect.map((info) => info.type === "File"),
     Effect.orElseSucceed(() => false)
-  );
-  if (pnpmWorkspace) return true;
+  )
+  if (pnpmWorkspace) return true
 
-  const packageJson = path.join(dir, "package.json");
-  const hasManifest = yield* fs.exists(packageJson).pipe(Effect.orElseSucceed(() => false));
-  if (!hasManifest) return false;
+  const packageJson = path.join(dir, "package.json")
+  const hasManifest = yield* fs.exists(packageJson).pipe(Effect.orElseSucceed(() => false))
+  if (!hasManifest) return false
 
-  const content = yield* fs.readFileString(packageJson).pipe(Effect.orElseSucceed(() => "{}"));
+  const content = yield* fs.readFileString(packageJson).pipe(Effect.orElseSucceed(() => "{}"))
   const parsed = yield* Effect.try({
     try: (): unknown => Result.getOrThrow(S.decodeResult(JsonValue)(content)),
-    catch: () => undefined,
-  }).pipe(Effect.orElseSucceed(() => ({})));
+    catch: () => undefined
+  }).pipe(Effect.orElseSucceed(() => ({})))
 
   return (
     P.isObjectKeyword(parsed) &&
@@ -254,8 +257,8 @@ const isWorkspaceRoot = Effect.fn("WorkspaceRoot.isWorkspaceRoot")(function* (
     "workspaces" in parsed &&
     parsed.workspaces !== undefined &&
     parsed.workspaces !== null
-  );
-});
+  )
+})
 
 /**
  * Defines workspace-root discovery for consumer-provided doubles and layers of {@link WorkspaceRoot}.
@@ -283,19 +286,19 @@ export interface WorkspaceRootShape {
    * @since 0.0.0
    */
   readonly find: {
-    (cwd: string, options?: FindWorkspaceRootOptions.Encoded): Effect.Effect<string, WorkspaceRootNotFoundError>;
-    (options?: FindWorkspaceRootOptions.Encoded): (cwd: string) => Effect.Effect<string, WorkspaceRootNotFoundError>;
-  };
+    (cwd: string, options?: FindWorkspaceRootOptions.Encoded): Effect.Effect<string, WorkspaceRootNotFoundError>
+    (options?: FindWorkspaceRootOptions.Encoded): (cwd: string) => Effect.Effect<string, WorkspaceRootNotFoundError>
+  }
 }
 
 const isAtOrBelow: {
-  (descendant: string, ancestor: string): boolean;
-  (ancestor: string): (descendant: string) => boolean;
+  (descendant: string, ancestor: string): boolean
+  (ancestor: string): (descendant: string) => boolean
 } = dual(2, (descendant: string, ancestor: string): boolean => {
-  if (descendant === ancestor) return true;
-  const prefix = Str.endsWith("/")(ancestor) || Str.endsWith("\\")(ancestor) ? ancestor : `${ancestor}/`;
-  return Str.startsWith(prefix)(descendant) || Str.startsWith(Str.replace(/\/$/, "\\")(prefix))(descendant);
-});
+  if (descendant === ancestor) return true
+  const prefix = Str.endsWith("/")(ancestor) || Str.endsWith("\\")(ancestor) ? ancestor : `${ancestor}/`
+  return Str.startsWith(prefix)(descendant) || Str.startsWith(Str.replace(/\/$/, "\\")(prefix))(descendant)
+})
 
 /**
  * Locates the workspace root by ascending from a starting directory.
@@ -351,44 +354,44 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    */
   static readonly make: Effect.Effect<WorkspaceRootShape, never, FileSystem.FileSystem | Path.Path> = Effect.gen(
     function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
 
       const find: {
         (
           cwd: string,
           options?: FindWorkspaceRootOptions.Encoded
-        ): Effect.Effect<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path>;
+        ): Effect.Effect<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path>
         (
           options?: FindWorkspaceRootOptions.Encoded
-        ): (cwd: string) => Effect.Effect<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path>;
+        ): (cwd: string) => Effect.Effect<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path>
       } = dual(
         (args) => P.isString(args[0]),
         Effect.fn("WorkspaceRoot.find")(function* (
           cwd: string,
           options?: FindWorkspaceRootOptions.Encoded
         ): Effect.fn.Return<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path> {
-          const start = path.resolve(cwd);
-          const ceiling = O.map(O.fromUndefinedOr(options?.stopAt), (dir) => path.resolve(dir));
-          const limit = options?.maxDepth ?? 256;
-          if (!isValidMaxDepth(limit)) return yield* Effect.die(badMaxDepthMessage(limit));
-          let dir = start;
+          const start = path.resolve(cwd)
+          const ceiling = O.map(O.fromUndefinedOr(options?.stopAt), (dir) => path.resolve(dir))
+          const limit = options?.maxDepth ?? 256
+          if (!isValidMaxDepth(limit)) return yield* Effect.die(badMaxDepthMessage(limit))
+          let dir = start
           for (let depth = 0; depth < limit; depth++) {
             if (yield* isWorkspaceRoot(dir)) {
-              yield* Effect.logDebug("Workspace root found").pipe(Effect.annotateLogs("workspace.root", dir));
-              return dir;
+              yield* Effect.logDebug("Workspace root found").pipe(Effect.annotateLogs("workspace.root", dir))
+              return dir
             }
-            const parent = path.dirname(dir);
-            if (O.contains(ceiling, dir) || parent === dir) break;
-            dir = parent;
+            const parent = path.dirname(dir)
+            if (O.contains(ceiling, dir) || parent === dir) break
+            dir = parent
           }
           return yield* WorkspaceRootNotFoundError.make({
             searchPath: start,
             markers: WORKSPACE_MARKERS,
-            ...O.getSomesStruct({ stopAt: ceiling }),
-          });
+            ...O.getSomesStruct({ stopAt: ceiling })
+          })
         })
-      );
+      )
 
       return {
         find: dual(
@@ -401,10 +404,10 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
               Effect.provideService(FileSystem.FileSystem, fs),
               Effect.provideService(Path.Path, path)
             )
-        ),
-      };
+        )
+      }
     }
-  );
+  )
 
   /**
    * The live layer for workspace-root discovery over core `FileSystem` and `Path`.
@@ -426,7 +429,7 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
   static readonly layer: Layer.Layer<WorkspaceRoot, never, FileSystem.FileSystem | Path.Path> = Layer.effect(
     WorkspaceRoot,
     WorkspaceRoot.make
-  );
+  )
 
   /**
    * A test double resolving every `find` to `root`, with no filesystem.
@@ -474,7 +477,7 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
   static readonly makeTest = Effect.fn("WorkspaceRoot.makeTest")(function* (
     root: string
   ): Effect.fn.Return<WorkspaceRootShape, never, Path.Path> {
-    const path = yield* Path.Path;
+    const path = yield* Path.Path
     return {
       find: dual(
         (args) => P.isString(args[0]),
@@ -484,13 +487,13 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
                 WorkspaceRootNotFoundError.make({
                   searchPath: cwd,
                   markers: WORKSPACE_MARKERS,
-                  stopAt: options.stopAt,
+                  stopAt: options.stopAt
                 })
               )
             : Effect.succeed(root)
-      ),
-    };
-  });
+      )
+    }
+  })
 
   /**
    * The test layer: {@link WorkspaceRoot.makeTest} with `Path.layer` provided.
@@ -535,5 +538,5 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * @since 0.0.0
    */
   static readonly layerTest = (root: string): Layer.Layer<WorkspaceRoot> =>
-    Layer.effect(WorkspaceRoot, WorkspaceRoot.makeTest(root)).pipe(Layer.provide(Path.layer));
+    Layer.effect(WorkspaceRoot, WorkspaceRoot.makeTest(root)).pipe(Layer.provide(Path.layer))
 }

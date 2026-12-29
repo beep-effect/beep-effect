@@ -8,8 +8,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Doc } from "@beep/cli-kit/Doc";
-import { Render } from "@beep/cli-kit/Render";
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { Doc } from "@beep/cli-kit/Doc"
+import { Render } from "@beep/cli-kit/Render"
+import type { TokenName } from "@beep/cli-kit/Token"
 import {
   CapLine,
   ConsoleBudget,
@@ -17,32 +28,24 @@ import {
   ConsoleEntry,
   PointerTable,
   RecordPaths,
-  RunDelta,
-} from "@beep/gate-report/ConsoleDocument";
-import { ConsoleInput, dispatch } from "@beep/gate-report/Dispatch";
-import { formatDuration } from "@beep/gate-report/Format";
-import { GateReport } from "@beep/gate-report/GateReport";
-import { fitDocument, projectLines } from "@beep/gate-report/PlainText";
-import { Count, DurationMs, Text } from "@beep/gate-report/Scalars";
-import { RunReason } from "@beep/gate-report/Vocabulary";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { AudienceKind } from "@beep/runtime-env/Audience";
-import { ColorLevel } from "@beep/runtime-env/ColorLevel";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { foldFixesFor } from "./ConsoleDefaults.ts";
-import { ProjectionKind, projectionFor } from "./GateAudience.ts";
-import { Omission, omissionLines } from "./Omission.ts";
-import { repoPointerTable } from "./RepoPointers.ts";
-import type { TokenName } from "@beep/cli-kit/Token";
+  RunDelta
+} from "@beep/gate-report/ConsoleDocument"
+import { ConsoleInput, dispatch } from "@beep/gate-report/Dispatch"
+import { formatDuration } from "@beep/gate-report/Format"
+import { GateReport } from "@beep/gate-report/GateReport"
+import { fitDocument, projectLines } from "@beep/gate-report/PlainText"
+import { Count, DurationMs, Text } from "@beep/gate-report/Scalars"
+import { RunReason } from "@beep/gate-report/Vocabulary"
+import { $RepoGateRunId } from "@beep/identity/packages"
+import { AudienceKind } from "@beep/runtime-env/Audience"
+import { ColorLevel } from "@beep/runtime-env/ColorLevel"
 
-const $I = $RepoGateRunId.create("GateConsole");
+import { foldFixesFor } from "./ConsoleDefaults.ts"
+import { ProjectionKind, projectionFor } from "./GateAudience.ts"
+import { Omission, omissionLines } from "./Omission.ts"
+import { repoPointerTable } from "./RepoPointers.ts"
+
+const $I = $RepoGateRunId.create("GateConsole")
 
 /**
  * The agent console budget: 8,000 characters for the whole console, 240 per
@@ -65,7 +68,7 @@ const $I = $RepoGateRunId.create("GateConsole");
  * @category constants
  * @since 0.0.0
  */
-export const agentBudget: ConsoleBudget = ConsoleBudget.make({ maxChars: 8000, maxLineChars: 240, maxDiffLines: 12 });
+export const agentBudget: ConsoleBudget = ConsoleBudget.make({ maxChars: 8000, maxLineChars: 240, maxDiffLines: 12 })
 
 /**
  * The ANSI sequence that returns to the start of the line and clears it,
@@ -82,7 +85,7 @@ export const agentBudget: ConsoleBudget = ConsoleBudget.make({ maxChars: 8000, m
  * @category constants
  * @since 0.0.0
  */
-export const CLEAR_LINE = "\r\u001b[2K";
+export const CLEAR_LINE = "\r\u001b[2K"
 
 /**
  * How the console renders: for whom, at what colour level, under which
@@ -109,10 +112,10 @@ export class ConsoleSettings extends S.Opaque<ConsoleSettings, { readonly brand:
     audience: AudienceKind,
     color: ColorLevel.pipe(S.withConstructorDefault(Effect.succeed("none" as const))),
     budget: ConsoleBudget.pipe(S.withConstructorDefault(Effect.succeed(agentBudget))),
-    pointers: PointerTable.pipe(S.withConstructorDefault(Effect.succeed(repoPointerTable))),
+    pointers: PointerTable.pipe(S.withConstructorDefault(Effect.succeed(repoPointerTable)))
   }).pipe(
     $I.annoteSchema("ConsoleSettings", {
-      description: "For whom the console renders, its colour level, its budget and its pointer table.",
+      description: "For whom the console renders, its colour level, its budget and its pointer table."
     })
   )
 ) {}
@@ -150,11 +153,11 @@ export class ConsoleRequest extends S.Opaque<ConsoleRequest, { readonly brand: u
     paths: S.OptionFromOptionalKey(RecordPaths).pipe(S.withConstructorDefault(Effect.succeedNone)),
     delta: S.OptionFromOptionalKey(RunDelta).pipe(S.withConstructorDefault(Effect.succeedNone)),
     omissions: S.Array(Omission).pipe(S.withConstructorDefault(Effect.succeed([]))),
-    pointers: S.OptionFromOptionalKey(PointerTable).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    pointers: S.OptionFromOptionalKey(PointerTable).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("ConsoleRequest", {
       description:
-        "A report with its record paths, history delta, omissions and pointer table, to render as one console.",
+        "A report with its record paths, history delta, omissions and pointer table, to render as one console."
     })
   )
 ) {}
@@ -174,10 +177,10 @@ export class ConsoleRequest extends S.Opaque<ConsoleRequest, { readonly brand: u
 export class ConsoleOutput extends S.Opaque<ConsoleOutput, { readonly brand: unique symbol }>()(
   S.Struct({
     projection: ProjectionKind,
-    text: S.String,
+    text: S.String
   }).pipe(
     $I.annoteSchema("ConsoleOutput", {
-      description: "A rendered console: its projection and the text to write.",
+      description: "A rendered console: its projection and the text to write."
     })
   )
 ) {}
@@ -203,18 +206,18 @@ export class ProgressSnapshot extends S.Opaque<ProgressSnapshot, { readonly bran
     subject: Text,
     done: Count,
     failed: Count,
-    elapsedMs: DurationMs,
+    elapsedMs: DurationMs
   }).pipe(
     $I.annoteSchema("ProgressSnapshot", {
-      description: "A running gate's finished and failed counts and elapsed time.",
+      description: "A running gate's finished and failed counts and elapsed time."
     })
   )
 ) {}
 
-type Tone = O.Option<TokenName>;
+type Tone = O.Option<TokenName>
 
-const tone = (name: TokenName): Tone => O.some(name);
-const plain: Tone = O.none();
+const tone = (name: TokenName): Tone => O.some(name)
+const plain: Tone = O.none()
 
 const verdictTone = (reason: RunReason): Tone =>
   tone(
@@ -222,15 +225,15 @@ const verdictTone = (reason: RunReason): Tone =>
       passed: (): TokenName => "success",
       failed: (): TokenName => "failure",
       errored: (): TokenName => "error",
-      cancelled: (): TokenName => "warning",
+      cancelled: (): TokenName => "warning"
     })
-  );
+  )
 
 const diffTone = (line: string): Tone =>
   pipe(
     O.as(O.liftPredicate(line, Str.startsWith("+")), "success" as const),
     O.orElse(() => O.as(O.liftPredicate(line, Str.startsWith("-")), "failure" as const))
-  );
+  )
 
 const entryTones =
   (budget: ConsoleBudget) =>
@@ -239,10 +242,10 @@ const entryTones =
       FailureEntry: (failure) => [
         tone("failure"),
         ...A.fromOption(O.as(failure.message, plain)),
-        ...A.map(A.take(failure.diff, budget.maxDiffLines), diffTone),
+        ...A.map(A.take(failure.diff, budget.maxDiffLines), diffTone)
       ],
-      NoteEntry: (note) => A.map(note.lines, () => tone("warning")),
-    });
+      NoteEntry: (note) => A.map(note.lines, () => tone("warning"))
+    })
 
 const bodyTones = (document: ConsoleDocument, budget: ConsoleBudget): ReadonlyArray<Tone> => [
   ...A.flatMap(document.entries, entryTones(budget)),
@@ -250,29 +253,29 @@ const bodyTones = (document: ConsoleDocument, budget: ConsoleBudget): ReadonlyAr
   ...A.fromOption(O.as(document.cap, tone("muted"))),
   ...A.fromOption(O.as(document.delta, tone("muted"))),
   ...A.fromOption(O.as(document.path, tone("muted"))),
-  ...A.fromOption(O.as(document.pointer, tone("accent"))),
-];
+  ...A.fromOption(O.as(document.pointer, tone("accent")))
+]
 
 const fitNotice =
   (budget: ConsoleBudget) =>
   (text: string): string => {
-    const line = Str.replace(/[\u0000-\u001f\u007f]/gu, " ")(text);
-    return line.length <= budget.maxLineChars ? line : `${Str.takeLeft(line, budget.maxLineChars - 3)}...`;
-  };
+    const line = Str.replace(/[\u0000-\u001f\u007f]/gu, " ")(text)
+    return line.length <= budget.maxLineChars ? line : `${Str.takeLeft(line, budget.maxLineChars - 3)}...`
+  }
 
-const sizeOf = (lines: ReadonlyArray<string>): number => A.reduce(lines, 0, (total, line) => total + line.length + 1);
+const sizeOf = (lines: ReadonlyArray<string>): number => A.reduce(lines, 0, (total, line) => total + line.length + 1)
 
-type Fit = { readonly document: ConsoleDocument; readonly budget: ConsoleBudget };
+type Fit = { readonly document: ConsoleDocument; readonly budget: ConsoleBudget }
 
 const frameOnly = (document: ConsoleDocument): ConsoleDocument => {
-  const dropped = A.filter(document.entries, ConsoleEntry.guards.FailureEntry).length + document.folds.length;
+  const dropped = A.filter(document.entries, ConsoleEntry.guards.FailureEntry).length + document.folds.length
   return ConsoleDocument.make({
     ...document,
     entries: [],
     folds: [],
-    cap: dropped > 0 ? CapLine.makeOption({ dropped }) : O.none(),
-  });
-};
+    cap: dropped > 0 ? CapLine.makeOption({ dropped }) : O.none()
+  })
+}
 
 const reservedFit = (document: ConsoleDocument, budget: ConsoleBudget, notices: ReadonlyArray<string>): Fit =>
   A.isReadonlyArrayEmpty(notices)
@@ -280,47 +283,47 @@ const reservedFit = (document: ConsoleDocument, budget: ConsoleBudget, notices: 
     : pipe(
         ConsoleBudget.makeOption({
           ...budget,
-          maxChars: budget.maxChars - sizeOf(notices) - (budget.maxLineChars + 1),
+          maxChars: budget.maxChars - sizeOf(notices) - (budget.maxLineChars + 1)
         }),
         O.match({
           onSome: (reserved): Fit => ({ document, budget: reserved }),
-          onNone: (): Fit => ({ document: frameOnly(document), budget }),
+          onNone: (): Fit => ({ document: frameOnly(document), budget })
         })
-      );
+      )
 
-type TonedLine = { readonly text: string; readonly tone: Tone };
+type TonedLine = { readonly text: string; readonly tone: Tone }
 
 const consoleLines = (settings: ConsoleSettings, request: ConsoleRequest): ReadonlyArray<TonedLine> => {
-  const notices = A.map(omissionLines(request.omissions), fitNotice(settings.budget));
+  const notices = A.map(omissionLines(request.omissions), fitNotice(settings.budget))
   const dispatched = dispatch(
     ConsoleInput.make({
       report: request.report,
       pointers: O.getOrElse(request.pointers, () => settings.pointers),
       fixes: foldFixesFor(request.report.subject),
       paths: request.paths,
-      delta: request.delta,
+      delta: request.delta
     })
-  );
-  const { document, budget } = reservedFit(dispatched, settings.budget, notices);
-  const lines = projectLines({ document, budget });
-  const verdict: TonedLine = { text: lines[0] ?? "", tone: verdictTone(request.report.reason) };
+  )
+  const { document, budget } = reservedFit(dispatched, settings.budget, notices)
+  const lines = projectLines({ document, budget })
+  const verdict: TonedLine = { text: lines[0] ?? "", tone: verdictTone(request.report.reason) }
   const body = A.zipWith(
     A.drop(A.dropRight(lines, 1), 1),
     bodyTones(fitDocument({ document, budget }), budget),
     (text, tone) => ({
       text,
-      tone,
+      tone
     })
-  );
-  const middle = [...body, ...A.map(notices, (text) => ({ text, tone: tone("warning") }))];
-  return A.isReadonlyArrayNonEmpty(middle) ? [verdict, ...middle, verdict] : [verdict];
-};
+  )
+  const middle = [...body, ...A.map(notices, (text) => ({ text, tone: tone("warning") }))]
+  return A.isReadonlyArrayNonEmpty(middle) ? [verdict, ...middle, verdict] : [verdict]
+}
 
 const toDoc = (lines: ReadonlyArray<TonedLine>) =>
-  A.map(lines, (line) => Doc.line(Doc.text(line.text, O.getOrUndefined(line.tone)), { wrap: false }));
+  A.map(lines, (line) => Doc.line(Doc.text(line.text, O.getOrUndefined(line.tone)), { wrap: false }))
 
 const progressText = (snapshot: ProgressSnapshot): string =>
-  `${snapshot.gate} ${snapshot.subject}: running, ${snapshot.done} done, ${snapshot.failed} failed (${formatDuration(snapshot.elapsedMs)})`;
+  `${snapshot.gate} ${snapshot.subject}: running, ${snapshot.done} done, ${snapshot.failed} failed (${formatDuration(snapshot.elapsedMs)})`
 
 /**
  * The console service's operations.
@@ -355,8 +358,8 @@ const progressText = (snapshot: ProgressSnapshot): string =>
  * @since 0.0.0
  */
 export interface GateConsoleShape {
-  readonly progress: (snapshot: ProgressSnapshot) => O.Option<string>;
-  readonly render: (request: ConsoleRequest) => ConsoleOutput;
+  readonly progress: (snapshot: ProgressSnapshot) => O.Option<string>
+  readonly render: (request: ConsoleRequest) => ConsoleOutput
 }
 
 /**
@@ -384,27 +387,27 @@ export interface GateConsoleShape {
  * @since 0.0.0
  */
 export const makeGateConsole = (settings: ConsoleSettings): GateConsoleShape => {
-  const projection = projectionFor(settings.audience);
-  const terminal = Render.contextOf({ audience: "human", color: settings.color });
-  const agent = Render.contextOf({ audience: settings.audience });
+  const projection = projectionFor(settings.audience)
+  const terminal = Render.contextOf({ audience: "human", color: settings.color })
+  const agent = Render.contextOf({ audience: settings.audience })
   return {
     render: (request) => {
-      const doc = toDoc(consoleLines(settings, request));
+      const doc = toDoc(consoleLines(settings, request))
       return ConsoleOutput.make({
         projection,
         text: ProjectionKind.match(projection, {
           agent: () => Render.plain(doc, agent),
-          terminal: () => `${CLEAR_LINE}${Render.ansi(doc, terminal)}`,
-        }),
-      });
+          terminal: () => `${CLEAR_LINE}${Render.ansi(doc, terminal)}`
+        })
+      })
     },
     progress: (snapshot) =>
       O.as(
         O.liftPredicate(projection, ProjectionKind.is.terminal),
         `${CLEAR_LINE}${Render.ansi(toDoc([{ text: progressText(snapshot), tone: tone("muted") }]), terminal)}`
-      ),
-  };
-};
+      )
+  }
+}
 
 /**
  * The console service.
@@ -439,5 +442,5 @@ export class GateConsole extends Context.Service<GateConsole, GateConsoleShape>(
    * @since 0.0.0
    */
   static readonly layer = (settings: ConsoleSettings): Layer.Layer<GateConsole> =>
-    Layer.succeed(GateConsole, GateConsole.of(makeGateConsole(settings)));
+    Layer.succeed(GateConsole, GateConsole.of(makeGateConsole(settings)))
 }

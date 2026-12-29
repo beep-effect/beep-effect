@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas");
+const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas")
 
 /**
  * Home-relative Bun executables a unit installer probes, in preference order.
@@ -34,9 +34,9 @@ const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas");
  */
 export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".bun/bin/bun"]).pipe(
   $I.annoteSchema("SystemdBunCandidate", {
-    description: "Home-relative Bun executables probed for a systemd user unit, in preference order.",
+    description: "Home-relative Bun executables probed for a systemd user unit, in preference order."
   })
-);
+)
 
 /**
  * A home-relative Bun executable a unit installer may choose.
@@ -44,4 +44,4 @@ export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".
  * @category type-level
  * @since 0.0.0
  */
-export type SystemdBunCandidate = typeof SystemdBunCandidate.Type;
+export type SystemdBunCandidate = typeof SystemdBunCandidate.Type

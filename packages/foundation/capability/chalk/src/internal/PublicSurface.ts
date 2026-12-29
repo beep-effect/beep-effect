@@ -5,31 +5,33 @@
  * @since 0.0.0
  */
 
-import { $ChalkId } from "@beep/identity/packages";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import type { ColorSupportLevel } from "./ChalkSchema.ts";
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $ChalkId.create("Domain");
+import { $ChalkId } from "@beep/identity/packages"
 
-const colorSupportLevelInputMessage = "The `level` option should be an integer from 0 to 3";
+import type { ColorSupportLevel } from "./ChalkSchema.ts"
+
+const $I = $ChalkId.create("Domain")
+
+const colorSupportLevelInputMessage = "The `level` option should be an integer from 0 to 3"
 
 const ColorSupportLevelInputChecks = S.makeFilterGroup(
   [
     S.isGreaterThanOrEqualTo(0).annotate({
       description: "A Chalk color support level greater than or equal to 0.",
-      message: colorSupportLevelInputMessage,
+      message: colorSupportLevelInputMessage
     }),
     S.isLessThanOrEqualTo(3).annotate({
       description: "A Chalk color support level less than or equal to 3.",
-      message: colorSupportLevelInputMessage,
-    }),
+      message: colorSupportLevelInputMessage
+    })
   ],
   $I.annote("ColorSupportLevelInputCheck", {
     title: "Chalk Color Support Level",
-    description: "Checks that a numeric Chalk color support level is between 0 and 3 inclusive.",
+    description: "Checks that a numeric Chalk color support level is between 0 and 3 inclusive."
   })
-);
+)
 
 /**
  * **Details**
@@ -52,16 +54,16 @@ const ColorSupportLevelInputChecks = S.makeFilterGroup(
  */
 export const ColorSupportLevelInput = S.Int.check(ColorSupportLevelInputChecks).pipe(
   $I.annoteSchema("ColorSupportLevelInput", {
-    description: "A numeric Chalk color support level accepted by constructor and setter boundaries.",
+    description: "A numeric Chalk color support level accepted by constructor and setter boundaries."
   })
-);
+)
 
 class ChalkConstructorOptionsModel extends S.Opaque<ChalkConstructorOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
-    level: S.optionalKey(ColorSupportLevelInput),
+    level: S.optionalKey(ColorSupportLevelInput)
   }).pipe(
     $I.annoteSchema("ChalkConstructorOptions", {
-      description: "Constructor options accepted when creating an isolated Chalk instance.",
+      description: "Constructor options accepted when creating an isolated Chalk instance."
     })
   )
 ) {}
@@ -82,59 +84,59 @@ class ChalkConstructorOptionsModel extends S.Opaque<ChalkConstructorOptionsModel
  * @since 0.0.0
  */
 export declare abstract class ChalkInstanceSurface {
-  ansi256(index: number): this;
-  bgAnsi256(index: number): this;
-  readonly bgBlack: this;
-  readonly bgBlackBright: this;
-  readonly bgBlue: this;
-  readonly bgBlueBright: this;
-  readonly bgCyan: this;
-  readonly bgCyanBright: this;
-  readonly bgGray: this;
-  readonly bgGreen: this;
-  readonly bgGreenBright: this;
-  readonly bgGrey: this;
-  bgHex(color: string): this;
-  readonly bgMagenta: this;
-  readonly bgMagentaBright: this;
-  readonly bgRed: this;
-  readonly bgRedBright: this;
-  bgRgb(red: number, green: number, blue: number): this;
-  readonly bgWhite: this;
-  readonly bgWhiteBright: this;
-  readonly bgYellow: this;
-  readonly bgYellowBright: this;
-  readonly black: this;
-  readonly blackBright: this;
-  readonly blue: this;
-  readonly blueBright: this;
-  readonly bold: this;
-  readonly cyan: this;
-  readonly cyanBright: this;
-  readonly dim: this;
-  readonly gray: this;
-  readonly green: this;
-  readonly greenBright: this;
-  readonly grey: this;
-  hex(color: string): this;
-  readonly hidden: this;
-  readonly inverse: this;
-  readonly italic: this;
-  level: ColorSupportLevel;
-  readonly magenta: this;
-  readonly magentaBright: this;
-  readonly overline: this;
-  readonly red: this;
-  readonly redBright: this;
-  readonly reset: this;
-  rgb(red: number, green: number, blue: number): this;
-  readonly strikethrough: this;
-  readonly underline: this;
-  readonly visible: this;
-  readonly white: this;
-  readonly whiteBright: this;
-  readonly yellow: this;
-  readonly yellowBright: this;
+  ansi256(index: number): this
+  bgAnsi256(index: number): this
+  readonly bgBlack: this
+  readonly bgBlackBright: this
+  readonly bgBlue: this
+  readonly bgBlueBright: this
+  readonly bgCyan: this
+  readonly bgCyanBright: this
+  readonly bgGray: this
+  readonly bgGreen: this
+  readonly bgGreenBright: this
+  readonly bgGrey: this
+  bgHex(color: string): this
+  readonly bgMagenta: this
+  readonly bgMagentaBright: this
+  readonly bgRed: this
+  readonly bgRedBright: this
+  bgRgb(red: number, green: number, blue: number): this
+  readonly bgWhite: this
+  readonly bgWhiteBright: this
+  readonly bgYellow: this
+  readonly bgYellowBright: this
+  readonly black: this
+  readonly blackBright: this
+  readonly blue: this
+  readonly blueBright: this
+  readonly bold: this
+  readonly cyan: this
+  readonly cyanBright: this
+  readonly dim: this
+  readonly gray: this
+  readonly green: this
+  readonly greenBright: this
+  readonly grey: this
+  hex(color: string): this
+  readonly hidden: this
+  readonly inverse: this
+  readonly italic: this
+  level: ColorSupportLevel
+  readonly magenta: this
+  readonly magentaBright: this
+  readonly overline: this
+  readonly red: this
+  readonly redBright: this
+  readonly reset: this
+  rgb(red: number, green: number, blue: number): this
+  readonly strikethrough: this
+  readonly underline: this
+  readonly visible: this
+  readonly white: this
+  readonly whiteBright: this
+  readonly yellow: this
+  readonly yellowBright: this
 }
 
 /**
@@ -153,7 +155,7 @@ export declare abstract class ChalkInstanceSurface {
  * @category models
  * @since 0.0.0
  */
-export const ChalkConstructorOptions = ChalkConstructorOptionsModel;
+export const ChalkConstructorOptions = ChalkConstructorOptionsModel
 
 /**
  * Plain constructor options accepted by Chalk constructors.
@@ -175,7 +177,7 @@ export const ChalkConstructorOptions = ChalkConstructorOptionsModel;
  * @category models
  * @since 0.0.0
  */
-export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded;
+export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded
 
 /**
  * Base constructor shape wrapped by the Chalk constructor proxy.
@@ -192,11 +194,11 @@ export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded;
  * @category models
  * @since 0.0.0
  */
-export type ChalkConstructorBase = new () => object;
+export type ChalkConstructorBase = new () => object
 
 type ChalkConstructorFor<Base extends ChalkConstructorBase> = new (
   options?: ChalkConstructorOptions
-) => InstanceType<Base>;
+) => InstanceType<Base>
 
 /**
  * Function that creates a Chalk instance from constructor options.
@@ -213,7 +215,7 @@ type ChalkConstructorFor<Base extends ChalkConstructorBase> = new (
  * @category models
  * @since 0.0.0
  */
-export type ChalkCreator = (options?: ChalkConstructorOptions) => object;
+export type ChalkCreator = (options?: ChalkConstructorOptions) => object
 
 /**
  * Wrap a constructor base so `new` delegates to a Chalk creator.
@@ -232,14 +234,14 @@ export type ChalkCreator = (options?: ChalkConstructorOptions) => object;
  * @since 0.0.0
  */
 export const makeChalkConstructor: {
-  <Base extends ChalkConstructorBase>(ConstructorBase: Base, create: ChalkCreator): ChalkConstructorFor<Base>;
-  (create: ChalkCreator): <Base extends ChalkConstructorBase>(ConstructorBase: Base) => ChalkConstructorFor<Base>;
+  <Base extends ChalkConstructorBase>(ConstructorBase: Base, create: ChalkCreator): ChalkConstructorFor<Base>
+  (create: ChalkCreator): <Base extends ChalkConstructorBase>(ConstructorBase: Base) => ChalkConstructorFor<Base>
 } = dual(
   2,
   <Base extends ChalkConstructorBase>(ConstructorBase: Base, create: ChalkCreator): ChalkConstructorFor<Base> =>
     new Proxy(ConstructorBase, {
       construct(_target, [options]: ReadonlyArray<ChalkConstructorOptions | undefined>) {
-        return create(options);
-      },
+        return create(options)
+      }
     }) as unknown as ChalkConstructorFor<Base>
-);
+)

@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type { ThemeComponents } from "../types.ts";
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Card theme theme value.
@@ -23,56 +23,56 @@ import type { ThemeComponents } from "../types.ts";
 export const cardTheme: ThemeComponents = {
   MuiCard: {
     defaultProps: {
-      variant: "outlined",
+      variant: "outlined"
     },
     styleOverrides: {
       root: ({ theme }) => ({
         transition: theme.transitions.create(["box-shadow", "border-color"], {
-          duration: theme.transitions.duration.short,
+          duration: theme.transitions.duration.short
         }),
         "&:hover": {
-          boxShadow: theme.shadows[4],
-        },
-      }),
-    },
+          boxShadow: theme.shadows[4]
+        }
+      })
+    }
   },
   MuiCardHeader: {
     styleOverrides: {
       root: {
-        padding: 16,
+        padding: 16
       },
       title: ({ theme }) => ({
         ...theme.typography.subtitle1,
-        fontWeight: 500,
+        fontWeight: 500
       }),
       subheader: ({ theme }) => ({
-        ...theme.typography.body2,
+        ...theme.typography.body2
       }),
       action: {
         marginTop: 0,
-        marginRight: 0,
-      },
-    },
+        marginRight: 0
+      }
+    }
   },
   MuiCardContent: {
     styleOverrides: {
       root: {
         padding: 16,
         "&:last-child": {
-          paddingBottom: 16,
-        },
-      },
-    },
+          paddingBottom: 16
+        }
+      }
+    }
   },
   MuiCardActions: {
     defaultProps: {
-      disableSpacing: true,
+      disableSpacing: true
     },
     styleOverrides: {
       root: {
         padding: 16,
-        gap: 8,
-      },
-    },
-  },
-};
+        gap: 8
+      }
+    }
+  }
+}

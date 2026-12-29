@@ -1,16 +1,17 @@
-import { resolveBeepCacheRoot } from "@beep/repo-cli/test/RepoRun";
-import { assert, it } from "@effect/vitest";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
+import { assert, it } from "@effect/vitest"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
 
-type Env = Readonly<Record<string, string>>;
-type Row = readonly [name: string, env: Env, expected: string | null];
-type DivergentRow = readonly [name: string, env: Env, before: string | null, after: string | null];
-type Resolved = string | O.Option<string>;
+import { resolveBeepCacheRoot } from "@beep/repo-cli/test/RepoRun"
+
+type Env = Readonly<Record<string, string>>
+type Row = readonly [name: string, env: Env, expected: string | null]
+type DivergentRow = readonly [name: string, env: Env, before: string | null, after: string | null]
+type Resolved = string | O.Option<string>
 
 const inEnv =
   (env: Env) =>
@@ -19,10 +20,10 @@ const inEnv =
       Effect.map((value) => (O.isOption(value) ? O.getOrNull(value) : value)),
       Effect.orElseSucceed((): string | null => null),
       Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))
-    );
+    )
 
 /** An expected value resolved against the working directory, as `path.resolve` does. */
-const fromCwd = (relative: string) => `cwd:${relative}`;
+const fromCwd = (relative: string) => `cwd:${relative}`
 
 const expectedIn = (expected: string | null) =>
   Effect.map(Path.Path, (path) =>
@@ -31,7 +32,7 @@ const expectedIn = (expected: string | null) =>
       O.filter(Str.startsWith("cwd:")),
       O.match({ onNone: () => expected, onSome: (relative) => path.resolve(Str.slice(4)(relative)) })
     )
-  );
+  )
 
 const matrix = (
   title: string,
@@ -43,22 +44,22 @@ const matrix = (
     for (const [name, env, expected] of rows) {
       it.effect(name, () =>
         Effect.gen(function* () {
-          const resolved1 = yield* resolve(env);
-          const expectedIn3 = yield* expectedIn(expected);
-          assert.strictEqual(resolved1, expectedIn3);
+          const resolved1 = yield* resolve(env)
+          const expectedIn3 = yield* expectedIn(expected)
+          assert.strictEqual(resolved1, expectedIn3)
         })
-      );
+      )
     }
     for (const [name, env, , after] of divergent) {
       it.effect(`${name} (diverges on purpose: XDG absolute-only)`, () =>
         Effect.gen(function* () {
-          const resolved2 = yield* resolve(env);
-          const expectedIn4 = yield* expectedIn(after);
-          assert.strictEqual(resolved2, expectedIn4);
+          const resolved2 = yield* resolve(env)
+          const expectedIn4 = yield* expectedIn(after)
+          assert.strictEqual(resolved2, expectedIn4)
         })
-      );
+      )
     }
-  });
+  })
 
 matrix(
   "resolveBeepCacheRoot",
@@ -71,14 +72,14 @@ matrix(
     ["a trailing slash on HOME", { HOME: "/h/" }, "/h/.cache"],
     ["the TMPDIR rung", { TMPDIR: "/t" }, "/t"],
     ["the /tmp default", {}, "/tmp"],
-    ["an empty HOME", { HOME: "", TMPDIR: "/t" }, "/t"],
+    ["an empty HOME", { HOME: "", TMPDIR: "/t" }, "/t"]
   ],
   [
     ["a relative XDG_CACHE_HOME", { XDG_CACHE_HOME: "relative", HOME: "/h" }, fromCwd("relative"), "/h/.cache"],
     ["a padded XDG_CACHE_HOME", { XDG_CACHE_HOME: " /x", HOME: "/h" }, fromCwd(" /x"), "/h/.cache"],
-    ["a relative HOME", { HOME: "relative", TMPDIR: "/t" }, fromCwd("relative/.cache"), "/t"],
+    ["a relative HOME", { HOME: "relative", TMPDIR: "/t" }, fromCwd("relative/.cache"), "/t"]
   ]
-);
+)
 
 // `XdgBase` is POSIX-only, so a drive or UNC root (`@beep/xdg/Absolute` `isAbsoluteWin32`) keeps
 // its rung beside it instead of falling through to TMPDIR. Under the POSIX `Path` layer these rows
@@ -94,11 +95,11 @@ matrix(
     [
       "a relative XDG_CACHE_HOME beside a Windows drive HOME",
       { XDG_CACHE_HOME: "relative", HOME: "C:\\Users\\dev" },
-      "C:\\Users\\dev/.cache",
+      "C:\\Users\\dev/.cache"
     ],
     ["a POSIX XDG_CACHE_HOME beats a Windows drive HOME", { XDG_CACHE_HOME: "/x", HOME: "C:\\Users\\dev" }, "/x"],
     ["a drive-relative HOME is not a root", { HOME: "C:relative", TMPDIR: "/t" }, "/t"],
-    ["a single-backslash XDG_CACHE_HOME is not a root", { XDG_CACHE_HOME: "\\single", HOME: "/h" }, "/h/.cache"],
+    ["a single-backslash XDG_CACHE_HOME is not a root", { XDG_CACHE_HOME: "\\single", HOME: "/h" }, "/h/.cache"]
   ],
   []
-);
+)

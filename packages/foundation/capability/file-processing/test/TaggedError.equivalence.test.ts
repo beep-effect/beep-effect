@@ -1,9 +1,10 @@
-import { FileProcessingOperationError } from "@beep/file-processing/Operation";
-import { PathSafetyError } from "@beep/file-processing/PathSafety";
-import { it } from "@beep/test-runner";
-import { describe, expect } from "@effect/vitest";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import { describe, expect } from "@effect/vitest"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { FileProcessingOperationError } from "@beep/file-processing/Operation"
+import { PathSafetyError } from "@beep/file-processing/PathSafety"
+import { it } from "@beep/test-runner"
 
 const expectDeclaredEquivalence = <Schema extends S.Top>(
   schema: Schema,
@@ -11,11 +12,11 @@ const expectDeclaredEquivalence = <Schema extends S.Top>(
   second: Schema["Type"],
   different: Schema["Type"]
 ): void => {
-  const same = S.toEquivalence(schema);
+  const same = S.toEquivalence(schema)
 
-  expect(same(first, second)).toBe(true);
-  expect(same(first, different)).toBe(false);
-};
+  expect(same(first, second)).toBe(true)
+  expect(same(first, different)).toBe(false)
+}
 
 describe("@beep/file-processing tagged-error declared equivalence", () => {
   it("compares operation errors by their sanitized fields", () => {
@@ -24,8 +25,8 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
       FileProcessingOperationError.fromReason("engine-unavailable", { message: "Engine unavailable" }),
       FileProcessingOperationError.fromReason("engine-unavailable", { message: "Engine unavailable" }),
       FileProcessingOperationError.fromReason("operation-timed-out", { message: "Operation timed out" })
-    );
-  });
+    )
+  })
 
   it("ignores opaque causes in path-safety errors", () => {
     expectDeclaredEquivalence(
@@ -36,7 +37,7 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
         message: "Path rejected",
         reason: "candidate-not-resolvable",
         resolved: O.none(),
-        root: "/srv/data",
+        root: "/srv/data"
       }),
       PathSafetyError.make({
         candidate: "../secret",
@@ -44,7 +45,7 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
         message: "Path rejected",
         reason: "candidate-not-resolvable",
         resolved: O.none(),
-        root: "/srv/data",
+        root: "/srv/data"
       }),
       PathSafetyError.make({
         candidate: "../other",
@@ -52,8 +53,8 @@ describe("@beep/file-processing tagged-error declared equivalence", () => {
         message: "Path rejected",
         reason: "candidate-not-resolvable",
         resolved: O.none(),
-        root: "/srv/data",
+        root: "/srv/data"
       })
-    );
-  });
-});
+    )
+  })
+})

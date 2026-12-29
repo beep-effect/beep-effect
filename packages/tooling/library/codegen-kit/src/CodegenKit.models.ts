@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $CodegenKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $CodegenKitId.create("CodegenKit.models");
+import { $CodegenKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $CodegenKitId.create("CodegenKit.models")
 
 /**
  * Formatted source content destined for one generated path.
@@ -29,10 +30,10 @@ const $I = $CodegenKitId.create("CodegenKit.models");
 export class GeneratedModule extends S.Opaque<GeneratedModule, { readonly brand: unique symbol }>()(
   S.Struct({
     path: S.NonEmptyString,
-    content: S.String,
+    content: S.String
   }).pipe(
     $I.annoteSchema("GeneratedModule", {
-      description: "Formatted generated source content paired with its destination path.",
+      description: "Formatted generated source content paired with its destination path."
     })
   )
 ) {}
@@ -51,16 +52,16 @@ export class GeneratedModule extends S.Opaque<GeneratedModule, { readonly brand:
  */
 export const DriftStatus = LiteralKit(["clean", "changed", "missing"]).pipe(
   $I.annoteSchema("DriftStatus", {
-    description: "Comparison result for a generated destination.",
+    description: "Comparison result for a generated destination."
   })
-);
+)
 
 /**
  * @see {@link DriftStatus} for the supported values.
  * @category diagnostics
  * @since 0.0.0
  */
-export type DriftStatus = typeof DriftStatus.Type;
+export type DriftStatus = typeof DriftStatus.Type
 
 /**
  * Deterministic comparison result for one generated module.
@@ -81,10 +82,10 @@ export class DriftReport extends S.Opaque<DriftReport, { readonly brand: unique 
   S.Struct({
     path: S.NonEmptyString,
     status: DriftStatus,
-    diffLines: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+    diffLines: S.Int.check(S.isGreaterThanOrEqualTo(0))
   }).pipe(
     $I.annoteSchema("DriftReport", {
-      description: "Generated-module drift status and changed-line count.",
+      description: "Generated-module drift status and changed-line count."
     })
   )
 ) {}

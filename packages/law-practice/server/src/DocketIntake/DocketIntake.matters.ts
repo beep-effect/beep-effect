@@ -7,31 +7,32 @@
  * @since 0.0.0
  */
 
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
+import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeError,
   DocketMatterLookup,
   MatterAmbiguous,
   MatterNotFound,
   MatterSuggested,
-  MatterUnique,
-} from "@beep/law-practice-use-cases/DocketIntake";
+  MatterUnique
+} from "@beep/law-practice-use-cases/DocketIntake"
+import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/law-practice-use-cases/server"
 import {
-  extractPracticeKgPathEvidence,
-  extractPracticeKgReferences,
   PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
   PracticeKgMatterMatchedOn,
-} from "@beep/law-practice-use-cases/server";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake";
-import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/law-practice-use-cases/server";
+  extractPracticeKgPathEvidence,
+  extractPracticeKgReferences
+} from "@beep/law-practice-use-cases/server"
 
 /**
  * Matter lookup that always reports the lookup as unavailable.
@@ -59,39 +60,39 @@ export const DocketMatterLookupUnavailableLive: Layer.Layer<DocketMatterLookup> 
   DocketMatterLookup,
   DocketMatterLookup.of({
     lookup: Effect.fn("DocketMatterLookup.lookup")(function* (references) {
-      yield* Effect.annotateCurrentSpan({ docket_reference_count: A.length(references) });
-      return yield* DocketIntakeError.make({ cause: "practice-kg-lookup-not-wired", stage: "lookup" });
-    }),
+      yield* Effect.annotateCurrentSpan({ docket_reference_count: A.length(references) })
+      return yield* DocketIntakeError.make({ cause: "practice-kg-lookup-not-wired", stage: "lookup" })
+    })
   })
-);
+)
 
 const isAttorneyMatterNumber = (reference: string): boolean =>
-  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).attorneyMatterNumbers);
+  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).attorneyMatterNumbers)
 
 const lookupForms = (reference: string): ReadonlyArray<string> =>
   A.match(extractPracticeKgReferences(reference), {
     onEmpty: () => (Str.isEmpty(reference) || isAttorneyMatterNumber(reference) ? [] : [reference]),
-    onNonEmpty: (forms) => forms,
-  });
+    onNonEmpty: (forms) => forms
+  })
 
 const namesMatter = (matter: PracticeKgMatter): boolean =>
-  !A.every(matter.matchedOn, PracticeKgMatterMatchedOn.is.client);
+  !A.every(matter.matchedOn, PracticeKgMatterMatchedOn.is.client)
 
-type FormResult = { readonly form: string; readonly matters: ReadonlyArray<PracticeKgMatter> };
+type FormResult = { readonly form: string; readonly matters: ReadonlyArray<PracticeKgMatter> }
 
 const familyKeysOf = (matters: ReadonlyArray<PracticeKgMatter>): ReadonlyArray<string> =>
-  A.map(matters, (matter) => matter.familyKey);
+  A.map(matters, (matter) => matter.familyKey)
 
-const sortedKeys = (keys: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(A.dedupe(keys), Order.String);
+const sortedKeys = (keys: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(A.dedupe(keys), Order.String)
 
 const isBareFamilyMatchBlindToClient = (matchedOn: ReadonlyArray<PracticeKgMatterMatchedOn>): boolean =>
-  A.every(matchedOn, PracticeKgMatterMatchedOn.is.family);
+  A.every(matchedOn, PracticeKgMatterMatchedOn.is.family)
 
-const isFiledNumberMatch = S.is(PracticeKgMatterMatchedOn.pick(["application", "patent"]));
+const isFiledNumberMatch = S.is(PracticeKgMatterMatchedOn.pick(["application", "patent"]))
 
 const uniqueMatter = (matches: A.NonEmptyReadonlyArray<PracticeKgMatter>): MatterUnique => {
-  const matter = A.headNonEmpty(matches);
-  const dockets = matter.dockets;
+  const matter = A.headNonEmpty(matches)
+  const dockets = matter.dockets
   return MatterUnique.make({
     applications: A.dedupe(A.flatMap(dockets, (docket) => docket.applicationNumbers)),
     client: O.fromNullishOr(matter.client),
@@ -111,42 +112,42 @@ const uniqueMatter = (matches: A.NonEmptyReadonlyArray<PracticeKgMatter>): Matte
       matter.client !== null &&
       !PracticeKgEpistemicStatus.is["recycled-unverified"](matter.epistemicStatus) &&
       !KgAttributionSource.is["mention-dominance"](matter.attributionSource) &&
-      !isBareFamilyMatchBlindToClient(A.flatMap(matches, (match) => match.matchedOn)),
-  });
-};
+      !isBareFamilyMatchBlindToClient(A.flatMap(matches, (match) => match.matchedOn))
+  })
+}
 
-type VerifiedNumberOnlyMembership = { readonly forms: ReadonlyArray<string>; readonly unique: MatterUnique };
+type VerifiedNumberOnlyMembership = { readonly forms: ReadonlyArray<string>; readonly unique: MatterUnique }
 
 type Resolved = {
-  readonly answer: MatterLookupResult;
-  readonly membershipToCheck: O.Option<VerifiedNumberOnlyMembership>;
-};
+  readonly answer: MatterLookupResult
+  readonly membershipToCheck: O.Option<VerifiedNumberOnlyMembership>
+}
 
 const combine = (results: ReadonlyArray<FormResult>): O.Option<Resolved> => {
-  const resolvedOnce: ReadonlyArray<FormResult> = A.filter(results, (result) => A.length(result.matters) === 1);
-  const uniqueMatches: ReadonlyArray<PracticeKgMatter> = A.flatMap(resolvedOnce, (result) => result.matters);
-  const several = A.filter(results, (result) => A.length(result.matters) > 1);
+  const resolvedOnce: ReadonlyArray<FormResult> = A.filter(results, (result) => A.length(result.matters) === 1)
+  const uniqueMatches: ReadonlyArray<PracticeKgMatter> = A.flatMap(resolvedOnce, (result) => result.matters)
+  const several = A.filter(results, (result) => A.length(result.matters) > 1)
   const sole = O.filter(O.liftPredicate(uniqueMatches, A.isReadonlyArrayNonEmpty), (matches) => {
-    const key = A.headNonEmpty(matches).familyKey;
+    const key = A.headNonEmpty(matches).familyKey
     return (
       A.every(matches, (match) => match.familyKey === key) &&
       A.every(several, (result) => A.contains(familyKeysOf(result.matters), key))
-    );
-  });
+    )
+  })
   return O.orElse(
     O.map(sole, (matches): Resolved => {
-      const unique = uniqueMatter(matches);
+      const unique = uniqueMatter(matches)
       const numberOnly = A.every(
         A.flatMap(matches, (match) => match.matchedOn),
         isFiledNumberMatch
-      );
+      )
       return {
         answer: unique,
         membershipToCheck: O.liftPredicate(
           { forms: A.map(resolvedOnce, (result) => result.form), unique },
           () => unique.verified && numberOnly
-        ),
-      };
+        )
+      }
     }),
     () =>
       O.map(
@@ -156,10 +157,10 @@ const combine = (results: ReadonlyArray<FormResult>): O.Option<Resolved> => {
         ),
         (familyKeys): Resolved => ({ answer: MatterAmbiguous.make({ familyKeys }), membershipToCheck: O.none() })
       )
-  );
-};
+  )
+}
 
-type Mentions = (form: string) => Effect.Effect<ReadonlyArray<string>, DocketIntakeError>;
+type Mentions = (form: string) => Effect.Effect<ReadonlyArray<string>, DocketIntakeError>
 
 const unverifyUnlabelledMentionDominance = (
   mentions: Mentions,
@@ -172,18 +173,18 @@ const unverifyUnlabelledMentionDominance = (
         A.some(A.flatten(mentioned), (familyKey) => familyKey !== unique.familyKey)
           ? MatterUnique.make({ ...unique, verified: false })
           : unique
-      ),
-  });
+      )
+  })
 
-const lookupFailed = () => DocketIntakeError.make({ cause: "practice-kg-lookup", stage: "lookup" });
+const lookupFailed = () => DocketIntakeError.make({ cause: "practice-kg-lookup", stage: "lookup" })
 
-const mentionsFailed = () => DocketIntakeError.make({ cause: "practice-kg-mentions", stage: "lookup" });
+const mentionsFailed = () => DocketIntakeError.make({ cause: "practice-kg-mentions", stage: "lookup" })
 
 const makeLookup = (kg: typeof PracticeKgMatterLookup.Service) => {
   const mentions: Mentions = (form) =>
-    kg.mentions(PracticeKgMatterLookupRequest.make({ reference: form })).pipe(Effect.mapError(mentionsFailed));
+    kg.mentions(PracticeKgMatterLookupRequest.make({ reference: form })).pipe(Effect.mapError(mentionsFailed))
   return Effect.fn("DocketMatterLookup.lookup")(function* (references: ReadonlyArray<string>) {
-    const forms = A.dedupe(A.flatMap(A.map(references, Str.trim), lookupForms));
+    const forms = A.dedupe(A.flatMap(A.map(references, Str.trim), lookupForms))
     const results = yield* Effect.forEach(
       forms,
       (form) =>
@@ -192,33 +193,32 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service) => {
             onFailure: lookupFailed,
             onSuccess: (result: PracticeKgMatterLookupResult): FormResult => ({
               form,
-              matters: A.filter(result.matters, namesMatter),
-            }),
+              matters: A.filter(result.matters, namesMatter)
+            })
           })
         ),
       { concurrency: 1 }
-    );
+    )
     const answer = yield* O.match(combine(results), {
       onNone: () =>
         Effect.forEach(forms, mentions, { concurrency: 1 }).pipe(
-          Effect.map(
-            (mentioned): MatterLookupResult =>
-              A.match(sortedKeys(A.flatten(mentioned)), {
-                onEmpty: () => MatterNotFound.make({}),
-                onNonEmpty: (familyKeys) => MatterSuggested.make({ familyKeys }),
-              })
+          Effect.map((mentioned): MatterLookupResult =>
+            A.match(sortedKeys(A.flatten(mentioned)), {
+              onEmpty: () => MatterNotFound.make({}),
+              onNonEmpty: (familyKeys) => MatterSuggested.make({ familyKeys })
+            })
           )
         ),
-      onSome: (resolved) => unverifyUnlabelledMentionDominance(mentions, resolved),
-    });
+      onSome: (resolved) => unverifyUnlabelledMentionDominance(mentions, resolved)
+    })
     yield* Effect.annotateCurrentSpan({
       docket_lookup_form_count: A.length(forms),
       docket_lookup_result: answer._tag,
-      docket_reference_count: A.length(references),
-    });
-    return answer;
-  });
-};
+      docket_reference_count: A.length(references)
+    })
+    return answer
+  })
+}
 
 /**
  * Matter lookup over the practice knowledge graph.
@@ -257,7 +257,7 @@ export const DocketMatterLookupPracticeKg: Layer.Layer<DocketMatterLookup, never
   Layer.effect(
     DocketMatterLookup,
     Effect.gen(function* () {
-      const kg = yield* PracticeKgMatterLookup;
-      return DocketMatterLookup.of({ lookup: makeLookup(kg) });
+      const kg = yield* PracticeKgMatterLookup
+      return DocketMatterLookup.of({ lookup: makeLookup(kg) })
     })
-  );
+  )

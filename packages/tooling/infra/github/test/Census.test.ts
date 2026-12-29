@@ -1,24 +1,26 @@
-import { MainRuleset, requiredChecks } from "@beep/infra-github/Config";
-import { productionConfig } from "@beep/infra-github/Production";
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import census from "./fixtures/census.json" with { type: "json" };
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
 
-const config = productionConfig;
+import { MainRuleset, requiredChecks } from "@beep/infra-github/Config"
+import { productionConfig } from "@beep/infra-github/Production"
+
+import census from "./fixtures/census.json" with { type: "json" }
+
+const config = productionConfig
 const unmanagedNames = (objectClass: string) =>
   HashSet.fromIterable(
     A.map(
       A.filter(config.unmanaged, (object) => object.objectClass === objectClass),
       ({ name }) => name
     )
-  );
+  )
 
-const mainRuleset = O.getOrThrow(A.findFirst(census.rulesets, (ruleset) => ruleset.name === "main"));
+const mainRuleset = O.getOrThrow(A.findFirst(census.rulesets, (ruleset) => ruleset.name === "main"))
 
 const storedRuleset = (ruleset: MainRuleset) => {
-  const pullRequest = ruleset.pullRequest;
+  const pullRequest = ruleset.pullRequest
   return {
     name: ruleset.name,
     target: "branch",
@@ -27,7 +29,7 @@ const storedRuleset = (ruleset: MainRuleset) => {
     bypass_actors: A.map(ruleset.bypassActors, ({ actorType, actorId, bypassMode }) => ({
       actor_id: actorId,
       actor_type: actorType,
-      bypass_mode: bypassMode,
+      bypass_mode: bypassMode
     })),
     rules: [
       ...(ruleset.deletion ? [{ type: "deletion" }] : []),
@@ -43,8 +45,8 @@ const storedRuleset = (ruleset: MainRuleset) => {
           require_last_push_approval: pullRequest.requireLastPushApproval,
           required_review_thread_resolution: pullRequest.requiredReviewThreadResolution,
           require_extra_approval_for_unattributed_changes: pullRequest.requireExtraApprovalForUnattributedChanges,
-          allowed_merge_methods: pullRequest.allowedMergeMethods,
-        },
+          allowed_merge_methods: pullRequest.allowedMergeMethods
+        }
       },
       {
         type: "required_status_checks",
@@ -53,17 +55,17 @@ const storedRuleset = (ruleset: MainRuleset) => {
           do_not_enforce_on_create: false,
           required_status_checks: A.map(requiredChecks(ruleset, O.none()), ({ context, integrationId }) => ({
             context,
-            integration_id: integrationId,
-          })),
-        },
-      },
-    ],
-  };
-};
+            integration_id: integrationId
+          }))
+        }
+      }
+    ]
+  }
+}
 
 describe("the declared configuration matches the live census fixture, and a deliberate change edits both", () => {
   it("repository settings", () => {
-    const { settings } = config;
+    const { settings } = config
     expect({
       homepage: settings.homepage,
       default_branch: settings.defaultBranch,
@@ -77,84 +79,81 @@ describe("the declared configuration matches the live census fixture, and a deli
       allow_rebase_merge: settings.allowRebaseMerge,
       allow_auto_merge: settings.allowAutoMerge,
       delete_branch_on_merge: settings.deleteBranchOnMerge,
-      topics: settings.topics,
-    }).toEqual({ ...census.repository, full_name: undefined, topics: census.repository.topics });
-    expect(`${config.owner}/${config.repository}`).toBe(census.repository.full_name);
-  });
+      topics: settings.topics
+    }).toEqual({ ...census.repository, full_name: undefined, topics: census.repository.topics })
+    expect(`${config.owner}/${config.repository}`).toBe(census.repository.full_name)
+  })
 
   it("main ruleset, in the shape GitHub stores it", () => {
-    expect(storedRuleset(config.mainRuleset)).toEqual(mainRuleset);
-  });
+    expect(storedRuleset(config.mainRuleset)).toEqual(mainRuleset)
+  })
 
   it("main ruleset: a protection flag turned off shows as drift", () => {
     for (const flags of [{ deletion: false }, { nonFastForward: false }]) {
-      expect(storedRuleset(MainRuleset.make({ ...config.mainRuleset, ...flags }))).not.toEqual(mainRuleset);
+      expect(storedRuleset(MainRuleset.make({ ...config.mainRuleset, ...flags }))).not.toEqual(mainRuleset)
     }
-  });
+  })
 
   it("owned environments: branch policies, variables and wait timers", () => {
     for (const environment of config.environments) {
-      const live = O.getOrThrow(A.findFirst(census.environments, ({ name }) => name === environment.name));
-      expect(live.deployment_branch_policy).toEqual({ protected_branches: false, custom_branch_policies: true });
+      const live = O.getOrThrow(A.findFirst(census.environments, ({ name }) => name === environment.name))
+      expect(live.deployment_branch_policy).toEqual({ protected_branches: false, custom_branch_policies: true })
       expect(A.map(live.branch_policies, ({ name, type }) => `${type}:${name}`)).toEqual(
         A.map(environment.branches, (branch) => `branch:${branch}`)
-      );
-      expect(live.variables).toEqual(A.map(environment.variables, ({ name, value }) => ({ name, value })));
+      )
+      expect(live.variables).toEqual(A.map(environment.variables, ({ name, value }) => ({ name, value })))
       expect(live.protection_rule_types).toEqual(
         O.match(environment.waitTimerMinutes, {
           onNone: () => ["branch_policy"],
-          onSome: () => ["wait_timer", "branch_policy"],
+          onSome: () => ["wait_timer", "branch_policy"]
         })
-      );
+      )
     }
-  });
+  })
 
   it("owned repository variables", () => {
-    expect(census.variables_owned_values).toEqual(A.map(config.variables, ({ name, value }) => ({ name, value })));
-  });
+    expect(census.variables_owned_values).toEqual(A.map(config.variables, ({ name, value }) => ({ name, value })))
+  })
 
   it("labels", () => {
     expect(census.labels, 'the stack writes "" for a None description (declareLabel)').toEqual(
       A.map(config.labels, ({ name, color, description }) => ({
         color,
         description: O.getOrElse(description, () => ""),
-        name,
+        name
       }))
-    );
-  });
-});
+    )
+  })
+})
 
 describe("every live object is owned or listed as unmanaged", () => {
   it("rulesets", () => {
-    const owned = HashSet.make(config.mainRuleset.name);
+    const owned = HashSet.make(config.mainRuleset.name)
     for (const { name } of census.rulesets)
-      expect(HashSet.has(owned, name) || HashSet.has(unmanagedNames("ruleset"), name)).toBe(true);
-  });
+      expect(HashSet.has(owned, name) || HashSet.has(unmanagedNames("ruleset"), name)).toBe(true)
+  })
 
   it("environments", () => {
-    const owned = HashSet.fromIterable(A.map(config.environments, ({ name }) => name));
+    const owned = HashSet.fromIterable(A.map(config.environments, ({ name }) => name))
     for (const { name } of census.environments)
-      expect([name, HashSet.has(owned, name) || HashSet.has(unmanagedNames("environment"), name)]).toEqual([
-        name,
-        true,
-      ]);
-  });
+      expect([name, HashSet.has(owned, name) || HashSet.has(unmanagedNames("environment"), name)]).toEqual([name, true])
+  })
 
   it("repository variables", () => {
-    const owned = HashSet.fromIterable(A.map(config.variables, ({ name }) => name));
+    const owned = HashSet.fromIterable(A.map(config.variables, ({ name }) => name))
     for (const name of census.variable_names)
-      expect([name, HashSet.has(owned, name) || HashSet.has(unmanagedNames("variable"), name)]).toEqual([name, true]);
-  });
+      expect([name, HashSet.has(owned, name) || HashSet.has(unmanagedNames("variable"), name)]).toEqual([name, true])
+  })
 
   it("secrets, repository and environment, are all unmanaged on day one", () => {
     const environmentSecrets = A.flatMap(census.environments, ({ name, secret_names }) =>
       A.map(secret_names, (secret) => `${name}/${secret}`)
-    );
+    )
     for (const name of [...census.secret_names, ...environmentSecrets])
-      expect([name, HashSet.has(unmanagedNames("secret"), name)]).toEqual([name, true]);
-  });
+      expect([name, HashSet.has(unmanagedNames("secret"), name)]).toEqual([name, true])
+  })
 
   it("webhooks", () => {
-    for (const { name } of census.webhooks) expect(HashSet.has(unmanagedNames("webhook"), name)).toBe(true);
-  });
-});
+    for (const { name } of census.webhooks) expect(HashSet.has(unmanagedNames("webhook"), name)).toBe(true)
+  })
+})

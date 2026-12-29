@@ -12,14 +12,15 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import { idiomHookOutput } from "../IdiomHook/IdiomHook.ts";
-import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts";
-import { isSchemaIdiomHintPath, schemaIdiomHintsOfParse } from "./SchemaIdiomHints.ts";
-import { renderSchemaIdiomHintMessage, SCHEMA_IDIOM_HINT_LIMIT } from "./SchemaIdioms.render.ts";
-import type * as O from "effect/Option";
-import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts";
-import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts";
+import * as Effect from "effect/Effect"
+import type * as O from "effect/Option"
+
+import type { IdiomScanner } from "../IdiomHook/IdiomHook.ts"
+import { idiomHookOutput } from "../IdiomHook/IdiomHook.ts"
+import type { SchemaIdiomHint } from "./SchemaIdiomHints.model.ts"
+import { SchemaIdiomHintInput } from "./SchemaIdiomHints.model.ts"
+import { isSchemaIdiomHintPath, schemaIdiomHintsOfParse } from "./SchemaIdiomHints.ts"
+import { SCHEMA_IDIOM_HINT_LIMIT, renderSchemaIdiomHintMessage } from "./SchemaIdioms.render.ts"
 
 /**
  * The schema idiom scanner of the idiom hook: name-tell hints of a schema
@@ -56,8 +57,8 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
     ),
   keyParts: (hint) => [hint.field, hint.kind],
   detailLimit: SCHEMA_IDIOM_HINT_LIMIT,
-  render: renderSchemaIdiomHintMessage,
-};
+  render: renderSchemaIdiomHintMessage
+}
 
 /**
  * Compute the hook's stdout for one `PostToolUse` payload with the schema
@@ -91,5 +92,5 @@ export const schemaIdiomHookOutput = Effect.fn("SchemaIdioms.schemaIdiomHookOutp
   stdin: string,
   statePath: O.Option<string>
 ) {
-  return yield* idiomHookOutput([schemaIdiomScanner], stdin, statePath);
-});
+  return yield* idiomHookOutput([schemaIdiomScanner], stdin, statePath)
+})

@@ -5,16 +5,18 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { EmailString } from "@beep/schema";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { Camera, ModelSummary, ShadingCoverage } from "./Geometry.schemas.ts";
-import { SheetOptions } from "./Sheet.schemas.ts";
-import { ValidationReport } from "./Validation.schemas.ts";
-import { ViewName } from "./View.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $TechnicalDrawingId.create("Manifest.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { EmailString } from "@beep/schema"
+
+import { Camera, ModelSummary, ShadingCoverage } from "./Geometry.schemas.ts"
+import { SheetOptions } from "./Sheet.schemas.ts"
+import { ValidationReport } from "./Validation.schemas.ts"
+import { ViewName } from "./View.schemas.ts"
+
+const $I = $TechnicalDrawingId.create("Manifest.schemas")
 
 /**
  * **Example** (The empty-string digest)
@@ -34,14 +36,14 @@ export const Sha256Hex = S.String.check(
     $I.annote("Sha256HexCheck", {
       title: "SHA-256 Hex",
       description: "64 lowercase hex characters.",
-      message: "Expected a lowercase hex SHA-256 digest",
+      message: "Expected a lowercase hex SHA-256 digest"
     })
   )
 ).pipe(
   $I.annoteSchema("Sha256Hex", {
-    description: "Lowercase hex SHA-256 digest.",
+    description: "Lowercase hex SHA-256 digest."
   })
-);
+)
 
 /**
  * **Example** (Annotate a digest)
@@ -56,7 +58,7 @@ export const Sha256Hex = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type Sha256Hex = typeof Sha256Hex.Type;
+export type Sha256Hex = typeof Sha256Hex.Type
 
 /**
  * Provenance of the geometry engine that produced the projections.
@@ -76,10 +78,10 @@ export class EngineInfo extends S.Opaque<EngineInfo, { readonly brand: unique sy
   S.Struct({
     name: S.NonEmptyString.annotateKey({ description: "Engine name." }),
     version: S.NonEmptyString.annotateKey({ description: "Engine version." }),
-    binarySha256: S.String.annotateKey({ description: "Hash of the kernel binary, when the engine has one." }),
+    binarySha256: S.String.annotateKey({ description: "Hash of the kernel binary, when the engine has one." })
   }).pipe(
     $I.annoteSchema("EngineInfo", {
-      description: "Name, version, and binary hash of the geometry engine.",
+      description: "Name, version, and binary hash of the geometry engine."
     })
   )
 ) {}
@@ -104,16 +106,16 @@ export class EngineInfo extends S.Opaque<EngineInfo, { readonly brand: unique sy
 export class OutlineSeparation extends S.Opaque<OutlineSeparation, { readonly brand: unique symbol }>()(
   S.Struct({
     lines: S.Int.check(S.isGreaterThan(0)).annotateKey({
-      description: "Outlines moved to hold the least centre spacing from a line beside them.",
+      description: "Outlines moved to hold the least centre spacing from a line beside them."
     }),
     largestMoveMm: S.Finite.check(S.isGreaterThan(0)).annotateKey({
-      description: "Largest move of one outline, in mm on the sheet.",
+      description: "Largest move of one outline, in mm on the sheet."
     }),
     trimmedStrokes: S.Natural.pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Graded shading strokes cut back to keep their clearance from a moved outline. Defaults to 0, and on manifests rendered before strokes were clipped again.",
+          "Graded shading strokes cut back to keep their clearance from a moved outline. Defaults to 0, and on manifests rendered before strokes were clipped again."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -121,14 +123,14 @@ export class OutlineSeparation extends S.Opaque<OutlineSeparation, { readonly br
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
         description:
-          "Graded shading strokes the re-clip removed: strokes shorter than the minimum stroke once cut back from a moved outline, and every stroke of a band the re-clip left with fewer than two strokes. Defaults to 0, and on manifests rendered before strokes were clipped again.",
+          "Graded shading strokes the re-clip removed: strokes shorter than the minimum stroke once cut back from a moved outline, and every stroke of a band the re-clip left with fewer than two strokes. Defaults to 0, and on manifests rendered before strokes were clipped again."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("OutlineSeparation", {
       description:
-        "Count of outlines moved apart and the largest move, in mm, on one figure, and the shading strokes cut back or dropped beside them.",
+        "Count of outlines moved apart and the largest move, in mm, on one figure, and the shading strokes cut back or dropped beside them."
     })
   )
 ) {}
@@ -167,7 +169,7 @@ export class FigureRecord extends S.Opaque<FigureRecord, { readonly brand: uniqu
     brokenSegments: S.Natural.pipe(
       S.withConstructorDefault(Effect.succeed(0)),
       S.annotateKey({
-        description: "Broken-line (unclaimed part and broken overlay) segments drawn. Defaults to 0.",
+        description: "Broken-line (unclaimed part and broken overlay) segments drawn. Defaults to 0."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(0))
     ),
@@ -175,34 +177,34 @@ export class FigureRecord extends S.Opaque<FigureRecord, { readonly brand: uniqu
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Emphasis overlay segments drawn. Absent when the figure draws none, and on manifests rendered before overlay lines.",
+          "Emphasis overlay segments drawn. Absent when the figure draws none, and on manifests rendered before overlay lines."
       })
     ),
     camera: S.OptionFromOptionalKey(Camera).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Camera the figure was projected with. Absent on manifests rendered before design-figure review round 1.",
+          "Camera the figure was projected with. Absent on manifests rendered before design-figure review round 1."
       })
     ),
     shadingCoverage: S.OptionFromOptionalKey(ShadingCoverage).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Faces given shading lines and faces skipped per reason, with the faces and stretches lost counted on what the sheet draws, after the re-clip beside separated outlines. Absent on unshaded renders and on manifests rendered before graded shading.",
+          "Faces given shading lines and faces skipped per reason, with the faces and stretches lost counted on what the sheet draws, after the re-clip beside separated outlines. Absent on unshaded renders and on manifests rendered before graded shading."
       })
     ),
     outlineSeparations: S.OptionFromOptionalKey(OutlineSeparation).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Outlines moved apart to hold the least centre spacing, and the largest move. Absent when no outline moved, and on manifests rendered before the outline-spacing rule.",
+          "Outlines moved apart to hold the least centre spacing, and the largest move. Absent when no outline moved, and on manifests rendered before the outline-spacing rule."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("FigureRecord", {
       description:
-        "FIG. number, view, description, sheet file, hash, segment counts, camera, shading coverage, and outline separations of one figure.",
+        "FIG. number, view, description, sheet file, hash, segment counts, camera, shading coverage, and outline separations of one figure."
     })
   )
 ) {}
@@ -226,10 +228,10 @@ export class OmissionProof extends S.Opaque<OmissionProof, { readonly brand: uni
     omitted: ViewName.annotateKey({ description: "View omitted." }),
     shown: ViewName.annotateKey({ description: "View it was compared with." }),
     relation: S.Literals(["identical", "mirror"]).annotateKey({ description: "Claimed relation." }),
-    proven: S.Boolean.annotateKey({ description: "Whether the projections agreed." }),
+    proven: S.Boolean.annotateKey({ description: "Whether the projections agreed." })
   }).pipe(
     $I.annoteSchema("OmissionProof", {
-      description: "Outcome of checking one omission claim against the projections.",
+      description: "Outcome of checking one omission claim against the projections."
     })
   )
 ) {}
@@ -249,12 +251,12 @@ export class OmissionProof extends S.Opaque<OmissionProof, { readonly brand: uni
 export class LabelFontRecord extends S.Opaque<LabelFontRecord, { readonly brand: unique symbol }>()(
   S.Struct({
     fontFile: S.NonEmptyString.annotateKey({
-      description: "Absolute path of the font file, as the sheet options name it.",
+      description: "Absolute path of the font file, as the sheet options name it."
     }),
-    sha256: Sha256Hex.annotateKey({ description: "SHA-256 of the font file bytes the labels were outlined from." }),
+    sha256: Sha256Hex.annotateKey({ description: "SHA-256 of the font file bytes the labels were outlined from." })
   }).pipe(
     $I.annoteSchema("LabelFontRecord", {
-      description: "Path and SHA-256 of an operator label font file outlined by a render.",
+      description: "Path and SHA-256 of an operator label font file outlined by a render."
     })
   )
 ) {}
@@ -280,10 +282,10 @@ export class FontPin extends S.Opaque<FontPin, { readonly brand: unique symbol }
   S.Struct({
     family: S.NonEmptyString.annotateKey({ description: "Font family a text label requested." }),
     file: S.NonEmptyString.annotateKey({ description: "Absolute path of the font file the family resolved to." }),
-    sha256: Sha256Hex.annotateKey({ description: "SHA-256 of the font file bytes embedded in the PDF." }),
+    sha256: Sha256Hex.annotateKey({ description: "SHA-256 of the font file bytes embedded in the PDF." })
   }).pipe(
     $I.annoteSchema("FontPin", {
-      description: "Requested family, resolved file, and SHA-256 of a font embedded for text labels.",
+      description: "Requested family, resolved file, and SHA-256 of a font embedded for text labels."
     })
   )
 ) {}
@@ -333,26 +335,26 @@ export class RenderManifest extends S.Opaque<RenderManifest, { readonly brand: u
     pdfFile: S.NonEmptyString.annotateKey({ description: "Sheet-set PDF file name in the output directory." }),
     pdfSha256: S.String.annotateKey({ description: "SHA-256 of the sheet-set PDF; the sheet-set hash." }),
     validation: S.OptionFromNullOr(ValidationReport).annotateKey({
-      description: "Validator report, when it ran; `null` in JSON otherwise.",
+      description: "Validator report, when it ran; `null` in JSON otherwise."
     }),
     approver: S.OptionFromOptionalKey(EmailString).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Approver recorded in the spec this set was rendered from; the only address `drawings sign` accepts. Absent when the spec names none.",
+          "Approver recorded in the spec this set was rendered from; the only address `drawings sign` accepts. Absent when the spec names none."
       })
     ),
     sheet: S.OptionFromOptionalKey(SheetOptions).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Effective sheet options of the render (the spec's, else the request's). Absent on manifests rendered before design-figure review round 1.",
+          "Effective sheet options of the render (the spec's, else the request's). Absent on manifests rendered before design-figure review round 1."
       })
     ),
     labelFonts: S.Array(LabelFontRecord).pipe(
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
-        description: "Operator font files the labels were outlined from, with their hashes. Empty for vendored faces.",
+        description: "Operator font files the labels were outlined from, with their hashes. Empty for vendored faces."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
@@ -360,14 +362,14 @@ export class RenderManifest extends S.Opaque<RenderManifest, { readonly brand: u
       S.withConstructorDefault(Effect.succeed([])),
       S.annotateKey({
         description:
-          "Fonts resolved and embedded for text labels, with their files and hashes. Empty when every label is outlined.",
+          "Fonts resolved and embedded for text labels, with their files and hashes. Empty when every label is outlined."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RenderManifest", {
       description:
-        "Spec hash, engine, model facts, scale, figures, omission proofs, PDF hash, validation, recorded approver, effective sheet options, label font files, and embedded label fonts of a render.",
+        "Spec hash, engine, model facts, scale, figures, omission proofs, PDF hash, validation, recorded approver, effective sheet options, label font files, and embedded label fonts of a render."
     })
   )
 ) {}

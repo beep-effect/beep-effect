@@ -6,17 +6,19 @@
  * @since 0.0.0
  */
 
-import { $TechnicalDrawingId } from "@beep/identity/packages";
-import { EmailString, Fn, LiteralKit, SchemaUtils } from "@beep/schema";
-import { A, O } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as S from "effect/Schema";
-import { BoundingBox, Camera, HiddenLinePassAbout, ModelSpec } from "./Geometry.schemas.ts";
-import { SheetOptions } from "./Sheet.schemas.ts";
-import type { Vec3 } from "./Geometry.schemas.ts";
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as S from "effect/Schema"
 
-const $I = $TechnicalDrawingId.create("View.schemas");
+import { $TechnicalDrawingId } from "@beep/identity/packages"
+import { EmailString, Fn, LiteralKit, SchemaUtils } from "@beep/schema"
+import { A, O } from "@beep/utils"
+
+import type { Vec3 } from "./Geometry.schemas.ts"
+import { BoundingBox, Camera, HiddenLinePassAbout, ModelSpec } from "./Geometry.schemas.ts"
+import { SheetOptions } from "./Sheet.schemas.ts"
+
+const $I = $TechnicalDrawingId.create("View.schemas")
 
 const ViewNameBase = LiteralKit([
   "top-perspective",
@@ -26,8 +28,8 @@ const ViewNameBase = LiteralKit([
   "front",
   "rear",
   "left",
-  "right",
-]);
+  "right"
+])
 
 /**
  * The eight standard design-figure views.
@@ -50,10 +52,10 @@ const ViewNameBase = LiteralKit([
  */
 export const ViewName = ViewNameBase.pipe(
   $I.annoteSchema("ViewName", {
-    description: "One of the eight standard views: two perspectives, two plans, four elevations.",
+    description: "One of the eight standard views: two perspectives, two plans, four elevations."
   }),
   SchemaUtils.withLiteralKitStatics(ViewNameBase)
-);
+)
 
 /**
  * **Example** (Annotate a view)
@@ -68,20 +70,20 @@ export const ViewName = ViewNameBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ViewName = typeof ViewName.Type;
+export type ViewName = typeof ViewName.Type
 
-const PERSPECTIVE_EYE: Vec3 = [-1, -1.2, 0.85];
-const PERSPECTIVE_FOCUS_DIAGONALS = 2.5;
-const PERSPECTIVE_REACH = Math.hypot(PERSPECTIVE_EYE[0], PERSPECTIVE_EYE[1]);
-const ISOMETRIC_ELEVATION = Math.atan(1 / Math.SQRT2);
-const ISOMETRIC_AZIMUTH_DEG = 45;
+const PERSPECTIVE_EYE: Vec3 = [-1, -1.2, 0.85]
+const PERSPECTIVE_FOCUS_DIAGONALS = 2.5
+const PERSPECTIVE_REACH = Math.hypot(PERSPECTIVE_EYE[0], PERSPECTIVE_EYE[1])
+const ISOMETRIC_ELEVATION = Math.atan(1 / Math.SQRT2)
+const ISOMETRIC_AZIMUTH_DEG = 45
 
-const orthographic = (eye: Vec3, up: Vec3) => Camera.make({ eye, up });
+const orthographic = (eye: Vec3, up: Vec3) => Camera.make({ eye, up })
 
-const radians = (deg: number): number => (deg * Math.PI) / 180;
+const radians = (deg: number): number => (deg * Math.PI) / 180
 
-const TWO_POINT_ELEVATION_DEG = 20;
-const TWO_POINT_MAX_ELEVATION_DEG = 30;
+const TWO_POINT_ELEVATION_DEG = 20
+const TWO_POINT_MAX_ELEVATION_DEG = 30
 
 const PictorialElevationDeg = S.Finite.check(
   S.isGreaterThan(
@@ -89,7 +91,7 @@ const PictorialElevationDeg = S.Finite.check(
     $I.annote("PictorialElevationMinCheck", {
       title: "Pictorial Elevation Minimum",
       description: "A pictorial looks at the top (or bottom) from above (or below) it, never level with it.",
-      message: "Expected a pictorial elevation above 0 degrees",
+      message: "Expected a pictorial elevation above 0 degrees"
     })
   ),
   S.isLessThan(
@@ -97,15 +99,15 @@ const PictorialElevationDeg = S.Finite.check(
     $I.annote("PictorialElevationMaxCheck", {
       title: "Pictorial Elevation Maximum",
       description: "A pictorial at 90 degrees would be a plan view.",
-      message: "Expected a pictorial elevation below 90 degrees",
+      message: "Expected a pictorial elevation below 90 degrees"
     })
   )
 ).pipe(
   $I.annoteSchema("PictorialElevationDeg", {
     description:
-      "Pictorial sight angle in degrees above the top (below the bottom), strictly between level (0) and plan (90); a two-point pictorial takes at most 30.",
+      "Pictorial sight angle in degrees above the top (below the bottom), strictly between level (0) and plan (90); a two-point pictorial takes at most 30."
   })
-);
+)
 
 const PictorialFocusDiagonals = S.Finite.check(
   S.isGreaterThanOrEqualTo(
@@ -114,16 +116,16 @@ const PictorialFocusDiagonals = S.Finite.check(
       title: "Pictorial Focus Diagonals",
       description:
         "A converging pictorial's eye stands at least one box diagonal from the box centre, clear of the model.",
-      message: "Expected a pictorial focus of at least 1 box diagonal",
+      message: "Expected a pictorial focus of at least 1 box diagonal"
     })
   )
 ).pipe(
   $I.annoteSchema("PictorialFocusDiagonals", {
-    description: "Eye distance of a converging pictorial in box diagonals, at least 1.",
+    description: "Eye distance of a converging pictorial in box diagonals, at least 1."
   })
-);
+)
 
-const PictorialProjectionBase = LiteralKit(["perspective", "isometric", "two-point"]);
+const PictorialProjectionBase = LiteralKit(["perspective", "isometric", "two-point"])
 
 /**
  * Projection of a pictorial (top or bottom perspective-slot) figure.
@@ -161,10 +163,10 @@ const PictorialProjectionBase = LiteralKit(["perspective", "isometric", "two-poi
 export const PictorialProjection = PictorialProjectionBase.pipe(
   $I.annoteSchema("PictorialProjection", {
     description:
-      "`perspective` (converging, looking down or up), `isometric` (parallel, at the isometric or a set elevation) or `two-point` (converging, level line of sight, verticals kept vertical) pictorial projection.",
+      "`perspective` (converging, looking down or up), `isometric` (parallel, at the isometric or a set elevation) or `two-point` (converging, level line of sight, verticals kept vertical) pictorial projection."
   }),
   SchemaUtils.withLiteralKitStatics(PictorialProjectionBase)
-);
+)
 
 /**
  * **Example** (Annotate a projection)
@@ -179,9 +181,9 @@ export const PictorialProjection = PictorialProjectionBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type PictorialProjection = typeof PictorialProjection.Type;
+export type PictorialProjection = typeof PictorialProjection.Type
 
-const ElevationViewBase = ViewName.pick(["front", "rear", "left", "right"]);
+const ElevationViewBase = ViewName.pick(["front", "rear", "left", "right"])
 
 /**
  * The four elevation views, a subset of {@link ViewName}.
@@ -199,10 +201,10 @@ const ElevationViewBase = ViewName.pick(["front", "rear", "left", "right"]);
  */
 export const ElevationView = ElevationViewBase.pipe(
   $I.annoteSchema("ElevationView", {
-    description: "One of the four elevations: front, rear, left, right.",
+    description: "One of the four elevations: front, rear, left, right."
   }),
   SchemaUtils.withLiteralKitStatics(ElevationViewBase)
-);
+)
 
 /**
  * **Example** (Annotate an elevation)
@@ -217,22 +219,22 @@ export const ElevationView = ElevationViewBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ElevationView = typeof ElevationView.Type;
+export type ElevationView = typeof ElevationView.Type
 
 const elevationEye = (view: ElevationView): Vec3 =>
   ElevationView.match(view, {
     front: () => [0, -1, 0] as const,
     rear: () => [0, 1, 0] as const,
     left: () => [-1, 0, 0] as const,
-    right: () => [1, 0, 0] as const,
-  });
+    right: () => [1, 0, 0] as const
+  })
 
 // decision: additions-keep-earlier-output-byte-identical
 const negateWithoutNegativeZero = (v: Vec3): Vec3 => [
   v[0] === 0 ? 0 : -v[0],
   v[1] === 0 ? 0 : -v[1],
-  v[2] === 0 ? 0 : -v[2],
-];
+  v[2] === 0 ? 0 : -v[2]
+]
 
 /**
  * Whether a view is a perspective.
@@ -248,18 +250,18 @@ const negateWithoutNegativeZero = (v: Vec3): Vec3 => [
  * @category models
  * @since 0.0.0
  */
-export const isPerspectiveView = S.is(ViewName.pick(["top-perspective", "bottom-perspective"]));
+export const isPerspectiveView = S.is(ViewName.pick(["top-perspective", "bottom-perspective"]))
 
 const twoPointFieldInCone = (input: {
-  readonly view: ViewName;
-  readonly projection: PictorialProjection;
-  readonly elevationDeg: O.Option<number>;
+  readonly view: ViewName
+  readonly projection: PictorialProjection
+  readonly elevationDeg: O.Option<number>
 }): boolean =>
   !(
     input.projection === PictorialProjection.Enum["two-point"] &&
     isPerspectiveView(input.view) &&
     O.exists(input.elevationDeg, (deg) => deg > TWO_POINT_MAX_ELEVATION_DEG)
-  );
+  )
 
 /**
  * Input of {@link cameraForView}: the view, the model's bounding box, and the
@@ -296,7 +298,7 @@ export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly 
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Pictorial azimuth in degrees from the front toward the left. None keeps the original perspective eye (about 39.8°), or 45° for an isometric or two-point pictorial.",
+          "Pictorial azimuth in degrees from the front toward the left. None keeps the original perspective eye (about 39.8°), or 45° for an isometric or two-point pictorial."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeedNone)
     ),
@@ -304,7 +306,7 @@ export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly 
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Pictorial sight angle in degrees. An isometric looks down (up) at the model at it, within (0, 90); none keeps the isometric elevation, about 35.264°. A two-point eye sees the near top (bottom) corner of the bounding box at it, not any face of the article, within (0, 30]; none keeps 20°. A perspective ignores it.",
+          "Pictorial sight angle in degrees. An isometric looks down (up) at the model at it, within (0, 90); none keeps the isometric elevation, about 35.264°. A two-point eye sees the near top (bottom) corner of the bounding box at it, not any face of the article, within (0, 30]; none keeps 20°. A perspective ignores it."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeedNone)
     ),
@@ -312,7 +314,7 @@ export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly 
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Eye distance of a converging (perspective or two-point) pictorial in box diagonals, at least 1. None keeps 2.5. An isometric ignores it.",
+          "Eye distance of a converging (perspective or two-point) pictorial in box diagonals, at least 1. None keeps 2.5. An isometric ignores it."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeedNone)
     ),
@@ -320,7 +322,7 @@ export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly 
       S.withConstructorDefault(Effect.succeed("front" as const)),
       S.annotateKey({ description: "Elevation whose viewer stands at the page bottom of both plans." }),
       S.withDecodingDefaultTypeKey(Effect.succeed("front" as const))
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -328,23 +330,23 @@ export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly 
         $I.annote("CameraForViewInputTwoPointElevationCheck", {
           title: "Two-Point Elevation",
           description: "A two-point pictorial's field stays within half the 60° cone of vision.",
-          message: "Expected a two-point pictorial elevation of at most 30 degrees",
+          message: "Expected a two-point pictorial elevation of at most 30 degrees"
         })
       )
     )
     .pipe(
       $I.annoteSchema("CameraForViewInput", {
         description:
-          "View name, model bounding box, pictorial projection, azimuth, elevation and focus, and plan facing.",
+          "View name, model bounding box, pictorial projection, azimuth, elevation and focus, and plan facing."
       })
     )
 ) {}
 
 const CameraForView = Fn({ input: CameraForViewInput, output: Camera }).pipe(
   $I.annoteSchema("CameraForView", {
-    description: "Schema-backed camera for a standard view framed on a bounding box.",
+    description: "Schema-backed camera for a standard view framed on a bounding box."
   })
-);
+)
 
 /**
  * Camera for a view, framed on a model's bounding box.
@@ -398,7 +400,7 @@ const CameraForView = Fn({ input: CameraForViewInput, output: Camera }).pipe(
  */
 export const cameraForView: (input: typeof CameraForViewInput.Encoded) => Camera = CameraForView.implementSync(
   (input) => {
-    const planUp = negateWithoutNegativeZero(elevationEye(input.planFacing));
+    const planUp = negateWithoutNegativeZero(elevationEye(input.planFacing))
     return ViewName.match(input.view, {
       "top-plan": () => orthographic([0, 0, 1], planUp),
       "bottom-plan": () => orthographic([0, 0, -1], planUp),
@@ -407,75 +409,74 @@ export const cameraForView: (input: typeof CameraForViewInput.Encoded) => Camera
       left: () => orthographic(elevationEye("left"), [0, 0, 1]),
       right: () => orthographic(elevationEye("right"), [0, 0, 1]),
       "top-perspective": () => pictorial(input, 1),
-      "bottom-perspective": () => pictorial(input, -1),
-    });
+      "bottom-perspective": () => pictorial(input, -1)
+    })
   }
-);
+)
 
 const pictorial = (input: CameraForViewInput, zSign: 1 | -1): Camera =>
   PictorialProjection.match(input.projection, {
     perspective: () => perspective(input, zSign),
     isometric: () => {
-      const az = radians(O.getOrElse(input.azimuthDeg, () => ISOMETRIC_AZIMUTH_DEG));
-      const el = pictorialElevation(input);
-      const reach = Math.cos(el);
-      return orthographic([-Math.sin(az) * reach, -Math.cos(az) * reach, Math.sin(el) * zSign], [0, 0, 1]);
+      const az = radians(O.getOrElse(input.azimuthDeg, () => ISOMETRIC_AZIMUTH_DEG))
+      const el = pictorialElevation(input)
+      const reach = Math.cos(el)
+      return orthographic([-Math.sin(az) * reach, -Math.cos(az) * reach, Math.sin(el) * zSign], [0, 0, 1])
     },
-    "two-point": () => twoPoint(input, zSign),
-  });
+    "two-point": () => twoPoint(input, zSign)
+  })
 
 const pictorialElevation = ({ elevationDeg }: CameraForViewInput): number =>
-  O.match(elevationDeg, { onNone: () => ISOMETRIC_ELEVATION, onSome: radians });
+  O.match(elevationDeg, { onNone: () => ISOMETRIC_ELEVATION, onSome: radians })
 
 const twoPointElevation = ({ elevationDeg }: CameraForViewInput): number =>
-  radians(O.getOrElse(elevationDeg, () => TWO_POINT_ELEVATION_DEG));
+  radians(O.getOrElse(elevationDeg, () => TWO_POINT_ELEVATION_DEG))
 
 const boxCentre = ({ min, max }: CameraForViewInput["box"]): Vec3 => [
   (min[0] + max[0]) / 2,
   (min[1] + max[1]) / 2,
-  (min[2] + max[2]) / 2,
-];
+  (min[2] + max[2]) / 2
+]
 
 const pictorialFocus = ({ box, focusDiagonals }: CameraForViewInput): number =>
   Math.max(
     Math.hypot(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]) *
       O.getOrElse(focusDiagonals, () => PERSPECTIVE_FOCUS_DIAGONALS),
     1
-  );
+  )
 
 const perspective = (input: CameraForViewInput, zSign: 1 | -1): Camera => {
   // decision: additions-keep-earlier-output-byte-identical
   const [ex, ey] = O.match(input.azimuthDeg, {
     onNone: () => [PERSPECTIVE_EYE[0], PERSPECTIVE_EYE[1]] as const,
-    onSome: (deg) =>
-      [-Math.sin(radians(deg)) * PERSPECTIVE_REACH, -Math.cos(radians(deg)) * PERSPECTIVE_REACH] as const,
-  });
+    onSome: (deg) => [-Math.sin(radians(deg)) * PERSPECTIVE_REACH, -Math.cos(radians(deg)) * PERSPECTIVE_REACH] as const
+  })
   return Camera.make({
     eye: [ex, ey, PERSPECTIVE_EYE[2] * zSign],
     up: [0, 0, 1],
     target: boxCentre(input.box),
-    focus: O.some(pictorialFocus(input)),
-  });
-};
+    focus: O.some(pictorialFocus(input))
+  })
+}
 
 const twoPoint = (input: CameraForViewInput, zSign: 1 | -1): Camera => {
-  const { box } = input;
-  const az = radians(O.getOrElse(input.azimuthDeg, () => ISOMETRIC_AZIMUTH_DEG));
-  const eye: Vec3 = [-Math.sin(az), -Math.cos(az), 0];
-  const focus = pictorialFocus(input);
-  const reach = (Math.abs(eye[0]) * (box.max[0] - box.min[0]) + Math.abs(eye[1]) * (box.max[1] - box.min[1])) / 2;
-  const rise = (focus - reach) * Math.tan(twoPointElevation(input));
-  const centre = boxCentre(box);
-  const height = zSign === 1 ? box.max[2] + rise : box.min[2] - rise;
+  const { box } = input
+  const az = radians(O.getOrElse(input.azimuthDeg, () => ISOMETRIC_AZIMUTH_DEG))
+  const eye: Vec3 = [-Math.sin(az), -Math.cos(az), 0]
+  const focus = pictorialFocus(input)
+  const reach = (Math.abs(eye[0]) * (box.max[0] - box.min[0]) + Math.abs(eye[1]) * (box.max[1] - box.min[1])) / 2
+  const rise = (focus - reach) * Math.tan(twoPointElevation(input))
+  const centre = boxCentre(box)
+  const height = zSign === 1 ? box.max[2] + rise : box.min[2] - rise
   return Camera.make({
     eye,
     up: [0, 0, 1],
     target: [centre[0], centre[1], height],
     focus: O.some(focus),
     sight: O.some([eye[0] * focus, eye[1] * focus, height - centre[2]]),
-    hiddenLinePassAbout: HiddenLinePassAbout.Enum.target,
-  });
-};
+    hiddenLinePassAbout: HiddenLinePassAbout.Enum.target
+  })
+}
 
 /**
  * **Example** (The front elevation)
@@ -499,7 +500,7 @@ export class FigureSpec extends S.Opaque<FigureSpec, { readonly brand: unique sy
         $I.annote("FigureDescriptionCheck", {
           title: "Figure Description",
           description: "Every figure carries its own description sentence (the 1:1 FIG ↔ description rule).",
-          message: "Expected a non-empty figure description",
+          message: "Expected a non-empty figure description"
         })
       )
     ).annotateKey({ description: "Description sentence for the figure, without the leading `FIG. n`." }),
@@ -507,18 +508,18 @@ export class FigureSpec extends S.Opaque<FigureSpec, { readonly brand: unique sy
       S.withConstructorDefault(Effect.succeed("perspective" as const)),
       S.annotateKey({
         description:
-          "Projection of a pictorial (`top-perspective` / `bottom-perspective`) figure. Defaults to `perspective`; plans and elevations accept only the default.",
+          "Projection of a pictorial (`top-perspective` / `bottom-perspective`) figure. Defaults to `perspective`; plans and elevations accept only the default."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("perspective" as const))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("FigureSpec", {
-      description: "A claimed figure: its view, description sentence, and pictorial projection.",
+      description: "A claimed figure: its view, description sentence, and pictorial projection."
     })
   )
 ) {}
 
-const OmissionRelationBase = LiteralKit(["identical", "mirror"]);
+const OmissionRelationBase = LiteralKit(["identical", "mirror"])
 
 /**
  * How an omitted view relates to a shown one.
@@ -536,10 +537,10 @@ const OmissionRelationBase = LiteralKit(["identical", "mirror"]);
  */
 export const OmissionRelation = OmissionRelationBase.pipe(
   $I.annoteSchema("OmissionRelation", {
-    description: "`identical` (same projection) or `mirror` (left–right mirror image) of the shown view.",
+    description: "`identical` (same projection) or `mirror` (left–right mirror image) of the shown view."
   }),
   SchemaUtils.withLiteralKitStatics(OmissionRelationBase)
-);
+)
 
 /**
  * **Example** (Annotate a relation)
@@ -554,7 +555,7 @@ export const OmissionRelation = OmissionRelationBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type OmissionRelation = typeof OmissionRelation.Type;
+export type OmissionRelation = typeof OmissionRelation.Type
 
 /**
  * A typed omission claim: an unshown view declared identical to, or a mirror
@@ -575,20 +576,20 @@ export class OmissionClaim extends S.Opaque<OmissionClaim, { readonly brand: uni
   S.Struct({
     omitted: ViewName.annotateKey({ description: "View left out of the set." }),
     shown: ViewName.annotateKey({ description: "View in the set it is derived from." }),
-    relation: OmissionRelation.annotateKey({ description: "How the omitted view relates to the shown one." }),
+    relation: OmissionRelation.annotateKey({ description: "How the omitted view relates to the shown one." })
   }).pipe(
     $I.annoteSchema("OmissionClaim", {
-      description: "An omitted view claimed identical to, or the mirror of, a shown view.",
+      description: "An omitted view claimed identical to, or the mirror of, a shown view."
     })
   )
 ) {}
 
 const projectionsFitViews = (figures: ReadonlyArray<FigureSpec>): boolean =>
-  A.every(figures, (f) => f.projection === "perspective" || isPerspectiveView(f.view));
+  A.every(figures, (f) => f.projection === "perspective" || isPerspectiveView(f.view))
 
 const pictorialProjectionsOf = (set: {
-  readonly figures: ReadonlyArray<FigureSpec>;
-  readonly omissions: ReadonlyArray<OmissionClaim>;
+  readonly figures: ReadonlyArray<FigureSpec>
+  readonly omissions: ReadonlyArray<OmissionClaim>
 }): ReadonlyArray<PictorialProjection> => [
   ...pipe(
     set.figures,
@@ -605,28 +606,28 @@ const pictorialProjectionsOf = (set: {
         O.getOrElse(() => PictorialProjection.Enum.perspective)
       )
     )
-  ),
-];
+  )
+]
 
-const readsElevation = S.is(PictorialProjection.pick(["isometric", "two-point"]));
-const readsFocus = S.is(PictorialProjection.pick(["perspective", "two-point"]));
+const readsElevation = S.is(PictorialProjection.pick(["isometric", "two-point"]))
+const readsFocus = S.is(PictorialProjection.pick(["perspective", "two-point"]))
 
 type PictorialChoices = {
-  readonly figures: ReadonlyArray<FigureSpec>;
-  readonly omissions: ReadonlyArray<OmissionClaim>;
-  readonly pictorialElevationDeg: O.Option<number>;
-  readonly pictorialFocusDiagonals: O.Option<number>;
-};
+  readonly figures: ReadonlyArray<FigureSpec>
+  readonly omissions: ReadonlyArray<OmissionClaim>
+  readonly pictorialElevationDeg: O.Option<number>
+  readonly pictorialFocusDiagonals: O.Option<number>
+}
 
 const elevationIsRead = (set: PictorialChoices): boolean =>
-  O.isNone(set.pictorialElevationDeg) || A.some(pictorialProjectionsOf(set), readsElevation);
+  O.isNone(set.pictorialElevationDeg) || A.some(pictorialProjectionsOf(set), readsElevation)
 
 const focusIsRead = (set: PictorialChoices): boolean =>
-  O.isNone(set.pictorialFocusDiagonals) || A.some(pictorialProjectionsOf(set), readsFocus);
+  O.isNone(set.pictorialFocusDiagonals) || A.some(pictorialProjectionsOf(set), readsFocus)
 
 const twoPointElevationInCone = (set: PictorialChoices): boolean =>
   !A.contains(pictorialProjectionsOf(set), PictorialProjection.Enum["two-point"]) ||
-  !O.exists(set.pictorialElevationDeg, (deg) => deg > TWO_POINT_MAX_ELEVATION_DEG);
+  !O.exists(set.pictorialElevationDeg, (deg) => deg > TWO_POINT_MAX_ELEVATION_DEG)
 
 const viewsAreUnique = (figures: ReadonlyArray<FigureSpec>): boolean =>
   pipe(
@@ -634,7 +635,7 @@ const viewsAreUnique = (figures: ReadonlyArray<FigureSpec>): boolean =>
     A.map((f) => f.view),
     A.dedupe,
     A.length
-  ) === A.length(figures);
+  ) === A.length(figures)
 
 /**
  * A figure set: the model, the figures claimed from it (in FIG. order), and
@@ -668,7 +669,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           $I.annote("FigureSetFiguresCheck", {
             title: "Figure Set Figures",
             description: "A figure set claims at least one figure.",
-            message: "Expected at least one figure",
+            message: "Expected at least one figure"
           })
         ),
         S.makeFilter(
@@ -676,7 +677,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           $I.annote("FigureSetUniqueViewsCheck", {
             title: "Figure Set Unique Views",
             description: "No view appears twice in a figure set.",
-            message: "Expected every figure to show a different view",
+            message: "Expected every figure to show a different view"
           })
         ),
         S.makeFilter(
@@ -685,7 +686,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
             title: "Figure Set Projections",
             description: "Only the pictorial views take a projection other than the default.",
             message:
-              "Expected `projection: isometric` or `projection: two-point` only on top-perspective or bottom-perspective figures",
+              "Expected `projection: isometric` or `projection: two-point` only on top-perspective or bottom-perspective figures"
           })
         )
       )
@@ -699,7 +700,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Email address of the attorney who must approve the sheet set. A set rendered without one cannot be signed.",
+          "Email address of the attorney who must approve the sheet set. A set rendered without one cannot be signed."
       })
     ),
     pictorialAzimuthDeg: S.OptionFromOptionalKey(
@@ -709,7 +710,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           $I.annote("PictorialAzimuthMinCheck", {
             title: "Pictorial Azimuth Minimum",
             description: "An azimuth is an angle in degrees within one turn.",
-            message: "Expected a pictorial azimuth of at least -180 degrees",
+            message: "Expected a pictorial azimuth of at least -180 degrees"
           })
         ),
         S.isLessThanOrEqualTo(
@@ -717,7 +718,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           $I.annote("PictorialAzimuthMaxCheck", {
             title: "Pictorial Azimuth Maximum",
             description: "An azimuth is an angle in degrees within one turn.",
-            message: "Expected a pictorial azimuth of at most 180 degrees",
+            message: "Expected a pictorial azimuth of at most 180 degrees"
           })
         )
       )
@@ -725,28 +726,28 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Azimuth of both pictorial figures in degrees, from the front (−Y) toward the left (−X). Absent, a perspective keeps the original eye (about 39.8°) and an isometric or two-point looks along 45°; another azimuth turns the isometric frame by (azimuth − 45°) about +Z.",
+          "Azimuth of both pictorial figures in degrees, from the front (−Y) toward the left (−X). Absent, a perspective keeps the original eye (about 39.8°) and an isometric or two-point looks along 45°; another azimuth turns the isometric frame by (azimuth − 45°) about +Z."
       })
     ),
     pictorialElevationDeg: S.OptionFromOptionalKey(PictorialElevationDeg).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Sight angle of the pictorial figures in degrees above the top (below the bottom). An isometric looks down (up) at this elevation instead of the isometric 35.264°, within (0, 90). A two-point eye sees the bounding box's near top (bottom) corner at it, not any face of the article, and the rest of the box lower; with a two-point pictorial it is at most 30 (half the 60° cone of vision), and absent the two-point takes 20°. Only a set with an isometric or two-point pictorial (shown, or omitted and claimed from one) may set it.",
+          "Sight angle of the pictorial figures in degrees above the top (below the bottom). An isometric looks down (up) at this elevation instead of the isometric 35.264°, within (0, 90). A two-point eye sees the bounding box's near top (bottom) corner at it, not any face of the article, and the rest of the box lower; with a two-point pictorial it is at most 30 (half the 60° cone of vision), and absent the two-point takes 20°. Only a set with an isometric or two-point pictorial (shown, or omitted and claimed from one) may set it."
       })
     ),
     pictorialFocusDiagonals: S.OptionFromOptionalKey(PictorialFocusDiagonals).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Eye distance of the converging (perspective or two-point) pictorial figures in box diagonals, at least 1: nearer converges more strongly. Absent keeps 2.5. Only a set with a perspective or two-point pictorial (shown, or omitted and claimed from one) may set it.",
+          "Eye distance of the converging (perspective or two-point) pictorial figures in box diagonals, at least 1: nearer converges more strongly. Absent keeps 2.5. Only a set with a perspective or two-point pictorial (shown, or omitted and claimed from one) may set it."
       })
     ),
     planFacing: ElevationView.pipe(
       S.withConstructorDefault(Effect.succeed("front" as const)),
       S.annotateKey({
         description:
-          "Elevation whose viewer stands at the page bottom of both plans (plan up = −eye of that elevation). Defaults to `front`.",
+          "Elevation whose viewer stands at the page bottom of both plans (plan up = −eye of that elevation). Defaults to `front`."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed("front" as const))
     ),
@@ -754,9 +755,9 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
         description:
-          "Sheet options carried by the spec, so they hash with it. When present they win wholesale over the options of the render request.",
+          "Sheet options carried by the spec, so they hash with it. When present they win wholesale over the options of the render request."
       })
-    ),
+    )
   })
     .check(
       S.makeFilter(
@@ -765,7 +766,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           title: "Figure Set Pictorial Elevation",
           description:
             "A set elevation needs an isometric or two-point pictorial to read it; a perspective ignores it, so the set would render unchanged.",
-          message: "Expected `pictorialElevationDeg` only with an isometric or two-point pictorial",
+          message: "Expected `pictorialElevationDeg` only with an isometric or two-point pictorial"
         })
       ),
       S.makeFilter(
@@ -774,7 +775,7 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           title: "Figure Set Pictorial Focus",
           description:
             "A set focus needs a perspective or two-point pictorial to read it; an isometric has no focus, so the set would render unchanged.",
-          message: "Expected `pictorialFocusDiagonals` only with a perspective or two-point pictorial",
+          message: "Expected `pictorialFocusDiagonals` only with a perspective or two-point pictorial"
         })
       ),
       S.makeFilter(
@@ -783,14 +784,14 @@ export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: uni
           title: "Figure Set Two-Point Elevation",
           description:
             "A two-point pictorial's field stays within half the 60° cone of vision; above it the article falls outside the cone whatever the focus.",
-          message: "Expected `pictorialElevationDeg` of at most 30 degrees with a two-point pictorial",
+          message: "Expected `pictorialElevationDeg` of at most 30 degrees with a two-point pictorial"
         })
       )
     )
     .pipe(
       $I.annoteSchema("FigureSetSpec", {
         description:
-          "Model, claimed figures in order, omission claims, recorded approver, pictorial azimuth, elevation and focus, plan facing, and sheet options of one figure set.",
+          "Model, claimed figures in order, omission claims, recorded approver, pictorial azimuth, elevation and focus, plan facing, and sheet options of one figure set."
       })
     )
 ) {}

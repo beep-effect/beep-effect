@@ -10,4 +10,4 @@
  * @category entity-ids
  * @since 0.0.0
  */
-export * from "./UserId.ts";
+export * from "./UserId.ts"

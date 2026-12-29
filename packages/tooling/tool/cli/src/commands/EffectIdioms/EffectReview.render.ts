@@ -6,14 +6,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
-import { recentChangesFor } from "./EffectChanges.extract.ts";
-import { EffectOutcome } from "./EffectReview.model.ts";
-import type { EffectChange } from "./EffectReview.extract.ts";
-import type { EffectAdviceLine, EffectChangeSource } from "./EffectReview.model.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
+
+import { recentChangesFor } from "./EffectChanges.extract.ts"
+import type { EffectChange } from "./EffectReview.extract.ts"
+import type { EffectAdviceLine, EffectChangeSource } from "./EffectReview.model.ts"
+import { EffectOutcome } from "./EffectReview.model.ts"
 
 /**
  * The page a review prints word for word, relative to the repository root.
@@ -29,13 +30,13 @@ import type { EffectAdviceLine, EffectChangeSource } from "./EffectReview.model.
  * @category configuration
  * @since 0.0.0
  */
-export const EFFECT_READER_PAGE = ".claude/skills/effect-first-development/references/effect-reader.md";
+export const EFFECT_READER_PAGE = ".claude/skills/effect-first-development/references/effect-reader.md"
 
-const MINIMUM_ADDED_LINES = 10;
+const MINIMUM_ADDED_LINES = 10
 
-const CHANGE_LIMIT = 100_000;
+const CHANGE_LIMIT = 100_000
 
-const EFFECT_IMPORT = /from "effect\/[\w/-]+"/g;
+const EFFECT_IMPORT = /from "effect\/[\w/-]+"/g
 
 const TASK = `# Your task
 
@@ -63,29 +64,29 @@ bun run beep effect-idioms try < .beep/suggestion.json
 - \`kept\`: hand it back. \`dropped\`: the problems it prints are new, so correct the suggestion and try again, or let it go. \`not-tried\`: it prints the reason.
 
 Hand back only the kept suggestions. Give each one's id, file and lines, the replacement as code, and the reason. If there are none, answer "Nothing to raise."
-`;
+`
 
 const SOURCE_SENTENCE: Readonly<Record<EffectChangeSource, string>> = {
   staged: "This is what is staged.",
   "last-commit": "Nothing is staged, so this is what differs from the last commit.",
-  since: "This is what was committed after the named commit.",
-};
+  since: "This is what was committed after the named commit."
+}
 
-type References = { readonly page: string; readonly changes: string };
+type References = { readonly page: string; readonly changes: string }
 
-type ReviewText = { readonly text: string; readonly files: number; readonly addedLines: number };
+type ReviewText = { readonly text: string; readonly files: number; readonly addedLines: number }
 
 const addedLinesOf = (files: EffectChange["files"]): number =>
-  A.length(A.flatMap(files, (changed) => changed.addedCode));
+  A.length(A.flatMap(files, (changed) => changed.addedCode))
 
 const codeOf = (files: EffectChange["files"]): string =>
   A.join(
     A.flatMap(files, (changed) => [
       ...changed.addedCode,
-      ...A.map(A.fromIterable(Str.matchAll(EFFECT_IMPORT)(changed.text)), ([specifier]) => specifier),
+      ...A.map(A.fromIterable(Str.matchAll(EFFECT_IMPORT)(changed.text)), ([specifier]) => specifier)
     ]),
     "\n"
-  );
+  )
 
 /**
  * Render a review: the task and answer format, the page word for word, the
@@ -113,30 +114,30 @@ const codeOf = (files: EffectChange["files"]): string =>
  * @since 0.0.0
  */
 export const renderEffectReview: {
-  (references: References): (change: EffectChange) => ReviewText;
-  (change: EffectChange, references: References): ReviewText;
+  (references: References): (change: EffectChange) => ReviewText
+  (change: EffectChange, references: References): ReviewText
 } = dual(2, (change: EffectChange, references: References): ReviewText => {
-  const total = addedLinesOf(change.files);
-  const sentence = SOURCE_SENTENCE[change.source];
+  const total = addedLinesOf(change.files)
+  const sentence = SOURCE_SENTENCE[change.source]
   if (total < MINIMUM_ADDED_LINES) {
     return {
       text: `There is nothing to read: the change adds ${total} line(s) of TypeScript code, and a second look starts at ${MINIMUM_ADDED_LINES}. ${sentence}`,
       files: 0,
-      addedLines: total,
-    };
+      addedLines: total
+    }
   }
   const [, sized] = A.mapAccum(change.files, 0, (size, changed) => {
-    const next = size + Str.length(changed.patch);
-    return next > CHANGE_LIMIT ? [size, { changed, fits: false }] : [next, { changed, fits: true }];
-  });
+    const next = size + Str.length(changed.patch)
+    return next > CHANGE_LIMIT ? [size, { changed, fits: false }] : [next, { changed, fits: true }]
+  })
   const [shown, tooLarge] = A.partition(sized, ({ changed, fits }) =>
     fits ? Result.succeed(changed) : Result.fail(changed)
-  );
+  )
   const leftOut = A.map(
     tooLarge,
     ({ file }) => `Left out, because the change is over ${CHANGE_LIMIT} characters: ${file}`
-  );
-  const recent = recentChangesFor(references.changes, codeOf(change.files));
+  )
+  const recent = recentChangesFor(references.changes, codeOf(change.files))
   return {
     text: A.join(
       [
@@ -151,14 +152,14 @@ export const renderEffectReview: {
         sentence,
         ...leftOut,
         "",
-        ...A.map(shown, (changed) => changed.patch),
+        ...A.map(shown, (changed) => changed.patch)
       ],
       "\n"
     ),
     files: A.length(shown),
-    addedLines: addedLinesOf(shown),
-  };
-});
+    addedLines: addedLinesOf(shown)
+  }
+})
 
 /**
  * Render what became of one suggestion, with its id.
@@ -178,7 +179,7 @@ export const renderEffectReview: {
  */
 export const renderEffectOutcome = ({
   id,
-  outcome,
+  outcome
 }: Pick<typeof EffectAdviceLine.cases.suggestion.Type, "id" | "outcome">): string =>
   EffectOutcome.match(outcome, {
     kept: () => `kept ${id}`,
@@ -187,5 +188,5 @@ export const renderEffectOutcome = ({
         [`dropped ${id}`, ...A.map(problems, ({ line, rule, message }) => `  line ${line}: ${rule} ${message}`)],
         "\n"
       ),
-    "not-tried": ({ reason }) => `not-tried ${id}: ${reason}`,
-  });
+    "not-tried": ({ reason }) => `not-tried ${id}: ${reason}`
+  })

@@ -4,10 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { cva } from "class-variance-authority";
-import { cn } from "../lib/index.ts";
-import type { VariantProps } from "class-variance-authority";
-import type * as React from "react";
+
+import type { VariantProps } from "class-variance-authority"
+import { cva } from "class-variance-authority"
+import type * as React from "react"
+
+import { cn } from "../lib/index.ts"
 
 /**
  * Class factory for textarea chrome and typeface.
@@ -38,19 +40,19 @@ const textareaVariants = cva(
     variants: {
       variant: {
         default: "",
-        ghost: "rounded-none border-0 shadow-none focus-visible:ring-0",
+        ghost: "rounded-none border-0 shadow-none focus-visible:ring-0"
       },
       font: {
         sans: "",
-        mono: "font-mono text-xs leading-5",
-      },
+        mono: "font-mono text-xs leading-5"
+      }
     },
     defaultVariants: {
       variant: "default",
-      font: "sans",
-    },
+      font: "sans"
+    }
   }
-);
+)
 
 /**
  * Textarea component.
@@ -74,11 +76,11 @@ function Textarea({
   font = "sans",
   ...props
 }: React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>) {
-  return <textarea data-slot="textarea" className={cn(textareaVariants({ variant, font, className }))} {...props} />;
+  return <textarea data-slot="textarea" className={cn(textareaVariants({ variant, font, className }))} {...props} />
 }
 
 /**
  * @category components
  * @since 0.0.0
  */
-export { Textarea, textareaVariants };
+export { Textarea, textareaVariants }

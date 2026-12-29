@@ -6,18 +6,21 @@
  * @since 0.0.0
  */
 
-import { $GitId } from "@beep/identity/packages";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { $GitId } from "@beep/identity/packages"
+import * as O from "@beep/utils/Option"
+
 import {
   DirtyWorktreeError,
   GitCommandError,
@@ -25,11 +28,35 @@ import {
   NonFastForwardError,
   NotARepositoryError,
   NotStubbedError,
-  UnknownRefError,
-} from "./Git.errors.ts";
-import { GitOptions } from "./Git.models.ts";
-import { GitCommand } from "./GitCommand.ts";
-import { makeWith as makeExecution } from "./internal/execution.ts";
+  UnknownRefError
+} from "./Git.errors.ts"
+import type {
+  BranchEntry,
+  CommitInfo,
+  CommitLogEntry,
+  ConfigListEntry,
+  LsFilesEntry,
+  LsRemoteEntry,
+  LsTreeEntry,
+  MergeTreeResult,
+  NameStatusEntry,
+  RefEntry,
+  StashEntry,
+  StatusEntry,
+  SubmoduleStatusEntry,
+  WorktreeEntry
+} from "./Git.models.ts"
+import { GitOptions } from "./Git.models.ts"
+import type {
+  CurrentBranchMode,
+  GitConfigScope,
+  GitInvocation,
+  StatusIgnoreSubmodules,
+  StatusUntrackedFiles
+} from "./GitCommand.ts"
+import { GitCommand } from "./GitCommand.ts"
+import type { Execution } from "./internal/execution.ts"
+import { makeWith as makeExecution } from "./internal/execution.ts"
 import {
   parseBranchList,
   parseCommitInfo,
@@ -48,33 +75,8 @@ import {
   parseStatus,
   parseSubmoduleStatus,
   parseUpstream,
-  parseWorktreeList,
-} from "./internal/parsers.ts";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type {
-  BranchEntry,
-  CommitInfo,
-  CommitLogEntry,
-  ConfigListEntry,
-  LsFilesEntry,
-  LsRemoteEntry,
-  LsTreeEntry,
-  MergeTreeResult,
-  NameStatusEntry,
-  RefEntry,
-  StashEntry,
-  StatusEntry,
-  SubmoduleStatusEntry,
-  WorktreeEntry,
-} from "./Git.models.ts";
-import type {
-  CurrentBranchMode,
-  GitConfigScope,
-  GitInvocation,
-  StatusIgnoreSubmodules,
-  StatusUntrackedFiles,
-} from "./GitCommand.ts";
-import type { Execution } from "./internal/execution.ts";
+  parseWorktreeList
+} from "./internal/parsers.ts"
 
 /**
  * Git failure contracts retained at the service import path.
@@ -89,8 +91,8 @@ export {
   NonFastForwardError,
   NotARepositoryError,
   NotStubbedError,
-  UnknownRefError,
-} from "./Git.errors.ts";
+  UnknownRefError
+} from "./Git.errors.ts"
 /**
  * Parsed Git model contracts retained at the service import path.
  *
@@ -113,47 +115,47 @@ export {
   StatusEntry,
   StatusRenderOptions,
   SubmoduleStatusEntry,
-  WorktreeEntry,
-} from "./Git.models.ts";
+  WorktreeEntry
+} from "./Git.models.ts"
 
-const $I = $GitId.create("Git");
+const $I = $GitId.create("Git")
 
-const encodeJsonString = S.encodeEffect(S.fromJsonString(S.String));
+const encodeJsonString = S.encodeEffect(S.fromJsonString(S.String))
 const NonNegativeInteger = S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("NonNegativeInteger", {
-    description: "A finite non-negative integer, including values beyond the safe-integer range.",
+    description: "A finite non-negative integer, including values beyond the safe-integer range."
   })
-);
-const isNonNegativeInteger = S.is(NonNegativeInteger);
+)
+const isNonNegativeInteger = S.is(NonNegativeInteger)
 const RenameScorePercent = S.Finite.check(S.isInt(), S.isBetween({ minimum: 1, maximum: 100 })).pipe(
   $I.annoteSchema("RenameScorePercent", {
-    description: "A `--find-renames` similarity threshold, a whole percent from 1 to 100.",
+    description: "A `--find-renames` similarity threshold, a whole percent from 1 to 100."
   })
-);
-const isRenameScorePercent = S.is(RenameScorePercent);
+)
+const isRenameScorePercent = S.is(RenameScorePercent)
 const DiffFilter = S.String.check(S.isPattern(/^[ACDMRTUXB*]+$/i)).pipe(
   $I.annoteSchema("DiffFilter", {
-    description: "A non-empty `--diff-filter` set of git status letters or `*`, lower case excluding.",
+    description: "A non-empty `--diff-filter` set of git status letters or `*`, lower case excluding."
   })
-);
-const isDiffFilter = S.is(DiffFilter);
+)
+const isDiffFilter = S.is(DiffFilter)
 
-const hasStringSubject = (args: IArguments): boolean => P.isString(args[0]);
+const hasStringSubject = (args: IArguments): boolean => P.isString(args[0])
 
 const stringAt =
   (index: number) =>
   (args: IArguments): boolean =>
-    P.isString(args[index]);
+    P.isString(args[index])
 
 const withDefined = (values: ReadonlyArray<string>, optional: string | undefined): ReadonlyArray<string> =>
-  optional === undefined ? values : [...values, optional];
+  optional === undefined ? values : [...values, optional]
 
 const rejectOptionLikeRefs: {
-  (cwd: string, refs: ReadonlyArray<string>, sensitive?: ReadonlyArray<string>): Effect.Effect<void, GitCommandError>;
+  (cwd: string, refs: ReadonlyArray<string>, sensitive?: ReadonlyArray<string>): Effect.Effect<void, GitCommandError>
   (
     refs: ReadonlyArray<string>,
     sensitive?: ReadonlyArray<string>
-  ): (cwd: string) => Effect.Effect<void, GitCommandError>;
+  ): (cwd: string) => Effect.Effect<void, GitCommandError>
 } = dual(
   hasStringSubject,
   (
@@ -161,7 +163,7 @@ const rejectOptionLikeRefs: {
     refs: ReadonlyArray<string>,
     sensitive: ReadonlyArray<string> = []
   ): Effect.Effect<void, GitCommandError> => {
-    const offending = A.findFirst(refs, (ref) => Str.startsWith("-")(ref));
+    const offending = A.findFirst(refs, (ref) => Str.startsWith("-")(ref))
     if (O.isSome(offending)) {
       return encodeJsonString(offending.value).pipe(
         Effect.orDie,
@@ -172,11 +174,11 @@ const rejectOptionLikeRefs: {
               args: [offending.value],
               cwd,
               stderr: "",
-              detail: `refused a ref argument git would parse as an option: ${encoded}`,
+              detail: `refused a ref argument git would parse as an option: ${encoded}`
             })
           )
         )
-      );
+      )
     }
     return A.every(sensitive, (value) => !Str.startsWith("-")(value))
       ? Effect.void
@@ -186,30 +188,28 @@ const rejectOptionLikeRefs: {
             args: ["<redacted>"],
             cwd,
             stderr: "",
-            detail: "refused a sensitive argument git would parse as an option (value redacted)",
-          })
-        );
-  }
-);
-
-const rejectNonNaturalNumber: {
-  (cwd: string, label: string, value: number | undefined): Effect.Effect<void, GitCommandError>;
-  (label: string, value: number | undefined): (cwd: string) => Effect.Effect<void, GitCommandError>;
-} = dual(
-  3,
-  (cwd: string, label: string, value: number | undefined): Effect.Effect<void, GitCommandError> =>
-    value === undefined || isNonNegativeInteger(value)
-      ? Effect.void
-      : Effect.fail(
-          GitCommandError.make({
-            kind: "refused",
-            args: [String(value)],
-            cwd,
-            stderr: "",
-            detail: `refused ${label}: expected a non-negative integer, received ${value}`,
+            detail: "refused a sensitive argument git would parse as an option (value redacted)"
           })
         )
-);
+  }
+)
+
+const rejectNonNaturalNumber: {
+  (cwd: string, label: string, value: number | undefined): Effect.Effect<void, GitCommandError>
+  (label: string, value: number | undefined): (cwd: string) => Effect.Effect<void, GitCommandError>
+} = dual(3, (cwd: string, label: string, value: number | undefined): Effect.Effect<void, GitCommandError> =>
+  value === undefined || isNonNegativeInteger(value)
+    ? Effect.void
+    : Effect.fail(
+        GitCommandError.make({
+          kind: "refused",
+          args: [String(value)],
+          cwd,
+          stderr: "",
+          detail: `refused ${label}: expected a non-negative integer, received ${value}`
+        })
+      )
+)
 
 const rejectRenameScore = (cwd: string, findRenames: number | undefined): Effect.Effect<void, GitCommandError> =>
   findRenames === undefined || isRenameScorePercent(findRenames)
@@ -220,9 +220,9 @@ const rejectRenameScore = (cwd: string, findRenames: number | undefined): Effect
           args: [String(findRenames)],
           cwd,
           stderr: "",
-          detail: `refused a rename score: expected a whole percent 1..100, received ${findRenames}`,
+          detail: `refused a rename score: expected a whole percent 1..100, received ${findRenames}`
         })
-      );
+      )
 
 const rejectDiffFilter = (cwd: string, diffFilter: string | undefined): Effect.Effect<void, GitCommandError> =>
   diffFilter === undefined || isDiffFilter(diffFilter)
@@ -236,11 +236,11 @@ const rejectDiffFilter = (cwd: string, diffFilter: string | undefined): Effect.E
               args: [encoded],
               cwd,
               stderr: "",
-              detail: `refused a diff filter: expected letters from [ACDMRTUXB*] (lower case excludes), received ${encoded}`,
+              detail: `refused a diff filter: expected letters from [ACDMRTUXB*] (lower case excludes), received ${encoded}`
             })
           )
         )
-      );
+      )
 
 const rejectCombination = (
   cwd: string,
@@ -250,91 +250,86 @@ const rejectCombination = (
 ): Effect.Effect<void, GitCommandError> =>
   refused
     ? Effect.fail(GitCommandError.make({ kind: "refused", args, cwd, stderr: "", detail: `refused: ${detail}` }))
-    : Effect.void;
+    : Effect.void
 
 type LogOptions = {
-  readonly paths?: ReadonlyArray<string>;
-  readonly follow?: boolean;
-  readonly limit?: number;
-  readonly firstParentDiffMerges?: boolean;
-  readonly nameStatus?: boolean;
-  readonly diffFilter?: string;
-  readonly findRenames?: number;
-  readonly noRenames?: boolean;
-  readonly noWalk?: boolean;
-  readonly quotePath?: false;
-  readonly revisions?: ReadonlyArray<string>;
-  readonly noMerges?: boolean;
-  readonly reverse?: boolean;
-  readonly since?: string;
-  readonly omitPaths?: boolean;
-  readonly includeBody?: boolean;
-};
+  readonly paths?: ReadonlyArray<string>
+  readonly follow?: boolean
+  readonly limit?: number
+  readonly firstParentDiffMerges?: boolean
+  readonly nameStatus?: boolean
+  readonly diffFilter?: string
+  readonly findRenames?: number
+  readonly noRenames?: boolean
+  readonly noWalk?: boolean
+  readonly quotePath?: false
+  readonly revisions?: ReadonlyArray<string>
+  readonly noMerges?: boolean
+  readonly reverse?: boolean
+  readonly since?: string
+  readonly omitPaths?: boolean
+  readonly includeBody?: boolean
+}
 
-type UpdateRefChange = { readonly create: string } | { readonly delete: string };
+type UpdateRefChange = { readonly create: string } | { readonly delete: string }
 
 type DiffPatchOptions = {
-  readonly base?: string;
-  readonly head?: string;
-  readonly cached?: boolean;
-  readonly noIndex?: readonly [string, string];
-  readonly binary?: boolean;
-  readonly unified?: number;
-  readonly noRenames?: boolean;
-  readonly findRenames?: number;
-  readonly pathspec?: ReadonlyArray<string>;
-};
+  readonly base?: string
+  readonly head?: string
+  readonly cached?: boolean
+  readonly noIndex?: readonly [string, string]
+  readonly binary?: boolean
+  readonly unified?: number
+  readonly noRenames?: boolean
+  readonly findRenames?: number
+  readonly pathspec?: ReadonlyArray<string>
+}
 
 const rejectDiffPatchOptions = Effect.fnUntraced(function* (cwd: string, options: DiffPatchOptions) {
-  const { base, cached = false, findRenames, head, noIndex, noRenames = false, pathspec = [] } = options;
-  yield* rejectOptionLikeRefs(cwd, [...withDefined(withDefined([], base), head), ...pathspec, ...(noIndex ?? [])]);
-  yield* rejectNonNaturalNumber(cwd, "a unified context size", options.unified);
-  yield* rejectRenameScore(cwd, findRenames);
-  yield* rejectCombination(
-    cwd,
-    head !== undefined && base === undefined,
-    ["head"],
-    "diffPatch needs a base for a head"
-  );
+  const { base, cached = false, findRenames, head, noIndex, noRenames = false, pathspec = [] } = options
+  yield* rejectOptionLikeRefs(cwd, [...withDefined(withDefined([], base), head), ...pathspec, ...(noIndex ?? [])])
+  yield* rejectNonNaturalNumber(cwd, "a unified context size", options.unified)
+  yield* rejectRenameScore(cwd, findRenames)
+  yield* rejectCombination(cwd, head !== undefined && base === undefined, ["head"], "diffPatch needs a base for a head")
   yield* rejectCombination(
     cwd,
     noRenames && findRenames !== undefined,
     ["--no-renames", "--find-renames"],
     "diffPatch cannot combine noRenames with findRenames"
-  );
+  )
   yield* rejectCombination(
     cwd,
     noIndex !== undefined && (base !== undefined || cached || pathspec.length > 0),
     ["--no-index"],
     "diffPatch noIndex compares two files and takes no base, head, cached or pathspec"
-  );
-});
+  )
+})
 
 type DiffListOptions = {
-  readonly diffFilter?: string;
-  readonly noRenames?: boolean;
-  readonly pathspec?: ReadonlyArray<string>;
-};
+  readonly diffFilter?: string
+  readonly noRenames?: boolean
+  readonly pathspec?: ReadonlyArray<string>
+}
 
-type WorkingDiffOptions = DiffListOptions & { readonly head?: string };
+type WorkingDiffOptions = DiffListOptions & { readonly head?: string }
 
-type StashIndexOptions = { readonly index?: number };
+type StashIndexOptions = { readonly index?: number }
 
 const guardStashIndex = (cwd: string, index: number | undefined): Effect.Effect<void, GitCommandError> =>
   Effect.andThen(
     Effect.annotateCurrentSpan({ cwd, index: index ?? 0 }),
     rejectNonNaturalNumber(cwd, "a stash index", index)
-  );
+  )
 
 const repositoryFailureArms = (cwd: string) => ({
   notARepository: () => Effect.fail(NotARepositoryError.make({ cwd })),
-  failure: (classified: { readonly error: GitCommandError }) => Effect.fail(classified.error),
-});
+  failure: (classified: { readonly error: GitCommandError }) => Effect.fail(classified.error)
+})
 
 const refFailureArms = (cwd: string, ref: string) => ({
   ...repositoryFailureArms(cwd),
-  unknownRef: () => Effect.fail(UnknownRefError.make({ ref, cwd })),
-});
+  unknownRef: () => Effect.fail(UnknownRefError.make({ ref, cwd }))
+})
 
 const failClosed =
   (invocation: GitInvocation, cwd: string, what: string) =>
@@ -346,25 +341,25 @@ const failClosed =
             args: invocation.redactedArgs,
             cwd,
             stderr: "",
-            detail: `unparseable ${what} output: ${parsed.failure}`,
+            detail: `unparseable ${what} output: ${parsed.failure}`
           })
         )
-      : Effect.succeed(parsed.success);
+      : Effect.succeed(parsed.success)
 
 const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
   const show: GitShape["show"] = dual(
     3,
     Effect.fn("Git.show")(function* (cwd: string, ref: string, path: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref, path });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      const classified = yield* runFor(GitCommand.show(ref, path), cwd, "show");
+      yield* Effect.annotateCurrentSpan({ cwd, ref, path })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      const classified = yield* runFor(GitCommand.show(ref, path), cwd, "show")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeedSome(classified.output),
         absent: () => Effect.succeedNone,
-        ...refFailureArms(cwd, ref),
-      });
+        ...refFailureArms(cwd, ref)
+      })
     })
-  );
+  )
 
   const lsTree: GitShape["lsTree"] = dual(
     stringAt(1),
@@ -373,103 +368,103 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       ref: string,
       options?: { readonly pathspec?: ReadonlyArray<string>; readonly fullTree?: boolean }
     ) {
-      const fullTree = options?.fullTree ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, ref, fullTree });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      const invocation = GitCommand.lsTree(ref, options?.pathspec ?? [], fullTree);
-      const classified = yield* runFor(invocation, cwd, "generic");
+      const fullTree = options?.fullTree ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, ref, fullTree })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      const invocation = GitCommand.lsTree(ref, options?.pathspec ?? [], fullTree)
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "ls-tree")(parseLsTree(classified.output)),
-        ...refFailureArms(cwd, ref),
-      });
+        ...refFailureArms(cwd, ref)
+      })
     })
-  );
+  )
 
   const refExists: GitShape["refExists"] = dual(
     2,
     Effect.fn("Git.refExists")(function* (cwd: string, ref: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      const classified = yield* runFor(GitCommand.refExists(ref), cwd, "refExists");
+      yield* Effect.annotateCurrentSpan({ cwd, ref })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      const classified = yield* runFor(GitCommand.refExists(ref), cwd, "refExists")
       return yield* Match.valueTags(classified, {
         success: () => Effect.succeed(true),
         refMissing: () => Effect.succeed(false),
         ...repositoryFailureArms(cwd),
-        unknownRef: () => Effect.succeed(false),
-      });
+        unknownRef: () => Effect.succeed(false)
+      })
     })
-  );
+  )
 
   const mergeBase: GitShape["mergeBase"] = dual(
     3,
     Effect.fn("Git.mergeBase")(function* (cwd: string, a: string, b: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, a, b });
-      yield* rejectOptionLikeRefs(cwd, [a, b]);
-      const classified = yield* runFor(GitCommand.mergeBase(a, b), cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd, a, b })
+      yield* rejectOptionLikeRefs(cwd, [a, b])
+      const classified = yield* runFor(GitCommand.mergeBase(a, b), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(Str.trim(classified.output)),
-        ...refFailureArms(cwd, `${a}...${b}`),
-      });
+        ...refFailureArms(cwd, `${a}...${b}`)
+      })
     })
-  );
+  )
 
   const mergeBaseOption: GitShape["mergeBaseOption"] = dual(
     3,
     Effect.fn("Git.mergeBaseOption")(function* (cwd: string, a: string, b: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, a, b });
-      yield* rejectOptionLikeRefs(cwd, [a, b]);
-      const classified = yield* runFor(GitCommand.mergeBase(a, b), cwd, "quiet");
+      yield* Effect.annotateCurrentSpan({ cwd, a, b })
+      yield* rejectOptionLikeRefs(cwd, [a, b])
+      const classified = yield* runFor(GitCommand.mergeBase(a, b), cwd, "quiet")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeedSome(Str.trim(classified.output)),
         absent: () => Effect.succeedNone,
-        ...refFailureArms(cwd, `${a}...${b}`),
-      });
+        ...refFailureArms(cwd, `${a}...${b}`)
+      })
     })
-  );
+  )
 
   const mergeTree: GitShape["mergeTree"] = dual(
     3,
     Effect.fn("Git.mergeTree")(function* (cwd: string, base: string, head: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, base, head });
-      yield* rejectOptionLikeRefs(cwd, [base, head]);
-      const invocation = GitCommand.mergeTree(base, head);
-      const classified = yield* runFor(invocation, cwd, "differs");
+      yield* Effect.annotateCurrentSpan({ cwd, base, head })
+      yield* rejectOptionLikeRefs(cwd, [base, head])
+      const invocation = GitCommand.mergeTree(base, head)
+      const classified = yield* runFor(invocation, cwd, "differs")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "merge-tree")(parseMergeTree(classified.output, false)),
         differs: (classified) => failClosed(invocation, cwd, "merge-tree")(parseMergeTree(classified.output, true)),
-        ...refFailureArms(cwd, `${base}...${head}`),
-      });
+        ...refFailureArms(cwd, `${base}...${head}`)
+      })
     })
-  );
+  )
 
   const isAncestor: GitShape["isAncestor"] = dual(
     3,
     Effect.fn("Git.isAncestor")(function* (cwd: string, ancestor: string, descendant: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, ancestor, descendant });
-      yield* rejectOptionLikeRefs(cwd, [ancestor, descendant]);
-      const classified = yield* runFor(GitCommand.isAncestor(ancestor, descendant), cwd, "quiet");
+      yield* Effect.annotateCurrentSpan({ cwd, ancestor, descendant })
+      yield* rejectOptionLikeRefs(cwd, [ancestor, descendant])
+      const classified = yield* runFor(GitCommand.isAncestor(ancestor, descendant), cwd, "quiet")
       return yield* Match.valueTags(classified, {
         success: () => Effect.succeed(true),
         absent: () => Effect.succeed(false),
-        ...refFailureArms(cwd, `${ancestor}...${descendant}`),
-      });
+        ...refFailureArms(cwd, `${ancestor}...${descendant}`)
+      })
     })
-  );
+  )
 
   const changedFiles: GitShape["changedFiles"] = dual(
     2,
     Effect.fn("Git.changedFiles")(function* (
       cwd: string,
       options: DiffListOptions & {
-        readonly base: string;
-        readonly head: string;
-        readonly relative?: boolean;
-        readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-        readonly twoDot?: boolean;
+        readonly base: string
+        readonly head: string
+        readonly relative?: boolean
+        readonly ignoreSubmodules?: StatusIgnoreSubmodules
+        readonly twoDot?: boolean
       }
     ) {
-      const { diffFilter, ignoreSubmodules, noRenames = false, pathspec = [], twoDot = false } = options;
-      const relative = options.relative ?? false;
+      const { diffFilter, ignoreSubmodules, noRenames = false, pathspec = [], twoDot = false } = options
+      const relative = options.relative ?? false
       yield* Effect.annotateCurrentSpan({
         cwd,
         base: options.base,
@@ -477,61 +472,61 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         relative,
         ignoreSubmodules: ignoreSubmodules ?? "(default)",
         twoDot,
-        pathspec: pathspec.length,
-      });
-      yield* rejectOptionLikeRefs(cwd, [options.base, options.head, ...pathspec]);
-      yield* rejectDiffFilter(cwd, diffFilter);
+        pathspec: pathspec.length
+      })
+      yield* rejectOptionLikeRefs(cwd, [options.base, options.head, ...pathspec])
+      yield* rejectDiffFilter(cwd, diffFilter)
       const classified = yield* runFor(
         GitCommand.changedFiles(options.base, options.head, relative, {
           ...O.getSomesStruct({
             diffFilter: O.fromUndefinedOr(diffFilter),
-            ignoreSubmodules: O.fromUndefinedOr(ignoreSubmodules),
+            ignoreSubmodules: O.fromUndefinedOr(ignoreSubmodules)
           }),
           noRenames,
           pathspec,
-          twoDot,
+          twoDot
         }),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(parseNulSeparated(classified.output)),
-        ...refFailureArms(cwd, twoDot ? `${options.base}..${options.head}` : `${options.base}...${options.head}`),
-      });
+        ...refFailureArms(cwd, twoDot ? `${options.base}..${options.head}` : `${options.base}...${options.head}`)
+      })
     })
-  );
+  )
 
   const collectPaths: {
     (
       ref: string,
       invocation: GitInvocation,
       cwd: string
-    ): Effect.Effect<ReadonlyArray<string>, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): Effect.Effect<ReadonlyArray<string>, NotARepositoryError | UnknownRefError | GitCommandError>
     (
       invocation: GitInvocation,
       cwd: string
-    ): (ref: string) => Effect.Effect<ReadonlyArray<string>, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): (ref: string) => Effect.Effect<ReadonlyArray<string>, NotARepositoryError | UnknownRefError | GitCommandError>
   } = dual(
     3,
     Effect.fnUntraced(function* (ref: string, invocation: GitInvocation, cwd: string) {
-      const classified = yield* runFor(invocation, cwd, "generic");
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(parseNulSeparated(classified.output)),
-        ...refFailureArms(cwd, ref),
-      });
+        ...refFailureArms(cwd, ref)
+      })
     })
-  );
+  )
 
   const workingDiffOptions = Effect.fnUntraced(function* (cwd: string, options: WorkingDiffOptions) {
-    const { diffFilter, head, noRenames = false, pathspec = [] } = options;
-    yield* rejectOptionLikeRefs(cwd, [...withDefined([], head), ...pathspec]);
-    yield* rejectDiffFilter(cwd, diffFilter);
+    const { diffFilter, head, noRenames = false, pathspec = [] } = options
+    yield* rejectOptionLikeRefs(cwd, [...withDefined([], head), ...pathspec])
+    yield* rejectDiffFilter(cwd, diffFilter)
     return {
       ...O.getSomesStruct({ diffFilter: O.fromUndefinedOr(diffFilter), head: O.fromUndefinedOr(head) }),
       noRenames,
-      pathspec,
-    };
-  });
+      pathspec
+    }
+  })
 
   const unstagedChanges: GitShape["unstagedChanges"] = dual(
     hasStringSubject,
@@ -539,12 +534,12 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       options?: WorkingDiffOptions & { readonly relative?: boolean }
     ) {
-      const relative = options?.relative ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, relative, head: options?.head ?? "(index)" });
-      const rendered = yield* workingDiffOptions(cwd, options ?? {});
-      return yield* collectPaths(options?.head ?? "working tree", GitCommand.unstagedChanges(relative, rendered), cwd);
+      const relative = options?.relative ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, relative, head: options?.head ?? "(index)" })
+      const rendered = yield* workingDiffOptions(cwd, options ?? {})
+      return yield* collectPaths(options?.head ?? "working tree", GitCommand.unstagedChanges(relative, rendered), cwd)
     })
-  );
+  )
 
   const stagedChanges: GitShape["stagedChanges"] = dual(
     hasStringSubject,
@@ -552,12 +547,12 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       options?: WorkingDiffOptions & { readonly relative?: boolean }
     ) {
-      const relative = options?.relative ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, relative, head: options?.head ?? "HEAD" });
-      const rendered = yield* workingDiffOptions(cwd, options ?? {});
-      return yield* collectPaths(options?.head ?? "working tree", GitCommand.stagedChanges(relative, rendered), cwd);
+      const relative = options?.relative ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, relative, head: options?.head ?? "HEAD" })
+      const rendered = yield* workingDiffOptions(cwd, options ?? {})
+      return yield* collectPaths(options?.head ?? "working tree", GitCommand.stagedChanges(relative, rendered), cwd)
     })
-  );
+  )
 
   const untrackedFiles: GitShape["untrackedFiles"] = dual(
     hasStringSubject,
@@ -565,70 +560,70 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       options?: { readonly relative?: boolean; readonly pathspec?: ReadonlyArray<string> }
     ) {
-      const relative = options?.relative ?? false;
-      const pathspec = options?.pathspec ?? [];
-      yield* Effect.annotateCurrentSpan({ cwd, relative, pathspec: pathspec.length });
-      yield* rejectOptionLikeRefs(cwd, pathspec);
-      return yield* collectPaths("working tree", GitCommand.untrackedFiles(relative, pathspec), cwd);
+      const relative = options?.relative ?? false
+      const pathspec = options?.pathspec ?? []
+      yield* Effect.annotateCurrentSpan({ cwd, relative, pathspec: pathspec.length })
+      yield* rejectOptionLikeRefs(cwd, pathspec)
+      return yield* collectPaths("working tree", GitCommand.untrackedFiles(relative, pathspec), cwd)
     })
-  );
+  )
 
   const workingChanges: GitShape["workingChanges"] = dual(
     hasStringSubject,
     Effect.fn("Git.workingChanges")(function* (cwd: string, options?: { readonly relative?: boolean }) {
       yield* Effect.annotateCurrentSpan({
         cwd,
-        relative: options?.relative ?? false,
-      });
-      const unstaged = yield* unstagedChanges(cwd, options);
-      const staged = yield* stagedChanges(cwd, options);
-      const untracked = yield* untrackedFiles(cwd, options);
-      return A.dedupe([...unstaged, ...staged, ...untracked]);
+        relative: options?.relative ?? false
+      })
+      const unstaged = yield* unstagedChanges(cwd, options)
+      const staged = yield* stagedChanges(cwd, options)
+      const untracked = yield* untrackedFiles(cwd, options)
+      return A.dedupe([...unstaged, ...staged, ...untracked])
     })
-  );
+  )
 
   const nameStatus: GitShape["nameStatus"] = dual(
     2,
     Effect.fn("Git.nameStatus")(function* (
       cwd: string,
       options: {
-        readonly base: string;
-        readonly head?: string;
-        readonly relative?: boolean;
-        readonly findRenames?: number;
-        readonly noRenames?: boolean;
-        readonly diffFilter?: string;
-        readonly pathspec?: ReadonlyArray<string>;
-        readonly twoDot?: boolean;
+        readonly base: string
+        readonly head?: string
+        readonly relative?: boolean
+        readonly findRenames?: number
+        readonly noRenames?: boolean
+        readonly diffFilter?: string
+        readonly pathspec?: ReadonlyArray<string>
+        readonly twoDot?: boolean
       }
     ) {
-      const { diffFilter, findRenames, noRenames = false, pathspec = [], twoDot = false } = options;
-      const relative = options.relative ?? false;
+      const { diffFilter, findRenames, noRenames = false, pathspec = [], twoDot = false } = options
+      const relative = options.relative ?? false
       yield* Effect.annotateCurrentSpan({
         cwd,
         base: options.base,
         head: options.head ?? "(working tree)",
         relative,
         twoDot,
-        pathspec: pathspec.length,
-      });
-      yield* rejectOptionLikeRefs(cwd, [...withDefined([options.base], options.head), ...pathspec]);
-      yield* rejectRenameScore(cwd, findRenames);
-      yield* rejectDiffFilter(cwd, diffFilter);
+        pathspec: pathspec.length
+      })
+      yield* rejectOptionLikeRefs(cwd, [...withDefined([options.base], options.head), ...pathspec])
+      yield* rejectRenameScore(cwd, findRenames)
+      yield* rejectDiffFilter(cwd, diffFilter)
       yield* rejectCombination(
         cwd,
         noRenames && findRenames !== undefined,
         ["--no-renames", "--find-renames"],
         "nameStatus cannot combine noRenames with findRenames"
-      );
+      )
       const invocation = GitCommand.nameStatus(options.base, options.head, relative, {
         ...O.getSomesStruct({ findRenames: O.fromUndefinedOr(findRenames) }),
         ...O.getSomesStruct({ diffFilter: O.fromUndefinedOr(diffFilter) }),
         noRenames,
         pathspec,
-        twoDot,
-      });
-      const classified = yield* runFor(invocation, cwd, "generic");
+        twoDot
+      })
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "name-status")(parseNameStatus(classified.output)),
         ...refFailureArms(
@@ -638,10 +633,10 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
             : twoDot
               ? `${options.base}..${options.head}`
               : `${options.base}...${options.head}`
-        ),
-      });
+        )
+      })
     })
-  );
+  )
 
   const revParse: GitShape["revParse"] = dual(
     stringAt(1),
@@ -650,70 +645,70 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       ref: string,
       options?: { readonly peel?: "commit"; readonly quiet?: boolean }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref, quiet: options?.quiet ?? false });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      const classified = yield* runFor(GitCommand.revParse(ref, options), cwd, "revParse");
+      yield* Effect.annotateCurrentSpan({ cwd, ref, quiet: options?.quiet ?? false })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      const classified = yield* runFor(GitCommand.revParse(ref, options), cwd, "revParse")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(Str.trim(classified.output)),
-        ...refFailureArms(cwd, ref),
-      });
+        ...refFailureArms(cwd, ref)
+      })
     })
-  );
+  )
 
   const checkout: GitShape["checkout"] = dual(
     stringAt(1),
     Effect.fn("Git.checkout")(function* (cwd: string, ref: string, options?: { readonly detach?: boolean }) {
-      const detach = options?.detach ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, ref, detach });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      const classified = yield* runFor(GitCommand.checkout(ref, detach), cwd, "generic");
+      const detach = options?.detach ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, ref, detach })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      const classified = yield* runFor(GitCommand.checkout(ref, detach), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, ref),
-      });
+        ...refFailureArms(cwd, ref)
+      })
     })
-  );
+  )
 
   const reset: GitShape["reset"] = dual(
     hasStringSubject,
     Effect.fn("Git.reset")(function* (
       cwd: string,
       options?: {
-        readonly mode?: "soft" | "mixed" | "hard";
-        readonly ref?: string;
+        readonly mode?: "soft" | "mixed" | "hard"
+        readonly ref?: string
       }
     ) {
-      const { mode = "mixed", ref } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, mode, ref: ref ?? "HEAD" });
-      yield* rejectOptionLikeRefs(cwd, withDefined([], ref));
-      const classified = yield* runFor(GitCommand.reset(mode, ref), cwd, "generic");
+      const { mode = "mixed", ref } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, mode, ref: ref ?? "HEAD" })
+      yield* rejectOptionLikeRefs(cwd, withDefined([], ref))
+      const classified = yield* runFor(GitCommand.reset(mode, ref), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, ref ?? "HEAD"),
-      });
+        ...refFailureArms(cwd, ref ?? "HEAD")
+      })
     })
-  );
+  )
 
   const clean: GitShape["clean"] = dual(
     hasStringSubject,
     Effect.fn("Git.clean")(function* (
       cwd: string,
       options?: {
-        readonly directories?: boolean;
-        readonly ignored?: boolean;
-        readonly paths?: ReadonlyArray<string>;
+        readonly directories?: boolean
+        readonly ignored?: boolean
+        readonly paths?: ReadonlyArray<string>
       }
     ) {
-      const directories = options?.directories ?? false;
-      const ignored = options?.ignored ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, directories, ignored });
-      const classified = yield* runFor(GitCommand.clean(directories, ignored, options?.paths ?? []), cwd, "generic");
+      const directories = options?.directories ?? false
+      const ignored = options?.ignored ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, directories, ignored })
+      const classified = yield* runFor(GitCommand.clean(directories, ignored, options?.paths ?? []), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "working tree"),
-      });
+        ...refFailureArms(cwd, "working tree")
+      })
     })
-  );
+  )
 
   const restore: GitShape["restore"] = dual(
     hasStringSubject,
@@ -721,21 +716,21 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: {
-        readonly source?: string;
-        readonly staged?: boolean;
-        readonly worktree?: boolean;
+        readonly source?: string
+        readonly staged?: boolean
+        readonly worktree?: boolean
       }
     ) {
-      const { source, staged = false, worktree = false } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, source: source ?? "(index)" });
-      yield* rejectOptionLikeRefs(cwd, withDefined([], source));
-      const classified = yield* runFor(GitCommand.restore(paths, source, staged, worktree), cwd, "generic");
+      const { source, staged = false, worktree = false } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, source: source ?? "(index)" })
+      yield* rejectOptionLikeRefs(cwd, withDefined([], source))
+      const classified = yield* runFor(GitCommand.restore(paths, source, staged, worktree), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, source ?? "working tree"),
-      });
+        ...refFailureArms(cwd, source ?? "working tree")
+      })
     })
-  );
+  )
 
   const branchCreate: GitShape["branchCreate"] = dual(
     stringAt(1),
@@ -743,31 +738,27 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       name: string,
       options?: {
-        readonly startPoint?: string;
-        readonly checkout?: boolean;
-        readonly force?: boolean;
+        readonly startPoint?: string
+        readonly checkout?: boolean
+        readonly force?: boolean
       }
     ) {
-      const { checkout: checkoutBranch = false, force = false, startPoint } = options ?? {};
+      const { checkout: checkoutBranch = false, force = false, startPoint } = options ?? {}
       yield* Effect.annotateCurrentSpan({
         cwd,
         name,
         startPoint: startPoint ?? "HEAD",
         checkout: checkoutBranch,
-        force,
-      });
-      yield* rejectOptionLikeRefs(cwd, withDefined([name], startPoint));
-      const classified = yield* runFor(
-        GitCommand.branchCreate(name, startPoint, checkoutBranch, force),
-        cwd,
-        "generic"
-      );
+        force
+      })
+      yield* rejectOptionLikeRefs(cwd, withDefined([name], startPoint))
+      const classified = yield* runFor(GitCommand.branchCreate(name, startPoint, checkoutBranch, force), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, startPoint ?? name),
-      });
+        ...refFailureArms(cwd, startPoint ?? name)
+      })
     })
-  );
+  )
 
   const branchDelete: GitShape["branchDelete"] = dual(
     stringAt(1),
@@ -775,53 +766,53 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         name,
-        force: options?.force ?? false,
-      });
-      yield* rejectOptionLikeRefs(cwd, [name]);
-      const classified = yield* runFor(GitCommand.branchDelete(name, options?.force ?? false), cwd, "generic");
+        force: options?.force ?? false
+      })
+      yield* rejectOptionLikeRefs(cwd, [name])
+      const classified = yield* runFor(GitCommand.branchDelete(name, options?.force ?? false), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, name),
-      });
+        ...refFailureArms(cwd, name)
+      })
     })
-  );
+  )
 
   const isShallow = Effect.fn("Git.isShallow")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    const classified = yield* runFor(GitCommand.isShallow(), cwd, "generic");
+    yield* Effect.annotateCurrentSpan({ cwd })
+    const classified = yield* runFor(GitCommand.isShallow(), cwd, "generic")
     return yield* Match.valueTags(classified, {
       success: (classified) => Effect.succeed(Str.trim(classified.output) === "true"),
-      ...refFailureArms(cwd, "HEAD"),
-    });
-  });
+      ...refFailureArms(cwd, "HEAD")
+    })
+  })
 
   const fetchUnshallow: GitShape["fetchUnshallow"] = dual(
     hasStringSubject,
     Effect.fn("Git.fetchUnshallow")(function* (cwd: string, options?: { readonly remote?: string }) {
-      const remote = options?.remote ?? "origin";
-      yield* Effect.annotateCurrentSpan({ cwd });
-      yield* rejectOptionLikeRefs(cwd, [remote]);
-      const classified = yield* runForNetwork(GitCommand.fetchUnshallow(remote), cwd, "generic");
+      const remote = options?.remote ?? "origin"
+      yield* Effect.annotateCurrentSpan({ cwd })
+      yield* rejectOptionLikeRefs(cwd, [remote])
+      const classified = yield* runForNetwork(GitCommand.fetchUnshallow(remote), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "--unshallow"),
-      });
+        ...refFailureArms(cwd, "--unshallow")
+      })
     })
-  );
+  )
 
   const fetch: GitShape["fetch"] = dual(
     2,
     Effect.fn("Git.fetch")(function* (
       cwd: string,
       options: {
-        readonly ref?: string;
-        readonly remote?: string;
-        readonly depth?: number;
-        readonly tag?: boolean;
-        readonly unshallow?: boolean;
-        readonly prune?: boolean;
-        readonly noTags?: boolean;
-        readonly noWriteFetchHead?: boolean;
+        readonly ref?: string
+        readonly remote?: string
+        readonly depth?: number
+        readonly tag?: boolean
+        readonly unshallow?: boolean
+        readonly prune?: boolean
+        readonly noTags?: boolean
+        readonly noWriteFetchHead?: boolean
       }
     ) {
       const {
@@ -832,10 +823,10 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         ref,
         remote = "origin",
         tag = false,
-        unshallow = false,
-      } = options;
-      const target = O.fromUndefinedOr(ref);
-      const refLabel = O.getOrElse(target, () => "(configured refspecs)");
+        unshallow = false
+      } = options
+      const target = O.fromUndefinedOr(ref)
+      const refLabel = O.getOrElse(target, () => "(configured refspecs)")
       yield* Effect.annotateCurrentSpan({
         cwd,
         ref: refLabel,
@@ -843,62 +834,62 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         unshallow,
         prune,
         noTags,
-        noWriteFetchHead,
-      });
-      yield* rejectOptionLikeRefs(cwd, withDefined([remote], ref));
-      yield* rejectNonNaturalNumber(cwd, "a fetch depth", depth);
-      yield* rejectCombination(cwd, tag && O.isNone(target), ["tag"], "fetch needs a ref to fetch as a tag");
+        noWriteFetchHead
+      })
+      yield* rejectOptionLikeRefs(cwd, withDefined([remote], ref))
+      yield* rejectNonNaturalNumber(cwd, "a fetch depth", depth)
+      yield* rejectCombination(cwd, tag && O.isNone(target), ["tag"], "fetch needs a ref to fetch as a tag")
       yield* rejectCombination(
         cwd,
         unshallow && depth !== undefined,
         ["--unshallow", "--depth", String(depth)],
         "fetch cannot combine unshallow with depth (git rejects the pair)"
-      );
+      )
       const classified = yield* runForNetwork(
         GitCommand.fetch(remote, ref, depth, tag, unshallow, prune, { noTags, noWriteFetchHead }),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, refLabel),
-      });
+        ...refFailureArms(cwd, refLabel)
+      })
     })
-  );
+  )
 
   const fetchAny: GitShape["fetchAny"] = dual(
     2,
     Effect.fn("Git.fetchAny")(function* (
       cwd: string,
       options: {
-        readonly ref: string;
-        readonly remote?: string;
-        readonly depth?: number;
-        readonly prune?: boolean;
+        readonly ref: string
+        readonly remote?: string
+        readonly depth?: number
+        readonly prune?: boolean
       }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd, ref: options.ref });
+      yield* Effect.annotateCurrentSpan({ cwd, ref: options.ref })
       return yield* fetch(cwd, { ...options, tag: true }).pipe(
         Effect.catchTag(["UnknownRefError", "GitCommandError"], (error) =>
           error._tag === "GitCommandError" && error.kind === "refused" ? Effect.fail(error) : fetch(cwd, options)
         )
-      );
+      )
     })
-  );
+  )
 
   const submoduleUpdate: GitShape["submoduleUpdate"] = dual(
     hasStringSubject,
     Effect.fn("Git.submoduleUpdate")(function* (
       cwd: string,
       options?: {
-        readonly init?: boolean;
-        readonly depth?: number;
-        readonly paths?: ReadonlyArray<string>;
-        readonly checkout?: boolean;
-        readonly remote?: boolean;
-        readonly fetch?: false;
-        readonly recursive?: boolean;
-        readonly force?: boolean;
+        readonly init?: boolean
+        readonly depth?: number
+        readonly paths?: ReadonlyArray<string>
+        readonly checkout?: boolean
+        readonly remote?: boolean
+        readonly fetch?: false
+        readonly recursive?: boolean
+        readonly force?: boolean
       }
     ) {
       const {
@@ -909,51 +900,51 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         init = false,
         paths = [],
         recursive = false,
-        remote = false,
-      } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, init, checkout });
-      yield* rejectNonNaturalNumber(cwd, "a submodule update depth", depth);
+        remote = false
+      } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, init, checkout })
+      yield* rejectNonNaturalNumber(cwd, "a submodule update depth", depth)
       const classified = yield* runForNetwork(
         GitCommand.submoduleUpdate(init, depth, paths, {
           checkout,
           remote,
           recursive,
           force,
-          ...(fetch === false ? { fetch: false as const } : {}),
+          ...(fetch === false ? { fetch: false as const } : {})
         }),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "submodule update"),
-      });
+        ...refFailureArms(cwd, "submodule update")
+      })
     })
-  );
+  )
 
   const submoduleAdd: GitShape["submoduleAdd"] = dual(
     2,
     Effect.fn("Git.submoduleAdd")(function* (
       cwd: string,
       options: {
-        readonly url: string;
-        readonly path: string;
-        readonly depth?: number;
+        readonly url: string
+        readonly path: string
+        readonly depth?: number
       }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd, path: options.path });
-      yield* rejectNonNaturalNumber(cwd, "a submodule add depth", options.depth);
+      yield* Effect.annotateCurrentSpan({ cwd, path: options.path })
+      yield* rejectNonNaturalNumber(cwd, "a submodule add depth", options.depth)
       const classified = yield* runForNetwork(
         GitCommand.submoduleAdd(options.url, options.path, options.depth),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, options.path),
-      });
+        ...refFailureArms(cwd, options.path)
+      })
     })
-  );
+  )
 
   const sparseCheckoutSet: GitShape["sparseCheckoutSet"] = dual(
     3,
@@ -962,15 +953,15 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       patterns: ReadonlyArray<string>,
       options: { readonly cone: boolean }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd, cone: options.cone });
-      yield* rejectOptionLikeRefs(cwd, patterns);
-      const classified = yield* runFor(GitCommand.sparseCheckoutSet(patterns, options.cone), cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd, cone: options.cone })
+      yield* rejectOptionLikeRefs(cwd, patterns)
+      const classified = yield* runFor(GitCommand.sparseCheckoutSet(patterns, options.cone), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "sparse-checkout"),
-      });
+        ...refFailureArms(cwd, "sparse-checkout")
+      })
     })
-  );
+  )
 
   const configSet: GitShape["configSet"] = dual(
     stringAt(2),
@@ -980,79 +971,79 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       value: string,
       options: { readonly file?: string; readonly add?: boolean } = {}
     ) {
-      const file = O.fromUndefinedOr(options.file);
-      const add = options.add === true;
-      yield* Effect.annotateCurrentSpan({ cwd, key, file: O.getOrElse(file, () => "(repository config)"), add });
-      yield* rejectOptionLikeRefs(cwd, [key, ...O.toArray(file)], [value]);
-      const classified = yield* runFor(GitCommand.configSet(key, value, O.getOrUndefined(file), add), cwd, "generic");
+      const file = O.fromUndefinedOr(options.file)
+      const add = options.add === true
+      yield* Effect.annotateCurrentSpan({ cwd, key, file: O.getOrElse(file, () => "(repository config)"), add })
+      yield* rejectOptionLikeRefs(cwd, [key, ...O.toArray(file)], [value])
+      const classified = yield* runFor(GitCommand.configSet(key, value, O.getOrUndefined(file), add), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, key),
-      });
+        ...refFailureArms(cwd, key)
+      })
     })
-  );
+  )
 
   const add: GitShape["add"] = dual(
     hasStringSubject,
     Effect.fn("Git.add")(function* (cwd: string, paths: ReadonlyArray<string>, options?: { readonly force?: boolean }) {
-      const force = options?.force ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, force });
-      const classified = yield* runFor(GitCommand.add(paths, force), cwd, "generic");
+      const force = options?.force ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, force })
+      const classified = yield* runFor(GitCommand.add(paths, force), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "working tree"),
-      });
+        ...refFailureArms(cwd, "working tree")
+      })
     })
-  );
+  )
 
   const defaultBranch: GitShape["defaultBranch"] = dual(
     hasStringSubject,
     Effect.fn("Git.defaultBranch")(function* (
       cwd: string,
       options?: {
-        readonly remote?: string;
+        readonly remote?: string
       }
     ) {
-      const remote = options?.remote ?? "origin";
-      yield* Effect.annotateCurrentSpan({ cwd, remote });
-      yield* rejectOptionLikeRefs(cwd, [remote]);
-      const classified = yield* runFor(GitCommand.defaultBranch(remote), cwd, "quiet");
+      const remote = options?.remote ?? "origin"
+      yield* Effect.annotateCurrentSpan({ cwd, remote })
+      yield* rejectOptionLikeRefs(cwd, [remote])
+      const classified = yield* runFor(GitCommand.defaultBranch(remote), cwd, "quiet")
       return yield* Match.valueTags(classified, {
         success: (classified) => {
-          const short = Str.trim(classified.output);
-          const prefix = `${remote}/`;
-          return Effect.succeedSome(Str.startsWith(prefix)(short) ? Str.slice(prefix.length)(short) : short);
+          const short = Str.trim(classified.output)
+          const prefix = `${remote}/`
+          return Effect.succeedSome(Str.startsWith(prefix)(short) ? Str.slice(prefix.length)(short) : short)
         },
         absent: () => Effect.succeedNone,
-        ...refFailureArms(cwd, `refs/remotes/${remote}/HEAD`),
-      });
+        ...refFailureArms(cwd, `refs/remotes/${remote}/HEAD`)
+      })
     })
-  );
+  )
 
   const currentBranch: GitShape["currentBranch"] = dual(
     hasStringSubject,
     Effect.fn("Git.currentBranch")(function* (cwd: string, options?: { readonly mode?: CurrentBranchMode }) {
-      const mode = options?.mode ?? "abbrev-ref";
-      yield* Effect.annotateCurrentSpan({ cwd, mode });
-      const classified = yield* runFor(GitCommand.currentBranch(mode), cwd, "generic");
+      const mode = options?.mode ?? "abbrev-ref"
+      yield* Effect.annotateCurrentSpan({ cwd, mode })
+      const classified = yield* runFor(GitCommand.currentBranch(mode), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => {
-          const name = Str.trim(classified.output);
-          return Effect.succeed(name === "HEAD" || name === "" ? O.none() : O.some(name));
+          const name = Str.trim(classified.output)
+          return Effect.succeed(name === "HEAD" || name === "" ? O.none() : O.some(name))
         },
-        ...refFailureArms(cwd, "HEAD"),
-      });
+        ...refFailureArms(cwd, "HEAD")
+      })
     })
-  );
+  )
 
   const repoRoot = Effect.fn("Git.repoRoot")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    const classified = yield* runFor(GitCommand.repoRoot(), cwd, "generic");
+    yield* Effect.annotateCurrentSpan({ cwd })
+    const classified = yield* runFor(GitCommand.repoRoot(), cwd, "generic")
     return yield* Match.valueTags(classified, {
       success: (classified) => Effect.succeed(Str.trim(classified.output)),
-      ...refFailureArms(cwd, "working tree"),
-    });
-  });
+      ...refFailureArms(cwd, "working tree")
+    })
+  })
 
   const absolutePathQuery = Effect.fnUntraced(function* (
     method: string,
@@ -1060,45 +1051,45 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     invocation: GitInvocation,
     cwd: string
   ) {
-    const classified = yield* runFor(invocation, cwd, "generic");
+    const classified = yield* runFor(invocation, cwd, "generic")
     return yield* Match.valueTags(classified, {
       success: Effect.fnUntraced(function* (classified) {
-        const answer = Str.replace(/\n$/, "")(classified.output);
+        const answer = Str.replace(/\n$/, "")(classified.output)
         if (Str.startsWith("-")(answer)) {
           return yield* GitCommandError.make({
             kind: "failed",
             args: invocation.redactedArgs,
             cwd,
             stderr: "",
-            detail: `unparseable ${what} output (--path-format needs git 2.31 or later): ${yield* encodeJsonString(answer).pipe(Effect.orDie)}`,
-          });
+            detail: `unparseable ${what} output (--path-format needs git 2.31 or later): ${yield* encodeJsonString(answer).pipe(Effect.orDie)}`
+          })
         }
-        return answer;
+        return answer
       }),
       unknownRef: () => Effect.die(`${method}: unexpected classification "unknownRef"`),
-      ...repositoryFailureArms(cwd),
-    });
-  });
+      ...repositoryFailureArms(cwd)
+    })
+  })
 
   const commonDir = Effect.fn("Git.commonDir")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    return yield* absolutePathQuery("Git.commonDir", "common-dir", GitCommand.commonDir(), cwd);
-  });
+    yield* Effect.annotateCurrentSpan({ cwd })
+    return yield* absolutePathQuery("Git.commonDir", "common-dir", GitCommand.commonDir(), cwd)
+  })
 
   const gitDir: GitShape["gitDir"] = dual(
     hasStringSubject,
     Effect.fn("Git.gitDir")(function* (cwd: string, options?: { readonly path?: string }) {
-      const path = options?.path;
-      yield* Effect.annotateCurrentSpan({ cwd, path: path ?? "(git dir)" });
-      yield* rejectOptionLikeRefs(cwd, withDefined([], path));
+      const path = options?.path
+      yield* Effect.annotateCurrentSpan({ cwd, path: path ?? "(git dir)" })
+      yield* rejectOptionLikeRefs(cwd, withDefined([], path))
       return yield* absolutePathQuery(
         "Git.gitDir",
         path === undefined ? "git-dir" : "git-path",
         GitCommand.gitDir(path),
         cwd
-      );
+      )
     })
-  );
+  )
 
   const configGet: GitShape["configGet"] = dual(
     stringAt(1),
@@ -1106,46 +1097,46 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         key,
-        scope: options?.scope ?? "(merged)",
-      });
-      yield* rejectOptionLikeRefs(cwd, [key]);
-      const classified = yield* runFor(GitCommand.configGet(key, options?.scope), cwd, "quiet");
+        scope: options?.scope ?? "(merged)"
+      })
+      yield* rejectOptionLikeRefs(cwd, [key])
+      const classified = yield* runFor(GitCommand.configGet(key, options?.scope), cwd, "quiet")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeedSome(Str.trim(classified.output)),
         absent: () => Effect.succeedNone,
-        ...refFailureArms(cwd, key),
-      });
+        ...refFailureArms(cwd, key)
+      })
     })
-  );
+  )
 
   const remoteUrl: GitShape["remoteUrl"] = dual(
     hasStringSubject,
     Effect.fn("Git.remoteUrl")(function* (
       cwd: string,
       options?: {
-        readonly remote?: string;
-        readonly push?: boolean;
+        readonly remote?: string
+        readonly push?: boolean
       }
     ) {
-      const remote = options?.remote ?? "origin";
-      const push = options?.push ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, remote, push });
-      yield* rejectOptionLikeRefs(cwd, [remote]);
-      const classified = yield* runFor(GitCommand.remoteUrl(remote, push), cwd, "noSuchRemote");
+      const remote = options?.remote ?? "origin"
+      const push = options?.push ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, remote, push })
+      yield* rejectOptionLikeRefs(cwd, [remote])
+      const classified = yield* runFor(GitCommand.remoteUrl(remote, push), cwd, "noSuchRemote")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeedSome(Str.trim(classified.output)),
         absent: () => Effect.succeedNone,
-        ...refFailureArms(cwd, remote),
-      });
+        ...refFailureArms(cwd, remote)
+      })
     })
-  );
+  )
 
   const commitInfo = Effect.fn("Git.commitInfo")(function* (cwd: string, ref?: string) {
-    const target = ref ?? "HEAD";
-    yield* Effect.annotateCurrentSpan({ cwd, ref: target });
-    yield* rejectOptionLikeRefs(cwd, [target]);
-    const invocation = GitCommand.commitInfo(target);
-    const classified = yield* runFor(invocation, cwd, "generic");
+    const target = ref ?? "HEAD"
+    yield* Effect.annotateCurrentSpan({ cwd, ref: target })
+    yield* rejectOptionLikeRefs(cwd, [target])
+    const invocation = GitCommand.commitInfo(target)
+    const classified = yield* runFor(invocation, cwd, "generic")
     return yield* Match.valueTags(classified, {
       success: (classified) =>
         Effect.fromOption(parseCommitInfo(classified.output), () =>
@@ -1154,12 +1145,12 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
             args: invocation.redactedArgs,
             cwd,
             stderr: "",
-            detail: "unparseable commitInfo output: expected two NUL separators and a valid signature status",
+            detail: "unparseable commitInfo output: expected two NUL separators and a valid signature status"
           })
         ),
-      ...refFailureArms(cwd, target),
-    });
-  });
+      ...refFailureArms(cwd, target)
+    })
+  })
 
   const log: GitShape["log"] = dual(
     hasStringSubject,
@@ -1180,8 +1171,8 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         quotePath,
         reverse = false,
         revisions = [],
-        since,
-      } = options ?? {};
+        since
+      } = options ?? {}
       yield* Effect.annotateCurrentSpan({
         cwd,
         paths: paths.length,
@@ -1189,30 +1180,30 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         follow,
         nameStatus,
         omitPaths,
-        includeBody,
-      });
-      yield* rejectOptionLikeRefs(cwd, revisions);
-      yield* rejectNonNaturalNumber(cwd, "a log limit", limit);
-      yield* rejectRenameScore(cwd, findRenames);
-      yield* rejectDiffFilter(cwd, diffFilter);
+        includeBody
+      })
+      yield* rejectOptionLikeRefs(cwd, revisions)
+      yield* rejectNonNaturalNumber(cwd, "a log limit", limit)
+      yield* rejectRenameScore(cwd, findRenames)
+      yield* rejectDiffFilter(cwd, diffFilter)
       yield* rejectCombination(
         cwd,
         omitPaths && nameStatus,
         ["--name-status"],
         "log cannot read name-status changes while omitting paths"
-      );
+      )
       yield* rejectCombination(
         cwd,
         noRenames && findRenames !== undefined,
         ["--no-renames", "--find-renames"],
         "log cannot combine noRenames with findRenames"
-      );
+      )
       const invocation = GitCommand.log(paths, follow, limit, firstParentDiffMerges, {
         ...O.getSomesStruct({
           diffFilter: O.fromUndefinedOr(diffFilter),
           findRenames: O.fromUndefinedOr(findRenames),
           quotePath: O.fromUndefinedOr(quotePath),
-          since: O.fromUndefinedOr(since),
+          since: O.fromUndefinedOr(since)
         }),
         includeBody,
         nameStatus,
@@ -1221,46 +1212,46 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         noWalk,
         omitPaths,
         reverse,
-        revisions,
-      });
-      const parse = parseLogFor({ includeBody, nameStatus });
+        revisions
+      })
+      const parse = parseLogFor({ includeBody, nameStatus })
       if (follow && paths.length !== 1) {
         return yield* GitCommandError.make({
           kind: "refused",
           args: invocation.redactedArgs,
           cwd,
           stderr: "",
-          detail: `refused --follow: git follows exactly one path, received ${paths.length}`,
-        });
+          detail: `refused --follow: git follows exactly one path, received ${paths.length}`
+        })
       }
-      const classified = yield* runFor(invocation, cwd, "log");
+      const classified = yield* runFor(invocation, cwd, "log")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "log")(parse(classified.output)),
         absent: () => {
-          const empty: ReadonlyArray<CommitLogEntry> = [];
-          return Effect.succeed(empty);
+          const empty: ReadonlyArray<CommitLogEntry> = []
+          return Effect.succeed(empty)
         },
         ...repositoryFailureArms(cwd),
         unknownRef: () => {
-          const empty: ReadonlyArray<CommitLogEntry> = [];
+          const empty: ReadonlyArray<CommitLogEntry> = []
           return A.isReadonlyArrayNonEmpty(revisions)
             ? Effect.fail(UnknownRefError.make({ ref: A.join(revisions, " "), cwd }))
-            : Effect.succeed(empty);
-        },
-      });
+            : Effect.succeed(empty)
+        }
+      })
     })
-  );
+  )
 
   const status: GitShape["status"] = dual(
     hasStringSubject,
     Effect.fn("Git.status")(function* (
       cwd: string,
       options?: {
-        readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-        readonly noOptionalLocks?: boolean;
-        readonly noRenames?: boolean;
-        readonly pathspec?: ReadonlyArray<string>;
-        readonly untrackedFiles?: StatusUntrackedFiles;
+        readonly ignoreSubmodules?: StatusIgnoreSubmodules
+        readonly noOptionalLocks?: boolean
+        readonly noRenames?: boolean
+        readonly pathspec?: ReadonlyArray<string>
+        readonly untrackedFiles?: StatusUntrackedFiles
       }
     ) {
       const {
@@ -1268,157 +1259,157 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         noOptionalLocks = false,
         noRenames = false,
         pathspec = [],
-        untrackedFiles,
-      } = options ?? {};
+        untrackedFiles
+      } = options ?? {}
       yield* Effect.annotateCurrentSpan({
         cwd,
         untrackedFiles: untrackedFiles ?? "(default)",
         ignoreSubmodules: ignoreSubmodules ?? "(default)",
         noRenames,
         noOptionalLocks,
-        pathspec: pathspec.length,
-      });
-      yield* rejectOptionLikeRefs(cwd, pathspec);
+        pathspec: pathspec.length
+      })
+      yield* rejectOptionLikeRefs(cwd, pathspec)
       const invocation = GitCommand.status({
         ...O.getSomesStruct({
           ignoreSubmodules: O.fromUndefinedOr(ignoreSubmodules),
-          untrackedFiles: O.fromUndefinedOr(untrackedFiles),
+          untrackedFiles: O.fromUndefinedOr(untrackedFiles)
         }),
         noOptionalLocks,
         noRenames,
-        pathspec,
-      });
-      const classified = yield* runFor(invocation, cwd, "generic");
+        pathspec
+      })
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "status")(parseStatus(classified.output)),
-        ...refFailureArms(cwd, "working tree"),
-      });
+        ...refFailureArms(cwd, "working tree")
+      })
     })
-  );
+  )
 
   const submoduleStatus: GitShape["submoduleStatus"] = dual(
     hasStringSubject,
     Effect.fn("Git.submoduleStatus")(function* (
       cwd: string,
       options?: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly recursive?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly recursive?: boolean
       }
     ) {
       yield* Effect.annotateCurrentSpan({
         cwd,
-        recursive: options?.recursive ?? false,
-      });
+        recursive: options?.recursive ?? false
+      })
       const classified = yield* runFor(
         GitCommand.submoduleStatus(options?.paths ?? [], options?.recursive ?? false),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(parseSubmoduleStatus(classified.output)),
-        ...refFailureArms(cwd, "submodule status"),
-      });
+        ...refFailureArms(cwd, "submodule status")
+      })
     })
-  );
+  )
 
   const submoduleInit: GitShape["submoduleInit"] = dual(
     hasStringSubject,
     Effect.fn("Git.submoduleInit")(function* (cwd: string, options?: { readonly paths?: ReadonlyArray<string> }) {
-      yield* Effect.annotateCurrentSpan({ cwd });
-      const classified = yield* runFor(GitCommand.submoduleInit(options?.paths ?? []), cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd })
+      const classified = yield* runFor(GitCommand.submoduleInit(options?.paths ?? []), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "submodule init"),
-      });
+        ...refFailureArms(cwd, "submodule init")
+      })
     })
-  );
+  )
 
   const submoduleDeinit: GitShape["submoduleDeinit"] = dual(
     2,
     Effect.fn("Git.submoduleDeinit")(function* (
       cwd: string,
       options: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly all?: boolean;
-        readonly force?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly all?: boolean
+        readonly force?: boolean
       }
     ) {
-      const paths = options.paths ?? [];
-      const all = options.all ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, all, count: paths.length });
+      const paths = options.paths ?? []
+      const all = options.all ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, all, count: paths.length })
       if (!all && paths.length === 0) {
         return yield* GitCommandError.make({
           kind: "refused",
           args: ["submodule", "deinit"],
           cwd,
           stderr: "",
-          detail: "refused: submoduleDeinit needs either paths or all: true",
-        });
+          detail: "refused: submoduleDeinit needs either paths or all: true"
+        })
       }
-      const classified = yield* runFor(GitCommand.submoduleDeinit(paths, all, options.force ?? false), cwd, "generic");
+      const classified = yield* runFor(GitCommand.submoduleDeinit(paths, all, options.force ?? false), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "submodule deinit"),
-      });
+        ...refFailureArms(cwd, "submodule deinit")
+      })
     })
-  );
+  )
 
   const submoduleSync: GitShape["submoduleSync"] = dual(
     hasStringSubject,
     Effect.fn("Git.submoduleSync")(function* (
       cwd: string,
       options?: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly recursive?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly recursive?: boolean
       }
     ) {
       yield* Effect.annotateCurrentSpan({
         cwd,
-        recursive: options?.recursive ?? false,
-      });
+        recursive: options?.recursive ?? false
+      })
       const classified = yield* runFor(
         GitCommand.submoduleSync(options?.paths ?? [], options?.recursive ?? false),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "submodule sync"),
-      });
+        ...refFailureArms(cwd, "submodule sync")
+      })
     })
-  );
+  )
 
   const submoduleSetUrl: GitShape["submoduleSetUrl"] = dual(
     3,
     Effect.fn("Git.submoduleSetUrl")(function* (cwd: string, path: string, url: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, path });
-      const classified = yield* runFor(GitCommand.submoduleSetUrl(path, url), cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd, path })
+      const classified = yield* runFor(GitCommand.submoduleSetUrl(path, url), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, path),
-      });
+        ...refFailureArms(cwd, path)
+      })
     })
-  );
+  )
 
   const submoduleSetBranch: GitShape["submoduleSetBranch"] = dual(
     stringAt(1),
     Effect.fn("Git.submoduleSetBranch")(function* (cwd: string, path: string, options?: { readonly branch?: string }) {
-      const branch = options?.branch;
+      const branch = options?.branch
       yield* Effect.annotateCurrentSpan({
         cwd,
         path,
-        branch: branch ?? "(default)",
-      });
+        branch: branch ?? "(default)"
+      })
       if (branch !== undefined) {
-        yield* rejectOptionLikeRefs(cwd, [branch]);
+        yield* rejectOptionLikeRefs(cwd, [branch])
       }
-      const classified = yield* runFor(GitCommand.submoduleSetBranch(path, branch), cwd, "generic");
+      const classified = yield* runFor(GitCommand.submoduleSetBranch(path, branch), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, branch ?? path),
-      });
+        ...refFailureArms(cwd, branch ?? path)
+      })
     })
-  );
+  )
 
   const submoduleAbsorbgitdirs: GitShape["submoduleAbsorbgitdirs"] = dual(
     hasStringSubject,
@@ -1426,14 +1417,14 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       options?: { readonly paths?: ReadonlyArray<string> }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd });
-      const classified = yield* runFor(GitCommand.submoduleAbsorbgitdirs(options?.paths ?? []), cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd })
+      const classified = yield* runFor(GitCommand.submoduleAbsorbgitdirs(options?.paths ?? []), cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, "submodule absorbgitdirs"),
-      });
+        ...refFailureArms(cwd, "submodule absorbgitdirs")
+      })
     })
-  );
+  )
 
   const submoduleForeach: GitShape["submoduleForeach"] = dual(
     stringAt(1),
@@ -1445,20 +1436,20 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         recursive: options?.recursive ?? false,
-        quiet: options?.quiet ?? false,
-      });
-      yield* rejectOptionLikeRefs(cwd, [command]);
+        quiet: options?.quiet ?? false
+      })
+      yield* rejectOptionLikeRefs(cwd, [command])
       const classified = yield* runFor(
         GitCommand.submoduleForeach(command, options?.recursive ?? false, options?.quiet ?? false),
         cwd,
         "generic"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(classified.output),
-        ...refFailureArms(cwd, "submodule foreach"),
-      });
+        ...refFailureArms(cwd, "submodule foreach")
+      })
     })
-  );
+  )
 
   const runVoid: {
     (
@@ -1466,22 +1457,22 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       invocation: GitInvocation,
       cwd: string,
       refLabel: string
-    ): Effect.Effect<void, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): Effect.Effect<void, NotARepositoryError | UnknownRefError | GitCommandError>
     (
       invocation: GitInvocation,
       cwd: string,
       refLabel: string
-    ): (method: string) => Effect.Effect<void, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): (method: string) => Effect.Effect<void, NotARepositoryError | UnknownRefError | GitCommandError>
   } = dual(
     4,
     Effect.fnUntraced(function* (_method: string, invocation: GitInvocation, cwd: string, refLabel: string) {
-      const classified = yield* runFor(invocation, cwd, "generic");
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
-        ...refFailureArms(cwd, refLabel),
-      });
+        ...refFailureArms(cwd, refLabel)
+      })
     })
-  );
+  )
 
   const runParsed: {
     <A>(
@@ -1492,7 +1483,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       kind: "generic" | "quiet",
       parse: (output: string) => A,
       network?: boolean
-    ): Effect.Effect<A, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): Effect.Effect<A, NotARepositoryError | UnknownRefError | GitCommandError>
     <A>(
       invocation: GitInvocation,
       cwd: string,
@@ -1500,7 +1491,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       kind: "generic" | "quiet",
       parse: (output: string) => A,
       network?: boolean
-    ): (method: string) => Effect.Effect<A, NotARepositoryError | UnknownRefError | GitCommandError>;
+    ): (method: string) => Effect.Effect<A, NotARepositoryError | UnknownRefError | GitCommandError>
   } = dual(
     hasStringSubject,
     Effect.fnUntraced(function* <A>(
@@ -1512,14 +1503,14 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       parse: (output: string) => A,
       network = false
     ) {
-      const classified = yield* (network ? runForNetwork : runFor)(invocation, cwd, kind);
+      const classified = yield* (network ? runForNetwork : runFor)(invocation, cwd, kind)
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(parse(classified.output)),
         absent: () => Effect.succeed(parse("")),
-        ...refFailureArms(cwd, refLabel),
-      });
+        ...refFailureArms(cwd, refLabel)
+      })
     })
-  );
+  )
 
   const runParsedChecked = Effect.fnUntraced(function* <A>(
     method: string,
@@ -1529,9 +1520,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     what: string,
     parse: (output: string) => Result.Result<A, string>
   ) {
-    const parsed = yield* runParsed(method, invocation, cwd, refLabel, "generic", parse);
-    return yield* failClosed(invocation, cwd, what)(parsed);
-  });
+    const parsed = yield* runParsed(method, invocation, cwd, refLabel, "generic", parse)
+    return yield* failClosed(invocation, cwd, what)(parsed)
+  })
 
   const lsRemote: GitShape["lsRemote"] = dual(
     stringAt(1),
@@ -1539,14 +1530,14 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       remote: string,
       options?: {
-        readonly heads?: boolean;
-        readonly tags?: boolean;
-        readonly patterns?: ReadonlyArray<string>;
+        readonly heads?: boolean
+        readonly tags?: boolean
+        readonly patterns?: ReadonlyArray<string>
       }
     ) {
-      const { heads = false, patterns = [], tags = false } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, heads, tags, patterns: patterns.length });
-      yield* rejectOptionLikeRefs(cwd, [remote, ...patterns]);
+      const { heads = false, patterns = [], tags = false } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, heads, tags, patterns: patterns.length })
+      yield* rejectOptionLikeRefs(cwd, [remote, ...patterns])
       return yield* runParsed(
         "Git.lsRemote",
         GitCommand.lsRemote(remote, heads, tags, patterns),
@@ -1555,58 +1546,58 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         "generic",
         parseLsRemote,
         true
-      );
+      )
     })
-  );
+  )
 
   const remoteAdd: GitShape["remoteAdd"] = dual(
     3,
     Effect.fn("Git.remoteAdd")(function* (cwd: string, name: string, url: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, name });
-      yield* rejectOptionLikeRefs(cwd, [name, url]);
-      return yield* runVoid("Git.remoteAdd", GitCommand.remoteAdd(name, url), cwd, name);
+      yield* Effect.annotateCurrentSpan({ cwd, name })
+      yield* rejectOptionLikeRefs(cwd, [name, url])
+      return yield* runVoid("Git.remoteAdd", GitCommand.remoteAdd(name, url), cwd, name)
     })
-  );
+  )
 
   const remoteRemove: GitShape["remoteRemove"] = dual(
     2,
     Effect.fn("Git.remoteRemove")(function* (cwd: string, name: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, name });
-      yield* rejectOptionLikeRefs(cwd, [name]);
-      return yield* runVoid("Git.remoteRemove", GitCommand.remoteRemove(name), cwd, name);
+      yield* Effect.annotateCurrentSpan({ cwd, name })
+      yield* rejectOptionLikeRefs(cwd, [name])
+      return yield* runVoid("Git.remoteRemove", GitCommand.remoteRemove(name), cwd, name)
     })
-  );
+  )
 
   const remoteSetUrl: GitShape["remoteSetUrl"] = dual(
     3,
     Effect.fn("Git.remoteSetUrl")(function* (cwd: string, name: string, url: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, name });
-      yield* rejectOptionLikeRefs(cwd, [name, url]);
-      return yield* runVoid("Git.remoteSetUrl", GitCommand.remoteSetUrl(name, url), cwd, name);
+      yield* Effect.annotateCurrentSpan({ cwd, name })
+      yield* rejectOptionLikeRefs(cwd, [name, url])
+      return yield* runVoid("Git.remoteSetUrl", GitCommand.remoteSetUrl(name, url), cwd, name)
     })
-  );
+  )
 
   const stashPush: GitShape["stashPush"] = dual(
     hasStringSubject,
     Effect.fn("Git.stashPush")(function* (
       cwd: string,
       options?: {
-        readonly message?: string;
-        readonly includeUntracked?: boolean;
-        readonly paths?: ReadonlyArray<string>;
-        readonly keepIndex?: boolean;
+        readonly message?: string
+        readonly includeUntracked?: boolean
+        readonly paths?: ReadonlyArray<string>
+        readonly keepIndex?: boolean
       }
     ) {
-      const { includeUntracked = false, keepIndex = false, message, paths = [] } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, includeUntracked, keepIndex });
+      const { includeUntracked = false, keepIndex = false, message, paths = [] } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, includeUntracked, keepIndex })
       return yield* runVoid(
         "Git.stashPush",
         GitCommand.stashPush(message, includeUntracked, paths, keepIndex),
         cwd,
         "stash"
-      );
+      )
     })
-  );
+  )
 
   type StashRestore = (
     cwd: string,
@@ -1614,44 +1605,42 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
   ) => Effect.Effect<
     void,
     GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-  >;
+  >
 
   const stashRestore: {
-    (method: string, invocation: (index?: number) => GitInvocation): StashRestore;
-    (invocation: (index?: number) => GitInvocation): (method: string) => StashRestore;
-  } = dual(
-    2,
-    (method: string, invocation: (index?: number) => GitInvocation): StashRestore =>
-      Effect.fn(method)(function* (cwd: string, options?: StashIndexOptions) {
-        yield* guardStashIndex(cwd, options?.index);
-        const classified = yield* runFor(invocation(options?.index), cwd, "merge");
-        return yield* Match.valueTags(classified, {
-          success: () => Effect.void,
-          ...refFailureArms(cwd, "stash"),
-          mergeConflict: () => Effect.fail(MergeConflictError.make({ cwd })),
-          dirtyWorktree: () => Effect.fail(DirtyWorktreeError.make({ cwd })),
-        });
+    (method: string, invocation: (index?: number) => GitInvocation): StashRestore
+    (invocation: (index?: number) => GitInvocation): (method: string) => StashRestore
+  } = dual(2, (method: string, invocation: (index?: number) => GitInvocation): StashRestore =>
+    Effect.fn(method)(function* (cwd: string, options?: StashIndexOptions) {
+      yield* guardStashIndex(cwd, options?.index)
+      const classified = yield* runFor(invocation(options?.index), cwd, "merge")
+      return yield* Match.valueTags(classified, {
+        success: () => Effect.void,
+        ...refFailureArms(cwd, "stash"),
+        mergeConflict: () => Effect.fail(MergeConflictError.make({ cwd })),
+        dirtyWorktree: () => Effect.fail(DirtyWorktreeError.make({ cwd }))
       })
-  );
+    })
+  )
 
-  const stashPop: GitShape["stashPop"] = dual(hasStringSubject, stashRestore("Git.stashPop", GitCommand.stashPop));
+  const stashPop: GitShape["stashPop"] = dual(hasStringSubject, stashRestore("Git.stashPop", GitCommand.stashPop))
   const stashApply: GitShape["stashApply"] = dual(
     hasStringSubject,
     stashRestore("Git.stashApply", GitCommand.stashApply)
-  );
+  )
 
   const stashDrop: GitShape["stashDrop"] = dual(
     hasStringSubject,
     Effect.fn("Git.stashDrop")(function* (cwd: string, options?: StashIndexOptions) {
-      yield* guardStashIndex(cwd, options?.index);
-      return yield* runVoid("Git.stashDrop", GitCommand.stashDrop(options?.index), cwd, "stash");
+      yield* guardStashIndex(cwd, options?.index)
+      return yield* runVoid("Git.stashDrop", GitCommand.stashDrop(options?.index), cwd, "stash")
     })
-  );
+  )
 
   const stashList = Effect.fn("Git.stashList")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    return yield* runParsed("Git.stashList", GitCommand.stashList(), cwd, "stash", "generic", parseStashList);
-  });
+    yield* Effect.annotateCurrentSpan({ cwd })
+    return yield* runParsed("Git.stashList", GitCommand.stashList(), cwd, "stash", "generic", parseStashList)
+  })
 
   const branchList: GitShape["branchList"] = dual(
     hasStringSubject,
@@ -1659,10 +1648,10 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       options?: { readonly remotes?: boolean; readonly all?: boolean; readonly contains?: string }
     ) {
-      const { all = false, contains, remotes = false } = options ?? {};
-      const label = contains ?? "branches";
-      yield* Effect.annotateCurrentSpan({ cwd, remotes, all, contains: label });
-      yield* rejectOptionLikeRefs(cwd, withDefined([], contains));
+      const { all = false, contains, remotes = false } = options ?? {}
+      const label = contains ?? "branches"
+      yield* Effect.annotateCurrentSpan({ cwd, remotes, all, contains: label })
+      yield* rejectOptionLikeRefs(cwd, withDefined([], contains))
       return yield* runParsed(
         "Git.branchList",
         GitCommand.branchList(remotes, all, contains),
@@ -1670,9 +1659,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         label,
         "generic",
         parseBranchList
-      );
+      )
     })
-  );
+  )
 
   const tagCreate: GitShape["tagCreate"] = dual(
     stringAt(1),
@@ -1680,62 +1669,62 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       name: string,
       options?: {
-        readonly ref?: string;
-        readonly message?: string;
-        readonly force?: boolean;
+        readonly ref?: string
+        readonly message?: string
+        readonly force?: boolean
       }
     ) {
-      const { force = false, message, ref } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, name, ref: ref ?? "HEAD", force });
-      yield* rejectOptionLikeRefs(cwd, withDefined([name], ref));
-      return yield* runVoid("Git.tagCreate", GitCommand.tagCreate(name, ref, message, force), cwd, ref ?? name);
+      const { force = false, message, ref } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, name, ref: ref ?? "HEAD", force })
+      yield* rejectOptionLikeRefs(cwd, withDefined([name], ref))
+      return yield* runVoid("Git.tagCreate", GitCommand.tagCreate(name, ref, message, force), cwd, ref ?? name)
     })
-  );
+  )
 
   const tagDelete: GitShape["tagDelete"] = dual(
     2,
     Effect.fn("Git.tagDelete")(function* (cwd: string, name: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, name });
-      yield* rejectOptionLikeRefs(cwd, [name]);
-      return yield* runVoid("Git.tagDelete", GitCommand.tagDelete(name), cwd, name);
+      yield* Effect.annotateCurrentSpan({ cwd, name })
+      yield* rejectOptionLikeRefs(cwd, [name])
+      return yield* runVoid("Git.tagDelete", GitCommand.tagDelete(name), cwd, name)
     })
-  );
+  )
 
   const tagList: GitShape["tagList"] = dual(
     hasStringSubject,
     Effect.fn("Git.tagList")(function* (
       cwd: string,
       options?: {
-        readonly pattern?: string;
+        readonly pattern?: string
       }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd });
-      yield* rejectOptionLikeRefs(cwd, options?.pattern !== undefined ? [options.pattern] : []);
+      yield* Effect.annotateCurrentSpan({ cwd })
+      yield* rejectOptionLikeRefs(cwd, options?.pattern !== undefined ? [options.pattern] : [])
       return yield* runParsed("Git.tagList", GitCommand.tagList(options?.pattern), cwd, "tags", "generic", (output) =>
         A.filter(Str.split("\n")(output), (line) => line.length > 0)
-      );
+      )
     })
-  );
+  )
 
   const localOnlyCommitCount = Effect.fn("Git.localOnlyCommitCount")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    const invocation = GitCommand.localOnlyCommitCount();
-    const classified = yield* runFor(invocation, cwd, "generic");
+    yield* Effect.annotateCurrentSpan({ cwd })
+    const invocation = GitCommand.localOnlyCommitCount()
+    const classified = yield* runFor(invocation, cwd, "generic")
     return yield* Match.valueTags(classified, {
       success: (classified) =>
         failClosed(invocation, cwd, "local-only commit count")(parseRevListCount(classified.output)),
-      ...refFailureArms(cwd, "HEAD"),
-    });
-  });
+      ...refFailureArms(cwd, "HEAD")
+    })
+  })
 
   const forEachRef: GitShape["forEachRef"] = dual(
     hasStringSubject,
     Effect.fn("Git.forEachRef")(function* (cwd: string, options?: { readonly patterns?: ReadonlyArray<string> }) {
       yield* Effect.annotateCurrentSpan({
         cwd,
-        patterns: (options?.patterns ?? []).length,
-      });
-      yield* rejectOptionLikeRefs(cwd, options?.patterns ?? []);
+        patterns: (options?.patterns ?? []).length
+      })
+      yield* rejectOptionLikeRefs(cwd, options?.patterns ?? [])
       return yield* runParsed(
         "Git.forEachRef",
         GitCommand.forEachRef(options?.patterns ?? []),
@@ -1743,25 +1732,25 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         "for-each-ref",
         "generic",
         parseForEachRef
-      );
+      )
     })
-  );
+  )
 
   const upstream: GitShape["upstream"] = dual(
     2,
     Effect.fn("Git.upstream")(function* (cwd: string, branch: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, branch });
-      yield* rejectOptionLikeRefs(cwd, [branch]);
-      const invocation = GitCommand.upstream(branch);
-      const classified = yield* runFor(invocation, cwd, "generic");
+      yield* Effect.annotateCurrentSpan({ cwd, branch })
+      yield* rejectOptionLikeRefs(cwd, [branch])
+      const invocation = GitCommand.upstream(branch)
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) =>
           failClosed(invocation, cwd, "upstream")(parseUpstream(classified.output, `refs/heads/${branch}`)),
         unknownRef: () => Effect.die('Git.upstream: unexpected classification "unknownRef"'),
-        ...repositoryFailureArms(cwd),
-      });
+        ...repositoryFailureArms(cwd)
+      })
     })
-  );
+  )
 
   const revList: GitShape["revList"] = dual(
     stringAt(1),
@@ -1773,10 +1762,10 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         ref,
-        firstParent: options?.firstParent ?? false,
-      });
-      yield* rejectOptionLikeRefs(cwd, [ref]);
-      yield* rejectNonNaturalNumber(cwd, "a rev-list limit", options?.limit);
+        firstParent: options?.firstParent ?? false
+      })
+      yield* rejectOptionLikeRefs(cwd, [ref])
+      yield* rejectNonNaturalNumber(cwd, "a rev-list limit", options?.limit)
       return yield* runParsed(
         "Git.revList",
         GitCommand.revList(ref, options?.limit, options?.firstParent ?? false),
@@ -1784,32 +1773,32 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         ref,
         "generic",
         (output) => A.filter(Str.split("\n")(output), (line) => line.length > 0)
-      );
+      )
     })
-  );
+  )
 
   const revListCount: GitShape["revListCount"] = dual(
     stringAt(1),
     Effect.fn("Git.revListCount")(function* (cwd: string, range: string, options?: { readonly firstParent?: boolean }) {
-      const firstParent = options?.firstParent ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, range, firstParent });
-      yield* rejectOptionLikeRefs(cwd, [range]);
-      const invocation = GitCommand.revListCount(range, firstParent);
-      const classified = yield* runFor(invocation, cwd, "generic");
+      const firstParent = options?.firstParent ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, range, firstParent })
+      yield* rejectOptionLikeRefs(cwd, [range])
+      const invocation = GitCommand.revListCount(range, firstParent)
+      const classified = yield* runFor(invocation, cwd, "generic")
       return yield* Match.valueTags(classified, {
         success: (classified) => failClosed(invocation, cwd, "rev-list count")(parseRevListCount(classified.output)),
-        ...refFailureArms(cwd, range),
-      });
+        ...refFailureArms(cwd, range)
+      })
     })
-  );
+  )
 
   const updateRef: GitShape["updateRef"] = dual(
     3,
     Effect.fn("Git.updateRef")(function* (cwd: string, ref: string, change: UpdateRefChange) {
-      const value = "create" in change ? change.create : change.delete;
-      yield* Effect.annotateCurrentSpan({ cwd, ref, change: "create" in change ? "create" : "delete" });
-      yield* rejectOptionLikeRefs(cwd, [ref, value]);
-      const format = yield* runFor(GitCommand.checkRefFormat(ref), cwd, "quiet");
+      const value = "create" in change ? change.create : change.delete
+      yield* Effect.annotateCurrentSpan({ cwd, ref, change: "create" in change ? "create" : "delete" })
+      yield* rejectOptionLikeRefs(cwd, [ref, value])
+      const format = yield* runFor(GitCommand.checkRefFormat(ref), cwd, "quiet")
       yield* Match.valueTags(format, {
         success: () => Effect.void,
         absent: () =>
@@ -1819,11 +1808,11 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
               rejectCombination(cwd, true, [ref], `updateRef needs a well-formed full refname, received ${encoded}`)
             )
           ),
-        ...refFailureArms(cwd, ref),
-      });
-      return yield* runVoid("Git.updateRef", GitCommand.updateRef(ref, change), cwd, value);
+        ...refFailureArms(cwd, ref)
+      })
+      return yield* runVoid("Git.updateRef", GitCommand.updateRef(ref, change), cwd, value)
     })
-  );
+  )
 
   const commit: GitShape["commit"] = dual(
     stringAt(1),
@@ -1831,13 +1820,13 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       message: string,
       options?: {
-        readonly all?: boolean;
-        readonly allowEmpty?: boolean;
-        readonly amend?: boolean;
-        readonly author?: string;
-        readonly only?: boolean;
-        readonly noVerify?: boolean;
-        readonly noGpgSign?: boolean;
+        readonly all?: boolean
+        readonly allowEmpty?: boolean
+        readonly amend?: boolean
+        readonly author?: string
+        readonly only?: boolean
+        readonly noVerify?: boolean
+        readonly noGpgSign?: boolean
       }
     ) {
       const {
@@ -1847,29 +1836,29 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         author,
         noGpgSign = false,
         noVerify = false,
-        only = false,
-      } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, amend, only, noVerify, noGpgSign });
+        only = false
+      } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, amend, only, noVerify, noGpgSign })
       return yield* runVoid(
         "Git.commit",
         GitCommand.commit(message, all, allowEmpty, amend, author, only, noVerify, noGpgSign),
         cwd,
         "HEAD"
-      );
+      )
     })
-  );
+  )
 
   const push: GitShape["push"] = dual(
     hasStringSubject,
     Effect.fn("Git.push")(function* (
       cwd: string,
       options?: {
-        readonly remote?: string;
-        readonly refspec?: string;
-        readonly force?: boolean;
-        readonly forceWithLease?: boolean;
-        readonly tags?: boolean;
-        readonly setUpstream?: boolean;
+        readonly remote?: string
+        readonly refspec?: string
+        readonly force?: boolean
+        readonly forceWithLease?: boolean
+        readonly tags?: boolean
+        readonly setUpstream?: boolean
       }
     ) {
       const {
@@ -1878,47 +1867,47 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         refspec,
         remote = "origin",
         setUpstream = false,
-        tags = false,
-      } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, refspec: refspec ?? "(current branch)", forceWithLease });
-      yield* rejectOptionLikeRefs(cwd, withDefined([remote], refspec));
+        tags = false
+      } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, refspec: refspec ?? "(current branch)", forceWithLease })
+      yield* rejectOptionLikeRefs(cwd, withDefined([remote], refspec))
       const classified = yield* runForNetwork(
         GitCommand.push(remote, refspec, force, forceWithLease, tags, setUpstream),
         cwd,
         "push"
-      );
+      )
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
         ...refFailureArms(cwd, refspec ?? "HEAD"),
         nonFastForward: () =>
-          Effect.fail(NonFastForwardError.make({ cwd, ...O.getSomesStruct({ refspec: O.fromUndefinedOr(refspec) }) })),
-      });
+          Effect.fail(NonFastForwardError.make({ cwd, ...O.getSomesStruct({ refspec: O.fromUndefinedOr(refspec) }) }))
+      })
     })
-  );
+  )
 
   const pull: GitShape["pull"] = dual(
     hasStringSubject,
     Effect.fn("Git.pull")(function* (
       cwd: string,
       options?: {
-        readonly remote?: string;
-        readonly ref?: string;
-        readonly rebase?: boolean;
-        readonly ffOnly?: boolean;
+        readonly remote?: string
+        readonly ref?: string
+        readonly rebase?: boolean
+        readonly ffOnly?: boolean
       }
     ) {
-      const { ffOnly = false, rebase = false, ref, remote = "origin" } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, ref: ref ?? "(upstream)", rebase });
-      yield* rejectOptionLikeRefs(cwd, withDefined([remote], ref));
-      const classified = yield* runForNetwork(GitCommand.pull(remote, ref, rebase, ffOnly), cwd, "merge");
+      const { ffOnly = false, rebase = false, ref, remote = "origin" } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, ref: ref ?? "(upstream)", rebase })
+      yield* rejectOptionLikeRefs(cwd, withDefined([remote], ref))
+      const classified = yield* runForNetwork(GitCommand.pull(remote, ref, rebase, ffOnly), cwd, "merge")
       return yield* Match.valueTags(classified, {
         success: () => Effect.void,
         ...refFailureArms(cwd, ref ?? "(upstream)"),
         mergeConflict: () => Effect.fail(MergeConflictError.make({ cwd })),
-        dirtyWorktree: () => Effect.fail(DirtyWorktreeError.make({ cwd })),
-      });
+        dirtyWorktree: () => Effect.fail(DirtyWorktreeError.make({ cwd }))
+      })
     })
-  );
+  )
 
   const configList: GitShape["configList"] = dual(
     hasStringSubject,
@@ -1929,9 +1918,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         file: options?.file ?? "(repository config)",
-        scope: options?.scope ?? "(merged)",
-      });
-      yield* rejectOptionLikeRefs(cwd, options?.file !== undefined ? [options.file] : []);
+        scope: options?.scope ?? "(merged)"
+      })
+      yield* rejectOptionLikeRefs(cwd, options?.file !== undefined ? [options.file] : [])
       return yield* runParsed(
         "Git.configList",
         GitCommand.configList(options?.file, options?.scope),
@@ -1939,15 +1928,15 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         "config",
         "generic",
         parseConfigList
-      );
+      )
     })
-  );
+  )
 
   const configGetAll: GitShape["configGetAll"] = dual(
     stringAt(1),
     Effect.fn("Git.configGetAll")(function* (cwd: string, key: string, options?: { readonly file?: string }) {
-      yield* Effect.annotateCurrentSpan({ cwd, key, file: options?.file ?? "(repository config)" });
-      yield* rejectOptionLikeRefs(cwd, withDefined([key], options?.file));
+      yield* Effect.annotateCurrentSpan({ cwd, key, file: options?.file ?? "(repository config)" })
+      yield* rejectOptionLikeRefs(cwd, withDefined([key], options?.file))
       return yield* runParsed(
         "Git.configGetAll",
         GitCommand.configGetAll(key, options?.file),
@@ -1955,9 +1944,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         key,
         "quiet",
         parseConfigGetAll
-      );
+      )
     })
-  );
+  )
 
   const configRemoveSection: GitShape["configRemoveSection"] = dual(
     stringAt(1),
@@ -1969,17 +1958,17 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       yield* Effect.annotateCurrentSpan({
         cwd,
         section,
-        file: options?.file ?? "(repository config)",
-      });
-      yield* rejectOptionLikeRefs(cwd, [section, ...(options?.file !== undefined ? [options.file] : [])]);
+        file: options?.file ?? "(repository config)"
+      })
+      yield* rejectOptionLikeRefs(cwd, [section, ...(options?.file !== undefined ? [options.file] : [])])
       return yield* runVoid(
         "Git.configRemoveSection",
         GitCommand.configRemoveSection(section, options?.file),
         cwd,
         section
-      );
+      )
     })
-  );
+  )
 
   const configRenameSection: GitShape["configRenameSection"] = dual(
     stringAt(2),
@@ -1993,17 +1982,17 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         cwd,
         oldName,
         newName,
-        file: options?.file ?? "(repository config)",
-      });
-      yield* rejectOptionLikeRefs(cwd, [oldName, newName, ...(options?.file !== undefined ? [options.file] : [])]);
+        file: options?.file ?? "(repository config)"
+      })
+      yield* rejectOptionLikeRefs(cwd, [oldName, newName, ...(options?.file !== undefined ? [options.file] : [])])
       return yield* runVoid(
         "Git.configRenameSection",
         GitCommand.configRenameSection(oldName, newName, options?.file),
         cwd,
         oldName
-      );
+      )
     })
-  );
+  )
 
   const rm: GitShape["rm"] = dual(
     hasStringSubject,
@@ -2011,24 +2000,24 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: {
-        readonly cached?: boolean;
-        readonly recursive?: boolean;
-        readonly force?: boolean;
+        readonly cached?: boolean
+        readonly recursive?: boolean
+        readonly force?: boolean
       }
     ) {
       yield* Effect.annotateCurrentSpan({
         cwd,
         count: paths.length,
-        cached: options?.cached ?? false,
-      });
+        cached: options?.cached ?? false
+      })
       return yield* runVoid(
         "Git.rm",
         GitCommand.rm(paths, options?.cached ?? false, options?.recursive ?? false, options?.force ?? false),
         cwd,
         "working tree"
-      );
+      )
     })
-  );
+  )
 
   const mv: GitShape["mv"] = dual(
     stringAt(2),
@@ -2038,10 +2027,10 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       destination: string,
       options?: { readonly force?: boolean }
     ) {
-      yield* Effect.annotateCurrentSpan({ cwd, source, destination });
-      return yield* runVoid("Git.mv", GitCommand.mv(source, destination, options?.force ?? false), cwd, "working tree");
+      yield* Effect.annotateCurrentSpan({ cwd, source, destination })
+      return yield* runVoid("Git.mv", GitCommand.mv(source, destination, options?.force ?? false), cwd, "working tree")
     })
-  );
+  )
 
   const checkIgnore: GitShape["checkIgnore"] = dual(
     hasStringSubject,
@@ -2050,8 +2039,8 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       paths: ReadonlyArray<string>,
       options?: { readonly noIndex?: boolean }
     ) {
-      const noIndex = options?.noIndex ?? false;
-      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, noIndex });
+      const noIndex = options?.noIndex ?? false
+      yield* Effect.annotateCurrentSpan({ cwd, count: paths.length, noIndex })
       return yield* runParsed(
         "Git.checkIgnore",
         GitCommand.checkIgnore(paths, noIndex),
@@ -2059,9 +2048,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         "check-ignore",
         "quiet",
         parseNulSeparated
-      );
+      )
     })
-  );
+  )
 
   const worktreeAdd: GitShape["worktreeAdd"] = dual(
     stringAt(1),
@@ -2069,32 +2058,32 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       cwd: string,
       path: string,
       options?: {
-        readonly ref?: string;
-        readonly detach?: boolean;
-        readonly force?: boolean;
-        readonly newBranch?: string;
+        readonly ref?: string
+        readonly detach?: boolean
+        readonly force?: boolean
+        readonly newBranch?: string
       }
     ) {
-      const { detach = false, force = false, newBranch, ref } = options ?? {};
-      yield* Effect.annotateCurrentSpan({ cwd, path, ref: ref ?? "(default)", newBranch: newBranch ?? "(none)" });
-      yield* rejectOptionLikeRefs(cwd, [...withDefined([path], ref), ...withDefined([], newBranch)]);
+      const { detach = false, force = false, newBranch, ref } = options ?? {}
+      yield* Effect.annotateCurrentSpan({ cwd, path, ref: ref ?? "(default)", newBranch: newBranch ?? "(none)" })
+      yield* rejectOptionLikeRefs(cwd, [...withDefined([path], ref), ...withDefined([], newBranch)])
       yield* rejectCombination(
         cwd,
         detach && newBranch !== undefined,
         ["--detach", "-b"],
         "worktreeAdd cannot create a branch in a detached worktree"
-      );
+      )
       return yield* runVoid(
         "Git.worktreeAdd",
         GitCommand.worktreeAdd(path, ref, detach, force, newBranch),
         cwd,
         ref ?? path
-      );
+      )
     })
-  );
+  )
 
   const worktreeList = Effect.fn("Git.worktreeList")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
+    yield* Effect.annotateCurrentSpan({ cwd })
     return yield* runParsedChecked(
       "Git.worktreeList",
       GitCommand.worktreeList(),
@@ -2102,48 +2091,48 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       "worktrees",
       "worktree list",
       parseWorktreeList
-    );
-  });
+    )
+  })
 
   const worktreePrune = Effect.fn("Git.worktreePrune")(function* (cwd: string) {
-    yield* Effect.annotateCurrentSpan({ cwd });
-    return yield* runVoid("Git.worktreePrune", GitCommand.worktreePrune(), cwd, "worktrees");
-  });
+    yield* Effect.annotateCurrentSpan({ cwd })
+    return yield* runVoid("Git.worktreePrune", GitCommand.worktreePrune(), cwd, "worktrees")
+  })
 
   const worktreeLock: GitShape["worktreeLock"] = dual(
     stringAt(1),
     Effect.fn("Git.worktreeLock")(function* (cwd: string, path: string, options?: { readonly reason?: string }) {
-      yield* Effect.annotateCurrentSpan({ cwd, path });
-      yield* rejectOptionLikeRefs(cwd, [path]);
-      return yield* runVoid("Git.worktreeLock", GitCommand.worktreeLock(path, options?.reason), cwd, path);
+      yield* Effect.annotateCurrentSpan({ cwd, path })
+      yield* rejectOptionLikeRefs(cwd, [path])
+      return yield* runVoid("Git.worktreeLock", GitCommand.worktreeLock(path, options?.reason), cwd, path)
     })
-  );
+  )
 
   const worktreeUnlock: GitShape["worktreeUnlock"] = dual(
     stringAt(1),
     Effect.fn("Git.worktreeUnlock")(function* (cwd: string, path: string) {
-      yield* Effect.annotateCurrentSpan({ cwd, path });
-      yield* rejectOptionLikeRefs(cwd, [path]);
-      return yield* runVoid("Git.worktreeUnlock", GitCommand.worktreeUnlock(path), cwd, path);
+      yield* Effect.annotateCurrentSpan({ cwd, path })
+      yield* rejectOptionLikeRefs(cwd, [path])
+      return yield* runVoid("Git.worktreeUnlock", GitCommand.worktreeUnlock(path), cwd, path)
     })
-  );
+  )
 
   const worktreeRemove: GitShape["worktreeRemove"] = dual(
     stringAt(1),
     Effect.fn("Git.worktreeRemove")(function* (cwd: string, path: string, options?: { readonly force?: boolean }) {
-      yield* Effect.annotateCurrentSpan({ cwd, path });
-      yield* rejectOptionLikeRefs(cwd, [path]);
-      return yield* runVoid("Git.worktreeRemove", GitCommand.worktreeRemove(path, options?.force ?? false), cwd, path);
+      yield* Effect.annotateCurrentSpan({ cwd, path })
+      yield* rejectOptionLikeRefs(cwd, [path])
+      return yield* runVoid("Git.worktreeRemove", GitCommand.worktreeRemove(path, options?.force ?? false), cwd, path)
     })
-  );
+  )
 
   const lsFiles: GitShape["lsFiles"] = dual(
     hasStringSubject,
     Effect.fn("Git.lsFiles")(function* (cwd: string, options?: { readonly pathspec?: ReadonlyArray<string> }) {
       yield* Effect.annotateCurrentSpan({
         cwd,
-        patterns: (options?.pathspec ?? []).length,
-      });
+        patterns: (options?.pathspec ?? []).length
+      })
       return yield* runParsedChecked(
         "Git.lsFiles",
         GitCommand.lsFiles(options?.pathspec ?? []),
@@ -2151,32 +2140,32 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         "index",
         "ls-files",
         parseLsFiles
-      );
+      )
     })
-  );
+  )
 
   const diffPatch: GitShape["diffPatch"] = dual(
     hasStringSubject,
     Effect.fn("Git.diffPatch")(function* (cwd: string, options?: DiffPatchOptions) {
-      const resolved = options ?? {};
-      const { base, head, noIndex, pathspec = [] } = resolved;
+      const resolved = options ?? {}
+      const { base, head, noIndex, pathspec = [] } = resolved
       yield* Effect.annotateCurrentSpan({
         cwd,
         base: base ?? "(index)",
         head: head ?? "(working tree)",
         noIndex: noIndex !== undefined,
-        pathspec: pathspec.length,
-      });
-      yield* rejectDiffPatchOptions(cwd, resolved);
-      const invocation = GitCommand.diffPatch(resolved);
-      const classified = yield* runFor(invocation, cwd, noIndex === undefined ? "generic" : "differs");
+        pathspec: pathspec.length
+      })
+      yield* rejectDiffPatchOptions(cwd, resolved)
+      const invocation = GitCommand.diffPatch(resolved)
+      const classified = yield* runFor(invocation, cwd, noIndex === undefined ? "generic" : "differs")
       return yield* Match.valueTags(classified, {
         success: (classified) => Effect.succeed(classified.output),
         differs: (classified) => Effect.succeed(classified.output),
-        ...refFailureArms(cwd, head === undefined ? (base ?? "working tree") : `${base}..${head}`),
-      });
+        ...refFailureArms(cwd, head === undefined ? (base ?? "working tree") : `${base}..${head}`)
+      })
     })
-  );
+  )
 
   return {
     add,
@@ -2262,9 +2251,9 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
     worktreeRemove,
     worktreePrune,
     worktreeLock,
-    worktreeUnlock,
-  };
-};
+    worktreeUnlock
+  }
+}
 
 /**
  * The {@link Git} service shape.
@@ -2290,12 +2279,12 @@ export interface GitShape {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: { readonly force?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       paths: ReadonlyArray<string>,
       options?: { readonly force?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git branch [-f] <name> [<start-point>]` — creates a branch,
    * optionally from `options.startPoint`; `options.checkout` switches to it
@@ -2322,20 +2311,20 @@ export interface GitShape {
       cwd: string,
       name: string,
       options?: {
-        readonly startPoint?: string;
-        readonly checkout?: boolean;
-        readonly force?: boolean;
+        readonly startPoint?: string
+        readonly checkout?: boolean
+        readonly force?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       name: string,
       options?: {
-        readonly startPoint?: string;
-        readonly checkout?: boolean;
-        readonly force?: boolean;
+        readonly startPoint?: string
+        readonly checkout?: boolean
+        readonly force?: boolean
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git branch -d <name>` (or `-D` with `options.force`) —
    * deletes a local branch. The default `-d` refuses a branch that is not
@@ -2347,12 +2336,12 @@ export interface GitShape {
       cwd: string,
       name: string,
       options?: { readonly force?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       name: string,
       options?: { readonly force?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git branch --list [--remotes | --all] [--contains <rev>]` — every branch as a
    * {@link BranchEntry} (short name, tip sha, current marker), via the
@@ -2364,15 +2353,15 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly remotes?: boolean; readonly all?: boolean; readonly contains?: string }
-    ): Effect.Effect<ReadonlyArray<BranchEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<BranchEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly remotes?: boolean;
-      readonly all?: boolean;
-      readonly contains?: string;
+      readonly remotes?: boolean
+      readonly all?: boolean
+      readonly contains?: string
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<BranchEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<BranchEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git diff --name-only -z [--relative] [--no-renames] [--diff-filter=<letters>] [--ignore-submodules=<when>] (<base>...<head> | <base> <head>) [-- <pathspec>...]`
    * — the paths that differ. Pass `relative: true` to report paths relative
@@ -2395,27 +2384,27 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly base: string;
-        readonly head: string;
-        readonly relative?: boolean;
-        readonly diffFilter?: string;
-        readonly noRenames?: boolean;
-        readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-        readonly pathspec?: ReadonlyArray<string>;
-        readonly twoDot?: boolean;
+        readonly base: string
+        readonly head: string
+        readonly relative?: boolean
+        readonly diffFilter?: string
+        readonly noRenames?: boolean
+        readonly ignoreSubmodules?: StatusIgnoreSubmodules
+        readonly pathspec?: ReadonlyArray<string>
+        readonly twoDot?: boolean
       }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly base: string;
-      readonly head: string;
-      readonly relative?: boolean;
-      readonly diffFilter?: string;
-      readonly noRenames?: boolean;
-      readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-      readonly pathspec?: ReadonlyArray<string>;
-      readonly twoDot?: boolean;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly base: string
+      readonly head: string
+      readonly relative?: boolean
+      readonly diffFilter?: string
+      readonly noRenames?: boolean
+      readonly ignoreSubmodules?: StatusIgnoreSubmodules
+      readonly pathspec?: ReadonlyArray<string>
+      readonly twoDot?: boolean
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git check-ignore [--no-index] -z --stdin` — the subset of `paths` git would ignore,
    * predicate-shaped: paths in, the ignored ones back. Paths are fed via
@@ -2435,12 +2424,12 @@ export interface GitShape {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: { readonly noIndex?: boolean }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       paths: ReadonlyArray<string>,
       options?: { readonly noIndex?: boolean }
-    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git checkout [--detach] <ref>` — moves the working tree
    * (and, for a branch ref, `HEAD`) to `ref`; `options.detach` checks it out
@@ -2454,12 +2443,12 @@ export interface GitShape {
       cwd: string,
       ref: string,
       options?: { readonly detach?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       options?: { readonly detach?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git clean --force [-d] [-x] [-- <paths>...]` — deletes
    * untracked files (and, with `options.directories`, untracked directories;
@@ -2478,17 +2467,17 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly directories?: boolean;
-        readonly ignored?: boolean;
-        readonly paths?: ReadonlyArray<string>;
+        readonly directories?: boolean
+        readonly ignored?: boolean
+        readonly paths?: ReadonlyArray<string>
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly directories?: boolean;
-      readonly ignored?: boolean;
-      readonly paths?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly directories?: boolean
+      readonly ignored?: boolean
+      readonly paths?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git commit [--all] [--allow-empty] [--amend] [--no-gpg-sign] [--author=<author>] -m <message>`
    * — records a commit. The message rides argv; committer identity comes
@@ -2503,28 +2492,28 @@ export interface GitShape {
       cwd: string,
       message: string,
       options?: {
-        readonly all?: boolean;
-        readonly allowEmpty?: boolean;
-        readonly amend?: boolean;
-        readonly author?: string;
-        readonly only?: boolean;
-        readonly noVerify?: boolean;
-        readonly noGpgSign?: boolean;
+        readonly all?: boolean
+        readonly allowEmpty?: boolean
+        readonly amend?: boolean
+        readonly author?: string
+        readonly only?: boolean
+        readonly noVerify?: boolean
+        readonly noGpgSign?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       message: string,
       options?: {
-        readonly all?: boolean;
-        readonly allowEmpty?: boolean;
-        readonly amend?: boolean;
-        readonly author?: string;
-        readonly only?: boolean;
-        readonly noVerify?: boolean;
-        readonly noGpgSign?: boolean;
+        readonly all?: boolean
+        readonly allowEmpty?: boolean
+        readonly amend?: boolean
+        readonly author?: string
+        readonly only?: boolean
+        readonly noVerify?: boolean
+        readonly noGpgSign?: boolean
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git log -1 --format=%H%x00%G?%x00%B <ref>` — a single commit's sha,
    * signature verdict and raw (untrimmed) message. `ref` defaults to `HEAD`.
@@ -2532,7 +2521,7 @@ export interface GitShape {
   readonly commitInfo: (
     cwd: string,
     ref?: string
-  ) => Effect.Effect<CommitInfo, GitCommandError | NotARepositoryError | UnknownRefError>;
+  ) => Effect.Effect<CommitInfo, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * `git rev-parse --path-format=absolute --git-common-dir` — the absolute,
    * symlink-resolved directory a repository shares with all of its linked
@@ -2552,7 +2541,7 @@ export interface GitShape {
    * `--path-format` flag and exits 0; that answer fails as a
    * `GitCommandError` (`kind: "failed"`) rather than passing as an identity.
    */
-  readonly commonDir: (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>;
+  readonly commonDir: (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>
   /**
    * `git config [--<scope>] --get <key>` — the trimmed value, or `Option.none`
    * when the key is unset.
@@ -2569,12 +2558,12 @@ export interface GitShape {
       cwd: string,
       key: string,
       options?: { readonly scope?: GitConfigScope }
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       key: string,
       options?: { readonly scope?: GitConfigScope }
-    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git config [-f <file>] --get-all -z <key>` — every value of a
    * (possibly multi-valued) key, in order. An unset key degrades to the
@@ -2586,12 +2575,12 @@ export interface GitShape {
       cwd: string,
       key: string,
       options?: { readonly file?: string }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       key: string,
       options?: { readonly file?: string }
-    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git config [-f <file>] [--<scope>] --list -z` — every configuration entry
    * in scope (or in `options.file` only) as {@link ConfigListEntry} values.
@@ -2615,14 +2604,14 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly file?: string; readonly scope?: GitConfigScope }
-    ): Effect.Effect<ReadonlyArray<ConfigListEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<ConfigListEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly file?: string;
-      readonly scope?: GitConfigScope;
+      readonly file?: string
+      readonly scope?: GitConfigScope
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<ConfigListEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<ConfigListEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git config [-f <file>] --remove-section <section>` — removes
    * a whole configuration section (every key under it, and the header) from
@@ -2638,12 +2627,12 @@ export interface GitShape {
       cwd: string,
       section: string,
       options?: { readonly file?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       section: string,
       options?: { readonly file?: string }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git config [-f <file>] --rename-section <old> <new>` —
    * renames a configuration section, carrying every key under it across.
@@ -2656,13 +2645,13 @@ export interface GitShape {
       oldName: string,
       newName: string,
       options?: { readonly file?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       oldName: string,
       newName: string,
       options?: { readonly file?: string }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git config [-f <file>] <key> <value>` — writes `value` for
    * `key` into the repository config, or into `options.file` when given
@@ -2704,13 +2693,13 @@ export interface GitShape {
       key: string,
       value: string,
       options?: { readonly file?: string; readonly add?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       key: string,
       value: string,
       options?: { readonly file?: string; readonly add?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-parse --abbrev-ref HEAD` (the default `mode`, `"abbrev-ref"`) or
    * `git branch --show-current` (`"show-current"`) — the current branch name,
@@ -2729,11 +2718,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly mode?: CurrentBranchMode }
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly mode?: CurrentBranchMode;
-    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly mode?: CurrentBranchMode
+    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git symbolic-ref --quiet --short refs/remotes/<remote>/HEAD` — the
    * bare branch name, remote prefix stripped, or `Option.none` when the
@@ -2743,11 +2732,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly remote?: string }
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly remote?: string;
-    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly remote?: string
+    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [--binary] [--unified=<n>] [--no-renames | --find-renames=<n>%] [--cached] [<base> [<head>]] -- [<pathspec>...]`,
    * or `git diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ [...] --no-index -- <a> <b>` — the
@@ -2774,29 +2763,29 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly base?: string;
-        readonly head?: string;
-        readonly cached?: boolean;
-        readonly noIndex?: readonly [string, string];
-        readonly binary?: boolean;
-        readonly unified?: number;
-        readonly noRenames?: boolean;
-        readonly findRenames?: number;
-        readonly pathspec?: ReadonlyArray<string>;
+        readonly base?: string
+        readonly head?: string
+        readonly cached?: boolean
+        readonly noIndex?: readonly [string, string]
+        readonly binary?: boolean
+        readonly unified?: number
+        readonly noRenames?: boolean
+        readonly findRenames?: number
+        readonly pathspec?: ReadonlyArray<string>
       }
-    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly base?: string;
-      readonly head?: string;
-      readonly cached?: boolean;
-      readonly noIndex?: readonly [string, string];
-      readonly binary?: boolean;
-      readonly unified?: number;
-      readonly noRenames?: boolean;
-      readonly findRenames?: number;
-      readonly pathspec?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly base?: string
+      readonly head?: string
+      readonly cached?: boolean
+      readonly noIndex?: readonly [string, string]
+      readonly binary?: boolean
+      readonly unified?: number
+      readonly noRenames?: boolean
+      readonly findRenames?: number
+      readonly pathspec?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git fetch [--depth <n>] [--unshallow] [--prune] [--no-tags] [--no-write-fetch-head] <remote> [tag] [<ref>]` —
    * fetches `options.ref` from `options.remote` (default `origin`) into the
@@ -2832,27 +2821,27 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly ref?: string;
-        readonly remote?: string;
-        readonly depth?: number;
-        readonly tag?: boolean;
-        readonly unshallow?: boolean;
-        readonly prune?: boolean;
-        readonly noTags?: boolean;
-        readonly noWriteFetchHead?: boolean;
+        readonly ref?: string
+        readonly remote?: string
+        readonly depth?: number
+        readonly tag?: boolean
+        readonly unshallow?: boolean
+        readonly prune?: boolean
+        readonly noTags?: boolean
+        readonly noWriteFetchHead?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly ref?: string;
-      readonly remote?: string;
-      readonly depth?: number;
-      readonly tag?: boolean;
-      readonly unshallow?: boolean;
-      readonly prune?: boolean;
-      readonly noTags?: boolean;
-      readonly noWriteFetchHead?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly ref?: string
+      readonly remote?: string
+      readonly depth?: number
+      readonly tag?: boolean
+      readonly unshallow?: boolean
+      readonly prune?: boolean
+      readonly noTags?: boolean
+      readonly noWriteFetchHead?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: fetches `options.ref` from `options.remote` (default
    * `origin`) without knowing whether it names a tag — the tag form
@@ -2871,19 +2860,19 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly ref: string;
-        readonly remote?: string;
-        readonly depth?: number;
-        readonly prune?: boolean;
+        readonly ref: string
+        readonly remote?: string
+        readonly depth?: number
+        readonly prune?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly ref: string;
-      readonly remote?: string;
-      readonly depth?: number;
-      readonly prune?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly ref: string
+      readonly remote?: string
+      readonly depth?: number
+      readonly prune?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git fetch --unshallow <remote>` — converts a shallow clone
    * into a complete one by fetching all missing history from
@@ -2904,11 +2893,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly remote?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly remote?: string;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly remote?: string
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git for-each-ref [<patterns>...]` — every matching ref as a
    * {@link RefEntry} (full refname, sha, object type), via this package's
@@ -2918,13 +2907,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly patterns?: ReadonlyArray<string> }
-    ): Effect.Effect<ReadonlyArray<RefEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<RefEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly patterns?: ReadonlyArray<string>;
-    }): (
-      cwd: string
-    ) => Effect.Effect<ReadonlyArray<RefEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly patterns?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<RefEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-parse --path-format=absolute --git-dir`, or with `options.path`
    * `git rev-parse --path-format=absolute --git-path <path>` — the absolute
@@ -2946,11 +2933,11 @@ export interface GitShape {
    * before any spawn.
    */
   readonly gitDir: {
-    (cwd: string, options?: { readonly path?: string }): Effect.Effect<string, GitCommandError | NotARepositoryError>;
+    (cwd: string, options?: { readonly path?: string }): Effect.Effect<string, GitCommandError | NotARepositoryError>
     (options?: {
-      readonly path?: string;
-    }): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>;
-  };
+      readonly path?: string
+    }): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError>
+  }
   /**
    * `git merge-base --is-ancestor <ancestor> <descendant>` — whether
    * `ancestor` is reachable from `descendant` (a commit counts as its own
@@ -2971,12 +2958,12 @@ export interface GitShape {
       cwd: string,
       ancestor: string,
       descendant: string
-    ): Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ancestor: string,
       descendant: string
-    ): (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-parse --is-shallow-repository` — whether the repository is a
    * shallow clone.
@@ -2988,7 +2975,7 @@ export interface GitShape {
    * answers a repository-shape question. The intended pairing is
    * `isShallow` → `fetchUnshallow`.
    */
-  readonly isShallow: (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>;
+  readonly isShallow: (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * `git rev-list --count --all --not --remotes --` — how many commits HEAD
    * or any local ref (branches, tags, stash, notes) reaches that no
@@ -3002,7 +2989,7 @@ export interface GitShape {
    */
   readonly localOnlyCommitCount: (
     cwd: string
-  ) => Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>;
+  ) => Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * `git log -z --format=... --name-only [flags] [-- pathspec]` — the commit
    * history reachable from `HEAD`, newest first, each entry carrying its sha,
@@ -3061,13 +3048,13 @@ export interface GitShape {
     (
       cwd: string,
       options?: LogOptions
-    ): Effect.Effect<ReadonlyArray<CommitLogEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<CommitLogEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       options?: LogOptions
     ): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<CommitLogEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<CommitLogEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git ls-files --stage -z [-- <pathspec>...]` — every INDEX entry as an
    * {@link LsFilesEntry} (mode, oid, merge stage, path), optionally scoped
@@ -3084,13 +3071,13 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly pathspec?: ReadonlyArray<string> }
-    ): Effect.Effect<ReadonlyArray<LsFilesEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<LsFilesEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly pathspec?: ReadonlyArray<string>;
+      readonly pathspec?: ReadonlyArray<string>
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<LsFilesEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<LsFilesEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git ls-remote [--heads] [--tags] <remote> [<patterns>...]` — the refs
    * `remote` advertises, as {@link LsRemoteEntry} values, optionally
@@ -3111,22 +3098,22 @@ export interface GitShape {
       cwd: string,
       remote: string,
       options?: {
-        readonly heads?: boolean;
-        readonly tags?: boolean;
-        readonly patterns?: ReadonlyArray<string>;
+        readonly heads?: boolean
+        readonly tags?: boolean
+        readonly patterns?: ReadonlyArray<string>
       }
-    ): Effect.Effect<ReadonlyArray<LsRemoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<LsRemoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       remote: string,
       options?: {
-        readonly heads?: boolean;
-        readonly tags?: boolean;
-        readonly patterns?: ReadonlyArray<string>;
+        readonly heads?: boolean
+        readonly tags?: boolean
+        readonly patterns?: ReadonlyArray<string>
       }
     ): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<LsRemoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<LsRemoteEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git ls-tree -r -z [--full-tree] <ref> [-- <pathspec>...]` — every path in
    * the tree at `ref`, recursively, optionally scoped to `pathspec`.
@@ -3138,14 +3125,14 @@ export interface GitShape {
       cwd: string,
       ref: string,
       options?: { readonly pathspec?: ReadonlyArray<string>; readonly fullTree?: boolean }
-    ): Effect.Effect<ReadonlyArray<LsTreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<LsTreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       options?: { readonly pathspec?: ReadonlyArray<string>; readonly fullTree?: boolean }
     ): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<LsTreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<LsTreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git merge-base <a> <b>` — the best common ancestor commit, trimmed.
    * For when absence is EXCEPTIONAL: two refs with no common ancestor fail
@@ -3154,12 +3141,12 @@ export interface GitShape {
    * call site — a reachability probe — use `mergeBaseOption` instead.
    */
   readonly mergeBase: {
-    (cwd: string, a: string, b: string): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
+    (cwd: string, a: string, b: string): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       a: string,
       b: string
-    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git merge-base <a> <b>` — the best common ancestor commit, trimmed, as
    * a PROBE: two refs with no common ancestor (disjoint histories — a
@@ -3180,12 +3167,12 @@ export interface GitShape {
       cwd: string,
       a: string,
       b: string
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       a: string,
       b: string
-    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git merge-tree --write-tree -z --name-only <base> <head>` — merges two
    * commits in the object store only, without touching the index, the
@@ -3206,12 +3193,12 @@ export interface GitShape {
       cwd: string,
       base: string,
       head: string
-    ): Effect.Effect<MergeTreeResult, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<MergeTreeResult, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       base: string,
       head: string
-    ): (cwd: string) => Effect.Effect<MergeTreeResult, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<MergeTreeResult, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git mv [--force] -- <source> <destination>` — moves or
    * renames a tracked path, updating the index and the working tree
@@ -3223,13 +3210,13 @@ export interface GitShape {
       source: string,
       destination: string,
       options?: { readonly force?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       source: string,
       destination: string,
       options?: { readonly force?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git diff --name-status -z [--relative] [--no-renames] [--find-renames=<n>%] [--diff-filter=<letters>] [<base> | <base>...<head> | <base> <head>] [-- <pathspec>...]`
    * — the changed paths with their status codes. `head` omitted diffs the
@@ -3254,29 +3241,29 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly base: string;
-        readonly head?: string;
-        readonly relative?: boolean;
-        readonly findRenames?: number;
-        readonly noRenames?: boolean;
-        readonly diffFilter?: string;
-        readonly pathspec?: ReadonlyArray<string>;
-        readonly twoDot?: boolean;
+        readonly base: string
+        readonly head?: string
+        readonly relative?: boolean
+        readonly findRenames?: number
+        readonly noRenames?: boolean
+        readonly diffFilter?: string
+        readonly pathspec?: ReadonlyArray<string>
+        readonly twoDot?: boolean
       }
-    ): Effect.Effect<ReadonlyArray<NameStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<NameStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly base: string;
-      readonly head?: string;
-      readonly relative?: boolean;
-      readonly findRenames?: number;
-      readonly noRenames?: boolean;
-      readonly diffFilter?: string;
-      readonly pathspec?: ReadonlyArray<string>;
-      readonly twoDot?: boolean;
+      readonly base: string
+      readonly head?: string
+      readonly relative?: boolean
+      readonly findRenames?: number
+      readonly noRenames?: boolean
+      readonly diffFilter?: string
+      readonly pathspec?: ReadonlyArray<string>
+      readonly twoDot?: boolean
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<NameStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<NameStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git pull [--rebase] [--ff-only] <remote> [<ref>]` — fetches
    * and integrates.
@@ -3294,27 +3281,27 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly remote?: string;
-        readonly ref?: string;
-        readonly rebase?: boolean;
-        readonly ffOnly?: boolean;
+        readonly remote?: string
+        readonly ref?: string
+        readonly rebase?: boolean
+        readonly ffOnly?: boolean
       }
     ): Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
+    >
     (options?: {
-      readonly remote?: string;
-      readonly ref?: string;
-      readonly rebase?: boolean;
-      readonly ffOnly?: boolean;
+      readonly remote?: string
+      readonly ref?: string
+      readonly rebase?: boolean
+      readonly ffOnly?: boolean
     }): (
       cwd: string
     ) => Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
-  };
+    >
+  }
   /**
    * Mutating: `git push [--force | --force-with-lease] [--tags] [--set-upstream] <remote> [<refspec>]`
    * — updates remote refs.
@@ -3332,30 +3319,30 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly remote?: string;
-        readonly refspec?: string;
-        readonly force?: boolean;
-        readonly forceWithLease?: boolean;
-        readonly tags?: boolean;
-        readonly setUpstream?: boolean;
+        readonly remote?: string
+        readonly refspec?: string
+        readonly force?: boolean
+        readonly forceWithLease?: boolean
+        readonly tags?: boolean
+        readonly setUpstream?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError | NonFastForwardError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError | NonFastForwardError>
     (options?: {
-      readonly remote?: string;
-      readonly refspec?: string;
-      readonly force?: boolean;
-      readonly forceWithLease?: boolean;
-      readonly tags?: boolean;
-      readonly setUpstream?: boolean;
+      readonly remote?: string
+      readonly refspec?: string
+      readonly force?: boolean
+      readonly forceWithLease?: boolean
+      readonly tags?: boolean
+      readonly setUpstream?: boolean
     }): (
       cwd: string
-    ) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError | NonFastForwardError>;
-  };
+    ) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError | NonFastForwardError>
+  }
   /** `git cat-file -e <ref>` — whether `ref` resolves to an existing object. */
   readonly refExists: {
-    (cwd: string, ref: string): Effect.Effect<boolean, GitCommandError | NotARepositoryError>;
-    (ref: string): (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError>;
-  };
+    (cwd: string, ref: string): Effect.Effect<boolean, GitCommandError | NotARepositoryError>
+    (ref: string): (cwd: string) => Effect.Effect<boolean, GitCommandError | NotARepositoryError>
+  }
   /**
    * Mutating: `git remote add <name> <url>` — registers a new remote.
    * `url`'s embedded credential (if any) never surfaces in an error value,
@@ -3366,12 +3353,12 @@ export interface GitShape {
       cwd: string,
       name: string,
       url: string
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       name: string,
       url: string
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git remote remove <name>` — deletes a remote, its
    * remote-tracking refs and its configuration. A missing remote fails
@@ -3379,9 +3366,9 @@ export interface GitShape {
    * idempotency is wanted.
    */
   readonly remoteRemove: {
-    (cwd: string, name: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (name: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    (cwd: string, name: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+    (name: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git remote set-url <name> <url>` — rewrites a remote's fetch
    * URL. `url`'s embedded credential (if any) never surfaces in an error
@@ -3392,12 +3379,12 @@ export interface GitShape {
       cwd: string,
       name: string,
       url: string
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       name: string,
       url: string
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git remote get-url [--push] <remote>` — the trimmed fetch URL (or, with
    * `options.push`, the push URL), or `Option.none` when the remote does not
@@ -3407,12 +3394,12 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly remote?: string; readonly push?: boolean }
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly remote?: string;
-      readonly push?: boolean;
-    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly remote?: string
+      readonly push?: boolean
+    }): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-parse --show-toplevel` — the absolute repository root path, trimmed.
    *
@@ -3423,7 +3410,7 @@ export interface GitShape {
    * `/var` → `/private/var`). Resolve symlinks before comparing an ancestor
    * with this path. For identity across worktrees, use `commonDir`.
    */
-  readonly repoRoot: (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
+  readonly repoRoot: (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * Mutating: `git reset --soft|--mixed|--hard [<ref>]` — moves `HEAD` (and,
    * per `options.mode`, the index and working tree) to `options.ref`
@@ -3446,15 +3433,15 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly mode?: "soft" | "mixed" | "hard";
-        readonly ref?: string;
+        readonly mode?: "soft" | "mixed" | "hard"
+        readonly ref?: string
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly mode?: "soft" | "mixed" | "hard";
-      readonly ref?: string;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly mode?: "soft" | "mixed" | "hard"
+      readonly ref?: string
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git restore [--source <ref>] [--staged] [--worktree] -- <paths...>`
    * — restores `paths` from the index, or from `options.source`. The
@@ -3474,20 +3461,20 @@ export interface GitShape {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: {
-        readonly source?: string;
-        readonly staged?: boolean;
-        readonly worktree?: boolean;
+        readonly source?: string
+        readonly staged?: boolean
+        readonly worktree?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       paths: ReadonlyArray<string>,
       options?: {
-        readonly source?: string;
-        readonly staged?: boolean;
-        readonly worktree?: boolean;
+        readonly source?: string
+        readonly staged?: boolean
+        readonly worktree?: boolean
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-list [--max-count=<n>] [--first-parent] <ref>` — the commit
    * shas reachable from `ref` (which may be a range, `main..feat`), newest
@@ -3498,12 +3485,12 @@ export interface GitShape {
       cwd: string,
       ref: string,
       options?: { readonly limit?: number; readonly firstParent?: boolean }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       options?: { readonly limit?: number; readonly firstParent?: boolean }
-    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-list --count [--first-parent] <range> --` — how many commits
    * `range` selects (`base..head`, one ref, `^a b`), as a non-negative
@@ -3521,12 +3508,12 @@ export interface GitShape {
       cwd: string,
       range: string,
       options?: { readonly firstParent?: boolean }
-    ): Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       range: string,
       options?: { readonly firstParent?: boolean }
-    ): (cwd: string) => Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<number, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git rev-parse --verify <ref>` — resolves `ref` to its full object id,
    * trimmed. With any option the argv is
@@ -3541,12 +3528,12 @@ export interface GitShape {
       cwd: string,
       ref: string,
       options?: { readonly peel?: "commit"; readonly quiet?: boolean }
-    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       options?: { readonly peel?: "commit"; readonly quiet?: boolean }
-    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git rm [--cached] [-r] [--force] -- <paths...>` — removes
    * `paths` from the index and (without `options.cached`) the working tree.
@@ -3558,32 +3545,32 @@ export interface GitShape {
       cwd: string,
       paths: ReadonlyArray<string>,
       options?: {
-        readonly cached?: boolean;
-        readonly recursive?: boolean;
-        readonly force?: boolean;
+        readonly cached?: boolean
+        readonly recursive?: boolean
+        readonly force?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       paths: ReadonlyArray<string>,
       options?: {
-        readonly cached?: boolean;
-        readonly recursive?: boolean;
-        readonly force?: boolean;
+        readonly cached?: boolean
+        readonly recursive?: boolean
+        readonly force?: boolean
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /** `git show <ref>:<path>` — the contents of `path` at `ref`, or `Option.none` if absent there. */
   readonly show: {
     (
       cwd: string,
       ref: string,
       path: string
-    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       path: string
-    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git sparse-checkout set (--cone | --no-cone) <patterns...>`
    * — rewrites which paths are checked out in the working tree to
@@ -3594,12 +3581,12 @@ export interface GitShape {
       cwd: string,
       patterns: ReadonlyArray<string>,
       options: { readonly cone: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       patterns: ReadonlyArray<string>,
       options: { readonly cone: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git diff --name-only -z [--relative] --cached [--no-renames] [--diff-filter=<letters>] [<head>] [-- <pathspec>...]`
    * — the staged paths: the index against `HEAD`, or against `head` when one
@@ -3610,21 +3597,21 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly relative?: boolean;
-        readonly diffFilter?: string;
-        readonly head?: string;
-        readonly noRenames?: boolean;
-        readonly pathspec?: ReadonlyArray<string>;
+        readonly relative?: boolean
+        readonly diffFilter?: string
+        readonly head?: string
+        readonly noRenames?: boolean
+        readonly pathspec?: ReadonlyArray<string>
       }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly relative?: boolean;
-      readonly diffFilter?: string;
-      readonly head?: string;
-      readonly noRenames?: boolean;
-      readonly pathspec?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly relative?: boolean
+      readonly diffFilter?: string
+      readonly head?: string
+      readonly noRenames?: boolean
+      readonly pathspec?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git stash apply [stash@{n}]` — applies a stash entry and
    * keeps it on the stack. Fails exactly like `stashPop`
@@ -3638,16 +3625,16 @@ export interface GitShape {
     ): Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
+    >
     (options?: {
-      readonly index?: number;
+      readonly index?: number
     }): (
       cwd: string
     ) => Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
-  };
+    >
+  }
   /**
    * Mutating: `git stash drop [stash@{n}]` — deletes a stash entry
    * (`options.index`, default the latest) without applying it.
@@ -3656,11 +3643,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly index?: number }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly index?: number;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly index?: number
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git stash list -z --format=%gd%x1f%H%x1f%gs` — every stash entry as a
    * {@link StashEntry} (reflog selector, sha, subject). The entry's
@@ -3669,7 +3656,7 @@ export interface GitShape {
    */
   readonly stashList: (
     cwd: string
-  ) => Effect.Effect<ReadonlyArray<StashEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+  ) => Effect.Effect<ReadonlyArray<StashEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * Mutating: `git stash pop [stash@{n}]` — applies a stash entry
    * (`options.index`, default the latest) and drops it on success.
@@ -3689,16 +3676,16 @@ export interface GitShape {
     ): Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
+    >
     (options?: {
-      readonly index?: number;
+      readonly index?: number
     }): (
       cwd: string
     ) => Effect.Effect<
       void,
       GitCommandError | NotARepositoryError | UnknownRefError | MergeConflictError | DirtyWorktreeError
-    >;
-  };
+    >
+  }
   /**
    * Mutating: `git stash push [--include-untracked] [--keep-index] [-m <message>] [-- <paths>...]`
    * — saves the working-tree (and index) state onto the stash stack and
@@ -3709,19 +3696,19 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly message?: string;
-        readonly includeUntracked?: boolean;
-        readonly paths?: ReadonlyArray<string>;
-        readonly keepIndex?: boolean;
+        readonly message?: string
+        readonly includeUntracked?: boolean
+        readonly paths?: ReadonlyArray<string>
+        readonly keepIndex?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly message?: string;
-      readonly includeUntracked?: boolean;
-      readonly paths?: ReadonlyArray<string>;
-      readonly keepIndex?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly message?: string
+      readonly includeUntracked?: boolean
+      readonly paths?: ReadonlyArray<string>
+      readonly keepIndex?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git [--no-optional-locks] status --porcelain -z [--untracked-files=<mode>] [--ignore-submodules=<when>] [--no-renames] [-- <pathspec>...]`
    * — the working tree's porcelain status listing.
@@ -3742,23 +3729,23 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-        readonly noOptionalLocks?: boolean;
-        readonly noRenames?: boolean;
-        readonly pathspec?: ReadonlyArray<string>;
-        readonly untrackedFiles?: StatusUntrackedFiles;
+        readonly ignoreSubmodules?: StatusIgnoreSubmodules
+        readonly noOptionalLocks?: boolean
+        readonly noRenames?: boolean
+        readonly pathspec?: ReadonlyArray<string>
+        readonly untrackedFiles?: StatusUntrackedFiles
       }
-    ): Effect.Effect<ReadonlyArray<StatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<StatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-      readonly noOptionalLocks?: boolean;
-      readonly noRenames?: boolean;
-      readonly pathspec?: ReadonlyArray<string>;
-      readonly untrackedFiles?: StatusUntrackedFiles;
+      readonly ignoreSubmodules?: StatusIgnoreSubmodules
+      readonly noOptionalLocks?: boolean
+      readonly noRenames?: boolean
+      readonly pathspec?: ReadonlyArray<string>
+      readonly untrackedFiles?: StatusUntrackedFiles
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<StatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<StatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule absorbgitdirs [-- <paths>...]` — moves each
    * submodule's embedded `.git` directory into the superproject's
@@ -3768,11 +3755,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly paths?: ReadonlyArray<string> }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly paths?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly paths?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule add [--depth <n>] -- <url> <path>` —
    * registers and initializes a new submodule at `options.path`, cloned
@@ -3782,17 +3769,17 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly url: string;
-        readonly path: string;
-        readonly depth?: number;
+        readonly url: string
+        readonly path: string
+        readonly depth?: number
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly url: string;
-      readonly path: string;
-      readonly depth?: number;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly url: string
+      readonly path: string
+      readonly depth?: number
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule deinit [--force] (--all | -- <paths>...)` —
    * unregisters submodules: clears their working trees and removes their
@@ -3805,17 +3792,17 @@ export interface GitShape {
     (
       cwd: string,
       options: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly all?: boolean;
-        readonly force?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly all?: boolean
+        readonly force?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options: {
-      readonly paths?: ReadonlyArray<string>;
-      readonly all?: boolean;
-      readonly force?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly paths?: ReadonlyArray<string>
+      readonly all?: boolean
+      readonly force?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule foreach [--quiet] [--recursive] <command>` — runs one
    * shell command string in every checked-out submodule and returns the
@@ -3830,12 +3817,12 @@ export interface GitShape {
       cwd: string,
       command: string,
       options?: { readonly recursive?: boolean; readonly quiet?: boolean }
-    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       command: string,
       options?: { readonly recursive?: boolean; readonly quiet?: boolean }
-    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<string, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule init [-- <paths>...]` — registers submodules
    * from `.gitmodules` into `.git/config` (all of them, or only
@@ -3845,11 +3832,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly paths?: ReadonlyArray<string> }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly paths?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly paths?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule set-branch (--branch <branch> | --default) -- <path>`
    * — records the branch the submodule tracks in `.gitmodules`, or clears
@@ -3860,12 +3847,12 @@ export interface GitShape {
       cwd: string,
       path: string,
       options?: { readonly branch?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       path: string,
       options?: { readonly branch?: string }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule set-url -- <path> <url>` — rewrites the
    * submodule's URL in `.gitmodules` and synchronizes it into `.git/config`.
@@ -3881,12 +3868,12 @@ export interface GitShape {
       cwd: string,
       path: string,
       url: string
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       path: string,
       url: string
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git submodule status [--recursive] [-- <paths>...]` — one
    * {@link SubmoduleStatusEntry} per registered submodule, decoding git's
@@ -3902,17 +3889,17 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly recursive?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly recursive?: boolean
       }
-    ): Effect.Effect<ReadonlyArray<SubmoduleStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<SubmoduleStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly paths?: ReadonlyArray<string>;
-      readonly recursive?: boolean;
+      readonly paths?: ReadonlyArray<string>
+      readonly recursive?: boolean
     }): (
       cwd: string
-    ) => Effect.Effect<ReadonlyArray<SubmoduleStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ) => Effect.Effect<ReadonlyArray<SubmoduleStatusEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git submodule sync [--recursive] [-- <paths>...]` — re-copies
    * each submodule's URL from `.gitmodules` into `.git/config` (and the
@@ -3923,15 +3910,15 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly paths?: ReadonlyArray<string>;
-        readonly recursive?: boolean;
+        readonly paths?: ReadonlyArray<string>
+        readonly recursive?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly paths?: ReadonlyArray<string>;
-      readonly recursive?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly paths?: ReadonlyArray<string>
+      readonly recursive?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating:
    * `git submodule update [--init] [--checkout] [--remote] [--no-fetch] [--recursive] [--force] [--depth <n>] [-- <paths>...]`
@@ -3954,27 +3941,27 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly init?: boolean;
-        readonly depth?: number;
-        readonly paths?: ReadonlyArray<string>;
-        readonly checkout?: boolean;
-        readonly remote?: boolean;
-        readonly fetch?: false;
-        readonly recursive?: boolean;
-        readonly force?: boolean;
+        readonly init?: boolean
+        readonly depth?: number
+        readonly paths?: ReadonlyArray<string>
+        readonly checkout?: boolean
+        readonly remote?: boolean
+        readonly fetch?: false
+        readonly recursive?: boolean
+        readonly force?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly init?: boolean;
-      readonly depth?: number;
-      readonly paths?: ReadonlyArray<string>;
-      readonly checkout?: boolean;
-      readonly remote?: boolean;
-      readonly fetch?: false;
-      readonly recursive?: boolean;
-      readonly force?: boolean;
-    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly init?: boolean
+      readonly depth?: number
+      readonly paths?: ReadonlyArray<string>
+      readonly checkout?: boolean
+      readonly remote?: boolean
+      readonly fetch?: false
+      readonly recursive?: boolean
+      readonly force?: boolean
+    }): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git tag [--force] [-m <message>] <name> [<ref>]` — creates a
    * lightweight tag at `options.ref` (default `HEAD`), or an annotated one
@@ -3986,25 +3973,25 @@ export interface GitShape {
       cwd: string,
       name: string,
       options?: {
-        readonly ref?: string;
-        readonly message?: string;
-        readonly force?: boolean;
+        readonly ref?: string
+        readonly message?: string
+        readonly force?: boolean
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       name: string,
       options?: {
-        readonly ref?: string;
-        readonly message?: string;
-        readonly force?: boolean;
+        readonly ref?: string
+        readonly message?: string
+        readonly force?: boolean
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /** Mutating: `git tag --delete <name>` — deletes a local tag. */
   readonly tagDelete: {
-    (cwd: string, name: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (name: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    (cwd: string, name: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+    (name: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git tag --list [<pattern>]` — tag names, optionally filtered by a
    * shell-glob `options.pattern`.
@@ -4013,11 +4000,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly pattern?: string }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly pattern?: string;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly pattern?: string
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git diff --name-only -z [--relative] [--no-renames] [--diff-filter=<letters>] [<head>] [-- <pathspec>...]`
    * — the unstaged working-tree paths: the working tree against the index,
@@ -4029,21 +4016,21 @@ export interface GitShape {
     (
       cwd: string,
       options?: {
-        readonly relative?: boolean;
-        readonly diffFilter?: string;
-        readonly head?: string;
-        readonly noRenames?: boolean;
-        readonly pathspec?: ReadonlyArray<string>;
+        readonly relative?: boolean
+        readonly diffFilter?: string
+        readonly head?: string
+        readonly noRenames?: boolean
+        readonly pathspec?: ReadonlyArray<string>
       }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly relative?: boolean;
-      readonly diffFilter?: string;
-      readonly head?: string;
-      readonly noRenames?: boolean;
-      readonly pathspec?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly relative?: boolean
+      readonly diffFilter?: string
+      readonly head?: string
+      readonly noRenames?: boolean
+      readonly pathspec?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git ls-files --others --exclude-standard -z [--full-name] [-- <pathspec>...]`
    * — the untracked paths, optionally scoped to `pathspec` (each entry passing
@@ -4053,12 +4040,12 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly relative?: boolean; readonly pathspec?: ReadonlyArray<string> }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly relative?: boolean;
-      readonly pathspec?: ReadonlyArray<string>;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly relative?: boolean
+      readonly pathspec?: ReadonlyArray<string>
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git check-ref-format <ref>`, then `git update-ref <ref> <new> ""`
    * for `{ create: <new> }` or `git update-ref -d <ref> <expected>` for
@@ -4082,12 +4069,12 @@ export interface GitShape {
       cwd: string,
       ref: string,
       change: UpdateRefChange
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       ref: string,
       change: UpdateRefChange
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git for-each-ref --format=%(refname)%00%(upstream) refs/heads/<branch>`
    * — the full upstream refname a local branch tracks
@@ -4103,9 +4090,9 @@ export interface GitShape {
    * spawn; a line the parser cannot read fails closed as `GitCommandError`.
    */
   readonly upstream: {
-    (cwd: string, branch: string): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError>;
-    (branch: string): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError>;
-  };
+    (cwd: string, branch: string): Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError>
+    (branch: string): (cwd: string) => Effect.Effect<O.Option<string>, GitCommandError | NotARepositoryError>
+  }
   /**
    * The union of unstaged, staged and untracked working-tree paths —
    * `git diff --name-only -z [--relative]`, `--cached`, and
@@ -4119,11 +4106,11 @@ export interface GitShape {
     (
       cwd: string,
       options?: { readonly relative?: boolean }
-    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
     (options?: {
-      readonly relative?: boolean;
-    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+      readonly relative?: boolean
+    }): (cwd: string) => Effect.Effect<ReadonlyArray<string>, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git worktree add [--force] [--detach] [-b <name>] <path> [<ref>]` —
    * creates a linked working tree at `path`, checked out at `options.ref`
@@ -4136,22 +4123,22 @@ export interface GitShape {
       cwd: string,
       path: string,
       options?: {
-        readonly ref?: string;
-        readonly detach?: boolean;
-        readonly force?: boolean;
-        readonly newBranch?: string;
+        readonly ref?: string
+        readonly detach?: boolean
+        readonly force?: boolean
+        readonly newBranch?: string
       }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       path: string,
       options?: {
-        readonly ref?: string;
-        readonly detach?: boolean;
-        readonly force?: boolean;
-        readonly newBranch?: string;
+        readonly ref?: string
+        readonly detach?: boolean
+        readonly force?: boolean
+        readonly newBranch?: string
       }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * `git worktree list --porcelain -z` — every working tree (the main one
    * first) as a {@link WorktreeEntry}; `prunable` reports whether
@@ -4159,7 +4146,7 @@ export interface GitShape {
    */
   readonly worktreeList: (
     cwd: string
-  ) => Effect.Effect<ReadonlyArray<WorktreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>;
+  ) => Effect.Effect<ReadonlyArray<WorktreeEntry>, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * Mutating: `git worktree lock [--reason <reason>] <path>` — keeps a
    * linked working tree's registration through `worktree prune` even while
@@ -4170,18 +4157,18 @@ export interface GitShape {
       cwd: string,
       path: string,
       options?: { readonly reason?: string }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       path: string,
       options?: { readonly reason?: string }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git worktree prune` — drops the registrations of linked
    * working trees whose directory no longer exists. Directories still on
    * disk are never touched, so it is safe to run after every removal.
    */
-  readonly worktreePrune: (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+  readonly worktreePrune: (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
   /**
    * Mutating: `git worktree remove [--force] <path>` — removes a linked
    * working tree. A dirty worktree fails loudly unless `options.force` is
@@ -4192,21 +4179,21 @@ export interface GitShape {
       cwd: string,
       path: string,
       options?: { readonly force?: boolean }
-    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
+    ): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
     (
       path: string,
       options?: { readonly force?: boolean }
-    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    ): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
   /**
    * Mutating: `git worktree unlock <path>` — lifts a lock so
    * `worktree prune` may drop the registration again. Unlocking an unlocked
    * worktree fails loudly.
    */
   readonly worktreeUnlock: {
-    (cwd: string, path: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-    (path: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>;
-  };
+    (cwd: string, path: string): Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+    (path: string): (cwd: string) => Effect.Effect<void, GitCommandError | NotARepositoryError | UnknownRefError>
+  }
 }
 
 /**
@@ -4236,26 +4223,26 @@ export interface GitShape {
  */
 export type GitStubs = {
   readonly [K in keyof GitShape]: GitShape[K] extends {
-    (...args: infer DataFirstArgs): infer DataFirstResult;
-    (...args: infer _DataLastArgs): infer _DataLastResult;
+    (...args: infer DataFirstArgs): infer DataFirstResult
+    (...args: infer _DataLastArgs): infer _DataLastResult
   }
     ? (...args: DataFirstArgs) => DataFirstResult
-    : GitShape[K];
-};
+    : GitShape[K]
+}
 
 const notStubbed =
   (method: string) =>
   (..._args: ReadonlyArray<unknown>) =>
     Effect.die(
       NotStubbedError.make({
-        message: `Git.makeTest: ${method}() was called but not stubbed — no honest default exists for a test double; pass a \`${method}\` override.`,
+        message: `Git.makeTest: ${method}() was called but not stubbed — no honest default exists for a test double; pass a \`${method}\` override.`
       })
-    );
+    )
 
 const stubOf = <K extends keyof GitStubs>(
   overrides: Partial<GitStubs>,
   method: K
-): GitStubs[K] | ReturnType<typeof notStubbed> => overrides[method] ?? notStubbed(method);
+): GitStubs[K] | ReturnType<typeof notStubbed> => overrides[method] ?? notStubbed(method)
 
 /**
  * Typed git introspection over core's `ChildProcessSpawner`: read a
@@ -4360,7 +4347,7 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
   static readonly makeWith = (
     options: GitOptions
   ): Effect.Effect<GitShape, never, ChildProcessSpawner.ChildProcessSpawner> =>
-    Effect.map(makeExecution(options), makeShape);
+    Effect.map(makeExecution(options), makeShape)
 
   /**
    * {@link Git.makeWith} under the default {@link GitOptions}: a 16 MiB
@@ -4381,7 +4368,7 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    */
   static readonly make: Effect.Effect<GitShape, never, ChildProcessSpawner.ChildProcessSpawner> = Git.makeWith(
     GitOptions.make({})
-  );
+  )
 
   /**
    * {@link Git.layer} with explicit {@link GitOptions}: the per-stream output
@@ -4402,7 +4389,7 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * @since 0.0.0
    */
   static readonly layerWith = (options: GitOptions): Layer.Layer<Git, never, ChildProcessSpawner.ChildProcessSpawner> =>
-    Layer.effect(Git, Git.makeWith(options));
+    Layer.effect(Git, Git.makeWith(options))
 
   /**
    * Resolves `ChildProcessSpawner` once, at construction — every method's `R`
@@ -4428,7 +4415,7 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
   static readonly layer: Layer.Layer<Git, never, ChildProcessSpawner.ChildProcessSpawner> = Layer.effect(
     this,
     this.make
-  );
+  )
 
   /**
    * An in-memory test double of the service shape: stub only the methods the
@@ -4555,8 +4542,8 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
     worktreeLock: dual(stringAt(1), stubOf(overrides, "worktreeLock")),
     worktreeUnlock: dual(stringAt(1), stubOf(overrides, "worktreeUnlock")),
     lsFiles: dual(hasStringSubject, stubOf(overrides, "lsFiles")),
-    diffPatch: dual(hasStringSubject, stubOf(overrides, "diffPatch")),
-  });
+    diffPatch: dual(hasStringSubject, stubOf(overrides, "diffPatch"))
+  })
 
   /**
    * The test layer: {@link Git.makeTest} behind `Layer.succeed`, so a suite
@@ -4592,5 +4579,5 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitStubs> = {}): Layer.Layer<Git> =>
-    Layer.succeed(Git, Git.makeTest(overrides));
+    Layer.succeed(Git, Git.makeTest(overrides))
 }

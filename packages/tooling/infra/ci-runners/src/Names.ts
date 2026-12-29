@@ -7,14 +7,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual, flow } from "effect/Function";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
-import type { PoolName } from "./Config.ts";
+import * as A from "effect/Array"
+import { dual, flow } from "effect/Function"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraCiRunnersId.create("Names");
+import type { PoolName } from "./Config.ts"
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("Names")
 
 /**
  * **Details**
@@ -58,7 +59,7 @@ export class PhysicalNames extends S.Opaque<PhysicalNames, { readonly brand: uni
     reaperSchedule: S.String,
     imdsDisablePolicy: S.String,
     iamPath: S.String,
-    kmsAlias: S.String,
+    kmsAlias: S.String
   }).pipe($I.annoteSchema("PhysicalNames", { description: "Every physical name the stack pins for one stage." }))
 ) {}
 
@@ -82,7 +83,7 @@ export const stageSlug: (stage: string) => string = flow(
   Str.toLowerCase,
   Str.replace(/[^a-z0-9-]/gu, "-"),
   Str.replace(/^-+|-+$/gu, "")
-);
+)
 
 /**
  * The pinned names of a stage. `prod` is `beep-fleet-prod`; a personal stage
@@ -104,8 +105,8 @@ export const stageSlug: (stage: string) => string = flow(
  * @since 0.0.0
  */
 export const physicalNames = (stage: string): PhysicalNames => {
-  const slug = stageSlug(stage);
-  const fleet = `beep-fleet-${slug}`;
+  const slug = stageSlug(stage)
+  const fleet = `beep-fleet-${slug}`
   return PhysicalNames.make({
     fleet,
     slug,
@@ -123,9 +124,9 @@ export const physicalNames = (stage: string): PhysicalNames => {
     reaperSchedule: `${fleet}-reaper`,
     imdsDisablePolicy: `${fleet}-runner-imds-disable`,
     iamPath: `/beep-fleet/${slug}/`,
-    kmsAlias: `alias/${fleet}-github-app`,
-  });
-};
+    kmsAlias: `alias/${fleet}-github-app`
+  })
+}
 
 /**
  * The `ghr:environment` of a pool in a stage.
@@ -145,9 +146,9 @@ export const physicalNames = (stage: string): PhysicalNames => {
  * @since 0.0.0
  */
 export const poolEnvironment: {
-  (pool: PoolName): (stage: string) => string;
-  (stage: string, pool: PoolName): string;
-} = dual(2, (stage: string, pool: PoolName): string => `${physicalNames(stage).fleet}-${pool}`);
+  (pool: PoolName): (stage: string) => string
+  (stage: string, pool: PoolName): string
+} = dual(2, (stage: string, pool: PoolName): string => `${physicalNames(stage).fleet}-${pool}`)
 
 /**
  * Name prefixes of the live Pulumi fleet (`beep-ci-runners/production`):
@@ -173,8 +174,8 @@ export const liveFleetPrefixes: ReadonlyArray<string> = [
   "/beep-ci",
   "/beep-ovf",
   "/github-action-runners",
-  "alias/beep-ci",
-];
+  "alias/beep-ci"
+]
 
 /**
  * Whether a name could address a live fleet object: it starts with a live
@@ -196,7 +197,7 @@ export const liveFleetPrefixes: ReadonlyArray<string> = [
  * @since 0.0.0
  */
 export const touchesLiveFleet = (name: string): boolean =>
-  A.some(liveFleetPrefixes, (prefix) => Str.startsWith(prefix)(name) || Str.startsWith(name)(prefix));
+  A.some(liveFleetPrefixes, (prefix) => Str.startsWith(prefix)(name) || Str.startsWith(name)(prefix))
 
 /**
  * The names of a stage that overlap a live fleet name; empty when the stage
@@ -233,7 +234,7 @@ export const liveFleetOverlaps = (names: PhysicalNames): ReadonlyArray<string> =
       names.reaperSchedule,
       names.imdsDisablePolicy,
       names.iamPath,
-      names.kmsAlias,
+      names.kmsAlias
     ],
     touchesLiveFleet
-  );
+  )

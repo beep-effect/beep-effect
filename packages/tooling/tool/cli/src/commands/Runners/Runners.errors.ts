@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { commandErrorFields } from "@beep/repo-cli-kit/cli/CommandErrorFields";
-import { Err } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Runners/Runners.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+import { commandErrorFields } from "@beep/repo-cli-kit/cli/CommandErrorFields"
+import { Err } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/Runners/Runners.errors")
 
 /**
  * Operational failure raised while planning, checking, or baking a runner AMI.
@@ -35,7 +36,7 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
   "RunnersCommandError",
   commandErrorFields,
   $I.annoteError<RunnersCommandError>("RunnersCommandError", {
-    description: "Failure raised by the runner AMI bake command family.",
+    description: "Failure raised by the runner AMI bake command family."
   })
 ) {
   /**
@@ -44,7 +45,7 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * @category errors
    * @since 0.0.0
    */
-  override readonly [Runtime.errorExitCode] = this.exitCode ?? 1;
+  override readonly [Runtime.errorExitCode] = this.exitCode ?? 1
 
   /**
    * Construct a runner error from an unknown boundary cause.
@@ -62,9 +63,9 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * @since 0.0.0
    */
   static readonly new: {
-    (cause: unknown, message: string): RunnersCommandError;
-    (message: string): (cause: unknown) => RunnersCommandError;
-  } = dual(2, (cause: unknown, message: string) => RunnersCommandError.make({ cause, message }));
+    (cause: unknown, message: string): RunnersCommandError
+    (message: string): (cause: unknown) => RunnersCommandError
+  } = dual(2, (cause: unknown, message: string) => RunnersCommandError.make({ cause, message }))
 
   /**
    * Map an unknown boundary cause into a runner bake error.
@@ -83,5 +84,5 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * @category errors
    * @since 0.0.0
    */
-  static readonly mapError = Err.mapToError(this.new);
+  static readonly mapError = Err.mapToError(this.new)
 }

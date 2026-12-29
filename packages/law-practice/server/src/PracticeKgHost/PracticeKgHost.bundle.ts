@@ -5,21 +5,23 @@
  * @since 0.0.0
  */
 
-import * as OptionUtils from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { PracticeKgBundleContext } from "../PracticeKg.host.ts";
-import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "../PracticeKg.schemas.ts";
-import { PracticeKgHostError } from "./PracticeKgHost.errors.ts";
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
 
-const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest));
-const storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout = PracticeKgSchemaVersions.make({});
+import * as OptionUtils from "@beep/utils/Option"
+
+import { PracticeKgBundleContext } from "../PracticeKg.host.ts"
+import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "../PracticeKg.schemas.ts"
+import { PracticeKgHostError } from "./PracticeKgHost.errors.ts"
+
+const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest))
+const storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout = PracticeKgSchemaVersions.make({})
 const decodeStoreVersionProbe = S.decodeUnknownEffect(
   S.fromJsonString(S.Struct({ schemaVersion: S.Struct({ duckdb: S.String, pglite: S.String }) }))
-);
+)
 
 /**
  * Read and validate the bundle manifest before either database is opened.
@@ -49,39 +51,39 @@ export const loadPracticeKgBundleContext = Effect.fn("PracticeKgHost.loadBundle"
   bundleDir: string,
   corpusRoot?: string | undefined
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifestPath = path.join(bundleDir, "bundle.manifest.json");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const manifestPath = path.join(bundleDir, "bundle.manifest.json")
   const manifestText = yield* fs.readFileString(manifestPath).pipe(
     Effect.mapError((cause) =>
       PracticeKgHostError.make({
         cause,
-        message: `Failed reading practice KG bundle manifest at "${manifestPath}".`,
+        message: `Failed reading practice KG bundle manifest at "${manifestPath}".`
       })
     )
-  );
-  const storeVersion = yield* decodeStoreVersionProbe(manifestText).pipe(Effect.option);
+  )
+  const storeVersion = yield* decodeStoreVersionProbe(manifestText).pipe(Effect.option)
   if (
     O.isSome(storeVersion) &&
     (storeVersion.value.schemaVersion.pglite !== storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.pglite ||
       storeVersion.value.schemaVersion.duckdb !== storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.duckdb)
   ) {
-    const found = storeVersion.value.schemaVersion;
+    const found = storeVersion.value.schemaVersion
     return yield* PracticeKgHostError.make({
-      message: `Practice KG bundle at "${bundleDir}" uses store format pglite ${found.pglite} / duckdb ${found.duckdb}; this server reads pglite ${storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.pglite} / duckdb ${storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.duckdb}. Install the rebuilt bundle that matches this server.`,
-    });
+      message: `Practice KG bundle at "${bundleDir}" uses store format pglite ${found.pglite} / duckdb ${found.duckdb}; this server reads pglite ${storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.pglite} / duckdb ${storeVersionsBumpedWithBreakingKgNodeEdgeOrDuckDbLayout.duckdb}. Install the rebuilt bundle that matches this server.`
+    })
   }
   const manifest = yield* decodeManifest(manifestText).pipe(
     Effect.mapError((cause) =>
       PracticeKgHostError.make({
         cause,
-        message: `Practice KG bundle manifest at "${manifestPath}" is invalid.`,
+        message: `Practice KG bundle manifest at "${manifestPath}" is invalid.`
       })
     )
-  );
+  )
   return PracticeKgBundleContext.make({
     bundleDir,
     manifest,
-    ...OptionUtils.getSomesStruct({ corpusRoot: O.fromUndefinedOr(corpusRoot) }),
-  });
-});
+    ...OptionUtils.getSomesStruct({ corpusRoot: O.fromUndefinedOr(corpusRoot) })
+  })
+})

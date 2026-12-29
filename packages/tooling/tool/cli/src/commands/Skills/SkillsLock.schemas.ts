@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit, Sha256Hex } from "@beep/schema";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Skills/SkillsLock.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Skills/SkillsLock.schemas")
 
 /**
  * **Example** (Tell a locked skill from an open one)
@@ -38,24 +39,24 @@ export const LockedSkill = LiteralKit([
   "shadcn",
   "teach",
   "turborepo",
-  "ui-sdk",
+  "ui-sdk"
 ]).pipe(
   $I.annoteSchema("LockedSkill", {
-    description: "Skill whose files must stay locked: every vendored one, and adhd, which has no recorded upstream.",
+    description: "Skill whose files must stay locked: every vendored one, and adhd, which has no recorded upstream."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type LockedSkill = typeof LockedSkill.Type;
+export type LockedSkill = typeof LockedSkill.Type
 
 const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
   $I.annoteSchema("SkillFileMode", {
-    description: "Git file mode of a skill file: regular, executable or symbolic link.",
+    description: "Git file mode of a skill file: regular, executable or symbolic link."
   })
-);
+)
 
 /**
  * **Example** (Reject an abbreviated revision)
@@ -78,21 +79,21 @@ export const SkillGitRevision = S.String.check(
     /^[0-9a-f]{40}$/u,
     $I.annote("SkillGitRevisionCheck", {
       description: "A complete 40-character lowercase hexadecimal Git commit revision.",
-      message: "Expected a complete 40-character lowercase Git revision",
+      message: "Expected a complete 40-character lowercase Git revision"
     })
   )
 ).pipe(
   S.brand("SkillGitRevision"),
   $I.annoteSchema("SkillGitRevision", {
-    description: "Complete Git commit revision a vendored skill was taken from.",
+    description: "Complete Git commit revision a vendored skill was taken from."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type SkillGitRevision = typeof SkillGitRevision.Type;
+export type SkillGitRevision = typeof SkillGitRevision.Type
 
 /**
  * **Example** (Record one file)
@@ -111,10 +112,10 @@ export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand:
   S.Struct({
     path: S.NonEmptyString,
     mode: SkillFileMode,
-    sha256: Sha256Hex,
+    sha256: Sha256Hex
   }).pipe(
     $I.annoteSchema("SkillLockedFile", {
-      description: "Path, mode and content digest of one file in a locked skill folder.",
+      description: "Path, mode and content digest of one file in a locked skill folder."
     })
   )
 ) {}
@@ -135,10 +136,10 @@ export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand:
 export class SkillLockedTree extends S.Opaque<SkillLockedTree, { readonly brand: unique symbol }>()(
   S.Struct({
     treeHash: Sha256Hex,
-    files: S.Array(SkillLockedFile),
+    files: S.Array(SkillLockedFile)
   }).pipe(
     $I.annoteSchema("SkillLockedTree", {
-      description: "The one hash of a skill folder and the files behind it, sorted by path.",
+      description: "The one hash of a skill folder and the files behind it, sorted by path."
     })
   )
 ) {}
@@ -160,10 +161,10 @@ export class SkillLicense extends S.Opaque<SkillLicense, { readonly brand: uniqu
   S.Struct({
     spdxId: S.NonEmptyString,
     path: S.NonEmptyString,
-    sha256: Sha256Hex,
+    sha256: Sha256Hex
   }).pipe(
     $I.annoteSchema("SkillLicense", {
-      description: "SPDX id, upstream path and digest of the license a vendored skill was taken under.",
+      description: "SPDX id, upstream path and digest of the license a vendored skill was taken under."
     })
   )
 ) {}
@@ -188,10 +189,10 @@ export class VendoredSkillLockEntry extends S.Opaque<VendoredSkillLockEntry, { r
     treePath: S.NonEmptyString,
     commit: SkillGitRevision,
     license: SkillLicense,
-    tree: SkillLockedTree,
+    tree: SkillLockedTree
   }).pipe(
     $I.annoteSchema("VendoredSkillLockEntry", {
-      description: "A skill taken from another repository: origin, commit, license and locked files.",
+      description: "A skill taken from another repository: origin, commit, license and locked files."
     })
   )
 ) {}
@@ -211,10 +212,10 @@ export class VendoredSkillLockEntry extends S.Opaque<VendoredSkillLockEntry, { r
 export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     _tag: S.tag("local"),
-    tree: S.optionalKey(SkillLockedTree),
+    tree: S.optionalKey(SkillLockedTree)
   }).pipe(
     $I.annoteSchema("LocalSkillLockEntry", {
-      description: "A skill without a recorded upstream commit; its files are locked only when it carries a tree.",
+      description: "A skill without a recorded upstream commit; its files are locked only when it carries a tree."
     })
   )
 ) {}
@@ -234,15 +235,15 @@ export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonl
 export const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("SkillsLockEntry", {
-    description: "One installed skill, vendored or local.",
+    description: "One installed skill, vendored or local."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type SkillsLockEntry = typeof SkillsLockEntry.Type;
+export type SkillsLockEntry = typeof SkillsLockEntry.Type
 
 /**
  * **Example** (An empty lock)
@@ -259,10 +260,10 @@ export type SkillsLockEntry = typeof SkillsLockEntry.Type;
 export class SkillsLockDocument extends S.Opaque<SkillsLockDocument, { readonly brand: unique symbol }>()(
   S.Struct({
     version: S.Literal(3),
-    skills: S.Record(S.String, SkillsLockEntry),
+    skills: S.Record(S.String, SkillsLockEntry)
   }).pipe(
     $I.annoteSchema("SkillsLockDocument", {
-      description: "Every installed skill by folder name.",
+      description: "Every installed skill by folder name."
     })
   )
 ) {}
@@ -283,5 +284,5 @@ export class SkillsLockDocument extends S.Opaque<SkillsLockDocument, { readonly 
  * @since 0.0.0
  */
 export const decodeSkillsLockDocumentJson = S.decodeUnknownEffect(S.fromJsonString(SkillsLockDocument), {
-  onExcessProperty: "error",
-});
+  onExcessProperty: "error"
+})

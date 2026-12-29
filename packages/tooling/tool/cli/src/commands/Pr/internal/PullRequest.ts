@@ -6,13 +6,15 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as Argument from "effect/cli/Argument";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { gh } from "../Gh.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
 
-const $I = $RepoCliId.create("commands/Pr/internal/PullRequest");
+import { $RepoCliId } from "@beep/identity/packages"
+
+import { gh } from "../Gh.ts"
+
+const $I = $RepoCliId.create("commands/Pr/internal/PullRequest")
 
 /**
  * @internal
@@ -25,13 +27,13 @@ export class PullRequest extends S.Opaque<PullRequest, { readonly brand: unique 
     headRefOid: S.String,
     isDraft: S.Boolean,
     labels: S.Array(S.Struct({ name: S.String })),
-    state: S.Literals(["OPEN", "CLOSED", "MERGED"]),
+    state: S.Literals(["OPEN", "CLOSED", "MERGED"])
   }).pipe(
     $I.annoteSchema("PullRequest", { description: "The state, head commit, labels and body of one pull request." })
   )
 ) {}
 
-const decodePullRequest = S.decodeEffect(S.fromJsonString(PullRequest));
+const decodePullRequest = S.decodeEffect(S.fromJsonString(PullRequest))
 
 /**
  * The number that names a pull request on the command line.
@@ -40,7 +42,7 @@ const decodePullRequest = S.decodeEffect(S.fromJsonString(PullRequest));
  * @category cli-commands
  * @since 0.0.0
  */
-export const numberArgument = Argument.Int("number").pipe(Argument.withDescription("The pull request's number"));
+export const numberArgument = Argument.Int("number").pipe(Argument.withDescription("The pull request's number"))
 
 /**
  * Reads a pull request of the checkout's repository.
@@ -50,6 +52,6 @@ export const numberArgument = Argument.Int("number").pipe(Argument.withDescripti
  * @since 0.0.0
  */
 export const readPullRequest = Effect.fn("Pr.readPullRequest")(function* (cwd: string, number: number) {
-  const answer = yield* gh(cwd, ["pr", "view", `${number}`, "--json", "body,headRefOid,isDraft,labels,state"], "");
-  return yield* decodePullRequest(answer);
-});
+  const answer = yield* gh(cwd, ["pr", "view", `${number}`, "--json", "body,headRefOid,isDraft,labels,state"], "")
+  return yield* decodePullRequest(answer)
+})

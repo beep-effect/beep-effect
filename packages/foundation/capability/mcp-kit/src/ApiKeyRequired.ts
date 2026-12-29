@@ -23,34 +23,36 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import { CallToolResult } from "effect/ai/McpSchema";
-import { identity } from "effect/Function";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { SourceAuthRegistration } from "./SourceAuth.ts";
+import { identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import { CallToolResult } from "effect/ai/McpSchema"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import { $McpKitId } from "@beep/identity/packages"
 
-const $I = $McpKitId.create("ApiKeyRequired");
+import { SourceAuthRegistration } from "./SourceAuth.ts"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
+
+const $I = $McpKitId.create("ApiKeyRequired")
 
 class ApiKeyRequiredFailureParams extends S.Opaque<ApiKeyRequiredFailureParams, { readonly brand: unique symbol }>()(
   S.Struct({
     tool: S.String.annotateKey({
-      description: "Name of the tool that could not resolve its credential.",
+      description: "Name of the tool that could not resolve its credential."
     }),
     registration: SourceAuthRegistration.annotateKey({
-      description: "Source registration whose credential is required by the tool.",
-    }),
+      description: "Source registration whose credential is required by the tool."
+    })
   }).pipe(
     $I.annoteSchema("ApiKeyRequiredFailureParams", {
-      description: "Input payload for building an api_key_required tool failure.",
+      description: "Input payload for building an api_key_required tool failure."
     })
   )
 ) {}
 
-type ApiKeyRequiredFailureParamsInput = Exclude<(typeof ApiKeyRequiredFailureParams)["~type.make.in"], void>;
+type ApiKeyRequiredFailureParamsInput = Exclude<(typeof ApiKeyRequiredFailureParams)["~type.make.in"], void>
 
 /**
  * Typed tool failure returned when a `soft`-gated (or key-optional) source's
@@ -84,17 +86,17 @@ export class ApiKeyRequiredFailure extends S.Opaque<ApiKeyRequiredFailure, { rea
   S.Struct({
     error: S.tag("api_key_required"),
     tool: S.NonEmptyString.annotateKey({
-      description: "Name of the tool that could not resolve its credential.",
+      description: "Name of the tool that could not resolve its credential."
     }),
     envVar: S.NonEmptyString.annotateKey({
-      description: "Environment variable the caller must populate to unlock this tool.",
+      description: "Environment variable the caller must populate to unlock this tool."
     }),
     registration: SourceAuthRegistration.annotateKey({
-      description: "Full source registration, including any signup URL.",
-    }),
+      description: "Full source registration, including any signup URL."
+    })
   }).pipe(
     $I.annoteSchema("ApiKeyRequiredFailure", {
-      description: "Typed api_key_required tool failure for a source whose credential is absent at call time.",
+      description: "Typed api_key_required tool failure for a source whose credential is absent at call time."
     })
   )
 ) {
@@ -102,8 +104,8 @@ export class ApiKeyRequiredFailure extends S.Opaque<ApiKeyRequiredFailure, { rea
     ApiKeyRequiredFailure.make({
       tool: params.tool,
       envVar: params.registration.envVar,
-      registration: params.registration,
-    });
+      registration: params.registration
+    })
 }
 
 /**
@@ -139,7 +141,7 @@ export class ApiKeyRequiredFailure extends S.Opaque<ApiKeyRequiredFailure, { rea
  * @since 0.0.0
  */
 export const apiKeyRequiredFailure = (params: ApiKeyRequiredFailureParamsInput): ApiKeyRequiredFailure =>
-  ApiKeyRequiredFailure.forTool(params);
+  ApiKeyRequiredFailure.forTool(params)
 
 /**
  * Guard for the `api_key_required` envelope.
@@ -156,7 +158,7 @@ export const apiKeyRequiredFailure = (params: ApiKeyRequiredFailureParamsInput):
  * @category guards
  * @since 0.0.0
  */
-export const isApiKeyRequiredFailure = S.is(ApiKeyRequiredFailure);
+export const isApiKeyRequiredFailure = S.is(ApiKeyRequiredFailure)
 
 /**
  * The pair a `Toolkit` handler result carries for a declared failure: the
@@ -179,10 +181,10 @@ export const isApiKeyRequiredFailure = S.is(ApiKeyRequiredFailure);
 export class ToolHandlerPayload extends S.Opaque<ToolHandlerPayload, { readonly brand: unique symbol }>()(
   S.Struct({
     result: S.Unknown.annotateKey({ description: "Decoded handler result or declared failure value." }),
-    encodedResult: S.Unknown.annotateKey({ description: "JSON encoding of `result`, as the Toolkit produced it." }),
+    encodedResult: S.Unknown.annotateKey({ description: "JSON encoding of `result`, as the Toolkit produced it." })
   }).pipe(
     $I.annoteSchema("ToolHandlerPayload", {
-      description: "Decoded result and its JSON encoding, as carried by a Toolkit handler result.",
+      description: "Decoded result and its JSON encoding, as carried by a Toolkit handler result."
     })
   )
 ) {}
@@ -232,8 +234,8 @@ export const translateApiKeyRequired = (payload: ToolHandlerPayload): O.Option<C
         content: [
           {
             type: "text",
-            text: Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(payload.encodedResult), identity),
-          },
-        ],
+            text: Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(payload.encodedResult), identity)
+          }
+        ]
       })
-    : O.none();
+    : O.none()

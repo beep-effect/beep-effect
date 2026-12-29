@@ -6,15 +6,18 @@
  * @since 0.0.0
  */
 
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import { $InfraCostControlsId } from "@beep/identity/packages";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { productionStage } from "./Config.ts";
-import type { CostControlsConfig } from "./Config.ts";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $InfraCostControlsId.create("Guards");
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+
+import { $InfraCostControlsId } from "@beep/identity/packages"
+
+import type { CostControlsConfig } from "./Config.ts"
+import { productionStage } from "./Config.ts"
+
+const $I = $InfraCostControlsId.create("Guards")
 
 /**
  * Fail unless the deploying identity is in the expected account and region.
@@ -47,19 +50,19 @@ const $I = $InfraCostControlsId.create("Guards");
 export const requireExpectedAccount = Effect.fn("CostControls.requireExpectedAccount")(function* (
   config: CostControlsConfig
 ) {
-  const environment = yield* AWSEnvironment.current;
+  const environment = yield* AWSEnvironment.current
   const target = S.Struct({
     accountId: S.tag(config.expectedAccountId).annotate({
-      message: `CostControls deploys only to AWS account ${config.expectedAccountId}`,
+      message: `CostControls deploys only to AWS account ${config.expectedAccountId}`
     }),
-    region: S.tag(config.region).annotate({ message: `CostControls deploys only to ${config.region}` }),
-  }).pipe($I.annoteSchema("DeployTarget", { description: "The account and region the stack may touch." }));
+    region: S.tag(config.region).annotate({ message: `CostControls deploys only to ${config.region}` })
+  }).pipe($I.annoteSchema("DeployTarget", { description: "The account and region the stack may touch." }))
   const verified = yield* S.decodeUnknownEffect(target)({
     accountId: environment.accountId,
-    region: environment.region,
-  }).pipe(Effect.mapError((error) => new Config.ConfigError(error)));
-  return verified.accountId;
-});
+    region: environment.region
+  }).pipe(Effect.mapError((error) => new Config.ConfigError(error)))
+  return verified.accountId
+})
 
 /**
  * Fail a `prod` plan or deploy that does not run in CI.
@@ -86,6 +89,6 @@ export const requireExpectedAccount = Effect.fn("CostControls.requireExpectedAcc
  */
 export const requireCiForProduction = Effect.fn("CostControls.requireCiForProduction")(function* (stage: string) {
   if (stage === productionStage) {
-    yield* Config.Literal("true", "CI");
+    yield* Config.Literal("true", "CI")
   }
-});
+})

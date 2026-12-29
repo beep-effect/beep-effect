@@ -12,4 +12,4 @@
  * @category layers
  * @since 0.0.0
  */
-export * from "./MatterAuthority.layer.ts";
+export * from "./MatterAuthority.layer.ts"

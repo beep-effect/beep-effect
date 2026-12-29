@@ -5,23 +5,25 @@
  * @since 0.0.0
  */
 
-import { AnswerRow } from "@beep/law-practice-domain";
-import { isAfter } from "@beep/schema/LocalDate";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Semaphore from "effect/Semaphore";
-import { latestRowByItem, nextItemRevision } from "../internal/latestVerdict.ts";
-import { QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts";
-import { AnswerLog, QuestionQueue } from "./QuestionQueue.ports.ts";
-import { RecordAnswerInput } from "./QuestionQueue.schemas.ts";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type { AnswerLogShape, QuestionQueueShape } from "./QuestionQueue.ports.ts";
-import type { DigestSelection, QuestionReviewItem } from "./QuestionQueue.schemas.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Semaphore from "effect/Semaphore"
+
+import { AnswerRow } from "@beep/law-practice-domain"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { isAfter } from "@beep/schema/LocalDate"
+
+import { latestRowByItem, nextItemRevision } from "../internal/latestVerdict.ts"
+import { QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts"
+import type { AnswerLogShape, QuestionQueueShape } from "./QuestionQueue.ports.ts"
+import { AnswerLog, QuestionQueue } from "./QuestionQueue.ports.ts"
+import type { DigestSelection, QuestionReviewItem } from "./QuestionQueue.schemas.ts"
+import { RecordAnswerInput } from "./QuestionQueue.schemas.ts"
 
 const answerRow = (answer: RecordAnswerInput, revision: number, recordedAt: DateTime.Utc): AnswerRow =>
   RecordAnswerInput.match(answer, {
@@ -29,20 +31,20 @@ const answerRow = (answer: RecordAnswerInput, revision: number, recordedAt: Date
     "pending-on-client": (submitted) =>
       AnswerRow.cases["pending-on-client"].make({ ...submitted, revision, recordedAt }),
     "keep-reminding": (submitted) => AnswerRow.cases["keep-reminding"].make({ ...submitted, revision, recordedAt }),
-    withdrawn: (submitted) => AnswerRow.cases.withdrawn.make({ ...submitted, revision, recordedAt }),
-  });
+    withdrawn: (submitted) => AnswerRow.cases.withdrawn.make({ ...submitted, revision, recordedAt })
+  })
 
 const ensureAnswers = Effect.fnUntraced(function* (item: QuestionReviewItem, answer: RecordAnswerInput) {
   if (answer.itemId !== item.itemId) {
-    return yield* QuestionNotFoundError.make({ itemId: answer.itemId });
+    return yield* QuestionNotFoundError.make({ itemId: answer.itemId })
   }
   if (
     RecordAnswerInput.guards.decided(answer) &&
     !A.some(item.options, ({ optionId }) => optionId === answer.optionId)
   ) {
-    return yield* UnknownQuestionOptionError.make({ itemId: item.itemId, optionId: answer.optionId });
+    return yield* UnknownQuestionOptionError.make({ itemId: item.itemId, optionId: answer.optionId })
   }
-});
+})
 
 const isDueOn =
   (today: LocalDate) =>
@@ -53,44 +55,44 @@ const isDueOn =
         decided: () => false,
         "pending-on-client": ({ resurfaceOn }) => !isAfter(resurfaceOn, today),
         "keep-reminding": () => true,
-        withdrawn: () => false,
-      }),
-    });
+        withdrawn: () => false
+      })
+    })
 
 const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore): QuestionQueueShape => {
   const currentAnswers = Effect.fn("QuestionQueue.currentAnswers")(function* (
     items: ReadonlyArray<QuestionReviewItem>
   ) {
-    const asked = HashSet.fromIterable(A.map(items, ({ itemId }) => itemId));
-    const rows1 = yield* log.rows;
-    return latestRowByItem(A.filter(rows1, ({ itemId }) => HashSet.has(asked, itemId)));
-  });
+    const asked = HashSet.fromIterable(A.map(items, ({ itemId }) => itemId))
+    const rows1 = yield* log.rows
+    return latestRowByItem(A.filter(rows1, ({ itemId }) => HashSet.has(asked, itemId)))
+  })
 
   const digest = Effect.fn("QuestionQueue.digest")(function* (selection: DigestSelection) {
-    const answers = yield* currentAnswers(selection.items);
-    return A.filter(selection.items, (item) => isDueOn(selection.today)(HashMap.get(answers, item.itemId)));
-  });
+    const answers = yield* currentAnswers(selection.items)
+    return A.filter(selection.items, (item) => isDueOn(selection.today)(HashMap.get(answers, item.itemId)))
+  })
 
   const recordAnswer = Effect.fn("QuestionQueue.recordAnswer")(function* (input: {
-    readonly item: QuestionReviewItem;
-    readonly answer: RecordAnswerInput;
+    readonly item: QuestionReviewItem
+    readonly answer: RecordAnswerInput
   }) {
-    yield* ensureAnswers(input.item, input.answer);
-    const rows = yield* log.rows;
-    const argument = nextItemRevision(rows, input.item.itemId);
-    const now1 = yield* DateTime.now;
-    const row = answerRow(input.answer, argument, now1);
-    yield* log.append(row);
-    return row;
-  }, writeLock.withPermits(1));
+    yield* ensureAnswers(input.item, input.answer)
+    const rows = yield* log.rows
+    const argument = nextItemRevision(rows, input.item.itemId)
+    const now1 = yield* DateTime.now
+    const row = answerRow(input.answer, argument, now1)
+    yield* log.append(row)
+    return row
+  }, writeLock.withPermits(1))
 
   return QuestionQueue.of({
     currentAnswers,
     digest,
     readLog: log.rows.pipe(Effect.withSpan("QuestionQueue.readLog")),
-    recordAnswer,
-  });
-};
+    recordAnswer
+  })
+}
 
 /**
  * Layer providing the question queue over whichever {@link AnswerLog} store
@@ -138,8 +140,8 @@ const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore):
 export const QuestionQueueLive: Layer.Layer<QuestionQueue, never, AnswerLog> = Layer.effect(
   QuestionQueue,
   Effect.gen(function* () {
-    const log = yield* AnswerLog;
-    const writeLock = yield* Semaphore.make(1);
-    return makeQuestionQueue(log, writeLock);
+    const log = yield* AnswerLog
+    const writeLock = yield* Semaphore.make(1)
+    return makeQuestionQueue(log, writeLock)
   })
-);
+)

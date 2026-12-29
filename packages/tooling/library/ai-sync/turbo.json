@@ -3,11 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "check": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/.codex/config.toml",
-        "$TURBO_ROOT$/.claude/settings.json"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/.codex/config.toml", "$TURBO_ROOT$/.claude/settings.json"]
     }
   }
 }

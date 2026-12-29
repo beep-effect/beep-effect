@@ -29,36 +29,39 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Fn from "effect/Function";
-import { flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { defect } from "./Defect.ts";
-import { BaseSegmentSchema, ModuleSegmentSchema, validateModuleSegment, validateSegment } from "./internal/Segment.ts";
-import * as SchemaStatics from "./internal/schemaStatics.ts";
-import type { TString } from "@beep/types";
-import type { PayloadEncoding } from "effect/http-api/HttpApiSchema";
-import type { Get, Paths } from "type-fest";
-import type { IdentityAuthority } from "./Authority.ts";
+import * as A from "effect/Array"
+import * as Fn from "effect/Function"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type { PayloadEncoding } from "effect/http-api/HttpApiSchema"
 
-const BeepNamespace = S.Literal("@beep");
-type BeepNamespace = typeof BeepNamespace.Type;
+import type { Get, Paths } from "type-fest"
 
-const BeepBase = S.Literal("beep");
-type BeepBase = typeof BeepBase.Type;
+import type { TString } from "@beep/types"
 
-type DefaultIdentityAuthority = typeof IdentityAuthority;
-type DefaultIdentityPrefix = "beep";
+import type { IdentityAuthority } from "./Authority.ts"
+import { defect } from "./Defect.ts"
+import { BaseSegmentSchema, ModuleSegmentSchema, validateModuleSegment, validateSegment } from "./internal/Segment.ts"
+import * as SchemaStatics from "./internal/schemaStatics.ts"
 
-const isBeepNamespace = S.is(BeepNamespace);
-const isBeepBase = S.is(BeepBase);
+const BeepNamespace = S.Literal("@beep")
+type BeepNamespace = typeof BeepNamespace.Type
 
-const beepNamespace = BeepNamespace.make("@beep");
-const beepBase = BeepBase.make("beep");
+const BeepBase = S.Literal("beep")
+type BeepBase = typeof BeepBase.Type
+
+type DefaultIdentityAuthority = typeof IdentityAuthority
+type DefaultIdentityPrefix = "beep"
+
+const isBeepNamespace = S.is(BeepNamespace)
+const isBeepBase = S.is(BeepBase)
+
+const beepNamespace = BeepNamespace.make("@beep")
+const beepBase = BeepBase.make("beep")
 
 /**
  * Bootstrap identity annotation helper for schemas defined before `make` exists.
@@ -78,9 +81,9 @@ const $I = {
     ...extras,
     schemaId: Symbol.for(identifier),
     identifier,
-    title: extras.title ?? identifier,
-  }),
-};
+    title: extras.title ?? identifier
+  })
+}
 
 /**
  * Error thrown when an identity template tag receives interpolation values.
@@ -113,11 +116,11 @@ export class IdentityInterpolationError extends S.TaggedError<
   "IdentityInterpolationError",
   {},
   $I.annoteError<IdentityInterpolationError>("@beep/identity/errors/IdentityInterpolationError", {
-    description: "Identity template tags do not allow interpolations.",
+    description: "Identity template tags do not allow interpolations."
   })
 ) {
   override get message() {
-    return "Identity template tags do not allow interpolations.";
+    return "Identity template tags do not allow interpolations."
   }
 }
 
@@ -147,7 +150,7 @@ export class IdentitySegmentCountError extends S.TaggedError<
   "IdentitySegmentCountError",
   {},
   $I.annoteError<IdentitySegmentCountError>("@beep/identity/errors/IdentitySegmentCountError", {
-    description: "Identity template tags must use a single literal segment.",
+    description: "Identity template tags must use a single literal segment."
   })
 ) {
   /**
@@ -157,7 +160,7 @@ export class IdentitySegmentCountError extends S.TaggedError<
    * @category getters
    */
   override get message(): string {
-    return "Identity template tags must use a single literal segment.";
+    return "Identity template tags must use a single literal segment."
   }
 }
 
@@ -185,7 +188,7 @@ export type SegmentValue<S extends TString.NonEmpty> = S extends `/${string}`
   ? never
   : S extends `${string}/`
     ? never
-    : S;
+    : S
 
 type InvalidModuleChar =
   | "/"
@@ -220,25 +223,25 @@ type InvalidModuleChar =
   | " "
   | "\t"
   | "\n"
-  | "\r";
+  | "\r"
 
-type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
 
-type PascalCaseWord<Word extends string> = Word extends "" ? "" : Capitalize<Lowercase<Word>>;
+type PascalCaseWord<Word extends string> = Word extends "" ? "" : Capitalize<Lowercase<Word>>
 
-type TitleWord<Word extends string> = Capitalize<Word>;
+type TitleWord<Word extends string> = Capitalize<Word>
 
 type NormalizeTitleSeparators<Value extends string> = Value extends `${infer Head}_${infer Tail}`
   ? `${NormalizeTitleSeparators<Head>} ${NormalizeTitleSeparators<Tail>}`
   : Value extends `${infer Head}-${infer Tail}`
     ? `${NormalizeTitleSeparators<Head>} ${NormalizeTitleSeparators<Tail>}`
-    : Value;
+    : Value
 
 type TrimTitleSpaces<Value extends string> = Value extends ` ${infer Rest}`
   ? TrimTitleSpaces<Rest>
   : Value extends `${infer Rest} `
     ? TrimTitleSpaces<Rest>
-    : Value;
+    : Value
 
 type SplitTitleWords<Value extends string> = Value extends `${infer Head} ${infer Tail}`
   ? Head extends ""
@@ -246,13 +249,13 @@ type SplitTitleWords<Value extends string> = Value extends `${infer Head} ${infe
     : readonly [Head, ...SplitTitleWords<Tail>]
   : Value extends ""
     ? readonly []
-    : readonly [Value];
+    : readonly [Value]
 
 type JoinTitleWords<Words extends ReadonlyArray<string>> = Words extends readonly [infer Head extends string]
   ? TitleWord<Head>
   : Words extends readonly [infer Head extends string, ...infer Tail extends ReadonlyArray<string>]
     ? `${TitleWord<Head>} ${JoinTitleWords<Tail>}`
-    : "";
+    : ""
 
 type IdentityTail<Value extends string> = string extends Value
   ? string
@@ -262,25 +265,25 @@ type IdentityTail<Value extends string> = string extends Value
       ? Tail
       : Value extends `@${string}/${infer Tail}`
         ? Tail
-        : Value;
+        : Value
 
-type SlugSeparator = "/" | "." | "_" | "-" | " ";
-type SlugState = "start" | "separator" | "lower-or-digit" | "other";
+type SlugSeparator = "/" | "." | "_" | "-" | " "
+type SlugState = "start" | "separator" | "lower-or-digit" | "other"
 type IsUppercaseLetter<Character extends string> =
-  Character extends Lowercase<Character> ? false : Character extends Uppercase<Character> ? true : false;
+  Character extends Lowercase<Character> ? false : Character extends Uppercase<Character> ? true : false
 type IsLowercaseLetterOrDigit<Character extends string> = Character extends Digit
   ? true
   : Character extends Lowercase<Character>
     ? Character extends Uppercase<Character>
       ? false
       : true
-    : false;
+    : false
 type SlugStateAfter<Character extends string> =
-  IsLowercaseLetterOrDigit<Character> extends true ? "lower-or-digit" : "other";
+  IsLowercaseLetterOrDigit<Character> extends true ? "lower-or-digit" : "other"
 type SlugJoin<
   Value extends string,
   State extends SlugState = "start",
-  Acc extends string = "",
+  Acc extends string = ""
 > = Value extends `${infer Character}${infer Rest}`
   ? Character extends SlugSeparator
     ? State extends "start" | "separator"
@@ -291,13 +294,13 @@ type SlugJoin<
         ? SlugJoin<Rest, "other", `${Acc}-${Lowercase<Character>}`>
         : SlugJoin<Rest, "other", `${Acc}${Lowercase<Character>}`>
       : SlugJoin<Rest, SlugStateAfter<Character>, `${Acc}${Lowercase<Character>}`>
-  : Acc;
+  : Acc
 type TrimSlugHyphens<Value extends string> = Value extends `-${infer Rest}`
   ? TrimSlugHyphens<Rest>
   : Value extends `${infer Rest}-`
     ? TrimSlugHyphens<Rest>
-    : Value;
-type StripLeadingAt<Value extends string> = Value extends `@${infer Rest}` ? Rest : Value;
+    : Value
+type StripLeadingAt<Value extends string> = Value extends `@${infer Rest}` ? Rest : Value
 
 /**
  * Derive a human-readable title from a kebab-case or snake_case identifier.
@@ -319,7 +322,7 @@ type StripLeadingAt<Value extends string> = Value extends `@${infer Rest}` ? Res
  */
 export type TitleFromIdentifier<Identifier extends string> = JoinTitleWords<
   SplitTitleWords<TrimTitleSpaces<NormalizeTitleSeparators<Identifier>>>
->;
+>
 
 /**
  * Derive an exact IRI literal from an identity path and authority prefix.
@@ -348,7 +351,7 @@ export type IriFromIdentity<Authority extends string, Identity extends string> =
     ? string
     : IdentityTail<Identity> extends ""
       ? Authority
-      : `${Authority}${IdentityTail<Identity>}`;
+      : `${Authority}${IdentityTail<Identity>}`
 
 /**
  * Derive an exact CURIE literal from an identity path and owned prefix.
@@ -377,7 +380,7 @@ export type CurieFromIdentity<Prefix extends string, Identity extends string> = 
     ? string
     : IdentityTail<Identity> extends ""
       ? `${Prefix}:`
-      : `${Prefix}:${IdentityTail<Identity>}`;
+      : `${Prefix}:${IdentityTail<Identity>}`
 
 /**
  * Derive a kebab-case slug literal from an identity or identifier.
@@ -403,7 +406,7 @@ export type CurieFromIdentity<Prefix extends string, Identity extends string> = 
  */
 export type SlugFromIdentifier<Identifier extends string> = string extends Identifier
   ? string
-  : TrimSlugHyphens<SlugJoin<StripLeadingAt<Identifier>>>;
+  : TrimSlugHyphens<SlugJoin<StripLeadingAt<Identifier>>>
 
 type PascalCaseValue<Value extends string> = Value extends `${infer A}-${infer B}-${infer C}-${infer D}`
   ? `${PascalCaseWord<A>}${PascalCaseWord<B>}${PascalCaseWord<C>}${PascalCaseWord<D>}`
@@ -417,11 +420,11 @@ type PascalCaseValue<Value extends string> = Value extends `${infer A}-${infer B
           ? `${PascalCaseWord<A>}${PascalCaseWord<B>}${PascalCaseWord<C>}`
           : Value extends `${infer A}_${infer B}`
             ? `${PascalCaseWord<A>}${PascalCaseWord<B>}`
-            : PascalCaseWord<Value>;
+            : PascalCaseWord<Value>
 
-type InvalidModulePrefix<S extends string> = S extends `${Digit}${string}` | `-${string}` | `_${string}` ? true : false;
+type InvalidModulePrefix<S extends string> = S extends `${Digit}${string}` | `-${string}` | `_${string}` ? true : false
 
-type HasInvalidModuleChar<S extends string> = S extends `${string}${InvalidModuleChar}${string}` ? true : false;
+type HasInvalidModuleChar<S extends string> = S extends `${string}${InvalidModuleChar}${string}` ? true : false
 
 /**
  * Type-level constraint for module-safe identity segments.
@@ -445,7 +448,7 @@ type HasInvalidModuleChar<S extends string> = S extends `${string}${InvalidModul
  * @category models
  */
 export type ModuleSegmentValue<S extends TString.NonEmpty> =
-  InvalidModulePrefix<S> extends true ? never : HasInvalidModuleChar<S> extends true ? never : SegmentValue<S>;
+  InvalidModulePrefix<S> extends true ? never : HasInvalidModuleChar<S> extends true ? never : SegmentValue<S>
 
 /**
  * Derive a PascalCase accessor name suffixed with `Id` from a module segment.
@@ -465,7 +468,7 @@ export type ModuleSegmentValue<S extends TString.NonEmpty> =
  * @since 0.0.0
  * @category models
  */
-export type ModuleAccessor<S extends TString.NonEmpty> = `${PascalCaseValue<ModuleSegmentValue<S>>}Id`;
+export type ModuleAccessor<S extends TString.NonEmpty> = `${PascalCaseValue<ModuleSegmentValue<S>>}Id`
 
 /**
  * Derive a `$`-prefixed PascalCase accessor key from a module segment.
@@ -486,7 +489,7 @@ export type ModuleAccessor<S extends TString.NonEmpty> = `${PascalCaseValue<Modu
  * @since 0.0.0
  * @category models
  */
-export type TaggedAccessor<S extends TString.NonEmpty> = `$${ModuleAccessor<S>}`;
+export type TaggedAccessor<S extends TString.NonEmpty> = `$${ModuleAccessor<S>}`
 
 /**
  * Branded string type for identity values, preventing accidental use of raw strings.
@@ -506,8 +509,8 @@ export type TaggedAccessor<S extends TString.NonEmpty> = `$${ModuleAccessor<S>}`
  * @category models
  */
 export type IdentityString<Value extends string> = Value & {
-  readonly __brand: unique symbol;
-};
+  readonly __brand: unique symbol
+}
 
 /**
  * Branded symbol type for identity values, created via `Symbol.for` for interning.
@@ -527,8 +530,8 @@ export type IdentityString<Value extends string> = Value & {
  * @category models
  */
 export type IdentitySymbol<Value extends string> = symbol & {
-  readonly description: Value;
-};
+  readonly description: Value
+}
 
 /**
  * Additional schema annotation fields that identity annotation helpers accept.
@@ -551,8 +554,8 @@ export type IdentitySymbol<Value extends string> = symbol & {
  */
 export type SchemaAnnotationExtras<
   SchemaType,
-  TypeParameters extends ReadonlyArray<S.Top> = readonly [],
-> = S.Annotations.Bottom<SchemaType, TypeParameters>;
+  TypeParameters extends ReadonlyArray<S.Top> = readonly []
+> = S.Annotations.Bottom<SchemaType, TypeParameters>
 
 /**
  * Declaration annotation fields accepted by class and declaration constructors.
@@ -577,8 +580,8 @@ export type SchemaAnnotationExtras<
  */
 export type DeclarationAnnotationExtras<
   T,
-  TypeParameters extends ReadonlyArray<S.Top> = readonly [],
-> = S.Annotations.Declaration<T, TypeParameters>;
+  TypeParameters extends ReadonlyArray<S.Top> = readonly []
+> = S.Annotations.Declaration<T, TypeParameters>
 
 /**
  * Annotation record produced by `annoteError`: identity metadata plus the caller's
@@ -611,11 +614,11 @@ export type DeclarationAnnotationExtras<
  * @since 0.0.0
  */
 export interface ErrorAnnotationRecord<Self> extends S.Annotations.Documentation<Self> {
-  readonly curie?: string | undefined;
-  readonly identifier: string;
-  readonly iri?: string | undefined;
-  readonly schemaId: symbol;
-  readonly title: string;
+  readonly curie?: string | undefined
+  readonly identifier: string
+  readonly iri?: string | undefined
+  readonly schemaId: symbol
+  readonly title: string
 }
 
 /**
@@ -632,7 +635,7 @@ export interface ErrorAnnotationRecord<Self> extends S.Annotations.Documentation
  * @since 0.0.0
  * @category models
  */
-export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>;
+export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>
 
 /**
  * Annotation fields accepted by `annoteHttp`, extending schema extras with HTTP API metadata.
@@ -654,11 +657,11 @@ export type KeyAnnotationExtras<SchemaType> = S.Annotations.Key<SchemaType>;
  */
 export type HttpAnnotationExtras<
   SchemaType,
-  TypeParameters extends ReadonlyArray<S.Top> = readonly [],
+  TypeParameters extends ReadonlyArray<S.Top> = readonly []
 > = SchemaAnnotationExtras<SchemaType, TypeParameters> & {
-  readonly httpApiStatus?: number | undefined;
-  readonly "~httpApiEncoding"?: PayloadEncoding | undefined;
-};
+  readonly httpApiStatus?: number | undefined
+  readonly "~httpApiEncoding"?: PayloadEncoding | undefined
+}
 
 /**
  * Union of all annotation extras accepted by the `annote` family of helpers.
@@ -680,8 +683,8 @@ export type HttpAnnotationExtras<
  */
 export type IdentityAnyAnnotationExtras<
   SchemaType,
-  TypeParameters extends ReadonlyArray<S.Top> = readonly [],
-> = KeyAnnotationExtras<SchemaType> & HttpAnnotationExtras<SchemaType, TypeParameters>;
+  TypeParameters extends ReadonlyArray<S.Top> = readonly []
+> = KeyAnnotationExtras<SchemaType> & HttpAnnotationExtras<SchemaType, TypeParameters>
 
 /**
  * Fully resolved identity annotation record applied to Effect schemas.
@@ -710,41 +713,41 @@ export type IdentityAnnotation<
   Identifier extends string,
   Authority extends string | undefined = undefined,
   Prefix extends string | undefined = undefined,
-  Title extends string = TitleFromIdentifier<Identifier>,
+  Title extends string = TitleFromIdentifier<Identifier>
 > = S.Annotations.Annotations & {
-  readonly identifier: IdentityString<Value>;
-  readonly schemaId: IdentitySymbol<Value>;
-  readonly title: Title;
-} & IdentityProjection<Value, Authority, Prefix>;
+  readonly identifier: IdentityString<Value>
+  readonly schemaId: IdentitySymbol<Value>
+  readonly title: Title
+} & IdentityProjection<Value, Authority, Prefix>
 
 type IdentityProjection<
   Value extends string,
   Authority extends string | undefined,
-  Prefix extends string | undefined,
+  Prefix extends string | undefined
 > = Authority extends string
   ? Prefix extends string
     ? {
-        readonly iri: IriFromIdentity<Authority, Value>;
-        readonly curie: CurieFromIdentity<Prefix, Value>;
+        readonly iri: IriFromIdentity<Authority, Value>
+        readonly curie: CurieFromIdentity<Prefix, Value>
       }
     : {
-        readonly iri?: undefined;
-        readonly curie?: undefined;
+        readonly iri?: undefined
+        readonly curie?: undefined
       }
   : {
-      readonly iri?: undefined;
-      readonly curie?: undefined;
-    };
+      readonly iri?: undefined
+      readonly curie?: undefined
+    }
 
 type BoundComposerIri<Authority extends string | undefined, Value extends string> = Authority extends string
   ? IriFromIdentity<Authority, Value>
-  : undefined;
+  : undefined
 
 type BoundComposerCurie<Prefix extends string | undefined, Value extends string> = Prefix extends string
   ? CurieFromIdentity<Prefix, Value>
-  : undefined;
+  : undefined
 
-type IdentityAnnotationMetadataKeys = "identifier" | "schemaId" | "title" | "iri" | "curie";
+type IdentityAnnotationMetadataKeys = "identifier" | "schemaId" | "title" | "iri" | "curie"
 
 // A required string title is exact; a title that may or may not be present (optional, or extras typed as a
 // record) widens to `string`, because the runtime keeps whichever string the caller passed.
@@ -752,7 +755,7 @@ type ResolvedTitle<Extras, Identifier extends string> = Extras extends { readonl
   ? Title
   : "title" extends keyof Extras
     ? string
-    : TitleFromIdentifier<Identifier>;
+    : TitleFromIdentifier<Identifier>
 
 /**
  * Result of calling `annote` -- the identity annotation merged with any caller-supplied extras.
@@ -778,18 +781,18 @@ export type IdentityAnnotationResult<
   Identifier extends string,
   Extras extends object = {},
   Authority extends string | undefined = undefined,
-  Prefix extends string | undefined = undefined,
+  Prefix extends string | undefined = undefined
 > = IdentityAnnotation<Value, Identifier, Authority, Prefix, ResolvedTitle<Extras, Identifier>> &
-  Omit<Extras, IdentityAnnotationMetadataKeys>;
+  Omit<Extras, IdentityAnnotationMetadataKeys>
 
-type SchemaPath<Struct extends object> = Extract<Paths<Struct>, string>;
+type SchemaPath<Struct extends object> = Extract<Paths<Struct>, string>
 
-type KeyIdentifierPath<Identifier extends string> = Identifier extends `${string}.${infer Rest}` ? Rest : Identifier;
+type KeyIdentifierPath<Identifier extends string> = Identifier extends `${string}.${infer Rest}` ? Rest : Identifier
 
 type StrictKeyIdentifier<Struct extends object, Identifier extends TString.NonEmpty> =
-  KeyIdentifierPath<SegmentValue<Identifier>> extends SchemaPath<Struct> ? SegmentValue<Identifier> : never;
+  KeyIdentifierPath<SegmentValue<Identifier>> extends SchemaPath<Struct> ? SegmentValue<Identifier> : never
 
-type KeyIdentifierValue<Struct extends object, Identifier extends string> = Get<Struct, KeyIdentifierPath<Identifier>>;
+type KeyIdentifierValue<Struct extends object, Identifier extends string> = Get<Struct, KeyIdentifierPath<Identifier>>
 
 /**
  * Rebuilt schema type that retains custom statics after annotations are applied.
@@ -806,7 +809,7 @@ type KeyIdentifierValue<Struct extends object, Identifier extends string> = Get<
  * @category models
  * @since 0.0.0
  */
-export type AnnotatedSchema<Schema extends S.Top> = SchemaStatics.Preserved<Schema>;
+export type AnnotatedSchema<Schema extends S.Top> = SchemaStatics.Preserved<Schema>
 
 /**
  * Record mapping `$`-prefixed accessor keys to child {@link IdentityComposer} instances,
@@ -827,14 +830,14 @@ export type TaggedModuleRecord<
   Value extends string,
   Segments extends ReadonlyArray<TString.NonEmpty>,
   Authority extends string | undefined = DefaultIdentityAuthority,
-  Prefix extends string | undefined = DefaultIdentityPrefix,
+  Prefix extends string | undefined = DefaultIdentityPrefix
 > = {
   readonly [K in Segments[number] as TaggedAccessor<K>]: IdentityComposer<
     `${Value}/${ModuleSegmentValue<K>}`,
     Authority,
     Prefix
-  >;
-};
+  >
+}
 
 /**
  * Composable identity builder for constructing hierarchical `@beep/` identity paths.
@@ -887,7 +890,7 @@ export type TaggedModuleRecord<
 export interface IdentityComposer<
   Value extends string,
   Authority extends string | undefined = DefaultIdentityAuthority,
-  Prefix extends string | undefined = DefaultIdentityPrefix,
+  Prefix extends string | undefined = DefaultIdentityPrefix
 > {
   /**
    * Produce an identity annotation record for an Effect schema.
@@ -923,11 +926,11 @@ export interface IdentityComposer<
    */
   annote<
     const Next extends TString.NonEmpty = TString.NonEmpty,
-    const Extras extends IdentityAnyAnnotationExtras<unknown> = {},
+    const Extras extends IdentityAnyAnnotationExtras<unknown> = {}
   >(
     identifier: SegmentValue<Next>,
     extras?: undefined | Extras
-  ): IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Extras, Authority, Prefix>;
+  ): IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Extras, Authority, Prefix>
 
   /**
    * Produce a declaration-typed identity annotation record for a class constructor.
@@ -962,11 +965,11 @@ export interface IdentityComposer<
   annoteClass<
     Schema extends S.Top,
     TP extends ReadonlyArray<S.Top>,
-    const Next extends TString.NonEmpty = TString.NonEmpty,
+    const Next extends TString.NonEmpty = TString.NonEmpty
   >(
     identifier: SegmentValue<Next>,
     extras?: DeclarationAnnotationExtras<Schema["Type"], TP>
-  ): S.Annotations.Declaration<Schema["Type"], TP>;
+  ): S.Annotations.Declaration<Schema["Type"], TP>
 
   /**
    * Produce the identity annotation record for an `S.TaggedError`.
@@ -1005,7 +1008,7 @@ export interface IdentityComposer<
   annoteError<Self>(
     identifier: SegmentValue<TString.NonEmpty>,
     extras?: undefined | S.Annotations.Documentation<Self>
-  ): ErrorAnnotationRecord<Self>;
+  ): ErrorAnnotationRecord<Self>
 
   /**
    * Produce a schema annotation function with HTTP API metadata.
@@ -1023,7 +1026,7 @@ export interface IdentityComposer<
   annoteHttp<Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
     extras?: undefined | HttpAnnotationExtras<Schema["Type"]>
-  ): (self: Schema) => AnnotatedSchema<Schema>;
+  ): (self: Schema) => AnnotatedSchema<Schema>
 
   /**
    * Produce a type-safe key annotation function scoped to a parent struct.
@@ -1055,12 +1058,12 @@ export interface IdentityComposer<
   annoteKey<Parent extends object>(): <
     const Next extends TString.NonEmpty = TString.NonEmpty,
     Schema extends S.Top & { readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>> } = S.Top & {
-      readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>>;
-    },
+      readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>>
+    }
   >(
     identifier: SegmentValue<Next> & StrictKeyIdentifier<Parent, Next>,
     extras?: undefined | KeyAnnotationExtras<KeyIdentifierValue<Parent, SegmentValue<Next>>>
-  ) => (self: Schema) => Schema["Rebuild"];
+  ) => (self: Schema) => Schema["Rebuild"]
 
   /**
    * Produce a key annotation function for an untyped parent.
@@ -1071,7 +1074,7 @@ export interface IdentityComposer<
   annoteKey(
     identifier: TString.NonEmpty,
     extras?: undefined | KeyAnnotationExtras<unknown>
-  ): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"];
+  ): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"]
 
   /**
    * Produce a generic schema annotation function.
@@ -1089,7 +1092,7 @@ export interface IdentityComposer<
   annoteSchema<Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
     extras?: undefined | S.Annotations.Bottom<Schema["Type"], Schema["~type.parameters"]>
-  ): (self: Schema) => AnnotatedSchema<Schema>;
+  ): (self: Schema) => AnnotatedSchema<Schema>
 
   /**
    * Batch-create child {@link IdentityComposer} instances for multiple module segments.
@@ -1115,8 +1118,10 @@ export interface IdentityComposer<
    * @category constructors
    */
   compose<
-    const Segments extends readonly [ModuleSegmentValue<TString.NonEmpty>, ...ModuleSegmentValue<TString.NonEmpty>[]],
-  >(...segments: Segments): TaggedModuleRecord<Value, Segments, Authority, Prefix>;
+    const Segments extends readonly [ModuleSegmentValue<TString.NonEmpty>, ...ModuleSegmentValue<TString.NonEmpty>[]]
+  >(
+    ...segments: Segments
+  ): TaggedModuleRecord<Value, Segments, Authority, Prefix>
 
   /**
    * Create a child {@link IdentityComposer} for further path extension.
@@ -1142,7 +1147,7 @@ export interface IdentityComposer<
    */
   create<const Next extends TString.NonEmpty>(
     segment: SegmentValue<Next>
-  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix>;
+  ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix>
 
   /**
    * CURIE projection for this composer's current path, or `undefined` when unbound.
@@ -1160,7 +1165,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  readonly curie: BoundComposerCurie<Prefix, Value>;
+  readonly curie: BoundComposerCurie<Prefix, Value>
 
   /**
    * The identity string for this composer's current path.
@@ -1168,7 +1173,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  readonly identifier: IdentityString<Value>;
+  readonly identifier: IdentityString<Value>
 
   /**
    * IRI projection for this composer's current path, or `undefined` when unbound.
@@ -1192,7 +1197,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  readonly iri: BoundComposerIri<Authority, Value>;
+  readonly iri: BoundComposerIri<Authority, Value>
 
   /**
    * Create a child identity string by appending one segment.
@@ -1212,7 +1217,7 @@ export interface IdentityComposer<
    */
   make<const Next extends TString.NonEmpty>(
     segment: SegmentValue<Next>
-  ): IdentityString<`${Value}/${SegmentValue<Next>}`>;
+  ): IdentityString<`${Value}/${SegmentValue<Next>}`>
 
   /**
    * Rebind IRI and CURIE projections without changing the identity path or symbol.
@@ -1232,9 +1237,9 @@ export interface IdentityComposer<
    * @category combinators
    */
   rebase<const Iri extends string, const NextPrefix extends string>(options: {
-    readonly iri: Iri;
-    readonly prefix: NextPrefix;
-  }): IdentityComposer<Value, Iri, NextPrefix>;
+    readonly iri: Iri
+    readonly prefix: NextPrefix
+  }): IdentityComposer<Value, Iri, NextPrefix>
 
   /**
    * Kebab-case slug projection for this composer's current path.
@@ -1252,7 +1257,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  readonly slug: SlugFromIdentifier<Value>;
+  readonly slug: SlugFromIdentifier<Value>
 
   /**
    * Return this composer's identity as a branded string.
@@ -1260,7 +1265,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  string(): IdentityString<Value>;
+  string(): IdentityString<Value>
 
   /**
    * Return this composer's identity as an interned symbol via `Symbol.for`.
@@ -1268,7 +1273,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  symbol(): IdentitySymbol<Value>;
+  symbol(): IdentitySymbol<Value>
 
   /**
    * Alias for {@link identifier}.
@@ -1276,7 +1281,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category getters
    */
-  readonly value: IdentityString<Value>;
+  readonly value: IdentityString<Value>
 
   /**
    * Template tag call signature for creating child identity strings.
@@ -1299,7 +1304,7 @@ export interface IdentityComposer<
    * @since 0.0.0
    * @category constructors
    */
-  (strings: TemplateStringsArray, ...values: []): IdentityString<`${Value}/${string}`>;
+  (strings: TemplateStringsArray, ...values: []): IdentityString<`${Value}/${string}`>
 }
 
 type NormalizedBase<Base extends TString.NonEmpty> = Base extends `@beep/${infer Rest extends TString.NonEmpty}`
@@ -1308,38 +1313,38 @@ type NormalizedBase<Base extends TString.NonEmpty> = Base extends `@beep/${infer
     ? "beep"
     : Base extends `@${infer Rest extends TString.NonEmpty}`
       ? Rest
-      : Base;
+      : Base
 
 type BaseIdentity<Base extends TString.NonEmpty> =
-  NormalizedBase<Base> extends BeepBase ? BeepNamespace : `${BeepNamespace}/${NormalizedBase<Base>}`;
+  NormalizedBase<Base> extends BeepBase ? BeepNamespace : `${BeepNamespace}/${NormalizedBase<Base>}`
 
 const stripPrefix = (prefix: string) =>
-  flow(O.liftPredicate(Str.startsWith(prefix)), O.map(Str.slice(Str.length(prefix))));
+  flow(O.liftPredicate(Str.startsWith(prefix)), O.map(Str.slice(Str.length(prefix))))
 
 const normalizeBaseValue = (value: string): string => {
-  const namespaceBaseOption = O.as(O.liftPredicate(isBeepNamespace)(value), beepBase);
-  const scopedNamespaceOption = stripPrefix(`${beepNamespace}/`)(value);
-  const atPrefixNamespaceOption = stripPrefix(beepNamespace)(value);
+  const namespaceBaseOption = O.as(O.liftPredicate(isBeepNamespace)(value), beepBase)
+  const scopedNamespaceOption = stripPrefix(`${beepNamespace}/`)(value)
+  const atPrefixNamespaceOption = stripPrefix(beepNamespace)(value)
   const withoutNamespace = pipe(
     [namespaceBaseOption, scopedNamespaceOption, atPrefixNamespaceOption],
     O.firstSomeOf,
     O.getOrElse(() => value)
-  );
+  )
 
   return pipe(
     stripPrefix("@")(withoutNamespace),
     O.getOrElse(() => withoutNamespace)
-  );
-};
+  )
+}
 
-const toIdentityString = <Value extends string>(value: Value): IdentityString<Value> => value as IdentityString<Value>;
+const toIdentityString = <Value extends string>(value: Value): IdentityString<Value> => value as IdentityString<Value>
 
 const toIdentitySymbol = <Value extends string>(value: Value): IdentitySymbol<Value> =>
-  Symbol.for(value) as IdentitySymbol<Value>;
+  Symbol.for(value) as IdentitySymbol<Value>
 
-function appendIdentityValue<Value extends string, Next extends string>(value: Value, next: Next): `${Value}/${Next}`;
+function appendIdentityValue<Value extends string, Next extends string>(value: Value, next: Next): `${Value}/${Next}`
 function appendIdentityValue(value: string, next: string): string {
-  return `${value}/${next}`;
+  return `${value}/${next}`
 }
 
 const toTitle = <const Identifier extends TString.NonEmpty>(identifier: Identifier): TitleFromIdentifier<Identifier> =>
@@ -1351,25 +1356,25 @@ const toTitle = <const Identifier extends TString.NonEmpty>(identifier: Identifi
     A.filter(Str.isNonEmpty),
     A.map(Str.capitalize),
     A.join(" ")
-  ) as TitleFromIdentifier<Identifier>;
+  ) as TitleFromIdentifier<Identifier>
 
-const localPathFromIdentity: (identity: string) => string = flow(Str.split("/"), A.drop(1), A.join("/"));
+const localPathFromIdentity: (identity: string) => string = flow(Str.split("/"), A.drop(1), A.join("/"))
 
 const toIri = <const Authority extends string, const Value extends string>(
   authority: Authority,
   identity: Value
 ): IriFromIdentity<Authority, Value> => {
-  const localPath = localPathFromIdentity(identity);
-  return (Str.isEmpty(localPath) ? authority : `${authority}${localPath}`) as IriFromIdentity<Authority, Value>;
-};
+  const localPath = localPathFromIdentity(identity)
+  return (Str.isEmpty(localPath) ? authority : `${authority}${localPath}`) as IriFromIdentity<Authority, Value>
+}
 
 const toCurie = <const Prefix extends string, const Value extends string>(
   prefix: Prefix,
   identity: Value
 ): CurieFromIdentity<Prefix, Value> => {
-  const localPath = localPathFromIdentity(identity);
-  return (Str.isEmpty(localPath) ? `${prefix}:` : `${prefix}:${localPath}`) as CurieFromIdentity<Prefix, Value>;
-};
+  const localPath = localPathFromIdentity(identity)
+  return (Str.isEmpty(localPath) ? `${prefix}:` : `${prefix}:${localPath}`) as CurieFromIdentity<Prefix, Value>
+}
 
 const toSlug = <const Identifier extends string>(identifier: Identifier): SlugFromIdentifier<Identifier> =>
   pipe(
@@ -1379,24 +1384,24 @@ const toSlug = <const Identifier extends string>(identifier: Identifier): SlugFr
     Str.replace(/[/. _-]+/g, "-"),
     Str.replace(/^-+|-+$/g, ""),
     Str.toLowerCase
-  ) as SlugFromIdentifier<Identifier>;
+  ) as SlugFromIdentifier<Identifier>
 
 type ModulePascal<Segment extends TString.NonEmpty> =
-  ModuleAccessor<Segment> extends `${infer Pascal}Id` ? Pascal : never;
+  ModuleAccessor<Segment> extends `${infer Pascal}Id` ? Pascal : never
 
-const toPascalTitle = flow(toTitle, Str.replace(/\s+/g, ""));
+const toPascalTitle = flow(toTitle, Str.replace(/\s+/g, ""))
 
 const toPascalIdentifier = <const Segment extends TString.NonEmpty>(segment: Segment): ModulePascal<Segment> =>
-  toPascalTitle(segment) as ModulePascal<Segment>;
+  toPascalTitle(segment) as ModulePascal<Segment>
 
 const toTaggedKey = <const Segment extends TString.NonEmpty>(segment: Segment): TaggedAccessor<Segment> =>
-  `$${toPascalIdentifier(segment)}Id` as TaggedAccessor<Segment>;
+  `$${toPascalIdentifier(segment)}Id` as TaggedAccessor<Segment>
 
 const validateTemplateInterpolations = (values: ReadonlyArray<unknown>): void =>
   A.match(values, {
     onEmpty: Fn.constVoid,
-    onNonEmpty: () => defect(IdentityInterpolationError.make({})),
-  });
+    onNonEmpty: () => defect(IdentityInterpolationError.make({}))
+  })
 
 const singleTemplateSegment = (strings: TemplateStringsArray): string =>
   A.match(strings, {
@@ -1405,71 +1410,71 @@ const singleTemplateSegment = (strings: TemplateStringsArray): string =>
       A.match(A.drop(segments, 1), {
         onEmpty: () =>
           O.getOrThrowWith(O.fromUndefinedOr(A.headNonEmpty(segments)), () => IdentitySegmentCountError.make({})),
-        onNonEmpty: () => defect(IdentitySegmentCountError.make({})),
-      }),
-  });
+        onNonEmpty: () => defect(IdentitySegmentCountError.make({}))
+      })
+  })
 
 const normalizeBase = <const Base extends TString.NonEmpty>(base: Base): NormalizedBase<Base> =>
-  BaseSegmentSchema.make(normalizeBaseValue(base)) as NormalizedBase<Base>;
+  BaseSegmentSchema.make(normalizeBaseValue(base)) as NormalizedBase<Base>
 
 const createBaseIdentity = <const Base extends TString.NonEmpty>(base: NormalizedBase<Base>): BaseIdentity<Base> =>
   O.match(O.liftPredicate(isBeepBase)(base), {
     onNone: () => `${beepNamespace}/${base}` as BaseIdentity<Base>,
-    onSome: () => beepNamespace as BaseIdentity<Base>,
-  });
+    onSome: () => beepNamespace as BaseIdentity<Base>
+  })
 
 type IdentityBinding<Authority extends string, Prefix extends string> = {
-  readonly authority: Authority;
-  readonly prefix: Prefix;
-};
+  readonly authority: Authority
+  readonly prefix: Prefix
+}
 
 const createComposer = <
   const Value extends string,
   const Authority extends string | undefined,
-  const Prefix extends string | undefined,
+  const Prefix extends string | undefined
 >(
   value: Value,
   binding: IdentityBinding<string, string> | undefined
 ): IdentityComposer<Value, Authority, Prefix> => {
-  const identityValue = toIdentityString(value);
+  const identityValue = toIdentityString(value)
   const iri = pipe(
     O.fromUndefinedOr(binding),
     O.map((currentBinding) => toIri(currentBinding.authority, value)),
     O.getOrUndefined
-  ) as BoundComposerIri<Authority, Value>;
+  ) as BoundComposerIri<Authority, Value>
   const curie = pipe(
     O.fromUndefinedOr(binding),
     O.map((currentBinding) => toCurie(currentBinding.prefix, value)),
     O.getOrUndefined
-  ) as BoundComposerCurie<Prefix, Value>;
-  const slug = toSlug(value);
+  ) as BoundComposerCurie<Prefix, Value>
+  const slug = toSlug(value)
 
   function createTemplateIdentity(strings: TemplateStringsArray, ...values: ReadonlyArray<unknown>) {
-    validateTemplateInterpolations(values);
+    validateTemplateInterpolations(values)
 
     return pipe(singleTemplateSegment(strings), ModuleSegmentSchema.make, (segment) =>
       toIdentityString(appendIdentityValue(value, segment))
-    );
+    )
   }
 
   function toTaggedComposerEntry(segment: ModuleSegmentValue<TString.NonEmpty>) {
-    const ensured = validateModuleSegment(segment);
-    return [toTaggedKey(ensured), composeNext(ensured)] as const;
+    const ensured = validateModuleSegment(segment)
+    return [toTaggedKey(ensured), composeNext(ensured)] as const
   }
 
   const composeNext = <const Next extends TString.NonEmpty>(
     segment: SegmentValue<Next>
   ): IdentityComposer<`${Value}/${SegmentValue<Next>}`, Authority, Prefix> => {
-    const next = validateSegment(segment);
-    const composed = appendIdentityValue(value, next);
-    return createComposer(composed, binding);
-  };
+    const next = validateSegment(segment)
+    const composed = appendIdentityValue(value, next)
+    return createComposer(composed, binding)
+  }
 
   const identityAnnotation = <const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>
   ): IdentityAnnotation<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Authority, Prefix> => {
-    const next = validateSegment(identifier);
-    const composer = composeNext(next);
+    const next = validateSegment(identifier)
+    const composer = composeNext(next)
 
     return {
       schemaId: composer.symbol(),
@@ -1478,15 +1483,15 @@ const createComposer = <
         ? {}
         : {
             iri: composer.iri,
-            curie: composer.curie,
+            curie: composer.curie
           }),
-      title: toTitle(next),
-    } as IdentityAnnotation<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Authority, Prefix>;
-  };
+      title: toTitle(next)
+    } as IdentityAnnotation<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Authority, Prefix>
+  }
 
   const mergeIdentityAnnotation = <
     const Next extends TString.NonEmpty = TString.NonEmpty,
-    const Extras extends object = {},
+    const Extras extends object = {}
   >(
     identifier: SegmentValue<Next>,
     extras?: undefined | Extras
@@ -1510,46 +1515,46 @@ const createComposer = <
               ? {}
               : {
                   iri: annotation.iri,
-                  curie: annotation.curie,
+                  curie: annotation.curie
                 }),
             title:
               P.hasProperty(currentExtras, "title") && P.isString(currentExtras.title)
                 ? currentExtras.title
-                : annotation.title,
+                : annotation.title
           }) as unknown as IdentityAnnotationResult<
             `${Value}/${SegmentValue<Next>}`,
             SegmentValue<Next>,
             Extras,
             Authority,
             Prefix
-          >,
+          >
       })
-    );
+    )
 
   const annote = <
     const Next extends TString.NonEmpty = TString.NonEmpty,
-    const Extras extends IdentityAnyAnnotationExtras<unknown> = {},
+    const Extras extends IdentityAnyAnnotationExtras<unknown> = {}
   >(
     identifier: SegmentValue<Next>,
     extras?: undefined | Extras
   ): IdentityAnnotationResult<`${Value}/${SegmentValue<Next>}`, SegmentValue<Next>, Extras, Authority, Prefix> =>
-    mergeIdentityAnnotation(identifier, extras);
+    mergeIdentityAnnotation(identifier, extras)
 
   const annoteClass = <
     Schema extends S.Top,
     TP extends ReadonlyArray<S.Top>,
-    const Next extends TString.NonEmpty = TString.NonEmpty,
+    const Next extends TString.NonEmpty = TString.NonEmpty
   >(
     identifier: SegmentValue<Next>,
     extras?: DeclarationAnnotationExtras<Schema["Type"], TP>
   ): S.Annotations.Declaration<Schema["Type"], TP> =>
-    mergeIdentityAnnotation(identifier, extras) as S.Annotations.Declaration<Schema["Type"], TP>;
+    mergeIdentityAnnotation(identifier, extras) as S.Annotations.Declaration<Schema["Type"], TP>
 
   const annoteError = <Self>(
     identifier: SegmentValue<TString.NonEmpty>,
     extras?: undefined | S.Annotations.Documentation<Self>
   ): ErrorAnnotationRecord<Self> => {
-    const merged = mergeIdentityAnnotation(identifier, extras);
+    const merged = mergeIdentityAnnotation(identifier, extras)
     return {
       ...extras,
       schemaId: merged.schemaId,
@@ -1558,34 +1563,34 @@ const createComposer = <
         ? {}
         : {
             iri: merged.iri,
-            curie: merged.curie,
+            curie: merged.curie
           }),
-      title: extras?.title ?? merged.title,
-    };
-  };
+      title: extras?.title ?? merged.title
+    }
+  }
 
   const annoteSchema = <Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
     extras?: undefined | S.Annotations.Bottom<Schema["Type"], Schema["~type.parameters"]>
   ): ((self: Schema) => AnnotatedSchema<Schema>) => {
-    const annotation = annote(identifier, extras);
+    const annotation = annote(identifier, extras)
 
-    return (self: Schema): AnnotatedSchema<Schema> => SchemaStatics.preserve(self, self.annotate(annotation));
-  };
+    return (self: Schema): AnnotatedSchema<Schema> => SchemaStatics.preserve(self, self.annotate(annotation))
+  }
 
   function annoteKey<Parent extends object>(): <
     const Next extends TString.NonEmpty = TString.NonEmpty,
     Schema extends S.Top & { readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>> } = S.Top & {
-      readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>>;
-    },
+      readonly Type: KeyIdentifierValue<Parent, SegmentValue<Next>>
+    }
   >(
     identifier: SegmentValue<Next> & StrictKeyIdentifier<Parent, Next>,
     extras?: undefined | KeyAnnotationExtras<KeyIdentifierValue<Parent, SegmentValue<Next>>>
-  ) => (self: Schema) => Schema["Rebuild"];
+  ) => (self: Schema) => Schema["Rebuild"]
   function annoteKey(
     identifier: TString.NonEmpty,
     extras?: undefined | KeyAnnotationExtras<unknown>
-  ): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"];
+  ): <Schema extends S.Top>(self: Schema) => Schema["Rebuild"]
   function annoteKey(identifier?: TString.NonEmpty, extras?: undefined | KeyAnnotationExtras<unknown>): unknown {
     return O.match(O.fromUndefinedOr(identifier), {
       onNone:
@@ -1598,153 +1603,153 @@ const createComposer = <
       onSome:
         (currentIdentifier) =>
         <Schema extends S.Top>(self: Schema): Schema["Rebuild"] =>
-          self.annotateKey(annote(currentIdentifier, extras)),
-    });
+          self.annotateKey(annote(currentIdentifier, extras))
+    })
   }
 
   const annoteHttp = <Schema extends S.Top, const Next extends TString.NonEmpty = TString.NonEmpty>(
     identifier: SegmentValue<Next>,
     extras?: undefined | HttpAnnotationExtras<Schema["Type"]>
   ): ((self: Schema) => AnnotatedSchema<Schema>) => {
-    const annotation = annote(identifier, extras);
+    const annotation = annote(identifier, extras)
 
-    return (self: Schema): AnnotatedSchema<Schema> => SchemaStatics.preserve(self, self.annotate(annotation));
-  };
+    return (self: Schema): AnnotatedSchema<Schema> => SchemaStatics.preserve(self, self.annotate(annotation))
+  }
 
   return Object.defineProperties(createTemplateIdentity, {
     value: {
       value: identityValue,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     identifier: {
       value: identityValue,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     iri: {
       value: iri,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     curie: {
       value: curie,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     slug: {
       value: slug,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     compose: {
       value: <
         const Segments extends readonly [
           ModuleSegmentValue<TString.NonEmpty>,
-          ...ModuleSegmentValue<TString.NonEmpty>[],
-        ],
+          ...ModuleSegmentValue<TString.NonEmpty>[]
+        ]
       >(
         ...segments: Segments
       ) => {
-        const entries = pipe(segments, A.map(toTaggedComposerEntry));
-        return R.fromEntries(entries) as unknown as TaggedModuleRecord<Value, Segments, Authority, Prefix>;
+        const entries = pipe(segments, A.map(toTaggedComposerEntry))
+        return R.fromEntries(entries) as unknown as TaggedModuleRecord<Value, Segments, Authority, Prefix>
       },
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     create: {
       value: composeNext,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     make: {
       value: <const Next extends TString.NonEmpty>(segment: SegmentValue<Next>) => composeNext(segment).string(),
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     string: {
       value: () => identityValue,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     symbol: {
       value: () => toIdentitySymbol(value),
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     rebase: {
       value: <const Iri extends string, const NextPrefix extends string>(options: {
-        readonly iri: Iri;
-        readonly prefix: NextPrefix;
+        readonly iri: Iri
+        readonly prefix: NextPrefix
       }) =>
         createComposer<Value, Iri, NextPrefix>(value, {
           authority: options.iri,
-          prefix: options.prefix,
+          prefix: options.prefix
         }),
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annote: {
       value: annote,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annoteClass: {
       value: annoteClass,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annoteError: {
       value: annoteError,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annoteSchema: {
       value: annoteSchema,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annoteKey: {
       value: annoteKey,
       enumerable: true,
       writable: true,
-      configurable: true,
+      configurable: true
     },
     annoteHttp: {
       value: annoteHttp,
       enumerable: true,
       writable: true,
-      configurable: true,
-    },
-  }) as unknown as IdentityComposer<Value, Authority, Prefix>;
-};
+      configurable: true
+    }
+  }) as unknown as IdentityComposer<Value, Authority, Prefix>
+}
 
 type MakeReturn<
   Base extends TString.NonEmpty,
   Authority extends string | undefined = DefaultIdentityAuthority,
-  Prefix extends string | undefined = DefaultIdentityPrefix,
+  Prefix extends string | undefined = DefaultIdentityPrefix
 > = {
   readonly [K in `$${PascalCaseValue<ModuleSegmentValue<NormalizedBase<Base>>>}Id`]: IdentityComposer<
     BaseIdentity<Base>,
     Authority,
     Prefix
-  >;
-};
+  >
+}
 
 /**
  * Create a root identity composer for a `@beep` package namespace.
@@ -1785,33 +1790,33 @@ type MakeReturn<
 export const make: {
   <const Authority extends string, const Prefix extends string>(
     options: IdentityBinding<Authority, Prefix>
-  ): <const Base extends TString.NonEmpty>(base: Base) => MakeReturn<Base, Authority, Prefix>;
-  <const Base extends TString.NonEmpty>(base: Base): MakeReturn<Base, undefined, undefined>;
+  ): <const Base extends TString.NonEmpty>(base: Base) => MakeReturn<Base, Authority, Prefix>
+  <const Base extends TString.NonEmpty>(base: Base): MakeReturn<Base, undefined, undefined>
   <const Base extends TString.NonEmpty, const Authority extends string, const Prefix extends string>(
     base: Base,
     options: IdentityBinding<Authority, Prefix>
-  ): MakeReturn<Base, Authority, Prefix>;
+  ): MakeReturn<Base, Authority, Prefix>
 } = Fn.dual(
   (args: IArguments) => P.isString(args[0]),
   <const Base extends TString.NonEmpty, const Authority extends string, const Prefix extends string>(
     base: Base,
     options?: IdentityBinding<Authority, Prefix>
   ): MakeReturn<Base, Authority | undefined, Prefix | undefined> => {
-    const normalized = normalizeBase(base);
-    const baseIdentity = createBaseIdentity(normalized);
+    const normalized = normalizeBase(base)
+    const baseIdentity = createBaseIdentity(normalized)
     const composer = createComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined>(
       baseIdentity,
       options
-    );
-    const key = toTaggedKey(normalized);
+    )
+    const key = toTaggedKey(normalized)
 
     return Fn.cast<
       {
-        [x: string]: IdentityComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined>;
+        [x: string]: IdentityComposer<BaseIdentity<Base>, Authority | undefined, Prefix | undefined>
       },
       MakeReturn<Base, Authority | undefined, Prefix | undefined>
     >({
-      [key]: composer,
-    });
+      [key]: composer
+    })
   }
-);
+)

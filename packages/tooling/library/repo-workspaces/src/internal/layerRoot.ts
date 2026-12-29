@@ -1,11 +1,13 @@
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type { WorkspaceRootNotFoundError, WorkspaceRootShape } from "../WorkspaceRoot.ts";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $RepoWorkspacesId.create("internal/layerRoot");
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+
+import type { WorkspaceRootNotFoundError, WorkspaceRootShape } from "../WorkspaceRoot.ts"
+
+const $I = $RepoWorkspacesId.create("internal/layerRoot")
 
 /**
  * The layer-level options the workspace root is looked up from.
@@ -26,17 +28,17 @@ export class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly bran
   S.Struct({
     cwd: S.optionalKey(S.String).pipe(
       $I.annoteKey("LayerRootOptions.cwd", {
-        description: "The starting directory, with ambient cwd read only on use when omitted.",
+        description: "The starting directory, with ambient cwd read only on use when omitted."
       })
     ),
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("LayerRootOptions.stopAt", {
-        description: "The inclusive root-search boundary; absent means no ceiling.",
+        description: "The inclusive root-search boundary; absent means no ceiling."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LayerRootOptions", {
-      description: "Plain shared root options with an unresolved ambient cwd default.",
+      description: "Plain shared root options with an unresolved ambient cwd default."
     })
   )
 ) {}
@@ -51,7 +53,7 @@ export declare namespace LayerRootOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof LayerRootOptions.Encoded;
+  export type Encoded = typeof LayerRootOptions.Encoded
 }
 
 /**
@@ -75,7 +77,7 @@ export declare namespace LayerRootOptions {
  * @since 0.0.0
  */
 export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | undefined): O.Option<string> =>
-  O.fromUndefinedOr(host?.cwd?.());
+  O.fromUndefinedOr(host?.cwd?.())
 
 /**
  * Reads the ambient current directory at use, dying when the runtime has none.
@@ -101,9 +103,9 @@ export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | unde
 export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
   O.match(cwdOf(globalThis.process), {
     onNone: () => Effect.die("repo-workspaces: no ambient current directory; pass an explicit cwd"),
-    onSome: Effect.succeed,
+    onSome: Effect.succeed
   })
-);
+)
 
 /**
  * Resolves the workspace root a layer's options name.
@@ -132,16 +134,16 @@ export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
 export const findLayerRoot: {
   (
     options: LayerRootOptions.Encoded | undefined
-  ): (roots: WorkspaceRootShape) => Effect.Effect<string, WorkspaceRootNotFoundError>;
+  ): (roots: WorkspaceRootShape) => Effect.Effect<string, WorkspaceRootNotFoundError>
   (
     roots: WorkspaceRootShape,
     options: LayerRootOptions.Encoded | undefined
-  ): Effect.Effect<string, WorkspaceRootNotFoundError>;
+  ): Effect.Effect<string, WorkspaceRootNotFoundError>
 } = dual(
   2,
   Effect.fnUntraced(function* (roots: WorkspaceRootShape, options: LayerRootOptions.Encoded | undefined) {
-    const stopAt = options?.stopAt;
-    const cwd = options?.cwd === undefined ? yield* ambientCwd : options.cwd;
-    return yield* roots.find(cwd, stopAt === undefined ? undefined : { stopAt });
+    const stopAt = options?.stopAt
+    const cwd = options?.cwd === undefined ? yield* ambientCwd : options.cwd
+    return yield* roots.find(cwd, stopAt === undefined ? undefined : { stopAt })
   })
-);
+)

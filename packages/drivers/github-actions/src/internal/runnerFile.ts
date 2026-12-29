@@ -1,5 +1,5 @@
-import * as A from "effect/Array";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Str from "effect/String"
 
 // **Delimiters are derived, never random.** GitHub's own toolkit uses a
 // random UUID here and accepts the (tiny) chance of collision. Deriving the
@@ -10,10 +10,10 @@ import * as Str from "effect/String";
 // value-controlled injection into the runner's own file.
 
 /** The base delimiter for a heredoc block. */
-const BASE_DELIMITER = "EFFECTED_EOF";
+const BASE_DELIMITER = "EFFECTED_EOF"
 
 /** One base delimiter and the underscore run that follows it. */
-const DELIMITER_RUN = /EFFECTED_EOF_*/g;
+const DELIMITER_RUN = /EFFECTED_EOF_*/g
 
 /**
  * A delimiter guaranteed absent from `value`.
@@ -36,9 +36,9 @@ export const delimiterFor = (value: string): string => {
   // exactly where the run ends.
   const longestRun = A.reduce(A.fromIterable(Str.matchAll(DELIMITER_RUN)(value)), -1, (longest, match) =>
     Math.max(longest, match[0].length - BASE_DELIMITER.length)
-  );
-  return longestRun < 0 ? BASE_DELIMITER : `${BASE_DELIMITER}${Str.repeat(longestRun + 1)("_")}`;
-};
+  )
+  return longestRun < 0 ? BASE_DELIMITER : `${BASE_DELIMITER}${Str.repeat(longestRun + 1)("_")}`
+}
 
 /**
  * Whether `name` can head a block without breaking the structure it lives
@@ -78,7 +78,7 @@ export const delimiterFor = (value: string): string => {
  * @category predicates
  * @since 0.0.0
  */
-export const isUsableName = (name: string): boolean => name !== "" && /[\r\n=]|<<|<$/.test(name) === false;
+export const isUsableName = (name: string): boolean => name !== "" && /[\r\n=]|<<|<$/.test(name) === false
 
 /**
  * One heredoc block, ready to append. The caller has checked the name with
@@ -109,12 +109,12 @@ export const isUsableName = (name: string): boolean => name !== "" && /[\r\n=]|<
 export const heredocBlock = ({
   name,
   value,
-  lineEnding = "\n",
+  lineEnding = "\n"
 }: {
-  readonly name: string;
-  readonly value: string;
-  readonly lineEnding?: "\n" | "\r\n";
+  readonly name: string
+  readonly value: string
+  readonly lineEnding?: "\n" | "\r\n"
 }): string => {
-  const delimiter = delimiterFor(value);
-  return `${name}<<${delimiter}${lineEnding}${value}${lineEnding}${delimiter}${lineEnding}`;
-};
+  const delimiter = delimiterFor(value)
+  return `${name}<<${delimiter}${lineEnding}${value}${lineEnding}${delimiter}${lineEnding}`
+}

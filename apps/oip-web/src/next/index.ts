@@ -19,7 +19,7 @@
  * @category models
  * @since 0.0.0
  */
-export * from "./models/index.ts";
+export * from "./models/index.ts"
 /**
  * Public Next.js configuration model.
  *
@@ -34,7 +34,7 @@ export * from "./models/index.ts";
  * @category models
  * @since 0.0.0
  */
-export * from "./NextConfig.model.ts";
+export * from "./NextConfig.model.ts"
 /**
  * Shared repo-owned Next.js preset and plugin composition helpers.
  *
@@ -52,7 +52,7 @@ export * from "./NextConfig.model.ts";
  * @category configuration
  * @since 0.0.0
  */
-export * from "./SharedNextConfig.model.ts";
+export * from "./SharedNextConfig.model.ts"
 /**
  * Secure header helpers for shared Next.js configuration.
  *
@@ -67,4 +67,4 @@ export * from "./SharedNextConfig.model.ts";
  * @category configuration
  * @since 0.0.0
  */
-export * from "./security/index.ts";
+export * from "./security/index.ts"

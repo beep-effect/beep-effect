@@ -16,27 +16,30 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord";
-import { Count, Text } from "@beep/gate-report/Scalars";
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo } from "@beep/github/Repo";
-import { $RepoCliId } from "@beep/identity/packages";
-import { GATES_DIR, RepoRelativeDir } from "@beep/repo-gate-record/GatePaths";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts";
-import { CiCommandError } from "./Ci.errors.ts";
-import { AnyTaskOutcomeRecord, GateFeedEntry } from "./CiTaskOutcomes.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiFeedArtifact");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord"
+import { Count, Text } from "@beep/gate-report/Scalars"
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { Repo } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+import { GATES_DIR, RepoRelativeDir } from "@beep/repo-gate-record/GatePaths"
+
+import { keptEntries, readZipEntries } from "../../internal/archive/ZipEntries.ts"
+import { CiCommandError } from "./Ci.errors.ts"
+import { AnyTaskOutcomeRecord, GateFeedEntry } from "./CiTaskOutcomes.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiFeedArtifact")
 
 /**
  * The largest feed artifact a reader downloads: 64 MiB, since a v2 artifact
@@ -53,14 +56,14 @@ const $I = $RepoCliId.create("commands/Ci/CiFeedArtifact");
  * @category constants
  * @since 0.0.0
  */
-export const FEED_ARTIFACT_BYTES_MAX = 64 * 1024 * 1024;
+export const FEED_ARTIFACT_BYTES_MAX = 64 * 1024 * 1024
 
-const ENTRY_INFLATE_BYTES_MAX = 1024 * 1024;
-const ARCHIVE_INFLATE_BYTES_MAX = 8 * ENTRY_INFLATE_BYTES_MAX;
+const ENTRY_INFLATE_BYTES_MAX = 1024 * 1024
+const ARCHIVE_INFLATE_BYTES_MAX = 8 * ENTRY_INFLATE_BYTES_MAX
 
-const ARCHIVE_TOTAL_INFLATE_BYTES_MAX = 16 * FEED_ARTIFACT_BYTES_MAX;
+const ARCHIVE_TOTAL_INFLATE_BYTES_MAX = 16 * FEED_ARTIFACT_BYTES_MAX
 
-const isJsonEntry = Str.endsWith(".json");
+const isJsonEntry = Str.endsWith(".json")
 
 /**
  * One artifact of a workflow run, as `GET /actions/runs/{run_id}/artifacts`
@@ -83,10 +86,10 @@ export class FeedArtifactRef extends S.Opaque<FeedArtifactRef, { readonly brand:
     id: S.Int,
     name: Text,
     expired: S.Boolean,
-    size_in_bytes: Count,
+    size_in_bytes: Count
   }).pipe(
     $I.annoteSchema("FeedArtifactRef", {
-      description: "One workflow run artifact as the REST artifact listing returns it.",
+      description: "One workflow run artifact as the REST artifact listing returns it."
     })
   )
 ) {}
@@ -139,10 +142,10 @@ export class FeedReport extends S.Opaque<FeedReport, { readonly brand: unique sy
   S.Struct({
     entry: GateFeedEntry,
     record: GateRecord,
-    logBytes: S.OptionFromOptionalKey(Count),
+    logBytes: S.OptionFromOptionalKey(Count)
   }).pipe(
     $I.annoteSchema("FeedReport", {
-      description: "A gate record read out of a feed artifact, with its feed entry and its raw log's size.",
+      description: "A gate record read out of a feed artifact, with its feed entry and its raw log's size."
     })
   )
 ) {}
@@ -180,23 +183,23 @@ export class FeedArtifact extends S.Opaque<FeedArtifact, { readonly brand: uniqu
     name: Text,
     record: AnyTaskOutcomeRecord,
     reports: S.Array(FeedReport),
-    unreadable: S.Array(RepoRelativeDir),
+    unreadable: S.Array(RepoRelativeDir)
   }).pipe(
     $I.annoteSchema("FeedArtifact", {
-      description: "A feed artifact read: its task-outcome record, its gate records and the unreadable ones.",
+      description: "A feed artifact read: its task-outcome record, its gate records and the unreadable ones."
     })
   )
 ) {}
 
-const decodeTaskOutcomeRecord = S.decodeUnknownOption(S.fromJsonString(AnyTaskOutcomeRecord));
-const decodeGateRecord = S.decodeUnknownOption(GateRecordFromJson);
+const decodeTaskOutcomeRecord = S.decodeUnknownOption(S.fromJsonString(AnyTaskOutcomeRecord))
+const decodeGateRecord = S.decodeUnknownOption(GateRecordFromJson)
 
 const isGateFile = (file: string): boolean =>
-  Str.startsWith(`${GATES_DIR}/`)(file) || pipe(file, Str.includes(`/${GATES_DIR}/`));
+  Str.startsWith(`${GATES_DIR}/`)(file) || pipe(file, Str.includes(`/${GATES_DIR}/`))
 
-const byName = Order.mapInput(Order.String, ([file]: readonly [string, Uint8Array]) => file);
+const byName = Order.mapInput(Order.String, ([file]: readonly [string, Uint8Array]) => file)
 
-const utf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+const utf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes)
 
 const readReport =
   (entries: Readonly<Record<string, Uint8Array>>, sizes: MutableHashMap.MutableHashMap<string, number>) =>
@@ -205,7 +208,7 @@ const readReport =
       R.get(entries, entry.record),
       O.flatMap((bytes) => decodeGateRecord(utf8(bytes))),
       O.map((record) => FeedReport.make({ entry, record, logBytes: MutableHashMap.get(sizes, entry.log) }))
-    );
+    )
 
 /**
  * Read a feed artifact's zip.
@@ -244,27 +247,27 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
     keep: isJsonEntry,
     maxKeptEntryBytes: ENTRY_INFLATE_BYTES_MAX,
     maxKeptTotalBytes: ARCHIVE_INFLATE_BYTES_MAX,
-    maxTotalBytes: ARCHIVE_TOTAL_INFLATE_BYTES_MAX,
+    maxTotalBytes: ARCHIVE_TOTAL_INFLATE_BYTES_MAX
   }).pipe(
     Effect.mapError(
       CiCommandError.new(
         `Artifact ${name} is not a zip archive that inflates to at most ${ARCHIVE_TOTAL_INFLATE_BYTES_MAX} bytes.`
       )
     )
-  );
-  const sizes = MutableHashMap.fromIterable(A.map(archive, (entry) => [entry.path, entry.size] as const));
+  )
+  const sizes = MutableHashMap.fromIterable(A.map(archive, (entry) => [entry.path, entry.size] as const))
   const jsonBytes = Num.sumAll(
     A.map(
       A.filter(archive, (entry) => isJsonEntry(entry.path) && entry.size <= ENTRY_INFLATE_BYTES_MAX),
       (entry) => entry.size
     )
-  );
+  )
   if (jsonBytes > ARCHIVE_INFLATE_BYTES_MAX) {
     return yield* CiCommandError.make({
-      message: `Artifact ${name} declares more than ${ARCHIVE_INFLATE_BYTES_MAX} bytes of JSON entries; none past the limit was read.`,
-    });
+      message: `Artifact ${name} declares more than ${ARCHIVE_INFLATE_BYTES_MAX} bytes of JSON entries; none past the limit was read.`
+    })
   }
-  const entries = R.fromEntries(keptEntries(archive));
+  const entries = R.fromEntries(keptEntries(archive))
   const record = yield* Effect.fromOption(
     pipe(
       A.sort(R.toEntries(entries), byName),
@@ -272,12 +275,12 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
       A.findFirst(([, content]) => decodeTaskOutcomeRecord(utf8(content)))
     ),
     () => CiCommandError.make({ message: `Artifact ${name} holds no task-outcome record.` })
-  );
+  )
   const indexed = AnyTaskOutcomeRecord.match(record, {
     "task-outcomes/v1": () => A.empty<GateFeedEntry>(),
-    "task-outcomes/v2": (v2) => A.filter(v2.reports, (entry) => wanted(entry.gate)),
-  });
-  const read = A.map(indexed, (entry) => ({ entry, report: readReport(entries, sizes)(entry) }));
+    "task-outcomes/v2": (v2) => A.filter(v2.reports, (entry) => wanted(entry.gate))
+  })
+  const read = A.map(indexed, (entry) => ({ entry, report: readReport(entries, sizes)(entry) }))
   return FeedArtifact.make({
     name,
     record,
@@ -285,9 +288,9 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
     unreadable: A.map(
       A.filter(read, ({ report }) => O.isNone(report)),
       ({ entry }) => entry.record
-    ),
-  });
-});
+    )
+  })
+})
 
 /**
  * Download one feed artifact through `GitHubClient` and read it.
@@ -320,17 +323,17 @@ export const downloadFeedArtifact = Effect.fn("CiFeedArtifact.downloadFeedArtifa
 ) {
   if (artifact.expired || artifact.size_in_bytes > FEED_ARTIFACT_BYTES_MAX) {
     return yield* CiCommandError.make({
-      message: `Artifact ${artifact.name} is expired or over ${FEED_ARTIFACT_BYTES_MAX} bytes.`,
-    });
+      message: `Artifact ${artifact.name} is expired or over ${FEED_ARTIFACT_BYTES_MAX} bytes.`
+    })
   }
-  const client = yield* GitHubClient;
-  const { owner, repo } = yield* Repo;
+  const client = yield* GitHubClient
+  const { owner, repo } = yield* Repo
   const bytes = yield* client
     .requestDecoded(
       "GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip",
       { owner, repo, artifact_id: artifact.id },
       S.instanceOf(ArrayBuffer)
     )
-    .pipe(CiCommandError.mapError(`Failed to download artifact ${artifact.name}.`));
-  return yield* readFeedArchive(bytes, artifact.name, wanted);
-});
+    .pipe(CiCommandError.mapError(`Failed to download artifact ${artifact.name}.`))
+  return yield* readFeedArchive(bytes, artifact.name, wanted)
+})

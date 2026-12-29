@@ -27,12 +27,6 @@
       "automerge": true
     },
     {
-      "description": "Group Biome updates",
-      "matchPackagePatterns": ["^@biomejs/"],
-      "groupName": "Biome",
-      "automerge": true
-    },
-    {
       "description": "Group test tooling updates",
       "matchPackageNames": ["vitest", "@vitest/coverage-v8", "@effect/vitest"],
       "groupName": "Test tooling",

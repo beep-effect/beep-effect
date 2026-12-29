@@ -1,11 +1,11 @@
-import { assert } from "@effect/vitest";
-import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
-import { dual } from "effect/Function";
-import * as PlatformError from "effect/PlatformError";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import type * as FileSystem from "effect/FileSystem";
+import { assert } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
+import type * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
 
 const ErrnoFields = S.Struct({
   code: S.optionalKey(S.String),
@@ -14,29 +14,27 @@ const ErrnoFields = S.Struct({
   path: S.optionalKey(S.String),
   name: S.optionalKey(S.String),
   message: S.optionalKey(S.String),
-  _tag: S.optionalKey(S.Unknown),
-});
+  _tag: S.optionalKey(S.Unknown)
+})
 
 /** Runs `f`, which must throw, and returns what it threw. */
 export const thrown = (f: () => unknown): typeof ErrnoFields.Type => {
   try {
-    f();
+    f()
   } catch (e) {
-    assert(S.is(ErrnoFields)(e));
-    return e;
+    assert(S.is(ErrnoFields)(e))
+    return e
   }
-  throw new Error("expected a throw");
-};
+  throw new Error("expected a throw")
+}
 
 /** A typed PermissionDenied failure for a fault handler. */
 export const denied: {
-  (path: string): (method: string) => PlatformError.PlatformError;
-  (method: string, path: string): PlatformError.PlatformError;
-} = dual(
-  2,
-  (method: string, path: string): PlatformError.PlatformError =>
-    PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method, pathOrDescriptor: path })
-);
+  (path: string): (method: string) => PlatformError.PlatformError
+  (method: string, path: string): PlatformError.PlatformError
+} = dual(2, (method: string, path: string): PlatformError.PlatformError =>
+  PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method, pathOrDescriptor: path })
+)
 
 /**
  * Collects the first `count` watch events `mutation` causes. Subscription
@@ -54,12 +52,12 @@ export const collectWatch = Effect.fnUntraced(function* (
 ) {
   const events = yield* fs
     .watch(path, options)
-    .pipe(Stream.take(count), Stream.runCollect, Effect.forkChild({ startImmediately: true }));
-  yield* Effect.yieldNow;
-  yield* mutation;
-  const join1 = yield* Fiber.join(events);
-  return Array.from(join1);
-});
+    .pipe(Stream.take(count), Stream.runCollect, Effect.forkChild({ startImmediately: true }))
+  yield* Effect.yieldNow
+  yield* mutation
+  const join1 = yield* Fiber.join(events)
+  return Array.from(join1)
+})
 
 /**
  * The first event a watcher sees after `probe`. `sentinel` is a mutation the
@@ -75,11 +73,11 @@ export const firstEvent = Effect.fnUntraced(function* (
 ) {
   const events = yield* fs
     .watch(path, options)
-    .pipe(Stream.take(1), Stream.runCollect, Effect.forkChild({ startImmediately: true }));
-  yield* Effect.yieldNow;
-  yield* probe;
-  yield* sentinel;
-  const join2 = yield* Fiber.join(events);
-  const [event] = Array.from(join2);
-  return event;
-});
+    .pipe(Stream.take(1), Stream.runCollect, Effect.forkChild({ startImmediately: true }))
+  yield* Effect.yieldNow
+  yield* probe
+  yield* sentinel
+  const join2 = yield* Fiber.join(events)
+  const [event] = Array.from(join2)
+  return event
+})

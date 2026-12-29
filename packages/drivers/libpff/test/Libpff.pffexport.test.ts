@@ -1,52 +1,47 @@
+import { NodeServices } from "@effect/platform-node"
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
+import { describe, expect, vi } from "@effect/vitest"
+import { assertNone, assertSome } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Base64 from "effect/encoding/Base64"
+
+import { ArtifactId, ArtifactLocator, ContentDigest, OperationId, SourceArtifact } from "@beep/file-processing/Artifact"
+import { ExportArchiveOperation } from "@beep/file-processing/Operation"
 import {
-  ArtifactId,
-  ArtifactLocator,
-  ContentDigest,
-  OperationId,
-  SourceArtifact,
-} from "@beep/file-processing/Artifact";
-import { ExportArchiveOperation } from "@beep/file-processing/Operation";
-import {
-  encodePffexportMessageRecordJson,
-  makePffexportFileProcessingEngine,
   PFFEXPORT_MESSAGES_SUFFIX,
   PffexportEngineConfig,
   PffexportMessageRecord,
-} from "@beep/libpff";
-import { PosixPath } from "@beep/schema/PosixPath";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { NodeServices } from "@effect/platform-node";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { describe, expect, vi } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+  encodePffexportMessageRecordJson,
+  makePffexportFileProcessingEngine
+} from "@beep/libpff"
+import { PosixPath } from "@beep/schema/PosixPath"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-const TestServices = Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest);
+const TestServices = Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest)
 
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
-const decodeArtifactId = S.decodeEffect(ArtifactId);
-const decodeContentDigest = S.decodeEffect(ContentDigest);
-const decodeOperationId = S.decodeEffect(OperationId);
-const decodePffexportEngineConfig = S.decodeEffect(PffexportEngineConfig);
-const decodePosixPath = S.decodeEffect(PosixPath);
-const decodeMessageRecord = S.decodeUnknownEffect(S.fromJsonString(PffexportMessageRecord));
-const PffexportMessageRecordArbitrary = Arbitrary.schema(PffexportMessageRecord);
-const fixtureDigestHex = "166df44db090f14dbb3ec7730fc17e78c170477163a6c913e5485d075c4b92d0";
+const decodeArtifactId = S.decodeEffect(ArtifactId)
+const decodeContentDigest = S.decodeEffect(ContentDigest)
+const decodeOperationId = S.decodeEffect(OperationId)
+const decodePffexportEngineConfig = S.decodeEffect(PffexportEngineConfig)
+const decodePosixPath = S.decodeEffect(PosixPath)
+const decodeMessageRecord = S.decodeUnknownEffect(S.fromJsonString(PffexportMessageRecord))
+const PffexportMessageRecordArbitrary = Arbitrary.schema(PffexportMessageRecord)
+const fixtureDigestHex = "166df44db090f14dbb3ec7730fc17e78c170477163a6c913e5485d075c4b92d0"
 
-const stubVersionBanner = 'if [ "$1" = "-V" ]; then printf "pffexport 20260608\\n\\nCopyright (C) test\\n"; exit 0; fi';
+const stubVersionBanner = 'if [ "$1" = "-V" ]; then printf "pffexport 20260608\\n\\nCopyright (C) test\\n"; exit 0; fi'
 
 const stubPffexport = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -78,7 +73,7 @@ for base in $bases; do
   printf 'sent body' > "$sent/Message.txt"
 done
 exit 0
-`;
+`
 
 const backslashNameStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -94,13 +89,13 @@ printf 'Subject: synthetic\\n' > "$item/OutlookHeaders.txt"
 printf 'synthetic body' > "$item/Message.txt"
 printf 'original' > "$item/Attachments/a\\\\b.pdf"
 exit 0
-`;
+`
 
 const backslashCollisionStub = Str.replace(
   "printf 'original'",
   `printf 'preserved' > "$item/Attachments/a%5Cb.pdf"
 printf 'original'`
-)(backslashNameStub);
+)(backslashNameStub)
 
 const unevenBudgetStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -119,7 +114,7 @@ printf 'Subject:\tsmall\n' > "$small/OutlookHeaders.txt"
 printf 'x%.0s' {1..2048} > "$large/Message.txt"
 printf 'ok' > "$small/Message.txt"
 exit 0
-`;
+`
 
 const overlongHtmlBodyLineStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -135,7 +130,7 @@ printf 'Subject:\\toverlong body\\n' > "$item/OutlookHeaders.txt"
 long=$(printf 'x%.0s' $(seq 1 1200))
 printf '<p>%s</p>' "$long" > "$item/Message.html"
 exit 0
-`;
+`
 
 const engineOwnedMessageEmlStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -151,12 +146,12 @@ printf 'Subject:\\tcollision\\n' > "$item/OutlookHeaders.txt"
 printf 'body text' > "$item/Message.txt"
 printf 'engine-owned eml bytes' > "$item/Message.eml"
 exit 0
-`;
+`
 
 const segfaultAfterVersionProbeStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
 kill -SEGV $$
-`;
+`
 
 const sleepingStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -170,7 +165,7 @@ trap 'printf terminated > "$target.cancelled"; exit 143' TERM
 printf ready > "$target.ready"
 sleep 1
 printf 'late write' > "$target.late"
-`;
+`
 
 const symlinkOutputStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -183,16 +178,16 @@ done
 mkdir -p "$target.export"
 ln -s /etc/passwd "$target.export/escaped"
 exit 0
-`;
+`
 
 const failingStub = `#!/usr/bin/env bash
 exit 2
-`;
+`
 
 const emptyOutputStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
 exit 0
-`;
+`
 
 const headersOnlyStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
@@ -206,13 +201,13 @@ item="$target.export/Top of Personal Folders/Inbox/Message00001"
 mkdir -p "$item"
 printf 'Subject:\theaders only\n' > "$item/OutlookHeaders.txt"
 exit 0
-`;
+`
 
 const corruptFailingStub = `#!/usr/bin/env bash
 ${stubVersionBanner}
 printf 'input archive is corrupt\n' >&2
 exit 2
-`;
+`
 
 const bwrapStub = `#!/usr/bin/env bash
 set -eu
@@ -264,30 +259,30 @@ for argument in "$@"; do
   mapped+=("$mapped_argument")
 done
 exec "$mapped_command" "\${mapped[@]}"
-`;
+`
 
 const makeMissingBinaryEngine = (exportRoot: string) =>
   makePffexportFileProcessingEngine(
     PffexportEngineConfig.make({ exportRoot, pffexportPath: "/nonexistent/pffexport-missing" })
-  );
+  )
 
 const fixture = Effect.fn(function* (stubScript: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "libpff-pffexport-test-" });
-  const stubPath = path.join(dir, "pffexport-stub");
-  yield* fs.writeFileString(stubPath, stubScript);
-  yield* fs.chmod(stubPath, 0o755);
-  const sourcePath = path.join(dir, "mailbox.pst");
-  const sourceBytes = new TextEncoder().encode("not a real pst");
-  yield* fs.writeFile(sourcePath, sourceBytes);
-  const exportRoot = path.join(dir, "out");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "libpff-pffexport-test-" })
+  const stubPath = path.join(dir, "pffexport-stub")
+  yield* fs.writeFileString(stubPath, stubScript)
+  yield* fs.chmod(stubPath, 0o755)
+  const sourcePath = path.join(dir, "mailbox.pst")
+  const sourceBytes = new TextEncoder().encode("not a real pst")
+  yield* fs.writeFile(sourcePath, sourceBytes)
+  const exportRoot = path.join(dir, "out")
 
-  const artifactId = yield* decodeArtifactId(`artifact:${fixtureDigestHex}`);
-  const digest = yield* decodeContentDigest(`sha256:${fixtureDigestHex}`);
-  const operationId = yield* decodeOperationId(`operation:${fixtureDigestHex}`);
-  const locatorValue = yield* decodePosixPath(sourcePath);
-  const relativePath = yield* decodePosixPath("mailbox.pst");
+  const artifactId = yield* decodeArtifactId(`artifact:${fixtureDigestHex}`)
+  const digest = yield* decodeContentDigest(`sha256:${fixtureDigestHex}`)
+  const operationId = yield* decodeOperationId(`operation:${fixtureDigestHex}`)
+  const locatorValue = yield* decodePosixPath(sourcePath)
+  const relativePath = yield* decodePosixPath("mailbox.pst")
 
   const operation = ExportArchiveOperation.make({
     format: "pst",
@@ -302,184 +297,184 @@ const fixture = Effect.fn(function* (stubScript: string) {
       name: "mailbox.pst",
       relativePath,
       sizeBytes: S.Natural.make(sourceBytes.length),
-      bytes: sourceBytes,
-    }),
-  });
+      bytes: sourceBytes
+    })
+  })
 
-  return { exportRoot, operation, stubPath };
-});
+  return { exportRoot, operation, stubPath }
+})
 
 const readExported = Effect.fn(function* (exportRoot: string, relativePath: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fs.readFileString(path.join(exportRoot, relativePath));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  return yield* fs.readFileString(path.join(exportRoot, relativePath))
+})
 
 describe("makePffexportFileProcessingEngine", { concurrent: false }, () => {
   it.effect.prop(
     "round-trips schema-derived message records through the JSONL string codec",
     [PffexportMessageRecordArbitrary],
     Effect.fnUntraced(function* ([record]) {
-      const json = yield* encodePffexportMessageRecordJson(record);
-      const decoded = yield* decodeMessageRecord(json);
-      const encodedPffexportMessageRecordJson = yield* encodePffexportMessageRecordJson(decoded);
-      expect(encodedPffexportMessageRecordJson).toBe(json);
+      const json = yield* encodePffexportMessageRecordJson(record)
+      const decoded = yield* decodeMessageRecord(json)
+      const encodedPffexportMessageRecordJson = yield* encodePffexportMessageRecordJson(decoded)
+      expect(encodedPffexportMessageRecordJson).toBe(json)
     }),
     { arbitrary: fcRuns(25) }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })("portable engine names", (it) => {
     it.effect(
       "escapes backslash files and folders while preserving EML display names",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(backslashNameStub);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(backslashNameStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
-        const result = yield* engine.exportArchive(operation);
-        expect(result.warnings).toEqual([]);
+        )
+        const result = yield* engine.exportArchive(operation)
+        expect(result.warnings).toEqual([])
         for (const child of result.children) {
-          expect(S.is(PosixPath)(child.relativePath)).toBe(true);
-          const exists1 = yield* fs.exists(path.join(exportRoot, child.relativePath));
-          expect(exists1).toBe(true);
-          const realPath2 = yield* fs.realPath(path.join(exportRoot, child.relativePath));
-          expect(realPath2).toBe(path.join(exportRoot, child.relativePath));
+          expect(S.is(PosixPath)(child.relativePath)).toBe(true)
+          const exists1 = yield* fs.exists(path.join(exportRoot, child.relativePath))
+          expect(exists1).toBe(true)
+          const realPath2 = yield* fs.realPath(path.join(exportRoot, child.relativePath))
+          expect(realPath2).toBe(path.join(exportRoot, child.relativePath))
         }
-        const item = path.join(exportRoot, `${operation.source.id}.export`, "folder%5Cpart", "Message00001");
-        const readFileString3 = yield* fs.readFileString(path.join(item, "Attachments", "a%5Cb.pdf"));
-        expect(readFileString3).toBe("original");
-        const readFileString4 = yield* fs.readFileString(path.join(item, "Message.eml"));
-        expect(readFileString4).toContain('filename="a\\\\b.pdf"');
+        const item = path.join(exportRoot, `${operation.source.id}.export`, "folder%5Cpart", "Message00001")
+        const readFileString3 = yield* fs.readFileString(path.join(item, "Attachments", "a%5Cb.pdf"))
+        expect(readFileString3).toBe("original")
+        const readFileString4 = yield* fs.readFileString(path.join(item, "Message.eml"))
+        expect(readFileString4).toContain('filename="a\\\\b.pdf"')
       })
-    );
+    )
 
     it.effect(
       "refuses backslash escape collisions without renaming or overwriting",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(backslashCollisionStub);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(backslashCollisionStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
-        const result = yield* engine.exportArchive(operation);
-        expect(A.some(result.warnings, Str.includes("non-portable path"))).toBe(true);
+        )
+        const result = yield* engine.exportArchive(operation)
+        expect(A.some(result.warnings, Str.includes("non-portable path"))).toBe(true)
         const root = path.join(
           exportRoot,
           `${operation.source.id}.export`,
           "folder%5Cpart",
           "Message00001",
           "Attachments"
-        );
-        const readFileString5 = yield* fs.readFileString(path.join(root, "a\\b.pdf"));
-        expect(readFileString5).toBe("original");
-        const readFileString6 = yield* fs.readFileString(path.join(root, "a%5Cb.pdf"));
-        expect(readFileString6).toBe("preserved");
+        )
+        const readFileString5 = yield* fs.readFileString(path.join(root, "a\\b.pdf"))
+        expect(readFileString5).toBe("original")
+        const readFileString6 = yield* fs.readFileString(path.join(root, "a%5Cb.pdf"))
+        expect(readFileString6).toBe("preserved")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("exports directly from a file locator when the caller omits source bytes", (it) => {
     it.effect(
       "exports directly from a file locator when the caller omits source bytes",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
         const config = yield* decodePffexportEngineConfig({
           exportRoot,
-          pffexportPath: stubPath,
-        });
-        const engine = yield* makePffexportFileProcessingEngine(config);
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+          pffexportPath: stubPath
+        })
+        const engine = yield* makePffexportFileProcessingEngine(config)
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
         const operationWithoutBytes = ExportArchiveOperation.make({
           ...operation,
-          source: SourceArtifact.make(sourceWithoutBytes),
-        });
+          source: SourceArtifact.make(sourceWithoutBytes)
+        })
 
-        const result = yield* engine.exportArchive(operationWithoutBytes);
+        const result = yield* engine.exportArchive(operationWithoutBytes)
 
-        expect(result.children.length).toBeGreaterThan(0);
-        expect(result.sourceArtifactId).toBe(operation.source.id);
+        expect(result.children.length).toBeGreaterThan(0)
+        expect(result.sourceArtifactId).toBe(operation.source.id)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { excludeTestServices: true })(
     "isolates a file-locator export inside bubblewrap when configured",
     (it) => {
       it.effect("isolates a file-locator export inside bubblewrap when configured", (context) =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const bwrapPath = "/usr/bin/bwrap";
+          const fs = yield* FileSystem.FileSystem
+          const bwrapPath = "/usr/bin/bwrap"
           if (!(yield* fs.exists(bwrapPath))) {
-            return yield* Effect.sync(() => context.skip("bubblewrap binary is absent at /usr/bin/bwrap"));
+            return yield* Effect.sync(() => context.skip("bubblewrap binary is absent at /usr/bin/bwrap"))
           }
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({
               bwrapPath: O.some(bwrapPath),
               exportRoot,
-              pffexportPath: stubPath,
+              pffexportPath: stubPath
             })
-          );
-          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+          )
+          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
           const result = yield* engine.exportArchive(
             ExportArchiveOperation.make({
               ...operation,
-              source: SourceArtifact.make(sourceWithoutBytes),
+              source: SourceArtifact.make(sourceWithoutBytes)
             })
-          );
+          )
 
-          expect(result.children.length).toBeGreaterThan(0);
-          expect(result.warnings).toStrictEqual([]);
+          expect(result.children.length).toBeGreaterThan(0)
+          expect(result.warnings).toStrictEqual([])
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("binds an external shebang interpreter prefix into the sandbox", (it) => {
     it.effect(
       "binds an external shebang interpreter prefix into the sandbox",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-        const fixtureRoot = path.dirname(stubPath);
-        const interpreterPrefix = path.join(fixtureRoot, "interpreter");
-        const interpreterPath = path.join(interpreterPrefix, "bin", "bash");
-        const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport");
-        const bwrapPath = path.join(fixtureRoot, "bwrap-stub");
-        yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true });
-        yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true });
-        yield* fs.symlink("/bin/bash", interpreterPath);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+        const fixtureRoot = path.dirname(stubPath)
+        const interpreterPrefix = path.join(fixtureRoot, "interpreter")
+        const interpreterPath = path.join(interpreterPrefix, "bin", "bash")
+        const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport")
+        const bwrapPath = path.join(fixtureRoot, "bwrap-stub")
+        yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true })
+        yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true })
+        yield* fs.symlink("/bin/bash", interpreterPath)
         yield* fs.writeFileString(
           launcherPath,
           pipe(stubPffexport, Str.replace("#!/usr/bin/env bash", `#!${interpreterPath}`))
-        );
-        yield* fs.chmod(launcherPath, 0o755);
-        yield* fs.writeFileString(bwrapPath, bwrapStub);
-        yield* fs.chmod(bwrapPath, 0o755);
+        )
+        yield* fs.chmod(launcherPath, 0o755)
+        yield* fs.writeFileString(bwrapPath, bwrapStub)
+        yield* fs.chmod(bwrapPath, 0o755)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
-            pffexportPath: launcherPath,
+            pffexportPath: launcherPath
           })
-        );
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+        )
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
         const result = yield* engine.exportArchive(
           ExportArchiveOperation.make({
             ...operation,
-            source: SourceArtifact.make(sourceWithoutBytes),
+            source: SourceArtifact.make(sourceWithoutBytes)
           })
-        );
+        )
 
-        expect(result.children.length).toBeGreaterThan(0);
+        expect(result.children.length).toBeGreaterThan(0)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { excludeTestServices: true, timeout: 30_000 })(
     "uses a standard-root env interpreter without an additional runtime bind",
@@ -487,24 +482,24 @@ describe("makePffexportFileProcessingEngine", { concurrent: false }, () => {
       it.effect(
         "uses a standard-root env interpreter without an additional runtime bind",
         Effect.fnUntraced(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-          const bwrapPath = path.join(path.dirname(stubPath), "standard-env-bwrap");
-          const bwrapArgumentsPath = path.join(path.dirname(stubPath), "standard-env-bwrap-arguments");
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+          const bwrapPath = path.join(path.dirname(stubPath), "standard-env-bwrap")
+          const bwrapArgumentsPath = path.join(path.dirname(stubPath), "standard-env-bwrap-arguments")
           const hostPathPinnedToStandardRoots = Effect.acquireRelease(
             Effect.sync(() => vi.stubEnv("PATH", "/usr/bin:/bin")),
             () => Effect.sync(() => vi.unstubAllEnvs())
-          );
-          yield* hostPathPinnedToStandardRoots;
+          )
+          yield* hostPathPinnedToStandardRoots
           yield* fs.writeFileString(
             stubPath,
             pipe(
               stubPffexport,
               Str.replace("#!/usr/bin/env bash", "#!/usr/bin/env -S -a pffexport -u BEEP_UNUSED bash")
             )
-          );
-          yield* fs.chmod(stubPath, 0o755);
+          )
+          yield* fs.chmod(stubPath, 0o755)
           yield* fs.writeFileString(
             bwrapPath,
             pipe(
@@ -518,106 +513,106 @@ fi
 exec "$mapped_command" "\${mapped[@]}"`
               )
             )
-          );
-          yield* fs.chmod(bwrapPath, 0o755);
+          )
+          yield* fs.chmod(bwrapPath, 0o755)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ bwrapPath: O.some(bwrapPath), exportRoot, pffexportPath: stubPath })
-          );
-          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+          )
+          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
           const result = yield* engine.exportArchive(
             ExportArchiveOperation.make({ ...operation, source: SourceArtifact.make(sourceWithoutBytes) })
-          );
+          )
 
-          expect(result.children.length).toBeGreaterThan(0);
-          const bwrapArguments = yield* fs.readFileString(bwrapArgumentsPath);
-          expect(bwrapArguments).toContain("--setenv\nPATH\n/usr/bin:/bin\n");
+          expect(result.children.length).toBeGreaterThan(0)
+          const bwrapArguments = yield* fs.readFileString(bwrapArgumentsPath)
+          expect(bwrapArguments).toContain("--setenv\nPATH\n/usr/bin:/bin\n")
           expect(
             bwrapArguments,
             "the env interpreter comes from the standard roots, never a non-standard bash such as a nix-store one first on the host PATH"
-          ).toContain(`--\n/usr/bin/env\n-S\n-a pffexport -u BEEP_UNUSED bash\n${stubPath}\n`);
-          expect(bwrapArguments).not.toContain("--ro-bind\n/\n/\n");
+          ).toContain(`--\n/usr/bin/env\n-S\n-a pffexport -u BEEP_UNUSED bash\n${stubPath}\n`)
+          expect(bwrapArguments).not.toContain("--ro-bind\n/\n/\n")
         }),
         { concurrent: false }
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("fails closed when a sandboxed executable cannot be resolved", (it) => {
     it.effect(
       "fails closed when a sandboxed executable cannot be resolved",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-        const bwrapPath = path.join(path.dirname(stubPath), "unresolved-command-bwrap");
-        yield* fs.writeFileString(bwrapPath, bwrapStub);
-        yield* fs.chmod(bwrapPath, 0o755);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+        const bwrapPath = path.join(path.dirname(stubPath), "unresolved-command-bwrap")
+        yield* fs.writeFileString(bwrapPath, bwrapStub)
+        yield* fs.chmod(bwrapPath, 0o755)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
-            pffexportPath: "beep-definitely-missing-pffexport",
+            pffexportPath: "beep-definitely-missing-pffexport"
           })
-        );
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+        )
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
         const error = yield* engine
           .exportArchive(ExportArchiveOperation.make({ ...operation, source: SourceArtifact.make(sourceWithoutBytes) }))
-          .pipe(Effect.flip);
+          .pipe(Effect.flip)
 
-        expect(error.reason).toBe("engine-unavailable");
+        expect(error.reason).toBe("engine-unavailable")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("binds an external canonical target reached through a covered shebang symlink", (it) => {
     it.effect(
       "binds an external canonical target reached through a covered shebang symlink",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-        const fixtureRoot = path.dirname(stubPath);
-        const interpreterPrefix = path.join(fixtureRoot, "interpreter");
-        const interpreterPath = path.join(interpreterPrefix, "bin", "bash");
-        const coveredInterpreterPath = path.join("/var/tmp", `${path.basename(fixtureRoot)}-bash`);
-        const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport");
-        const bwrapPath = path.join(fixtureRoot, "bwrap-stub");
-        yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true });
-        yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true });
-        yield* fs.copy("/bin/bash", interpreterPath);
-        yield* fs.chmod(interpreterPath, 0o755);
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+        const fixtureRoot = path.dirname(stubPath)
+        const interpreterPrefix = path.join(fixtureRoot, "interpreter")
+        const interpreterPath = path.join(interpreterPrefix, "bin", "bash")
+        const coveredInterpreterPath = path.join("/var/tmp", `${path.basename(fixtureRoot)}-bash`)
+        const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport")
+        const bwrapPath = path.join(fixtureRoot, "bwrap-stub")
+        yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true })
+        yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true })
+        yield* fs.copy("/bin/bash", interpreterPath)
+        yield* fs.chmod(interpreterPath, 0o755)
         yield* Effect.acquireRelease(fs.symlink(interpreterPath, coveredInterpreterPath), () =>
           fs.remove(coveredInterpreterPath).pipe(Effect.orDie)
-        );
+        )
         yield* fs.writeFileString(
           launcherPath,
           pipe(stubPffexport, Str.replace("#!/usr/bin/env bash", `#!${coveredInterpreterPath}`))
-        );
-        yield* fs.chmod(launcherPath, 0o755);
-        yield* fs.writeFileString(bwrapPath, bwrapStub);
-        yield* fs.chmod(bwrapPath, 0o755);
+        )
+        yield* fs.chmod(launcherPath, 0o755)
+        yield* fs.writeFileString(bwrapPath, bwrapStub)
+        yield* fs.chmod(bwrapPath, 0o755)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
-            pffexportPath: launcherPath,
+            pffexportPath: launcherPath
           })
-        );
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+        )
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
         const result = yield* engine.exportArchive(
           ExportArchiveOperation.make({
             ...operation,
-            source: SourceArtifact.make(sourceWithoutBytes),
+            source: SourceArtifact.make(sourceWithoutBytes)
           })
-        );
+        )
 
-        expect(result.children.length).toBeGreaterThan(0);
+        expect(result.children.length).toBeGreaterThan(0)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { excludeTestServices: true })(
     "invokes an env-selected interpreter through its canonical path-sensitive prefix",
@@ -625,177 +620,177 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "invokes an env-selected interpreter through its canonical path-sensitive prefix",
         Effect.fnUntraced(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-          const fixtureRoot = path.dirname(stubPath);
-          const interpreterPrefix = path.join(fixtureRoot, "interpreter");
-          const commandName = `${path.basename(fixtureRoot)} bash`;
-          const interpreterPath = path.join(interpreterPrefix, "bin", commandName);
-          const commandDirectory = path.dirname(process.execPath);
-          const commandPath = path.join(commandDirectory, commandName);
-          const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport");
-          const bwrapPath = path.join(fixtureRoot, "bwrap-stub");
-          const bwrapArgumentsPath = path.join(fixtureRoot, "bwrap-arguments");
-          yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true });
-          yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true });
-          yield* fs.copy("/bin/bash", interpreterPath);
-          yield* fs.chmod(interpreterPath, 0o755);
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+          const fixtureRoot = path.dirname(stubPath)
+          const interpreterPrefix = path.join(fixtureRoot, "interpreter")
+          const commandName = `${path.basename(fixtureRoot)} bash`
+          const interpreterPath = path.join(interpreterPrefix, "bin", commandName)
+          const commandDirectory = path.dirname(process.execPath)
+          const commandPath = path.join(commandDirectory, commandName)
+          const launcherPath = path.join(fixtureRoot, "launcher", "bin", "pffexport")
+          const bwrapPath = path.join(fixtureRoot, "bwrap-stub")
+          const bwrapArgumentsPath = path.join(fixtureRoot, "bwrap-arguments")
+          yield* fs.makeDirectory(path.dirname(interpreterPath), { recursive: true })
+          yield* fs.makeDirectory(path.dirname(launcherPath), { recursive: true })
+          yield* fs.copy("/bin/bash", interpreterPath)
+          yield* fs.chmod(interpreterPath, 0o755)
           yield* Effect.acquireRelease(fs.symlink(interpreterPath, commandPath), () =>
             fs.remove(commandPath).pipe(Effect.orDie)
-          );
-          const splitString = `'${commandName}' -c 'exec /bin/bash "$0" "$@"'`;
+          )
+          const splitString = `'${commandName}' -c 'exec /bin/bash "$0" "$@"'`
           yield* fs.writeFileString(
             launcherPath,
             pipe(stubPffexport, Str.replace("#!/usr/bin/env bash", `#!/usr/bin/env -S ${splitString}`))
-          );
-          yield* fs.chmod(launcherPath, 0o755);
+          )
+          yield* fs.chmod(launcherPath, 0o755)
           yield* fs.writeFileString(
             bwrapPath,
             pipe(bwrapStub, Str.replace("set -eu", `set -eu\nprintf '%s\\n' "$@" > ${bwrapArgumentsPath}`))
-          );
-          yield* fs.chmod(bwrapPath, 0o755);
+          )
+          yield* fs.chmod(bwrapPath, 0o755)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({
               bwrapPath: O.some(bwrapPath),
               exportRoot,
-              pffexportPath: launcherPath,
+              pffexportPath: launcherPath
             })
-          );
-          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+          )
+          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
           const result = yield* engine.exportArchive(
             ExportArchiveOperation.make({
               ...operation,
-              source: SourceArtifact.make(sourceWithoutBytes),
+              source: SourceArtifact.make(sourceWithoutBytes)
             })
-          );
+          )
 
-          expect(result.children.length).toBeGreaterThan(0);
-          const bwrapArguments = yield* fs.readFileString(bwrapArgumentsPath);
-          expect(bwrapArguments).toContain(`--ro-bind\n${interpreterPrefix}\n${interpreterPrefix}\n`);
-          expect(bwrapArguments).toContain("--setenv\nPATH\n");
-          expect(bwrapArguments).toContain(":/usr/bin:/bin\n");
-          expect(bwrapArguments).toContain(`--\n/usr/bin/env\n-S\n${splitString}\n${launcherPath}\n`);
-          expect(bwrapArguments).not.toContain(`--\n${interpreterPath}\n`);
-          expect(bwrapArguments).not.toContain(`/usr/bin/${commandName}`);
+          expect(result.children.length).toBeGreaterThan(0)
+          const bwrapArguments = yield* fs.readFileString(bwrapArgumentsPath)
+          expect(bwrapArguments).toContain(`--ro-bind\n${interpreterPrefix}\n${interpreterPrefix}\n`)
+          expect(bwrapArguments).toContain("--setenv\nPATH\n")
+          expect(bwrapArguments).toContain(":/usr/bin:/bin\n")
+          expect(bwrapArguments).toContain(`--\n/usr/bin/env\n-S\n${splitString}\n${launcherPath}\n`)
+          expect(bwrapArguments).not.toContain(`--\n${interpreterPath}\n`)
+          expect(bwrapArguments).not.toContain(`/usr/bin/${commandName}`)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("rejects malformed or unavailable sandbox shebang interpreters", (it) => {
     it.effect(
       "rejects malformed or unavailable sandbox shebang interpreters",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
         const cases = [
           ["env-without-command", "#!/usr/bin/env -S", "archive-export-failed"],
           ["missing-env-command", "#!/usr/bin/env beep-missing-sandbox-runtime", "engine-unavailable"],
           ["missing-direct-interpreter", "#!/beep/missing/sandbox-runtime", "engine-unavailable"],
-          ["directory-interpreter", "#!$FIXTURE_ROOT", "engine-unavailable"],
-        ] as const;
+          ["directory-interpreter", "#!$FIXTURE_ROOT", "engine-unavailable"]
+        ] as const
 
         for (const [name, shebang, expectedReason] of cases) {
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-          const fixtureRoot = path.dirname(stubPath);
-          const launcherPath = path.join(fixtureRoot, `${name}-pffexport`);
-          const bwrapPath = path.join(fixtureRoot, `${name}-bwrap`);
-          yield* fs.writeFileString(launcherPath, stubPffexport);
-          yield* fs.chmod(launcherPath, 0o755);
-          yield* fs.writeFileString(bwrapPath, bwrapStub);
-          yield* fs.chmod(bwrapPath, 0o755);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+          const fixtureRoot = path.dirname(stubPath)
+          const launcherPath = path.join(fixtureRoot, `${name}-pffexport`)
+          const bwrapPath = path.join(fixtureRoot, `${name}-bwrap`)
+          yield* fs.writeFileString(launcherPath, stubPffexport)
+          yield* fs.chmod(launcherPath, 0o755)
+          yield* fs.writeFileString(bwrapPath, bwrapStub)
+          yield* fs.chmod(bwrapPath, 0o755)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({
               bwrapPath: O.some(bwrapPath),
               exportRoot,
-              pffexportPath: launcherPath,
+              pffexportPath: launcherPath
             })
-          );
+          )
           yield* fs.writeFileString(
             launcherPath,
             pipe(stubPffexport, Str.replace("#!/usr/bin/env bash", Str.replace("$FIXTURE_ROOT", fixtureRoot)(shebang)))
-          );
-          yield* fs.chmod(launcherPath, 0o755);
-          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+          )
+          yield* fs.chmod(launcherPath, 0o755)
+          const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
           const error = yield* engine
             .exportArchive(
               ExportArchiveOperation.make({
                 ...operation,
-                source: SourceArtifact.make(sourceWithoutBytes),
+                source: SourceArtifact.make(sourceWithoutBytes)
               })
             )
-            .pipe(Effect.flip);
+            .pipe(Effect.flip)
 
-          expect(error.reason, name).toBe(expectedReason);
+          expect(error.reason, name).toBe(expectedReason)
         }
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("rejects non-file sources without bytes", (it) => {
     it.effect(
       "rejects non-file sources without bytes",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+        )
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
         const syntheticSource = SourceArtifact.make({
           ...sourceWithoutBytes,
-          locator: ArtifactLocator.make({ kind: "synthetic", value: operation.source.relativePath }),
-        });
+          locator: ArtifactLocator.make({ kind: "synthetic", value: operation.source.relativePath })
+        })
         const exportError = yield* engine
           .exportArchive(ExportArchiveOperation.make({ ...operation, source: syntheticSource }))
-          .pipe(Effect.flip);
+          .pipe(Effect.flip)
 
-        expect(exportError.reason).toBe("archive-export-failed");
+        expect(exportError.reason).toBe("archive-export-failed")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("reports a successful pffexport run that produces no children", (it) => {
     it.effect(
       "reports a successful pffexport run that produces no children",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(emptyOutputStub);
+        const { exportRoot, operation, stubPath } = yield* fixture(emptyOutputStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const result = yield* engine.exportArchive(operation);
+        const result = yield* engine.exportArchive(operation)
 
-        expect(result.children).toStrictEqual([]);
-        expect(result.warnings).toContain("pffexport produced no exported children for this archive.");
+        expect(result.children).toStrictEqual([])
+        expect(result.warnings).toContain("pffexport produced no exported children for this archive.")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { timeout: 30_000 })("assembles a headers-only message without an exported body", (it) => {
     it.effect(
       "assembles a headers-only message without an exported body",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(headersOnlyStub);
+        const { exportRoot, operation, stubPath } = yield* fixture(headersOnlyStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const result = yield* engine.exportArchive(operation);
+        const result = yield* engine.exportArchive(operation)
 
-        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(false);
+        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(false)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("maps filesystem failures at each export traversal boundary", (it) => {
     it.effect(
       "maps filesystem failures at each export traversal boundary",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
         for (const failurePoint of [
           "makeDirectory",
           "exists",
@@ -806,11 +801,11 @@ exec "$mapped_command" "\${mapped[@]}"`
           "readFile",
           "writeFile",
           "writeMessagesJsonl",
-          "sourceSnapshot",
+          "sourceSnapshot"
         ] as const) {
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-          const missingPath = path.join(path.dirname(exportRoot), "missing-for-injected-failure");
-          const injectedFailure = fs.stat(missingPath);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+          const missingPath = path.join(path.dirname(exportRoot), "missing-for-injected-failure")
+          const injectedFailure = fs.stat(missingPath)
           const failingFileSystem = FileSystem.FileSystem.of({
             ...fs,
             exists: Effect.fn("LibpffPffexportTest.failingExists")((candidate) =>
@@ -854,55 +849,53 @@ exec "$mapped_command" "\${mapped[@]}"`
               (failurePoint === "sourceSnapshot" && pipe(candidate, Str.endsWith("source.pst")))
                 ? injectedFailure.pipe(Effect.asVoid)
                 : fs.writeFile(candidate, data, options)
-            ),
-          });
+            )
+          })
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          ).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem));
+          ).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem))
 
-          const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+          const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-          expect(error.reason, failurePoint).toBe("archive-export-failed");
+          expect(error.reason, failurePoint).toBe("archive-export-failed")
         }
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("resolves and binds a bare pffexport executable outside sandbox runtime roots", (it) => {
     it.effect(
       "resolves and binds a bare pffexport executable outside sandbox runtime roots",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-        const bwrapPath = path.join(path.dirname(stubPath), "bwrap-stub");
-        yield* fs.writeFileString(bwrapPath, bwrapStub);
-        yield* fs.chmod(bwrapPath, 0o755);
-        const commandName = path.basename(path.dirname(stubPath));
-        const commandPath = path.resolve(import.meta.dirname, "../../../..", "node_modules", ".bin", commandName);
-        yield* Effect.acquireRelease(fs.symlink(stubPath, commandPath), () =>
-          fs.remove(commandPath).pipe(Effect.orDie)
-        );
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+        const bwrapPath = path.join(path.dirname(stubPath), "bwrap-stub")
+        yield* fs.writeFileString(bwrapPath, bwrapStub)
+        yield* fs.chmod(bwrapPath, 0o755)
+        const commandName = path.basename(path.dirname(stubPath))
+        const commandPath = path.resolve(import.meta.dirname, "../../../..", "node_modules", ".bin", commandName)
+        yield* Effect.acquireRelease(fs.symlink(stubPath, commandPath), () => fs.remove(commandPath).pipe(Effect.orDie))
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
-            pffexportPath: commandName,
+            pffexportPath: commandName
           })
-        );
-        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source;
+        )
+        const { bytes: _bytes, ...sourceWithoutBytes } = operation.source
 
         const result = yield* engine.exportArchive(
           ExportArchiveOperation.make({
             ...operation,
-            source: SourceArtifact.make(sourceWithoutBytes),
+            source: SourceArtifact.make(sourceWithoutBytes)
           })
-        );
+        )
 
-        expect(result.children.length).toBeGreaterThan(0);
+        expect(result.children.length).toBeGreaterThan(0)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { timeout: 30_000 })(
     "exports children, assembles EML artifacts, and writes JSONL metadata records",
@@ -910,88 +903,88 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "exports children, assembles EML artifacts, and writes JSONL metadata records",
         Effect.fnUntraced(function* () {
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          assertSome(engine.version, "20260608");
+          assertSome(engine.version, "20260608")
 
-          const result = yield* engine.exportArchive(operation);
+          const result = yield* engine.exportArchive(operation)
 
-          expect(result.engine).toBe("libpff");
-          expect(result.sourceArtifactId).toBe(operation.source.id);
+          expect(result.engine).toBe("libpff")
+          expect(result.sourceArtifactId).toBe(operation.source.id)
 
-          const relativePaths = A.map(result.children, (child) => child.relativePath);
-          expect(relativePaths).toStrictEqual([...relativePaths].sort());
-          expect(A.every(result.children, (child) => pipe(child.id, Str.startsWith("artifact:")))).toBe(true);
+          const relativePaths = A.map(result.children, (child) => child.relativePath)
+          expect(relativePaths).toStrictEqual([...relativePaths].sort())
+          expect(A.every(result.children, (child) => pipe(child.id, Str.startsWith("artifact:")))).toBe(true)
 
           const emlChildren = A.filter(result.children, (child) =>
             pipe(child.relativePath, Str.endsWith("/Message.eml"))
-          );
-          expect(emlChildren).toHaveLength(2);
-          expect(A.every(emlChildren, (child) => child.mediaType === "message/rfc822")).toBe(true);
+          )
+          expect(emlChildren).toHaveLength(2)
+          expect(A.every(emlChildren, (child) => child.mediaType === "message/rfc822")).toBe(true)
 
-          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`;
-          expect(relativePaths).toContain(jsonlName);
-          expect(A.some(relativePaths, (value) => pipe(value, Str.endsWith("Attachments/report.pdf")))).toBe(true);
-          expect(result.children).toHaveLength(9);
+          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`
+          expect(relativePaths).toContain(jsonlName)
+          expect(A.some(relativePaths, (value) => pipe(value, Str.endsWith("Attachments/report.pdf")))).toBe(true)
+          expect(result.children).toHaveLength(9)
 
           const inboxEml = yield* readExported(
             exportRoot,
             `${operation.source.id}.export/Top of Personal Folders/Inbox/Message00001/Message.eml`
-          );
-          expect(inboxEml).toContain("From: Ada Lovelace <ada@example.com>");
-          expect(inboxEml).toContain("To: grace@example.com");
-          expect(inboxEml).toContain('Content-Type: multipart/mixed; boundary="=_beep-');
-          expect(inboxEml).not.toContain("orig-boundary");
-          expect(inboxEml).not.toContain("7bit");
-          expect(inboxEml).toContain("hello body");
-          expect(inboxEml).toContain('filename="report.pdf"');
-          expect(inboxEml).toContain("cGRmYnl0ZXM=");
+          )
+          expect(inboxEml).toContain("From: Ada Lovelace <ada@example.com>")
+          expect(inboxEml).toContain("To: grace@example.com")
+          expect(inboxEml).toContain('Content-Type: multipart/mixed; boundary="=_beep-')
+          expect(inboxEml).not.toContain("orig-boundary")
+          expect(inboxEml).not.toContain("7bit")
+          expect(inboxEml).toContain("hello body")
+          expect(inboxEml).toContain('filename="report.pdf"')
+          expect(inboxEml).toContain("cGRmYnl0ZXM=")
 
           const sentEml = yield* readExported(
             exportRoot,
             `${operation.source.id}.export/Top of Personal Folders/Sent Items/Message00001/Message.eml`
-          );
-          expect(sentEml).toContain('From: "Grace Hopper" <grace@example.com>');
-          expect(sentEml).toContain("Subject: Re: hello");
-          expect(sentEml).toContain("Content-Type: text/plain; charset=utf-8");
-          expect(sentEml).toContain("sent body");
+          )
+          expect(sentEml).toContain('From: "Grace Hopper" <grace@example.com>')
+          expect(sentEml).toContain("Subject: Re: hello")
+          expect(sentEml).toContain("Content-Type: text/plain; charset=utf-8")
+          expect(sentEml).toContain("sent body")
 
-          const jsonl = yield* readExported(exportRoot, jsonlName);
-          const lines = pipe(jsonl, Str.trimEnd, Str.split("\n"));
-          expect(lines).toHaveLength(2);
+          const jsonl = yield* readExported(exportRoot, jsonlName)
+          const lines = pipe(jsonl, Str.trimEnd, Str.split("\n"))
+          expect(lines).toHaveLength(2)
 
-          const inboxRecord = yield* decodeMessageRecord(lines[0]);
-          expect(inboxRecord.folderPath).toBe("Top of Personal Folders/Inbox");
-          expect(pipe(inboxRecord.messagePath, Str.endsWith("Inbox/Message00001"))).toBe(true);
-          expect(inboxRecord.headers.Subject).toBe("Quarterly report");
+          const inboxRecord = yield* decodeMessageRecord(lines[0])
+          expect(inboxRecord.folderPath).toBe("Top of Personal Folders/Inbox")
+          expect(pipe(inboxRecord.messagePath, Str.endsWith("Inbox/Message00001"))).toBe(true)
+          expect(inboxRecord.headers.Subject).toBe("Quarterly report")
           expect(
             pipe(O.fromNullishOr(inboxRecord.body?.relativePath), O.map(Str.endsWith("Message.txt")), O.getOrUndefined)
-          ).toBe(true);
+          ).toBe(true)
           expect(
             pipe(O.fromNullishOr(inboxRecord.eml?.relativePath), O.map(Str.endsWith("Message.eml")), O.getOrUndefined)
-          ).toBe(true);
-          expect(inboxRecord.attachments).toHaveLength(1);
+          ).toBe(true)
+          expect(inboxRecord.attachments).toHaveLength(1)
           expect(
             pipe(
               O.fromNullishOr(inboxRecord.attachments[0]?.relativePath),
               O.map(Str.endsWith("Attachments/report.pdf")),
               O.getOrUndefined
             )
-          ).toBe(true);
+          ).toBe(true)
 
-          const sentRecord = yield* decodeMessageRecord(lines[1]);
-          expect(sentRecord.folderPath).toBe("Top of Personal Folders/Sent Items");
-          expect(sentRecord.attachments).toHaveLength(0);
+          const sentRecord = yield* decodeMessageRecord(lines[1])
+          expect(sentRecord.folderPath).toBe("Top of Personal Folders/Sent Items")
+          expect(sentRecord.attachments).toHaveLength(0)
           expect(
             pipe(O.fromNullishOr(sentRecord.eml?.relativePath), O.map(Str.endsWith("Message.eml")), O.getOrUndefined)
-          ).toBe(true);
+          ).toBe(true)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })(
     "walks both recovered target trees when the export mode selects them",
@@ -999,40 +992,40 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "walks both recovered target trees when the export mode selects them",
         Effect.fnUntraced(function* () {
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportMode: "recovered", exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          const result = yield* engine.exportArchive(operation);
+          const result = yield* engine.exportArchive(operation)
 
-          expect(result.children.length).toBeGreaterThan(0);
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".orphans/")))).toBe(true);
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".recovered/")))).toBe(true);
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".export/")))).toBe(false);
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(true);
+          expect(result.children.length).toBeGreaterThan(0)
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".orphans/")))).toBe(true)
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".recovered/")))).toBe(true)
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".export/")))).toBe(false)
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(true)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })("walks all three target trees under the all export mode", (it) => {
     it.effect(
       "walks all three target trees under the all export mode",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportMode: "all", exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const result = yield* engine.exportArchive(operation);
+        const result = yield* engine.exportArchive(operation)
 
-        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".export/")))).toBe(true);
-        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".orphans/")))).toBe(true);
-        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".recovered/")))).toBe(true);
+        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".export/")))).toBe(true)
+        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".orphans/")))).toBe(true)
+        expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes(".recovered/")))).toBe(true)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { timeout: 30_000 })(
     "re-encodes an over-long body line as base64 in the assembled EML",
@@ -1040,38 +1033,38 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "re-encodes an over-long body line as base64 in the assembled EML",
         Effect.fnUntraced(function* () {
-          const { exportRoot, operation, stubPath } = yield* fixture(overlongHtmlBodyLineStub);
+          const { exportRoot, operation, stubPath } = yield* fixture(overlongHtmlBodyLineStub)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          const result = yield* engine.exportArchive(operation);
+          const result = yield* engine.exportArchive(operation)
 
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(true);
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(true)
 
           const eml = yield* readExported(
             exportRoot,
             `${operation.source.id}.export/Top of Personal Folders/Inbox/Message00001/Message.eml`
-          );
-          expect(eml).toContain("Content-Type: text/html; charset=utf-8");
-          expect(eml).toContain("Content-Transfer-Encoding: base64");
+          )
+          expect(eml).toContain("Content-Type: text/html; charset=utf-8")
+          expect(eml).toContain("Content-Transfer-Encoding: base64")
 
           const payload = pipe(
             eml,
             Str.indexOf("\r\n\r\n"),
             O.match({
               onNone: () => pipe(eml, Str.slice(3)),
-              onSome: (separator) => pipe(eml, Str.slice(separator + 4)),
+              onSome: (separator) => pipe(eml, Str.slice(separator + 4))
             })
-          );
-          expect(A.every(pipe(payload, Str.split("\r\n")), (line) => line.length <= 76)).toBe(true);
+          )
+          expect(A.every(pipe(payload, Str.split("\r\n")), (line) => line.length <= 76)).toBe(true)
           expect(Result.getOrElse(Base64.decodeString(A.join(pipe(payload, Str.split("\r\n")), "")), () => "")).toBe(
             `<p>${pipe("x", Str.repeat(1200))}</p>`
-          );
+          )
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })(
     "never overwrites an engine-owned Message.eml and keeps children unique",
@@ -1079,54 +1072,54 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "never overwrites an engine-owned Message.eml and keeps children unique",
         Effect.fnUntraced(function* () {
-          const { exportRoot, operation, stubPath } = yield* fixture(engineOwnedMessageEmlStub);
+          const { exportRoot, operation, stubPath } = yield* fixture(engineOwnedMessageEmlStub)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          const result = yield* engine.exportArchive(operation);
+          const result = yield* engine.exportArchive(operation)
 
           expect(
             A.some(result.warnings, (warning) => pipe(warning, Str.includes("already contains Message.eml")))
-          ).toBe(true);
-          const relativePaths = A.map(result.children, (child) => child.relativePath);
-          expect(new Set(relativePaths).size).toBe(relativePaths.length);
+          ).toBe(true)
+          const relativePaths = A.map(result.children, (child) => child.relativePath)
+          expect(new Set(relativePaths).size).toBe(relativePaths.length)
 
           const engineEml = yield* readExported(
             exportRoot,
             `${operation.source.id}.export/Top of Personal Folders/Inbox/Message00001/Message.eml`
-          );
-          expect(engineEml).toBe("engine-owned eml bytes");
+          )
+          expect(engineEml).toBe("engine-owned eml bytes")
 
-          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`;
-          const jsonl = yield* readExported(exportRoot, jsonlName);
-          const record = yield* decodeMessageRecord(pipe(jsonl, Str.trimEnd, Str.split("\n"))[0]);
-          expect(record.eml).toBeUndefined();
+          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`
+          const jsonl = yield* readExported(exportRoot, jsonlName)
+          const record = yield* decodeMessageRecord(pipe(jsonl, Str.trimEnd, Str.split("\n"))[0])
+          expect(record.eml).toBeUndefined()
           expect(
             pipe(O.fromNullishOr(record.body?.relativePath), O.map(Str.endsWith("Message.txt")), O.getOrUndefined)
-          ).toBe(true);
+          ).toBe(true)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("maps a signal-killed pffexport process to archive-export-failed", (it) => {
     it.effect(
       "maps a signal-killed pffexport process to archive-export-failed",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(segfaultAfterVersionProbeStub);
+        const { exportRoot, operation, stubPath } = yield* fixture(segfaultAfterVersionProbeStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        assertSome(engine.version, "20260608");
+        assertSome(engine.version, "20260608")
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("archive-export-failed");
+        expect(error.reason).toBe("archive-export-failed")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { excludeTestServices: true })(
     "maps a hung pffexport process to operation-timed-out on the live clock",
@@ -1134,30 +1127,30 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "maps a hung pffexport process to operation-timed-out on the live clock, which a frozen TestClock never fires",
         Effect.fnUntraced(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const { exportRoot, operation, stubPath } = yield* fixture(sleepingStub);
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const { exportRoot, operation, stubPath } = yield* fixture(sleepingStub)
           const decodedPffexportEngineConfig = yield* decodePffexportEngineConfig({
             exportRoot,
             pffexportPath: stubPath,
-            timeoutMillis: 250,
-          });
-          const engine = yield* makePffexportFileProcessingEngine(decodedPffexportEngineConfig);
+            timeoutMillis: 250
+          })
+          const engine = yield* makePffexportFileProcessingEngine(decodedPffexportEngineConfig)
 
-          const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+          const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-          expect(error.reason).toBe("operation-timed-out");
-          const readFileString7 = yield* fs.readFileString(path.join(exportRoot, `${operation.source.id}.ready`));
-          expect(readFileString7, "the child observed the export start").toBe("ready");
-          const readFileString8 = yield* fs.readFileString(path.join(exportRoot, `${operation.source.id}.cancelled`));
-          expect(readFileString8, "the child observed the cancellation").toBe("terminated");
-          yield* Effect.sleep("1250 millis");
-          const exists9 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.late`));
-          expect(exists9).toBe(false);
+          expect(error.reason).toBe("operation-timed-out")
+          const readFileString7 = yield* fs.readFileString(path.join(exportRoot, `${operation.source.id}.ready`))
+          expect(readFileString7, "the child observed the export start").toBe("ready")
+          const readFileString8 = yield* fs.readFileString(path.join(exportRoot, `${operation.source.id}.cancelled`))
+          expect(readFileString8, "the child observed the cancellation").toBe("terminated")
+          yield* Effect.sleep("1250 millis")
+          const exists9 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.late`))
+          expect(exists9).toBe(false)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })(
     "skips EML assembly with warnings when the materialization budget is exceeded",
@@ -1165,33 +1158,31 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "skips EML assembly with warnings when the materialization budget is exceeded",
         Effect.fnUntraced(function* () {
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
           const result = yield* engine.exportArchive(
             ExportArchiveOperation.make({ ...operation, maxMaterializedBytes: 1 })
-          );
+          )
 
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(
-            false
-          );
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.endsWith("/Message.eml")))).toBe(false)
           expect(
             A.filter(result.warnings, (warning) => pipe(warning, Str.includes("materialization budget was exceeded")))
-          ).toHaveLength(2);
+          ).toHaveLength(2)
 
-          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`;
-          const jsonl = yield* readExported(exportRoot, jsonlName);
-          const record = yield* decodeMessageRecord(pipe(jsonl, Str.trimEnd, Str.split("\n"))[0]);
-          expect(record.eml).toBeUndefined();
+          const jsonlName = `${operation.source.id}${PFFEXPORT_MESSAGES_SUFFIX}`
+          const jsonl = yield* readExported(exportRoot, jsonlName)
+          const record = yield* decodeMessageRecord(pipe(jsonl, Str.trimEnd, Str.split("\n"))[0])
+          expect(record.eml).toBeUndefined()
           expect(
             pipe(O.fromNullishOr(record.body?.relativePath), O.map(Str.endsWith("Message.txt")), O.getOrUndefined)
-          ).toBe(true);
+          ).toBe(true)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices, { timeout: 30_000 })(
     "continues evaluating later messages after an oversized item exceeds the budget",
@@ -1199,68 +1190,68 @@ exec "$mapped_command" "\${mapped[@]}"`
       it.effect(
         "continues evaluating later messages after an oversized item exceeds the budget",
         Effect.fnUntraced(function* () {
-          const { operation, exportRoot, stubPath } = yield* fixture(unevenBudgetStub);
+          const { operation, exportRoot, stubPath } = yield* fixture(unevenBudgetStub)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
           const result = yield* engine.exportArchive(
             ExportArchiveOperation.make({ ...operation, maxMaterializedBytes: 1024 })
-          );
+          )
           const emlChildren = A.filter(result.children, (child) =>
             pipe(child.relativePath, Str.endsWith("/Message.eml"))
-          );
+          )
 
-          expect(emlChildren).toHaveLength(1);
-          expect(emlChildren[0]?.relativePath).toContain("Message00002/Message.eml");
+          expect(emlChildren).toHaveLength(1)
+          expect(emlChildren[0]?.relativePath).toContain("Message00002/Message.eml")
           expect(
             A.filter(result.warnings, (warning) => pipe(warning, Str.includes("materialization budget was exceeded")))
-          ).toHaveLength(1);
+          ).toHaveLength(1)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("requires the quota sandbox and retains no output when a ceiling is configured", (it) => {
     it.effect(
       "requires the quota sandbox and retains no output when a ceiling is configured",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport);
+        const fs = yield* FileSystem.FileSystem
+        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport)
         const config = yield* decodePffexportEngineConfig({
           exportRoot,
           maxOutputBytes: 1,
-          pffexportPath: stubPath,
-        });
-        const engine = yield* makePffexportFileProcessingEngine(config);
+          pffexportPath: stubPath
+        })
+        const engine = yield* makePffexportFileProcessingEngine(config)
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("archive-export-failed");
-        const readDirectory10 = yield* fs.readDirectory(exportRoot);
-        expect(readDirectory10).toStrictEqual([]);
+        expect(error.reason).toBe("archive-export-failed")
+        const readDirectory10 = yield* fs.readDirectory(exportRoot)
+        expect(readDirectory10).toStrictEqual([])
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("maps quota exhaustion before host publication to an output-limit failure", (it) => {
     it.effect(
       "maps quota exhaustion before host publication to an output-limit failure",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport);
-        const fixtureRoot = path.dirname(stubPath);
-        const bwrapPath = path.join(fixtureRoot, "quota-bwrap-stub");
-        const systemdRunPath = path.join(fixtureRoot, "systemd-run-stub");
-        const argumentsPath = path.join(fixtureRoot, "quota-bwrap-arguments");
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport)
+        const fixtureRoot = path.dirname(stubPath)
+        const bwrapPath = path.join(fixtureRoot, "quota-bwrap-stub")
+        const systemdRunPath = path.join(fixtureRoot, "systemd-run-stub")
+        const argumentsPath = path.join(fixtureRoot, "quota-bwrap-arguments")
         yield* fs.writeFileString(
           bwrapPath,
           `#!/usr/bin/env bash
 printf '%s\n' "$@" > ${argumentsPath}
 exit 97
 `
-        );
+        )
         yield* fs.writeFileString(
           systemdRunPath,
           `#!/usr/bin/env bash
@@ -1271,60 +1262,60 @@ while [ "$#" -gt 0 ]; do
 done
 exec "$@"
 `
-        );
+        )
         yield* Effect.forEach([bwrapPath, systemdRunPath], (file) => fs.chmod(file, 0o755), {
           concurrency: 1,
-          discard: true,
-        });
+          discard: true
+        })
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
             maxOutputBytes: PosInt.makeOption(1),
             pffexportPath: stubPath,
-            systemdRunPath,
+            systemdRunPath
           })
-        );
+        )
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
-        const sandboxArguments = yield* fs.readFileString(argumentsPath);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
+        const sandboxArguments = yield* fs.readFileString(argumentsPath)
 
-        expect(error.reason).toBe("output-limit-exceeded");
-        expect(sandboxArguments).toContain("--size\n1\n--tmpfs\n/output\n");
-        expect(sandboxArguments).not.toContain(`${exportRoot}\n/output\n`);
-        const readDirectory11 = yield* fs.readDirectory(exportRoot);
-        expect(readDirectory11).toStrictEqual([]);
+        expect(error.reason).toBe("output-limit-exceeded")
+        expect(sandboxArguments).toContain("--size\n1\n--tmpfs\n/output\n")
+        expect(sandboxArguments).not.toContain(`${exportRoot}\n/output\n`)
+        const readDirectory11 = yield* fs.readDirectory(exportRoot)
+        expect(readDirectory11).toStrictEqual([])
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("publishes repeated validated quota handoffs after each sandbox exits", (it) => {
     it.effect(
       "publishes repeated validated quota handoffs after each sandbox exits",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport);
-        const fixtureRoot = path.dirname(stubPath);
-        const handoffSource = path.join(fixtureRoot, "quota-handoff-source");
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport)
+        const fixtureRoot = path.dirname(stubPath)
+        const handoffSource = path.join(fixtureRoot, "quota-handoff-source")
         const itemDirectory = path.join(
           handoffSource,
           `${operation.source.id}.export`,
           "Top of Personal Folders",
           "Inbox",
           "Message00001"
-        );
-        const bwrapPath = path.join(fixtureRoot, "successful-quota-bwrap-stub");
-        const systemdRunPath = path.join(fixtureRoot, "successful-systemd-run-stub");
-        yield* fs.makeDirectory(itemDirectory, { recursive: true });
-        yield* fs.writeFileString(path.join(itemDirectory, "OutlookHeaders.txt"), "Subject:\tquota handoff\n");
-        yield* fs.writeFileString(path.join(itemDirectory, "Message.txt"), "bounded body");
+        )
+        const bwrapPath = path.join(fixtureRoot, "successful-quota-bwrap-stub")
+        const systemdRunPath = path.join(fixtureRoot, "successful-systemd-run-stub")
+        yield* fs.makeDirectory(itemDirectory, { recursive: true })
+        yield* fs.writeFileString(path.join(itemDirectory, "OutlookHeaders.txt"), "Subject:\tquota handoff\n")
+        yield* fs.writeFileString(path.join(itemDirectory, "Message.txt"), "bounded body")
         yield* fs.writeFileString(
           bwrapPath,
           `#!/usr/bin/env bash
 exec /usr/bin/tar -C ${handoffSource} -cf - .
 `
-        );
+        )
         yield* fs.writeFileString(
           systemdRunPath,
           `#!/usr/bin/env bash
@@ -1335,11 +1326,11 @@ while [ "$#" -gt 0 ]; do
 done
 exec "$@"
 `
-        );
+        )
         yield* Effect.forEach([bwrapPath, systemdRunPath], (file) => fs.chmod(file, 0o755), {
           concurrency: 1,
-          discard: true,
-        });
+          discard: true
+        })
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
@@ -1347,45 +1338,45 @@ exec "$@"
             exportRoot,
             maxOutputBytes: PosInt.makeOption(1_000_000),
             pffexportPath: stubPath,
-            systemdRunPath,
+            systemdRunPath
           })
-        );
+        )
 
-        const firstResult = yield* engine.exportArchive(operation);
-        const secondResult = yield* engine.exportArchive(operation);
+        const firstResult = yield* engine.exportArchive(operation)
+        const secondResult = yield* engine.exportArchive(operation)
 
-        expect(firstResult.children.length).toBeGreaterThan(0);
-        expect(secondResult.children.length).toBe(firstResult.children.length);
-        const exists12 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.export`));
-        expect(exists12).toBe(true);
-        const readDirectory13 = yield* fs.readDirectory(exportRoot);
-        expect(A.some(readDirectory13, Str.startsWith(".pffexport-quota-"))).toBe(false);
+        expect(firstResult.children.length).toBeGreaterThan(0)
+        expect(secondResult.children.length).toBe(firstResult.children.length)
+        const exists12 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.export`))
+        expect(exists12).toBe(true)
+        const readDirectory13 = yield* fs.readDirectory(exportRoot)
+        expect(A.some(readDirectory13, Str.startsWith(".pffexport-quota-"))).toBe(false)
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices, { timeout: 30_000 })("portable quota handoff", (it) => {
     it.effect(
       "validates raw backslash folders before escaping a bounded quota handoff",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport);
-        const fixtureRoot = path.dirname(stubPath);
-        const handoffSource = path.join(fixtureRoot, "quota-handoff-source");
-        const item = path.join(handoffSource, `${operation.source.id}.export`, "folder\\part", "Message00001");
-        const bwrapPath = path.join(fixtureRoot, "successful-quota-bwrap-stub");
-        const systemdRunPath = path.join(fixtureRoot, "successful-systemd-run-stub");
-        yield* fs.makeDirectory(path.join(item, "Attachments"), { recursive: true });
-        yield* fs.writeFileString(path.join(item, "OutlookHeaders.txt"), "Subject: synthetic\n");
-        yield* fs.writeFileString(path.join(item, "Message.txt"), "synthetic body");
-        yield* fs.writeFileString(path.join(item, "Attachments", "a\\b.pdf"), "original");
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { operation, exportRoot, stubPath } = yield* fixture(stubPffexport)
+        const fixtureRoot = path.dirname(stubPath)
+        const handoffSource = path.join(fixtureRoot, "quota-handoff-source")
+        const item = path.join(handoffSource, `${operation.source.id}.export`, "folder\\part", "Message00001")
+        const bwrapPath = path.join(fixtureRoot, "successful-quota-bwrap-stub")
+        const systemdRunPath = path.join(fixtureRoot, "successful-systemd-run-stub")
+        yield* fs.makeDirectory(path.join(item, "Attachments"), { recursive: true })
+        yield* fs.writeFileString(path.join(item, "OutlookHeaders.txt"), "Subject: synthetic\n")
+        yield* fs.writeFileString(path.join(item, "Message.txt"), "synthetic body")
+        yield* fs.writeFileString(path.join(item, "Attachments", "a\\b.pdf"), "original")
         yield* fs.writeFileString(
           bwrapPath,
           `#!/usr/bin/env bash
 exec /usr/bin/tar -C "${handoffSource}" -cf - .
 `
-        );
+        )
         yield* fs.writeFileString(
           systemdRunPath,
           `#!/usr/bin/env bash
@@ -1396,34 +1387,34 @@ while [ "$#" -gt 0 ]; do
 done
 exec "$@"
 `
-        );
+        )
         yield* Effect.forEach([bwrapPath, systemdRunPath], (file) => fs.chmod(file, 0o755), {
           concurrency: 1,
-          discard: true,
-        });
+          discard: true
+        })
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
             exportRoot,
             maxOutputBytes: PosInt.makeOption(1_000_000),
             pffexportPath: stubPath,
-            systemdRunPath,
+            systemdRunPath
           })
-        );
-        const result = yield* engine.exportArchive(operation);
-        expect(result.warnings).toStrictEqual([]);
-        expect(result.children.length).toBe(5);
+        )
+        const result = yield* engine.exportArchive(operation)
+        expect(result.warnings).toStrictEqual([])
+        expect(result.children.length).toBe(5)
         for (const child of result.children) {
-          expect(S.is(PosixPath)(child.relativePath)).toBe(true);
-          const exists14 = yield* fs.exists(path.join(exportRoot, child.relativePath));
-          expect(exists14).toBe(true);
+          expect(S.is(PosixPath)(child.relativePath)).toBe(true)
+          const exists14 = yield* fs.exists(path.join(exportRoot, child.relativePath))
+          expect(exists14).toBe(true)
         }
-        const escapedItem = path.join(exportRoot, `${operation.source.id}.export`, "folder%5Cpart", "Message00001");
-        const readFileString15 = yield* fs.readFileString(path.join(escapedItem, "Attachments", "a%5Cb.pdf"));
-        expect(readFileString15).toBe("original");
-        const readFileString16 = yield* fs.readFileString(path.join(escapedItem, "Message.eml"));
-        expect(readFileString16).toContain('filename="a\\\\b.pdf"');
-        yield* fs.symlink("/etc/passwd", path.join(item, "Attachments", "unsafe\\link"));
+        const escapedItem = path.join(exportRoot, `${operation.source.id}.export`, "folder%5Cpart", "Message00001")
+        const readFileString15 = yield* fs.readFileString(path.join(escapedItem, "Attachments", "a%5Cb.pdf"))
+        expect(readFileString15).toBe("original")
+        const readFileString16 = yield* fs.readFileString(path.join(escapedItem, "Message.eml"))
+        expect(readFileString16).toContain('filename="a\\\\b.pdf"')
+        yield* fs.symlink("/etc/passwd", path.join(item, "Attachments", "unsafe\\link"))
         const unsafeEngine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({
             bwrapPath: O.some(bwrapPath),
@@ -1431,50 +1422,50 @@ exec "$@"
             existingExportPolicy: "replace",
             maxOutputBytes: PosInt.makeOption(1_000_000),
             pffexportPath: stubPath,
-            systemdRunPath,
+            systemdRunPath
           })
-        );
-        const unsafeResult = yield* unsafeEngine.exportArchive(operation).pipe(Effect.flip);
-        expect(unsafeResult.reason).toBe("archive-export-failed");
+        )
+        const unsafeResult = yield* unsafeEngine.exportArchive(operation).pipe(Effect.flip)
+        expect(unsafeResult.reason).toBe("archive-export-failed")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("rejects symbolic links in untrusted pffexport output", (it) => {
     it.effect(
       "rejects symbolic links in untrusted pffexport output",
       Effect.fnUntraced(function* () {
-        const { operation, exportRoot, stubPath } = yield* fixture(symlinkOutputStub);
+        const { operation, exportRoot, stubPath } = yield* fixture(symlinkOutputStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("archive-export-failed");
+        expect(error.reason).toBe("archive-export-failed")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("fails on stale export outputs under the default existing-export policy", (it) => {
     it.effect(
       "fails on stale export outputs under the default existing-export policy",
       Effect.fnUntraced(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-        yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.recovered`), { recursive: true });
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+        yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.recovered`), { recursive: true })
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("archive-export-failed");
-        expect(error.details).toBeUndefined();
+        expect(error.reason).toBe("archive-export-failed")
+        expect(error.details).toBeUndefined()
       })
-    );
-  });
+    )
+  })
 
   for (const existingExportPolicy of ["fail", "replace"] as const) {
     it.layer(TestServices)(
@@ -1483,21 +1474,21 @@ exec "$@"
         it.effect(
           `fails while another export claims the same target under the ${existingExportPolicy} policy`,
           Effect.fnUntraced(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-            yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.claim`), { recursive: true });
+            const fs = yield* FileSystem.FileSystem
+            const path = yield* Path.Path
+            const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+            yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.claim`), { recursive: true })
             const engine = yield* makePffexportFileProcessingEngine(
               PffexportEngineConfig.make({ existingExportPolicy, exportRoot, pffexportPath: stubPath })
-            );
+            )
 
-            const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+            const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-            expect(error.reason).toBe("archive-export-failed");
+            expect(error.reason).toBe("archive-export-failed")
           })
-        );
+        )
       }
-    );
+    )
   }
 
   it.layer(TestServices, { timeout: 30_000 })(
@@ -1506,79 +1497,79 @@ exec "$@"
       it.effect(
         "replaces stale export outputs when configured and releases the claim",
         Effect.fnUntraced(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport);
-          const staleTree = path.join(exportRoot, `${operation.source.id}.export`);
-          yield* fs.makeDirectory(staleTree, { recursive: true });
-          yield* fs.writeFileString(path.join(staleTree, "stale-junk.txt"), "stale");
-          yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.recovered`), { recursive: true });
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const { exportRoot, operation, stubPath } = yield* fixture(stubPffexport)
+          const staleTree = path.join(exportRoot, `${operation.source.id}.export`)
+          yield* fs.makeDirectory(staleTree, { recursive: true })
+          yield* fs.writeFileString(path.join(staleTree, "stale-junk.txt"), "stale")
+          yield* fs.makeDirectory(path.join(exportRoot, `${operation.source.id}.recovered`), { recursive: true })
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ existingExportPolicy: "replace", exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          const result = yield* engine.exportArchive(operation);
+          const result = yield* engine.exportArchive(operation)
 
-          expect(result.children.length).toBeGreaterThan(0);
-          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes("stale-junk")))).toBe(false);
-          const exists17 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.claim`));
-          expect(exists17).toBe(false);
+          expect(result.children.length).toBeGreaterThan(0)
+          expect(A.some(result.children, (child) => pipe(child.relativePath, Str.includes("stale-junk")))).toBe(false)
+          const exists17 = yield* fs.exists(path.join(exportRoot, `${operation.source.id}.claim`))
+          expect(exists17).toBe(false)
         })
-      );
+      )
     }
-  );
+  )
 
   it.layer(TestServices)("maps non-zero pffexport exits to archive-export-failed", (it) => {
     it.effect(
       "maps non-zero pffexport exits to archive-export-failed",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(failingStub);
+        const { exportRoot, operation, stubPath } = yield* fixture(failingStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        assertNone(engine.version);
+        assertNone(engine.version)
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("archive-export-failed");
-        expect(error.details).toStrictEqual({ exitCode: "2" });
+        expect(error.reason).toBe("archive-export-failed")
+        expect(error.details).toStrictEqual({ exitCode: "2" })
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("maps a missing pffexport binary to engine-unavailable", (it) => {
     it.effect(
       "maps a missing pffexport binary to engine-unavailable",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation } = yield* fixture(stubPffexport);
-        const engine = yield* makeMissingBinaryEngine(exportRoot);
+        const { exportRoot, operation } = yield* fixture(stubPffexport)
+        const engine = yield* makeMissingBinaryEngine(exportRoot)
 
-        assertNone(engine.version);
+        assertNone(engine.version)
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.reason).toBe("engine-unavailable");
+        expect(error.reason).toBe("engine-unavailable")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("classifies bounded process diagnostics without retaining raw stderr", (it) => {
     it.effect(
       "classifies bounded process diagnostics without retaining raw stderr",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation, stubPath } = yield* fixture(corruptFailingStub);
+        const { exportRoot, operation, stubPath } = yield* fixture(corruptFailingStub)
         const engine = yield* makePffexportFileProcessingEngine(
           PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-        );
+        )
 
-        const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+        const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-        expect(error.details).toStrictEqual({ exitCode: "2", processClassification: "corrupt" });
-        expect(error.message).not.toContain("input archive is corrupt");
+        expect(error.details).toStrictEqual({ exitCode: "2", processClassification: "corrupt" })
+        expect(error.message).not.toContain("input archive is corrupt")
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("classifies password and codepage process diagnostics", (it) => {
     it.effect(
@@ -1586,35 +1577,35 @@ exec "$@"
       Effect.fnUntraced(function* () {
         for (const [diagnostic, expectedClassification] of [
           ["archive is password encrypted", "password"],
-          ["unsupported code page", "codepage"],
+          ["unsupported code page", "codepage"]
         ] as const) {
-          const failingDiagnosticStub = `#!/usr/bin/env bash\n${stubVersionBanner}\nprintf '${diagnostic}\\n' >&2\nexit 2\n`;
-          const { exportRoot, operation, stubPath } = yield* fixture(failingDiagnosticStub);
+          const failingDiagnosticStub = `#!/usr/bin/env bash\n${stubVersionBanner}\nprintf '${diagnostic}\\n' >&2\nexit 2\n`
+          const { exportRoot, operation, stubPath } = yield* fixture(failingDiagnosticStub)
           const engine = yield* makePffexportFileProcessingEngine(
             PffexportEngineConfig.make({ exportRoot, pffexportPath: stubPath })
-          );
+          )
 
-          const error = yield* engine.exportArchive(operation).pipe(Effect.flip);
+          const error = yield* engine.exportArchive(operation).pipe(Effect.flip)
 
-          expect(error.details).toStrictEqual({ exitCode: "2", processClassification: expectedClassification });
+          expect(error.details).toStrictEqual({ exitCode: "2", processClassification: expectedClassification })
         }
       })
-    );
-  });
+    )
+  })
 
   it.layer(TestServices)("rejects non-pst formats without spawning", (it) => {
     it.effect(
       "rejects non-pst formats without spawning",
       Effect.fnUntraced(function* () {
-        const { exportRoot, operation } = yield* fixture(stubPffexport);
-        const engine = yield* makeMissingBinaryEngine(exportRoot);
+        const { exportRoot, operation } = yield* fixture(stubPffexport)
+        const engine = yield* makeMissingBinaryEngine(exportRoot)
 
         const error = yield* engine
           .exportArchive(ExportArchiveOperation.make({ ...operation, format: "docx" }))
-          .pipe(Effect.flip);
+          .pipe(Effect.flip)
 
-        expect(error.reason).toBe("unsupported-file-format");
+        expect(error.reason).toBe("unsupported-file-format")
       })
-    );
-  });
-});
+    )
+  })
+})

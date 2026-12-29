@@ -5,9 +5,9 @@
  * @packageDocumentation
  */
 
-import type { MDXComponents } from "mdx/types";
+import type { MDXComponents } from "mdx/types"
 
-const components: MDXComponents = {};
+const components: MDXComponents = {}
 
 /**
  * Returns the MDX component overrides used by oip web.
@@ -25,5 +25,5 @@ const components: MDXComponents = {};
  * @since 0.0.0
  */
 export function useMDXComponents(): MDXComponents {
-  return components;
+  return components
 }

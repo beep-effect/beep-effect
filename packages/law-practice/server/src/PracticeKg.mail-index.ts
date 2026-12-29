@@ -6,31 +6,33 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { extractPracticeKgReferences } from "@beep/law-practice-use-cases/server";
-import { rfc5322DateFromOutlookTimestamp } from "@beep/libpff";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { readJsonlLines } from "./internal/Jsonl.ts";
-import {
-  normalizePracticeKgMessageId,
-  PracticeKgEmailMessage,
-  parsePracticeKgHeaderParticipants,
-} from "./PracticeKg.correspondents.ts";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts";
-import { matchPracticeKgMatterReferences, PracticeKgMatterTables } from "./PracticeKg.matters.ts";
-import type * as FileSystem from "effect/FileSystem";
-import type { PracticeKgEmailParticipant } from "./PracticeKg.correspondents.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeServerId.create("PracticeKg.mail-index");
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { extractPracticeKgReferences } from "@beep/law-practice-use-cases/server"
+import { rfc5322DateFromOutlookTimestamp } from "@beep/libpff"
+
+import type { PracticeKgEmailParticipant } from "./PracticeKg.correspondents.ts"
+import {
+  PracticeKgEmailMessage,
+  normalizePracticeKgMessageId,
+  parsePracticeKgHeaderParticipants
+} from "./PracticeKg.correspondents.ts"
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
+import { PracticeKgMatterTables, matchPracticeKgMatterReferences } from "./PracticeKg.matters.ts"
+import { readJsonlLines } from "./internal/Jsonl.ts"
+
+const $I = $LawPracticeServerId.create("PracticeKg.mail-index")
 
 /**
  * The RFC 5322 headers of one indexed message that the build reads.
@@ -69,10 +71,10 @@ export class PracticeKgMailIndexInternetHeaders extends S.Opaque<
     from: S.optionalKey(S.String),
     messageId: S.optionalKey(S.String),
     subject: S.optionalKey(S.String),
-    to: S.Array(S.String),
+    to: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexInternetHeaders", {
-      description: "RFC 5322 identity, addressing, date, and subject of one indexed archive message.",
+      description: "RFC 5322 identity, addressing, date, and subject of one indexed archive message."
     })
   )
 ) {}
@@ -102,10 +104,10 @@ export class PracticeKgMailIndexOutlookHeaders extends S.Opaque<
     deliveryTime: S.optionalKey(S.String),
     senderEmailAddress: S.optionalKey(S.String),
     sentRepresentingEmailAddress: S.optionalKey(S.String),
-    subject: S.optionalKey(S.String),
+    subject: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexOutlookHeaders", {
-      description: "MAPI subject, conversation topic, sender, and times of one indexed archive message.",
+      description: "MAPI subject, conversation topic, sender, and times of one indexed archive message."
     })
   )
 ) {}
@@ -132,10 +134,10 @@ export class PracticeKgMailIndexRecipient extends S.Opaque<
 >()(
   S.Struct({
     emailAddress: S.optionalKey(S.String),
-    kind: S.String,
+    kind: S.String
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexRecipient", {
-      description: "Kind (to, cc, bcc, unknown) and address of one recipient as the mail export listed it.",
+      description: "Kind (to, cc, bcc, unknown) and address of one recipient as the mail export listed it."
     })
   )
 ) {}
@@ -179,10 +181,10 @@ export class PracticeKgMailIndexRow extends S.Opaque<PracticeKgMailIndexRow, { r
     messagePath: S.NonEmptyString,
     outlook: PracticeKgMailIndexOutlookHeaders,
     recipients: S.Array(PracticeKgMailIndexRecipient),
-    tree: S.NonEmptyString,
+    tree: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexRow", {
-      description: "The identity, headers, and recipients of one indexed archive message.",
+      description: "The identity, headers, and recipients of one indexed archive message."
     })
   )
 ) {}
@@ -220,11 +222,11 @@ export class PracticeKgMailIndexCounts extends S.Opaque<PracticeKgMailIndexCount
     distinctMessages: S.Natural,
     exchangeAddressesDropped: S.Natural,
     rows: S.Natural,
-    unreferencedMessages: S.Natural,
+    unreferencedMessages: S.Natural
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexCounts", {
       description:
-        "Rows read, distinct messages, messages placed on one matter, ambiguous and unreferenced ones, attributed messages without an address, and Exchange-only addresses dropped.",
+        "Rows read, distinct messages, messages placed on one matter, ambiguous and unreferenced ones, attributed messages without an address, and Exchange-only addresses dropped."
     })
   )
 ) {}
@@ -266,10 +268,10 @@ export class PracticeKgMailIndexMessages extends S.Opaque<
   S.Struct({
     attributions: S.Array(PracticeKgDocumentAttribution),
     counts: PracticeKgMailIndexCounts,
-    messages: S.Array(PracticeKgEmailMessage),
+    messages: S.Array(PracticeKgEmailMessage)
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexMessages", {
-      description: "Attributed archive messages, their subject-reference attributions, and the counts of the pass.",
+      description: "Attributed archive messages, their subject-reference attributions, and the counts of the pass."
     })
   )
 ) {}
@@ -295,16 +297,16 @@ export class PracticeKgMailIndexMessages extends S.Opaque<
 export class PracticeKgMailIndexInput extends S.Opaque<PracticeKgMailIndexInput, { readonly brand: unique symbol }>()(
   S.Struct({
     paths: S.Array(S.NonEmptyString),
-    tables: PracticeKgMatterTables,
+    tables: PracticeKgMatterTables
   }).pipe(
     $I.annoteSchema("PracticeKgMailIndexInput", {
-      description: "Message index files, in the order their duplicates are resolved, and the bundle's matter tables.",
+      description: "Message index files, in the order their duplicates are resolved, and the bundle's matter tables."
     })
   )
 ) {}
 
 const nonEmpty = (value: string | undefined): O.Option<string> =>
-  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty));
+  pipe(O.fromUndefinedOr(value), O.map(Str.trim), O.filter(Str.isNonEmpty))
 
 const subjectOf = (row: PracticeKgMailIndexRow): string =>
   pipe(
@@ -312,22 +314,22 @@ const subjectOf = (row: PracticeKgMailIndexRow): string =>
     O.orElse(() => nonEmpty(row.outlook.subject)),
     O.orElse(() => nonEmpty(row.outlook.conversationTopic)),
     O.getOrElse(() => "")
-  );
+  )
 
 const messageIdOf = (row: PracticeKgMailIndexRow): O.Option<string> =>
-  O.flatMap(nonEmpty(row.internet?.messageId), normalizePracticeKgMessageId);
+  O.flatMap(nonEmpty(row.internet?.messageId), normalizePracticeKgMessageId)
 
 const outlookSenderOf = (row: PracticeKgMailIndexRow): O.Option<string> =>
   pipe(
     nonEmpty(row.outlook.senderEmailAddress),
     O.orElse(() => nonEmpty(row.outlook.sentRepresentingEmailAddress))
-  );
+  )
 
 const outlookTimeOf = (row: PracticeKgMailIndexRow): O.Option<string> =>
   pipe(
     nonEmpty(row.outlook.clientSubmitTime),
     O.orElse(() => nonEmpty(row.outlook.deliveryTime))
-  );
+  )
 
 const internetParticipants = (headers: PracticeKgMailIndexInternetHeaders): ReadonlyArray<PracticeKgEmailParticipant> =>
   A.appendAll(
@@ -336,14 +338,14 @@ const internetParticipants = (headers: PracticeKgMailIndexInternetHeaders): Read
       parsePracticeKgHeaderParticipants("to")(A.join(headers.to, ", ")),
       parsePracticeKgHeaderParticipants("cc")(A.join(headers.cc, ", "))
     )
-  );
+  )
 
 const rfcParticipantsOf = (row: PracticeKgMailIndexRow): ReadonlyArray<PracticeKgEmailParticipant> =>
-  pipe(O.fromUndefinedOr(row.internet), O.map(internetParticipants), O.getOrElse(A.empty<PracticeKgEmailParticipant>));
+  pipe(O.fromUndefinedOr(row.internet), O.map(internetParticipants), O.getOrElse(A.empty<PracticeKgEmailParticipant>))
 
-const recipientRole = (kind: string): "cc" | "to" => (kind === "cc" || kind === "bcc" ? "cc" : "to");
+const recipientRole = (kind: string): "cc" | "to" => (kind === "cc" || kind === "bcc" ? "cc" : "to")
 
-const fieldSeparator = "\u0000";
+const fieldSeparator = "\u0000"
 
 const mapiKeyOf = (row: PracticeKgMailIndexRow): O.Option<string> =>
   O.map(outlookTimeOf(row), (time) =>
@@ -367,23 +369,23 @@ const mapiKeyOf = (row: PracticeKgMailIndexRow): O.Option<string> =>
         ...A.sort(
           A.map(rfcParticipantsOf(row), (participant) => `${participant.role}:${participant.address}`),
           Order.String
-        ),
+        )
       ],
       fieldSeparator
     )
-  );
+  )
 
 const messageKeyOf = (row: PracticeKgMailIndexRow): string =>
   pipe(
     O.map(messageIdOf(row), (messageId) => `mail:${messageId}`),
     O.orElse(() => O.map(mapiKeyOf(row), (key) => `mail:mapi:${key}`)),
     O.getOrElse(() => `mail:${row.tree}/${row.messagePath}`)
-  );
+  )
 
-const isoOf = (value: string): O.Option<string> => pipe(DateTime.make(value), O.map(DateTime.formatIso));
+const isoOf = (value: string): O.Option<string> => pipe(DateTime.make(value), O.map(DateTime.formatIso))
 
 const outlookIsoOf = (value: string): O.Option<string> =>
-  pipe(rfc5322DateFromOutlookTimestamp(value), O.flatMap(DateTime.make), O.map(DateTime.formatIso));
+  pipe(rfc5322DateFromOutlookTimestamp(value), O.flatMap(DateTime.make), O.map(DateTime.formatIso))
 
 const createdAtOf = (row: PracticeKgMailIndexRow): string | null =>
   pipe(
@@ -391,29 +393,29 @@ const createdAtOf = (row: PracticeKgMailIndexRow): string | null =>
     O.orElse(() => O.flatMap(nonEmpty(row.outlook.clientSubmitTime), outlookIsoOf)),
     O.orElse(() => O.flatMap(nonEmpty(row.outlook.deliveryTime), outlookIsoOf)),
     O.getOrNull
-  );
+  )
 
 type ParsedParticipants = {
-  readonly dropped: number;
-  readonly participants: ReadonlyArray<PracticeKgEmailParticipant>;
-};
+  readonly dropped: number
+  readonly participants: ReadonlyArray<PracticeKgEmailParticipant>
+}
 
-const hasAddress = Str.includes("@");
+const hasAddress = Str.includes("@")
 
 const outlookParticipants = (row: PracticeKgMailIndexRow): ParsedParticipants => {
-  const sender = O.map(outlookSenderOf(row), (address) => [address, "from"] as const);
+  const sender = O.map(outlookSenderOf(row), (address) => [address, "from"] as const)
   const recipients = A.getSomes(
     A.map(row.recipients, (recipient) =>
       O.map(nonEmpty(recipient.emailAddress), (address) => [address, recipientRole(recipient.kind)] as const)
     )
-  );
-  const entries = A.appendAll(O.toArray(sender), recipients);
-  const smtp = A.filter(entries, ([address]) => hasAddress(address));
+  )
+  const entries = A.appendAll(O.toArray(sender), recipients)
+  const smtp = A.filter(entries, ([address]) => hasAddress(address))
   return {
     dropped: A.length(entries) - A.length(smtp),
-    participants: A.flatMap(smtp, ([address, role]) => parsePracticeKgHeaderParticipants(role)(address)),
-  };
-};
+    participants: A.flatMap(smtp, ([address, role]) => parsePracticeKgHeaderParticipants(role)(address))
+  }
+}
 
 const participantsOfRow = (row: PracticeKgMailIndexRow): ParsedParticipants =>
   pipe(
@@ -426,16 +428,16 @@ const participantsOfRow = (row: PracticeKgMailIndexRow): ParsedParticipants =>
     ),
     O.match({
       onNone: () => outlookParticipants(row),
-      onSome: (headers) => ({ dropped: 0, participants: internetParticipants(headers) }),
+      onSome: (headers) => ({ dropped: 0, participants: internetParticipants(headers) })
     })
-  );
+  )
 
 const participantKey = (participant: PracticeKgEmailParticipant): string =>
-  `${participant.role}\u0000${participant.address}`;
+  `${participant.role}\u0000${participant.address}`
 
 const attributionOf = (digest: string, familyKey: string): PracticeKgDocumentAttribution => {
-  const parts = Str.split(familyKey, ".");
-  const family = A.get(parts, 1);
+  const parts = Str.split(familyKey, ".")
+  const family = A.get(parts, 1)
   return PracticeKgDocumentAttribution.make({
     attributionSource: "subject-reference",
     client: O.isSome(family) ? O.getOrNull(A.get(parts, 0)) : null,
@@ -444,29 +446,29 @@ const attributionOf = (digest: string, familyKey: string): PracticeKgDocumentAtt
     docketKey: null,
     family: O.getOrElse(family, () => familyKey),
     familyKey,
-    recycled: false,
-  });
-};
+    recycled: false
+  })
+}
 
 type Placed = {
-  readonly createdAt: string | null;
-  readonly familyKeys: ReadonlyArray<string>;
-  readonly key: string;
-  readonly messageId: O.Option<string>;
-  readonly parsed: ParsedParticipants;
-  readonly referenced: boolean;
-};
+  readonly createdAt: string | null
+  readonly familyKeys: ReadonlyArray<string>
+  readonly key: string
+  readonly messageId: O.Option<string>
+  readonly parsed: ParsedParticipants
+  readonly referenced: boolean
+}
 
-type Attributed = Placed & { readonly familyKey: string };
+type Attributed = Placed & { readonly familyKey: string }
 
-const byKey = Order.mapInput(Order.String, (placed: Attributed) => placed.key);
+const byKey = Order.mapInput(Order.String, (placed: Attributed) => placed.key)
 
 const attributedOf = (placed: Placed): O.Option<Attributed> =>
   A.length(placed.familyKeys) === 1
     ? O.map(A.head(placed.familyKeys), (familyKey) => ({ ...placed, familyKey }))
-    : O.none();
+    : O.none()
 
-const natural = (value: number): number => S.Natural.make(value);
+const natural = (value: number): number => S.Natural.make(value)
 
 /**
  * Places the distinct messages of an index on matters by their subject lines
@@ -507,27 +509,27 @@ const natural = (value: number): number => S.Natural.make(value);
 export const attributePracticeKgMailIndexRows = (
   tables: PracticeKgMatterTables
 ): ((rows: ReadonlyArray<PracticeKgMailIndexRow>) => PracticeKgMailIndexMessages) => {
-  const match = matchPracticeKgMatterReferences(tables);
+  const match = matchPracticeKgMatterReferences(tables)
   return (rows) => {
-    const seen = MutableHashSet.empty<string>();
+    const seen = MutableHashSet.empty<string>()
     const distinct = A.filter(rows, (row) => {
-      const key = messageKeyOf(row);
-      const fresh = !MutableHashSet.has(seen, key);
-      MutableHashSet.add(seen, key);
-      return fresh;
-    });
+      const key = messageKeyOf(row)
+      const fresh = !MutableHashSet.has(seen, key)
+      MutableHashSet.add(seen, key)
+      return fresh
+    })
     const placed = A.map(distinct, (row): Placed => {
-      const references = extractPracticeKgReferences(subjectOf(row));
+      const references = extractPracticeKgReferences(subjectOf(row))
       return {
         createdAt: createdAtOf(row),
         familyKeys: A.dedupe(A.map(match(references), (hit) => hit.familyKey)),
         key: messageKeyOf(row),
         messageId: messageIdOf(row),
         parsed: participantsOfRow(row),
-        referenced: A.isReadonlyArrayNonEmpty(references),
-      };
-    });
-    const attributed = A.sort(A.getSomes(A.map(placed, attributedOf)), byKey);
+        referenced: A.isReadonlyArrayNonEmpty(references)
+      }
+    })
+    const attributed = A.sort(A.getSomes(A.map(placed, attributedOf)), byKey)
     const messages = A.map(attributed, (message) =>
       PracticeKgEmailMessage.make({
         createdAt: message.createdAt,
@@ -536,9 +538,9 @@ export const attributePracticeKgMailIndexRows = (
         participants: A.dedupeWith(
           message.parsed.participants,
           (left, right) => participantKey(left) === participantKey(right)
-        ),
+        )
       })
-    );
+    )
     return PracticeKgMailIndexMessages.make({
       attributions: A.map(attributed, (message) => attributionOf(message.key, message.familyKey)),
       counts: PracticeKgMailIndexCounts.make({
@@ -550,14 +552,14 @@ export const attributePracticeKgMailIndexRows = (
         distinctMessages: natural(A.length(distinct)),
         exchangeAddressesDropped: natural(A.reduce(attributed, 0, (total, message) => total + message.parsed.dropped)),
         rows: natural(A.length(rows)),
-        unreferencedMessages: natural(A.length(A.filter(placed, (message) => !message.referenced))),
+        unreferencedMessages: natural(A.length(A.filter(placed, (message) => !message.referenced)))
       }),
-      messages,
-    });
-  };
-};
+      messages
+    })
+  }
+}
 
-const decodeRow = S.decodeUnknownEffect(S.fromJsonString(PracticeKgMailIndexRow));
+const decodeRow = S.decodeUnknownEffect(S.fromJsonString(PracticeKgMailIndexRow))
 
 const readIndexFile = (path: string) =>
   readJsonlLines(
@@ -568,11 +570,11 @@ const readIndexFile = (path: string) =>
         Effect.mapError((cause) =>
           PracticeKgProjectionError.make({
             cause,
-            message: `Mail index "${path}" line ${lineNumber} is not a message row.`,
+            message: `Mail index "${path}" line ${lineNumber} is not a message row.`
           })
         )
       )
-  );
+  )
 
 /**
  * Reads the corpus provenance message index files and places their messages
@@ -604,6 +606,6 @@ const readIndexFile = (path: string) =>
 export const readPracticeKgMailIndex = Effect.fn("PracticeKg.readMailIndex")(function* (
   input: PracticeKgMailIndexInput
 ): Effect.fn.Return<PracticeKgMailIndexMessages, PracticeKgProjectionError, FileSystem.FileSystem> {
-  const rows = yield* Effect.forEach(input.paths, readIndexFile, { concurrency: 1 });
-  return attributePracticeKgMailIndexRows(input.tables)(A.flatten(rows));
-});
+  const rows = yield* Effect.forEach(input.paths, readIndexFile, { concurrency: 1 })
+  return attributePracticeKgMailIndexRows(input.tables)(A.flatten(rows))
+})

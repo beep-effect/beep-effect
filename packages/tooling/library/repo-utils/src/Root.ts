@@ -7,14 +7,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { A } from "@beep/utils";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import { NoSuchFileError } from "./errors/index.ts";
+
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+
+import { A } from "@beep/utils"
+
+import { NoSuchFileError } from "./errors/index.ts"
 
 /**
  * Markers that indicate a repository root directory.
@@ -22,14 +25,14 @@ import { NoSuchFileError } from "./errors/index.ts";
  * @category configuration
  * @since 0.0.0
  */
-const ROOT_MARKERS: ReadonlyArray<string> = [".git", "bun.lock"];
+const ROOT_MARKERS: ReadonlyArray<string> = [".git", "bun.lock"]
 
 /**
  * The posix `effect/Path` service, so `findRepoRoot` keeps its `FileSystem`-only requirement.
  *
  * The previous hand-rolled ascent split on `/` only; posix semantics keep that.
  */
-const posixPath = Path.layer.pipe(Layer.build, Effect.map(Context.get(Path.Path)), Effect.scoped);
+const posixPath = Path.layer.pipe(Layer.build, Effect.map(Context.get(Path.Path)), Effect.scoped)
 
 /**
  * The nearest directory on the lexical ascent from `start` holding a root marker.
@@ -39,20 +42,20 @@ const posixPath = Path.layer.pipe(Layer.build, Effect.map(Context.get(Path.Path)
  * `.` and stops there instead of jumping to `/`.
  */
 const findMarkedAncestor = Effect.fn(function* (start: string) {
-  const path = yield* Path.Path;
-  const fs = yield* FileSystem.FileSystem;
-  let dir = start;
+  const path = yield* Path.Path
+  const fs = yield* FileSystem.FileSystem
+  let dir = start
   for (;;) {
     const marker = yield* Effect.findFirst(
       A.map(ROOT_MARKERS, (name) => path.join(dir, name)),
       (candidate) => fs.exists(candidate).pipe(Effect.orElseSucceed(() => false))
-    );
-    if (O.isSome(marker)) return O.some(path.dirname(marker.value));
-    const parent = path.dirname(dir);
-    if (parent === dir || /^(?:\.\.\/)*\.\.$/u.test(dir)) return O.none<string>();
-    dir = parent;
+    )
+    if (O.isSome(marker)) return O.some(path.dirname(marker.value))
+    const parent = path.dirname(dir)
+    if (parent === dir || /^(?:\.\.\/)*\.\.$/u.test(dir)) return O.none<string>()
+    dir = parent
   }
-});
+})
 
 /**
  * Find the repository root by walking upward from the given directory
@@ -83,13 +86,13 @@ const findMarkedAncestor = Effect.fn(function* (start: string) {
 export const findRepoRoot: (
   startFrom?: undefined | string
 ) => Effect.Effect<string, NoSuchFileError, FileSystem.FileSystem> = Effect.fn(function* (startFrom) {
-  const start = startFrom ?? process.cwd();
-  const root = yield* findMarkedAncestor(start).pipe(Effect.provideServiceEffect(Path.Path, posixPath));
+  const start = startFrom ?? process.cwd()
+  const root = yield* findMarkedAncestor(start).pipe(Effect.provideServiceEffect(Path.Path, posixPath))
   if (O.isSome(root)) {
-    return root.value;
+    return root.value
   }
   return yield* NoSuchFileError.make({
     path: start,
-    message: `Could not find repository root (looked for ${A.join(", ")(ROOT_MARKERS)}) starting from "${start}"`,
-  });
-});
+    message: `Could not find repository root (looked for ${A.join(", ")(ROOT_MARKERS)}) starting from "${start}"`
+  })
+})

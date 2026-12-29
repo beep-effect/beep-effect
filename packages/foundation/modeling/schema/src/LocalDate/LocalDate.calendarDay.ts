@@ -12,21 +12,22 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $SchemaId } from "../internal/SchemaId.ts";
-import type * as O from "effect/Option";
+import type * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $SchemaId.create("LocalDate");
+import { $SchemaId } from "../internal/SchemaId.ts"
 
-const yearDigits = "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})";
-const leapYearOfNoCentury = "[0-9]{2}(?:0[48]|[2468][048]|[13579][26])";
-const leapCenturyDividingByFourHundred = "(?:0[48]|[2468][048]|[13579][26])00";
-const leapYearDigits = `(?:${leapYearOfNoCentury}|${leapCenturyDividingByFourHundred})`;
-const thirtyOneDayMonthDay = "(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])";
-const thirtyDayMonthDay = "(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)";
-const februaryDayOfEveryYear = "02-(?:0[1-9]|1[0-9]|2[0-8])";
-const monthDayOfEveryYear = `(?:${thirtyOneDayMonthDay}|${thirtyDayMonthDay}|${februaryDayOfEveryYear})`;
+const $I = $SchemaId.create("LocalDate")
+
+const yearDigits = "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})"
+const leapYearOfNoCentury = "[0-9]{2}(?:0[48]|[2468][048]|[13579][26])"
+const leapCenturyDividingByFourHundred = "(?:0[48]|[2468][048]|[13579][26])00"
+const leapYearDigits = `(?:${leapYearOfNoCentury}|${leapCenturyDividingByFourHundred})`
+const thirtyOneDayMonthDay = "(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])"
+const thirtyDayMonthDay = "(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)"
+const februaryDayOfEveryYear = "02-(?:0[1-9]|1[0-9]|2[0-8])"
+const monthDayOfEveryYear = `(?:${thirtyOneDayMonthDay}|${thirtyDayMonthDay}|${februaryDayOfEveryYear})`
 
 /**
  * The days on the calendar from `0001-01-01` to `9999-12-31`, written
@@ -52,7 +53,7 @@ const monthDayOfEveryYear = `(?:${thirtyOneDayMonthDay}|${thirtyDayMonthDay}|${f
  * @category validation
  * @since 0.0.0
  */
-export const calendarDayPattern = new RegExp(`^(?:${yearDigits}-${monthDayOfEveryYear}|${leapYearDigits}-02-29)$`);
+export const calendarDayPattern = new RegExp(`^(?:${yearDigits}-${monthDayOfEveryYear}|${leapYearDigits}-02-29)$`)
 
 /**
  * **Details**
@@ -83,20 +84,20 @@ export const CalendarDay = S.String.check(
     $I.annote("CalendarDayCheck", {
       title: "Calendar Day",
       description: "A year-month-day string naming a day the Gregorian calendar has, from year 0001 to 9999.",
-      expected: "a day on the calendar, written year-month-day",
+      expected: "a day on the calendar, written year-month-day"
     })
   )
 ).pipe(
   $I.annoteSchema("CalendarDay", {
-    description: "A day on the calendar, written year-month-day (YYYY-MM-DD), from 0001-01-01 to 9999-12-31.",
+    description: "A day on the calendar, written year-month-day (YYYY-MM-DD), from 0001-01-01 to 9999-12-31."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CalendarDay = typeof CalendarDay.Type;
+export type CalendarDay = typeof CalendarDay.Type
 
 /**
  * @category models
@@ -107,12 +108,12 @@ export declare namespace CalendarDay {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = string;
+  export type Encoded = string
 }
 
-const padYear = Str.padStart(4, "0");
-const padMonthOrDay = Str.padStart(2, "0");
-const decodeCalendarDayOption = S.decodeOption(CalendarDay);
+const padYear = Str.padStart(4, "0")
+const padMonthOrDay = Str.padStart(2, "0")
+const decodeCalendarDayOption = S.decodeOption(CalendarDay)
 
 /**
  * Write a year, a month and a day as a {@link CalendarDay}, or none when the
@@ -140,10 +141,10 @@ const decodeCalendarDayOption = S.decodeOption(CalendarDay);
  * @since 0.0.0
  */
 export const calendarDayFromParts = (parts: {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
+  readonly year: number
+  readonly month: number
+  readonly day: number
 }): O.Option<CalendarDay> =>
   decodeCalendarDayOption(
     `${padYear(String(parts.year))}-${padMonthOrDay(String(parts.month))}-${padMonthOrDay(String(parts.day))}`
-  );
+  )

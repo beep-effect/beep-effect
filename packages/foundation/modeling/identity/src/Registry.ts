@@ -21,28 +21,29 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { constant, dual, identity, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
-import { defect } from "./Defect.ts";
-import { IRI } from "./Iri.ts";
-import { RegistryBindings, RegistryDeprecations, RegistryVocab } from "./internal/generated/Registry.data.ts";
-import { SegmentSchema } from "./internal/Segment.ts";
-import { $IdentityId } from "./packages.ts";
-import { isNamespaceShapedIri, Namespace, NamespaceIri, Term, TermIri, TermLocal } from "./Term.ts";
-import type { RegistryTable } from "./Term.ts";
-import type { Curie, Expand, VocabShape } from "./Vocab.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { constant, dual, identity, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
-const $I = $IdentityId.create("Registry");
+import { defect } from "./Defect.ts"
+import { IRI } from "./Iri.ts"
+import type { RegistryTable } from "./Term.ts"
+import { Namespace, NamespaceIri, Term, TermIri, TermLocal, isNamespaceShapedIri } from "./Term.ts"
+import type { Curie, Expand, VocabShape } from "./Vocab.ts"
+import { SegmentSchema } from "./internal/Segment.ts"
+import { RegistryBindings, RegistryDeprecations, RegistryVocab } from "./internal/generated/Registry.data.ts"
+import { $IdentityId } from "./packages.ts"
+
+const $I = $IdentityId.create("Registry")
 
 class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { readonly brand: unique symbol }>(
   "@beep/identity/Registry/RegistryInvariantError"
@@ -50,7 +51,7 @@ class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { rea
   "RegistryInvariantError",
   { value: S.String },
   $I.annoteError<RegistryInvariantError>("RegistryInvariantError", {
-    description: "A CURIE or prefix asserted registered by its literal type is absent from the registry.",
+    description: "A CURIE or prefix asserted registered by its literal type is absent from the registry."
   })
 ) {}
 
@@ -74,7 +75,7 @@ class RegistryInvariantError extends S.TaggedError<RegistryInvariantError, { rea
  * @category constants
  * @since 0.0.0
  */
-export { RegistryVocab } from "./internal/generated/Registry.data.ts";
+export { RegistryVocab } from "./internal/generated/Registry.data.ts"
 
 /**
  * A prefix of the generated registry.
@@ -82,7 +83,7 @@ export { RegistryVocab } from "./internal/generated/Registry.data.ts";
  * @category type-level
  * @since 0.0.0
  */
-export type RegistryPrefix = keyof typeof RegistryVocab & string;
+export type RegistryPrefix = keyof typeof RegistryVocab & string
 
 /**
  * A CURIE of a live term of the generated registry, as a literal union.
@@ -90,7 +91,7 @@ export type RegistryPrefix = keyof typeof RegistryVocab & string;
  * @category type-level
  * @since 0.0.0
  */
-export type RegistryCurie = Curie<typeof RegistryVocab>;
+export type RegistryCurie = Curie<typeof RegistryVocab>
 
 /**
  * The exact IRI literal a registry CURIE expands to.
@@ -98,7 +99,7 @@ export type RegistryCurie = Curie<typeof RegistryVocab>;
  * @category type-level
  * @since 0.0.0
  */
-export type RegistryIri<C extends RegistryCurie> = Expand<C, typeof RegistryVocab>;
+export type RegistryIri<C extends RegistryCurie> = Expand<C, typeof RegistryVocab>
 
 /**
  * The literal namespace row of a registry prefix.
@@ -107,9 +108,9 @@ export type RegistryIri<C extends RegistryCurie> = Expand<C, typeof RegistryVoca
  * @since 0.0.0
  */
 export type RegistryNamespace<P extends RegistryPrefix> = {
-  readonly prefix: P;
-  readonly iri: (typeof RegistryVocab)[P]["iri"];
-};
+  readonly prefix: P
+  readonly iri: (typeof RegistryVocab)[P]["iri"]
+}
 
 /**
  * The exact lookups of one registry, generated or built from a table.
@@ -119,55 +120,53 @@ export type RegistryNamespace<P extends RegistryPrefix> = {
  */
 export interface RegistryView {
   /** The live term a code identity is bound to. */
-  readonly bindingOf: (code: string) => O.Option<Term>;
+  readonly bindingOf: (code: string) => O.Option<Term>
   /** The CURIE of a live term IRI; `None` for any other IRI. */
-  readonly contract: (iri: string) => O.Option<string>;
+  readonly contract: (iri: string) => O.Option<string>
   /** The live term IRI a CURIE names; `None` for an unregistered prefix or local. */
-  readonly expand: (curie: string) => O.Option<TermIri>;
+  readonly expand: (curie: string) => O.Option<TermIri>
   /** The namespace a prefix names. */
-  readonly namespaceOf: (prefix: string) => O.Option<Namespace>;
+  readonly namespaceOf: (prefix: string) => O.Option<Namespace>
   /** The live term (or, for a retired namespace IRI, the namespace IRI) a deprecated IRI is replaced by, following the chain. */
-  readonly replacementOf: (iri: string) => O.Option<TermIri>;
+  readonly replacementOf: (iri: string) => O.Option<TermIri>
 }
 
 type RegistryData = {
-  readonly vocab: VocabShape;
-  readonly bindings: Readonly<Record<string, { readonly iri: string }>>;
-  readonly deprecations: Readonly<
-    Record<string, { readonly since: string; readonly replacement?: string | undefined }>
-  >;
-};
+  readonly vocab: VocabShape
+  readonly bindings: Readonly<Record<string, { readonly iri: string }>>
+  readonly deprecations: Readonly<Record<string, { readonly since: string; readonly replacement?: string | undefined }>>
+}
 
-const curieOf = (term: Term): string => `${term.namespace}:${term.local}`;
+const curieOf = (term: Term): string => `${term.namespace}:${term.local}`
 
 const makeView = (data: RegistryData): RegistryView => {
   const namespaces = A.map(R.toEntries(data.vocab), ([prefix, entry]) => ({
     namespace: Namespace.make({ prefix, iri: NamespaceIri.make(entry.iri) }),
-    locals: entry.terms,
-  }));
+    locals: entry.terms
+  }))
   const terms = A.flatMap(namespaces, ({ namespace, locals }) =>
     A.map(locals, (local) => Term.of(namespace, TermLocal.make(local)))
-  );
+  )
   const namespaceByPrefix = HashMap.fromIterable(
     A.map(namespaces, ({ namespace }): readonly [string, Namespace] => [namespace.prefix, namespace])
-  );
-  const termByCurie = HashMap.fromIterable(A.map(terms, (term): readonly [string, Term] => [curieOf(term), term]));
-  const termByIri = HashMap.fromIterable(A.map(terms, (term): readonly [string, Term] => [term.iri, term]));
+  )
+  const termByCurie = HashMap.fromIterable(A.map(terms, (term): readonly [string, Term] => [curieOf(term), term]))
+  const termByIri = HashMap.fromIterable(A.map(terms, (term): readonly [string, Term] => [term.iri, term]))
   const bindingByCode = HashMap.fromIterable(
     A.map(R.toEntries(data.bindings), ([code, binding]): readonly [string, string] => [code, binding.iri])
-  );
+  )
   const replacementByTerm = HashMap.fromIterable(
     A.map(R.toEntries(data.deprecations), ([term, deprecation]): readonly [string, O.Option<string>] => [
       term,
-      O.fromUndefinedOr(deprecation.replacement),
+      O.fromUndefinedOr(deprecation.replacement)
     ])
-  );
+  )
 
-  const namespaceIris = HashSet.fromIterable(A.map(namespaces, ({ namespace }): string => namespace.iri));
+  const namespaceIris = HashSet.fromIterable(A.map(namespaces, ({ namespace }): string => namespace.iri))
   const isSuccessor =
     (origin: string) =>
     (iri: string): boolean =>
-      isNamespaceShapedIri(origin) ? HashSet.has(namespaceIris, iri) : HashMap.has(termByIri, iri);
+      isNamespaceShapedIri(origin) ? HashSet.has(namespaceIris, iri) : HashMap.has(termByIri, iri)
 
   const follow = (origin: string, current: string, seen: HashSet.HashSet<string>): O.Option<TermIri> =>
     pipe(
@@ -177,7 +176,7 @@ const makeView = (data: RegistryData): RegistryView => {
       O.flatMap((next) =>
         isSuccessor(origin)(next) ? TermIri.makeOption(next) : follow(origin, next, HashSet.add(seen, next))
       )
-    );
+    )
 
   return {
     namespaceOf: (prefix) => HashMap.get(namespaceByPrefix, prefix),
@@ -188,9 +187,9 @@ const makeView = (data: RegistryData): RegistryView => {
         HashMap.get(bindingByCode, code),
         O.flatMap((term) => HashMap.get(termByIri, term))
       ),
-    replacementOf: (iri) => follow(iri, iri, HashSet.make(iri)),
-  };
-};
+    replacementOf: (iri) => follow(iri, iri, HashSet.make(iri))
+  }
+}
 
 /**
  * Build the registry codec over a table, for fixture registries and tests.
@@ -224,26 +223,26 @@ const makeView = (data: RegistryData): RegistryView => {
  * @since 0.0.0
  */
 export const view = (table: RegistryTable): RegistryView => {
-  const localsByPrefix = A.groupBy(table.terms, (term) => term.namespace);
+  const localsByPrefix = A.groupBy(table.terms, (term) => term.namespace)
   return makeView({
     vocab: R.fromEntries(
       A.map(table.namespaces, (namespace) => [
         namespace.prefix,
         {
           iri: namespace.iri,
-          terms: A.map(O.getOrElse(R.get(localsByPrefix, namespace.prefix), A.empty), (term) => term.local),
-        },
+          terms: A.map(O.getOrElse(R.get(localsByPrefix, namespace.prefix), A.empty), (term) => term.local)
+        }
       ])
     ),
     bindings: R.fromEntries(A.map(table.bindings, (binding) => [binding.code, { iri: binding.term }])),
     deprecations: R.fromEntries(
       A.map(table.deprecations, (deprecation) => [
         deprecation.term,
-        { since: deprecation.since, replacement: O.getOrUndefined(deprecation.replacement) },
+        { since: deprecation.since, replacement: O.getOrUndefined(deprecation.replacement) }
       ])
-    ),
-  });
-};
+    )
+  })
+}
 
 /**
  * Build the registry codec over a bare vocabulary, with no bindings and no deprecations.
@@ -268,13 +267,13 @@ export const view = (table: RegistryTable): RegistryView => {
  * @category constructors
  * @since 0.0.0
  */
-export const fromVocab = (vocab: VocabShape): RegistryView => makeView({ vocab, bindings: {}, deprecations: {} });
+export const fromVocab = (vocab: VocabShape): RegistryView => makeView({ vocab, bindings: {}, deprecations: {} })
 
 const generated: RegistryView = /*#__PURE__*/ makeView({
   vocab: RegistryVocab,
   bindings: RegistryBindings,
-  deprecations: RegistryDeprecations,
-});
+  deprecations: RegistryDeprecations
+})
 
 /**
  * The namespace a prefix names in the generated registry.
@@ -291,7 +290,7 @@ const generated: RegistryView = /*#__PURE__*/ makeView({
  * @category codecs
  * @since 0.0.0
  */
-export const namespaceOf = (prefix: string): O.Option<Namespace> => generated.namespaceOf(prefix);
+export const namespaceOf = (prefix: string): O.Option<Namespace> => generated.namespaceOf(prefix)
 
 /**
  * The live term a code identity is bound to in the generated registry.
@@ -308,7 +307,7 @@ export const namespaceOf = (prefix: string): O.Option<Namespace> => generated.na
  * @category codecs
  * @since 0.0.0
  */
-export const bindingOf = (code: string): O.Option<Term> => generated.bindingOf(code);
+export const bindingOf = (code: string): O.Option<Term> => generated.bindingOf(code)
 
 /**
  * The live term that replaces a deprecated IRI of the generated registry, following the deprecation chain.
@@ -330,9 +329,9 @@ export const bindingOf = (code: string): O.Option<Term> => generated.bindingOf(c
  * @category codecs
  * @since 0.0.0
  */
-export const replacementOf = (iri: string): O.Option<TermIri> => generated.replacementOf(iri);
+export const replacementOf = (iri: string): O.Option<TermIri> => generated.replacementOf(iri)
 
-const unregistered = (value: string) => () => RegistryInvariantError.make({ value });
+const unregistered = (value: string) => () => RegistryInvariantError.make({ value })
 
 /**
  * Expand a literal CURIE of the generated registry to its exact IRI literal.
@@ -349,9 +348,9 @@ const unregistered = (value: string) => () => RegistryInvariantError.make({ valu
  * @category codecs
  * @since 0.0.0
  */
-export function iri<const C extends RegistryCurie>(curie: C): RegistryIri<C>;
+export function iri<const C extends RegistryCurie>(curie: C): RegistryIri<C>
 export function iri(curie: string): string {
-  return O.getOrThrowWith(generated.expand(curie), unregistered(curie));
+  return O.getOrThrowWith(generated.expand(curie), unregistered(curie))
 }
 
 /**
@@ -370,13 +369,13 @@ export function iri(curie: string): string {
  */
 export const namespace = <const P extends RegistryPrefix>(prefix: P): RegistryNamespace<P> => ({
   prefix,
-  iri: RegistryVocab[prefix].iri,
-});
+  iri: RegistryVocab[prefix].iri
+})
 
 const baseOf = (base: string): O.Option<IRI> =>
-  Str.includes(":")(base) ? generated.expand(base) : O.map(generated.namespaceOf(base), (row) => row.iri);
+  Str.includes(":")(base) ? generated.expand(base) : O.map(generated.namespaceOf(base), (row) => row.iri)
 
-const baseIri = (base: string): string => O.getOrThrowWith(baseOf(base), unregistered(base));
+const baseIri = (base: string): string => O.getOrThrowWith(baseOf(base), unregistered(base))
 
 /**
  * Refusal of an instance IRI that the generated registry already publishes, or of an empty or unencodable raw key.
@@ -407,35 +406,35 @@ export class RegistryMintError extends S.TaggedError<RegistryMintError, { readon
   "RegistryMintError",
   {
     iri: S.String,
-    reason: S.Literals(["LiveTerm", "DeprecatedTerm", "NamespaceIri", "EmptyKey", "UnencodableKey"]),
+    reason: S.Literals(["LiveTerm", "DeprecatedTerm", "NamespaceIri", "EmptyKey", "UnencodableKey"])
   },
   $I.annoteError<RegistryMintError>("RegistryMintError", {
     description:
-      "A minted instance IRI would equal a published registry IRI, or its raw key is empty or cannot be percent-encoded.",
+      "A minted instance IRI would equal a published registry IRI, or its raw key is empty or cannot be percent-encoded."
   })
 ) {}
 
-const deprecatedTerms: Readonly<Record<string, unknown>> = RegistryDeprecations;
+const deprecatedTerms: Readonly<Record<string, unknown>> = RegistryDeprecations
 
 const publishedReasons: Readonly<Record<string, RegistryMintError["reason"]>> = {
   ...R.fromEntries(A.map(R.values(RegistryVocab), (entry) => [entry.iri, "NamespaceIri"] as const)),
-  ...R.map(deprecatedTerms, constant<RegistryMintError["reason"]>("DeprecatedTerm")),
-};
+  ...R.map(deprecatedTerms, constant<RegistryMintError["reason"]>("DeprecatedTerm"))
+}
 
 const publishedAs = (minted: string): O.Option<RegistryMintError["reason"]> =>
-  O.isSome(generated.contract(minted)) ? O.some("LiveTerm") : R.get(publishedReasons, minted);
+  O.isSome(generated.contract(minted)) ? O.some("LiveTerm") : R.get(publishedReasons, minted)
 
 const mintedOrRefused = (minted: string): Result.Result<string, RegistryMintError> =>
   O.match(publishedAs(minted), {
     onNone: () => Result.succeed(minted),
-    onSome: (reason) => Result.fail(RegistryMintError.make({ iri: minted, reason })),
-  });
+    onSome: (reason) => Result.fail(RegistryMintError.make({ iri: minted, reason }))
+  })
 
 const underBase = (base: string, tail: string): string =>
-  IRI.make(Str.includes(":")(base) ? `${baseIri(base)}/${tail}` : `${baseIri(base)}${tail}`);
+  IRI.make(Str.includes(":")(base) ? `${baseIri(base)}/${tail}` : `${baseIri(base)}${tail}`)
 
 const joinUnder = (base: string, tail: string): string =>
-  Result.match(mintedOrRefused(underBase(base, tail)), { onSuccess: identity, onFailure: defect });
+  Result.match(mintedOrRefused(underBase(base, tail)), { onSuccess: identity, onFailure: defect })
 
 /**
  * Mint an instance IRI under a registry term or namespace with the identity segment grammar.
@@ -475,7 +474,7 @@ export const mint = (base: RegistryCurie | RegistryPrefix, ...segments: A.NonEmp
       A.map(segments, (segment) => SegmentSchema.make(segment)),
       "/"
     )
-  );
+  )
 
 /**
  * Mint an instance IRI under a registry term or namespace from one raw key, percent-encoded.
@@ -507,19 +506,19 @@ export const mint = (base: RegistryCurie | RegistryPrefix, ...segments: A.NonEmp
  * @since 0.0.0
  */
 export const mintEncoded: {
-  (raw: string): (base: RegistryCurie | RegistryPrefix) => Result.Result<string, RegistryMintError>;
-  (base: RegistryCurie | RegistryPrefix, raw: string): Result.Result<string, RegistryMintError>;
+  (raw: string): (base: RegistryCurie | RegistryPrefix) => Result.Result<string, RegistryMintError>
+  (base: RegistryCurie | RegistryPrefix, raw: string): Result.Result<string, RegistryMintError>
 } = dual(2, (base: RegistryCurie | RegistryPrefix, raw: string): Result.Result<string, RegistryMintError> => {
-  const refused = (reason: RegistryMintError["reason"]) => RegistryMintError.make({ iri: baseIri(base), reason });
+  const refused = (reason: RegistryMintError["reason"]) => RegistryMintError.make({ iri: baseIri(base), reason })
   return Str.isEmpty(raw)
     ? Result.fail(refused("EmptyKey"))
     : Result.try({ try: () => encodeURIComponent(raw), catch: () => refused("UnencodableKey") }).pipe(
         Result.flatMap((encoded) => mintedOrRefused(underBase(base, encoded)))
-      );
-});
+      )
+})
 
-const unknownCurie = (curie: string) => new SchemaIssue.InvalidValue({ message: `Unknown CURIE: ${curie}` }, curie);
-const unknownIri = (term: string) => new SchemaIssue.InvalidValue({ message: `Unknown IRI: ${term}` }, term);
+const unknownCurie = (curie: string) => new SchemaIssue.InvalidValue({ message: `Unknown CURIE: ${curie}` }, curie)
+const unknownIri = (term: string) => new SchemaIssue.InvalidValue({ message: `Unknown IRI: ${term}` }, term)
 
 /**
  * The schema codec between a registry CURIE (encoded) and its term IRI (decoded).
@@ -557,16 +556,16 @@ export const CurieFromIri = S.String.pipe(
         pipe(
           generated.contract(term),
           Effect.fromOption(() => unknownIri(term))
-        ),
+        )
     })
   ),
   $I.annoteSchema("CurieFromIri", {
-    description: "Codec between a registry CURIE and the live term IRI it names.",
+    description: "Codec between a registry CURIE and the live term IRI it names."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CurieFromIri = typeof CurieFromIri.Type;
+export type CurieFromIri = typeof CurieFromIri.Type

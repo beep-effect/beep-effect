@@ -5,13 +5,15 @@
  * @since 0.0.0
  */
 
-import { $FileProcessingId } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
-import { ArtifactId, OperationId } from "../Artifact/Artifact.schema.ts";
-import { FileFormatFamily } from "../Strategy/Strategy.schema.ts";
+import * as S from "effect/Schema"
 
-const $I = $FileProcessingId.create("Operation");
+import { $FileProcessingId } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+
+import { ArtifactId, OperationId } from "../Artifact/Artifact.schema.ts"
+import { FileFormatFamily } from "../Strategy/Strategy.schema.ts"
+
+const $I = $FileProcessingId.create("Operation")
 
 /**
  * Machine-readable file-processing operation failure reasons.
@@ -34,13 +36,13 @@ export const FileProcessingOperationErrorReason = LiteralKit([
   "archive-export-failed",
   "engine-unavailable",
   "operation-timed-out",
-  "output-limit-exceeded",
+  "output-limit-exceeded"
 ]).pipe(
   $I.annoteSchema("FileProcessingOperationErrorReason", {
     description:
-      "Operation-level failure reasons that hide driver, process, HTTP, and filesystem implementation details.",
+      "Operation-level failure reasons that hide driver, process, HTTP, and filesystem implementation details."
   })
-);
+)
 
 /**
  * **Example** (Type and refine reason)
@@ -55,7 +57,7 @@ export const FileProcessingOperationErrorReason = LiteralKit([
  * @category errors
  * @since 0.0.0
  */
-export type FileProcessingOperationErrorReason = typeof FileProcessingOperationErrorReason.Type;
+export type FileProcessingOperationErrorReason = typeof FileProcessingOperationErrorReason.Type
 
 /**
  * **Example** (Create error from reason)
@@ -84,10 +86,10 @@ export class FileProcessingOperationError extends S.TaggedError<
     format: S.optionalKey(FileFormatFamily),
     message: S.String,
     operationId: S.optionalKey(OperationId),
-    reason: FileProcessingOperationErrorReason,
+    reason: FileProcessingOperationErrorReason
   },
   $I.annoteError<FileProcessingOperationError>("FileProcessingOperationError", {
-    description: "Sanitized operation-level error exposed by the file-processing capability boundary.",
+    description: "Sanitized operation-level error exposed by the file-processing capability boundary."
   })
 ) {
   /**
@@ -99,5 +101,5 @@ export class FileProcessingOperationError extends S.TaggedError<
   static readonly fromReason = (
     reason: FileProcessingOperationErrorReason,
     options: Omit<(typeof FileProcessingOperationError)["~type.make.in"], "reason">
-  ): FileProcessingOperationError => FileProcessingOperationError.make({ reason, ...options });
+  ): FileProcessingOperationError => FileProcessingOperationError.make({ reason, ...options })
 }

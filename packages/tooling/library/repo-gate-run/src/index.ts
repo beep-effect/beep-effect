@@ -14,17 +14,17 @@
  * @since 0.0.0
  */
 
-export * from "./ConsoleDefaults.ts";
-export * from "./Excerpt.ts";
-export * from "./GateAudience.ts";
-export * from "./GateConsole.ts";
-export * from "./GateHistory.ts";
-export * from "./GateHistoryRecord.ts";
-export * from "./GateHistoryStore.ts";
-export * from "./GateQueries.ts";
-export * from "./GateRecorder.ts";
-export * from "./GateRun.ts";
-export * from "./Omission.ts";
-export * from "./RepoPointers.ts";
-export * from "./TsDiagnostic.ts";
-export * from "./TypeCheckAdapter.ts";
+export * from "./ConsoleDefaults.ts"
+export * from "./Excerpt.ts"
+export * from "./GateAudience.ts"
+export * from "./GateConsole.ts"
+export * from "./GateHistory.ts"
+export * from "./GateHistoryRecord.ts"
+export * from "./GateHistoryStore.ts"
+export * from "./GateQueries.ts"
+export * from "./GateRecorder.ts"
+export * from "./GateRun.ts"
+export * from "./Omission.ts"
+export * from "./RepoPointers.ts"
+export * from "./TsDiagnostic.ts"
+export * from "./TypeCheckAdapter.ts"

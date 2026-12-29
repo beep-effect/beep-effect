@@ -18,25 +18,27 @@
  * @since 0.0.0
  */
 
-import { $JsoncId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import { dual, flow, identity } from "effect/Function";
-import * as I from "effect/Iterable";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
-import * as Str from "effect/String";
-import { MAX_NESTING_DEPTH } from "./internal/limits.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, flow, identity } from "effect/Function"
+import * as I from "effect/Iterable"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+import * as Hex from "effect/encoding/Hex"
 
-const $I = $JsoncId.create("JsoncFingerprint");
+import { $JsoncId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { MAX_NESTING_DEPTH } from "./internal/limits.ts"
+
+const $I = $JsoncId.create("JsoncFingerprint")
 
 /**
  * The public canonicalize-error code vocabulary, appearing as the `code`
@@ -78,19 +80,19 @@ export const JsoncCanonicalizeErrorCode = LiteralKit([
   "LoneSurrogate",
   "NonPlainObject",
   "NestingDepthExceeded",
-  "InvalidDigest",
+  "InvalidDigest"
 ]).pipe(
   $I.annoteSchema("JsoncCanonicalizeErrorCode", {
-    description: "Why a value could not be canonicalized or fingerprinted.",
+    description: "Why a value could not be canonicalized or fingerprinted."
   })
-);
+)
 
 /**
  * @see {@link JsoncCanonicalizeErrorCode} for the runtime kit.
  * @category type-level
  * @since 0.0.0
  */
-export type JsoncCanonicalizeErrorCode = typeof JsoncCanonicalizeErrorCode.Type;
+export type JsoncCanonicalizeErrorCode = typeof JsoncCanonicalizeErrorCode.Type
 
 /**
  * Canonicalization failure: a {@link JsoncCanonicalizeErrorCode}, the
@@ -121,10 +123,10 @@ export class JsoncCanonicalizeError extends S.TaggedError<JsoncCanonicalizeError
   {
     code: JsoncCanonicalizeErrorCode,
     path: S.String,
-    detail: S.String,
+    detail: S.String
   },
   $I.annoteError<JsoncCanonicalizeError>("JsoncCanonicalizeError", {
-    description: "A value that has no RFC 8785 canonical form, located by JSON pointer.",
+    description: "A value that has no RFC 8785 canonical form, located by JSON pointer."
   })
 ) {
   /**
@@ -142,7 +144,7 @@ export class JsoncCanonicalizeError extends S.TaggedError<JsoncCanonicalizeError
    * ```
    */
   override get message(): string {
-    return `Canonical JSON serialization failed: ${this.code} at "${this.path}" — ${this.detail}`;
+    return `Canonical JSON serialization failed: ${this.code} at "${this.path}" — ${this.detail}`
   }
 }
 
@@ -183,10 +185,10 @@ export class JsoncCanonicalizeOptions extends S.Opaque<JsoncCanonicalizeOptions,
     omitUndefinedMembers: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultKey(Effect.succeed(false))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("JsoncCanonicalizeOptions", {
-      description: "Whether an object member read as undefined is left out of the canonical form or refused.",
+      description: "Whether an object member read as undefined is left out of the canonical form or refused."
     })
   )
 ) {}
@@ -219,10 +221,10 @@ export class JsoncTextHashOptions extends S.Opaque<JsoncTextHashOptions, { reado
     normalizeEol: S.Boolean.pipe(
       S.withConstructorDefault(Effect.succeed(false)),
       S.withDecodingDefaultKey(Effect.succeed(false))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("JsoncTextHashOptions", {
-      description: "Line-ending normalization applied before hashing raw text.",
+      description: "Line-ending normalization applied before hashing raw text."
     })
   )
 ) {}
@@ -243,65 +245,59 @@ export class JsoncTextHashOptions extends S.Opaque<JsoncTextHashOptions, { reado
  * @category services
  * @since 0.0.0
  */
-export type JsoncDigest = (bytes: Uint8Array) => Uint8Array;
+export type JsoncDigest = (bytes: Uint8Array) => Uint8Array
 
-type Emit = Result.Result<string, JsoncCanonicalizeError>;
+type Emit = Result.Result<string, JsoncCanonicalizeError>
 
-type Walk = { readonly depth: number; readonly omitUndefinedMembers: boolean };
+type Walk = { readonly depth: number; readonly omitUndefinedMembers: boolean }
 
 const startWalk = (options?: JsoncCanonicalizeOptions): Walk => ({
   depth: 0,
-  omitUndefinedMembers: options?.omitUndefinedMembers ?? false,
-});
+  omitUndefinedMembers: options?.omitUndefinedMembers ?? false
+})
 
-const descend = (walk: Walk): Walk => ({ depth: walk.depth + 1, omitUndefinedMembers: walk.omitUndefinedMembers });
+const descend = (walk: Walk): Walk => ({ depth: walk.depth + 1, omitUndefinedMembers: walk.omitUndefinedMembers })
 
-const escapePointerSegment = flow(Str.replaceAll("~", "~0"), Str.replaceAll("/", "~1"));
+const escapePointerSegment = flow(Str.replaceAll("~", "~0"), Str.replaceAll("/", "~1"))
 
 const fail: {
-  (code: JsoncCanonicalizeErrorCode, path: string, detail: string): Emit;
-  (path: string, detail: string): (code: JsoncCanonicalizeErrorCode) => Emit;
-} = dual(
-  3,
-  (code: JsoncCanonicalizeErrorCode, path: string, detail: string): Emit =>
-    Result.fail(JsoncCanonicalizeError.make({ code, path, detail }))
-);
+  (code: JsoncCanonicalizeErrorCode, path: string, detail: string): Emit
+  (path: string, detail: string): (code: JsoncCanonicalizeErrorCode) => Emit
+} = dual(3, (code: JsoncCanonicalizeErrorCode, path: string, detail: string): Emit =>
+  Result.fail(JsoncCanonicalizeError.make({ code, path, detail }))
+)
 
-const encodeScalar = S.encodeResult(S.fromJsonString(S.Union([S.String, S.Finite, S.Boolean, S.Null])));
+const encodeScalar = S.encodeResult(S.fromJsonString(S.Union([S.String, S.Finite, S.Boolean, S.Null])))
 
 const emitScalarTotalOnFiniteWellFormedInput = (value: string | number | boolean | null): string =>
-  Result.getOrThrowWith(encodeScalar(value), identity);
+  Result.getOrThrowWith(encodeScalar(value), identity)
 
 const readProperty: {
-  (container: object, key: string | number, path: string): Result.Result<unknown, JsoncCanonicalizeError>;
-  (key: string | number, path: string): (container: object) => Result.Result<unknown, JsoncCanonicalizeError>;
-} = dual(
-  3,
-  (container: object, key: string | number, path: string): Result.Result<unknown, JsoncCanonicalizeError> =>
-    Result.try({
-      try: () => Reflect.get(container, key),
-      catch: () =>
-        JsoncCanonicalizeError.make({
-          code: "UnrepresentableValue",
-          path,
-          detail: "the property getter for this value threw; getters must return plain JSON values",
-        }),
-    })
-);
+  (container: object, key: string | number, path: string): Result.Result<unknown, JsoncCanonicalizeError>
+  (key: string | number, path: string): (container: object) => Result.Result<unknown, JsoncCanonicalizeError>
+} = dual(3, (container: object, key: string | number, path: string): Result.Result<unknown, JsoncCanonicalizeError> =>
+  Result.try({
+    try: () => Reflect.get(container, key),
+    catch: () =>
+      JsoncCanonicalizeError.make({
+        code: "UnrepresentableValue",
+        path,
+        detail: "the property getter for this value threw; getters must return plain JSON values"
+      })
+  })
+)
 
 const isPlainObject = (value: object): boolean => {
-  const prototype: unknown = Reflect.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-};
+  const prototype: unknown = Reflect.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
 
 const emitElement: {
-  (container: object, index: number, elementPath: string, walk: Walk): Emit;
-  (index: number, elementPath: string, walk: Walk): (container: object) => Emit;
-} = dual(
-  4,
-  (container: object, index: number, elementPath: string, walk: Walk): Emit =>
-    readProperty(container, index, elementPath).pipe(Result.flatMap(emit(elementPath, descend(walk))))
-);
+  (container: object, index: number, elementPath: string, walk: Walk): Emit
+  (index: number, elementPath: string, walk: Walk): (container: object) => Emit
+} = dual(4, (container: object, index: number, elementPath: string, walk: Walk): Emit =>
+  readProperty(container, index, elementPath).pipe(Result.flatMap(emit(elementPath, descend(walk))))
+)
 
 const emitMember: {
   (
@@ -309,12 +305,12 @@ const emitMember: {
     key: string,
     memberPath: string,
     walk: Walk
-  ): Result.Result<O.Option<string>, JsoncCanonicalizeError>;
+  ): Result.Result<O.Option<string>, JsoncCanonicalizeError>
   (
     key: string,
     memberPath: string,
     walk: Walk
-  ): (container: object) => Result.Result<O.Option<string>, JsoncCanonicalizeError>;
+  ): (container: object) => Result.Result<O.Option<string>, JsoncCanonicalizeError>
 } = dual(
   4,
   (
@@ -332,91 +328,89 @@ const emitMember: {
             )
       )
     )
-);
+)
 
 const emitMembers: {
   <K, A>(
     keys: Iterable<K>,
     member: (key: K) => Result.Result<A, JsoncCanonicalizeError>
-  ): Result.Result<Array<A>, JsoncCanonicalizeError>;
+  ): Result.Result<Array<A>, JsoncCanonicalizeError>
   <K, A>(
     member: (key: K) => Result.Result<A, JsoncCanonicalizeError>
-  ): (keys: Iterable<K>) => Result.Result<Array<A>, JsoncCanonicalizeError>;
+  ): (keys: Iterable<K>) => Result.Result<Array<A>, JsoncCanonicalizeError>
 } = dual(
   2,
   <K, A>(
     keys: Iterable<K>,
     member: (key: K) => Result.Result<A, JsoncCanonicalizeError>
   ): Result.Result<Array<A>, JsoncCanonicalizeError> => Result.all(I.map(keys, member))
-);
+)
 
 const indices = (value: ReadonlyArray<unknown>): Iterable<number> =>
-  I.takeWhile(I.range(0), (index) => index < value.length);
+  I.takeWhile(I.range(0), (index) => index < value.length)
 
 const emitArray: {
-  (value: ReadonlyArray<unknown>, path: string, walk: Walk): Emit;
-  (path: string, walk: Walk): (value: ReadonlyArray<unknown>) => Emit;
-} = dual(
-  3,
-  (value: ReadonlyArray<unknown>, path: string, walk: Walk): Emit =>
-    emitMembers(indices(value), (index: number) => emitElement(value, index, `${path}/${index}`, walk)).pipe(
-      Result.map((items) => `[${A.join(items, ",")}]`)
-    )
-);
+  (value: ReadonlyArray<unknown>, path: string, walk: Walk): Emit
+  (path: string, walk: Walk): (value: ReadonlyArray<unknown>) => Emit
+} = dual(3, (value: ReadonlyArray<unknown>, path: string, walk: Walk): Emit =>
+  emitMembers(indices(value), (index: number) => emitElement(value, index, `${path}/${index}`, walk)).pipe(
+    Result.map((items) => `[${A.join(items, ",")}]`)
+  )
+)
 
 const emitRecord: {
-  (value: { readonly [x: PropertyKey]: unknown }, path: string, walk: Walk): Emit;
-  (path: string, walk: Walk): (value: { readonly [x: PropertyKey]: unknown }) => Emit;
+  (value: { readonly [x: PropertyKey]: unknown }, path: string, walk: Walk): Emit
+  (path: string, walk: Walk): (value: { readonly [x: PropertyKey]: unknown }) => Emit
 } = dual(3, (value: { readonly [x: PropertyKey]: unknown }, path: string, walk: Walk): Emit => {
   if (!isPlainObject(value)) {
     return fail(
       "NonPlainObject",
       path,
       "only arrays and plain objects canonicalize; encode domain values to plain JSON first"
-    );
+    )
   }
   return emitMembers(A.sort(R.keys(value), Order.String), (key) => {
-    const memberPath = `${path}/${escapePointerSegment(key)}`;
-    const wellFormedKeyCheckedBeforeItsMemberIsReadOrOmitted = key.isWellFormed();
+    const memberPath = `${path}/${escapePointerSegment(key)}`
+    const wellFormedKeyCheckedBeforeItsMemberIsReadOrOmitted = key.isWellFormed()
     return wellFormedKeyCheckedBeforeItsMemberIsReadOrOmitted
       ? emitMember(value, key, memberPath, walk)
       : Result.fail(
           JsoncCanonicalizeError.make({
             code: "LoneSurrogate",
             path: memberPath,
-            detail: "object member key contains an unpaired surrogate; RFC 8785 requires well-formed Unicode",
+            detail: "object member key contains an unpaired surrogate; RFC 8785 requires well-formed Unicode"
           })
-        );
-  }).pipe(Result.map((members) => `{${A.join(A.getSomes(members), ",")}}`));
-});
+        )
+  }).pipe(Result.map((members) => `{${A.join(A.getSomes(members), ",")}}`))
+})
 
-const isFiniteNumber = S.is(S.Finite);
+const isFiniteNumber = S.is(S.Finite)
 
 const emitNumber = (value: number, path: string): Emit =>
   isFiniteNumber(value)
     ? Result.succeed(emitScalarTotalOnFiniteWellFormedInput(value))
-    : fail("NonFiniteNumber", path, `${String(value)} has no canonical JSON representation`);
+    : fail("NonFiniteNumber", path, `${String(value)} has no canonical JSON representation`)
 
 const emitString = (value: string, path: string): Emit =>
   value.isWellFormed()
     ? Result.succeed(emitScalarTotalOnFiniteWellFormedInput(value))
-    : fail("LoneSurrogate", path, "string contains an unpaired surrogate; RFC 8785 requires well-formed Unicode");
+    : fail("LoneSurrogate", path, "string contains an unpaired surrogate; RFC 8785 requires well-formed Unicode")
 
 const emitPrimitive = (value: unknown, path: string): Emit => {
   if (P.isNull(value) || P.isBoolean(value)) {
-    return Result.succeed(emitScalarTotalOnFiniteWellFormedInput(value));
+    return Result.succeed(emitScalarTotalOnFiniteWellFormedInput(value))
   }
   if (P.isNumber(value)) {
-    return emitNumber(value, path);
+    return emitNumber(value, path)
   }
   if (P.isString(value)) {
-    return emitString(value, path);
+    return emitString(value, path)
   }
   if (P.isBigInt(value)) {
-    return fail("BigIntValue", path, "bigint values cannot be represented in JSON");
+    return fail("BigIntValue", path, "bigint values cannot be represented in JSON")
   }
-  return fail("UnrepresentableValue", path, `${typeof value} values have no JSON representation`);
-};
+  return fail("UnrepresentableValue", path, `${typeof value} values have no JSON representation`)
+}
 
 const emitContainer = (
   value: Array<unknown> | { readonly [x: PropertyKey]: unknown },
@@ -428,79 +422,75 @@ const emitContainer = (
       "NestingDepthExceeded",
       path,
       `nesting exceeds ${MAX_NESTING_DEPTH} levels (a cyclic value also fails here)`
-    );
+    )
   }
-  return A.isArray(value) ? emitArray(value, path, walk) : emitRecord(value, path, walk);
-};
+  return A.isArray(value) ? emitArray(value, path, walk) : emitRecord(value, path, walk)
+}
 
 const emit: {
-  (value: unknown, path: string, walk: Walk): Emit;
-  (path: string, walk: Walk): (value: unknown) => Emit;
-} = dual(
-  3,
-  (value: unknown, path: string, walk: Walk): Emit =>
-    P.isObjectOrArray(value)
-      ? Result.try({
-          try: () => emitContainer(value, path, walk),
-          catch: () =>
-            JsoncCanonicalizeError.make({
-              code: "UnrepresentableValue",
-              path,
-              detail: "inspecting this value's metadata threw; canonicalization requires inspectable JSON values",
-            }),
-        }).pipe(Result.flatMap(identity))
-      : emitPrimitive(value, path)
-);
+  (value: unknown, path: string, walk: Walk): Emit
+  (path: string, walk: Walk): (value: unknown) => Emit
+} = dual(3, (value: unknown, path: string, walk: Walk): Emit =>
+  P.isObjectOrArray(value)
+    ? Result.try({
+        try: () => emitContainer(value, path, walk),
+        catch: () =>
+          JsoncCanonicalizeError.make({
+            code: "UnrepresentableValue",
+            path,
+            detail: "inspecting this value's metadata threw; canonicalization requires inspectable JSON values"
+          })
+      }).pipe(Result.flatMap(identity))
+    : emitPrimitive(value, path)
+)
 
-const encoder = new TextEncoder();
+const encoder = new TextEncoder()
 
-const SHA256_DIGEST_BYTES = 32;
+const SHA256_DIGEST_BYTES = 32
 
-const isDataFirstSinceOnlyTheDigestFunctionCanSitSecond = (args: IArguments): boolean => P.isFunction(args[1]);
+const isDataFirstSinceOnlyTheDigestFunctionCanSitSecond = (args: IArguments): boolean => P.isFunction(args[1])
 
 const digestHexResult: {
-  (text: string, digest: JsoncDigest): Result.Result<string, JsoncCanonicalizeError>;
-  (digest: JsoncDigest): (text: string) => Result.Result<string, JsoncCanonicalizeError>;
-} = dual(
-  2,
-  (text: string, digest: JsoncDigest): Result.Result<string, JsoncCanonicalizeError> =>
-    Result.try({
-      try: () => digest(encoder.encode(text)),
-      catch: (thrown) =>
-        JsoncCanonicalizeError.make({
-          code: "InvalidDigest",
-          path: "",
-          detail: `the supplied digest threw: ${P.isError(thrown) ? thrown.message : String(thrown)}`,
-        }),
-    }).pipe(
-      Result.flatMap((bytes) =>
-        bytes.length === SHA256_DIGEST_BYTES
-          ? Result.succeed(Hex.encode(bytes))
-          : fail(
-              "InvalidDigest",
-              "",
-              `the supplied digest returned ${bytes.length} bytes; SHA-256 produces ${SHA256_DIGEST_BYTES}`
-            )
-      )
+  (text: string, digest: JsoncDigest): Result.Result<string, JsoncCanonicalizeError>
+  (digest: JsoncDigest): (text: string) => Result.Result<string, JsoncCanonicalizeError>
+} = dual(2, (text: string, digest: JsoncDigest): Result.Result<string, JsoncCanonicalizeError> =>
+  Result.try({
+    try: () => digest(encoder.encode(text)),
+    catch: (thrown) =>
+      JsoncCanonicalizeError.make({
+        code: "InvalidDigest",
+        path: "",
+        detail: `the supplied digest threw: ${P.isError(thrown) ? thrown.message : String(thrown)}`
+      })
+  }).pipe(
+    Result.flatMap((bytes) =>
+      bytes.length === SHA256_DIGEST_BYTES
+        ? Result.succeed(Hex.encode(bytes))
+        : fail(
+            "InvalidDigest",
+            "",
+            `the supplied digest returned ${bytes.length} bytes; SHA-256 produces ${SHA256_DIGEST_BYTES}`
+          )
     )
-);
+  )
+)
 
 const digestHex = Effect.fnUntraced(function* (text: string) {
-  const crypto = yield* Digest.Digest;
-  const digest = yield* crypto.digest(Digest.sha256, encoder.encode(text));
-  return Hex.encode(digest);
-});
+  const crypto = yield* Digest.Digest
+  const digest = yield* crypto.digest(Digest.sha256, encoder.encode(text))
+  return Hex.encode(digest)
+})
 
-const normalizeEol = Str.replace(/\r\n?/g, "\n");
+const normalizeEol = Str.replace(/\r\n?/g, "\n")
 
 const prepareText: {
-  (text: string, options?: JsoncTextHashOptions): string;
-  (options?: JsoncTextHashOptions): (text: string) => string;
+  (text: string, options?: JsoncTextHashOptions): string
+  (options?: JsoncTextHashOptions): (text: string) => string
 } = dual(
   (args) => P.isString(args[0]),
   (text: string, options?: JsoncTextHashOptions): string =>
     (options ?? JsoncTextHashOptions.make({})).normalizeEol ? normalizeEol(text) : text
-);
+)
 
 /**
  * Static entry points for canonical JSON serialization (RFC 8785) and
@@ -580,7 +570,7 @@ export abstract class JsoncFingerprint {
     value: unknown,
     options?: JsoncCanonicalizeOptions
   ): Result.Result<string, JsoncCanonicalizeError> {
-    return emit(value, Str.empty, startWalk(options));
+    return emit(value, Str.empty, startWalk(options))
   }
 
   /**
@@ -607,7 +597,7 @@ export abstract class JsoncFingerprint {
   static readonly canonicalize = Effect.fn("JsoncFingerprint.canonicalize")(
     (value: unknown, options?: JsoncCanonicalizeOptions) =>
       Effect.fromResult(JsoncFingerprint.canonicalizeResult(value, options))
-  );
+  )
 
   /**
    * {@link JsoncFingerprint.canonicalizeResult} with its refusal carried as an
@@ -644,7 +634,7 @@ export abstract class JsoncFingerprint {
     return Result.mapError(
       JsoncFingerprint.canonicalizeResult(value, options),
       (error) => new S.SchemaError(new SchemaIssue.InvalidValue({ message: error.message }))
-    );
+    )
   }
 
   /**
@@ -668,7 +658,7 @@ export abstract class JsoncFingerprint {
    * @returns The text with every line ending as `\n`.
    */
   static normalizeEol(text: string): string {
-    return normalizeEol(text);
+    return normalizeEol(text)
   }
 
   /**
@@ -704,11 +694,11 @@ export abstract class JsoncFingerprint {
       value: unknown,
       digest: JsoncDigest,
       options?: JsoncCanonicalizeOptions
-    ): Result.Result<string, JsoncCanonicalizeError>;
+    ): Result.Result<string, JsoncCanonicalizeError>
     (
       digest: JsoncDigest,
       options?: JsoncCanonicalizeOptions
-    ): (value: unknown) => Result.Result<string, JsoncCanonicalizeError>;
+    ): (value: unknown) => Result.Result<string, JsoncCanonicalizeError>
   } = dual(
     isDataFirstSinceOnlyTheDigestFunctionCanSitSecond,
     (
@@ -717,7 +707,7 @@ export abstract class JsoncFingerprint {
       options?: JsoncCanonicalizeOptions
     ): Result.Result<string, JsoncCanonicalizeError> =>
       Result.flatMap(JsoncFingerprint.canonicalizeResult(value, options), digestHexResult(digest))
-  );
+  )
 
   /**
    * The content fingerprint of a JSON value: the lowercase-hex SHA-256 of
@@ -750,7 +740,7 @@ export abstract class JsoncFingerprint {
       options?: JsoncCanonicalizeOptions
     ): Effect.Effect<string, JsoncCanonicalizeError, Digest.Digest> =>
       Effect.flatMap(Effect.fromResult(JsoncFingerprint.canonicalizeResult(value, options)), digestHex)
-  );
+  )
 
   /**
    * The content fingerprint of raw text, computed synchronously through a
@@ -779,11 +769,11 @@ export abstract class JsoncFingerprint {
    *   {@link JsoncCanonicalizeError} carrying `InvalidDigest`.
    */
   static readonly hashTextResult: {
-    (text: string, digest: JsoncDigest, options?: JsoncTextHashOptions): Result.Result<string, JsoncCanonicalizeError>;
+    (text: string, digest: JsoncDigest, options?: JsoncTextHashOptions): Result.Result<string, JsoncCanonicalizeError>
     (
       digest: JsoncDigest,
       options?: JsoncTextHashOptions
-    ): (text: string) => Result.Result<string, JsoncCanonicalizeError>;
+    ): (text: string) => Result.Result<string, JsoncCanonicalizeError>
   } = dual(
     (args) => P.isString(args[0]),
     (
@@ -791,7 +781,7 @@ export abstract class JsoncFingerprint {
       digest: JsoncDigest,
       options?: JsoncTextHashOptions
     ): Result.Result<string, JsoncCanonicalizeError> => digestHexResult(prepareText(text, options), digest)
-  );
+  )
 
   /**
    * The content fingerprint of raw text: the lowercase-hex SHA-256 of its
@@ -820,13 +810,13 @@ export abstract class JsoncFingerprint {
    * @param options - Hash options; omitted fields take their defaults.
    */
   static readonly hashText: {
-    (text: string, options?: JsoncTextHashOptions): Effect.Effect<string, never, Digest.Digest>;
-    (options?: JsoncTextHashOptions): (text: string) => Effect.Effect<string, never, Digest.Digest>;
+    (text: string, options?: JsoncTextHashOptions): Effect.Effect<string, never, Digest.Digest>
+    (options?: JsoncTextHashOptions): (text: string) => Effect.Effect<string, never, Digest.Digest>
   } = dual(
     (args) => P.isString(args[0]),
     Effect.fn("JsoncFingerprint.hashText")(
       (text: string, options?: JsoncTextHashOptions): Effect.Effect<string, never, Digest.Digest> =>
         digestHex(prepareText(text, options))
     )
-  );
+  )
 }

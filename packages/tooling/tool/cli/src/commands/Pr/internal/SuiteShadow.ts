@@ -29,21 +29,23 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import type { GithubWorkflowRunRecord } from "../../../internal/github/GithubRest.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import type { GithubWorkflowRunRecord } from "../../../internal/github/GithubRest.ts"
+
+const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow")
 
 /**
  * **Details**
@@ -83,10 +85,10 @@ export class HeadWorkflowSuite extends S.Opaque<HeadWorkflowSuite, { readonly br
     event: S.String,
     createdAt: S.DateTimeUtcFromString,
     status: S.String,
-    conclusion: S.OptionFromNullOr(S.String),
+    conclusion: S.OptionFromNullOr(S.String)
   }).pipe(
     $I.annoteSchema("HeadWorkflowSuite", {
-      description: "One Actions workflow run on the head commit and the check suite its check runs report into.",
+      description: "One Actions workflow run on the head commit and the check suite its check runs report into."
     })
   )
 ) {}
@@ -109,15 +111,15 @@ export class HeadWorkflowSuite extends S.Opaque<HeadWorkflowSuite, { readonly br
  */
 export const HeadCheckVerdict = LiteralKit(["green", "red", "pending"]).pipe(
   $I.annoteSchema("HeadCheckVerdict", {
-    description: "Whether a check run on the head passed, failed or is still going, by the gates' own test.",
+    description: "Whether a check run on the head passed, failed or is still going, by the gates' own test."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HeadCheckVerdict = typeof HeadCheckVerdict.Type;
+export type HeadCheckVerdict = typeof HeadCheckVerdict.Type
 
 /**
  * One check run on the head, reduced to what the shadow read needs.
@@ -154,10 +156,10 @@ export class HeadSuiteCheck extends S.Opaque<HeadSuiteCheck, { readonly brand: u
     name: S.String,
     checkSuiteId: S.Option(S.Int),
     verdict: HeadCheckVerdict,
-    conclusion: S.Option(S.String),
+    conclusion: S.Option(S.String)
   }).pipe(
     $I.annoteSchema("HeadSuiteCheck", {
-      description: "One check run on the head: its id, name, check suite, verdict and conclusion.",
+      description: "One check run on the head: its id, name, check suite, verdict and conclusion."
     })
   )
 ) {}
@@ -182,10 +184,10 @@ export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonl
   S.Struct({
     requiredContexts: S.Array(S.String),
     checks: S.Array(HeadSuiteCheck),
-    suites: S.Array(HeadWorkflowSuite),
+    suites: S.Array(HeadWorkflowSuite)
   }).pipe(
     $I.annoteSchema("RequiredShadowInput", {
-      description: "Required contexts, head check runs and head workflow runs the shadow read decides from.",
+      description: "Required contexts, head check runs and head workflow runs the shadow read decides from."
     })
   )
 ) {}
@@ -214,15 +216,15 @@ export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonl
  */
 export const HiddenRequiredState = LiteralKit(["red", "shadowed", "pending"]).pipe(
   $I.annoteSchema("HiddenRequiredState", {
-    description: "How the gates judge a required context the ruleset reads no run of, from its newest hidden copy.",
+    description: "How the gates judge a required context the ruleset reads no run of, from its newest hidden copy."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HiddenRequiredState = typeof HiddenRequiredState.Type;
+export type HiddenRequiredState = typeof HiddenRequiredState.Type
 
 /**
  * **Details**
@@ -276,11 +278,11 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
     state: HiddenRequiredState,
     copy: HeadSuiteCheck,
     hiddenIn: HeadWorkflowSuite,
-    replacedBy: HeadWorkflowSuite,
+    replacedBy: HeadWorkflowSuite
   }).pipe(
     $I.annoteSchema("HiddenRequiredCheck", {
       description:
-        "A required context with no run the ruleset reads, judged by its copy in the newest check suite a newer run of the same workflow and event replaced.",
+        "A required context with no run the ruleset reads, judged by its copy in the newest check suite a newer run of the same workflow and event replaced."
     })
   )
 ) {}
@@ -300,7 +302,7 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
  * @category constants
  * @since 0.0.0
  */
-export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it";
+export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it"
 
 /**
  * Reduce the head's workflow runs to the suites the ruleset compares.
@@ -341,36 +343,34 @@ export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it
  * @since 0.0.0
  */
 export const headWorkflowSuites: {
-  (headSha: string): (runs: ReadonlyArray<GithubWorkflowRunRecord>) => ReadonlyArray<HeadWorkflowSuite>;
-  (runs: ReadonlyArray<GithubWorkflowRunRecord>, headSha: string): ReadonlyArray<HeadWorkflowSuite>;
-} = dual(
-  2,
-  (runs: ReadonlyArray<GithubWorkflowRunRecord>, headSha: string): ReadonlyArray<HeadWorkflowSuite> =>
-    A.getSomes(
-      A.map(
-        A.filter(runs, (run) => run.headSha === headSha),
-        (run) =>
-          O.map(run.checkSuiteId, (checkSuiteId) =>
-            HeadWorkflowSuite.make({
-              runId: run.id,
-              checkSuiteId,
-              workflowPath: run.path,
-              event: run.event,
-              createdAt: run.createdAt,
-              status: run.status,
-              conclusion: run.conclusion,
-            })
-          )
-      )
+  (headSha: string): (runs: ReadonlyArray<GithubWorkflowRunRecord>) => ReadonlyArray<HeadWorkflowSuite>
+  (runs: ReadonlyArray<GithubWorkflowRunRecord>, headSha: string): ReadonlyArray<HeadWorkflowSuite>
+} = dual(2, (runs: ReadonlyArray<GithubWorkflowRunRecord>, headSha: string): ReadonlyArray<HeadWorkflowSuite> =>
+  A.getSomes(
+    A.map(
+      A.filter(runs, (run) => run.headSha === headSha),
+      (run) =>
+        O.map(run.checkSuiteId, (checkSuiteId) =>
+          HeadWorkflowSuite.make({
+            runId: run.id,
+            checkSuiteId,
+            workflowPath: run.path,
+            event: run.event,
+            createdAt: run.createdAt,
+            status: run.status,
+            conclusion: run.conclusion
+          })
+        )
     )
-);
+  )
+)
 
-const suiteKey = (suite: HeadWorkflowSuite): string => `${suite.event}:${suite.workflowPath}`;
+const suiteKey = (suite: HeadWorkflowSuite): string => `${suite.event}:${suite.workflowPath}`
 
 const newerSuite: Order.Order<HeadWorkflowSuite> = Order.combine(
   Order.mapInput(DateTime.Order, (suite: HeadWorkflowSuite) => suite.createdAt),
   Order.mapInput(Order.Number, (suite: HeadWorkflowSuite) => suite.runId)
-);
+)
 
 // The newest run per (event, workflow file): the run whose suite the ruleset reads.
 const liveRunPerKey = (suites: ReadonlyArray<HeadWorkflowSuite>): HashMap.HashMap<string, HeadWorkflowSuite> =>
@@ -383,13 +383,13 @@ const liveRunPerKey = (suites: ReadonlyArray<HeadWorkflowSuite>): HashMap.HashMa
         O.getOrElse(() => suite)
       )
     )
-  );
+  )
 
 // Every replaced suite, keyed by its id, to its own run and the live run that replaced it.
 const replacedSuites = (
   suites: ReadonlyArray<HeadWorkflowSuite>
 ): HashMap.HashMap<number, { readonly hiddenIn: HeadWorkflowSuite; readonly replacedBy: HeadWorkflowSuite }> => {
-  const live = liveRunPerKey(suites);
+  const live = liveRunPerKey(suites)
   return HashMap.fromIterable(
     A.getSomes(
       A.map(suites, (suite) =>
@@ -399,8 +399,8 @@ const replacedSuites = (
         )
       )
     )
-  );
-};
+  )
+}
 
 /**
  * Decide, from the head's workflow runs, whether the base ruleset reads a
@@ -445,9 +445,9 @@ const replacedSuites = (
 export const rulesetReadsSuite = (
   suites: ReadonlyArray<HeadWorkflowSuite>
 ): ((checkSuiteId: O.Option<number>) => boolean) => {
-  const replaced = replacedSuites(suites);
-  return (checkSuiteId) => !O.exists(checkSuiteId, (suiteId) => HashMap.has(replaced, suiteId));
-};
+  const replaced = replacedSuites(suites)
+  return (checkSuiteId) => !O.exists(checkSuiteId, (suiteId) => HashMap.has(replaced, suiteId))
+}
 
 /**
  * Decide whether a gate counts a check run on the head when it takes the
@@ -494,37 +494,37 @@ export const rulesetReadsSuite = (
 export const gateCountsCheck: {
   (
     requiredContexts: ReadonlyArray<string>
-  ): (suites: ReadonlyArray<HeadWorkflowSuite>) => (name: string, checkSuiteId: O.Option<number>) => boolean;
+  ): (suites: ReadonlyArray<HeadWorkflowSuite>) => (name: string, checkSuiteId: O.Option<number>) => boolean
   (
     suites: ReadonlyArray<HeadWorkflowSuite>,
     requiredContexts: ReadonlyArray<string>
-  ): (name: string, checkSuiteId: O.Option<number>) => boolean;
+  ): (name: string, checkSuiteId: O.Option<number>) => boolean
 } = dual(
   2,
   (
     suites: ReadonlyArray<HeadWorkflowSuite>,
     requiredContexts: ReadonlyArray<string>
   ): ((name: string, checkSuiteId: O.Option<number>) => boolean) => {
-    const reads = rulesetReadsSuite(suites);
-    const required = HashSet.fromIterable(requiredContexts);
-    return (name, checkSuiteId) => !HashSet.has(required, name) || reads(checkSuiteId);
+    const reads = rulesetReadsSuite(suites)
+    const required = HashSet.fromIterable(requiredContexts)
+    return (name, checkSuiteId) => !HashSet.has(required, name) || reads(checkSuiteId)
   }
-);
+)
 
 // The newest replaced suite first (its run's createdAt, then run id), then the newest attempt in it;
 // never check-run id across suites, since a re-run of an older run takes higher ids.
 const newerCopy: Order.Order<HiddenRequiredCheck> = Order.combine(
   Order.mapInput(newerSuite, (hidden: HiddenRequiredCheck) => hidden.hiddenIn),
   Order.mapInput(Order.Number, (hidden: HiddenRequiredCheck) => hidden.copy.id)
-);
+)
 
 // A red copy is red whatever the replacing run does; a green one waits on a replacing run still going.
 const hiddenState = (copy: HeadSuiteCheck, replacedBy: HeadWorkflowSuite): HiddenRequiredState =>
   HeadCheckVerdict.match(copy.verdict, {
     red: (): HiddenRequiredState => "red",
     pending: (): HiddenRequiredState => "pending",
-    green: (): HiddenRequiredState => (replacedBy.status === "completed" ? "shadowed" : "pending"),
-  });
+    green: (): HiddenRequiredState => (replacedBy.status === "completed" ? "shadowed" : "pending")
+  })
 
 // One check run judged as a hidden copy of its context; none when the ruleset reads it.
 const hiddenCopy =
@@ -534,7 +534,7 @@ const hiddenCopy =
       O.map(HashMap.get(replaced, suiteId), ({ hiddenIn, replacedBy }) =>
         HiddenRequiredCheck.make({ context, state: hiddenState(copy, replacedBy), copy, hiddenIn, replacedBy })
       )
-    );
+    )
 
 // Any run the ruleset reads leaves the context to the gates; a context with no run at all is missing.
 const hiddenContext = (
@@ -544,7 +544,7 @@ const hiddenContext = (
 ): O.Option<HiddenRequiredCheck> =>
   O.all(A.map(runs, hiddenCopy(context, replaced))).pipe(
     O.flatMap(A.match({ onEmpty: O.none, onNonEmpty: (copies) => O.some(A.max(copies, newerCopy)) }))
-  );
+  )
 
 /**
  * A gate read's `workflowSuites` field: the head's workflow suites, where an absent key decodes as,
@@ -566,7 +566,7 @@ const hiddenContext = (
 export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
   S.withConstructorDefault(Effect.succeed(A.empty<HeadWorkflowSuite>())),
   S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<HeadWorkflowSuite>()))
-);
+)
 
 /**
  * Judge a gate's required contexts from its own check-run records: each run becomes a
@@ -595,16 +595,16 @@ export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
  */
 export const hiddenRequiredChecksOf = <
   Run extends {
-    readonly id: number;
-    readonly name: string;
-    readonly checkSuiteId: O.Option<number>;
-    readonly conclusion: string | null;
-  },
+    readonly id: number
+    readonly name: string
+    readonly checkSuiteId: O.Option<number>
+    readonly conclusion: string | null
+  }
 >(read: {
-  readonly requiredContexts: ReadonlyArray<string>;
-  readonly runs: ReadonlyArray<Run>;
-  readonly suites: ReadonlyArray<HeadWorkflowSuite>;
-  readonly verdictOf: (run: Run) => HeadCheckVerdict;
+  readonly requiredContexts: ReadonlyArray<string>
+  readonly runs: ReadonlyArray<Run>
+  readonly suites: ReadonlyArray<HeadWorkflowSuite>
+  readonly verdictOf: (run: Run) => HeadCheckVerdict
 }): ReadonlyArray<HiddenRequiredCheck> =>
   hiddenRequiredChecks(
     RequiredShadowInput.make({
@@ -615,12 +615,12 @@ export const hiddenRequiredChecksOf = <
           name: run.name,
           checkSuiteId: run.checkSuiteId,
           verdict: read.verdictOf(run),
-          conclusion: O.fromNullishOr(run.conclusion),
+          conclusion: O.fromNullishOr(run.conclusion)
         })
       ),
-      suites: read.suites,
+      suites: read.suites
     })
-  );
+  )
 
 /**
  * Judge every required context the base ruleset reads no run of by its
@@ -683,7 +683,7 @@ export const hiddenRequiredChecksOf = <
  * @since 0.0.0
  */
 export const hiddenRequiredChecks = (input: RequiredShadowInput): ReadonlyArray<HiddenRequiredCheck> => {
-  const replaced = replacedSuites(input.suites);
+  const replaced = replacedSuites(input.suites)
   return A.getSomes(
     A.map(A.dedupe(input.requiredContexts), (context) =>
       hiddenContext(
@@ -692,36 +692,36 @@ export const hiddenRequiredChecks = (input: RequiredShadowInput): ReadonlyArray<
         replaced
       )
     )
-  );
-};
+  )
+}
 
 const describeRun = (run: HeadWorkflowSuite): string =>
-  run.status === "completed" ? O.getOrElse(run.conclusion, () => "no conclusion") : `still ${run.status}`;
+  run.status === "completed" ? O.getOrElse(run.conclusion, () => "no conclusion") : `still ${run.status}`
 
-const conclusionOf = (copy: HeadSuiteCheck): string => O.getOrElse(copy.conclusion, () => "none");
+const conclusionOf = (copy: HeadSuiteCheck): string => O.getOrElse(copy.conclusion, () => "none")
 
 // What the newest hidden copy did, as a verb phrase.
 const copyOutcome = (copy: HeadSuiteCheck): string =>
   HeadCheckVerdict.match(copy.verdict, {
     green: () => "passed",
     red: () => "failed",
-    pending: () => "still running",
-  });
+    pending: () => "still running"
+  })
 
 const copyLabel = (entry: HiddenRequiredCheck): string =>
-  HeadCheckVerdict.is.red(entry.copy.verdict) ? `${entry.context}=${conclusionOf(entry.copy)}` : entry.context;
+  HeadCheckVerdict.is.red(entry.copy.verdict) ? `${entry.context}=${conclusionOf(entry.copy)}` : entry.context
 
 const replacedByText = (run: HeadWorkflowSuite): string =>
-  `newer ${run.workflowPath} ${run.event} run ${run.runId} (${describeRun(run)})`;
+  `newer ${run.workflowPath} ${run.event} run ${run.runId} (${describeRun(run)})`
 
 const renderHiddenGroup = (group: A.NonEmptyReadonlyArray<HiddenRequiredCheck>): string => {
-  const { copy, replacedBy } = A.headNonEmpty(group);
+  const { copy, replacedBy } = A.headNonEmpty(group)
   const suites = A.join(
     A.map(A.dedupe(A.map(group, (entry) => entry.hiddenIn.checkSuiteId)), (suite) => `${suite}`),
     ", "
-  );
-  return `${A.join(A.map(group, copyLabel), ", ")} ${copyOutcome(copy)} only in check suite ${suites}, replaced by ${replacedByText(replacedBy)}`;
-};
+  )
+  return `${A.join(A.map(group, copyLabel), ", ")} ${copyOutcome(copy)} only in check suite ${suites}, replaced by ${replacedByText(replacedBy)}`
+}
 
 /**
  * Render hidden required contexts for a hold or a refusal, one clause per
@@ -776,4 +776,4 @@ export const renderHiddenRequiredChecks = (hidden: ReadonlyArray<HiddenRequiredC
       renderHiddenGroup
     ),
     "; "
-  );
+  )

@@ -5,25 +5,27 @@
  * @since 0.0.0
  */
 
-import { Run } from "@beep/commands/Run";
-import { Git, GitOptions } from "@beep/git/Git";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { checkedOutBranch, remoteShows } from "./Checkout.ts";
-import { gh } from "./Gh.ts";
-import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts";
-import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts";
-import { PrError } from "./Pr.errors.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import * as ChildProcess from "effect/process/ChildProcess"
+
+import { Run } from "@beep/commands/Run"
+import { Git, GitOptions } from "@beep/git/Git"
+
+import { checkedOutBranch, remoteShows } from "./Checkout.ts"
+import { gh } from "./Gh.ts"
+import { PrError } from "./Pr.errors.ts"
+import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts"
+import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts"
 
 const ONE_LINE_AND_NO_MERGE =
-  /^(?!Merge (?:branch(?:es)? |remote-tracking branch |pull request #|commit |tag ))[^\r\n]+$/u;
+  /^(?!Merge (?:branch(?:es)? |remote-tracking branch |pull request #|commit |tag ))[^\r\n]+$/u
 
 const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
   cwd: string,
@@ -31,44 +33,44 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
   text: string,
   hold: boolean
 ) {
-  const git = yield* Git;
-  const branch = yield* checkedOutBranch(cwd);
-  const root = yield* git.repoRoot(cwd);
-  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText);
+  const git = yield* Git
+  const branch = yield* checkedOutBranch(cwd)
+  const root = yield* git.repoRoot(cwd)
+  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText)
   yield* Run.text(ChildProcess.make("bunx", ["commitlint", "--verbose"], { cwd: root, stdin: squashTitle }), {
-    timeout: "2 minutes",
-  });
-  const ref = `refs/heads/${branch}`;
-  const head = yield* git.revParse(cwd, "HEAD");
+    timeout: "2 minutes"
+  })
+  const ref = `refs/heads/${branch}`
+  const head = yield* git.revParse(cwd, "HEAD")
   if (!(yield* remoteShows(cwd, "origin", ref, head))) {
     return yield* PrError.make({
-      message: `origin does not show ${head} on ${branch}. Push the branch first: bun run beep push`,
-    });
+      message: `origin does not show ${head} on ${branch}. Push the branch first: bun run beep push`
+    })
   }
-  yield* git.fetch(cwd, { ref: "refs/heads/main:refs/remotes/origin/main" });
-  const merge = yield* git.mergeTree(cwd, "origin/main", head);
+  yield* git.fetch(cwd, { ref: "refs/heads/main:refs/remotes/origin/main" })
+  const merge = yield* git.mergeTree(cwd, "origin/main", head)
   if (merge._tag === "conflicted") {
     return yield* PrError.make({
-      message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`,
-    });
+      message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`
+    })
   }
-  const held = hold ? ["--draft", "--label", MERGE_GATE_OWNER_HOLD_LABEL] : [];
+  const held = hold ? ["--draft", "--label", MERGE_GATE_OWNER_HOLD_LABEL] : []
   const create = gh(
     cwd,
     ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", ...held],
     withFooterOf(OPEN_FOOTER)(text)
-  );
-  if (!hold) return yield* Effect.flatMap(create, Console.log);
+  )
+  if (!hold) return yield* Effect.flatMap(create, Console.log)
   const address = yield* create.pipe(
     Effect.tap(() => gh(cwd, ["pr", "ready", branch], "")),
     Effect.mapError(({ message }) =>
       PrError.make({
-        message: `${message}\nIf the pull request was opened, it is still a draft. Run: gh pr edit ${branch} --add-label ${MERGE_GATE_OWNER_HOLD_LABEL} && gh pr ready ${branch}`,
+        message: `${message}\nIf the pull request was opened, it is still a draft. Run: gh pr edit ${branch} --add-label ${MERGE_GATE_OWNER_HOLD_LABEL} && gh pr ready ${branch}`
       })
     )
-  );
-  return yield* Console.log(address);
-});
+  )
+  return yield* Console.log(address)
+})
 
 /**
  * Opens a pull request that is ready for review, from the checked-out branch to `main`.
@@ -107,10 +109,10 @@ export const openCommand = Command.make(
         )
       ),
       Flag.withDescription("The title, which becomes the subject of the squash commit")
-    ),
+    )
   },
   ({ hold, text, title }) =>
     openPullRequest(process.cwd(), title, text, hold).pipe(
       Effect.provideServiceEffect(Git, Git.makeWith(GitOptions.make({ timeout: Duration.minutes(2) })))
     )
-).pipe(Command.withDescription("Open a pull request that is ready for review, from the pushed branch to main."));
+).pipe(Command.withDescription("Open a pull request that is ready for review, from the pushed branch to main."))

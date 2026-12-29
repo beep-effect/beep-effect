@@ -7,16 +7,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
-import * as BunRuntime from "@effect/platform-bun/BunRuntime";
-import * as BunStdio from "@effect/platform-bun/BunStdio";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import { idiomHintsHookMain } from "./IdiomHints.hook.ts";
+import * as BunFileSystem from "@effect/platform-bun/BunFileSystem"
+import * as BunRuntime from "@effect/platform-bun/BunRuntime"
+import * as BunStdio from "@effect/platform-bun/BunStdio"
+import * as Effect from "effect/Effect"
+import * as Digest from "effect/crypto/Digest"
+
+import { idiomHintsHookMain } from "./IdiomHints.hook.ts"
 
 BunRuntime.runMain(
   idiomHintsHookMain.pipe(Effect.provide([BunFileSystem.layer, BunStdio.layer, Digest.layerWebCrypto])),
   {
-    disableErrorReporting: true,
+    disableErrorReporting: true
   }
-);
+)

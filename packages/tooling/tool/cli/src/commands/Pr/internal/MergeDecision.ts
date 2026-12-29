@@ -22,31 +22,33 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts";
-import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts";
-import { renderYeetReviewWindow, YeetReviewWindow } from "./ReviewWindow.ts";
-import { renderSquashCommitlintVerdict, SquashCommitlintReport } from "./SquashCommitlint.ts";
-import {
-  gateCountsCheck,
-  HeadWorkflowSuitesField,
-  hiddenRequiredChecksOf,
-  renderHiddenRequiredChecks,
-  SHADOWED_REQUIRED_REMEDY,
-} from "./SuiteShadow.ts";
-import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts";
-import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts"
+import { GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts"
+import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts"
+import { YeetReviewWindow, renderYeetReviewWindow } from "./ReviewWindow.ts"
+import { SquashCommitlintReport, renderSquashCommitlintVerdict } from "./SquashCommitlint.ts"
+import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts"
+import {
+  HeadWorkflowSuitesField,
+  SHADOWED_REQUIRED_REMEDY,
+  gateCountsCheck,
+  hiddenRequiredChecksOf,
+  renderHiddenRequiredChecks
+} from "./SuiteShadow.ts"
+
+const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision")
 
 /**
  * A check the orchestrator tolerates red or pending, with the reason.
@@ -69,7 +71,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
 export class MergeGateTolerance extends S.Opaque<MergeGateTolerance, { readonly brand: unique symbol }>()(
   S.Struct({ check: S.NonEmptyString, attribution: S.NonEmptyString }).pipe(
     $I.annoteSchema("MergeGateTolerance", {
-      description: "A check tolerated red or pending with its attribution: only for non-required checks.",
+      description: "A check tolerated red or pending with its attribution: only for non-required checks."
     })
   )
 ) {}
@@ -101,11 +103,11 @@ export const parseAttributedCheck =
     Str.indexOf("=")(value).pipe(
       O.map((separator) => ({
         check: Str.trim(Str.slice(0, separator)(value)),
-        attribution: Str.trim(Str.slice(separator + 1)(value)),
+        attribution: Str.trim(Str.slice(separator + 1)(value))
       })),
       O.filter(({ check, attribution }) => Str.isNonEmpty(check) && Str.isNonEmpty(attribution)),
       O.map(make)
-    );
+    )
 
 /**
  * Parse one `--allow-red "<check>=<attribution>"` argument.
@@ -125,7 +127,7 @@ export const parseAttributedCheck =
  * @category models
  * @since 0.0.0
  */
-export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGateTolerance.make(fields));
+export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGateTolerance.make(fields))
 
 /**
  * The label an owner puts on a pull request it will merge itself: the gate
@@ -142,7 +144,7 @@ export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGat
  * @category constants
  * @since 0.0.0
  */
-export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold";
+export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold"
 
 /**
  * Everything the gate decides on, read once from GitHub at a point in time.
@@ -203,7 +205,7 @@ export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: uni
     unresolvedThreads: S.Option(S.Finite),
     squashCommitlint: SquashCommitlintReport,
     readAt: S.DateTimeUtcFromString,
-    workflowSuites: HeadWorkflowSuitesField,
+    workflowSuites: HeadWorkflowSuitesField
   }).pipe($I.annoteSchema("MergeGateRead", { description: "The pull request facts the merge gate decides on." }))
 ) {}
 
@@ -247,14 +249,14 @@ export const MergeGateHoldReason = LiteralKit([
   "stack-unknown",
   "stack-too-deep",
   "stack-below-top",
-  "stack-out-of-date",
-]).pipe($I.annoteSchema("MergeGateHoldReason", { description: "An unmet merge-gate criterion." }));
+  "stack-out-of-date"
+]).pipe($I.annoteSchema("MergeGateHoldReason", { description: "An unmet merge-gate criterion." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MergeGateHoldReason = typeof MergeGateHoldReason.Type;
+export type MergeGateHoldReason = typeof MergeGateHoldReason.Type
 
 /**
  * The gate held: nothing is merged, and the reason is routed to whoever owns it.
@@ -306,7 +308,7 @@ export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: u
     commitTitle: S.NonEmptyString,
     commitMessage: S.String,
     windowAgeSeconds: S.Finite,
-    tolerated: S.Array(MergeGateTolerance),
+    tolerated: S.Array(MergeGateTolerance)
   }).pipe($I.annoteSchema("MergeGateMerge", { description: "The merge gate is met at a pinned head." }))
 ) {}
 
@@ -326,13 +328,13 @@ export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: u
  */
 export const MergeGateDecision = S.Union([MergeGateHold, MergeGateMerge]).pipe(
   $I.annoteSchema("MergeGateDecision", { description: "Hold with a routed reason, or merge at a pinned head." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MergeGateDecision = typeof MergeGateDecision.Type;
+export type MergeGateDecision = typeof MergeGateDecision.Type
 
 /**
  * What the caller asserts about the merge: the head it saw, the time and optional check tolerances.
@@ -357,7 +359,7 @@ export class MergeGateOptions extends S.Opaque<MergeGateOptions, { readonly bran
   S.Struct({
     wantSha: S.NonEmptyString,
     now: S.DateTimeUtcFromString,
-    tolerate: S.Array(MergeGateTolerance),
+    tolerate: S.Array(MergeGateTolerance)
   }).pipe($I.annoteSchema("MergeGateOptions", { description: "What the caller asserts when it asks the gate." }))
 ) {}
 
@@ -413,25 +415,25 @@ export const mergeGateLatestRunPerName = (
     )
       ? latest
       : HashMap.set(latest, run.name, run)
-  );
+  )
 
 const hold = (prNumber: number, reason: MergeGateHoldReason, detail: string): MergeGateHold =>
-  MergeGateHold.make({ prNumber, reason, detail });
+  MergeGateHold.make({ prNumber, reason, detail })
 
 const holdWhen = (
   condition: boolean,
   prNumber: number,
   reason: MergeGateHoldReason,
   detail: string
-): O.Option<MergeGateHold> => (condition ? O.some(hold(prNumber, reason, detail)) : O.none());
+): O.Option<MergeGateHold> => (condition ? O.some(hold(prNumber, reason, detail)) : O.none())
 
 const names = (runs: ReadonlyArray<MergeGateCheckRun>): string =>
   A.join(
     A.map(runs, (run) => run.name),
     ", "
-  );
+  )
 
-const sameHead = (want: string, head: string): boolean => Str.startsWith(want)(head) || want === head;
+const sameHead = (want: string, head: string): boolean => Str.startsWith(want)(head) || want === head
 
 // Cheap structural refusals, before any check is read.
 const structuralHolds = ({ read, options }: MergeGateInput): ReadonlyArray<O.Option<MergeGateHold>> => [
@@ -448,8 +450,8 @@ const structuralHolds = ({ read, options }: MergeGateInput): ReadonlyArray<O.Opt
     "owner-hold",
     `labelled ${MERGE_GATE_OWNER_HOLD_LABEL}; the owner merges it, the orchestrator does not`
   ),
-  holdWhen(read.mergeableState === "dirty", read.prNumber, "conflicting", "conflicts with the base; owner merges main"),
-];
+  holdWhen(read.mergeableState === "dirty", read.prNumber, "conflicting", "conflicts with the base; owner merges main")
+]
 
 const squashCommitlintHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
   holdWhen(
@@ -457,43 +459,43 @@ const squashCommitlintHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
     read.prNumber,
     "squash-commitlint",
     renderSquashCommitlintVerdict(read.squashCommitlint.verdict)
-  );
+  )
 
 const runsHold = (
   runs: ReadonlyArray<MergeGateCheckRun>,
   prNumber: number,
   reason: MergeGateHoldReason,
   prefix: string
-): O.Option<MergeGateHold> => holdWhen(A.isReadonlyArrayNonEmpty(runs), prNumber, reason, `${prefix}: ${names(runs)}`);
+): O.Option<MergeGateHold> => holdWhen(A.isReadonlyArrayNonEmpty(runs), prNumber, reason, `${prefix}: ${names(runs)}`)
 
-const isPending = (run: MergeGateCheckRun): boolean => run.status !== "completed";
+const isPending = (run: MergeGateCheckRun): boolean => run.status !== "completed"
 const isRed = ({ conclusion, name }: MergeGateCheckRun): boolean =>
-  name === GATE_CHECK ? conclusion !== "success" : !mergeGateGoodConclusion(conclusion);
-const isFinishedRed = (run: MergeGateCheckRun): boolean => !isPending(run) && isRed(run);
+  name === GATE_CHECK ? conclusion !== "success" : !mergeGateGoodConclusion(conclusion)
+const isFinishedRed = (run: MergeGateCheckRun): boolean => !isPending(run) && isRed(run)
 
 // The check runs the gate counts: a required context's only in a suite the
 // base ruleset reads (none a newer run of the same workflow and event
 // replaced), every other check's wherever it reported.
 const countedRuns = (read: MergeGateRead, contexts: ReadonlyArray<string>): ReadonlyArray<MergeGateCheckRun> => {
-  const counts = gateCountsCheck(read.workflowSuites, contexts);
-  return A.filter(read.checkRuns, (run) => counts(run.name, run.checkSuiteId));
-};
+  const counts = gateCountsCheck(read.workflowSuites, contexts)
+  return A.filter(read.checkRuns, (run) => counts(run.name, run.checkSuiteId))
+}
 
 const verdictOf = (run: MergeGateCheckRun): HeadCheckVerdict =>
-  isPending(run) ? "pending" : isRed(run) ? "red" : "green";
+  isPending(run) ? "pending" : isRed(run) ? "red" : "green"
 
 // Required contexts with no run the ruleset reads, each judged by its newest
 // copy in a suite a newer run of the same workflow and event replaced.
 const hiddenOf = (read: MergeGateRead, contexts: ReadonlyArray<string>): ReadonlyArray<HiddenRequiredCheck> =>
-  hiddenRequiredChecksOf({ requiredContexts: contexts, runs: read.checkRuns, suites: read.workflowSuites, verdictOf });
+  hiddenRequiredChecksOf({ requiredContexts: contexts, runs: read.checkRuns, suites: read.workflowSuites, verdictOf })
 
 const hiddenIn = (
   hidden: ReadonlyArray<HiddenRequiredCheck>,
   state: HiddenRequiredState
-): ReadonlyArray<HiddenRequiredCheck> => A.filter(hidden, (entry) => entry.state === state);
+): ReadonlyArray<HiddenRequiredCheck> => A.filter(hidden, (entry) => entry.state === state)
 
 const isHidden = (hidden: ReadonlyArray<HiddenRequiredCheck>, context: string): boolean =>
-  A.some(hidden, (entry) => entry.context === context);
+  A.some(hidden, (entry) => entry.context === context)
 
 // A hidden red holds as a red; a passing copy whose replacing run finished
 // needs a person; a copy or replacing run still going may yet report it.
@@ -501,9 +503,9 @@ const hiddenHolds = (
   read: MergeGateRead,
   hidden: ReadonlyArray<HiddenRequiredCheck>
 ): ReadonlyArray<O.Option<MergeGateHold>> => {
-  const red = hiddenIn(hidden, "red");
-  const shadowed = hiddenIn(hidden, "shadowed");
-  const pending = hiddenIn(hidden, "pending");
+  const red = hiddenIn(hidden, "red")
+  const shadowed = hiddenIn(hidden, "shadowed")
+  const pending = hiddenIn(hidden, "pending")
   return [
     holdWhen(
       A.isReadonlyArrayNonEmpty(red),
@@ -522,9 +524,9 @@ const hiddenHolds = (
       read.prNumber,
       "required-pending",
       `required context(s) hidden until the newest run reports them: ${renderHiddenRequiredChecks(pending)}`
-    ),
-  ];
-};
+    )
+  ]
+}
 
 const requiredContextsStep = (read: MergeGateRead): Result.Result<ReadonlyArray<string>, MergeGateHold> =>
   O.match(read.requiredContexts, {
@@ -541,8 +543,8 @@ const requiredContextsStep = (read: MergeGateRead): Result.Result<ReadonlyArray<
               "required-contexts-unknown",
               "base ruleset requires no status checks; no CI evidence to gate on"
             )
-          ),
-  });
+          )
+  })
 
 const checksHolds = (
   { read, options }: MergeGateInput,
@@ -550,12 +552,12 @@ const checksHolds = (
   contexts: ReadonlyArray<string>,
   hidden: ReadonlyArray<HiddenRequiredCheck>
 ): ReadonlyArray<O.Option<MergeGateHold>> => {
-  const required = HashSet.fromIterable(contexts);
-  const tolerated = HashSet.fromIterable(A.map(options.tolerate, (tolerance) => tolerance.check));
-  const runs = latest.pipe(HashMap.values, A.fromIterable);
-  const requiredRuns = A.filter(runs, (run) => HashSet.has(required, run.name));
-  const optionalRuns = A.filter(runs, (run) => !HashSet.has(required, run.name) && !HashSet.has(tolerated, run.name));
-  const missing = A.filter(contexts, (context) => !HashMap.has(latest, context) && !isHidden(hidden, context));
+  const required = HashSet.fromIterable(contexts)
+  const tolerated = HashSet.fromIterable(A.map(options.tolerate, (tolerance) => tolerance.check))
+  const runs = latest.pipe(HashMap.values, A.fromIterable)
+  const requiredRuns = A.filter(runs, (run) => HashSet.has(required, run.name))
+  const optionalRuns = A.filter(runs, (run) => !HashSet.has(required, run.name) && !HashSet.has(tolerated, run.name))
+  const missing = A.filter(contexts, (context) => !HashMap.has(latest, context) && !isHidden(hidden, context))
   return [
     holdWhen(
       A.isReadonlyArrayNonEmpty(missing),
@@ -572,25 +574,25 @@ const checksHolds = (
       "pending",
       "still running; wait for it, or name it with an attribution to merge over it"
     ),
-    runsHold(A.filter(optionalRuns, isFinishedRed), read.prNumber, "red", "red, attribute it before tolerating"),
-  ];
-};
+    runsHold(A.filter(optionalRuns, isFinishedRed), read.prNumber, "red", "red, attribute it before tolerating")
+  ]
+}
 
 const windowStep = ({ read, options }: MergeGateInput): Result.Result<number, MergeGateHold> => {
-  const window = read.window;
+  const window = read.window
   if (window._tag === "unknown") {
-    return Result.fail(hold(read.prNumber, "review-window-unknown", renderYeetReviewWindow(window)));
+    return Result.fail(hold(read.prNumber, "review-window-unknown", renderYeetReviewWindow(window)))
   }
   if (window._tag === "open") {
-    return Result.fail(hold(read.prNumber, "review-window-open", renderYeetReviewWindow(window)));
+    return Result.fail(hold(read.prNumber, "review-window-open", renderYeetReviewWindow(window)))
   }
   return Result.succeed(
     DateTime.make(window.anchoredAt).pipe(
       O.map((anchored) => Math.floor((DateTime.toEpochMillis(options.now) - DateTime.toEpochMillis(anchored)) / 1000)),
       O.getOrElse(() => 0)
     )
-  );
-};
+  )
+}
 
 const threadsHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
   O.match(read.unresolvedThreads, {
@@ -602,33 +604,33 @@ const threadsHold = (read: MergeGateRead): O.Option<MergeGateHold> =>
           "review threads unreadable (GraphQL quota?); a missing count is never zero"
         )
       ),
-    onSome: (count) => holdWhen(count > 0, read.prNumber, "threads-unresolved", `${count} unresolved thread(s)`),
-  });
+    onSome: (count) => holdWhen(count > 0, read.prNumber, "threads-unresolved", `${count} unresolved thread(s)`)
+  })
 
 const judge = (input: MergeGateInput) => {
-  const { read } = input;
+  const { read } = input
   const contexts = Result.map(requiredContextsStep(read), (names) =>
     withChecksBehindGate(
       names,
       A.map(read.checkRuns, (run) => run.name)
     )
-  );
-  const ruleset = Result.getOrElse(contexts, A.empty<string>);
-  const live = mergeGateLatestRunPerName(countedRuns(read, ruleset));
-  const hidden = hiddenOf(read, ruleset);
-  const window = windowStep(input);
+  )
+  const ruleset = Result.getOrElse(contexts, A.empty<string>)
+  const live = mergeGateLatestRunPerName(countedRuns(read, ruleset))
+  const hidden = hiddenOf(read, ruleset)
+  const window = windowStep(input)
   const holds = A.getSomes([
     ...structuralHolds(input),
     squashCommitlintHold(read),
     ...Result.match(contexts, {
       onFailure: (held): ReadonlyArray<O.Option<MergeGateHold>> => [O.some(held)],
-      onSuccess: (required) => checksHolds(input, live, required, hidden),
+      onSuccess: (required) => checksHolds(input, live, required, hidden)
     }),
     Result.getFailure(window),
-    threadsHold(read),
-  ]);
-  return { holds, live, window };
-};
+    threadsHold(read)
+  ])
+  return { holds, live, window }
+}
 
 /**
  * Every criterion that holds one read, in the order {@link decideMergeGate} weighs them.
@@ -675,7 +677,7 @@ const judge = (input: MergeGateInput) => {
  * @category workflows
  * @since 0.0.0
  */
-export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHold> => judge(input).holds;
+export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHold> => judge(input).holds
 
 /**
  * Decide the gate from one read. Pure, so recorded payloads prove every branch.
@@ -738,22 +740,20 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * @since 0.0.0
  */
 export const decideMergeGate = (input: MergeGateInput): MergeGateDecision => {
-  const { read, options } = input;
-  const { holds, live, window } = judge(input);
-  return O.getOrElse(
-    A.head(holds),
-    (): MergeGateDecision =>
-      MergeGateMerge.make({
-        prNumber: read.prNumber,
-        headSha: read.headSha,
-        commitTitle: read.squashCommitlint.message.header,
-        commitMessage: read.squashCommitlint.message.body,
-        // Every hold above is None here, so the ruleset and window steps succeeded.
-        windowAgeSeconds: Result.getOrThrow(window),
-        tolerated: A.filter(options.tolerate, (tolerance) => HashMap.has(live, tolerance.check)),
-      })
-  );
-};
+  const { read, options } = input
+  const { holds, live, window } = judge(input)
+  return O.getOrElse(A.head(holds), (): MergeGateDecision =>
+    MergeGateMerge.make({
+      prNumber: read.prNumber,
+      headSha: read.headSha,
+      commitTitle: read.squashCommitlint.message.header,
+      commitMessage: read.squashCommitlint.message.body,
+      // Every hold above is None here, so the ruleset and window steps succeeded.
+      windowAgeSeconds: Result.getOrThrow(window),
+      tolerated: A.filter(options.tolerate, (tolerance) => HashMap.has(live, tolerance.check))
+    })
+  )
+}
 
 const attributedList = (label: string, entries: ReadonlyArray<MergeGateTolerance>): O.Option<string> =>
   A.isReadonlyArrayNonEmpty(entries)
@@ -763,18 +763,18 @@ const attributedList = (label: string, entries: ReadonlyArray<MergeGateTolerance
           "; "
         )}`
       )
-    : O.none();
+    : O.none()
 
 const suffixed = (lists: ReadonlyArray<string>): string =>
   A.join(
     A.map(lists, (list) => ` ${list}`),
     ""
-  );
+  )
 
 const renderMerge = (decision: MergeGateMerge): string => {
-  const met = `at ${Str.slice(0, 10)(decision.headSha)} (window ${decision.windowAgeSeconds}s)`;
-  return `#${decision.prNumber} GATE-MET ${met}${suffixed(A.getSomes([attributedList("tolerated", decision.tolerated)]))}`;
-};
+  const met = `at ${Str.slice(0, 10)(decision.headSha)} (window ${decision.windowAgeSeconds}s)`
+  return `#${decision.prNumber} GATE-MET ${met}${suffixed(A.getSomes([attributedList("tolerated", decision.tolerated)]))}`
+}
 
 /**
  * Render a decision as the one line the hand-off log keeps.
@@ -794,9 +794,7 @@ const renderMerge = (decision: MergeGateMerge): string => {
  * @since 0.0.0
  */
 export const renderMergeGateDecision = (decision: MergeGateDecision): string =>
-  decision._tag === "hold"
-    ? `#${decision.prNumber} HOLD ${decision.reason}: ${decision.detail}`
-    : renderMerge(decision);
+  decision._tag === "hold" ? `#${decision.prNumber} HOLD ${decision.reason}: ${decision.detail}` : renderMerge(decision)
 
 /**
  * Reduce one check run of the GitHub client to what the gate reads.
@@ -823,5 +821,5 @@ export const toMergeGateCheckRun = (run: GithubCheckRunRecord): MergeGateCheckRu
     name: run.name,
     status: run.status,
     conclusion: O.getOrNull(run.conclusion),
-    checkSuiteId: run.checkSuiteId,
-  });
+    checkSuiteId: run.checkSuiteId
+  })

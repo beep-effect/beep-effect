@@ -5,11 +5,13 @@
  * @since 0.0.0
  */
 
-import { A, Str, thunkFalse, thunkTrue } from "@beep/utils";
-import { flow } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import { $SchemaId } from "../internal/SchemaId.ts";
+import { flow } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+
+import { A, Str, thunkFalse, thunkTrue } from "@beep/utils"
+
+import { $SchemaId } from "../internal/SchemaId.ts"
 
 /**
  * Internal identity composer.
@@ -27,7 +29,7 @@ import { $SchemaId } from "../internal/SchemaId.ts";
  * @category symbols
  * @since 0.0.0
  */
-export const $I = $SchemaId.create("FilePath");
+export const $I = $SchemaId.create("FilePath")
 
 /**
  * Matches strings beginning with a Windows drive letter prefix such as `C:`.
@@ -44,7 +46,7 @@ export const $I = $SchemaId.create("FilePath");
  * @category symbols
  * @since 0.0.0
  */
-export const windowsDrivePrefixRegExp = /^[A-Za-z]:/;
+export const windowsDrivePrefixRegExp = /^[A-Za-z]:/
 /**
  * Matches a full Windows drive root such as `C:` or `C:\`.
  *
@@ -60,7 +62,7 @@ export const windowsDrivePrefixRegExp = /^[A-Za-z]:/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsDriveRootRegExp = /^[A-Za-z]:[\\/]?$/;
+export const windowsDriveRootRegExp = /^[A-Za-z]:[\\/]?$/
 /**
  * Matches strings beginning with the Windows UNC prefix `\\`.
  *
@@ -76,7 +78,7 @@ export const windowsDriveRootRegExp = /^[A-Za-z]:[\\/]?$/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsUncPrefixRegExp = /^\\\\/;
+export const windowsUncPrefixRegExp = /^\\\\/
 /**
  * Matches a full Windows UNC root such as `\\server\share`.
  *
@@ -92,7 +94,7 @@ export const windowsUncPrefixRegExp = /^\\\\/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsUncRootRegExp = /^\\\\[^\\/]+\\[^\\/]+$/;
+export const windowsUncRootRegExp = /^\\\\[^\\/]+\\[^\\/]+$/
 /**
  * Matches a Windows path segment containing no path separators.
  *
@@ -108,7 +110,7 @@ export const windowsUncRootRegExp = /^\\\\[^\\/]+\\[^\\/]+$/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsSegmentWithoutSeparatorsRegExp = /^[^\\/]+$/;
+export const windowsSegmentWithoutSeparatorsRegExp = /^[^\\/]+$/
 /**
  * Matches a Windows path segment containing none of the reserved characters
  * `<>:"|?*`.
@@ -125,7 +127,7 @@ export const windowsSegmentWithoutSeparatorsRegExp = /^[^\\/]+$/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsInvalidSegmentCharacterRegExp = /^[^<>:"|?*]+$/;
+export const windowsInvalidSegmentCharacterRegExp = /^[^<>:"|?*]+$/
 /**
  * Matches a Windows path segment that does not end with a trailing dot or
  * space.
@@ -142,12 +144,12 @@ export const windowsInvalidSegmentCharacterRegExp = /^[^<>:"|?*]+$/;
  * @category symbols
  * @since 0.0.0
  */
-export const windowsInvalidTrailingSegmentRegExp = /^(?!.*[ .]$).+$/;
+export const windowsInvalidTrailingSegmentRegExp = /^(?!.*[ .]$).+$/
 
 const matchesPattern =
   (pattern: RegExp) =>
   (value: string): boolean =>
-    O.isSome(Str.match(pattern)(value));
+    O.isSome(Str.match(pattern)(value))
 
 /**
  * Split a string on a separator and drop empty segments.
@@ -165,7 +167,7 @@ const matchesPattern =
  * @category symbols
  * @since 0.0.0
  */
-export const splitNonEmpty = (separator: string | RegExp) => flow(Str.split(separator), A.filter(Str.isNonEmpty));
+export const splitNonEmpty = (separator: string | RegExp) => flow(Str.split(separator), A.filter(Str.isNonEmpty))
 
 /**
  * Check whether a path string starts with an unsupported Windows device
@@ -186,7 +188,7 @@ export const splitNonEmpty = (separator: string | RegExp) => flow(Str.split(sepa
 export const usesUnsupportedWindowsNamespacePrefix = Match.type<string>().pipe(
   Match.whenOr(Str.startsWith("\\\\?\\"), Str.startsWith("\\\\.\\"), thunkTrue),
   Match.orElse(thunkFalse)
-);
+)
 
 /**
  * Check whether a string starts with a Windows drive letter prefix.
@@ -203,4 +205,4 @@ export const usesUnsupportedWindowsNamespacePrefix = Match.type<string>().pipe(
  * @category symbols
  * @since 0.0.0
  */
-export const isWindowsDrivePrefix = matchesPattern(windowsDrivePrefixRegExp);
+export const isWindowsDrivePrefix = matchesPattern(windowsDrivePrefixRegExp)

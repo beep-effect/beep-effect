@@ -6,27 +6,29 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Yaml from "effect/encoding/Yaml";
-import { pipe } from "effect/Function";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts";
-import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Yaml from "effect/encoding/Yaml"
 
-const $I = $RepoCliId.create("commands/Goals/GoalFile");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
-const ACCEPTANCE = /^acceptance\b/i;
-const STATUS_COLUMN = /^status$/i;
-const SETTLED = /^(?:complete|done|dropped)(?=$|\s*[(,;:.])/i;
-const STATUS_RULE = "SPEC.md must start with a `---` block that holds `status: active`, `done` or `dropped`";
+import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts"
+import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts"
+
+const $I = $RepoCliId.create("commands/Goals/GoalFile")
+
+const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
+const ACCEPTANCE = /^acceptance\b/i
+const STATUS_COLUMN = /^status$/i
+const SETTLED = /^(?:complete|done|dropped)(?=$|\s*[(,;:.])/i
+const STATUS_RULE = "SPEC.md must start with a `---` block that holds `status: active`, `done` or `dropped`"
 
 /**
  * The goals that no pull request may change until the merged deadlines goal replaces them.
@@ -42,7 +44,7 @@ const STATUS_RULE = "SPEC.md must start with a `---` block that holds `status: a
  * @category constants
  * @since 0.0.0
  */
-export const HELD_GOALS: ReadonlyArray<string> = ["law-docketing-patent-spine", "law-docketing-reliability"];
+export const HELD_GOALS: ReadonlyArray<string> = ["law-docketing-patent-spine", "law-docketing-reliability"]
 
 /**
  * **Example** (Read the three states)
@@ -58,15 +60,15 @@ export const HELD_GOALS: ReadonlyArray<string> = ["law-docketing-patent-spine", 
  */
 export const GoalStatus = LiteralKit(["active", "done", "dropped"]).pipe(
   $I.annoteSchema("GoalStatus", { description: "The state of a goal, as the first lines of its SPEC.md give it." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GoalStatus = typeof GoalStatus.Type;
+export type GoalStatus = typeof GoalStatus.Type
 
-const decodeHeader = S.decodeUnknownResult(S.Struct({ status: GoalStatus }));
+const decodeHeader = S.decodeUnknownResult(S.Struct({ status: GoalStatus }))
 
 /**
  * Reads the status line of a `SPEC.md`.
@@ -94,7 +96,7 @@ export const goalStatusOf = (spec: string): Result.Result<GoalStatus, string> =>
     Result.flatMap(Yaml.parse),
     Result.flatMap(decodeHeader),
     Result.mapBoth({ onFailure: () => STATUS_RULE, onSuccess: ({ status }) => status })
-  );
+  )
 
 const textOf = (node: MarkdownNode): string =>
   Str.trim(
@@ -102,14 +104,14 @@ const textOf = (node: MarkdownNode): string =>
       A.map(flattenNodes([node]), (part) => ("value" in part ? part.value : "")),
       ""
     )
-  );
+  )
 
-const lineOf = (node: MarkdownNode): number => Number(node.position?.start.line);
+const lineOf = (node: MarkdownNode): number => Number(node.position?.start.line)
 
-const isSection = (node: MarkdownNode): boolean => node.type === "heading" && node.depth <= 2;
+const isSection = (node: MarkdownNode): boolean => node.type === "heading" && node.depth <= 2
 
 const openBoxes = (spec: string): ReadonlyArray<string> => {
-  const blocks = markdownBlocks(spec);
+  const blocks = markdownBlocks(spec)
   return O.match(
     A.findFirstIndex(blocks, (node) => isSection(node) && ACCEPTANCE.test(textOf(node))),
     {
@@ -118,39 +120,39 @@ const openBoxes = (spec: string): ReadonlyArray<string> => {
         const boxes = pipe(
           flattenNodes(A.takeWhile(A.drop(blocks, start + 1), (node) => !isSection(node))),
           A.filter((node) => node.type === "listItem" && P.isBoolean(node.checked))
-        );
-        if (A.isReadonlyArrayEmpty(boxes)) return ["SPEC.md has no checkbox under Acceptance"];
+        )
+        if (A.isReadonlyArrayEmpty(boxes)) return ["SPEC.md has no checkbox under Acceptance"]
         return pipe(
           A.filter(boxes, (node) => node.type === "listItem" && node.checked === false),
           A.map((node) => `SPEC.md:${lineOf(node)} an acceptance box is not ticked`)
-        );
-      },
+        )
+      }
     }
-  );
-};
+  )
+}
 
 const stepTables = (plan: string) =>
   A.flatMap(flattenNodes(markdownBlocks(plan)), (table) => {
-    if (table.type !== "table") return [];
-    const rows = A.map(table.children, (row) => ({ line: lineOf(row), cells: A.map(row.children, textOf) }));
-    const header = A.flatMap(A.take(rows, 1), ({ cells }) => cells);
+    if (table.type !== "table") return []
+    const rows = A.map(table.children, (row) => ({ line: lineOf(row), cells: A.map(row.children, textOf) }))
+    const header = A.flatMap(A.take(rows, 1), ({ cells }) => cells)
     return A.map(O.toArray(A.findFirstIndex(header, (cell) => STATUS_COLUMN.test(cell))), (column) =>
       A.map(A.drop(rows, 1), ({ cells, line }) => ({
         line,
         step: cells[0],
-        status: A.join(A.take(A.drop(cells, column), 1), ""),
+        status: A.join(A.take(A.drop(cells, column), 1), "")
       }))
-    );
-  });
+    )
+  })
 
 const openSteps = (plan: string): ReadonlyArray<string> => {
-  const steps = A.flatten(stepTables(plan));
-  if (A.isReadonlyArrayEmpty(steps)) return ["PLAN.md has no step in a table with a Status column"];
+  const steps = A.flatten(stepTables(plan))
+  if (A.isReadonlyArrayEmpty(steps)) return ["PLAN.md has no step in a table with a Status column"]
   return pipe(
     A.filter(steps, ({ status }) => !SETTLED.test(status)),
     A.map(({ line, status, step }) => `PLAN.md:${line} step "${step}" is ${status || "without a status"}`)
-  );
-};
+  )
+}
 
 /**
  * Lists what the files of a goal still leave open.
@@ -179,14 +181,11 @@ const openSteps = (plan: string): ReadonlyArray<string> => {
  * @since 0.0.0
  */
 export const goalFilesLeft = (files: {
-  readonly spec: string;
-  readonly plan: O.Option<string>;
+  readonly spec: string
+  readonly plan: O.Option<string>
 }): ReadonlyArray<string> => {
-  const { plan, spec } = files;
-  const open = () => [
-    ...openBoxes(spec),
-    ...O.match(plan, { onNone: () => ["PLAN.md is missing"], onSome: openSteps }),
-  ];
+  const { plan, spec } = files
+  const open = () => [...openBoxes(spec), ...O.match(plan, { onNone: () => ["PLAN.md is missing"], onSome: openSteps })]
   return Result.match(goalStatusOf(spec), {
     onFailure: (message) => [message, ...open()],
     onSuccess: Match.type<GoalStatus>().pipe(
@@ -194,6 +193,6 @@ export const goalFilesLeft = (files: {
       Match.when("done", open),
       Match.when("dropped", () => []),
       Match.exhaustive
-    ),
-  });
-};
+    )
+  })
+}

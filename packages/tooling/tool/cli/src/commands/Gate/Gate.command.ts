@@ -9,16 +9,17 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as Path from "effect/Path";
-import { runCheckGate } from "./GateCheck.ts";
-import { QueryWhere, showItemLines, showRunLines } from "./GateQuery.ts";
-import { splitAudienceArgs } from "./GateRuntime.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Path from "effect/Path"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { runCheckGate } from "./GateCheck.ts"
+import { QueryWhere, showItemLines, showRunLines } from "./GateQuery.ts"
+import { splitAudienceArgs } from "./GateRuntime.ts"
 
 const checkCommand = Command.make(
   "check",
@@ -26,7 +27,7 @@ const checkCommand = Command.make(
     dir: Flag.String("dir").pipe(
       Flag.withDefault("."),
       Flag.withDescription("The package directory (default: the working directory)")
-    ),
+    )
   },
   ({ dir }) =>
     Effect.flatMap(Path.Path, (path) => runCheckGate(path.resolve(dir), splitAudienceArgs(process.argv.slice(2)).flags))
@@ -34,7 +35,7 @@ const checkCommand = Command.make(
   Command.withDescription(
     "Run the package check gate: probe unbuilt references, type-check, write the record and print the console"
   )
-);
+)
 
 const queryFlags = {
   gate: Argument.String("gate").pipe(Argument.withDescription("The gate: test or check")),
@@ -44,10 +45,10 @@ const queryFlags = {
       "Show this package's record, its directory relative to the repository root (default: the working directory's package, else the newest root run)"
     )
   ),
-  run: Flag.String("run").pipe(Flag.optional, Flag.withDescription("Show this root run instead of the newest")),
-};
+  run: Flag.String("run").pipe(Flag.optional, Flag.withDescription("Show this root run instead of the newest"))
+}
 
-const printLines = (lines: ReadonlyArray<string>) => Console.log(A.join(lines, "\n"));
+const printLines = (lines: ReadonlyArray<string>) => Console.log(A.join(lines, "\n"))
 
 const showCommand = Command.make("show", queryFlags, ({ gate, dir, run }) =>
   Effect.flatMap(showRunLines(gate, QueryWhere.make({ dir, run })), printLines)
@@ -55,7 +56,7 @@ const showCommand = Command.make("show", queryFlags, ({ gate, dir, run }) =>
   Command.withDescription(
     "Show a gate run's record: verdict, totals, units, the listed items, and the record and log paths"
   )
-);
+)
 
 const itemCommand = Command.make(
   "item",
@@ -63,16 +64,16 @@ const itemCommand = Command.make(
     ...queryFlags,
     selector: Argument.String("selector").pipe(
       Argument.withDescription("The item's number among the listed items, or text in its title or unit")
-    ),
+    )
   },
   ({ gate, selector, dir, run }) =>
     Effect.flatMap(showItemLines(gate, selector, QueryWhere.make({ dir, run })), printLines)
-).pipe(Command.withDescription("Show one item of a gate run in full: location, attempts, message, diff and stack"));
+).pipe(Command.withDescription("Show one item of a gate run in full: location, attempts, message, diff and stack"))
 
 const runCommand = Command.make("run").pipe(
   Command.withDescription("Run one gate for the package in the working directory"),
   Command.withSubcommands([checkCommand])
-);
+)
 
 /**
  * The `gate` command group.
@@ -91,4 +92,4 @@ const runCommand = Command.make("run").pipe(
 export const gateCommand = Command.make("gate").pipe(
   Command.withDescription("Gate reports: run a gate, print its console from the record"),
   Command.withSubcommands([runCommand, showCommand, itemCommand])
-);
+)

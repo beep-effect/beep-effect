@@ -2,10 +2,11 @@
 // as nothing when it is absent and as `<prefix><value><closing>` when it is
 // present, spelled once so every `message` getter composes the same way.
 
-import { $GithubActionsId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $GithubActionsId.create("internal/messageText");
+import { $GithubActionsId } from "@beep/identity/packages"
+
+const $I = $GithubActionsId.create("internal/messageText")
 
 /**
  * How a present value is framed: the text before it and, optionally, after it.
@@ -19,7 +20,7 @@ export class Frame extends S.Opaque<Frame, { readonly brand: unique symbol }>()(
     prefix: S.String.pipe($I.annoteKey("Frame.prefix", { description: "The text before a present value." })),
     closing: S.optionalKey(S.String).pipe(
       $I.annoteKey("Frame.closing", { description: "The text after a present value; omitted means none." })
-    ),
+    )
   }).pipe($I.annoteSchema("Frame", { description: "How a present message fragment is framed." }))
 ) {}
 
@@ -35,7 +36,7 @@ export declare namespace Frame {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof Frame.Encoded;
+  export type Encoded = typeof Frame.Encoded
 }
 
 /**
@@ -59,7 +60,7 @@ export declare namespace Frame {
 export const framed =
   ({ prefix, closing = "" }: Frame.Encoded) =>
   (value: string | number | undefined): string =>
-    value === undefined ? "" : `${prefix}${value}${closing}`;
+    value === undefined ? "" : `${prefix}${value}${closing}`
 
 /**
  * A `: <detail>` suffix, the shape every error message gives its detail, stderr
@@ -77,4 +78,4 @@ export const framed =
  * @category formatting
  * @since 0.0.0
  */
-export const detailText = framed({ prefix: ": " });
+export const detailText = framed({ prefix: ": " })

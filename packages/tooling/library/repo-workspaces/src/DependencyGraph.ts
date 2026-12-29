@@ -10,23 +10,26 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoWorkspacesId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Graph from "effect/Graph";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { PackageNotFoundError } from "./WorkspaceDiscovery.ts";
-import { WorkspacePackage } from "./WorkspacePackage.ts";
 
-const $I = $RepoWorkspacesId.create("DependencyGraph");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Graph from "effect/Graph"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $RepoWorkspacesId } from "@beep/identity/packages"
+
+import { PackageNotFoundError } from "./WorkspaceDiscovery.ts"
+import { WorkspacePackage } from "./WorkspacePackage.ts"
+
+const $I = $RepoWorkspacesId.create("DependencyGraph")
 
 /**
  * **Details**
@@ -57,11 +60,11 @@ export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, 
     /** The packages participating in the cycle. */
     cycle: S.Array(S.String).pipe(
       $I.annoteKey("CyclicDependencyError.cycle", { description: "The packages participating in the cycle." })
-    ),
+    )
   },
   $I.annoteError<CyclicDependencyError>("CyclicDependencyError", {
     description:
-      "Raised when the workspace dependency graph cannot be topologically ordered because it contains a cycle.",
+      "Raised when the workspace dependency graph cannot be topologically ordered because it contains a cycle."
   })
 ) {
   /**
@@ -81,7 +84,7 @@ export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, 
    * @since 0.0.0
    */
   override get message(): string {
-    return `Cyclic workspace dependencies among: ${A.join(this.cycle, ", ")}`;
+    return `Cyclic workspace dependencies among: ${A.join(this.cycle, ", ")}`
   }
 }
 
@@ -94,14 +97,14 @@ const Edges = S.Struct({
   ),
   reverse: S.HashMap(S.String, S.HashSet(S.String)).pipe(
     $I.annoteKey("Edges.reverse", { description: "Each workspace package's direct workspace dependents." })
-  ),
+  )
 }).pipe(
   $I.annoteSchema("Edges", {
-    description: "The graph's ordered vertices and immutable forward and reverse dependency indexes.",
+    description: "The graph's ordered vertices and immutable forward and reverse dependency indexes."
   })
-);
+)
 
-type Edges = typeof Edges.Type;
+type Edges = typeof Edges.Type
 
 /**
  * **Details**
@@ -139,11 +142,11 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
     /** The workspace packages the graph is drawn over. */
     packages: S.Array(WorkspacePackage).pipe(
       $I.annoteKey("DependencyGraph.packages", { description: "The workspace packages the graph is drawn over." })
-    ),
+    )
   },
   $I.annote("DependencyGraph", {
     description:
-      "The directed graph of dependencies **between workspace packages**. External npm dependencies are not nodes.",
+      "The directed graph of dependencies **between workspace packages**. External npm dependencies are not nodes."
   })
 ) {
   /**
@@ -165,7 +168,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @category utilities
    * @since 0.0.0
    */
-  #edges: Edges | undefined;
+  #edges: Edges | undefined
 
   /**
    * Builds the edge indexes on first access and reuses them for subsequent graph operations.
@@ -188,18 +191,18 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @since 0.0.0
    */
   #index(): Edges {
-    if (this.#edges !== undefined) return this.#edges;
-    const names = MutableHashSet.fromIterable(A.map(this.packages, (pkg) => pkg.name));
-    const declared = MutableHashMap.empty<string, ReadonlyArray<string>>();
+    if (this.#edges !== undefined) return this.#edges
+    const names = MutableHashSet.fromIterable(A.map(this.packages, (pkg) => pkg.name))
+    const declared = MutableHashMap.empty<string, ReadonlyArray<string>>()
     for (const pkg of this.packages) {
       const internal = A.filter(
         R.keys(pkg.allDependencies),
         (dependency) => MutableHashSet.has(names, dependency) && dependency !== pkg.name
-      );
-      MutableHashMap.set(declared, pkg.name, [...dependenciesIn(declared, pkg.name), ...internal]);
+      )
+      MutableHashMap.set(declared, pkg.name, [...dependenciesIn(declared, pkg.name), ...internal])
     }
-    this.#edges = edgesOver(A.fromIterable(names), (name) => dependenciesIn(declared, name));
-    return this.#edges;
+    this.#edges = edgesOver(A.fromIterable(names), (name) => dependenciesIn(declared, name))
+    return this.#edges
   }
 
   /**
@@ -228,7 +231,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @since 0.0.0
    */
   get names(): ReadonlyArray<string> {
-    return A.sort(this.#index().order, Str.Order);
+    return A.sort(this.#index().order, Str.Order)
   }
 
   /**
@@ -258,7 +261,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @since 0.0.0
    */
   get adjacency(): HashMap.HashMap<string, HashSet.HashSet<string>> {
-    return this.#index().forward;
+    return this.#index().forward
   }
 
   /**
@@ -292,13 +295,13 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @since 0.0.0
    */
   get hasCycle(): boolean {
-    const { forward, order } = this.#index();
-    const visited = MutableHashSet.empty<string>();
-    const onStack = MutableHashSet.empty<string>();
+    const { forward, order } = this.#index()
+    const visited = MutableHashSet.empty<string>()
+    const onStack = MutableHashSet.empty<string>()
     return A.some(
       order,
       (start) => !MutableHashSet.has(visited, start) && reachesCycle(forward, start, { visited, onStack })
-    );
+    )
   }
 
   /**
@@ -328,12 +331,12 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    */
   readonly dependenciesOf = Effect.fn("DependencyGraph.dependenciesOf")(
     (name: string): Effect.Effect<ReadonlyArray<string>, PackageNotFoundError> => {
-      const deps = HashMap.get(this.#index().forward, name);
+      const deps = HashMap.get(this.#index().forward, name)
       return O.isNone(deps)
         ? Effect.fail(PackageNotFoundError.make({ packageName: name, available: this.names }))
-        : Effect.succeed(A.sort(A.fromIterable(deps.value), Str.Order));
+        : Effect.succeed(A.sort(A.fromIterable(deps.value), Str.Order))
     }
-  );
+  )
 
   /**
    * The workspace packages that depend on `name`, sorted.
@@ -362,12 +365,12 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    */
   readonly dependentsOf = Effect.fn("DependencyGraph.dependentsOf")(
     (name: string): Effect.Effect<ReadonlyArray<string>, PackageNotFoundError> => {
-      const dependents = HashMap.get(this.#index().reverse, name);
+      const dependents = HashMap.get(this.#index().reverse, name)
       return O.isNone(dependents)
         ? Effect.fail(PackageNotFoundError.make({ packageName: name, available: this.names }))
-        : Effect.succeed(A.sort(A.fromIterable(dependents.value), Str.Order));
+        : Effect.succeed(A.sort(A.fromIterable(dependents.value), Str.Order))
     }
-  );
+  )
 
   /**
    * Each of `names` plus every package that transitively depends on any of
@@ -399,19 +402,19 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    */
   readonly affectedBy = Effect.fn("DependencyGraph.affectedBy")(
     (names: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>, never> => {
-      const { reverse } = this.#index();
-      const affected = MutableHashSet.empty<string>();
-      const queue = [...names];
+      const { reverse } = this.#index()
+      const affected = MutableHashSet.empty<string>()
+      const queue = [...names]
       for (const current of queue) {
-        if (MutableHashSet.has(affected, current)) continue;
-        MutableHashSet.add(affected, current);
+        if (MutableHashSet.has(affected, current)) continue
+        MutableHashSet.add(affected, current)
         for (const dependent of O.getOrElse(HashMap.get(reverse, current), HashSet.empty<string>)) {
-          if (!MutableHashSet.has(affected, dependent)) queue.push(dependent);
+          if (!MutableHashSet.has(affected, dependent)) queue.push(dependent)
         }
       }
-      return Effect.succeed(A.sort(A.fromIterable(affected), Str.Order));
+      return Effect.succeed(A.sort(A.fromIterable(affected), Str.Order))
     }
-  );
+  )
 
   /**
    * Packages grouped into parallel build levels: level 0 depends on nothing in
@@ -447,13 +450,13 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
   readonly levels = Effect.fn("DependencyGraph.levels")(
     (): Effect.Effect<ReadonlyArray<ReadonlyArray<string>>, CyclicDependencyError> =>
       Effect.suspend(() => {
-        const edges = this.#index();
-        const result = kahn(edges);
+        const edges = this.#index()
+        const result = kahn(edges)
         return result.stalled.length > 0
           ? Effect.fail(CyclicDependencyError.make({ cycle: cycleMembers(edges) }))
-          : Effect.succeed(result.levels);
+          : Effect.succeed(result.levels)
       })
-  );
+  )
 
   /**
    * The flattened topological order — `levels()` concatenated.
@@ -480,10 +483,9 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @category sequencing
    * @since 0.0.0
    */
-  readonly sort = Effect.fn("DependencyGraph.sort")(
-    (): Effect.Effect<ReadonlyArray<string>, CyclicDependencyError> =>
-      this.levels().pipe(Effect.map((levels) => levels.flat()))
-  );
+  readonly sort = Effect.fn("DependencyGraph.sort")((): Effect.Effect<ReadonlyArray<string>, CyclicDependencyError> =>
+    this.levels().pipe(Effect.map((levels) => levels.flat()))
+  )
 
   /**
    * A topological order over `names` plus their transitive workspace
@@ -523,21 +525,21 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
       names: ReadonlyArray<string>
     ): Effect.Effect<ReadonlyArray<string>, CyclicDependencyError | PackageNotFoundError> =>
       Effect.suspend((): Effect.Effect<ReadonlyArray<string>, CyclicDependencyError | PackageNotFoundError> => {
-        const { forward } = this.#index();
-        const missing = A.findFirst(names, (name) => !HashMap.has(forward, name));
+        const { forward } = this.#index()
+        const missing = A.findFirst(names, (name) => !HashMap.has(forward, name))
         if (O.isSome(missing)) {
-          return Effect.fail(PackageNotFoundError.make({ packageName: missing.value, available: this.names }));
+          return Effect.fail(PackageNotFoundError.make({ packageName: missing.value, available: this.names }))
         }
-        const needed = closureOf(forward, names);
+        const needed = closureOf(forward, names)
         const subEdges = edgesOver(A.fromIterable(needed), (node) =>
           A.filter(dependenciesOf(forward, node), (dependency) => MutableHashSet.has(needed, dependency))
-        );
-        const result = kahn(subEdges);
+        )
+        const result = kahn(subEdges)
         return result.stalled.length > 0
           ? Effect.fail(CyclicDependencyError.make({ cycle: cycleMembers(subEdges) }))
-          : Effect.succeed(result.levels.flat());
+          : Effect.succeed(result.levels.flat())
       })
-  );
+  )
 
   /**
    * The graph rendered as a Mermaid `flowchart TD`. Total.
@@ -574,142 +576,142 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * @since 0.0.0
    */
   toMermaid(): string {
-    return Graph.toMermaid(materialize(this.#index()).graph, { edgeLabel: () => "" });
+    return Graph.toMermaid(materialize(this.#index()).graph, { edgeLabel: () => "" })
   }
 }
 
 const materialize = (
   edges: Edges
 ): { readonly graph: Graph.DirectedGraph<string, string>; readonly names: ReadonlyArray<string> } => {
-  const names = A.sort(edges.order, Str.Order);
+  const names = A.sort(edges.order, Str.Order)
   const graph = Graph.directed<string, string>((mutable) => {
-    const indexOf = MutableHashMap.empty<string, Graph.NodeIndex>();
-    for (const name of names) MutableHashMap.set(indexOf, name, Graph.addNode(mutable, name));
+    const indexOf = MutableHashMap.empty<string, Graph.NodeIndex>()
+    for (const name of names) MutableHashMap.set(indexOf, name, Graph.addNode(mutable, name))
     for (const name of names) {
-      const source = O.getOrThrow(MutableHashMap.get(indexOf, name));
+      const source = O.getOrThrow(MutableHashMap.get(indexOf, name))
       for (const dependency of A.sort(
         A.fromIterable(O.getOrElse(HashMap.get(edges.forward, name), HashSet.empty<string>)),
         Str.Order
       )) {
-        const target = O.getOrThrow(MutableHashMap.get(indexOf, dependency));
-        Graph.addEdge(mutable, source, target, "");
+        const target = O.getOrThrow(MutableHashMap.get(indexOf, dependency))
+        Graph.addEdge(mutable, source, target, "")
       }
     }
-  });
-  return { graph, names };
-};
+  })
+  return { graph, names }
+}
 
 const cycleMembers = (edges: Edges): ReadonlyArray<string> => {
-  const { graph, names } = materialize(edges);
-  const members = MutableHashSet.empty<string>();
+  const { graph, names } = materialize(edges)
+  const members = MutableHashSet.empty<string>()
   for (const component of Graph.stronglyConnectedComponents(graph)) {
-    if (component.length < 2) continue;
+    if (component.length < 2) continue
     for (const index of component) {
-      const name = O.getOrThrow(A.get(names, index));
-      MutableHashSet.add(members, name);
+      const name = O.getOrThrow(A.get(names, index))
+      MutableHashSet.add(members, name)
     }
   }
-  return A.sort(A.fromIterable(members), Str.Order);
-};
+  return A.sort(A.fromIterable(members), Str.Order)
+}
 
 const dependenciesIn = (
   declared: MutableHashMap.MutableHashMap<string, ReadonlyArray<string>>,
   name: string
-): ReadonlyArray<string> => O.getOrElse(MutableHashMap.get(declared, name), (): ReadonlyArray<string> => []);
+): ReadonlyArray<string> => O.getOrElse(MutableHashMap.get(declared, name), (): ReadonlyArray<string> => [])
 
 const dependenciesOf = (forward: Edges["forward"], node: string): Array<string> => [
-  ...O.getOrElse(HashMap.get(forward, node), HashSet.empty<string>),
-];
+  ...O.getOrElse(HashMap.get(forward, node), HashSet.empty<string>)
+]
 
 const edgesOver = (order: ReadonlyArray<string>, dependenciesOfNode: (node: string) => Iterable<string>): Edges => {
-  let forward = HashMap.empty<string, HashSet.HashSet<string>>();
-  let reverse = HashMap.fromIterable(A.map(order, (node) => [node, HashSet.empty<string>()] as const));
+  let forward = HashMap.empty<string, HashSet.HashSet<string>>()
+  let reverse = HashMap.fromIterable(A.map(order, (node) => [node, HashSet.empty<string>()] as const))
   for (const node of order) {
-    const deps = HashSet.fromIterable(dependenciesOfNode(node));
-    forward = HashMap.set(forward, node, deps);
-    for (const dep of deps) reverse = HashMap.modify(reverse, dep, HashSet.add(node));
+    const deps = HashSet.fromIterable(dependenciesOfNode(node))
+    forward = HashMap.set(forward, node, deps)
+    for (const dep of deps) reverse = HashMap.modify(reverse, dep, HashSet.add(node))
   }
-  return { order, forward, reverse };
-};
+  return { order, forward, reverse }
+}
 
 const closureOf = (forward: Edges["forward"], roots: ReadonlyArray<string>): MutableHashSet.MutableHashSet<string> => {
-  const needed = MutableHashSet.empty<string>();
-  const queue = [...roots];
+  const needed = MutableHashSet.empty<string>()
+  const queue = [...roots]
   for (const current of queue) {
-    if (MutableHashSet.has(needed, current)) continue;
-    MutableHashSet.add(needed, current);
-    queue.push(...A.filter(dependenciesOf(forward, current), (dependency) => !MutableHashSet.has(needed, dependency)));
+    if (MutableHashSet.has(needed, current)) continue
+    MutableHashSet.add(needed, current)
+    queue.push(...A.filter(dependenciesOf(forward, current), (dependency) => !MutableHashSet.has(needed, dependency)))
   }
-  return needed;
-};
+  return needed
+}
 
 const reachesCycle = (
   forward: Edges["forward"],
   start: string,
   marks: {
-    readonly visited: MutableHashSet.MutableHashSet<string>;
-    readonly onStack: MutableHashSet.MutableHashSet<string>;
+    readonly visited: MutableHashSet.MutableHashSet<string>
+    readonly onStack: MutableHashSet.MutableHashSet<string>
   }
 ): boolean => {
-  const { visited, onStack } = marks;
+  const { visited, onStack } = marks
   const stack: Array<{ readonly node: string; readonly deps: Array<string>; cursor: number }> = [
-    { node: start, deps: dependenciesOf(forward, start), cursor: 0 },
-  ];
-  MutableHashSet.add(visited, start);
-  MutableHashSet.add(onStack, start);
+    { node: start, deps: dependenciesOf(forward, start), cursor: 0 }
+  ]
+  MutableHashSet.add(visited, start)
+  MutableHashSet.add(onStack, start)
   while (stack.length > 0) {
-    const frame = O.getOrThrow(A.last(stack));
+    const frame = O.getOrThrow(A.last(stack))
     if (frame.cursor >= frame.deps.length) {
-      MutableHashSet.remove(onStack, frame.node);
-      stack.pop();
-      continue;
+      MutableHashSet.remove(onStack, frame.node)
+      stack.pop()
+      continue
     }
-    const next = O.getOrThrow(A.get(frame.deps, frame.cursor));
-    frame.cursor += 1;
-    if (MutableHashSet.has(onStack, next)) return true;
-    if (MutableHashSet.has(visited, next)) continue;
-    MutableHashSet.add(visited, next);
-    MutableHashSet.add(onStack, next);
-    stack.push({ node: next, deps: dependenciesOf(forward, next), cursor: 0 });
+    const next = O.getOrThrow(A.get(frame.deps, frame.cursor))
+    frame.cursor += 1
+    if (MutableHashSet.has(onStack, next)) return true
+    if (MutableHashSet.has(visited, next)) continue
+    MutableHashSet.add(visited, next)
+    MutableHashSet.add(onStack, next)
+    stack.push({ node: next, deps: dependenciesOf(forward, next), cursor: 0 })
   }
-  return false;
-};
+  return false
+}
 
 const completeLevel = (
   edges: Edges,
   remaining: MutableHashMap.MutableHashMap<string, number>,
   level: ReadonlyArray<string>
 ): Array<string> => {
-  const next: Array<string> = [];
+  const next: Array<string> = []
   for (const done of level) {
-    MutableHashMap.remove(remaining, done);
+    MutableHashMap.remove(remaining, done)
     for (const dependent of O.getOrElse(HashMap.get(edges.reverse, done), HashSet.empty<string>)) {
-      const decremented = O.getOrThrow(MutableHashMap.get(remaining, dependent)) - 1;
-      MutableHashMap.set(remaining, dependent, decremented);
-      if (decremented === 0) next.push(dependent);
+      const decremented = O.getOrThrow(MutableHashMap.get(remaining, dependent)) - 1
+      MutableHashMap.set(remaining, dependent, decremented)
+      if (decremented === 0) next.push(dependent)
     }
   }
-  return A.sort(next, Str.Order);
-};
+  return A.sort(next, Str.Order)
+}
 
 const kahn = (
   edges: Edges
 ): { readonly levels: ReadonlyArray<ReadonlyArray<string>>; readonly stalled: ReadonlyArray<string> } => {
-  const remaining = MutableHashMap.empty<string, number>();
-  for (const [node, deps] of edges.forward) MutableHashMap.set(remaining, node, HashSet.size(deps));
+  const remaining = MutableHashMap.empty<string, number>()
+  for (const [node, deps] of edges.forward) MutableHashMap.set(remaining, node, HashSet.size(deps))
 
-  const levels: Array<Array<string>> = [];
+  const levels: Array<Array<string>> = []
   let current = pipe(
     [...remaining],
     A.filter(([, count]) => count === 0),
     A.map(([node]) => node)
-  );
-  current = A.sort(current, Str.Order);
+  )
+  current = A.sort(current, Str.Order)
 
   while (current.length > 0) {
-    levels.push(current);
-    current = completeLevel(edges, remaining, current);
+    levels.push(current)
+    current = completeLevel(edges, remaining, current)
   }
 
-  return { levels, stalled: remaining.pipe(MutableHashMap.keys, A.fromIterable, A.sort(Str.Order)) };
-};
+  return { levels, stalled: remaining.pipe(MutableHashMap.keys, A.fromIterable, A.sort(Str.Order)) }
+}

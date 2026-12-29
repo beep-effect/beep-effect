@@ -5,19 +5,20 @@
  * @since 0.0.0
  */
 
-import { $M365Id } from "@beep/identity";
-import { LiteralKit } from "@beep/schema";
-import { O } from "@beep/utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HttpClientError from "effect/http/HttpClientError";
-import * as HttpStatus from "effect/http/HttpStatus";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as HttpClientError from "effect/http/HttpClientError"
+import * as HttpStatus from "effect/http/HttpStatus"
 
-const $I = $M365Id.create("M365.errors");
+import { $M365Id } from "@beep/identity"
+import { LiteralKit } from "@beep/schema"
+import { O } from "@beep/utils"
+
+const $I = $M365Id.create("M365.errors")
 
 const M365HttpStatus = S.Literals([
   ...A.map(
@@ -82,7 +83,7 @@ const M365HttpStatus = S.Literals([
       "InsufficientStorage",
       "LoopDetected",
       "NotExtended",
-      "NetworkAuthenticationRequired",
+      "NetworkAuthenticationRequired"
     ] satisfies ReadonlyArray<HttpStatus.Literal>,
     HttpStatus.fromLiteral
   ),
@@ -97,13 +98,13 @@ const M365HttpStatus = S.Literals([
   520,
   521,
   525,
-  526,
+  526
 ]).pipe(
   $I.annoteSchema("M365HttpStatus", {
-    description: "Numeric HTTP status code carried by Microsoft 365 driver errors.",
+    description: "Numeric HTTP status code carried by Microsoft 365 driver errors."
   })
-);
-type M365HttpStatus = typeof M365HttpStatus.Type;
+)
+type M365HttpStatus = typeof M365HttpStatus.Type
 
 /**
  * **Example** (Check throttled reason match)
@@ -126,12 +127,12 @@ export const M365ErrorReason = LiteralKit([
   "transport",
   "throttled",
   "encrypted item",
-  "ambiguous write",
+  "ambiguous write"
 ]).pipe(
   $I.annoteSchema("M365ErrorReason", {
-    description: "Redacted technical error reasons emitted by the Microsoft 365 Graph driver.",
+    description: "Redacted technical error reasons emitted by the Microsoft 365 Graph driver."
   })
-);
+)
 
 /**
  * **Example** (Assign typed reason value)
@@ -146,18 +147,18 @@ export const M365ErrorReason = LiteralKit([
  * @category errors
  * @since 0.0.0
  */
-export type M365ErrorReason = typeof M365ErrorReason.Type;
+export type M365ErrorReason = typeof M365ErrorReason.Type
 
 type M365ErrorOptionsInputRaw = {
-  readonly cause?: unknown;
-  readonly resource?: string;
-  readonly retryAfterSeconds?: number;
-  readonly status?: number;
-  readonly url?: string;
-};
+  readonly cause?: unknown
+  readonly resource?: string
+  readonly retryAfterSeconds?: number
+  readonly status?: number
+  readonly url?: string
+}
 
 const optionalField = <Inner extends S.Top>(inner: Inner, description: string) =>
-  S.OptionFromOptionalKey(inner).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description });
+  S.OptionFromOptionalKey(inner).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({ description })
 
 class M365ErrorOptionsInput extends S.Opaque<M365ErrorOptionsInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -165,27 +166,27 @@ class M365ErrorOptionsInput extends S.Opaque<M365ErrorOptionsInput, { readonly b
     resource: optionalField(S.String, "Graph resource family involved, if any."),
     retryAfterSeconds: optionalField(S.Natural, "Honored Retry-After delay in seconds, if the response was throttled."),
     status: optionalField(M365HttpStatus, "HTTP status code associated with the failure, if any."),
-    url: optionalField(S.String, "Request URL involved, if any."),
+    url: optionalField(S.String, "Request URL involved, if any.")
   }).pipe(
     $I.annoteSchema("M365ErrorOptionsInput", {
-      description: "Normalized options for configuring Microsoft 365 driver errors.",
+      description: "Normalized options for configuring Microsoft 365 driver errors."
     })
   )
 ) {}
 
-const decodeRetryAfterSecondsOption = S.decodeUnknownOption(S.Natural);
+const decodeRetryAfterSecondsOption = S.decodeUnknownOption(S.Natural)
 const makeHttpStatus: (status: number) => M365HttpStatus = flow(
   S.decodeUnknownOption(M365HttpStatus),
   O.getOrElse(() => HttpStatus.fromLiteral("InternalServerError"))
-);
+)
 const normalizeM365ErrorOptions = (options: M365ErrorOptionsInputRaw): M365ErrorOptionsInput =>
   M365ErrorOptionsInput.make({
     cause: O.fromUndefinedOr(options.cause),
     resource: O.fromUndefinedOr(options.resource),
     retryAfterSeconds: pipe(O.fromUndefinedOr(options.retryAfterSeconds), O.flatMap(decodeRetryAfterSecondsOption)),
     status: pipe(O.fromUndefinedOr(options.status), O.map(makeHttpStatus)),
-    url: O.fromUndefinedOr(options.url),
-  });
+    url: O.fromUndefinedOr(options.url)
+  })
 
 /**
  * **Details**
@@ -219,10 +220,10 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
     resource: optionalField(S.String, "Graph resource family (messages/events/attachments), if any."),
     retryAfterSeconds: optionalField(S.Natural, "Honored Retry-After delay in seconds, if the response was throttled."),
     status: optionalField(M365HttpStatus, "HTTP status code, if any."),
-    url: optionalField(S.String, "Request URL involved, if any."),
+    url: optionalField(S.String, "Request URL involved, if any.")
   },
   $I.annoteError<M365Error>("M365Error", {
-    description: "Redacted technical failure raised by the Microsoft 365 Graph driver boundary.",
+    description: "Redacted technical failure raised by the Microsoft 365 Graph driver boundary."
   })
 ) {
   /**
@@ -241,7 +242,7 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * @since 0.0.0
    */
   static readonly fromReason = (reason: M365ErrorReason, options: M365ErrorOptionsInputRaw = {}): M365Error => {
-    const normalizedOptions = normalizeM365ErrorOptions(options);
+    const normalizedOptions = normalizeM365ErrorOptions(options)
 
     return M365Error.make({
       reason,
@@ -249,9 +250,9 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
       resource: normalizedOptions.resource,
       retryAfterSeconds: normalizedOptions.retryAfterSeconds,
       status: normalizedOptions.status,
-      url: normalizedOptions.url,
-    });
-  };
+      url: normalizedOptions.url
+    })
+  }
 
   /**
    * Create a failed Effect containing a Microsoft 365 driver error.
@@ -268,7 +269,7 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * @category constructors
    * @since 0.0.0
    */
-  static readonly failEffectFromReason = flow(this.fromReason, Effect.fail);
+  static readonly failEffectFromReason = flow(this.fromReason, Effect.fail)
 
   /**
    * Create a thunk returning a failed Effect containing a Microsoft 365 driver error.
@@ -285,11 +286,11 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * @category constructors
    * @since 0.0.0
    */
-  static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect);
+  static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect)
 }
 
 const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
-  const target = O.fromNullishOr(value);
+  const target = O.fromNullishOr(value)
 
   return pipe(
     target,
@@ -299,23 +300,23 @@ const readProperty = (value: unknown, key: PropertyKey): O.Option<unknown> => {
         Result.try(() => Reflect.get(object, key)),
         {
           onFailure: O.none,
-          onSuccess: O.fromUndefinedOr,
+          onSuccess: O.fromUndefinedOr
         }
       )
     )
-  );
-};
+  )
+}
 
 const readString =
   (key: PropertyKey) =>
   (value: unknown): O.Option<string> =>
-    pipe(readProperty(value, key), O.filter(P.isString));
+    pipe(readProperty(value, key), O.filter(P.isString))
 
-const tryBoolean = (evaluate: () => boolean): Result.Result<boolean, unknown> => Result.try(evaluate);
+const tryBoolean = (evaluate: () => boolean): Result.Result<boolean, unknown> => Result.try(evaluate)
 const safeBoolean: (evaluate: () => boolean) => boolean = flow(
   tryBoolean,
   Result.getOrElse(() => false)
-);
+)
 
 const httpClientCauseLabel: (cause: unknown) => O.Option<string> = flow(
   O.fromNullishOr,
@@ -323,23 +324,23 @@ const httpClientCauseLabel: (cause: unknown) => O.Option<string> = flow(
   O.flatMap((value) => readProperty(value, "reason")),
   O.flatMap(readString("_tag")),
   O.map((tag) => `HttpClientError:${tag}`)
-);
+)
 
-const stringCauseLabel = (cause: unknown): O.Option<string> => (P.isString(cause) ? O.some("String") : O.none());
+const stringCauseLabel = (cause: unknown): O.Option<string> => (P.isString(cause) ? O.some("String") : O.none())
 
 const causeLabelReaders: ReadonlyArray<(cause: unknown) => O.Option<string>> = [
   httpClientCauseLabel,
   readString("_tag"),
   readString("name"),
-  stringCauseLabel,
-];
+  stringCauseLabel
+]
 
 const causeFromUnknown = (cause: unknown): O.Option<string> =>
   pipe(
     causeLabelReaders,
     A.findFirst((reader) => O.isSome(reader(cause))),
     O.flatMap((reader) => reader(cause))
-  );
+  )
 
 /**
  * **Details**
@@ -360,9 +361,9 @@ const causeFromUnknown = (cause: unknown): O.Option<string> =>
  */
 export const M365EnvProblem = LiteralKit(["missing", "unresolved-reference", "unreadable", "invalid"]).pipe(
   $I.annoteSchema("M365EnvProblem", {
-    description: "Why an app-only environment setting of the Microsoft 365 driver was refused.",
+    description: "Why an app-only environment setting of the Microsoft 365 driver was refused."
   })
-);
+)
 
 /**
  * **Example** (Type a problem)
@@ -377,14 +378,14 @@ export const M365EnvProblem = LiteralKit(["missing", "unresolved-reference", "un
  * @category errors
  * @since 0.0.0
  */
-export type M365EnvProblem = typeof M365EnvProblem.Type;
+export type M365EnvProblem = typeof M365EnvProblem.Type
 
 const ENV_PROBLEM_TEXT: Record<M365EnvProblem, string> = {
   missing: "is not set. Run the command through op run with an env file of op:// references",
   "unresolved-reference": "is an unresolved 1Password reference. Run the command through op run",
   unreadable: "could not be read",
-  invalid: "does not hold a valid value",
-};
+  invalid: "does not hold a valid value"
+}
 
 /**
  * **Details**
@@ -410,10 +411,10 @@ export class M365EnvError extends S.TaggedError<M365EnvError, { readonly brand: 
   {
     setting: S.String.annotateKey({ description: "Name of the environment variable at fault; never its value." }),
     problem: M365EnvProblem.annotateKey({ description: "Why the setting was refused." }),
-    message: S.String.annotateKey({ description: "Operator-facing message naming the setting only." }),
+    message: S.String.annotateKey({ description: "Operator-facing message naming the setting only." })
   },
   $I.annoteError<M365EnvError>("M365EnvError", {
-    description: "Failure to load the Microsoft 365 app-only lane settings from the environment.",
+    description: "Failure to load the Microsoft 365 app-only lane settings from the environment."
   })
 ) {
   /**
@@ -431,5 +432,5 @@ export class M365EnvError extends S.TaggedError<M365EnvError, { readonly brand: 
    * @since 0.0.0
    */
   static readonly of = (setting: string, problem: M365EnvProblem): M365EnvError =>
-    M365EnvError.make({ setting, problem, message: `${setting} ${ENV_PROBLEM_TEXT[problem]}.` });
+    M365EnvError.make({ setting, problem, message: `${setting} ${ENV_PROBLEM_TEXT[problem]}.` })
 }

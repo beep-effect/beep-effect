@@ -4,12 +4,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts";
-import type { ThemeComponents } from "../types.ts";
+import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"
+import type { ThemeComponents } from "../types.ts"
 
 declare module "@mui/material/Chip" {
   interface ChipPropsSizeOverrides {
-    large: true;
+    large: true
   }
 }
 
@@ -31,7 +31,7 @@ export const chipTheme: ThemeComponents = {
   MuiChip: {
     styleOverrides: {
       root: ({ theme }) => {
-        const palette = (theme.vars || theme).palette;
+        const palette = (theme.vars || theme).palette
         return {
           height: "initial",
           borderRadius: 6,
@@ -40,7 +40,7 @@ export const chipTheme: ThemeComponents = {
           "&.Mui-focusVisible": {
             outline: "2px solid",
             outlineColor: palette.text.primary,
-            outlineOffset: "2px",
+            outlineOffset: "2px"
           },
           variants: [
             {
@@ -50,10 +50,10 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.sm / 2 - 14.5,
                 ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 14,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 14
+                  }
+                })
+              }
             },
             {
               props: { size: "small", variant: "outlined" },
@@ -62,10 +62,10 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.sm / 2 - 15.5,
                 ...(CONTROL_HEIGHTS.sm !== CONTROL_TOUCH_HEIGHTS.sm && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 15,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.sm / 2 - 15
+                  }
+                })
+              }
             },
             {
               props: { size: "medium" },
@@ -73,10 +73,10 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.md / 2 - 16,
                 ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 14.5,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 14.5
+                  }
+                })
+              }
             },
             {
               props: { size: "medium", variant: "outlined" },
@@ -84,10 +84,10 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.md / 2 - 17,
                 ...(CONTROL_HEIGHTS.md !== CONTROL_TOUCH_HEIGHTS.md && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 15.5,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.md / 2 - 15.5
+                  }
+                })
+              }
             },
             {
               props: { size: "large" },
@@ -95,10 +95,10 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.lg / 2 - 17,
                 ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 17.5,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 17.5
+                  }
+                })
+              }
             },
             {
               props: { size: "large", variant: "outlined" },
@@ -106,103 +106,103 @@ export const chipTheme: ThemeComponents = {
                 paddingBlock: CONTROL_HEIGHTS.lg / 2 - 18,
                 ...(CONTROL_HEIGHTS.lg !== CONTROL_TOUCH_HEIGHTS.lg && {
                   [TOUCH_MEDIA_QUERY]: {
-                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 18.5,
-                  },
-                }),
-              },
+                    paddingBlock: CONTROL_TOUCH_HEIGHTS.lg / 2 - 18.5
+                  }
+                })
+              }
             },
             {
               props: { variant: "outlined", color: "primary" },
               style: {
-                color: palette.primary.text,
-              },
+                color: palette.primary.text
+              }
             },
             {
               props: { variant: "outlined", color: "secondary" },
               style: {
-                color: palette.secondary.text,
-              },
+                color: palette.secondary.text
+              }
             },
             {
               props: { variant: "outlined", color: "success" },
               style: {
-                color: palette.success.text,
-              },
+                color: palette.success.text
+              }
             },
             {
               props: { variant: "outlined", color: "error" },
               style: {
-                color: palette.error.text,
-              },
+                color: palette.error.text
+              }
             },
             {
               props: { variant: "outlined", color: "warning" },
               style: {
-                color: palette.warning.text,
-              },
+                color: palette.warning.text
+              }
             },
             {
               props: { variant: "outlined", color: "info" },
               style: {
-                color: palette.info.text,
-              },
+                color: palette.info.text
+              }
             },
             {
               props: { variant: "filled" },
               style: {
                 ...theme.applyStyles("dark", {
-                  "--_p": "60%",
-                }),
-              },
+                  "--_p": "60%"
+                })
+              }
             },
             {
               props: { variant: "filled", color: "success" },
               style: {
                 color: `color-mix(in oklch, ${palette.success.text}, ${palette.common.onBackground} 30%)`,
-                backgroundColor: `color-mix(in oklch, ${palette.success.main}, ${palette.common.background} var(--_p, 80%))`,
-              },
+                backgroundColor: `color-mix(in oklch, ${palette.success.main}, ${palette.common.background} var(--_p, 80%))`
+              }
             },
             {
               props: { variant: "filled", color: "error" },
               style: {
                 color: `color-mix(in oklch, ${palette.error.text}, ${palette.common.onBackground} 30%)`,
-                backgroundColor: `color-mix(in oklch, ${palette.error.main}, ${palette.common.background} var(--_p, 80%))`,
-              },
+                backgroundColor: `color-mix(in oklch, ${palette.error.main}, ${palette.common.background} var(--_p, 80%))`
+              }
             },
             {
               props: { variant: "filled", color: "warning" },
               style: {
                 color: `color-mix(in oklch, ${palette.warning.text}, ${palette.common.onBackground} 30%)`,
-                backgroundColor: `color-mix(in oklch, ${palette.warning.main}, ${palette.common.background} var(--_p, 80%))`,
-              },
+                backgroundColor: `color-mix(in oklch, ${palette.warning.main}, ${palette.common.background} var(--_p, 80%))`
+              }
             },
             {
               props: { variant: "filled", color: "info" },
               style: {
                 color: `color-mix(in oklch, ${palette.info.text}, ${palette.common.onBackground} 30%)`,
-                backgroundColor: `color-mix(in oklch, ${palette.info.main}, ${palette.common.background} var(--_p, 80%))`,
-              },
+                backgroundColor: `color-mix(in oklch, ${palette.info.main}, ${palette.common.background} var(--_p, 80%))`
+              }
             },
             {
               props: { clickable: true },
               style: {
                 "&:active": {
-                  transform: "scale(0.98)",
-                },
-              },
-            },
-          ],
-        };
+                  transform: "scale(0.98)"
+                }
+              }
+            }
+          ]
+        }
       },
       label: {
         variants: [
           {
             props: { size: "medium" },
             style: {
-              paddingInline: CONTROL_HEIGHTS.md / 2 - 8,
-            },
-          },
-        ],
+              paddingInline: CONTROL_HEIGHTS.md / 2 - 8
+            }
+          }
+        ]
       },
       icon: {
         fontSize: "1.125rem",
@@ -210,15 +210,15 @@ export const chipTheme: ThemeComponents = {
           {
             props: { size: "small" },
             style: {
-              fontSize: "1rem",
-            },
-          },
-        ],
+              fontSize: "1rem"
+            }
+          }
+        ]
       },
       deleteIcon: ({ theme }) => ({
         fontSize: "1lh",
         "&:active": {
-          transform: "scale(0.97)",
+          transform: "scale(0.97)"
         },
         variants: [
           {
@@ -226,12 +226,12 @@ export const chipTheme: ThemeComponents = {
             style: {
               color: (theme.vars || theme).palette.text.icon,
               "&:hover": {
-                color: (theme.vars || theme).palette.text.secondary,
-              },
-            },
-          },
-        ],
-      }),
-    },
-  },
-};
+                color: (theme.vars || theme).palette.text.secondary
+              }
+            }
+          }
+        ]
+      })
+    }
+  }
+}

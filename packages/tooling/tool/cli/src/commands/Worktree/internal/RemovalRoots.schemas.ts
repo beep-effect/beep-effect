@@ -11,11 +11,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Worktree/internal/RemovalRoots.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoCliId.create("commands/Worktree/internal/RemovalRoots.schemas")
 
 /**
  * Where a removal root comes from.
@@ -40,15 +41,15 @@ const $I = $RepoCliId.create("commands/Worktree/internal/RemovalRoots.schemas");
  */
 export const WorktreeRemovalRootKind = LiteralKit(["managed", "nested", "t3", "fleet"]).pipe(
   $I.annoteSchema("WorktreeRemovalRootKind", {
-    description: "Origin of a worktree removal root: sibling, Claude Code nested, T3 Code, or a configured fleet root.",
+    description: "Origin of a worktree removal root: sibling, Claude Code nested, T3 Code, or a configured fleet root."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type WorktreeRemovalRootKind = typeof WorktreeRemovalRootKind.Type;
+export type WorktreeRemovalRootKind = typeof WorktreeRemovalRootKind.Type
 
 /**
  * One directory whose immediate children may be removed as linked worktrees.
@@ -76,10 +77,10 @@ export class WorktreeRemovalRoot extends S.Opaque<WorktreeRemovalRoot, { readonl
   S.Struct({
     kind: WorktreeRemovalRootKind,
     path: S.String.check(S.isPattern(/^\//u, { description: "An absolute directory." })),
-    namePrefix: S.optionalKey(S.String),
+    namePrefix: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("WorktreeRemovalRoot", {
-      description: "A directory whose registered linked-worktree children the removal fence admits.",
+      description: "A directory whose registered linked-worktree children the removal fence admits."
     })
   )
 ) {}

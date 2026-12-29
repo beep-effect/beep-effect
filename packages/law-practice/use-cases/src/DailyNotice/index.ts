@@ -13,30 +13,30 @@
  * @category utilities
  * @since 0.0.0
  */
-export * from "./DailyNotice.day.ts";
+export * from "./DailyNotice.day.ts"
 /**
  * @category errors
  * @since 0.0.0
  */
-export * from "./DailyNotice.errors.ts";
+export * from "./DailyNotice.errors.ts"
 /**
  * Daily notice and notice-mailbox service contracts.
  *
  * @category ports
  * @since 0.0.0
  */
-export * from "./DailyNotice.ports.ts";
+export * from "./DailyNotice.ports.ts"
 /**
  * The notice message and the outcome of a daily run.
  *
  * @category models
  * @since 0.0.0
  */
-export * from "./DailyNotice.schemas.ts";
+export * from "./DailyNotice.schemas.ts"
 /**
  * DailyNotice implementation layer.
  *
  * @category layers
  * @since 0.0.0
  */
-export * from "./DailyNotice.service.ts";
+export * from "./DailyNotice.service.ts"

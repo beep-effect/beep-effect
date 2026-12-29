@@ -6,23 +6,25 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { practiceKgDocketCountryCodes } from "@beep/law-practice-use-cases/server";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.references");
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { practiceKgDocketCountryCodes } from "@beep/law-practice-use-cases/server"
 
-const decodeDocketReferenceRows = S.decodeUnknownEffect(S.Array(PracticeKgDocketReferenceRow));
-const decodeNumberMentionRows = S.decodeUnknownEffect(S.Array(PracticeKgNumberMentionRow));
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts"
 
-const referenceExtractorDocketCountryAlternation = A.join(practiceKgDocketCountryCodes, "|");
-const notAfterDigitOrDotSoDecimalsAndVersionsMiss = "(?:^|[^0-9.])";
-const clientDotFamilyCountryStagePattern = `([0-9]{4,6}\\.[0-9]{5,6}(?:${referenceExtractorDocketCountryAlternation})[0-9]{0,3})`;
+const $I = $LawPracticeServerId.create("PracticeKg.references")
+
+const decodeDocketReferenceRows = S.decodeUnknownEffect(S.Array(PracticeKgDocketReferenceRow))
+const decodeNumberMentionRows = S.decodeUnknownEffect(S.Array(PracticeKgNumberMentionRow))
+
+const referenceExtractorDocketCountryAlternation = A.join(practiceKgDocketCountryCodes, "|")
+const notAfterDigitOrDotSoDecimalsAndVersionsMiss = "(?:^|[^0-9.])"
+const clientDotFamilyCountryStagePattern = `([0-9]{4,6}\\.[0-9]{5,6}(?:${referenceExtractorDocketCountryAlternation})[0-9]{0,3})`
 
 const docketReferencesSql = `
 WITH docket_text AS (
@@ -41,7 +43,7 @@ SELECT DISTINCT
   upper(regexp_extract(token, '\\.(.+)$', 1)) AS docket,
   regexp_extract(token, '\\.([0-9]{5,6})', 1) AS family
 FROM tokens
-ORDER BY digest, client, docket, family`;
+ORDER BY digest, client, docket, family`
 
 const applicationAndPatentNumberMentionsAsDigitsSql = `
 WITH docket_docs AS (
@@ -65,7 +67,7 @@ tokens AS (
 )
 SELECT DISTINCT digest, regexp_replace(token, '[^0-9]', '', 'g') AS number, source
 FROM tokens
-ORDER BY digest, number, source`;
+ORDER BY digest, number, source`
 
 /**
  * Reference scans read back from one built bundle DuckDB.
@@ -86,10 +88,10 @@ ORDER BY digest, number, source`;
 export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans, { readonly brand: unique symbol }>()(
   S.Struct({
     docketReferences: S.Array(PracticeKgDocketReferenceRow),
-    numberMentions: S.Array(PracticeKgNumberMentionRow),
+    numberMentions: S.Array(PracticeKgNumberMentionRow)
   }).pipe(
     $I.annoteSchema("PracticeKgReferenceScans", {
-      description: "Client-prefixed docket references and USPTO number mentions scanned from docket documents.",
+      description: "Client-prefixed docket references and USPTO number mentions scanned from docket documents."
     })
   )
 ) {}
@@ -124,19 +126,19 @@ export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans,
  */
 export const readReferenceScans = Effect.fn("PracticeKg.readReferenceScans")(function* () {
   return yield* Effect.gen(function* () {
-    const db = yield* DuckDb;
+    const db = yield* DuckDb
     const docketReferences = yield* db
       .query(docketReferencesSql)
       .pipe(
         Effect.flatMap(decodeDocketReferenceRows),
         PracticeKgProjectionError.mapError("Graph docket-reference rows failed schema validation.")
-      );
+      )
     const numberMentions = yield* db
       .query(applicationAndPatentNumberMentionsAsDigitsSql)
       .pipe(
         Effect.flatMap(decodeNumberMentionRows),
         PracticeKgProjectionError.mapError("Graph number-mention rows failed schema validation.")
-      );
-    return PracticeKgReferenceScans.make({ docketReferences, numberMentions });
-  }).pipe(PracticeKgProjectionError.mapError("Failed scanning graph references."));
-});
+      )
+    return PracticeKgReferenceScans.make({ docketReferences, numberMentions })
+  }).pipe(PracticeKgProjectionError.mapError("Failed scanning graph references."))
+})

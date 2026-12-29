@@ -5,17 +5,20 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as Arr from "effect/Array";
-import * as O from "effect/Option";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import { sanitize } from "./Fmt.ts";
-import { Style, TokenName } from "./Token.ts";
-import type { GlyphSet } from "./Glyphs.ts";
 
-const $I = $CliKitId.create("Status");
+import * as Arr from "effect/Array"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import { $CliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { sanitize } from "./Fmt.ts"
+import type { GlyphSet } from "./Glyphs.ts"
+import { Style, TokenName } from "./Token.ts"
+
+const $I = $CliKitId.create("Status")
 
 class UnknownStatusError extends S.TaggedError<UnknownStatusError, { readonly brand: unique symbol }>(
   $I`UnknownStatusError`
@@ -24,12 +27,12 @@ class UnknownStatusError extends S.TaggedError<UnknownStatusError, { readonly br
   {
     message: S.String.pipe(
       $I.annoteKey("UnknownStatusError.message", {
-        description: "The unknown status name and the available names in the vocabulary.",
+        description: "The unknown status name and the available names in the vocabulary."
       })
-    ),
+    )
   },
   $I.annoteError<UnknownStatusError>("UnknownStatusError", {
-    description: "A status name was not present in the CLI status vocabulary.",
+    description: "A status name was not present in the CLI status vocabulary."
   })
 ) {}
 
@@ -76,7 +79,7 @@ export class StatusDef extends S.Opaque<StatusDef, { readonly brand: unique symb
      *
      * @since 0.0.0
      */
-    rank: S.Finite.pipe($I.annoteKey("StatusDef.rank", { description: "The rank field of StatusDef." })),
+    rank: S.Finite.pipe($I.annoteKey("StatusDef.rank", { description: "The rank field of StatusDef." }))
   }).pipe($I.annoteSchema("StatusDef", { description: "The resolved appearance and rank of a status." }))
 ) {}
 /**
@@ -98,7 +101,7 @@ export declare namespace StatusDef {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof StatusDef.Encoded;
+  export type Encoded = typeof StatusDef.Encoded
 }
 
 /**
@@ -117,12 +120,12 @@ export declare namespace StatusDef {
  */
 export const CoreStatusName = LiteralKit(["success", "failure", "warning", "info", "skip", "pending"]).pipe(
   $I.annoteSchema("CoreStatusName", { description: "The six built-in names in the CLI status vocabulary." })
-);
+)
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type CoreStatusName = typeof CoreStatusName.Type;
+export type CoreStatusName = typeof CoreStatusName.Type
 
 /**
  * An open vocabulary of statuses.
@@ -149,11 +152,11 @@ export type CoreStatusName = typeof CoreStatusName.Type;
  * @since 0.0.0
  */
 export class Status<Names extends string> {
-  private readonly defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>;
+  private readonly defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>
 
   // An explicit field, not a parameter property, so the source runs under Node's plain type stripping.
   private constructor(defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>) {
-    this.defs = defs;
+    this.defs = defs
   }
 
   /**
@@ -176,8 +179,8 @@ export class Status<Names extends string> {
     pending: { glyph: "◯", ascii: "[ ]", token: "muted", rank: 30 },
     info: { glyph: "ℹ", ascii: "[info]", token: "info", rank: 40 },
     warning: { glyph: "⚠", ascii: "[warn]", token: "warning", rank: 60 },
-    failure: { glyph: "✗", ascii: "[FAIL]", token: "failure", rank: 90 },
-  });
+    failure: { glyph: "✗", ascii: "[FAIL]", token: "failure", rank: 90 }
+  })
 
   /**
    * The core vocabulary plus `extra`; an entry that reuses a core name replaces it.
@@ -197,7 +200,7 @@ export class Status<Names extends string> {
    */
   static readonly extend = <const Extra extends Record<string, StatusDef.Encoded>>(
     extra: Extra
-  ): Status<CoreStatusName | (keyof Extra & string)> => Status.core.extend(extra);
+  ): Status<CoreStatusName | (keyof Extra & string)> => Status.core.extend(extra)
 
   /**
    * This vocabulary plus `extra`; an entry that reuses a name replaces it.
@@ -216,7 +219,7 @@ export class Status<Names extends string> {
    * @since 0.0.0
    */
   extend<const Extra extends Record<string, StatusDef.Encoded>>(extra: Extra): Status<Names | (keyof Extra & string)> {
-    return new Status<Names | (keyof Extra & string)>({ ...this.defs, ...extra });
+    return new Status<Names | (keyof Extra & string)>({ ...this.defs, ...extra })
   }
 
   /**
@@ -242,10 +245,10 @@ export class Status<Names extends string> {
   def(name: Names | CoreStatusName): StatusDef.Encoded {
     if (!R.has(this.defs, name)) {
       throw UnknownStatusError.make({
-        message: `Unknown status "${name}"; this vocabulary has: ${Arr.join(R.keys(this.defs), ", ")}`,
-      });
+        message: `Unknown status "${name}"; this vocabulary has: ${Arr.join(R.keys(this.defs), ", ")}`
+      })
     }
-    return this.defs[name];
+    return this.defs[name]
   }
 
   /**
@@ -272,7 +275,7 @@ export class Status<Names extends string> {
    * @since 0.0.0
    */
   resolve(name: Names): StatusDef.Encoded {
-    return { ...this.def(name) };
+    return { ...this.def(name) }
   }
 
   /**
@@ -301,8 +304,8 @@ export class Status<Names extends string> {
    * @since 0.0.0
    */
   glyph(name: Names, glyphs: GlyphSet.Encoded): string {
-    const def = this.def(name);
-    return sanitize(glyphs.kind === "ascii" ? def.ascii : def.glyph);
+    const def = this.def(name)
+    return sanitize(glyphs.kind === "ascii" ? def.ascii : def.glyph)
   }
 
   /**
@@ -332,11 +335,11 @@ export class Status<Names extends string> {
    * @since 0.0.0
    */
   worst(names: Arr.NonEmptyReadonlyArray<Names>): Names {
-    let worst = names[0];
+    let worst = names[0]
     for (const name of names) {
-      if (this.def(name).rank > this.def(worst).rank) worst = name;
+      if (this.def(name).rank > this.def(worst).rank) worst = name
     }
-    return worst;
+    return worst
   }
 
   /**
@@ -360,6 +363,6 @@ export class Status<Names extends string> {
    * @since 0.0.0
    */
   worstOption(names: ReadonlyArray<Names>): O.Option<Names> {
-    return Arr.isReadonlyArrayNonEmpty(names) ? O.some(this.worst(names)) : O.none();
+    return Arr.isReadonlyArrayNonEmpty(names) ? O.some(this.worst(names)) : O.none()
   }
 }

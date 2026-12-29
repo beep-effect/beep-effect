@@ -8,36 +8,39 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { PointerTable } from "@beep/gate-report/ConsoleDocument";
-import { formatDuration } from "@beep/gate-report/Format";
-import { GateEvent } from "@beep/gate-report/GateEvent";
-import { GateReport, Totals } from "@beep/gate-report/GateReport";
-import { DurationMs, Text } from "@beep/gate-report/Scalars";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Console from "effect/Console";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { constant, dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { WORKSPACE_SUBJECT } from "./ConsoleDefaults.ts";
-import { ConsoleOutput, ConsoleRequest, GateConsole } from "./GateConsole.ts";
-import { applyLabels, DEFAULT_HISTORY_DEADLINE_MS, GateHistory, HistoryAnswer } from "./GateHistory.ts";
-import { GateRecorder, Recorded, RecordRequest, RunSource, settleSource } from "./GateRecorder.ts";
-import { Omission } from "./Omission.ts";
-import type * as Stream from "effect/Stream";
-import type { GateHistoryShape } from "./GateHistory.ts";
-import type { GateRecorderShape } from "./GateRecorder.ts";
 
-const $I = $RepoGateRunId.create("GateRun");
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { constant, dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import type * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+
+import { PointerTable } from "@beep/gate-report/ConsoleDocument"
+import { formatDuration } from "@beep/gate-report/Format"
+import { GateEvent } from "@beep/gate-report/GateEvent"
+import { GateReport, Totals } from "@beep/gate-report/GateReport"
+import { DurationMs, Text } from "@beep/gate-report/Scalars"
+import { $RepoGateRunId } from "@beep/identity/packages"
+import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+
+import { WORKSPACE_SUBJECT } from "./ConsoleDefaults.ts"
+import { ConsoleOutput, ConsoleRequest, GateConsole } from "./GateConsole.ts"
+import type { GateHistoryShape } from "./GateHistory.ts"
+import { DEFAULT_HISTORY_DEADLINE_MS, GateHistory, HistoryAnswer, applyLabels } from "./GateHistory.ts"
+import type { GateRecorderShape } from "./GateRecorder.ts"
+import { GateRecorder, RecordRequest, Recorded, RunSource, settleSource } from "./GateRecorder.ts"
+import { Omission } from "./Omission.ts"
+
+const $I = $RepoGateRunId.create("GateRun")
 
 /**
  * How long, in milliseconds, a gate run waits for its record and raw log
@@ -54,7 +57,7 @@ const $I = $RepoGateRunId.create("GateRun");
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_RECORD_DEADLINE_MS = 10_000;
+export const DEFAULT_RECORD_DEADLINE_MS = 10_000
 
 /**
  * One finished tool run to report: whose record, what the run produced, the
@@ -91,11 +94,11 @@ export class GateRunRequest extends S.Opaque<GateRunRequest, { readonly brand: u
     historyDeadlineMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(DEFAULT_HISTORY_DEADLINE_MS))),
     recordDeadlineMs: DurationMs.pipe(S.withConstructorDefault(Effect.succeed(DEFAULT_RECORD_DEADLINE_MS))),
     pointers: S.OptionFromOptionalKey(PointerTable).pipe(S.withConstructorDefault(Effect.succeedNone)),
-    subject: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    subject: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("GateRunRequest", {
       description:
-        "A finished tool run: whose record, its events or report, the tool's exit code, the record and history deadlines, the pointers and the package name.",
+        "A finished tool run: whose record, its events or report, the tool's exit code, the record and history deadlines, the pointers and the package name."
     })
   )
 ) {}
@@ -129,10 +132,10 @@ export class GateRunResult extends S.Opaque<GateRunResult, { readonly brand: uni
   S.Struct({
     report: GateReport,
     output: ConsoleOutput,
-    exitCode: S.Int,
+    exitCode: S.Int
   }).pipe(
     $I.annoteSchema("GateRunResult", {
-      description: "A gate run's report, the console it printed and the tool's exit code.",
+      description: "A gate run's report, the console it printed and the tool's exit code."
     })
   )
 ) {}
@@ -142,14 +145,14 @@ const subjectOf = (request: GateRunRequest): string =>
     request.subject,
     RecordTarget.match(request.target, {
       PackageTarget: (target) => constant(target.packageDir),
-      RootTarget: () => constant(WORKSPACE_SUBJECT),
+      RootTarget: () => constant(WORKSPACE_SUBJECT)
     })
-  );
+  )
 
 const runIdOf: (target: RecordTarget) => string = RecordTarget.match({
   PackageTarget: () => "unrecorded",
-  RootTarget: (target) => target.runId,
-});
+  RootTarget: (target) => target.runId
+})
 
 const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
   runId: runIdOf(request.target),
@@ -157,8 +160,8 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
   subject: subjectOf(request),
   itemKind: "step" as const,
   startedAt,
-  inputFingerprint: "unrecorded",
-});
+  inputFingerprint: "unrecorded"
+})
 
 /**
  * The least report a gate run can render: errored, with no unit or item,
@@ -192,57 +195,54 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
  * @since 0.0.0
  */
 export const fallbackReport: {
-  (request: GateRunRequest, startedAt: DateTime.Utc): GateReport;
-  (startedAt: DateTime.Utc): (request: GateRunRequest) => GateReport;
-} = dual(
-  2,
-  (request: GateRunRequest, startedAt: DateTime.Utc): GateReport =>
-    GateReport.make({
-      ...statedRun(request, startedAt),
-      durationMs: 0,
-      reason: "errored",
-      outcome: "some-fail",
-      units: [],
-      items: [],
-      totals: Totals.make({}),
-    })
-);
+  (request: GateRunRequest, startedAt: DateTime.Utc): GateReport
+  (startedAt: DateTime.Utc): (request: GateRunRequest) => GateReport
+} = dual(2, (request: GateRunRequest, startedAt: DateTime.Utc): GateReport =>
+  GateReport.make({
+    ...statedRun(request, startedAt),
+    durationMs: 0,
+    reason: "errored",
+    outcome: "some-fail",
+    units: [],
+    items: [],
+    totals: Totals.make({})
+  })
+)
 
-const isEnd = (event: GateEvent): boolean =>
-  GateEvent.guards.RunFinished(event) || GateEvent.guards.RunCancelled(event);
+const isEnd = (event: GateEvent): boolean => GateEvent.guards.RunFinished(event) || GateEvent.guards.RunCancelled(event)
 
 const unobserved = (event: GateEvent): GateEvent =>
-  GateEvent.guards.RunFinished(event) ? GateEvent.cases.RunFinished.make({ ...event, reason: "errored" }) : event;
+  GateEvent.guards.RunFinished(event) ? GateEvent.cases.RunFinished.make({ ...event, reason: "errored" }) : event
 
 const completeEvents = (
   request: GateRunRequest,
   events: ReadonlyArray<GateEvent>,
   startedAt: DateTime.Utc
 ): ReadonlyArray<GateEvent> => {
-  const lastStart = A.findLastIndex(events, GateEvent.guards.RunStarted);
-  const lastRun = O.match(lastStart, { onNone: () => events, onSome: (index) => A.drop(events, index) });
-  const observed = O.isSome(lastStart) ? events : A.map(events, unobserved);
+  const lastStart = A.findLastIndex(events, GateEvent.guards.RunStarted)
+  const lastRun = O.match(lastStart, { onNone: () => events, onSome: (index) => A.drop(events, index) })
+  const observed = O.isSome(lastStart) ? events : A.map(events, unobserved)
   return [
     ...(O.isSome(lastStart) ? [] : [GateEvent.cases.RunStarted.make(statedRun(request, startedAt))]),
     ...observed,
     ...(A.some(lastRun, isEnd)
       ? []
-      : [GateEvent.cases.RunFinished.make({ durationMs: 0, reason: "errored", exitCode: O.some(request.exitCode) })]),
-  ];
-};
+      : [GateEvent.cases.RunFinished.make({ durationMs: 0, reason: "errored", exitCode: O.some(request.exitCode) })])
+  ]
+}
 
 const unrecorded = Effect.fnUntraced(function* (request: GateRunRequest, reason: string) {
-  const startedAt = yield* DateTime.now;
+  const startedAt = yield* DateTime.now
   const source = RunSource.match(request.source, {
     RunEvents: (run) => RunSource.cases.RunEvents.make({ events: completeEvents(request, run.events, startedAt) }),
-    FinishedReport: (finished) => finished,
-  });
-  const report = Result.getOrElse(settleSource(source, O.none()), constant(fallbackReport(request, startedAt)));
+    FinishedReport: (finished) => finished
+  })
+  const report = Result.getOrElse(settleSource(source, O.none()), constant(fallbackReport(request, startedAt)))
   return Recorded.make({
     report,
-    omissions: [Omission.make({ part: "record", reason }), Omission.make({ part: "log", reason })],
-  });
-});
+    omissions: [Omission.make({ part: "record", reason }), Omission.make({ part: "log", reason })]
+  })
+})
 
 const messageOf = (error: unknown): O.Option<string> =>
   pipe(
@@ -254,16 +254,16 @@ const messageOf = (error: unknown): O.Option<string> =>
         O.filter(P.isString)
       )
     )
-  );
+  )
 
-const firstLine: (cause: Cause.Cause<unknown>) => string = flow(Cause.pretty, Str.split("\n"), A.headNonEmpty);
+const firstLine: (cause: Cause.Cause<unknown>) => string = flow(Cause.pretty, Str.split("\n"), A.headNonEmpty)
 
 const causeReason = (cause: Cause.Cause<unknown>): string =>
   cause.pipe(
     Cause.squash,
     messageOf,
     O.getOrElse(() => firstLine(cause))
-  );
+  )
 
 const recordWithin = Effect.fnUntraced(function* <E, R>(
   recorder: GateRecorderShape,
@@ -272,22 +272,22 @@ const recordWithin = Effect.fnUntraced(function* <E, R>(
 ) {
   const exit = yield* recorder
     .record(RecordRequest.make({ target: request.target, source: request.source }), log)
-    .pipe(Effect.timeoutOption(Duration.millis(request.recordDeadlineMs)), Effect.exit);
+    .pipe(Effect.timeoutOption(Duration.millis(request.recordDeadlineMs)), Effect.exit)
   return yield* Exit.match(exit, {
     onSuccess: O.match({
       onSome: Effect.succeed,
-      onNone: () => unrecorded(request, `the writes did not finish within ${formatDuration(request.recordDeadlineMs)}`),
+      onNone: () => unrecorded(request, `the writes did not finish within ${formatDuration(request.recordDeadlineMs)}`)
     }),
-    onFailure: (cause) => unrecorded(request, causeReason(cause)),
-  });
-});
+    onFailure: (cause) => unrecorded(request, causeReason(cause))
+  })
+})
 
-type HistoryRead = { readonly answer: HistoryAnswer; readonly omissions: ReadonlyArray<Omission> };
+type HistoryRead = { readonly answer: HistoryAnswer; readonly omissions: ReadonlyArray<Omission> }
 
 const withoutHistory = (reason: string): HistoryRead => ({
   answer: HistoryAnswer.make({}),
-  omissions: O.toArray(Omission.makeOption({ part: "history", reason })),
-});
+  omissions: O.toArray(Omission.makeOption({ part: "history", reason }))
+})
 
 const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: number): Effect.Effect<HistoryRead> =>
   history.read(report).pipe(
@@ -301,13 +301,13 @@ const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: 
             O.flatMap(answer.baseline, (reason) => Omission.makeOption({ part: "baseline", reason })),
             O.flatMap(answer.baselineDistance, (distance) =>
               Omission.makeOption({ part: "baseline-distance", reason: `${distance}` })
-            ),
-          ]),
-        }),
+            )
+          ])
+        })
       })
     ),
     Effect.catchCause(flow(causeReason, withoutHistory, Effect.succeed))
-  );
+  )
 
 /**
  * Run the whole flow for a finished tool run and print its console.
@@ -357,21 +357,21 @@ export const runGate = Effect.fn("GateRun.runGate")(function* <E, R>(
   request: GateRunRequest,
   log: Stream.Stream<Uint8Array, E, R>
 ) {
-  const recorder = yield* GateRecorder;
-  const history = yield* GateHistory;
-  const gateConsole = yield* GateConsole;
-  const recorded = yield* recordWithin(recorder, request, log);
-  const read = yield* readHistory(history, recorded.report, request.historyDeadlineMs);
-  const report = applyLabels(recorded.report, read.answer.labels);
+  const recorder = yield* GateRecorder
+  const history = yield* GateHistory
+  const gateConsole = yield* GateConsole
+  const recorded = yield* recordWithin(recorder, request, log)
+  const read = yield* readHistory(history, recorded.report, request.historyDeadlineMs)
+  const report = applyLabels(recorded.report, read.answer.labels)
   const output = gateConsole.render(
     ConsoleRequest.make({
       report,
       paths: recorded.paths,
       delta: read.answer.delta,
       omissions: [...recorded.omissions, ...read.omissions],
-      pointers: request.pointers,
+      pointers: request.pointers
     })
-  );
-  yield* Console.log(output.text);
-  return GateRunResult.make({ report, output, exitCode: request.exitCode });
-});
+  )
+  yield* Console.log(output.text)
+  return GateRunResult.make({ report, output, exitCode: request.exitCode })
+})

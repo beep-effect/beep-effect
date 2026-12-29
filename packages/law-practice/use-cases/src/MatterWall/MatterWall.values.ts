@@ -5,13 +5,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { MatterScope } from "@beep/law-practice-domain/values/MatterScope";
-import { LiteralKit } from "@beep/schema";
-import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.values");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { MatterScope } from "@beep/law-practice-domain/values/MatterScope"
+import { LiteralKit } from "@beep/schema"
+import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
+
+const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.values")
 
 /**
  * Why a walled path was denied: the scope key binds no matter, or the
@@ -30,13 +31,13 @@ const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.values");
  */
 export const MatterDenialReason = LiteralKit(["unbound-scope", "not-staffed"]).pipe(
   $I.annoteSchema("MatterDenialReason", { description: "Why the matter wall denied a walled path." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MatterDenialReason = typeof MatterDenialReason.Type;
+export type MatterDenialReason = typeof MatterDenialReason.Type
 
 /**
  * The matter wall's answer: the matter a granted scope key binds, or the
@@ -57,14 +58,14 @@ export type MatterDenialReason = typeof MatterDenialReason.Type;
  */
 export const MatterAccess = S.TaggedUnion({
   Granted: { matter: LawPractice.MatterId },
-  Denied: { reason: MatterDenialReason },
-}).pipe($I.annoteSchema("MatterAccess", { description: "The matter a granted scope binds, or a denial reason." }));
+  Denied: { reason: MatterDenialReason }
+}).pipe($I.annoteSchema("MatterAccess", { description: "The matter a granted scope binds, or a denial reason." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MatterAccess = typeof MatterAccess.Type;
+export type MatterAccess = typeof MatterAccess.Type
 
 /**
  * Every scope key bound to a matter the principal is staffed on: what a bulk
@@ -91,10 +92,10 @@ export class GrantedScopes extends S.Opaque<GrantedScopes, { readonly brand: uni
   S.Struct({
     scopeRefs: MatterScope.fields.scopeRefs,
     familyKeys: MatterScope.fields.familyKeys,
-    mailFolders: MatterScope.fields.mailFolders,
+    mailFolders: MatterScope.fields.mailFolders
   }).pipe(
     $I.annoteSchema("GrantedScopes", {
-      description: "Every scope key bound to a matter the principal is staffed on.",
+      description: "Every scope key bound to a matter the principal is staffed on."
     })
   )
 ) {}

@@ -1,17 +1,18 @@
-import { $CliKitId } from "@beep/identity/packages";
-import * as CliError from "effect/cli/CliError";
-import * as Prompt from "effect/cli/Prompt";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as CliError from "effect/cli/CliError"
+import * as Prompt from "effect/cli/Prompt"
 
-const $I = $CliKitId.create("internal/fallbackAnswer");
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("internal/fallbackAnswer")
 
 const FlagTarget = S.Struct({
   flag: S.String.pipe(
     $I.annoteKey("FlagTarget.flag", { description: "The missing flag's name without leading dashes." })
-  ),
-}).pipe($I.annoteSchema("FlagTarget", { description: "The structural flag member of a fallback target." }));
-const isFlagTarget = S.is(FlagTarget);
+  )
+}).pipe($I.annoteSchema("FlagTarget", { description: "The structural flag member of a fallback target." }))
+const isFlagTarget = S.is(FlagTarget)
 
 /**
  * The parameter a fallback stands in for, and its default when there is no one to ask: the shape of
@@ -22,8 +23,8 @@ const isFlagTarget = S.is(FlagTarget);
  * @since 0.0.0
  */
 export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument: string }) & {
-  readonly otherwise?: A;
-};
+  readonly otherwise?: A
+}
 
 /**
  * What a fallback hands core when the run is not interactive: `otherwise`, answered, when given (`undefined` counts
@@ -47,10 +48,10 @@ export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument
 export const answerWithoutPerson = <A>(
   target: FallbackTarget<A>
 ): Effect.Effect<Prompt.Prompt<A>, CliError.MissingOption | CliError.MissingArgument> => {
-  if ("otherwise" in target && target.otherwise !== undefined) return Effect.succeed(Prompt.succeed(target.otherwise));
+  if ("otherwise" in target && target.otherwise !== undefined) return Effect.succeed(Prompt.succeed(target.otherwise))
   return Effect.fail(
     isFlagTarget(target)
       ? CliError.MissingOption.make({ option: target.flag })
       : CliError.MissingArgument.make({ argument: target.argument })
-  );
-};
+  )
+}

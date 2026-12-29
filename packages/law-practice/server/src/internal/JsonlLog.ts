@@ -17,16 +17,18 @@
  * @since 0.0.0
  */
 
-import { Line } from "@beep/jsonl/Line";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
-import { decodeCompleteJsonlLines } from "./Jsonl.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Semaphore from "effect/Semaphore"
 
-const textEncoder = new TextEncoder();
+import { Line } from "@beep/jsonl/Line"
+
+import { decodeCompleteJsonlLines } from "./Jsonl.ts"
+
+const textEncoder = new TextEncoder()
 
 /**
  * Open one JSONL log file.
@@ -55,24 +57,24 @@ const textEncoder = new TextEncoder();
  */
 export const makeJsonlLog = Effect.fnUntraced(function* <
   Row extends S.Top & { readonly DecodingServices: never; readonly EncodingServices: never },
-  E,
+  E
 >(options: {
-  readonly file: string;
-  readonly schema: Row;
-  readonly readFailure: (reason: string, cause: unknown) => E;
-  readonly appendFailure: (reason: string, cause: unknown) => E;
+  readonly file: string
+  readonly schema: Row
+  readonly readFailure: (reason: string, cause: unknown) => E
+  readonly appendFailure: (reason: string, cause: unknown) => E
 }) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const permit = yield* Semaphore.make(1);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const permit = yield* Semaphore.make(1)
   const decodeLine: (line: string) => Effect.Effect<Row["Type"], S.SchemaError> = S.decodeEffect(
     S.fromJsonString(options.schema)
-  );
+  )
   const encodeLine: (row: Row["Type"]) => Effect.Effect<string, S.SchemaError> = S.encodeEffect(
     S.fromJsonString(options.schema)
-  );
-  const name = path.basename(options.file);
-  const unreadable = (cause: unknown) => options.readFailure(`${name} cannot be read`, cause);
+  )
+  const name = path.basename(options.file)
+  const unreadable = (cause: unknown) => options.readFailure(`${name} cannot be read`, cause)
 
   const rows: Effect.Effect<ReadonlyArray<Row["Type"]>, E> = Effect.flatMap(
     Effect.mapError(fs.exists(options.file), unreadable),
@@ -91,23 +93,23 @@ export const makeJsonlLog = Effect.fnUntraced(function* <
               )
             )
         : Effect.succeed([])
-  );
+  )
 
   const append = (values: ReadonlyArray<Row["Type"]>): Effect.Effect<void, E> =>
     A.isReadonlyArrayEmpty(values)
       ? Effect.void
       : Effect.scoped(
           Effect.gen(function* () {
-            const forEach1 = yield* Effect.forEach(values, encodeLine, { concurrency: 1 });
-            const text = Line.frame(forEach1);
-            yield* fs.makeDirectory(path.dirname(options.file), { recursive: true, mode: 0o700 });
-            const handle = yield* fs.open(options.file, { flag: "a", mode: 0o600 });
-            yield* handle.writeAll(textEncoder.encode(text));
-            yield* handle.sync;
+            const forEach1 = yield* Effect.forEach(values, encodeLine, { concurrency: 1 })
+            const text = Line.frame(forEach1)
+            yield* fs.makeDirectory(path.dirname(options.file), { recursive: true, mode: 0o700 })
+            const handle = yield* fs.open(options.file, { flag: "a", mode: 0o600 })
+            yield* handle.writeAll(textEncoder.encode(text))
+            yield* handle.sync
           })
         ).pipe(
           Effect.mapError((cause) => options.appendFailure(`${name} append of ${A.length(values)} rows failed`, cause))
-        );
+        )
 
-  return { append, rows, serialized: permit.withPermits(1) };
-});
+  return { append, rows, serialized: permit.withPermits(1) }
+})

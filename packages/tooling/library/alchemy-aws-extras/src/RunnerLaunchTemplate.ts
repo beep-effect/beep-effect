@@ -7,30 +7,33 @@
  * @since 0.0.0
  */
 
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as O from "@beep/utils/Option";
-import * as ec2 from "@distilled.cloud/aws/ec2";
-import { Unowned } from "alchemy/AdoptPolicy";
-import { deepEqual, isResolved } from "alchemy/Diff";
-import { createPhysicalName } from "alchemy/PhysicalName";
-import * as Provider from "alchemy/Provider";
-import { Resource } from "alchemy/Resource";
-import { createInternalTags, diffTags, hasTags } from "alchemy/Tags";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { LaunchTemplateUnexpectedResponse } from "./Errors.ts";
-import { decodeProps } from "./internal/decodeProps.ts";
-import type { ExtrasResource } from "./internal/ExtrasResource.ts";
-import type { Providers } from "./Providers.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Base64 from "effect/encoding/Base64"
 
-const $I = $AlchemyAwsExtrasId.create("RunnerLaunchTemplate");
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+import * as ec2 from "@distilled.cloud/aws/ec2"
+import { Unowned } from "alchemy/AdoptPolicy"
+import { deepEqual, isResolved } from "alchemy/Diff"
+import { createPhysicalName } from "alchemy/PhysicalName"
+import * as Provider from "alchemy/Provider"
+import { Resource } from "alchemy/Resource"
+import { createInternalTags, diffTags, hasTags } from "alchemy/Tags"
+
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import * as O from "@beep/utils/Option"
+
+import { LaunchTemplateUnexpectedResponse } from "./Errors.ts"
+import type { Providers } from "./Providers.ts"
+import type { ExtrasResource } from "./internal/ExtrasResource.ts"
+import { decodeProps } from "./internal/decodeProps.ts"
+
+const $I = $AlchemyAwsExtrasId.create("RunnerLaunchTemplate")
 
 /**
  * Resource type string registered by {@link RunnerLaunchTemplate}.
@@ -46,7 +49,7 @@ const $I = $AlchemyAwsExtrasId.create("RunnerLaunchTemplate");
  * @category constants
  * @since 0.0.0
  */
-export const RunnerLaunchTemplateType = "BeepAWS.EC2.RunnerLaunchTemplate" as const;
+export const RunnerLaunchTemplateType = "BeepAWS.EC2.RunnerLaunchTemplate" as const
 
 /**
  * EBS volume types a block device mapping may request.
@@ -64,17 +67,17 @@ export const RunnerLaunchTemplateType = "BeepAWS.EC2.RunnerLaunchTemplate" as co
  */
 export const EbsVolumeType = LiteralKit(["gp2", "gp3", "io1", "io2", "st1", "sc1", "standard"]).pipe(
   $I.annoteSchema("EbsVolumeType", { description: "EBS volume type of a launch-template block device." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type EbsVolumeType = typeof EbsVolumeType.Type;
+export type EbsVolumeType = typeof EbsVolumeType.Type
 
 const PositiveInt = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("PositiveInt", { description: "A strictly positive integer." })
-);
+)
 
 /**
  * **Example** (Decode a gp3 root volume)
@@ -99,7 +102,7 @@ export class LaunchTemplateEbs extends S.Opaque<LaunchTemplateEbs, { readonly br
     encrypted: S.optionalKey(S.Boolean),
     kmsKeyId: S.optionalKey(S.NonEmptyString),
     snapshotId: S.optionalKey(S.NonEmptyString),
-    deleteOnTermination: S.optionalKey(S.Boolean),
+    deleteOnTermination: S.optionalKey(S.Boolean)
   }).pipe($I.annoteSchema("LaunchTemplateEbs", { description: "EBS settings of one launch-template block device." }))
 ) {}
 
@@ -114,7 +117,7 @@ export declare namespace LaunchTemplateEbs {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof LaunchTemplateEbs.Encoded;
+  export type Encoded = typeof LaunchTemplateEbs.Encoded
 }
 
 /**
@@ -137,7 +140,7 @@ export declare namespace LaunchTemplateEbs {
 export class LaunchTemplateBlockDevice extends S.Opaque<LaunchTemplateBlockDevice, { readonly brand: unique symbol }>()(
   S.Struct({
     deviceName: S.NonEmptyString,
-    ebs: LaunchTemplateEbs,
+    ebs: LaunchTemplateEbs
   }).pipe($I.annoteSchema("LaunchTemplateBlockDevice", { description: "One EBS block device mapping." }))
 ) {}
 
@@ -152,7 +155,7 @@ export declare namespace LaunchTemplateBlockDevice {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof LaunchTemplateBlockDevice.Encoded;
+  export type Encoded = typeof LaunchTemplateBlockDevice.Encoded
 }
 
 /**
@@ -171,13 +174,13 @@ export declare namespace LaunchTemplateBlockDevice {
  */
 export const SpotInstanceType = LiteralKit(["one-time", "persistent"]).pipe(
   $I.annoteSchema("SpotInstanceType", { description: "Whether a Spot request is one-time or persistent." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SpotInstanceType = typeof SpotInstanceType.Type;
+export type SpotInstanceType = typeof SpotInstanceType.Type
 
 /**
  * What EC2 does to a Spot instance it reclaims.
@@ -195,13 +198,13 @@ export type SpotInstanceType = typeof SpotInstanceType.Type;
  */
 export const SpotInterruptionBehavior = LiteralKit(["hibernate", "stop", "terminate"]).pipe(
   $I.annoteSchema("SpotInterruptionBehavior", { description: "Behaviour of a Spot instance on interruption." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type SpotInterruptionBehavior = typeof SpotInterruptionBehavior.Type;
+export type SpotInterruptionBehavior = typeof SpotInterruptionBehavior.Type
 
 /**
  * **Example** (Decode one-time Spot options)
@@ -230,9 +233,9 @@ export class LaunchTemplateMarketOptions extends S.Opaque<
       S.Struct({
         maxPrice: S.optionalKey(S.NonEmptyString),
         spotInstanceType: S.optionalKey(SpotInstanceType),
-        instanceInterruptionBehavior: S.optionalKey(SpotInterruptionBehavior),
+        instanceInterruptionBehavior: S.optionalKey(SpotInterruptionBehavior)
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LaunchTemplateMarketOptions", { description: "Spot purchasing options for launched instances." })
   )
@@ -249,7 +252,7 @@ export declare namespace LaunchTemplateMarketOptions {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof LaunchTemplateMarketOptions.Encoded;
+  export type Encoded = typeof LaunchTemplateMarketOptions.Encoded
 }
 
 /**
@@ -266,13 +269,13 @@ export declare namespace LaunchTemplateMarketOptions {
  */
 export const EnabledState = LiteralKit(["enabled", "disabled"]).pipe(
   $I.annoteSchema("EnabledState", { description: "An instance-metadata enabled/disabled switch." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type EnabledState = typeof EnabledState.Type;
+export type EnabledState = typeof EnabledState.Type
 
 /**
  * What EC2 does when the instance shuts itself down from the guest OS.
@@ -290,13 +293,13 @@ export type EnabledState = typeof EnabledState.Type;
  */
 export const ShutdownBehavior = LiteralKit(["stop", "terminate"]).pipe(
   $I.annoteSchema("ShutdownBehavior", { description: "Instance-initiated shutdown behavior of a launch template." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ShutdownBehavior = typeof ShutdownBehavior.Type;
+export type ShutdownBehavior = typeof ShutdownBehavior.Type
 
 /**
  * Whether IMDS requires session tokens (IMDSv2).
@@ -314,13 +317,13 @@ export type ShutdownBehavior = typeof ShutdownBehavior.Type;
  */
 export const HttpTokensState = LiteralKit(["optional", "required"]).pipe(
   $I.annoteSchema("HttpTokensState", { description: "IMDS session-token requirement; required means IMDSv2." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HttpTokensState = typeof HttpTokensState.Type;
+export type HttpTokensState = typeof HttpTokensState.Type
 
 /**
  * **Example** (Decode IMDSv2 with instance tags)
@@ -348,7 +351,7 @@ export class LaunchTemplateMetadataOptions extends S.Opaque<
     httpTokens: S.optionalKey(HttpTokensState),
     httpPutResponseHopLimit: S.optionalKey(S.Int.check(S.isBetween({ minimum: 1, maximum: 64 }))),
     httpProtocolIpv6: S.optionalKey(EnabledState),
-    instanceMetadataTags: S.optionalKey(EnabledState),
+    instanceMetadataTags: S.optionalKey(EnabledState)
   }).pipe(
     $I.annoteSchema("LaunchTemplateMetadataOptions", { description: "Instance metadata service (IMDS) options." })
   )
@@ -365,7 +368,7 @@ export declare namespace LaunchTemplateMetadataOptions {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof LaunchTemplateMetadataOptions.Encoded;
+  export type Encoded = typeof LaunchTemplateMetadataOptions.Encoded
 }
 
 /**
@@ -384,20 +387,20 @@ export const LaunchTagResourceType = LiteralKit([
   "instance",
   "volume",
   "network-interface",
-  "spot-instances-request",
+  "spot-instances-request"
 ]).pipe(
   $I.annoteSchema("LaunchTagResourceType", { description: "Resource kind tagged at launch by a tag specification." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type LaunchTagResourceType = typeof LaunchTagResourceType.Type;
+export type LaunchTagResourceType = typeof LaunchTagResourceType.Type
 
 const TagMap = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("TagMap", { description: "AWS tags as a key/value record." })
-);
+)
 
 /**
  * Tags applied to resources EC2 creates at launch.
@@ -421,7 +424,7 @@ const TagMap = S.Record(S.String, S.String).pipe(
 export class LaunchTagSpecification extends S.Opaque<LaunchTagSpecification, { readonly brand: unique symbol }>()(
   S.Struct({
     resourceType: LaunchTagResourceType,
-    tags: TagMap,
+    tags: TagMap
   }).pipe($I.annoteSchema("LaunchTagSpecification", { description: "Tags applied to one resource kind at launch." }))
 ) {}
 
@@ -436,7 +439,7 @@ export declare namespace LaunchTagSpecification {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof LaunchTagSpecification.Encoded;
+  export type Encoded = typeof LaunchTagSpecification.Encoded
 }
 
 /**
@@ -480,10 +483,10 @@ export class RunnerLaunchTemplateProps extends S.Opaque<RunnerLaunchTemplateProp
     instanceMarketOptions: S.optionalKey(LaunchTemplateMarketOptions),
     metadataOptions: S.optionalKey(LaunchTemplateMetadataOptions),
     tagSpecifications: LaunchTagSpecification.pipe(S.Array, S.optionalKey),
-    tags: S.optionalKey(TagMap),
+    tags: S.optionalKey(TagMap)
   }).pipe(
     $I.annoteSchema("RunnerLaunchTemplateProps", {
-      description: "Desired EC2 launch template for self-hosted CI runner instances.",
+      description: "Desired EC2 launch template for self-hosted CI runner instances."
     })
   )
 ) {}
@@ -499,7 +502,7 @@ export declare namespace RunnerLaunchTemplateProps {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RunnerLaunchTemplateProps.Encoded;
+  export type Encoded = typeof RunnerLaunchTemplateProps.Encoded
 }
 
 /**
@@ -533,7 +536,7 @@ export class RunnerLaunchTemplateAttributes extends S.Opaque<
     launchTemplateName: S.String,
     defaultVersionNumber: S.Finite,
     latestVersionNumber: S.Finite,
-    tags: TagMap,
+    tags: TagMap
   }).pipe(
     $I.annoteSchema("RunnerLaunchTemplateAttributes", { description: "Observed state of the EC2 launch template." })
   )
@@ -550,7 +553,7 @@ export declare namespace RunnerLaunchTemplateAttributes {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RunnerLaunchTemplateAttributes.Encoded;
+  export type Encoded = typeof RunnerLaunchTemplateAttributes.Encoded
 }
 
 /**
@@ -565,9 +568,9 @@ export type RunnerLaunchTemplate = Resource<
   RunnerLaunchTemplateAttributes.Encoded,
   never,
   Providers
->;
+>
 
-const RunnerLaunchTemplateResource = Resource<RunnerLaunchTemplate>(RunnerLaunchTemplateType);
+const RunnerLaunchTemplateResource = Resource<RunnerLaunchTemplate>(RunnerLaunchTemplateType)
 
 /**
  * An EC2 launch template for CI runner instances launched by `CreateFleet`.
@@ -604,7 +607,7 @@ const RunnerLaunchTemplateResource = Resource<RunnerLaunchTemplate>(RunnerLaunch
  * @category resources
  * @since 0.0.0
  */
-export const RunnerLaunchTemplate: ExtrasResource<RunnerLaunchTemplate> = RunnerLaunchTemplateResource;
+export const RunnerLaunchTemplate: ExtrasResource<RunnerLaunchTemplate> = RunnerLaunchTemplateResource
 
 /**
  * Build the `resolve:ssm:` image reference EC2 resolves at each launch.
@@ -623,7 +626,7 @@ export const RunnerLaunchTemplate: ExtrasResource<RunnerLaunchTemplate> = Runner
  * @category utilities
  * @since 0.0.0
  */
-export const resolveSsmImageId = (parameterName: string): string => `resolve:ssm:${parameterName}`;
+export const resolveSsmImageId = (parameterName: string): string => `resolve:ssm:${parameterName}`
 
 const notFoundTags = [
   "InvalidLaunchTemplateNameNotFoundException",
@@ -631,21 +634,21 @@ const notFoundTags = [
   "InvalidLaunchTemplateId.Malformed",
   "InvalidLaunchTemplateId.NotFound",
   "InvalidLaunchTemplateName.NotFoundException",
-  "InvalidLaunchTemplateId.NotFoundException",
-];
+  "InvalidLaunchTemplateId.NotFoundException"
+]
 
 const isLaunchTemplateNotFound = (error: unknown): boolean =>
-  P.hasProperty(error, "_tag") && P.isString(error._tag) && A.contains(notFoundTags, error._tag);
+  P.hasProperty(error, "_tag") && P.isString(error._tag) && A.contains(notFoundTags, error._tag)
 
 const toTagRecord = (tags: ReadonlyArray<ec2.Tag> | undefined): Record<string, string> =>
   R.fromEntries(
     A.flatMap(tags ?? [], (tag) =>
       tag.Key === undefined || tag.Value === undefined ? [] : [[tag.Key, tag.Value] as const]
     )
-  );
+  )
 
 const toTagList = (tags: Readonly<Record<string, string>>): Array<ec2.Tag> =>
-  A.map(R.toEntries(tags), ([Key, Value]) => ({ Key, Value }));
+  A.map(R.toEntries(tags), ([Key, Value]) => ({ Key, Value }))
 
 const toEbs = (ebs: LaunchTemplateEbs.Encoded): ec2.LaunchTemplateEbsBlockDeviceRequest =>
   O.getSomesStruct({
@@ -656,8 +659,8 @@ const toEbs = (ebs: LaunchTemplateEbs.Encoded): ec2.LaunchTemplateEbsBlockDevice
     Encrypted: O.fromUndefinedOr(ebs.encrypted),
     KmsKeyId: O.fromUndefinedOr(ebs.kmsKeyId),
     SnapshotId: O.fromUndefinedOr(ebs.snapshotId),
-    DeleteOnTermination: O.fromUndefinedOr(ebs.deleteOnTermination),
-  });
+    DeleteOnTermination: O.fromUndefinedOr(ebs.deleteOnTermination)
+  })
 
 const toMetadataOptions = (
   options: LaunchTemplateMetadataOptions.Encoded
@@ -667,8 +670,8 @@ const toMetadataOptions = (
     HttpTokens: O.fromUndefinedOr(options.httpTokens),
     HttpPutResponseHopLimit: O.fromUndefinedOr(options.httpPutResponseHopLimit),
     HttpProtocolIpv6: O.fromUndefinedOr(options.httpProtocolIpv6),
-    InstanceMetadataTags: O.fromUndefinedOr(options.instanceMetadataTags),
-  });
+    InstanceMetadataTags: O.fromUndefinedOr(options.instanceMetadataTags)
+  })
 
 const toSpotOptions = (
   spot: NonNullable<LaunchTemplateMarketOptions.Encoded["spotOptions"]>
@@ -676,18 +679,18 @@ const toSpotOptions = (
   O.getSomesStruct({
     MaxPrice: O.fromUndefinedOr(spot.maxPrice),
     SpotInstanceType: O.fromUndefinedOr(spot.spotInstanceType),
-    InstanceInterruptionBehavior: O.fromUndefinedOr(spot.instanceInterruptionBehavior),
-  });
+    InstanceInterruptionBehavior: O.fromUndefinedOr(spot.instanceInterruptionBehavior)
+  })
 
 const toMarketOptions = (
   market: LaunchTemplateMarketOptions.Encoded
 ): ec2.LaunchTemplateInstanceMarketOptionsRequest => ({
   MarketType: market.marketType,
-  ...O.getSomesStruct({ SpotOptions: O.map(O.fromUndefinedOr(market.spotOptions), toSpotOptions) }),
-});
+  ...O.getSomesStruct({ SpotOptions: O.map(O.fromUndefinedOr(market.spotOptions), toSpotOptions) })
+})
 
 const copyGroups = (props: RunnerLaunchTemplateProps.Encoded): O.Option<Array<string>> =>
-  O.map(O.fromUndefinedOr(props.securityGroupIds), (groups) => A.copy(groups));
+  O.map(O.fromUndefinedOr(props.securityGroupIds), (groups) => A.copy(groups))
 
 const toNetworking = (props: RunnerLaunchTemplateProps.Encoded): ec2.RequestLaunchTemplateData =>
   props.associatePublicIpAddress === undefined
@@ -698,27 +701,27 @@ const toNetworking = (props: RunnerLaunchTemplateProps.Encoded): ec2.RequestLaun
             DeviceIndex: 0,
             AssociatePublicIpAddress: props.associatePublicIpAddress,
             DeleteOnTermination: true,
-            ...O.getSomesStruct({ Groups: copyGroups(props) }),
-          },
-        ],
-      };
+            ...O.getSomesStruct({ Groups: copyGroups(props) })
+          }
+        ]
+      }
 
 const toInstanceProfile = (props: RunnerLaunchTemplateProps.Encoded): ec2.RequestLaunchTemplateData =>
   props.instanceProfileArn !== undefined
     ? { IamInstanceProfile: { Arn: props.instanceProfileArn } }
     : props.instanceProfileName !== undefined
       ? { IamInstanceProfile: { Name: props.instanceProfileName } }
-      : {};
+      : {}
 
 const toBlockDevice = (device: LaunchTemplateBlockDevice.Encoded): ec2.LaunchTemplateBlockDeviceMappingRequest => ({
   DeviceName: device.deviceName,
-  Ebs: toEbs(device.ebs),
-});
+  Ebs: toEbs(device.ebs)
+})
 
 const toTagSpecification = (spec: LaunchTagSpecification.Encoded): ec2.LaunchTemplateTagSpecificationRequest => ({
   ResourceType: spec.resourceType,
-  Tags: toTagList(spec.tags),
-});
+  Tags: toTagList(spec.tags)
+})
 
 /**
  * Translate decoded props into the EC2 `LaunchTemplateData` request shape.
@@ -751,11 +754,11 @@ export const toLaunchTemplateData = (props: RunnerLaunchTemplateProps.Encoded): 
     BlockDeviceMappings: O.map(O.fromUndefinedOr(props.blockDeviceMappings), A.map(toBlockDevice)),
     InstanceMarketOptions: O.map(O.fromUndefinedOr(props.instanceMarketOptions), toMarketOptions),
     MetadataOptions: O.map(O.fromUndefinedOr(props.metadataOptions), toMetadataOptions),
-    TagSpecifications: O.map(O.fromUndefinedOr(props.tagSpecifications), A.map(toTagSpecification)),
+    TagSpecifications: O.map(O.fromUndefinedOr(props.tagSpecifications), A.map(toTagSpecification))
   }),
   ...toNetworking(props),
-  ...toInstanceProfile(props),
-});
+  ...toInstanceProfile(props)
+})
 
 /**
  * Provider layer for {@link RunnerLaunchTemplate}.
@@ -778,45 +781,45 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
     const toName = (id: string, props: { readonly launchTemplateName?: string | undefined } | undefined) =>
       props?.launchTemplateName === undefined
         ? createPhysicalName({ id, maxLength: 128, lowercase: true })
-        : Effect.succeed(props.launchTemplateName);
+        : Effect.succeed(props.launchTemplateName)
 
     const describe = (request: ec2.DescribeLaunchTemplatesRequest) =>
       ec2.describeLaunchTemplates(request).pipe(
         Effect.map((result) => A.head(result.LaunchTemplates ?? [])),
         Effect.map((option) => (option._tag === "Some" ? option.value : undefined)),
         Effect.catchIf(isLaunchTemplateNotFound, () => Effect.undefined)
-      );
+      )
 
-    const describeById = (launchTemplateId: string) => describe({ LaunchTemplateIds: [launchTemplateId] });
-    const describeByName = (launchTemplateName: string) => describe({ LaunchTemplateNames: [launchTemplateName] });
+    const describeById = (launchTemplateId: string) => describe({ LaunchTemplateIds: [launchTemplateId] })
+    const describeByName = (launchTemplateName: string) => describe({ LaunchTemplateNames: [launchTemplateName] })
 
     const observe = Effect.fn("RunnerLaunchTemplate.observe")(function* (
       id: string,
       props: { readonly launchTemplateName?: string | undefined } | undefined,
       output: RunnerLaunchTemplateAttributes.Encoded | undefined
     ) {
-      const byId = output === undefined ? undefined : yield* describeById(output.launchTemplateId);
-      if (byId !== undefined) return byId;
-      const name = yield* toName(id, props);
-      return yield* describeByName(name);
-    });
+      const byId = output === undefined ? undefined : yield* describeById(output.launchTemplateId)
+      if (byId !== undefined) return byId
+      const name = yield* toName(id, props)
+      return yield* describeByName(name)
+    })
 
     const toAttributes = Effect.fn("RunnerLaunchTemplate.toAttributes")(function* (template: ec2.LaunchTemplate) {
       if (template.LaunchTemplateId === undefined || template.LaunchTemplateName === undefined) {
         return yield* LaunchTemplateUnexpectedResponse.make({
-          message: "EC2 returned a launch template without an id or name",
-        });
+          message: "EC2 returned a launch template without an id or name"
+        })
       }
-      const env = yield* AWSEnvironment.current;
+      const env = yield* AWSEnvironment.current
       return {
         launchTemplateId: template.LaunchTemplateId,
         launchTemplateArn: `arn:aws:ec2:${env.region}:${env.accountId}:launch-template/${template.LaunchTemplateId}`,
         launchTemplateName: template.LaunchTemplateName,
         defaultVersionNumber: template.DefaultVersionNumber ?? 1,
         latestVersionNumber: template.LatestVersionNumber ?? template.DefaultVersionNumber ?? 1,
-        tags: toTagRecord(template.Tags),
-      } satisfies RunnerLaunchTemplateAttributes.Encoded;
-    });
+        tags: toTagRecord(template.Tags)
+      } satisfies RunnerLaunchTemplateAttributes.Encoded
+    })
 
     const publishVersion = Effect.fn("RunnerLaunchTemplate.publishVersion")(function* (
       launchTemplateId: string,
@@ -825,35 +828,35 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
       const created = yield* ec2.createLaunchTemplateVersion({
         LaunchTemplateId: launchTemplateId,
         VersionDescription: "alchemy-update",
-        LaunchTemplateData: toLaunchTemplateData(props),
-      });
-      const versionNumber = created.LaunchTemplateVersion?.VersionNumber;
+        LaunchTemplateData: toLaunchTemplateData(props)
+      })
+      const versionNumber = created.LaunchTemplateVersion?.VersionNumber
       if (versionNumber === undefined) {
         return yield* LaunchTemplateUnexpectedResponse.make({
-          message: `createLaunchTemplateVersion returned no version for '${launchTemplateId}'`,
-        });
+          message: `createLaunchTemplateVersion returned no version for '${launchTemplateId}'`
+        })
       }
-      yield* ec2.modifyLaunchTemplate({ LaunchTemplateId: launchTemplateId, DefaultVersion: `${versionNumber}` });
-    });
+      yield* ec2.modifyLaunchTemplate({ LaunchTemplateId: launchTemplateId, DefaultVersion: `${versionNumber}` })
+    })
 
     const syncTags = Effect.fn("RunnerLaunchTemplate.syncTags")(function* (
       launchTemplateId: string,
       observed: Record<string, string>,
       desired: Record<string, string>
     ) {
-      const { removed, upsert } = diffTags(observed, desired);
+      const { removed, upsert } = diffTags(observed, desired)
       if (A.isReadonlyArrayNonEmpty(removed)) {
-        yield* ec2.deleteTags({ Resources: [launchTemplateId], Tags: A.map(removed, (Key) => ({ Key })) });
+        yield* ec2.deleteTags({ Resources: [launchTemplateId], Tags: A.map(removed, (Key) => ({ Key })) })
       }
       if (A.isReadonlyArrayNonEmpty(upsert)) {
-        yield* ec2.createTags({ Resources: [launchTemplateId], Tags: upsert });
+        yield* ec2.createTags({ Resources: [launchTemplateId], Tags: upsert })
       }
-    });
+    })
 
     const decodeTemplateProps = decodeProps({
       resourceType: RunnerLaunchTemplateType,
-      schema: RunnerLaunchTemplateProps,
-    });
+      schema: RunnerLaunchTemplateProps
+    })
 
     const createTemplate = Effect.fn("RunnerLaunchTemplate.createTemplate")(function* (
       launchTemplateName: string,
@@ -864,15 +867,15 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
         LaunchTemplateName: launchTemplateName,
         VersionDescription: "alchemy-create",
         TagSpecifications: [{ ResourceType: "launch-template", Tags: toTagList(desiredTags) }],
-        LaunchTemplateData: toLaunchTemplateData(props),
-      });
+        LaunchTemplateData: toLaunchTemplateData(props)
+      })
       if (created.LaunchTemplate === undefined) {
         return yield* LaunchTemplateUnexpectedResponse.make({
-          message: `createLaunchTemplate returned no launch template for '${launchTemplateName}'`,
-        });
+          message: `createLaunchTemplate returned no launch template for '${launchTemplateName}'`
+        })
       }
-      return yield* toAttributes(created.LaunchTemplate);
-    });
+      return yield* toAttributes(created.LaunchTemplate)
+    })
 
     // Publish a version only when the launch data changed: a tag-only change edits
     // the template resource, not its versions. An adopted template (no ownership
@@ -882,48 +885,48 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
       props: RunnerLaunchTemplateProps.Encoded,
       owned: boolean
     ) {
-      if (olds === undefined || !owned) return true;
-      const previous = yield* decodeTemplateProps(olds);
-      return !deepEqual(toLaunchTemplateData(previous), toLaunchTemplateData(props));
-    });
+      if (olds === undefined || !owned) return true
+      const previous = yield* decodeTemplateProps(olds)
+      return !deepEqual(toLaunchTemplateData(previous), toLaunchTemplateData(props))
+    })
 
     const updateTemplate = Effect.fn("RunnerLaunchTemplate.updateTemplate")(function* (input: {
-      readonly launchTemplateId: string;
-      readonly launchTemplateName: string;
-      readonly observedTags: Record<string, string>;
-      readonly internalTags: Record<string, string>;
-      readonly desiredTags: Record<string, string>;
-      readonly props: RunnerLaunchTemplateProps.Encoded;
-      readonly olds: unknown;
+      readonly launchTemplateId: string
+      readonly launchTemplateName: string
+      readonly observedTags: Record<string, string>
+      readonly internalTags: Record<string, string>
+      readonly desiredTags: Record<string, string>
+      readonly props: RunnerLaunchTemplateProps.Encoded
+      readonly olds: unknown
     }) {
-      const publish = yield* needsNewVersion(input.olds, input.props, hasTags(input.internalTags, input.observedTags));
+      const publish = yield* needsNewVersion(input.olds, input.props, hasTags(input.internalTags, input.observedTags))
       if (publish) {
-        yield* publishVersion(input.launchTemplateId, input.props);
+        yield* publishVersion(input.launchTemplateId, input.props)
       }
-      yield* syncTags(input.launchTemplateId, input.observedTags, input.desiredTags);
-      const refreshed = yield* describeById(input.launchTemplateId);
+      yield* syncTags(input.launchTemplateId, input.observedTags, input.desiredTags)
+      const refreshed = yield* describeById(input.launchTemplateId)
       if (refreshed === undefined) {
         return yield* LaunchTemplateUnexpectedResponse.make({
-          message: `launch template '${input.launchTemplateName}' was not readable after reconcile`,
-        });
+          message: `launch template '${input.launchTemplateName}' was not readable after reconcile`
+        })
       }
-      return yield* toAttributes(refreshed);
-    });
+      return yield* toAttributes(refreshed)
+    })
 
     return {
       stables: ["launchTemplateId", "launchTemplateArn", "launchTemplateName"],
       diff: Effect.fn("RunnerLaunchTemplate.diff")(function* ({ id, olds, news }) {
-        if (!isResolved(news)) return undefined;
-        const oldName = yield* toName(id, olds);
-        const newName = yield* toName(id, news as RunnerLaunchTemplateProps.Encoded);
-        return oldName === newName ? undefined : ({ action: "replace" } as const);
+        if (!isResolved(news)) return undefined
+        const oldName = yield* toName(id, olds)
+        const newName = yield* toName(id, news as RunnerLaunchTemplateProps.Encoded)
+        return oldName === newName ? undefined : ({ action: "replace" } as const)
       }),
       read: Effect.fn("RunnerLaunchTemplate.read")(function* ({ id, olds, output }) {
-        const template = yield* observe(id, olds, output);
-        if (template === undefined) return undefined;
-        const attrs = yield* toAttributes(template);
-        const internalTags = yield* createInternalTags(id);
-        return hasTags(internalTags, attrs.tags) ? attrs : Unowned(attrs);
+        const template = yield* observe(id, olds, output)
+        if (template === undefined) return undefined
+        const attrs = yield* toAttributes(template)
+        const internalTags = yield* createInternalTags(id)
+        return hasTags(internalTags, attrs.tags) ? attrs : Unowned(attrs)
       }),
       list: () =>
         ec2.describeLaunchTemplates.pages({}).pipe(
@@ -937,11 +940,11 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
           )
         ),
       reconcile: Effect.fn("RunnerLaunchTemplate.reconcile")(function* ({ id, news, olds, output, session }) {
-        const props = yield* decodeTemplateProps(news);
-        const launchTemplateName = output?.launchTemplateName ?? (yield* toName(id, props));
-        const internalTags = yield* createInternalTags(id);
-        const desiredTags = { ...internalTags, ...props.tags };
-        const existing = yield* observe(id, props, output);
+        const props = yield* decodeTemplateProps(news)
+        const launchTemplateName = output?.launchTemplateName ?? (yield* toName(id, props))
+        const internalTags = yield* createInternalTags(id)
+        const desiredTags = { ...internalTags, ...props.tags }
+        const existing = yield* observe(id, props, output)
         const attrs =
           existing?.LaunchTemplateId === undefined
             ? yield* createTemplate(launchTemplateName, props, desiredTags)
@@ -952,16 +955,16 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
                 internalTags,
                 desiredTags,
                 props,
-                olds,
-              });
-        yield* session.note(attrs.launchTemplateId);
-        return attrs;
+                olds
+              })
+        yield* session.note(attrs.launchTemplateId)
+        return attrs
       }),
       delete: Effect.fn("RunnerLaunchTemplate.delete")(function* ({ output }) {
         yield* ec2
           .deleteLaunchTemplate({ LaunchTemplateId: output.launchTemplateId })
-          .pipe(Effect.catchIf(isLaunchTemplateNotFound, () => Effect.void));
-      }),
-    };
+          .pipe(Effect.catchIf(isLaunchTemplateNotFound, () => Effect.void))
+      })
+    }
   })
-);
+)

@@ -5,22 +5,25 @@
  * @since 0.0.0
  */
 
-import * as NodeURL from "node:url";
-import { $LintRulesId } from "@beep/identity/packages";
-import { TextRange, TSDocConfiguration, TSDocParser } from "@microsoft/tsdoc";
-import { TSDocConfigFile } from "@microsoft/tsdoc-config";
-import { defineRule } from "@oxlint/plugins";
-import * as Effect from "effect/Effect";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as NodeURL from "node:url"
 
-const $I = $LintRulesId.create("rules/tsdoc-syntax");
+import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { TSDocConfiguration, TSDocParser, TextRange } from "@microsoft/tsdoc"
+import { TSDocConfigFile } from "@microsoft/tsdoc-config"
+import { defineRule } from "@oxlint/plugins"
+
+import { $LintRulesId } from "@beep/identity/packages"
+
+const $I = $LintRulesId.create("rules/tsdoc-syntax")
 class TSDocConfigurationError extends S.TaggedError<TSDocConfigurationError, { readonly brand: unique symbol }>()(
   "TSDocConfigurationError",
   {
     message: S.NonEmptyString,
-    cause: S.Defect({ includeStack: true }),
+    cause: S.Defect({ includeStack: true })
   },
   $I.annote("TSDocConfigurationError", { description: "TSDoc config could not be loaded or applied." })
 ) {}
@@ -29,25 +32,24 @@ const loadFreshConfigurationPerFile = Effect.fn("Docs.loadTSDocConfiguration")(f
   const file = yield* Effect.try({
     try: () =>
       TSDocConfigFile.loadFile(NodeURL.fileURLToPath(new URL("../../../../../../tsdoc.json", import.meta.url))),
-    catch: (cause) => TSDocConfigurationError.make({ message: "Error loading repository TSDoc configuration.", cause }),
-  });
+    catch: (cause) => TSDocConfigurationError.make({ message: "Error loading repository TSDoc configuration.", cause })
+  })
   if (file.fileNotFound || file.hasErrors) {
-    const summary = file.getErrorSummary();
+    const summary = file.getErrorSummary()
     return yield* TSDocConfigurationError.make({
       message: summary || "Repository tsdoc.json is missing.",
-      cause: summary,
-    });
+      cause: summary
+    })
   }
   return yield* Effect.try({
     try: () => {
-      const config = new TSDocConfiguration();
-      file.configureParser(config);
-      return config;
+      const config = new TSDocConfiguration()
+      file.configureParser(config)
+      return config
     },
-    catch: (cause) =>
-      TSDocConfigurationError.make({ message: "Error applying repository TSDoc configuration.", cause }),
-  });
-});
+    catch: (cause) => TSDocConfigurationError.make({ message: "Error applying repository TSDoc configuration.", cause })
+  })
+})
 
 /**
  * Report each TSDoc diagnostic using the existing repository tag configuration.
@@ -63,18 +65,18 @@ const loadFreshConfigurationPerFile = Effect.fn("Docs.loadTSDocConfiguration")(f
 export default defineRule({
   meta: {
     type: "problem",
-    docs: { description: "Validate documentation syntax with the repository TSDoc parser configuration." },
+    docs: { description: "Validate documentation syntax with the repository TSDoc parser configuration." }
   },
   create(context) {
-    const loaded = Effect.runSync(loadFreshConfigurationPerFile().pipe(Effect.result));
+    const loaded = Effect.runSync(loadFreshConfigurationPerFile().pipe(Effect.result))
     if (Result.isFailure(loaded)) {
       return {
         Program(node) {
-          context.report({ node, message: loaded.failure.message });
-        },
-      };
+          context.report({ node, message: loaded.failure.message })
+        }
+      }
     }
-    const parser = new TSDocParser(loaded.success);
+    const parser = new TSDocParser(loaded.success)
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
@@ -83,21 +85,21 @@ export default defineRule({
             !Str.startsWith("*")(comment.value) ||
             comment.range[1] - comment.range[0] < 5
           )
-            continue;
+            continue
           const parsed = parser.parseRange(
             TextRange.fromStringRange(context.sourceCode.text, comment.range[0], comment.range[1])
-          );
+          )
           for (const message of parsed.log.messages) {
             context.report({
               loc: {
                 start: context.sourceCode.getLocFromIndex(message.textRange.pos),
-                end: context.sourceCode.getLocFromIndex(message.textRange.end),
+                end: context.sourceCode.getLocFromIndex(message.textRange.end)
               },
-              message: `${message.messageId}: ${message.unformattedText}`,
-            });
+              message: `${message.messageId}: ${message.unformattedText}`
+            })
           }
         }
-      },
-    };
-  },
-});
+      }
+    }
+  }
+})

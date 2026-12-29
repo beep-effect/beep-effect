@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as HashMap from "effect/HashMap";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { CI_LANE_DESCRIPTORS, CiLaneId } from "./CiLane.ts";
-import type { CiLaneDescriptor } from "./CiLane.ts";
+import * as A from "effect/Array"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import type { CiLaneDescriptor } from "./CiLane.ts"
+import { CI_LANE_DESCRIPTORS, CiLaneId } from "./CiLane.ts"
 
 /**
  * The check-context prefix every heavy lane reports under: check.yml's
@@ -27,16 +28,16 @@ import type { CiLaneDescriptor } from "./CiLane.ts";
  * @category constants
  * @since 0.0.0
  */
-export const HEAVY_CONTEXT_PREFIX = "Heavy / ";
+export const HEAVY_CONTEXT_PREFIX = "Heavy / "
 
-const isCiLaneId = S.is(CiLaneId);
+const isCiLaneId = S.is(CiLaneId)
 
 const LANE_DESCRIPTORS: ReadonlyArray<readonly [CiLaneId, CiLaneDescriptor]> = A.getSomes(
   A.map(CI_LANE_DESCRIPTORS, (descriptor) =>
     O.map(O.liftPredicate(descriptor.id, isCiLaneId), (lane) => [lane, descriptor] as const)
   )
-);
-const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.fromIterable(LANE_DESCRIPTORS);
+)
+const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.fromIterable(LANE_DESCRIPTORS)
 
 /**
  * The descriptor of a lane.
@@ -60,4 +61,4 @@ const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.
  * @category utilities
  * @since 0.0.0
  */
-export const ciLaneDescriptor = (lane: CiLaneId): CiLaneDescriptor => HashMap.getUnsafe(DESCRIPTOR_BY_LANE, lane);
+export const ciLaneDescriptor = (lane: CiLaneId): CiLaneDescriptor => HashMap.getUnsafe(DESCRIPTOR_BY_LANE, lane)

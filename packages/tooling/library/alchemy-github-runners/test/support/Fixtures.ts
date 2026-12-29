@@ -2,17 +2,18 @@
  * Pool configs and messages shared by the program tests.
  */
 
+import * as O from "effect/Option"
+
 import {
   ActionRequestMessage,
-  appParameterNames,
   JobRetryPolicy,
   LaunchTemplateRef,
   PoolRuntimeConfig,
-  poolTokenPath,
   QueuedActionRequest,
   RunnerPool,
-} from "@beep/alchemy-github-runners";
-import * as O from "effect/Option";
+  appParameterNames,
+  poolTokenPath
+} from "@beep/alchemy-github-runners"
 
 export const heavyPool = RunnerPool.make({
   name: "heavy",
@@ -21,8 +22,8 @@ export const heavyPool = RunnerPool.make({
   labels: ["beep-ec2-heavy"],
   runnerGroup: "beep-ec2-heavy",
   runnerNamePrefix: "beep-ci-",
-  jobRetry: JobRetryPolicy.makeOption({ maxAttempts: 2, delaySeconds: 120, delayBackoff: 2 }),
-});
+  jobRetry: JobRetryPolicy.makeOption({ maxAttempts: 2, delaySeconds: 120, delayBackoff: 2 })
+})
 
 export const poolConfig = (pool: RunnerPool = heavyPool) =>
   PoolRuntimeConfig.make({
@@ -36,11 +37,11 @@ export const poolConfig = (pool: RunnerPool = heavyPool) =>
     buildQueueUrl: `https://sqs.us-east-1.amazonaws.com/1/${pool.name}-build`,
     jobRetryQueueUrl: O.some(`https://sqs.us-east-1.amazonaws.com/1/${pool.name}-job-retry`),
     buildDlqUrl: O.some(`https://sqs.us-east-1.amazonaws.com/1/${pool.name}-build-dlq`),
-    app: appParameterNames("/beep-ci"),
-  });
+    app: appParameterNames("/beep-ci")
+  })
 
 /** The new fleet's production pools: `ghr:environment` `beep-fleet-prod-<pool>`, SSM root `/beep-fleet/prod`. */
-export const liveHeavyPool = RunnerPool.make({ ...heavyPool, runnerNamePrefix: "beep-fleet-heavy-" });
+export const liveHeavyPool = RunnerPool.make({ ...heavyPool, runnerNamePrefix: "beep-fleet-heavy-" })
 
 export const liveOverflowPool = RunnerPool.make({
   ...heavyPool,
@@ -49,10 +50,10 @@ export const liveOverflowPool = RunnerPool.make({
   maximumCount: 48,
   labels: ["beep-shard-overflow"],
   runnerGroup: "beep-shard-overflow",
-  runnerNamePrefix: "beep-fleet-ovf-",
-});
+  runnerNamePrefix: "beep-fleet-ovf-"
+})
 
-export const liveSsmRoot = "/beep-fleet/prod";
+export const liveSsmRoot = "/beep-fleet/prod"
 
 export const livePoolConfig = (pool: RunnerPool) =>
   PoolRuntimeConfig.make({
@@ -60,11 +61,11 @@ export const livePoolConfig = (pool: RunnerPool) =>
     environment: `beep-fleet-prod-${pool.name}`,
     tokenPath: poolTokenPath(liveSsmRoot, pool.name),
     configPath: `${liveSsmRoot}/${pool.name}/config`,
-    app: appParameterNames(liveSsmRoot),
-  });
+    app: appParameterNames(liveSsmRoot)
+  })
 
 /** The pool environments the new fleet's termination watcher and sweep are given in production. */
-export const liveEnvironments = ["beep-fleet-prod-heavy", "beep-fleet-prod-overflow"] as const;
+export const liveEnvironments = ["beep-fleet-prod-heavy", "beep-fleet-prod-overflow"] as const
 
 /**
  * The tags the live terraform-module fleet (github-aws-runners/terraform-aws-github-runner v7.10.1, driven by
@@ -85,14 +86,14 @@ export const oldFleetTags = (prefix: string): Readonly<Record<string, string>> =
   "ghr:created_by": "scale-up-lambda",
   "ghr:Type": "Org",
   "ghr:Owner": "beep-effect",
-  "beep-ci": "runner",
-});
+  "beep-ci": "runner"
+})
 
 /** The old fleet's module prefixes: `beep-ci` (heavy) and `beep-ovf` (overflow). */
-export const oldFleetPrefixes = ["beep-ci", "beep-ovf"] as const;
+export const oldFleetPrefixes = ["beep-ci", "beep-ovf"] as const
 
 /** A live old-fleet runner's GitHub name: the pool's `runner_name_prefix` (`<prefix>-`) and the instance id. */
-export const oldFleetRunnerName = (prefix: string) => (instanceId: string) => `${prefix}-${instanceId}`;
+export const oldFleetRunnerName = (prefix: string) => (instanceId: string) => `${prefix}-${instanceId}`
 
 export const message = ({ id, ...overrides }: { readonly id: number } & Partial<ActionRequestMessage>) =>
   ActionRequestMessage.make({
@@ -104,8 +105,8 @@ export const message = ({ id, ...overrides }: { readonly id: number } & Partial<
     queueId: "https://sqs.us-east-1.amazonaws.com/1/heavy-build",
     repoOwnerType: "Organization",
     labels: ["beep-ec2-heavy"],
-    ...overrides,
-  });
+    ...overrides
+  })
 
 export const queued = (input: { readonly id: number } & Partial<ActionRequestMessage>) =>
-  QueuedActionRequest.make({ messageId: `m-${input.id}`, message: message(input) });
+  QueuedActionRequest.make({ messageId: `m-${input.id}`, message: message(input) })

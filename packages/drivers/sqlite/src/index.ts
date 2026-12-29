@@ -25,7 +25,7 @@
  * @category errors
  * @since 0.0.0
  */
-export * from "./Sqlite.errors.ts";
+export * from "./Sqlite.errors.ts"
 /**
  * Public SQLite client constructor exports.
  *
@@ -41,4 +41,4 @@ export * from "./Sqlite.errors.ts";
  * @category constructors
  * @since 0.0.0
  */
-export * from "./SqliteClient.service.ts";
+export * from "./SqliteClient.service.ts"

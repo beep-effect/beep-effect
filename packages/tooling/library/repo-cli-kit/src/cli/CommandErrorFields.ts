@@ -16,24 +16,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Inspectable from "effect/Inspectable";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { OpaqueDefect } from "../schema/OpaqueDefect.ts";
-import { failWithReportedExit } from "./ExitCodeError.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Inspectable from "effect/Inspectable"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { OpaqueDefect } from "../schema/OpaqueDefect.ts"
+import { failWithReportedExit } from "./ExitCodeError.ts"
 
 const causeMessage = (cause: unknown): string => {
   if (P.isError(cause)) {
-    return cause.message;
+    return cause.message
   }
   if (P.hasProperty(cause, "message") && P.isString(cause.message)) {
-    return cause.message;
+    return cause.message
   }
-  return Inspectable.toStringUnknown(cause, 0);
-};
+  return Inspectable.toStringUnknown(cause, 0)
+}
 
 /**
  * Schema fields shared by repo-cli command-suite error classes.
@@ -69,8 +70,8 @@ export const commandErrorFields = {
   message: S.String,
   command: S.optionalKey(S.String),
   exitCode: S.optionalKey(S.Finite),
-  cause: S.optionalKey(OpaqueDefect),
-} satisfies S.Struct.Fields;
+  cause: S.optionalKey(OpaqueDefect)
+} satisfies S.Struct.Fields
 
 /**
  * Append a readable unknown cause to a CLI error message.
@@ -93,9 +94,9 @@ export const commandErrorFields = {
  * @since 0.0.0
  */
 export const messageWithCause: {
-  (cause: unknown): (message: string) => string;
-  (message: string, cause: unknown): string;
-} = dual(2, (message: string, cause: unknown): string => `${message}: ${causeMessage(cause)}`);
+  (cause: unknown): (message: string) => string
+  (message: string, cause: unknown): string
+} = dual(2, (message: string, cause: unknown): string => `${message}: ${causeMessage(cause)}`)
 
 /**
  * Resolve the process exit code for a command error, defaulting to `1`.
@@ -114,7 +115,7 @@ export const messageWithCause: {
  * @category error-handling
  * @since 0.0.0
  */
-export const resolveCommandExitCode = (exitCode: number | undefined): number => exitCode ?? 1;
+export const resolveCommandExitCode = (exitCode: number | undefined): number => exitCode ?? 1
 
 /**
  * Build a catch handler that prints a prefixed error line and then fails with a
@@ -143,7 +144,7 @@ export const resolveCommandExitCode = (exitCode: number | undefined): number => 
  */
 export const reportCommandError = (prefix: string) =>
   Effect.fnUntraced(function* (error: { readonly message: string }) {
-    const line = `${prefix}: ${error.message}`;
-    yield* Console.error(line);
-    return yield* failWithReportedExit(line);
-  });
+    const line = `${prefix}: ${error.message}`
+    yield* Console.error(line)
+    return yield* failWithReportedExit(line)
+  })

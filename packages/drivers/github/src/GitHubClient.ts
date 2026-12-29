@@ -14,49 +14,52 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import { getSomesStruct } from "@beep/utils/Option";
-import { unstubbedFor } from "@beep/utils/TestDouble";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import { GitHubError } from "./GitHubError.ts";
-import { GitHubGraphQLError } from "./GraphQL.ts";
-import { FetchFunction, makeTransport, RetryPolicySchema } from "./internal/octokit.ts";
-import { fromArray, paginate } from "./internal/paginate.ts";
-import { RateLimitSnapshot, RetryPolicy } from "./Resilience.ts";
-import type * as Redacted from "effect/Redacted";
-import type { GraphQLDocument } from "./GraphQL.ts";
-import type * as Rest from "./Rest.ts";
-import type { PageOptions } from "./Rest.ts";
 
-const $I = $GithubId.create("GitHubClient");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import type * as Redacted from "effect/Redacted"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import { getSomesStruct } from "@beep/utils/Option"
+import { unstubbedFor } from "@beep/utils/TestDouble"
+
+import { GitHubError } from "./GitHubError.ts"
+import type { GraphQLDocument } from "./GraphQL.ts"
+import { GitHubGraphQLError } from "./GraphQL.ts"
+import { RateLimitSnapshot, RetryPolicy } from "./Resilience.ts"
+import type * as Rest from "./Rest.ts"
+import type { PageOptions } from "./Rest.ts"
+import { FetchFunction, RetryPolicySchema, makeTransport } from "./internal/octokit.ts"
+import { fromArray, paginate } from "./internal/paginate.ts"
+
+const $I = $GithubId.create("GitHubClient")
 
 class FixtureError extends S.TaggedError<FixtureError, { readonly brand: unique symbol }>($I`FixtureError`)(
   "FixtureError",
   {
     message: S.String.pipe(
       $I.annoteKey("FixtureError.message", {
-        description: "The requested route or GraphQL document missing from the fixture.",
+        description: "The requested route or GraphQL document missing from the fixture."
       })
-    ),
+    )
   },
   $I.annoteError<FixtureError>("FixtureError", {
-    description: "A GitHubClient fixture has no response for the requested operation.",
+    description: "A GitHubClient fixture has no response for the requested operation."
   })
 ) {}
 
-const DEFAULT_PER_PAGE = 100;
+const DEFAULT_PER_PAGE = 100
 
 /**
  * The typed GitHub transport: one request, one paginated read, one GraphQL
@@ -79,11 +82,11 @@ export interface GitHubClientShape {
     <A, V extends Record<string, unknown>>(
       document: GraphQLDocument<A, V>,
       variables: V
-    ): Effect.Effect<A, GitHubGraphQLError>;
+    ): Effect.Effect<A, GitHubGraphQLError>
     <A, V extends Record<string, unknown>>(
       variables: V
-    ): (document: GraphQLDocument<A, V>) => Effect.Effect<A, GitHubGraphQLError>;
-  };
+    ): (document: GraphQLDocument<A, V>) => Effect.Effect<A, GitHubGraphQLError>
+  }
 
   /**
    * Collect every page of a paginating route, honoring {@link PageOptions}.
@@ -104,12 +107,12 @@ export interface GitHubClientShape {
       route: R,
       params: Rest.Params<R>,
       options?: PageOptions
-    ): Effect.Effect<ReadonlyArray<Rest.Item<R>>, GitHubError>;
+    ): Effect.Effect<ReadonlyArray<Rest.Item<R>>, GitHubError>
     <R extends Rest.PaginatingRoute>(
       params: Rest.Params<R>,
       options?: PageOptions
-    ): (route: R) => Effect.Effect<ReadonlyArray<Rest.Item<R>>, GitHubError>;
-  };
+    ): (route: R) => Effect.Effect<ReadonlyArray<Rest.Item<R>>, GitHubError>
+  }
 
   /**
    * The same traversal as a `Stream`, for when the caller decides where to stop.
@@ -124,12 +127,12 @@ export interface GitHubClientShape {
       route: R,
       params: Rest.Params<R>,
       options?: PageOptions
-    ): Stream.Stream<Rest.Item<R>, GitHubError>;
+    ): Stream.Stream<Rest.Item<R>, GitHubError>
     <R extends Rest.PaginatingRoute>(
       params: Rest.Params<R>,
       options?: PageOptions
-    ): (route: R) => Stream.Stream<Rest.Item<R>, GitHubError>;
-  };
+    ): (route: R) => Stream.Stream<Rest.Item<R>, GitHubError>
+  }
 
   /**
    * What GitHub's rate-limit headers said on the most recent response.
@@ -140,7 +143,7 @@ export interface GitHubClientShape {
    * client retries a rate-limited failure with GitHub's own advised delay, and
    * a caller that wants to pace itself proactively reads this.
    */
-  readonly rateLimit: Effect.Effect<O.Option<RateLimitSnapshot>>;
+  readonly rateLimit: Effect.Effect<O.Option<RateLimitSnapshot>>
   /**
    * One request. The route types both the parameters and the returned `data`.
    *
@@ -160,9 +163,9 @@ export interface GitHubClientShape {
    * ```
    */
   readonly request: {
-    <R extends Rest.Route>(route: R, params: Rest.Params<R>): Effect.Effect<Rest.Data<R>, GitHubError>;
-    <R extends Rest.Route>(params: Rest.Params<R>): (route: R) => Effect.Effect<Rest.Data<R>, GitHubError>;
-  };
+    <R extends Rest.Route>(route: R, params: Rest.Params<R>): Effect.Effect<Rest.Data<R>, GitHubError>
+    <R extends Rest.Route>(params: Rest.Params<R>): (route: R) => Effect.Effect<Rest.Data<R>, GitHubError>
+  }
 
   /**
    * A route GitHub does not describe in its OpenAPI schema, or one whose live
@@ -182,12 +185,12 @@ export interface GitHubClientShape {
       route: string,
       params: Record<string, unknown> & Rest.RequestExtras.Encoded,
       schema: S.Codec<A, I>
-    ): Effect.Effect<A, GitHubError>;
+    ): Effect.Effect<A, GitHubError>
     <A, I>(
       params: Record<string, unknown> & Rest.RequestExtras.Encoded,
       schema: S.Codec<A, I>
-    ): (route: string) => Effect.Effect<A, GitHubError>;
-  };
+    ): (route: string) => Effect.Effect<A, GitHubError>
+  }
 }
 
 /**
@@ -217,7 +220,7 @@ export class GitHubClientOptions extends S.Opaque<GitHubClientOptions, { readonl
     /** A GitHub Enterprise API root, e.g. `https://github.acme.com/api/v3`. */
     baseUrl: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitHubClientOptions.baseUrl", {
-        description: "A GitHub Enterprise API root, e.g. `https://github.acme.com/api/v3`.",
+        description: "A GitHub Enterprise API root, e.g. `https://github.acme.com/api/v3`."
       })
     ),
     /**
@@ -236,7 +239,7 @@ export class GitHubClientOptions extends S.Opaque<GitHubClientOptions, { readonl
     /** Retry behavior. Defaults to {@link RetryPolicy.default}; `"off"` disables it. */
     retry: S.optionalKey(S.Union([RetryPolicySchema, S.Literal("off")])).pipe(
       $I.annoteKey("GitHubClientOptions.retry", {
-        description: 'Retry behavior. Defaults to RetryPolicy.default; "off" disables it.',
+        description: 'Retry behavior. Defaults to RetryPolicy.default; "off" disables it.'
       })
     ),
     /** The token every request authenticates with. */
@@ -246,7 +249,7 @@ export class GitHubClientOptions extends S.Opaque<GitHubClientOptions, { readonl
     /** Appended to octokit's own user agent. */
     userAgent: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitHubClientOptions.userAgent", { description: "Appended to octokit's own user agent." })
-    ),
+    )
   }).pipe($I.annoteSchema("GitHubClientOptions", { description: "How a GitHub client layer is built." }))
 ) {}
 
@@ -262,12 +265,12 @@ export declare namespace GitHubClientOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GitHubClientOptions.Encoded;
+  export type Encoded = typeof GitHubClientOptions.Encoded
 }
 
 const RecordedCallKind = LiteralKit(["request", "requestDecoded", "paginate", "graphql"]).pipe(
   $I.annoteSchema("RecordedCallKind", { description: "Which GitHubClient surface a fixture call used." })
-);
+)
 
 /**
  * **Example** (Record a request call)
@@ -298,37 +301,37 @@ export class RecordedCall extends S.Opaque<RecordedCall, { readonly brand: uniqu
     /** The route literal, or the document name for `graphql`. */
     route: S.String.pipe(
       $I.annoteKey("RecordedCall.route", { description: "The route literal, or the document name for `graphql`." })
-    ),
+    )
   }).pipe($I.annoteSchema("RecordedCall", { description: "One call served by GitHubClient.layerFixture." }))
 ) {}
 
 type PaginateFixtures = {
-  readonly [R in Rest.PaginatingRoute]?: Result.Result<ReadonlyArray<Rest.Item<R>>, GitHubError>;
-};
+  readonly [R in Rest.PaginatingRoute]?: Result.Result<ReadonlyArray<Rest.Item<R>>, GitHubError>
+}
 
-type RequestFixtures = { readonly [R in Rest.Route]?: Result.Result<Rest.Data<R>, GitHubError> };
+type RequestFixtures = { readonly [R in Rest.Route]?: Result.Result<Rest.Data<R>, GitHubError> }
 
 const PaginateFixturesSchema = S.declare((u: unknown): u is PaginateFixtures => P.isObject(u)).pipe(
   $I.annoteSchema("PaginateFixtures", { description: "Recorded paginated collections, keyed by route." })
-);
+)
 
 const RequestFixturesSchema = S.declare((u: unknown): u is RequestFixtures => P.isObject(u)).pipe(
   $I.annoteSchema("RequestFixtures", { description: "Recorded request payloads, keyed by route." })
-);
+)
 
 const RateLimitSnapshotValue = RateLimitSnapshot.pipe(
   S.is,
   S.declare,
   $I.annoteSchema("RateLimitSnapshotValue", { description: "A constructed RateLimitSnapshot, kept as is." })
-);
+)
 
 const RecordedCalls = S.declare((u: unknown): u is Array<RecordedCall> => A.isArray(u)).pipe(
   $I.annoteSchema("RecordedCalls", { description: "The mutable log a fixture appends each served call to." })
-);
+)
 
 const UnstubbedPolicy = LiteralKit(["die", "fail", "empty"]).pipe(
   $I.annoteSchema("UnstubbedPolicy", { description: "What a fixture does for an operation it has no entry for." })
-);
+)
 
 /**
  * **Details**
@@ -357,7 +360,7 @@ export class GitHubFixtures extends S.Opaque<GitHubFixtures, { readonly brand: u
     /** Keyed by document name; the value is the raw payload to decode. */
     graphql: S.optionalKey(S.Record(S.String, S.Unknown)).pipe(
       $I.annoteKey("GitHubFixtures.graphql", {
-        description: "Keyed by document name; the value is the raw payload to decode.",
+        description: "Keyed by document name; the value is the raw payload to decode."
       })
     ),
     /**
@@ -366,7 +369,7 @@ export class GitHubFixtures extends S.Opaque<GitHubFixtures, { readonly brand: u
      */
     paginate: S.optionalKey(PaginateFixturesSchema).pipe(
       $I.annoteKey("GitHubFixtures.paginate", {
-        description: "Keyed by route; each entry is the whole collection or the failure the read fails with.",
+        description: "Keyed by route; each entry is the whole collection or the failure the read fails with."
       })
     ),
     /** What `rateLimit` answers. */
@@ -385,13 +388,13 @@ export class GitHubFixtures extends S.Opaque<GitHubFixtures, { readonly brand: u
      */
     request: S.optionalKey(RequestFixturesSchema).pipe(
       $I.annoteKey("GitHubFixtures.request", {
-        description: "Keyed by route; each entry is the route's complete data payload or the failure it answers.",
+        description: "Keyed by route; each entry is the route's complete data payload or the failure it answers."
       })
     ),
     /** Raw responses for schema-decoded routes, keyed by route. */
     requestDecoded: S.optionalKey(S.Record(S.String, S.Unknown)).pipe(
       $I.annoteKey("GitHubFixtures.requestDecoded", {
-        description: "Raw responses for schema-decoded routes, keyed by route.",
+        description: "Raw responses for schema-decoded routes, keyed by route."
       })
     ),
     /**
@@ -411,7 +414,7 @@ export class GitHubFixtures extends S.Opaque<GitHubFixtures, { readonly brand: u
      */
     requested: S.optionalKey(RecordedCalls).pipe(
       $I.annoteKey("GitHubFixtures.requested", {
-        description: "Every call the fixture served, in order. Populated as the test runs.",
+        description: "Every call the fixture served, in order. Populated as the test runs."
       })
     ),
     /**
@@ -443,9 +446,9 @@ export class GitHubFixtures extends S.Opaque<GitHubFixtures, { readonly brand: u
      */
     unstubbed: S.optionalKey(UnstubbedPolicy).pipe(
       $I.annoteKey("GitHubFixtures.unstubbed", {
-        description: 'What a route with no fixture entry does. Defaults to "die".',
+        description: 'What a route with no fixture entry does. Defaults to "die".'
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GitHubFixtures", { description: "A recorded response table for GitHubClient.layerFixture." })
   )
@@ -463,18 +466,18 @@ export declare namespace GitHubFixtures {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GitHubFixtures.Encoded;
+  export type Encoded = typeof GitHubFixtures.Encoded
 }
 
 const resolvePolicy = (retry: RetryPolicy | "off" | undefined): RetryPolicy =>
-  retry === undefined ? RetryPolicy.default : retry === "off" ? RetryPolicy.none : retry;
+  retry === undefined ? RetryPolicy.default : retry === "off" ? RetryPolicy.none : retry
 
-const perPageOf = (options: PageOptions | undefined): number => options?.perPage ?? DEFAULT_PER_PAGE;
+const perPageOf = (options: PageOptions | undefined): number => options?.perPage ?? DEFAULT_PER_PAGE
 
 const unstubbed = unstubbedFor({
   service: "GitHubClient",
-  hint: "pass an override, or use GitHubClient.layerFixture for recorded responses",
-});
+  hint: "pass an override, or use GitHubClient.layerFixture for recorded responses"
+})
 
 /**
  * The typed GitHub API client.
@@ -541,7 +544,7 @@ export class GitHubClient extends Context.Service<GitHubClient, GitHubClientShap
    * @since 0.0.0
    */
   static readonly layerFromToken = (options: GitHubClientOptions.Encoded): Layer.Layer<GitHubClient> =>
-    Layer.effect(this, makeClientShape(options));
+    Layer.effect(this, makeClientShape(options))
 
   /**
    * A client authenticated from configuration, `GITHUB_TOKEN` by default.
@@ -572,10 +575,10 @@ export class GitHubClient extends Context.Service<GitHubClient, GitHubClientShap
     Layer.effect(
       this,
       Effect.gen(function* () {
-        const token = yield* Config.Redacted(options.name ?? "GITHUB_TOKEN");
-        return yield* makeClientShape({ ...options, token });
+        const token = yield* Config.Redacted(options.name ?? "GITHUB_TOKEN")
+        return yield* makeClientShape({ ...options, token })
       })
-    );
+    )
 
   /**
    * An in-memory double: stub the members a test exercises, and every other
@@ -611,8 +614,8 @@ export class GitHubClient extends Context.Service<GitHubClient, GitHubClientShap
     paginate: overrides.paginate ?? (() => unstubbed("paginate")),
     paginateStream: overrides.paginateStream ?? (() => unstubbed("paginateStream")),
     graphql: overrides.graphql ?? (() => unstubbed("graphql")),
-    rateLimit: overrides.rateLimit ?? Effect.succeedNone,
-  });
+    rateLimit: overrides.rateLimit ?? Effect.succeedNone
+  })
 
   /**
    * {@link GitHubClient.makeTest} behind a `Layer`.
@@ -630,7 +633,7 @@ export class GitHubClient extends Context.Service<GitHubClient, GitHubClientShap
    * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitHubClientShape> = {}): Layer.Layer<GitHubClient> =>
-    Layer.succeed(GitHubClient, GitHubClient.makeTest(overrides));
+    Layer.succeed(GitHubClient, GitHubClient.makeTest(overrides))
 
   /**
    * A double over recorded responses that **pages them for real**.
@@ -659,7 +662,7 @@ export class GitHubClient extends Context.Service<GitHubClient, GitHubClientShap
    * @since 0.0.0
    */
   static readonly layerFixture = (fixtures: GitHubFixtures.Encoded): Layer.Layer<GitHubClient> =>
-    Layer.succeed(GitHubClient, makeFixture(fixtures));
+    Layer.succeed(GitHubClient, makeFixture(fixtures))
 }
 
 /**
@@ -693,18 +696,18 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
       token: O.fromUndefinedOr(options.token),
       baseUrl: O.fromUndefinedOr(options.baseUrl),
       userAgent: O.fromUndefinedOr(options.userAgent),
-      fetch: O.fromUndefinedOr(options.fetch),
-    }),
-  });
+      fetch: O.fromUndefinedOr(options.fetch)
+    })
+  })
 
   const request: GitHubClientShape["request"] = dual(
     2,
     Effect.fn("GitHubClient.request")(function* <R extends Rest.Route>(route: R, params: Rest.Params<R>) {
-      yield* Effect.annotateCurrentSpan({ route });
-      const response = yield* transport.request<Rest.Data<R>>(route, route, { ...params });
-      return response.data;
+      yield* Effect.annotateCurrentSpan({ route })
+      const response = yield* transport.request<Rest.Data<R>>(route, route, { ...params })
+      return response.data
     })
-  );
+  )
 
   const requestDecoded: GitHubClientShape["requestDecoded"] = dual(
     3,
@@ -713,15 +716,15 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
       params: Record<string, unknown> & Rest.RequestExtras.Encoded,
       schema: S.Codec<A, I>
     ) {
-      yield* Effect.annotateCurrentSpan({ route });
-      const response = yield* transport.request<unknown>(route, route, params);
+      yield* Effect.annotateCurrentSpan({ route })
+      const response = yield* transport.request<unknown>(route, route, params)
       return yield* S.decodeUnknownEffect(schema)(response.data).pipe(
         Effect.catchTag("SchemaError", (error) =>
           Effect.fail(GitHubError.decode(route, "response did not match its schema", error))
         )
-      );
+      )
     })
-  );
+  )
 
   const paginateStream: GitHubClientShape["paginateStream"] = dual(
     (args) => P.isString(args[0]),
@@ -734,11 +737,11 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
         () =>
           transport.pageSource<Rest.Item<R>>(route, route, {
             per_page: perPageOf(options),
-            ...params,
+            ...params
           }),
         options?.maxPages
       )
-  );
+  )
 
   const paginateAll: GitHubClientShape["paginate"] = dual(
     (args) => P.isString(args[0]),
@@ -747,10 +750,10 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
       params: Rest.Params<R>,
       options?: PageOptions
     ) {
-      yield* Effect.annotateCurrentSpan({ route, perPage: perPageOf(options), maxPages: options?.maxPages ?? -1 });
-      return yield* Stream.runCollect(paginateStream(route, params, options));
+      yield* Effect.annotateCurrentSpan({ route, perPage: perPageOf(options), maxPages: options?.maxPages ?? -1 })
+      return yield* Stream.runCollect(paginateStream(route, params, options))
     })
-  );
+  )
 
   const graphql: GitHubClientShape["graphql"] = dual(
     2,
@@ -758,17 +761,17 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
       document: GraphQLDocument<A, V>,
       variables: V
     ) {
-      yield* Effect.annotateCurrentSpan({ document: document.name });
-      const raw = yield* transport.graphql(document.name, document.document, document.encodeVariables(variables));
+      yield* Effect.annotateCurrentSpan({ document: document.name })
+      const raw = yield* transport.graphql(document.name, document.document, document.encodeVariables(variables))
       return yield* document
         .decode(raw)
         .pipe(
           Effect.catchTag("SchemaError", (error) =>
             Effect.fail(GitHubGraphQLError.decode(document.name, "response did not match its schema", error))
           )
-        );
+        )
     })
-  );
+  )
 
   return {
     request,
@@ -776,12 +779,12 @@ export const makeClientShape = Effect.fn("GitHubClient.makeClientShape")(functio
     paginate: paginateAll,
     paginateStream,
     graphql,
-    rateLimit: transport.rateLimit,
-  };
-});
+    rateLimit: transport.rateLimit
+  }
+})
 
 const makeFixture = (fixtures: GitHubFixtures.Encoded): GitHubClientShape => {
-  const requested = fixtures.requested;
+  const requested = fixtures.requested
   const paginateStream: GitHubClientShape["paginateStream"] = dual(
     (args) => P.isString(args[0]),
     <R extends Rest.PaginatingRoute>(
@@ -789,10 +792,10 @@ const makeFixture = (fixtures: GitHubFixtures.Encoded): GitHubClientShape => {
       _params: Rest.Params<R>,
       options?: PageOptions
     ): Stream.Stream<Rest.Item<R>, GitHubError> => {
-      const perPage = perPageOf(options);
-      requested?.push(RecordedCall.make({ kind: "paginate", route, params: { ..._params }, perPage }));
+      const perPage = perPageOf(options)
+      requested?.push(RecordedCall.make({ kind: "paginate", route, params: { ..._params }, perPage }))
 
-      const recorded: Result.Result<ReadonlyArray<Rest.Item<R>>, GitHubError> | undefined = fixtures.paginate?.[route];
+      const recorded: Result.Result<ReadonlyArray<Rest.Item<R>>, GitHubError> | undefined = fixtures.paginate?.[route]
       if (recorded === undefined) {
         return Match.value(fixtures.unstubbed ?? "die").pipe(
           Match.when("fail", () => Stream.fail(GitHubError.notFound("GitHubClient.paginate", `fixture for ${route}`))),
@@ -801,48 +804,46 @@ const makeFixture = (fixtures: GitHubFixtures.Encoded): GitHubClientShape => {
             Stream.die(FixtureError.make({ message: `GitHubClient.paginate: no fixture for ${route}` }))
           ),
           Match.exhaustive
-        );
+        )
       }
-      if (Result.isFailure(recorded)) return Stream.fail(recorded.failure);
-      return paginate<Rest.Item<R>>(() => fromArray(recorded.success, perPage), options?.maxPages);
+      if (Result.isFailure(recorded)) return Stream.fail(recorded.failure)
+      return paginate<Rest.Item<R>>(() => fromArray(recorded.success, perPage), options?.maxPages)
     }
-  );
+  )
 
   const missing: {
-    (method: string, route: string): Effect.Effect<never, GitHubError>;
-    (route: string): (method: string) => Effect.Effect<never, GitHubError>;
-  } = dual(
-    2,
-    (method: string, route: string): Effect.Effect<never, GitHubError> =>
-      Match.value(fixtures.unstubbed ?? "die").pipe(
-        Match.when(Match.is("fail", "empty"), () => Effect.fail(GitHubError.notFound(method, `fixture for ${route}`))),
-        Match.when("die", () => Effect.die(FixtureError.make({ message: `${method}: no fixture for ${route}` }))),
-        Match.exhaustive
-      )
-  );
+    (method: string, route: string): Effect.Effect<never, GitHubError>
+    (route: string): (method: string) => Effect.Effect<never, GitHubError>
+  } = dual(2, (method: string, route: string): Effect.Effect<never, GitHubError> =>
+    Match.value(fixtures.unstubbed ?? "die").pipe(
+      Match.when(Match.is("fail", "empty"), () => Effect.fail(GitHubError.notFound(method, `fixture for ${route}`))),
+      Match.when("die", () => Effect.die(FixtureError.make({ message: `${method}: no fixture for ${route}` }))),
+      Match.exhaustive
+    )
+  )
 
   return {
     request: dual(
       2,
       <R extends Rest.Route>(route: R, params: Rest.Params<R>): Effect.Effect<Rest.Data<R>, GitHubError> => {
-        requested?.push(RecordedCall.make({ kind: "request", route, params: { ...params } }));
-        const data: Result.Result<Rest.Data<R>, GitHubError> | undefined = fixtures.request?.[route];
-        if (data === undefined) return missing("GitHubClient.request", route);
-        return Effect.fromResult(data);
+        requested?.push(RecordedCall.make({ kind: "request", route, params: { ...params } }))
+        const data: Result.Result<Rest.Data<R>, GitHubError> | undefined = fixtures.request?.[route]
+        if (data === undefined) return missing("GitHubClient.request", route)
+        return Effect.fromResult(data)
       }
     ),
     requestDecoded: dual(
       3,
       <A, I>(route: string, params: Record<string, unknown>, schema: S.Codec<A, I>): Effect.Effect<A, GitHubError> => {
-        requested?.push(RecordedCall.make({ kind: "requestDecoded", route, params }));
-        const data = fixtures.requestDecoded?.[route];
-        if (data === undefined) return missing("GitHubClient.requestDecoded", route);
-        if (S.is(GitHubError)(data)) return Effect.fail(data);
+        requested?.push(RecordedCall.make({ kind: "requestDecoded", route, params }))
+        const data = fixtures.requestDecoded?.[route]
+        if (data === undefined) return missing("GitHubClient.requestDecoded", route)
+        if (S.is(GitHubError)(data)) return Effect.fail(data)
         return S.decodeUnknownEffect(schema)(data).pipe(
           Effect.catchTag("SchemaError", (error) =>
             Effect.fail(GitHubError.decode(route, "fixture did not match its schema", error))
           )
-        );
+        )
       }
     ),
     paginate: dual(
@@ -861,8 +862,8 @@ const makeFixture = (fixtures: GitHubFixtures.Encoded): GitHubClientShape => {
         document: GraphQLDocument<A, V>,
         variables: V
       ): Effect.Effect<A, GitHubGraphQLError> => {
-        requested?.push(RecordedCall.make({ kind: "graphql", route: document.name, params: variables }));
-        const raw = fixtures.graphql?.[document.name];
+        requested?.push(RecordedCall.make({ kind: "graphql", route: document.name, params: variables }))
+        const raw = fixtures.graphql?.[document.name]
         return raw === undefined
           ? Effect.die(
               FixtureError.make({ message: `GitHubClient.layerFixture: no graphql fixture for ${document.name}` })
@@ -873,9 +874,9 @@ const makeFixture = (fixtures: GitHubFixtures.Encoded): GitHubClientShape => {
                 Effect.catchTag("SchemaError", (error) =>
                   Effect.fail(GitHubGraphQLError.decode(document.name, "fixture did not match its schema", error))
                 )
-              );
+              )
       }
     ),
-    rateLimit: Effect.succeed(O.fromUndefinedOr(fixtures.rateLimit)),
-  };
-};
+    rateLimit: Effect.succeed(O.fromUndefinedOr(fixtures.rateLimit))
+  }
+}

@@ -6,15 +6,17 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type { LocalDate } from "@beep/schema/LocalDate";
-import type * as Effect from "effect/Effect";
-import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts";
-import type { NoticeMailboxError } from "./DailyNotice.errors.ts";
-import type { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.ports");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { LocalDate } from "@beep/schema/LocalDate"
+
+import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import type { NoticeMailboxError } from "./DailyNotice.errors.ts"
+import type { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts"
+
+const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.ports")
 
 /**
  * Port shape: the attorney's mailbox as the notice's sender and recipient.
@@ -39,9 +41,9 @@ const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.ports");
  */
 export interface NoticeMailboxShape {
   /** Claim the notice for this day: `true` for the one run that claims it, `false` once it is claimed. */
-  readonly claimDay: (day: LocalDate) => Effect.Effect<boolean, NoticeMailboxError>;
+  readonly claimDay: (day: LocalDate) => Effect.Effect<boolean, NoticeMailboxError>
   /** Send the notice from the attorney's mailbox to itself. */
-  readonly send: (message: NoticeMessage) => Effect.Effect<void, NoticeMailboxError>;
+  readonly send: (message: NoticeMessage) => Effect.Effect<void, NoticeMailboxError>
 }
 
 /**
@@ -87,9 +89,9 @@ export interface DailyNoticeShape {
    * today; otherwise send nothing and say why.
    */
   readonly sendIfDue: (input: {
-    readonly digest: ReadonlyArray<QuestionReviewItem>;
-    readonly today: LocalDate;
-  }) => Effect.Effect<DailyNoticeOutcome, NoticeMailboxError>;
+    readonly digest: ReadonlyArray<QuestionReviewItem>
+    readonly today: LocalDate
+  }) => Effect.Effect<DailyNoticeOutcome, NoticeMailboxError>
 }
 
 /**

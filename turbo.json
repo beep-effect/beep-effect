@@ -63,11 +63,7 @@
     "doctest": {
       "cache": true,
       "outputs": [],
-      "dependsOn": [
-        "^transit",
-        "@beep/test-runner#transit",
-        "@beep/utils#transit"
-      ],
+      "dependsOn": ["^transit", "@beep/test-runner#transit", "@beep/utils#transit"],
       "env": ["BEEP_VITEST_DOCTEST"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
@@ -163,7 +159,7 @@
         "$TURBO_DEFAULT$",
         "!.beep/**",
         "!.fallow/**",
-        "$TURBO_ROOT$/biome.jsonc",
+        "$TURBO_ROOT$/.oxfmtrc.json",
         "!$TURBO_ROOT$/tsconfig*.json",
         "!.beep/**",
         "!.fallow/**"
@@ -173,7 +169,7 @@
       "cache": false,
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/biome.jsonc",
+        "$TURBO_ROOT$/.oxfmtrc.json",
         "!$TURBO_ROOT$/tsconfig*.json",
         "!.beep/**",
         "!.fallow/**"
@@ -199,17 +195,8 @@
       "outputs": [".beep/gates/check/**"]
     },
     "test": {
-      "dependsOn": [
-        "^transit",
-        "@beep/test-runner#transit",
-        "@beep/utils#transit",
-        "@beep/repo-gate-vitest#transit"
-      ],
-      "passThroughEnv": [
-        "GITHUB_STEP_SUMMARY",
-        "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE",
-        "VITEST_MAX_WORKERS"
-      ],
+      "dependsOn": ["^transit", "@beep/test-runner#transit", "@beep/utils#transit", "@beep/repo-gate-vitest#transit"],
+      "passThroughEnv": ["GITHUB_STEP_SUMMARY", "BEEP_CREATE_PACKAGE_BUN_ARGS_FILE", "VITEST_MAX_WORKERS"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!README.md",
@@ -223,12 +210,7 @@
         ".env",
         ".env.*"
       ],
-      "env": [
-        "BEEP_FC_NUM_RUNS",
-        "BEEP_FC_SEED",
-        "BEEP_COVERAGE_INVOCATION_ID",
-        "BEEP_COVERAGE_RUNTIME_RECEIPT"
-      ],
+      "env": ["BEEP_FC_NUM_RUNS", "BEEP_FC_SEED", "BEEP_COVERAGE_INVOCATION_ID", "BEEP_COVERAGE_RUNTIME_RECEIPT"],
       "outputs": [".beep/gates/test/**"]
     },
     "package-test-typecheck": {
@@ -248,11 +230,7 @@
       "outputs": [".turbo/package-test-typecheck-result.json"]
     },
     "test:property": {
-      "dependsOn": [
-        "^transit",
-        "@beep/test-runner#transit",
-        "@beep/utils#transit"
-      ],
+      "dependsOn": ["^transit", "@beep/test-runner#transit", "@beep/utils#transit"],
       "env": ["BEEP_FC_NUM_RUNS", "BEEP_FC_SEED"],
       "passThroughEnv": ["VITEST_MAX_WORKERS"],
       "inputs": [
@@ -302,16 +280,8 @@
     "coverage": {
       "cache": false,
       "dependsOn": ["^build"],
-      "env": [
-        "BEEP_FC_SEED",
-        "NODE_OPTIONS",
-        "VITEST_COVERAGE_REPORT_ONLY",
-        "VITEST_COVERAGE_RATCHET"
-      ],
-      "passThroughEnv": [
-        "VITEST_MAX_WORKERS",
-        "BEEP_VITEST_MAX_WORKERS_PLANNED"
-      ],
+      "env": ["BEEP_FC_SEED", "NODE_OPTIONS", "VITEST_COVERAGE_REPORT_ONLY", "VITEST_COVERAGE_RATCHET"],
+      "passThroughEnv": ["VITEST_MAX_WORKERS", "BEEP_VITEST_MAX_WORKERS_PLANNED"],
       "inputs": [
         "package.json",
         "server/**",
@@ -328,13 +298,7 @@
     },
     "transit": {
       "dependsOn": ["^transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!test/**",
-        "!README.md",
-        "!CHANGELOG.md",
-        "!LICENSE"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "!test/**", "!README.md", "!CHANGELOG.md", "!LICENSE"]
     },
     "dev": {
       "persistent": true,
@@ -365,14 +329,7 @@
       "cache": false,
       "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
       "outputs": [],
-      "inputs": [
-        "AGENTS.md",
-        "docs/**",
-        "goals/**",
-        ".claude/skills/**",
-        "skills-lock.json",
-        "!docs/_internal/**"
-      ]
+      "inputs": ["AGENTS.md", "docs/**", "goals/**", ".claude/skills/**", "skills-lock.json", "!docs/_internal/**"]
     },
     "//#lint:identity-registry": {
       "cache": false,
@@ -449,9 +406,7 @@
     "//#lint:judge-rubric": {
       "cache": false,
       "outputs": [],
-      "inputs": [
-        "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md"
-      ]
+      "inputs": ["packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md"]
     },
     "//#lint:typos": {
       "cache": false,
@@ -489,10 +444,7 @@
     },
     "//#fallow:audit:check": {
       "cache": false,
-      "outputs": [
-        ".beep/fallow/audit.check.json",
-        ".beep/fallow/raw/audit.check.*"
-      ],
+      "outputs": [".beep/fallow/audit.check.json", ".beep/fallow/raw/audit.check.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -522,10 +474,7 @@
     },
     "//#fallow:health:check": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/health.check.json",
-        ".beep/fallow/raw/health.check.*"
-      ],
+      "outputs": [".beep/fallow/health.check.json", ".beep/fallow/raw/health.check.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -556,10 +505,7 @@
     },
     "//#fallow:health:advisory": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/health.advisory.json",
-        ".beep/fallow/raw/health.advisory.*"
-      ],
+      "outputs": [".beep/fallow/health.advisory.json", ".beep/fallow/raw/health.advisory.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -590,10 +536,7 @@
     },
     "//#fallow:boundaries:advisory": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/boundaries.advisory.json",
-        ".beep/fallow/raw/boundaries.advisory.*"
-      ],
+      "outputs": [".beep/fallow/boundaries.advisory.json", ".beep/fallow/raw/boundaries.advisory.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -624,10 +567,7 @@
     },
     "//#fallow:flags:advisory": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/flags.advisory.json",
-        ".beep/fallow/raw/flags.advisory.*"
-      ],
+      "outputs": [".beep/fallow/flags.advisory.json", ".beep/fallow/raw/flags.advisory.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -658,10 +598,7 @@
     },
     "//#fallow:security:advisory": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/security.advisory.json",
-        ".beep/fallow/raw/security.advisory.*"
-      ],
+      "outputs": [".beep/fallow/security.advisory.json", ".beep/fallow/raw/security.advisory.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -692,10 +629,7 @@
     },
     "//#fallow:fix-preview:advisory": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/fix-preview.advisory.json",
-        ".beep/fallow/raw/fix-preview.advisory.*"
-      ],
+      "outputs": [".beep/fallow/fix-preview.advisory.json", ".beep/fallow/raw/fix-preview.advisory.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -827,10 +761,7 @@
     },
     "//#fallow:dead-code:check": {
       "cache": true,
-      "outputs": [
-        ".beep/fallow/dead-code.check.json",
-        ".beep/fallow/raw/dead-code.check.*"
-      ],
+      "outputs": [".beep/fallow/dead-code.check.json", ".beep/fallow/raw/dead-code.check.*"],
       "env": ["BEEP_PROOF_BASE"],
       "inputs": [
         ".fallowrc.jsonc",
@@ -937,7 +868,7 @@
         ".github/**/*.yml",
         ".github/**/*.yaml",
         "scripts/cloud/bootstrap.sh",
-        "**/biome*.json*",
+        "**/.oxfmtrc.json",
         "**/turbo.json",
         "**/vercel.json",
         "**/package.json",

@@ -15,22 +15,23 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet";
-import { EntityIdValue } from "@beep/shared-domain/entity/EntityId";
-import * as LawPractice from "@beep/shared-domain/identity/LawPractice";
-import * as Shared from "@beep/shared-domain/identity/Shared";
-import { SourceTextIdentity } from "@beep/text/SourceTextIdentity";
-import * as A from "effect/Array";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
 
-const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model");
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet"
+import { EntityIdValue } from "@beep/shared-domain/entity/EntityId"
+import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
+import * as Shared from "@beep/shared-domain/identity/Shared"
+import { SourceTextIdentity } from "@beep/text/SourceTextIdentity"
+
+const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model")
 
 /**
  * The capture scope reference bound to a matter.
@@ -47,7 +48,7 @@ const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model");
  * @category value-objects
  * @since 0.0.0
  */
-export const ScopeRef = SourceTextIdentity.fields.scopeRef;
+export const ScopeRef = SourceTextIdentity.fields.scopeRef
 
 /**
  * Type of {@link ScopeRef}.
@@ -55,7 +56,7 @@ export const ScopeRef = SourceTextIdentity.fields.scopeRef;
  * @category value-objects
  * @since 0.0.0
  */
-export type ScopeRef = typeof ScopeRef.Type;
+export type ScopeRef = typeof ScopeRef.Type
 
 /**
  * **Details**
@@ -76,13 +77,13 @@ export type ScopeRef = typeof ScopeRef.Type;
 export const LawPrincipalId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
   $I.annoteSchema("LawPrincipalId", { description: "The shared user id of a matter principal." })
-);
+)
 
 /**
  * @category value-objects
  * @since 0.0.0
  */
-export type LawPrincipalId = typeof LawPrincipalId.Type;
+export type LawPrincipalId = typeof LawPrincipalId.Type
 
 /**
  * **Example** (Check an access kind)
@@ -102,26 +103,26 @@ export const MatterAccessKind = LiteralKit([
   "graph-query",
   "search",
   "cache-lookup",
-  "draft-assembly",
-]).pipe($I.annoteSchema("MatterAccessKind", { description: "The kind of access a walled path asks for." }));
+  "draft-assembly"
+]).pipe($I.annoteSchema("MatterAccessKind", { description: "The kind of access a walled path asks for." }))
 
 /**
  * @category value-objects
  * @since 0.0.0
  */
-export type MatterAccessKind = typeof MatterAccessKind.Type;
+export type MatterAccessKind = typeof MatterAccessKind.Type
 
 const FamilyKeyPart = S.NonEmptyString.check(
   S.isPattern(/^[^.]+$/, {
     message: "Expected a family key part without a dot",
-    description: "One part of a client-qualified Practice KG family key; the client part holds no dot.",
+    description: "One part of a client-qualified Practice KG family key; the client part holds no dot."
   })
-);
+)
 
 const FamilyKeyFields = S.Struct({
   client: FamilyKeyPart.annotateKey({ description: "Client part of the family key." }),
-  family: S.NonEmptyString.annotateKey({ description: "Docket family part of the family key." }),
-});
+  family: S.NonEmptyString.annotateKey({ description: "Docket family part of the family key." })
+})
 
 /**
  * **Details**
@@ -151,21 +152,21 @@ export class PracticeKgFamilyKey extends S.Opaque<PracticeKgFamilyKey, { readonl
         decode: (spelled: string) =>
           O.match(Str.indexOf(".")(spelled), {
             onNone: () => ({ client: spelled, family: "" }),
-            onSome: (dot) => ({ client: Str.slice(0, dot)(spelled), family: Str.slice(dot + 1)(spelled) }),
+            onSome: (dot) => ({ client: Str.slice(0, dot)(spelled), family: Str.slice(dot + 1)(spelled) })
           }),
-        encode: (key: typeof FamilyKeyFields.Type): string => `${key.client}.${key.family}`,
+        encode: (key: typeof FamilyKeyFields.Type): string => `${key.client}.${key.family}`
       })
     ),
     $I.annoteSchema("PracticeKgFamilyKey", {
-      description: "Client-qualified Practice KG family key, spelled client.family.",
+      description: "Client-qualified Practice KG family key, spelled client.family."
     })
   )
 ) {}
 
 const MailFolderBindingFields = S.Struct({
   archive: S.NonEmptyString.annotateKey({ description: "Digest of the mail archive the messages came from." }),
-  folderPrefix: S.NonEmptyString.annotateKey({ description: "Folder path prefix the bound messages sit under." }),
-});
+  folderPrefix: S.NonEmptyString.annotateKey({ description: "Folder path prefix the bound messages sit under." })
+})
 
 /**
  * Binds the messages of one mail archive under one folder path prefix to a
@@ -186,7 +187,7 @@ const MailFolderBindingFields = S.Struct({
 export class MailFolderBinding extends S.Opaque<MailFolderBinding, { readonly brand: unique symbol }>()(
   MailFolderBindingFields.pipe(
     $I.annoteSchema("MailFolderBinding", {
-      description: "Binds the messages of one mail archive under one folder prefix to a matter.",
+      description: "Binds the messages of one mail archive under one folder prefix to a matter."
     })
   )
 ) {}
@@ -194,7 +195,7 @@ export class MailFolderBinding extends S.Opaque<MailFolderBinding, { readonly br
 const mailFolderOrder: Order.Order<typeof MailFolderBinding.Encoded> = Order.combine(
   Order.mapInput(Order.String, (binding: typeof MailFolderBinding.Encoded) => binding.archive),
   Order.mapInput(Order.String, (binding: typeof MailFolderBinding.Encoded) => binding.folderPrefix)
-);
+)
 
 const orderedHashSet = <Item extends S.Top>(item: Item, order: Order.Order<Item["Encoded"]>) =>
   item.pipe(
@@ -205,25 +206,25 @@ const orderedHashSet = <Item extends S.Top>(item: Item, order: Order.Order<Item[
       SchemaTransformation.transform({
         decode: (members: ReadonlyArray<Item["Encoded"]>) => HashSet.fromIterable(members),
         encode: (members: HashSet.HashSet<Item["Encoded"]>): ReadonlyArray<Item["Encoded"]> =>
-          A.sort(A.fromIterable(members), order),
+          A.sort(A.fromIterable(members), order)
       })
     )
-  );
+  )
 
 const MailFolderBindings = orderedHashSet(MailFolderBinding, mailFolderOrder).pipe(
   $I.annoteSchema("MailFolderBindings", {
-    description: "A set of mail folder bindings encoded sorted by archive, then folder prefix.",
+    description: "A set of mail folder bindings encoded sorted by archive, then folder prefix."
   })
-);
+)
 
 const MatterScopeFields = S.Struct({
   matter: LawPractice.MatterId,
   scopeRefs: CanonicalHashSet(ScopeRef).annotateKey({ description: "Capture scope references bound to the matter." }),
   familyKeys: CanonicalHashSet(PracticeKgFamilyKey).annotateKey({
-    description: "Practice KG family keys bound to the matter.",
+    description: "Practice KG family keys bound to the matter."
   }),
-  mailFolders: MailFolderBindings.annotateKey({ description: "Mail folder bindings bound to the matter." }),
-});
+  mailFolders: MailFolderBindings.annotateKey({ description: "Mail folder bindings bound to the matter." })
+})
 
 /**
  * Binds the scope keys each walled path carries to one matter; at least one
@@ -257,7 +258,7 @@ export class MatterScope extends S.Opaque<MatterScope, { readonly brand: unique 
       $I.annote("MatterScopeBindsAKey", {
         title: "Matter Scope Binds A Key",
         description: "A matter scope binds at least one scope reference, family key or mail folder.",
-        message: "Expected at least one scope reference, family key or mail folder binding",
+        message: "Expected at least one scope reference, family key or mail folder binding"
       })
     )
   ).pipe($I.annoteSchema("MatterScope", { description: "The scope keys bound to one matter." }))
@@ -287,7 +288,7 @@ export class MatterGrant extends S.Opaque<MatterGrant, { readonly brand: unique 
   S.Struct({
     principal: Shared.UserId,
     matters: orderedHashSet(LawPractice.MatterId, Order.Number).annotateKey({
-      description: "Matters the principal is staffed on.",
-    }),
+      description: "Matters the principal is staffed on."
+    })
   }).pipe($I.annoteSchema("MatterGrant", { description: "The matters one principal is staffed on." }))
 ) {}

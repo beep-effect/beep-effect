@@ -10,19 +10,21 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $InfraTurboCacheId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
 
-const $I = $InfraTurboCacheId.create("CachePolicy");
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
 
-const segmentPattern = /^[a-zA-Z0-9_-]+$/u;
+import { $InfraTurboCacheId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 
-const distinct = (names: ReadonlyArray<string>): boolean => HashSet.size(HashSet.fromIterable(names)) === names.length;
+const $I = $InfraTurboCacheId.create("CachePolicy")
+
+const segmentPattern = /^[a-zA-Z0-9_-]+$/u
+
+const distinct = (names: ReadonlyArray<string>): boolean => HashSet.size(HashSet.fromIterable(names)) === names.length
 
 /**
  * A Turborepo team slug: the `?slug=` value every cache request carries and
@@ -43,13 +45,13 @@ const distinct = (names: ReadonlyArray<string>): boolean => HashSet.size(HashSet
  */
 export const TeamSlug = S.String.check(S.isPattern(segmentPattern)).pipe(
   $I.annoteSchema("TeamSlug", { description: "A Turborepo team slug: letters, digits, `_` and `-` only." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type TeamSlug = typeof TeamSlug.Type;
+export type TeamSlug = typeof TeamSlug.Type
 
 /**
  * A Turborepo artifact hash as it appears in `/v8/artifacts/<hash>`.
@@ -69,13 +71,13 @@ export type TeamSlug = typeof TeamSlug.Type;
  */
 export const ArtifactHash = S.String.check(S.isPattern(segmentPattern)).pipe(
   $I.annoteSchema("ArtifactHash", { description: "A Turborepo artifact hash: letters, digits, `_` and `-` only." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ArtifactHash = typeof ArtifactHash.Type;
+export type ArtifactHash = typeof ArtifactHash.Type
 
 /**
  * The name of one token holder inside a team, such as `ci-main` or
@@ -97,13 +99,13 @@ export type ArtifactHash = typeof ArtifactHash.Type;
  */
 export const PrincipalName = S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]*$/u)).pipe(
   $I.annoteSchema("PrincipalName", { description: "A token holder's name inside a team, lowercase kebab case." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PrincipalName = typeof PrincipalName.Type;
+export type PrincipalName = typeof PrincipalName.Type
 
 /**
  * **Example** (Narrow an access class)
@@ -119,13 +121,13 @@ export type PrincipalName = typeof PrincipalName.Type;
  */
 export const Access = LiteralKit(["read", "write"]).pipe(
   $I.annoteSchema("Access", { description: "A token's access class: read restores artifacts, write also uploads." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type Access = typeof Access.Type;
+export type Access = typeof Access.Type
 
 /**
  * What a cache request asks to do, derived from its method and path.
@@ -143,15 +145,15 @@ export type Access = typeof Access.Type;
  */
 export const ArtifactOperation = LiteralKit(["status", "events", "query", "download", "upload"]).pipe(
   $I.annoteSchema("ArtifactOperation", {
-    description: "A cache request's operation: status, events, query, download or upload.",
+    description: "A cache request's operation: status, events, query, download or upload."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ArtifactOperation = typeof ArtifactOperation.Type;
+export type ArtifactOperation = typeof ArtifactOperation.Type
 
 /**
  * **Details**
@@ -176,7 +178,7 @@ export class Principal extends S.Opaque<Principal, { readonly brand: unique symb
   S.Struct({
     name: PrincipalName,
     access: Access,
-    rotation: S.Int.check(S.isGreaterThanOrEqualTo(1)),
+    rotation: S.Int.check(S.isGreaterThanOrEqualTo(1))
   }).pipe(
     $I.annoteSchema("Principal", { description: "One token holder of a team, with its access class and rotation." })
   )
@@ -209,9 +211,9 @@ export class Team extends S.Opaque<Team, { readonly brand: unique symbol }>()(
     slug: TeamSlug,
     principals: S.NonEmptyArray(Principal).check(
       S.makeFilter((principals) => distinct(A.map(principals, ({ name }) => name)), {
-        message: "Each principal of a team needs its own name.",
+        message: "Each principal of a team needs its own name."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("Team", { description: "A cache team: its slug and the principals that hold its tokens." }))
 ) {}
 
@@ -219,7 +221,7 @@ export class Team extends S.Opaque<Team, { readonly brand: unique symbol }>()(
 const tokenKeyCollisions = (teams: ReadonlyArray<Team>): true | string => {
   const holders = A.flatMap(teams, ({ slug, principals }) =>
     A.map(principals, ({ name }) => ({ key: `${slug}-${name}`, label: `${slug}/${name}` }))
-  );
+  )
   const collisions = pipe(
     A.groupBy(holders, ({ key }) => key),
     R.values,
@@ -230,11 +232,11 @@ const tokenKeyCollisions = (teams: ReadonlyArray<Team>): true | string => {
         " and "
       )
     )
-  );
+  )
   return A.isReadonlyArrayNonEmpty(collisions)
     ? `Token ids collide: ${A.join(collisions, "; ")} would share one token. Rename a team or principal.`
-    : true;
-};
+    : true
+}
 
 /**
  * **Example** (Decode a policy)
@@ -256,10 +258,10 @@ export class CachePolicy extends S.Opaque<CachePolicy, { readonly brand: unique 
   S.Struct({
     teams: S.NonEmptyArray(Team).check(
       S.makeFilter((teams) => distinct(A.map(teams, ({ slug }) => slug)), {
-        message: "Each team needs its own slug.",
+        message: "Each team needs its own slug."
       }),
       S.makeFilter(tokenKeyCollisions)
-    ),
+    )
   }).pipe(
     $I.annoteSchema("CachePolicy", { description: "Every team the cache Worker serves and who holds its tokens." })
   )
@@ -287,13 +289,13 @@ export class CachePolicy extends S.Opaque<CachePolicy, { readonly brand: unique 
  * @since 0.0.0
  */
 export const permits: {
-  (operation: ArtifactOperation): (access: Access) => boolean;
-  (access: Access, operation: ArtifactOperation): boolean;
+  (operation: ArtifactOperation): (access: Access) => boolean
+  (access: Access, operation: ArtifactOperation): boolean
 } = dual(
   2,
   (access: Access, operation: ArtifactOperation): boolean =>
     Access.is.write(access) || !ArtifactOperation.is.upload(operation)
-);
+)
 
 /**
  * A team principal flattened with its team slug, the unit one token is
@@ -323,4 +325,4 @@ export const tokenHolders = (
   pipe(
     policy.teams,
     A.flatMap(({ slug, principals }) => A.map(principals, (principal) => ({ team: slug, principal })))
-  );
+  )

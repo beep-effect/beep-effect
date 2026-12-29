@@ -13,22 +13,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CliRuntime } from "@beep/cli-kit/CliRuntime";
-import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain";
-import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering";
-import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Runtime from "effect/Runtime";
-import { ciBootstrapCommands } from "./CiBootstrap.command.ts";
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Runtime from "effect/Runtime"
+import * as Command from "effect/cli/Command"
+
+import { CliRuntime } from "@beep/cli-kit/CliRuntime"
+import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain"
+import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering"
+import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout"
+
+import { ciBootstrapCommands } from "./CiBootstrap.command.ts"
 
 const ciCommand = Command.make("ci").pipe(
   Command.withDescription("Continuous integration helper commands"),
   Command.withSubcommands(ciBootstrapCommands)
-);
+)
 
 /**
  * The CI binary's root command: `beep ci <bootstrap command>`.
@@ -47,7 +50,7 @@ const ciCommand = Command.make("ci").pipe(
 export const ciBinaryCommand = Command.make("beep").pipe(
   Command.withDescription("Pre-toolchain CI commands of the beep-effect repo CLI"),
   Command.withSubcommands([ciCommand])
-);
+)
 
 /**
  * Build the CI binary's main effect over a platform layer.
@@ -76,8 +79,8 @@ export const ciBinaryCommand = Command.make("beep").pipe(
  * @since 0.0.0
  */
 export const ciBinaryMain: {
-  <E>(platform: Layer.Layer<Command.Environment, E>): (argv: ReadonlyArray<string>) => Effect.Effect<void, Error>;
-  <E>(argv: ReadonlyArray<string>, platform: Layer.Layer<Command.Environment, E>): Effect.Effect<void, Error>;
+  <E>(platform: Layer.Layer<Command.Environment, E>): (argv: ReadonlyArray<string>) => Effect.Effect<void, Error>
+  <E>(argv: ReadonlyArray<string>, platform: Layer.Layer<Command.Environment, E>): Effect.Effect<void, Error>
 } = dual(
   2,
   <E>(argv: ReadonlyArray<string>, platform: Layer.Layer<Command.Environment, E>): Effect.Effect<void, Error> =>
@@ -93,7 +96,7 @@ export const ciBinaryMain: {
       Console.Console,
       streamConsole
     )
-);
+)
 
 /**
  * The CI binary's `BunRuntime.runMain` options.
@@ -114,8 +117,8 @@ export const ciBinaryMain: {
  * @since 0.0.0
  */
 export const ciBinaryRunMainOptions: {
-  readonly disableErrorReporting: true;
-  readonly teardown: Runtime.Teardown;
+  readonly disableErrorReporting: true
+  readonly teardown: Runtime.Teardown
 } = {
   disableErrorReporting: true,
   teardown: (exit, onExit) =>
@@ -124,9 +127,9 @@ export const ciBinaryRunMainOptions: {
         label: "beep-ci",
         code,
         onDrained: () => {
-          onExit(code);
-          process.exit(code);
-        },
+          onExit(code)
+          process.exit(code)
+        }
       })
-    ),
-};
+    )
+}

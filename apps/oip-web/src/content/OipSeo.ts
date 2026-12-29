@@ -5,17 +5,19 @@
  * @since 0.0.0
  */
 
-import { A, Str } from "@beep/utils";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import type { OipSiteContent } from "./OipContent.model.ts";
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+
+import { A, Str } from "@beep/utils"
+
+import type { OipSiteContent } from "./OipContent.model.ts"
 
 const profileUrls = (content: OipSiteContent): ReadonlyArray<string> =>
   pipe(
     content.socials,
     A.filter((social) => social.active && social.platform !== "discord"),
     A.map((social) => social.href)
-  );
+  )
 
 /**
  * Builds conservative JSON-LD graph data for the OIP website.
@@ -48,7 +50,7 @@ export const makeJsonLdGraph = (content: OipSiteContent) => ({
       knowsAbout: A.map(content.practices, (practice) => practice.title),
       name: "Thomas J. Oppold",
       sameAs: [content.metadata.linkedInUrl],
-      url: content.metadata.siteUrl,
+      url: content.metadata.siteUrl
     },
     {
       "@id": `${content.metadata.siteUrl}/#legal-service`,
@@ -56,14 +58,14 @@ export const makeJsonLdGraph = (content: OipSiteContent) => ({
       areaServed: [
         { "@type": "AdministrativeArea", name: "Iowa" },
         { "@type": "AdministrativeArea", name: "Minnesota" },
-        { "@type": "Country", name: "United States" },
+        { "@type": "Country", name: "United States" }
       ],
       description: content.metadata.description,
       founder: { "@id": `${content.metadata.siteUrl}/#person` },
       name: content.metadata.siteName,
       ...(A.matchToBoolean(profileUrls(content)) ? { sameAs: profileUrls(content) } : {}),
       serviceType: A.map(content.practices, (practice) => practice.title),
-      url: content.metadata.siteUrl,
+      url: content.metadata.siteUrl
     },
     {
       "@id": `${content.metadata.siteUrl}/#website`,
@@ -72,10 +74,10 @@ export const makeJsonLdGraph = (content: OipSiteContent) => ({
       inLanguage: "en-US",
       name: content.metadata.siteName,
       publisher: { "@id": `${content.metadata.siteUrl}/#legal-service` },
-      url: content.metadata.siteUrl,
-    },
-  ],
-});
+      url: content.metadata.siteUrl
+    }
+  ]
+})
 
 /**
  * Derives the firm's X/Twitter handle (e.g. `@opiplaw`) from the social links,
@@ -100,7 +102,7 @@ export const oipTwitterHandle = (content: OipSiteContent): string | undefined =>
     O.filter(Str.isNonEmpty),
     O.map((handle) => `@${handle}`),
     O.getOrUndefined
-  );
+  )
 
 /**
  * Builds `llms.txt` content from reviewed OIP site content.
@@ -118,16 +120,16 @@ export const oipTwitterHandle = (content: OipSiteContent): string | undefined =>
  * @since 0.0.0
  */
 export const makeLlmsText = (content: OipSiteContent): string => {
-  const practiceLines = A.map(content.practices, (practice) => `- ${practice.title}: ${practice.body}`);
+  const practiceLines = A.map(content.practices, (practice) => `- ${practice.title}: ${practice.body}`)
   const matterLines = A.map(
     content.matters,
     (matter) => `- [${matter.title}](${matter.source.href}): ${matter.source.label}`
-  );
+  )
   const pressLines = A.map(
     content.press,
     (item) => `- [${item.headline}](${item.source.href}) (${item.publication}): ${item.source.label}`
-  );
-  const noticeLines = A.map(content.contact.notice, (notice) => `- ${notice}`);
+  )
+  const noticeLines = A.map(content.contact.notice, (notice) => `- ${notice}`)
 
   return A.join(
     [
@@ -159,8 +161,8 @@ export const makeLlmsText = (content: OipSiteContent): string => {
       "",
       "## Review Status",
       "",
-      "- Client logos, selected matters, contact details, credentials, and legal notice text remain review-gated before public launch approval.",
+      "- Client logos, selected matters, contact details, credentials, and legal notice text remain review-gated before public launch approval."
     ],
     "\n"
-  );
-};
+  )
+}

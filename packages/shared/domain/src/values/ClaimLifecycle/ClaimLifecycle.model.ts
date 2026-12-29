@@ -9,17 +9,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $SharedDomainId } from "@beep/identity";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $SharedDomainId.create("values/ClaimLifecycle/ClaimLifecycle.model");
-const ClaimLifecycleBase = LiteralKit(["candidate", "shape_valid", "consistency_checked", "admitted"]);
+import * as S from "effect/Schema"
+
+import { $SharedDomainId } from "@beep/identity"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+const $I = $SharedDomainId.create("values/ClaimLifecycle/ClaimLifecycle.model")
+const ClaimLifecycleBase = LiteralKit(["candidate", "shape_valid", "consistency_checked", "admitted"])
 const ClaimLifecycleTransitionReason = S.NonEmptyString.pipe(
   $I.annoteSchema("ClaimLifecycleTransitionReason", {
-    description: "Non-empty reason text explaining a claim lifecycle transition.",
+    description: "Non-empty reason text explaining a claim lifecycle transition."
   })
-);
+)
 
 /**
  * **Details**
@@ -43,10 +45,10 @@ const ClaimLifecycleTransitionReason = S.NonEmptyString.pipe(
  */
 export const ClaimLifecycle = ClaimLifecycleBase.pipe(
   $I.annoteSchema("ClaimLifecycle", {
-    description: "Admission lifecycle state for a claim: candidate -> shape_valid -> consistency_checked -> admitted.",
+    description: "Admission lifecycle state for a claim: candidate -> shape_valid -> consistency_checked -> admitted."
   }),
   SchemaUtils.withLiteralKitStatics(ClaimLifecycleBase)
-);
+)
 
 /**
  * **Example** (Type a lifecycle value)
@@ -61,7 +63,7 @@ export const ClaimLifecycle = ClaimLifecycleBase.pipe(
  * @category models
  * @since 0.0.0
  */
-export type ClaimLifecycle = typeof ClaimLifecycle.Type;
+export type ClaimLifecycle = typeof ClaimLifecycle.Type
 
 /**
  * A single claim lifecycle transition: the state before, the state after, and a
@@ -89,10 +91,10 @@ export class ClaimLifecycleTransition extends S.Opaque<ClaimLifecycleTransition,
   S.Struct({
     from: ClaimLifecycle.annotateKey({ description: "Lifecycle state before the transition." }),
     to: ClaimLifecycle.annotateKey({ description: "Lifecycle state after the transition." }),
-    reason: ClaimLifecycleTransitionReason.annotateKey({ description: "Reason the transition occurred." }),
+    reason: ClaimLifecycleTransitionReason.annotateKey({ description: "Reason the transition occurred." })
   }).pipe(
     $I.annoteSchema("ClaimLifecycleTransition", {
-      description: "A single claim lifecycle state change with from/to states and a reason.",
+      description: "A single claim lifecycle state change with from/to states and a reason."
     })
   )
 ) {}

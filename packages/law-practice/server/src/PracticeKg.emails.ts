@@ -5,29 +5,31 @@
  * @since 0.0.0
  */
 
-import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety";
-import { parseOutlookHeaders, rfc5322DateFromOutlookTimestamp } from "@beep/libpff";
-import { thunk0, thunkEmptyStr, thunkFalse } from "@beep/utils";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import * as FileSystem from "effect/FileSystem";
-import { flow, pipe } from "effect/Function";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { PracticeKgProjectionError } from "./PracticeKg.errors.ts";
-import { stripPrefix } from "./PracticeKg.rows.ts";
-import { PracticeKgEmailHeaderRow } from "./PracticeKg.schemas.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import * as FileSystem from "effect/FileSystem"
+import { flow, pipe } from "effect/Function"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety"
+import { parseOutlookHeaders, rfc5322DateFromOutlookTimestamp } from "@beep/libpff"
+import { thunk0, thunkEmptyStr, thunkFalse } from "@beep/utils"
+import * as O from "@beep/utils/Option"
+
+import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
+import { stripPrefix } from "./PracticeKg.rows.ts"
+import { PracticeKgEmailHeaderRow } from "./PracticeKg.schemas.ts"
 
 const headerValue = (headers: Readonly<Record<string, string>>, key: string): O.Option<string> =>
-  pipe(O.fromUndefinedOr(headers[key]), O.filter(Str.isNonEmpty));
+  pipe(O.fromUndefinedOr(headers[key]), O.filter(Str.isNonEmpty))
 
 const outlookTimestampToIso = (value: string): O.Option<string> =>
-  pipe(rfc5322DateFromOutlookTimestamp(value), O.flatMap(DateTime.make), O.map(DateTime.formatIso));
+  pipe(rfc5322DateFromOutlookTimestamp(value), O.flatMap(DateTime.make), O.map(DateTime.formatIso))
 
 const recipientsFromText = (text: string): string =>
   pipe(
@@ -42,7 +44,7 @@ const recipientsFromText = (text: string): string =>
     ),
     A.getSomes,
     A.join(" | ")
-  );
+  )
 
 const messageOrdinal = (directoryName: string): number =>
   pipe(
@@ -51,47 +53,47 @@ const messageOrdinal = (directoryName: string): number =>
     O.map(Number),
     O.filter(Number.isFinite),
     O.getOrElse(thunk0)
-  );
+  )
 
 const archiveDigestFromDirectory = flow(
   stripPrefix("artifact:"),
   O.map(Str.replace(/\.(?:export|orphans|recovered)$/u, "")),
   O.filter(Str.isNonEmpty),
   O.map((digest) => (Str.startsWith("sha256:")(digest) ? digest : `sha256:${digest}`))
-);
+)
 
 const walkForHeaderFiles = Effect.fn("PracticeKg.walkForHeaderFiles")(function* (
   root: string,
   canonicalRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, PracticeKgProjectionError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const entries = yield* fs
     .readDirectory(root)
-    .pipe(PracticeKgProjectionError.mapError(`Failed reading pffexport directory "${root}".`));
+    .pipe(PracticeKgProjectionError.mapError(`Failed reading pffexport directory "${root}".`))
   const children = yield* Effect.forEach(
     A.sort(entries, Order.String),
     Effect.fnUntraced(function* (entry) {
-      const absolute = path.join(root, entry);
+      const absolute = path.join(root, entry)
       const canonical = yield* resolvePathWithinCanonicalRoot({
         canonicalRoot,
-        candidate: path.relative(canonicalRoot, absolute),
-      }).pipe(PracticeKgProjectionError.mapError(`Failed resolving "${absolute}".`));
+        candidate: path.relative(canonicalRoot, absolute)
+      }).pipe(PracticeKgProjectionError.mapError(`Failed resolving "${absolute}".`))
       if (!Eq.equals(path.resolve(absolute), canonical)) {
-        return A.empty<string>();
+        return A.empty<string>()
       }
       const info = yield* fs
         .stat(canonical)
-        .pipe(PracticeKgProjectionError.mapError(`Failed inspecting "${absolute}".`));
+        .pipe(PracticeKgProjectionError.mapError(`Failed inspecting "${absolute}".`))
       if (info.type === "Directory") {
-        return yield* walkForHeaderFiles(canonical, canonicalRoot);
+        return yield* walkForHeaderFiles(canonical, canonicalRoot)
       }
-      return info.type === "File" && entry === "OutlookHeaders.txt" ? A.of(canonical) : A.empty<string>();
+      return info.type === "File" && entry === "OutlookHeaders.txt" ? A.of(canonical) : A.empty<string>()
     }),
     { concurrency: 1 }
-  );
-  return A.flatten(children);
-});
+  )
+  return A.flatten(children)
+})
 
 const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(function* (
   archiveRoot: string,
@@ -101,31 +103,31 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
   PracticeKgProjectionError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const archiveInfo = yield* fs
     .stat(archiveRoot)
-    .pipe(PracticeKgProjectionError.mapError(`Failed inspecting email archive export "${archiveRoot}".`));
+    .pipe(PracticeKgProjectionError.mapError(`Failed inspecting email archive export "${archiveRoot}".`))
   if (archiveInfo.type !== "Directory") {
-    return A.empty();
+    return A.empty()
   }
   const canonicalArchiveRoot = yield* fs
     .realPath(archiveRoot)
-    .pipe(PracticeKgProjectionError.mapError(`Failed resolving email archive export "${archiveRoot}".`));
-  const headerPaths = yield* walkForHeaderFiles(canonicalArchiveRoot, canonicalArchiveRoot);
+    .pipe(PracticeKgProjectionError.mapError(`Failed resolving email archive export "${archiveRoot}".`))
+  const headerPaths = yield* walkForHeaderFiles(canonicalArchiveRoot, canonicalArchiveRoot)
   return yield* Effect.forEach(
     A.sort(headerPaths, Order.String),
     Effect.fnUntraced(function* (headersPath) {
-      const messageDir = path.dirname(headersPath);
-      const relativeMessagePath = pipe(path.relative(archiveRoot, messageDir), Str.replaceAll("\\", "/"));
-      const folderPath = pipe(path.dirname(relativeMessagePath), Str.replaceAll("\\", "/"));
+      const messageDir = path.dirname(headersPath)
+      const relativeMessagePath = pipe(path.relative(archiveRoot, messageDir), Str.replaceAll("\\", "/"))
+      const folderPath = pipe(path.dirname(relativeMessagePath), Str.replaceAll("\\", "/"))
       const headersText = yield* fs
         .readFileString(headersPath)
-        .pipe(PracticeKgProjectionError.mapError(`Failed reading "${headersPath}".`));
-      const recipientsPath = path.join(messageDir, "Recipients.txt");
+        .pipe(PracticeKgProjectionError.mapError(`Failed reading "${headersPath}".`))
+      const recipientsPath = path.join(messageDir, "Recipients.txt")
       const recipientsText = yield* resolvePathWithinCanonicalRoot({
         canonicalRoot: canonicalArchiveRoot,
-        candidate: path.relative(canonicalArchiveRoot, recipientsPath),
+        candidate: path.relative(canonicalArchiveRoot, recipientsPath)
       }).pipe(
         Effect.filterOrFail(
           (canonical) => Eq.equals(path.resolve(recipientsPath), canonical),
@@ -133,8 +135,8 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
         ),
         Effect.flatMap(fs.readFileString),
         Effect.orElseSucceed(thunkEmptyStr)
-      );
-      const headers = parseOutlookHeaders(headersText);
+      )
+      const headers = parseOutlookHeaders(headersText)
       return PracticeKgEmailHeaderRow.make({
         archiveDigest,
         folderPath: folderPath === "." ? "" : folderPath,
@@ -147,13 +149,13 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
           deliveryIso: O.flatMap(headerValue(headers, "Delivery time"), outlookTimestampToIso),
           senderEmail: headerValue(headers, "Sender email address"),
           senderName: headerValue(headers, "Sender name"),
-          submitIso: O.flatMap(headerValue(headers, "Client submit time"), outlookTimestampToIso),
-        }),
-      });
+          submitIso: O.flatMap(headerValue(headers, "Client submit time"), outlookTimestampToIso)
+        })
+      })
     }),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 /**
  * Parse all pffexport message directories into deterministic headers-only rows.
@@ -193,30 +195,30 @@ export const readEmailRows = Effect.fn("PracticeKg.readEmailRows")(function* (
   PracticeKgProjectionError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const rootExists = yield* fs.exists(childrenRoot).pipe(Effect.orElseSucceed(thunkFalse));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const rootExists = yield* fs.exists(childrenRoot).pipe(Effect.orElseSucceed(thunkFalse))
   if (!rootExists) {
-    return A.empty();
+    return A.empty()
   }
   const pipe1 = yield* fs
     .readDirectory(childrenRoot)
-    .pipe(PracticeKgProjectionError.mapError(`Failed reading extract children root "${childrenRoot}".`));
-  const archiveEntries = A.sort(pipe1, Order.String);
+    .pipe(PracticeKgProjectionError.mapError(`Failed reading extract children root "${childrenRoot}".`))
+  const archiveEntries = A.sort(pipe1, Order.String)
   const rows = yield* Effect.forEach(
     archiveEntries,
     (archiveEntry) =>
       O.match(archiveDigestFromDirectory(archiveEntry), {
         onNone: () => Effect.succeed(A.empty<PracticeKgEmailHeaderRow>()),
-        onSome: (archiveDigest) => readEmailArchiveRows(path.join(childrenRoot, archiveEntry), archiveDigest),
+        onSome: (archiveDigest) => readEmailArchiveRows(path.join(childrenRoot, archiveEntry), archiveDigest)
       }),
     { concurrency: 1 }
-  );
+  )
   return A.sort(
     A.flatten(rows),
     Order.mapInput(
       Order.String,
       (row: PracticeKgEmailHeaderRow) => `${row.archiveDigest}\u0000${row.folderPath}\u0000${row.messageOrd}`
     )
-  );
-});
+  )
+})

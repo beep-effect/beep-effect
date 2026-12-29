@@ -1,19 +1,22 @@
-import * as NodeTty from "node:tty";
-import { colorDepth, colorKeys } from "@beep/runtime-env/internal/colorDepth";
-import { currentHostPlatform } from "@beep/utils/HostProcess";
-import { assert, describe, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import { identity } from "effect/Function";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { envReadsOf, sourceOf } from "./support/sources.ts";
+import * as NodeTty from "node:tty"
 
-const UnknownJson = S.fromJsonString(S.Unknown);
+import { assert, describe, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import { identity } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import { colorDepth, colorKeys } from "@beep/runtime-env/internal/colorDepth"
+import { currentHostPlatform } from "@beep/utils/HostProcess"
+
+import { envReadsOf, sourceOf } from "./support/sources.ts"
+
+const UnknownJson = S.fromJsonString(S.Unknown)
 
 const nodeDepth = (env: Record<string, string>): string => {
-  const bits = NodeTty.WriteStream.prototype.getColorDepth.call(undefined, env);
-  return bits === 1 ? "none" : bits === 4 ? "basic" : bits === 8 ? "256" : "truecolor";
-};
+  const bits = NodeTty.WriteStream.prototype.getColorDepth.call(undefined, env)
+  return bits === 1 ? "none" : bits === 4 ? "basic" : bits === 8 ? "256" : "truecolor"
+}
 
 const CASES: ReadonlyArray<Record<string, string>> = [
   {},
@@ -50,10 +53,10 @@ const CASES: ReadonlyArray<Record<string, string>> = [
   { FORCE_COLOR: "3" },
   { FORCE_COLOR: "banana" },
   { FORCE_COLOR: "3", NO_COLOR: "1" },
-  { FORCE_COLOR: "1", TERM: "dumb" },
-];
+  { FORCE_COLOR: "1", TERM: "dumb" }
+]
 
-const win32 = currentHostPlatform === "win32";
+const win32 = currentHostPlatform === "win32"
 
 const NODE_TERM_TABLE_EXTRA_ROWS: ReadonlyArray<Record<string, string>> = [
   { TERM: "eterm" },
@@ -67,17 +70,17 @@ const NODE_TERM_TABLE_EXTRA_ROWS: ReadonlyArray<Record<string, string>> = [
   { TERM: "direct" },
   { TERM: "vt220" },
   { TERM_PROGRAM: "MacTerm" },
-  { TF_BUILD: "True" },
-];
+  { TF_BUILD: "True" }
+]
 
 describe("colorDepth", () => {
   for (const env of NODE_TERM_TABLE_EXTRA_ROWS) {
     it.skipIf(win32)(
       `matches Node on a TTY for the extra row ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(env), identity)}`,
       () => {
-        assert.strictEqual(colorDepth(env, true), nodeDepth(env));
+        assert.strictEqual(colorDepth(env, true), nodeDepth(env))
       }
-    );
+    )
   }
 
   for (const term of ["constructor", "__proto__", "toString"]) {
@@ -86,17 +89,17 @@ describe("colorDepth", () => {
         colorDepth({ TERM: term }, true),
         "none",
         "Node's plain-object TERM lookup returns a function here; the table is a Map, so this pins colorDepth only, never Node"
-      );
-    });
+      )
+    })
   }
 
   for (const env of CASES) {
     it.skipIf(win32)(
       `matches Node on a TTY for ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(env), identity)}`,
       () => {
-        assert.strictEqual(colorDepth(env, true), nodeDepth(env));
+        assert.strictEqual(colorDepth(env, true), nodeDepth(env))
       }
-    );
+    )
   }
 
   for (const name of [
@@ -107,31 +110,31 @@ describe("colorDepth", () => {
     "GITEA_ACTIONS",
     "GITHUB_ACTIONS",
     "GITLAB_CI",
-    "TRAVIS",
+    "TRAVIS"
   ]) {
     it.skipIf(win32)(`matches Node for CI provider ${name}`, () => {
-      const env = { CI: "true", [name]: "true" };
-      assert.strictEqual(colorDepth(env, true), nodeDepth(env));
-      assert.include(colorKeys, name, "the CI provider keys live in a table the source regex cannot see");
-    });
+      const env = { CI: "true", [name]: "true" }
+      assert.strictEqual(colorDepth(env, true), nodeDepth(env))
+      assert.include(colorKeys, name, "the CI provider keys live in a table the source regex cannot see")
+    })
   }
 
   it.skipIf(win32)(
     "the oracle is live: Node distinguishes at least three levels across the table (positive control)",
     () => {
-      assert.isAtLeast(new Set(A.map(CASES, nodeDepth)).size, 3);
+      assert.isAtLeast(new Set(A.map(CASES, nodeDepth)).size, 3)
     }
-  );
+  )
 
   it("a non-TTY stream is none unless FORCE_COLOR says otherwise", () => {
-    assert.strictEqual(colorDepth({ TERM: "xterm-256color" }, false), "none");
-    assert.strictEqual(colorDepth({ FORCE_COLOR: "2" }, false), "256");
-    assert.strictEqual(colorDepth({ FORCE_COLOR: "0" }, false), "none");
-  });
+    assert.strictEqual(colorDepth({ TERM: "xterm-256color" }, false), "none")
+    assert.strictEqual(colorDepth({ FORCE_COLOR: "2" }, false), "256")
+    assert.strictEqual(colorDepth({ FORCE_COLOR: "0" }, false), "none")
+  })
 
   it("FORCE_COLOR beats NO_COLOR (Node precedence, okf/decisions/force-color-honoured-node-precedence.md)", () => {
-    assert.strictEqual(colorDepth({ FORCE_COLOR: "3", NO_COLOR: "1" }, false), "truecolor");
-  });
+    assert.strictEqual(colorDepth({ FORCE_COLOR: "3", NO_COLOR: "1" }, false), "truecolor")
+  })
 
   it.skipIf(win32)(
     'documented divergence: FORCE_COLOR="" is unset here because readEnv normalizes empty strings to absent',
@@ -140,25 +143,25 @@ describe("colorDepth", () => {
         nodeDepth({ FORCE_COLOR: "", TERM: "dumb" }),
         "basic",
         'Node: FORCE_COLOR="" forces 16 colours'
-      );
+      )
       assert.strictEqual(
         colorDepth({ TERM: "dumb" }, true),
         "none",
         "readEnv drops an empty value, so the detector's record has no FORCE_COLOR key at all"
-      );
+      )
     }
-  );
+  )
 
   describe("on Windows (OS=Windows_NT)", () => {
-    const OS = "Windows_NT";
+    const OS = "Windows_NT"
 
     it("a TTY with no TERM is truecolor, as in cmd.exe, PowerShell and Windows Terminal", () => {
       assert.strictEqual(
         colorDepth({ OS }, true),
         "truecolor",
         "Node's win32 branch gives truecolor from Windows 10 build 14931"
-      );
-    });
+      )
+    })
 
     it("the Windows branch comes before TERM, CI and the rest of the table", () => {
       for (const env of [
@@ -166,34 +169,34 @@ describe("colorDepth", () => {
         { OS, TERM: "cygwin" },
         { OS, CI: "true" },
         { OS, TF_BUILD: "True", AGENT_NAME: "x" },
-        { OS, TERM_PROGRAM: "Apple_Terminal" },
+        { OS, TERM_PROGRAM: "Apple_Terminal" }
       ]) {
         assert.strictEqual(
           colorDepth(env, true),
           "truecolor",
           Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(env), identity)
-        );
+        )
       }
-    });
+    })
 
     it("FORCE_COLOR, NO_COLOR, NODE_DISABLE_COLORS and TERM=dumb still win, and a stream that is not a TTY is none", () => {
-      assert.strictEqual(colorDepth({ OS, FORCE_COLOR: "0" }, true), "none");
-      assert.strictEqual(colorDepth({ OS, FORCE_COLOR: "1" }, true), "basic");
-      assert.strictEqual(colorDepth({ OS, NO_COLOR: "1" }, true), "none");
-      assert.strictEqual(colorDepth({ OS, NODE_DISABLE_COLORS: "1" }, true), "none");
-      assert.strictEqual(colorDepth({ OS, TERM: "dumb" }, true), "none");
-      assert.strictEqual(colorDepth({ OS }, false), "none");
-    });
+      assert.strictEqual(colorDepth({ OS, FORCE_COLOR: "0" }, true), "none")
+      assert.strictEqual(colorDepth({ OS, FORCE_COLOR: "1" }, true), "basic")
+      assert.strictEqual(colorDepth({ OS, NO_COLOR: "1" }, true), "none")
+      assert.strictEqual(colorDepth({ OS, NODE_DISABLE_COLORS: "1" }, true), "none")
+      assert.strictEqual(colorDepth({ OS, TERM: "dumb" }, true), "none")
+      assert.strictEqual(colorDepth({ OS }, false), "none")
+    })
 
     it("another OS value is not Windows", () => {
-      assert.strictEqual(colorDepth({ OS: "Linux" }, true), "none");
-      assert.strictEqual(colorDepth({ OS: "windows_nt" }, true), "none");
-    });
-  });
+      assert.strictEqual(colorDepth({ OS: "Linux" }, true), "none")
+      assert.strictEqual(colorDepth({ OS: "windows_nt" }, true), "none")
+    })
+  })
 
   it("colorKeys lists every env key the detector reads", () => {
-    const read = new Set(envReadsOf(sourceOf("internal/colorDepth.ts")));
-    assert.isAbove(read.size, 10, "the regex found the reads (control)");
-    for (const key of read) assert.include(colorKeys, key, `colorKeys is missing ${key}`);
-  });
-});
+    const read = new Set(envReadsOf(sourceOf("internal/colorDepth.ts")))
+    assert.isAbove(read.size, 10, "the regex found the reads (control)")
+    for (const key of read) assert.include(colorKeys, key, `colorKeys is missing ${key}`)
+  })
+})

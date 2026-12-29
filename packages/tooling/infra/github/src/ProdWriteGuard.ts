@@ -26,21 +26,25 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as GitHub from "@alchemy.run/github";
-import { $InfraGithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as ProviderModule from "alchemy/Provider";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import { isCreateAllowed } from "./Config.ts";
-import { guardedRulesetProvider } from "./RulesetWriteGuard.ts";
-import type { ResourceClass, ResourceLike } from "alchemy/Resource";
-import type { CreateAllowList } from "./Config.ts";
-import type { LiveRuleset } from "./RulesetGuard.ts";
 
-const $I = $InfraGithubId.create("ProdWriteGuard");
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+
+import * as GitHub from "@alchemy.run/github"
+import * as ProviderModule from "alchemy/Provider"
+import type { ResourceClass, ResourceLike } from "alchemy/Resource"
+
+import { $InfraGithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import type { CreateAllowList } from "./Config.ts"
+import { isCreateAllowed } from "./Config.ts"
+import type { LiveRuleset } from "./RulesetGuard.ts"
+import { guardedRulesetProvider } from "./RulesetWriteGuard.ts"
+
+const $I = $InfraGithubId.create("ProdWriteGuard")
 
 /**
  * A change the `prod` guard refuses: a `create` off the allow-list (or of a
@@ -59,13 +63,13 @@ const $I = $InfraGithubId.create("ProdWriteGuard");
  */
 export const RefusedChange = LiteralKit(["create", "replace", "delete"]).pipe(
   $I.annoteSchema("RefusedChange", { description: "A change the prod create guard refuses." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RefusedChange = typeof RefusedChange.Type;
+export type RefusedChange = typeof RefusedChange.Type
 
 /**
  * Raised by a guarded `prod` provider, before any request is sent, when a
@@ -95,7 +99,7 @@ export class ProdChangeRefused extends S.TaggedError<ProdChangeRefused, { readon
   { logicalId: S.String, resourceType: S.String, change: RefusedChange, reason: S.String },
   $I.annote("ProdChangeRefused", {
     description:
-      "A prod plan or deploy would take a refused create, replace or delete; that resource's request was not sent.",
+      "A prod plan or deploy would take a refused create, replace or delete; that resource's request was not sent."
   })
 ) {
   /**
@@ -107,11 +111,11 @@ export class ProdChangeRefused extends S.TaggedError<ProdChangeRefused, { readon
    * @since 0.0.0
    */
   override get message(): string {
-    return `prod refuses the ${this.change} of ${this.logicalId} (${this.resourceType}): ${this.reason}; its request was not sent, and writes completed earlier in this deploy stand.`;
+    return `prod refuses the ${this.change} of ${this.logicalId} (${this.resourceType}): ${this.reason}; its request was not sent, and writes completed earlier in this deploy stand.`
   }
 }
 
-type MustExist = "none" | "lookup";
+type MustExist = "none" | "lookup"
 
 const guarded = <R extends ResourceLike, E, RIn>(
   resource: ResourceClass<R>,
@@ -122,21 +126,21 @@ const guarded = <R extends ResourceLike, E, RIn>(
   ProviderModule.effect(
     resource,
     Effect.gen(function* () {
-      const base = yield* ProviderModule.Provider<R>(resource.Type);
+      const base = yield* ProviderModule.Provider<R>(resource.Type)
       const refuse = (logicalId: string, change: RefusedChange, reason: string) =>
-        Effect.fail(ProdChangeRefused.make({ logicalId, resourceType: resource.Type, change, reason }));
-      const offList = (logicalId: string) => !isCreateAllowed(allow, logicalId);
-      const notOnList = "the create path is not on the prod allow-list";
+        Effect.fail(ProdChangeRefused.make({ logicalId, resourceType: resource.Type, change, reason }))
+      const offList = (logicalId: string) => !isCreateAllowed(allow, logicalId)
+      const notOnList = "the create path is not on the prod allow-list"
       const guardCreate = Effect.fn("InfraGithub.prodGuardCreate")(function* (logicalId: string, props: unknown) {
-        if (offList(logicalId)) return yield* refuse(logicalId, "create", notOnList);
+        if (offList(logicalId)) return yield* refuse(logicalId, "create", notOnList)
         if (mustExist === "lookup") {
           // decision: guarded-provider-keeps-shipped-surface
-          const found = yield* base.lookup!(props as Parameters<NonNullable<typeof base.lookup>>[0]);
+          const found = yield* base.lookup!(props as Parameters<NonNullable<typeof base.lookup>>[0])
           if (found === undefined) {
-            return yield* refuse(logicalId, "create", "no live object to converge on; the create path would make one");
+            return yield* refuse(logicalId, "create", "no live object to converge on; the create path would make one")
           }
         }
-      });
+      })
       return {
         ...base,
         // decision: guarded-provider-keeps-shipped-surface
@@ -144,32 +148,32 @@ const guarded = <R extends ResourceLike, E, RIn>(
           ? {}
           : {
               read: Effect.fn("InfraGithub.prodGuardedRead")(function* (input: Parameters<typeof base.read>[0]) {
-                const found = yield* base.read!(input);
-                if (found === undefined && input.output === undefined) yield* guardCreate(input.id, input.olds);
-                return found;
-              }),
+                const found = yield* base.read!(input)
+                if (found === undefined && input.output === undefined) yield* guardCreate(input.id, input.olds)
+                return found
+              })
             }),
         diff: Effect.fn("InfraGithub.prodGuardedDiff")(function* (input: Parameters<NonNullable<typeof base.diff>>[0]) {
           // decision: guarded-provider-keeps-shipped-surface
-          const diff = yield* base.diff!(input);
+          const diff = yield* base.diff!(input)
           if (diff?.action === "replace") {
-            return yield* refuse(input.id, "replace", "a replace deletes and recreates a live object");
+            return yield* refuse(input.id, "replace", "a replace deletes and recreates a live object")
           }
-          return diff;
+          return diff
         }),
         precreate: (input: Parameters<NonNullable<typeof base.precreate>>[0]) =>
           refuse(input.id, "create", "precreate writes a placeholder; the prod stack has no dependency cycle"),
         reconcile: Effect.fn("InfraGithub.prodGuardedReconcile")(function* (
           input: Parameters<typeof base.reconcile>[0]
         ) {
-          if (input.output === undefined) yield* guardCreate(input.id, input.news);
-          return yield* base.reconcile(input);
+          if (input.output === undefined) yield* guardCreate(input.id, input.news)
+          return yield* base.reconcile(input)
         }),
         delete: (input: Parameters<typeof base.delete>[0]) =>
-          refuse(input.id, "delete", "the prod stage never deletes a live object"),
-      };
+          refuse(input.id, "delete", "the prod stage never deletes a live object")
+      }
     })
-  ).pipe(Layer.provide(shipped));
+  ).pipe(Layer.provide(shipped))
 
 const makeProdGitHubProviders = (allow: CreateAllowList, capture: LiveRuleset) =>
   Layer.mergeAll(
@@ -178,7 +182,7 @@ const makeProdGitHubProviders = (allow: CreateAllowList, capture: LiveRuleset) =
     guarded(GitHub.Environment, GitHub.EnvironmentProvider(), allow, "none"),
     guarded(GitHub.Variable, GitHub.VariableProvider(), allow, "none"),
     guarded(GitHub.Label, GitHub.LabelProvider(), allow, "none")
-  );
+  )
 
 /**
  * The GitHub providers for the `prod` stage: the shipped providers for each
@@ -210,6 +214,6 @@ const makeProdGitHubProviders = (allow: CreateAllowList, capture: LiveRuleset) =
  * @since 0.0.0
  */
 export const prodGitHubProviders: {
-  (capture: LiveRuleset): (allow: CreateAllowList) => ReturnType<typeof makeProdGitHubProviders>;
-  (allow: CreateAllowList, capture: LiveRuleset): ReturnType<typeof makeProdGitHubProviders>;
-} = dual(2, makeProdGitHubProviders);
+  (capture: LiveRuleset): (allow: CreateAllowList) => ReturnType<typeof makeProdGitHubProviders>
+  (allow: CreateAllowList, capture: LiveRuleset): ReturnType<typeof makeProdGitHubProviders>
+} = dual(2, makeProdGitHubProviders)

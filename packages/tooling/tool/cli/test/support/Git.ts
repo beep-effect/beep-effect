@@ -1,6 +1,6 @@
-import { assert } from "@effect/vitest";
-import * as Effect from "effect/Effect";
-import * as ChildProcess from "effect/process/ChildProcess";
+import { assert } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as ChildProcess from "effect/process/ChildProcess"
 
 /**
  * Runs one unsigned git command in a fixture repository and asserts that it succeeded.
@@ -22,8 +22,8 @@ export const runGit = Effect.fn("Git.runGit")(function* (repoRoot: string, args:
     cwd: repoRoot,
     stdin: "ignore",
     stdout: "ignore",
-    stderr: "ignore",
-  });
-  const exitCode1 = yield* handle.exitCode;
-  assert.strictEqual(exitCode1, 0);
-});
+    stderr: "ignore"
+  })
+  const exitCode1 = yield* handle.exitCode
+  assert.strictEqual(exitCode1, 0)
+})

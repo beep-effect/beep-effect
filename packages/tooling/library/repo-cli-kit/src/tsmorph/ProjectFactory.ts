@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { getCompilerOptionsFromTsConfig, Project } from "ts-morph";
-import type { CompilerOptions } from "ts-morph";
+import * as A from "effect/Array"
+
+import type { CompilerOptions } from "ts-morph"
+import { Project, getCompilerOptionsFromTsConfig } from "ts-morph"
 
 type RepoTsMorphProjectInput = {
-  readonly tsConfigFilePath: string;
-  readonly sourceFileGlobs: ReadonlyArray<string>;
-};
+  readonly tsConfigFilePath: string
+  readonly sourceFileGlobs: ReadonlyArray<string>
+}
 
 /**
  * Create a semantic ts-morph project and load the requested source globs.
@@ -41,21 +42,21 @@ type RepoTsMorphProjectInput = {
  * @since 0.0.0
  */
 export const createRepoTsMorphProject = (input: RepoTsMorphProjectInput): Project => {
-  const project = new Project();
-  const fileSystem = project.getFileSystem();
-  const readDirSync = fileSystem.readDirSync;
+  const project = new Project()
+  const fileSystem = project.getFileSystem()
+  const readDirSync = fileSystem.readDirSync
 
-  fileSystem.readDirSync = A.empty;
-  const { options } = getCompilerOptionsFromTsConfig(input.tsConfigFilePath, { fileSystem });
-  fileSystem.readDirSync = readDirSync;
-  project.compilerOptions.set(options);
+  fileSystem.readDirSync = A.empty
+  const { options } = getCompilerOptionsFromTsConfig(input.tsConfigFilePath, { fileSystem })
+  fileSystem.readDirSync = readDirSync
+  project.compilerOptions.set(options)
 
   for (const filePath of fileSystem.globSync(input.sourceFileGlobs)) {
-    project.addSourceFileAtPathIfExists(filePath);
+    project.addSourceFileAtPathIfExists(filePath)
   }
 
-  return project;
-};
+  return project
+}
 
 /**
  * Create an in-memory ts-morph project for single-source fixtures.
@@ -83,5 +84,5 @@ export const createRepoTsMorphProject = (input: RepoTsMorphProjectInput): Projec
 export const createInMemoryTsMorphProject = (options?: { readonly compilerOptions?: CompilerOptions }): Project =>
   new Project({
     skipAddingFilesFromTsConfig: true,
-    ...(options?.compilerOptions === undefined ? {} : { compilerOptions: options.compilerOptions }),
-  });
+    ...(options?.compilerOptions === undefined ? {} : { compilerOptions: options.compilerOptions })
+  })

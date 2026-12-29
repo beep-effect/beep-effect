@@ -14,27 +14,28 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerFleetNames");
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerFleetNames")
 
 // S3 refuses bucket names that start or end with these.
-const reservedBucketPrefixes = ["xn--", "sthree-", "amzn-s3-demo-"];
-const reservedBucketSuffixes = ["-s3alias", "--ol-s3", "--x-s3"];
+const reservedBucketPrefixes = ["xn--", "sthree-", "amzn-s3-demo-"]
+const reservedBucketSuffixes = ["-s3alias", "--ol-s3", "--x-s3"]
 
 const isReservedBucketName = (name: string): boolean =>
   A.some(reservedBucketPrefixes, (reserved) => Str.startsWith(reserved)(name)) ||
-  A.some(reservedBucketSuffixes, (reserved) => Str.endsWith(reserved)(name));
+  A.some(reservedBucketSuffixes, (reserved) => Str.endsWith(reserved)(name))
 
 // The bucket names a prefix derives: the binaries prefix and the full name with a 12-digit account id.
 const derivedBucketNames = (prefix: string): ReadonlyArray<string> => [
   `${prefix}-binaries`,
-  `${prefix}-binaries-000000000000`,
-];
+  `${prefix}-binaries-000000000000`
+]
 
 /**
  * A fleet name prefix: lower case (S3 bucket names allow nothing else),
@@ -60,13 +61,13 @@ const derivedBucketNames = (prefix: string): ReadonlyArray<string> => [
 export const FleetNamePrefix = S.String.check(
   S.isPattern(/^[a-z][a-z0-9-]{0,27}$/u),
   S.makeFilter((prefix: string) => !A.some(derivedBucketNames(prefix), isReservedBucketName), {
-    message: "A fleet name prefix may not derive an S3 bucket name that S3 reserves",
+    message: "A fleet name prefix may not derive an S3 bucket name that S3 reserves"
   })
 ).pipe(
   $I.annoteSchema("FleetNamePrefix", {
-    description: "Lower-case prefix of every pinned fleet name, at most 28 characters.",
+    description: "Lower-case prefix of every pinned fleet name, at most 28 characters."
   })
-);
+)
 
 /**
  * **Example** (The heavy pool of beep-fleet-prod)
@@ -92,7 +93,7 @@ export class PoolResourceNames extends S.Opaque<PoolResourceNames, { readonly br
     jobRetryDlq: S.String,
     runnerRole: S.String,
     instanceProfile: S.String,
-    launchTemplate: S.String,
+    launchTemplate: S.String
   }).pipe($I.annoteSchema("PoolResourceNames", { description: "Pinned physical names of one pool." }))
 ) {}
 
@@ -120,7 +121,7 @@ export class FleetResourceNames extends S.Opaque<FleetResourceNames, { readonly 
     instanceStateChangeRule: S.String,
     deregisterQueue: S.String,
     deregisterDlq: S.String,
-    binariesBucketPrefix: S.String,
+    binariesBucketPrefix: S.String
   }).pipe($I.annoteSchema("FleetResourceNames", { description: "Pinned physical names of the fleet-wide resources." }))
 ) {}
 
@@ -142,10 +143,10 @@ export class FleetResourceNames extends S.Opaque<FleetResourceNames, { readonly 
  * @since 0.0.0
  */
 export const poolResourceNames: {
-  (pool: string): (prefix: string) => PoolResourceNames;
-  (prefix: string, pool: string): PoolResourceNames;
+  (pool: string): (prefix: string) => PoolResourceNames
+  (prefix: string, pool: string): PoolResourceNames
 } = dual(2, (prefix: string, pool: string): PoolResourceNames => {
-  const base = `${prefix}-${pool}`;
+  const base = `${prefix}-${pool}`
   return PoolResourceNames.make({
     scaleUp: `${base}-scale-up`,
     jobRetry: `${base}-job-retry`,
@@ -157,9 +158,9 @@ export const poolResourceNames: {
     jobRetryDlq: `${base}-job-retry-dlq`,
     runnerRole: `${base}-runner`,
     instanceProfile: `${base}-runner`,
-    launchTemplate: base,
-  });
-});
+    launchTemplate: base
+  })
+})
 
 /**
  * The pinned names of the fleet-wide resources under a prefix. The binaries
@@ -191,5 +192,5 @@ export const fleetResourceNames = (prefix: string): FleetResourceNames =>
     instanceStateChangeRule: `${prefix}-instance-state-change`,
     deregisterQueue: `${prefix}-deregister-retry`,
     deregisterDlq: `${prefix}-deregister-retry-dlq`,
-    binariesBucketPrefix: `${prefix}-binaries`,
-  });
+    binariesBucketPrefix: `${prefix}-binaries`
+  })

@@ -5,28 +5,32 @@
  * @since 0.0.0
  */
 
-import { A, O, Str } from "@beep/utils";
-import * as Clock from "effect/Clock";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { headers } from "next/headers";
-import { connection } from "next/server";
-import { ContactSubmissionStatus } from "@/contact";
-import { getOipSiteContent, makeJsonLdGraph, oipTwitterHandle } from "@/content";
-import { OipHomePage } from "../components/OipHomePage";
-import type { Metadata } from "next";
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
 
-const decodeContactSubmissionStatusOption = S.decodeUnknownOption(ContactSubmissionStatus);
+import type { Metadata } from "next"
+import { headers } from "next/headers"
+import { connection } from "next/server"
 
-const encodeUnknownJsonSync = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow);
+import { A, O, Str } from "@beep/utils"
+
+import { ContactSubmissionStatus } from "@/contact"
+import { getOipSiteContent, makeJsonLdGraph, oipTwitterHandle } from "@/content"
+
+import { OipHomePage } from "../components/OipHomePage"
+
+const decodeContactSubmissionStatusOption = S.decodeUnknownOption(ContactSubmissionStatus)
+
+const encodeUnknownJsonSync = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow)
 
 type HomeProps = {
-  readonly searchParams?: Promise<Record<string, ReadonlyArray<string> | string | undefined>>;
-};
+  readonly searchParams?: Promise<Record<string, ReadonlyArray<string> | string | undefined>>
+}
 
-const safeJsonScript = (value: unknown) => Str.replaceAll("<", "\\u003c")(encodeUnknownJsonSync(value));
+const safeJsonScript = (value: unknown) => Str.replaceAll("<", "\\u003c")(encodeUnknownJsonSync(value))
 
 /**
  * Allows the search-param aware home route to block during the first render.
@@ -49,7 +53,7 @@ const safeJsonScript = (value: unknown) => Str.replaceAll("<", "\\u003c")(encode
  * @category configuration
  * @since 0.0.0
  */
-export const instant = false;
+export const instant = false
 
 /**
  * Generates page metadata from runtime OIP content.
@@ -73,7 +77,7 @@ export function generateMetadata(): Promise<Metadata> {
       title: content.metadata.title,
       description: content.metadata.description,
       alternates: {
-        canonical: "/",
+        canonical: "/"
       },
       openGraph: {
         type: "website",
@@ -87,9 +91,9 @@ export function generateMetadata(): Promise<Metadata> {
             url: content.metadata.ogImage,
             width: 1200,
             height: 630,
-            alt: "OIP - patent counsel for the people who build the machines.",
-          },
-        ],
+            alt: "OIP - patent counsel for the people who build the machines."
+          }
+        ]
       },
       twitter: {
         card: "summary_large_image",
@@ -97,9 +101,9 @@ export function generateMetadata(): Promise<Metadata> {
         description: content.metadata.description,
         images: [content.metadata.ogImage],
         creator: oipTwitterHandle(content),
-        site: oipTwitterHandle(content),
-      },
-    }));
+        site: oipTwitterHandle(content)
+      }
+    }))
 }
 
 /**
@@ -121,10 +125,10 @@ export default function Home({ searchParams }: HomeProps) {
   return connection()
     .then(() => Promise.all([searchParams, headers(), getOipSiteContent()]))
     .then(([params, requestHeaders, content]) => {
-      const nonce = requestHeaders.get("x-nonce") ?? undefined;
-      const contactStatusValue = A.isArray(params?.contact) ? params.contact[0] : params?.contact;
-      const contactStatus = O.getOrUndefined(decodeContactSubmissionStatusOption(contactStatusValue));
-      const initialContactSubmittedAt = Effect.runSync(Clock.currentTimeMillis);
+      const nonce = requestHeaders.get("x-nonce") ?? undefined
+      const contactStatusValue = A.isArray(params?.contact) ? params.contact[0] : params?.contact
+      const contactStatus = O.getOrUndefined(decodeContactSubmissionStatusOption(contactStatusValue))
+      const initialContactSubmittedAt = Effect.runSync(Clock.currentTimeMillis)
 
       return (
         <>
@@ -142,6 +146,6 @@ export default function Home({ searchParams }: HomeProps) {
             initialContactSubmittedAt={initialContactSubmittedAt}
           />
         </>
-      );
-    });
+      )
+    })
 }

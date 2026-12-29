@@ -9,21 +9,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CurrentRuntimeEnv } from "./RuntimeEnv.ts";
-import type { RuntimeEnv } from "./RuntimeEnv.ts";
 
-const $I = $RuntimeEnvId.create("Audience");
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $RuntimeEnvId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import type { RuntimeEnv } from "./RuntimeEnv.ts"
+import { CurrentRuntimeEnv } from "./RuntimeEnv.ts"
+
+const $I = $RuntimeEnvId.create("Audience")
 
 /**
  * **Example** (Validate an audience literal)
@@ -40,9 +43,9 @@ const $I = $RuntimeEnvId.create("Audience");
  */
 export const AudienceKind = LiteralKit(["human", "agent", "ci"]).pipe(
   $I.annoteSchema("AudienceKind", {
-    description: "Who the output is for: a person at a terminal, an AI agent, or a CI job.",
+    description: "Who the output is for: a person at a terminal, an AI agent, or a CI job."
   })
-);
+)
 
 /**
  * Identifies whether output is intended for a human, an AI agent, or CI.
@@ -50,7 +53,7 @@ export const AudienceKind = LiteralKit(["human", "agent", "ci"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type AudienceKind = typeof AudienceKind.Type;
+export type AudienceKind = typeof AudienceKind.Type
 
 /**
  * **Example** (Validate a flag source)
@@ -66,9 +69,9 @@ export type AudienceKind = typeof AudienceKind.Type;
  */
 export const AudienceSource = LiteralKit(["override", "detected", "flag"]).pipe(
   $I.annoteSchema("AudienceSource", {
-    description: "What decided the audience: an environment override, detection, or a flag.",
+    description: "What decided the audience: an environment override, detection, or a flag."
   })
-);
+)
 
 /**
  * Identifies whether an override, detection, or a flag selected the audience.
@@ -76,9 +79,9 @@ export const AudienceSource = LiteralKit(["override", "detected", "flag"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type AudienceSource = typeof AudienceSource.Type;
+export type AudienceSource = typeof AudienceSource.Type
 
-const isAudienceKind = S.is(AudienceKind);
+const isAudienceKind = S.is(AudienceKind)
 
 /**
  * **Example** (Validate an audience snapshot)
@@ -104,12 +107,12 @@ export class AudienceShape extends S.Opaque<AudienceShape, { readonly brand: uni
      */
     source: AudienceSource.pipe(
       $I.annoteKey("AudienceShape.source", {
-        description: "What decided the kind: the override environment variable, detection, or a flag.",
+        description: "What decided the kind: the override environment variable, detection, or a flag."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AudienceShape", {
-      description: "The immutable audience snapshot provided by the Audience service.",
+      description: "The immutable audience snapshot provided by the Audience service."
     })
   )
 ) {}
@@ -134,12 +137,12 @@ export class AudienceOptions extends S.Opaque<AudienceOptions, { readonly brand:
     /** The environment variable that overrides detection; without it the audience is always detected. */
     envVar: S.optionalKey(S.String).pipe(
       $I.annoteKey("AudienceOptions.envVar", {
-        description: "The environment variable that overrides detection; without it the audience is always detected.",
+        description: "The environment variable that overrides detection; without it the audience is always detected."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AudienceOptions", {
-      description: "Options naming the optional audience override environment variable.",
+      description: "Options naming the optional audience override environment variable."
     })
   )
 ) {}
@@ -155,20 +158,20 @@ export declare namespace AudienceOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof AudienceOptions.Encoded;
+  export type Encoded = typeof AudienceOptions.Encoded
 }
 
 /** The audience the override variable names, or `detected` when it is unset, empty or invalid (which warns once). */
 const overridden = Effect.fnUntraced(function* (envVar: string, detected: AudienceShape) {
-  const raw = yield* Config.option(Config.String(envVar)).pipe(Effect.orElseSucceed(O.none<string>));
-  if (O.isNone(raw) || raw.value === "") return detected;
+  const raw = yield* Config.option(Config.String(envVar)).pipe(Effect.orElseSucceed(O.none<string>))
+  if (O.isNone(raw) || raw.value === "") return detected
 
-  const value = Str.toLowerCase(raw.value);
-  if (isAudienceKind(value)) return AudienceShape.make({ kind: value, source: "override" });
+  const value = Str.toLowerCase(raw.value)
+  if (isAudienceKind(value)) return AudienceShape.make({ kind: value, source: "override" })
 
-  yield* Effect.logWarning(`${envVar}=${raw.value} is not one of ${A.join(AudienceKind.literals, "|")}; ignoring it`);
-  return detected;
-});
+  yield* Effect.logWarning(`${envVar}=${raw.value} is not one of ${A.join(AudienceKind.literals, "|")}; ignoring it`)
+  return detected
+})
 
 /**
  * Who the output is for, decided once.
@@ -232,14 +235,14 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
     return Layer.effect(
       Audience,
       Effect.gen(function* () {
-        const runtimeEnv = yield* CurrentRuntimeEnv;
-        const detected = AudienceShape.make({ kind: Audience.detect(runtimeEnv), source: "detected" });
+        const runtimeEnv = yield* CurrentRuntimeEnv
+        const detected = AudienceShape.make({ kind: Audience.detect(runtimeEnv), source: "detected" })
         return yield* O.match(O.fromUndefinedOr(options?.envVar), {
           onNone: () => Effect.succeed(detected),
-          onSome: (envVar) => overridden(envVar, detected),
-        });
+          onSome: (envVar) => overridden(envVar, detected)
+        })
       })
-    );
+    )
   }
 
   /**
@@ -268,13 +271,13 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * @since 0.0.0
    */
   static readonly layerTest: {
-    (kind: AudienceKind, source?: AudienceSource): Layer.Layer<Audience>;
-    (source?: AudienceSource): (kind: AudienceKind) => Layer.Layer<Audience>;
+    (kind: AudienceKind, source?: AudienceSource): Layer.Layer<Audience>
+    (source?: AudienceSource): (kind: AudienceKind) => Layer.Layer<Audience>
   } = dual(
     (args) => isAudienceKind(args[0]),
     (kind: AudienceKind, source: AudienceSource = "override"): Layer.Layer<Audience> =>
       Layer.succeed(Audience, AudienceShape.make({ kind, source }))
-  );
+  )
 
   /**
    * The audience a {@link RuntimeEnv} implies, ignoring any override: an agent, else CI, else a human.
@@ -293,5 +296,5 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * @since 0.0.0
    */
   static readonly detect = (env: RuntimeEnv): AudienceKind =>
-    O.isSome(env.agent) ? "agent" : O.isSome(env.ci) ? "ci" : "human";
+    O.isSome(env.agent) ? "agent" : O.isSome(env.ci) ? "ci" : "human"
 }

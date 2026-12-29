@@ -5,15 +5,17 @@
  * @since 0.0.0
  */
 
-import { $CodegenKitId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { DriftReport } from "./CodegenKit.models.ts";
+import * as S from "effect/Schema"
 
-const $I = $CodegenKitId.create("CodegenKit.errors");
+import { $CodegenKitId } from "@beep/identity/packages"
+
+import { DriftReport } from "./CodegenKit.models.ts"
+
+const $I = $CodegenKitId.create("CodegenKit.errors")
 const FailureFields = {
   message: S.String,
-  cause: S.Defect({ includeStack: true }),
-};
+  cause: S.Defect({ includeStack: true })
+}
 
 /**
  * **Example** (Create a read failure)
@@ -34,7 +36,7 @@ export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly
   "CodegenReadError",
   FailureFields,
   $I.annoteError<CodegenReadError>("CodegenReadError", {
-    description: "Reading the committed copy of a generated module failed.",
+    description: "Reading the committed copy of a generated module failed."
   })
 ) {}
 
@@ -44,7 +46,7 @@ export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly
  * ```ts
  * import { CodegenFormatError } from "@beep/codegen-kit"
  *
- * const error = CodegenFormatError.make({ message: "biome failed", cause: new Error("exit 1") })
+ * const error = CodegenFormatError.make({ message: "oxfmt failed", cause: new Error("exit 1") })
  * console.log(error._tag)
  * ```
  *
@@ -57,7 +59,7 @@ export class CodegenFormatError extends S.TaggedError<CodegenFormatError, { read
   "CodegenFormatError",
   FailureFields,
   $I.annoteError<CodegenFormatError>("CodegenFormatError", {
-    description: "The pinned Biome formatter failed for a generated artifact.",
+    description: "The pinned Oxfmt formatter failed for a generated artifact."
   })
 ) {}
 
@@ -83,9 +85,9 @@ export class CodegenDriftError extends S.TaggedError<CodegenDriftError, { readon
   "CodegenDriftError",
   {
     message: S.String,
-    reports: S.Array(DriftReport),
+    reports: S.Array(DriftReport)
   },
   $I.annoteError<CodegenDriftError>("CodegenDriftError", {
-    description: "Check mode found generated output that is absent or out of date.",
+    description: "Check mode found generated output that is absent or out of date."
   })
 ) {}

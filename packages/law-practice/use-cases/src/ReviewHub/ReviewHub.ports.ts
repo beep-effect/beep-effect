@@ -5,15 +5,17 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import * as Context from "effect/Context";
-import type { AnswerRow, VerdictRow } from "@beep/law-practice-domain";
-import type * as Effect from "effect/Effect";
-import type { RecordVerdictInput } from "../ReviewQueue/ReviewQueue.ports.ts";
-import type { ReviewHubToolError } from "./ReviewHub.errors.ts";
-import type { LockBatchRequest, OpenItems, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts";
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
 
-const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.ports");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import type { AnswerRow, VerdictRow } from "@beep/law-practice-domain"
+
+import type { RecordVerdictInput } from "../ReviewQueue/ReviewQueue.ports.ts"
+import type { ReviewHubToolError } from "./ReviewHub.errors.ts"
+import type { LockBatchRequest, OpenItems, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.ports")
 
 /**
  * Service shape of the review hub.
@@ -38,13 +40,13 @@ const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.ports");
  */
 export interface ReviewHubShape {
   /** Lock one batch and return its lock row; `not-found` for a batch with no verdicts, `locked` when already locked. */
-  readonly lockBatch: (request: LockBatchRequest) => Effect.Effect<VerdictRow, ReviewHubToolError>;
+  readonly lockBatch: (request: LockBatchRequest) => Effect.Effect<VerdictRow, ReviewHubToolError>
   /** The open verdict items plus the question digest for the day, in store order. */
-  readonly openItems: (request: OpenItemsRequest) => Effect.Effect<OpenItems, ReviewHubToolError>;
+  readonly openItems: (request: OpenItemsRequest) => Effect.Effect<OpenItems, ReviewHubToolError>
   /** Look up the stored question, then record the answer; `not-found`, `repair-required` or `unknown-option` when it does not fit. */
-  readonly recordAnswer: (request: RecordAnswerRequest) => Effect.Effect<AnswerRow, ReviewHubToolError>;
+  readonly recordAnswer: (request: RecordAnswerRequest) => Effect.Effect<AnswerRow, ReviewHubToolError>
   /** Record a verdict as the item's next revision in the batch; `repair-required` for an unrepaired legacy import, `locked` when the batch is locked. */
-  readonly recordVerdict: (input: RecordVerdictInput) => Effect.Effect<VerdictRow, ReviewHubToolError>;
+  readonly recordVerdict: (input: RecordVerdictInput) => Effect.Effect<VerdictRow, ReviewHubToolError>
 }
 
 /**

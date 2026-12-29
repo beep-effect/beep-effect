@@ -1,27 +1,30 @@
-import * as NodeOS from "node:os";
-import * as NodeURL from "node:url";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Str from "effect/String";
-import { defineConfig, mergeConfig } from "vitest/config";
-import { BaseSequencer } from "vitest/node";
+import * as NodeOS from "node:os"
+import * as NodeURL from "node:url"
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Str from "effect/String"
+
+import { defineConfig, mergeConfig } from "vitest/config"
+import type { TestSpecification } from "vitest/node"
+import { BaseSequencer } from "vitest/node"
+
 import shared, {
   boundVitestMaxWorkers,
   fcDeepSweepActive,
   packageTestTimeout,
   propertySweepInclude,
-  vitestDoctestActive,
-} from "../../../../vitest.shared.ts";
-import { repoScanSuites } from "./vitest.repo-scans.config.ts";
-import { makeTimedSequencer } from "./vitest.sequencer.ts";
-import timings from "./vitest.timings.json" with { type: "json" };
-import type { TestSpecification } from "vitest/node";
+  vitestDoctestActive
+} from "../../../../vitest.shared.ts"
+import { repoScanSuites } from "./vitest.repo-scans.config.ts"
+import { makeTimedSequencer } from "./vitest.sequencer.ts"
+import timings from "./vitest.timings.json" with { type: "json" }
 
-const TimedSequencer = makeTimedSequencer(timings.fileMilliseconds);
+const TimedSequencer = makeTimedSequencer(timings.fileMilliseconds)
 
-const slowestSweepSuites = ["test/verification-layer1-turbo.test.ts"];
+const slowestSweepSuites = ["test/verification-layer1-turbo.test.ts"]
 const isSlowestSweepSuite = (file: TestSpecification): boolean =>
-  A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId));
+  A.some(slowestSweepSuites, (suite) => Str.endsWith(`/${suite}`)(file.moduleId))
 
 // decision: property-sweep-shares-workers
 class SweepSequencer extends BaseSequencer {
@@ -29,10 +32,10 @@ class SweepSequencer extends BaseSequencer {
     return Effect.promise(() => super.sort(files)).pipe(
       Effect.map((sorted) => [
         ...A.filter(sorted, isSlowestSweepSuite),
-        ...A.filter(sorted, (file) => !isSlowestSweepSuite(file)),
+        ...A.filter(sorted, (file) => !isSlowestSweepSuite(file))
       ]),
       Effect.runPromise
-    );
+    )
   }
 }
 
@@ -93,19 +96,19 @@ const isolatedSuites = [
   "test/version-sync.test.ts",
   "test/worktree-command.test.ts",
   "test/worktree-remove-fence.test.ts",
-  "test/worktree-remove-t3-root.test.ts",
-];
+  "test/worktree-remove-t3-root.test.ts"
+]
 
-Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH");
-Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID");
+Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_REPORT_PATH")
+Reflect.deleteProperty(process.env, "BEEP_YEET_INNER_LANE_PARENT_ID")
 
 // decision: property-sweep-shares-workers
-const isolatedSweepSuites = [...isolatedSuites, ...repoScanSuites];
-const sharedSweepSuites = A.filter(propertySweepInclude, (file) => !A.contains(isolatedSweepSuites, file));
+const isolatedSweepSuites = [...isolatedSuites, ...repoScanSuites]
+const sharedSweepSuites = A.filter(propertySweepInclude, (file) => !A.contains(isolatedSweepSuites, file))
 const sweepProjects = [
   { extends: true, test: { name: "shared", exclude: isolatedSweepSuites, isolate: false } },
-  { extends: true, test: { name: "isolated", exclude: sharedSweepSuites, isolate: true } },
-];
+  { extends: true, test: { name: "isolated", exclude: sharedSweepSuites, isolate: true } }
+]
 
 const config = mergeConfig(
   shared,
@@ -119,7 +122,7 @@ const config = mergeConfig(
         TURBO_TOKEN: "",
         TURBO_TEAM: "",
         TURBO_CACHE: "",
-        TURBO_REMOTE_CACHE_SIGNATURE_KEY: "",
+        TURBO_REMOTE_CACHE_SIGNATURE_KEY: ""
       },
       exclude: ["test/fixtures/**"],
       globalSetup: [NodeURL.fileURLToPath(new URL("./test/global-cleanup.ts", import.meta.url))],
@@ -127,7 +130,7 @@ const config = mergeConfig(
       // suites share fixtures or the working directory between their tests.
       sequence: {
         concurrent: false,
-        sequencer: fcDeepSweepActive ? SweepSequencer : TimedSequencer,
+        sequencer: fcDeepSweepActive ? SweepSequencer : TimedSequencer
       },
       testTimeout: packageTestTimeout(30_000),
       // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
@@ -135,13 +138,13 @@ const config = mergeConfig(
       // 32 GB cap, so cap it; 4-vCPU hosted runners keep their default of 3.
       maxWorkers: boundVitestMaxWorkers(
         Math.max(1, Math.min(fcDeepSweepActive ? 3 : 8, NodeOS.availableParallelism() - 1))
-      ),
-    },
+      )
+    }
   })
-);
+)
 
 // decision: doctest-files-run-four-at-a-time
-const doctestFileWorkers = boundVitestMaxWorkers(Math.max(1, Math.min(4, NodeOS.availableParallelism() - 1)));
+const doctestFileWorkers = boundVitestMaxWorkers(Math.max(1, Math.min(4, NodeOS.availableParallelism() - 1)))
 
 // Projects that extend the root concatenate `include`, so the root include is cleared and each
 // project names its own files.
@@ -154,8 +157,8 @@ const unitTest = {
         name: "shared",
         include: ["test/**/*.test.{ts,tsx}"],
         exclude: [...isolatedSuites, ...repoScanSuites],
-        isolate: false,
-      },
+        isolate: false
+      }
     },
     {
       extends: true,
@@ -163,12 +166,12 @@ const unitTest = {
         name: "isolated",
         include: isolatedSuites,
         // Even under coverage (vitest.shared.ts shares the graph there by default).
-        isolate: true,
-      },
-    },
-  ],
-};
+        isolate: true
+      }
+    }
+  ]
+}
 
 export default vitestDoctestActive
   ? mergeConfig(config, { test: { isolate: true, maxWorkers: doctestFileWorkers } })
-  : { ...config, test: { ...config.test, ...(fcDeepSweepActive ? { projects: sweepProjects } : unitTest) } };
+  : { ...config, test: { ...config.test, ...(fcDeepSweepActive ? { projects: sweepProjects } : unitTest) } }

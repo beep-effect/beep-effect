@@ -9,10 +9,11 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import { agentCiKeys } from "./agentCi.ts";
-import { colorKeys } from "./colorDepth.ts";
-import { terminalKeys } from "./osc8/detect.ts";
+import * as A from "effect/Array"
+
+import { agentCiKeys } from "./agentCi.ts"
+import { colorKeys } from "./colorDepth.ts"
+import { terminalKeys } from "./osc8/detect.ts"
 
 /**
  * Every environment variable any detector reads: the union of the agent/CI, colour and terminal key lists, without
@@ -30,4 +31,4 @@ import { terminalKeys } from "./osc8/detect.ts";
  * @category constants
  * @since 0.0.0
  */
-export const allKeys: ReadonlyArray<string> = A.dedupe([...agentCiKeys, ...colorKeys, ...terminalKeys]);
+export const allKeys: ReadonlyArray<string> = A.dedupe([...agentCiKeys, ...colorKeys, ...terminalKeys])

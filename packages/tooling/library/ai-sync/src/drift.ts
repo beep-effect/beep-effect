@@ -5,34 +5,35 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import { GENERATED_TIER_ONE_SOURCE_METADATA } from "./_generated/source-metadata.gen.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+
+import { GENERATED_TIER_ONE_SOURCE_METADATA } from "./_generated/source-metadata.gen.ts"
 import {
-  fetchSourceText,
   GENERATED_SCHEMAS_PATH,
   GENERATED_SOURCE_METADATA_PATH,
+  fetchSourceText,
   hashSourceText,
   renderGeneratedSchemas,
-  renderGeneratedSourceMetadata,
-} from "./generator.ts";
-import { AiSyncDriftFinding, AiSyncDriftReport, AiSyncError, AiSyncSourceMetadata } from "./models.ts";
-import { TIER_ONE_SOURCES } from "./source-map.ts";
+  renderGeneratedSourceMetadata
+} from "./generator.ts"
+import { AiSyncDriftFinding, AiSyncDriftReport, AiSyncError, AiSyncSourceMetadata } from "./models.ts"
+import { TIER_ONE_SOURCES } from "./source-map.ts"
 
 const packageRoot = Effect.fn("AiSync.driftPackageRoot")(function* () {
-  const path = yield* Path.Path;
-  return path.resolve(import.meta.dirname, "..");
-});
+  const path = yield* Path.Path
+  return path.resolve(import.meta.dirname, "..")
+})
 
 const readPackageFile = Effect.fn("AiSync.readPackageFile")(function* (relativePath: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* packageRoot();
-  return yield* fs.readFileString(path.join(root, relativePath));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = yield* packageRoot()
+  return yield* fs.readFileString(path.join(root, relativePath))
+})
 
 /**
  * Decode committed generated source metadata.
@@ -58,11 +59,11 @@ export const getGeneratedSourceMetadata = Effect.fn("AiSync.getGeneratedSourceMe
     Effect.mapError((cause) =>
       AiSyncError.make({
         message: "Generated source metadata failed schema validation.",
-        cause: O.some(cause),
+        cause: O.some(cause)
       })
     )
-  );
-});
+  )
+})
 
 /**
  * Offline generated artifact freshness check.
@@ -93,21 +94,21 @@ export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts
     Effect.mapError((cause) =>
       AiSyncError.make({
         message: `Missing generated schemas at ${GENERATED_SCHEMAS_PATH}. Run bun run generate.`,
-        cause: O.some(cause),
+        cause: O.some(cause)
       })
     )
-  );
+  )
   const sourceMetadataText = yield* readPackageFile(GENERATED_SOURCE_METADATA_PATH).pipe(
     Effect.mapError((cause) =>
       AiSyncError.make({
         message: `Missing generated source metadata at ${GENERATED_SOURCE_METADATA_PATH}. Run bun run generate.`,
-        cause: O.some(cause),
+        cause: O.some(cause)
       })
     )
-  );
-  const expectedSchemaText = renderGeneratedSchemas();
-  const generatedSources = yield* getGeneratedSourceMetadata();
-  const expectedSources = TIER_ONE_SOURCES;
+  )
+  const expectedSchemaText = renderGeneratedSchemas()
+  const generatedSources = yield* getGeneratedSourceMetadata()
+  const expectedSources = TIER_ONE_SOURCES
   const metadataMatchesSourceMap =
     A.length(generatedSources) === A.length(expectedSources) &&
     A.every(expectedSources, (expected) =>
@@ -115,19 +116,19 @@ export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts
         generatedSources,
         (actual) => AiSyncSourceMetadata.hasSameIdentity(actual, expected) && O.isSome(actual.contentHash)
       )
-    );
-  const expectedSourceMetadataText = renderGeneratedSourceMetadata(generatedSources);
+    )
+  const expectedSourceMetadataText = renderGeneratedSourceMetadata(generatedSources)
   if (
     schemaText !== expectedSchemaText ||
     sourceMetadataText !== expectedSourceMetadataText ||
     !metadataMatchesSourceMap
   ) {
     return yield* AiSyncError.make({
-      message: "Generated AI sync schema artifacts are stale. Run bun run generate.",
-    });
+      message: "Generated AI sync schema artifacts are stale. Run bun run generate."
+    })
   }
-  return AiSyncDriftReport.make({ mode: "local", findings: [] });
-});
+  return AiSyncDriftReport.make({ mode: "local", findings: [] })
+})
 
 /**
  * Compare a set of sources with an injected fetcher.
@@ -165,8 +166,8 @@ export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts
  * @since 0.0.0
  */
 export const checkSourceDriftWithFetcher = <R>(options: {
-  readonly sources: ReadonlyArray<AiSyncSourceMetadata>;
-  readonly fetcher: (source: AiSyncSourceMetadata) => Effect.Effect<string, AiSyncError, R>;
+  readonly sources: ReadonlyArray<AiSyncSourceMetadata>
+  readonly fetcher: (source: AiSyncSourceMetadata) => Effect.Effect<string, AiSyncError, R>
 }): Effect.Effect<ReadonlyArray<AiSyncDriftFinding>, AiSyncError, R> =>
   Effect.forEach(
     options.sources,
@@ -181,13 +182,13 @@ export const checkSourceDriftWithFetcher = <R>(options: {
                   sourceId: source.id,
                   expectedHash: source.contentHash,
                   actualHash,
-                  message: `${source.id} content hash differs from committed metadata.`,
+                  message: `${source.id} content hash differs from committed metadata.`
                 })
               )
         )
       ),
     { concurrency: 3 }
-  ).pipe(Effect.map(A.flatten));
+  ).pipe(Effect.map(A.flatten))
 
 /**
  * Networked strict drift check against committed Tier-1 hashes.
@@ -217,8 +218,8 @@ export const checkSourceDriftWithFetcher = <R>(options: {
  * @since 0.0.0
  */
 export const checkStrictDrift = Effect.fn("AiSync.checkStrictDrift")(function* () {
-  const generatedSources = yield* getGeneratedSourceMetadata();
-  const findings = yield* checkSourceDriftWithFetcher({ sources: generatedSources, fetcher: fetchSourceText });
+  const generatedSources = yield* getGeneratedSourceMetadata()
+  const findings = yield* checkSourceDriftWithFetcher({ sources: generatedSources, fetcher: fetchSourceText })
 
-  return AiSyncDriftReport.make({ mode: "strict", findings });
-});
+  return AiSyncDriftReport.make({ mode: "strict", findings })
+})

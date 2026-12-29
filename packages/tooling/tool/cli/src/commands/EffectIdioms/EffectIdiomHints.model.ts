@@ -14,10 +14,11 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdiomHints.model");
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdiomHints.model")
 
 /**
  * **Example** (Describe a tell row)
@@ -44,11 +45,11 @@ export class EffectIdiomTell extends S.Opaque<EffectIdiomTell, { readonly brand:
     namePattern: S.RegExp,
     module: S.NonEmptyString,
     exports: S.NonEmptyArray(S.NonEmptyString),
-    quietWhen: S.NonEmptyArray(S.NonEmptyString),
+    quietWhen: S.NonEmptyArray(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("EffectIdiomTell", {
       description:
-        "One effect idiom tell: a declared function, method or class whose name matches `namePattern` hand-rolls `exports` of `module`; a file importing any `quietWhen` module gets no hint from it.",
+        "One effect idiom tell: a declared function, method or class whose name matches `namePattern` hand-rolls `exports` of `module`; a file importing any `quietWhen` module gets no hint from it."
     })
   )
 ) {}
@@ -75,16 +76,16 @@ export const EFFECT_IDIOM_TELLS: ReadonlyArray<EffectIdiomTell> = [
     namePattern: /^(?:clamp|roundTo|between|inRange|isBetween|sum|sumBy|average|mean)$/,
     module: "effect/Number",
     exports: ["clamp", "between", "round", "sumAll"],
-    quietWhen: ["effect/Number", "effect/Array"],
+    quietWhen: ["effect/Number", "effect/Array"]
   }),
   EffectIdiomTell.make({
     id: "escape-regexp",
     namePattern: /^(?:escapeRegExp|escapeRegex|escapeRegexp|regexEscape|escapeForRegex)$/,
     module: "effect/RegExp",
     exports: ["escape"],
-    quietWhen: ["effect/RegExp"],
-  }),
-];
+    quietWhen: ["effect/RegExp"]
+  })
+]
 
 /**
  * **Example** (Build a hint)
@@ -111,11 +112,11 @@ export class EffectIdiomHint extends S.Opaque<EffectIdiomHint, { readonly brand:
     name: S.NonEmptyString,
     tell: S.NonEmptyString,
     module: S.NonEmptyString,
-    exports: S.NonEmptyArray(S.NonEmptyString),
+    exports: S.NonEmptyArray(S.NonEmptyString)
   }).pipe(
     $I.annoteSchema("EffectIdiomHint", {
       description:
-        "One effect idiom hint: the 1-based line and name of the declaration, the tell that fired, and the module and exports to use instead.",
+        "One effect idiom hint: the 1-based line and name of the declaration, the tell that fired, and the module and exports to use instead."
     })
   )
 ) {}

@@ -13,32 +13,26 @@
  * @since 0.0.0
  */
 
-import { Sha256Hex } from "@beep/schema";
-import { XdgBase } from "@beep/xdg/XdgBase";
-import * as A from "effect/Array";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as F from "effect/Function";
-import { dual, flow } from "effect/Function";
-import * as Match from "effect/Match";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import {
-  assertArchive,
-  assertSignedBinaries,
-  copyDirectory,
-  ensureRuntime,
-  ensureWindowsBindings,
-  NativeAddonExternals,
-  run,
-} from "./internal/steps.ts";
-import { McpbPackageFailure } from "./McpbKit.errors.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as F from "effect/Function"
+import { dual, flow } from "effect/Function"
+import * as Match from "effect/Match"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import * as Digest from "effect/crypto/Digest"
+
+import { Sha256Hex } from "@beep/schema"
+import { XdgBase } from "@beep/xdg/XdgBase"
+
+import { McpbPackageFailure } from "./McpbKit.errors.ts"
+import type { McpbPackageSpec } from "./McpbKit.models.ts"
 import {
   McpbLaunch,
   McpbManifest,
@@ -46,9 +40,17 @@ import {
   McpbRuntimePin,
   McpbTarget,
   McpbTargetSelection,
-  McpbTargetSpec,
-} from "./McpbKit.models.ts";
-import type { McpbPackageSpec } from "./McpbKit.models.ts";
+  McpbTargetSpec
+} from "./McpbKit.models.ts"
+import {
+  NativeAddonExternals,
+  assertArchive,
+  assertSignedBinaries,
+  copyDirectory,
+  ensureRuntime,
+  ensureWindowsBindings,
+  run
+} from "./internal/steps.ts"
 
 /**
  * The official Bun runtime a Windows bundle ships.
@@ -77,8 +79,8 @@ export const mcpbWindowsRuntime = McpbRuntimePin.make({
   version: "1.5.0",
   asset: "bun-windows-x64",
   executable: "bun.exe",
-  sha256: Sha256Hex.make("a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511"),
-});
+  sha256: Sha256Hex.make("a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511")
+})
 
 /**
  * What one target ships for an app: its launch, bindings and platform.
@@ -109,33 +111,31 @@ export const mcpbWindowsRuntime = McpbRuntimePin.make({
  * @since 0.0.0
  */
 export const mcpbTargetSpec: {
-  (appName: string): (target: McpbTarget) => McpbTargetSpec;
-  (target: McpbTarget, appName: string): McpbTargetSpec;
-} = dual(
-  2,
-  (target: McpbTarget, appName: string): McpbTargetSpec =>
-    McpbTarget.match(target, {
-      "linux-x64": () =>
-        McpbTargetSpec.make({
-          target,
-          launch: { kind: "compiled", bunTarget: "bun-linux-x64", executable: appName },
-          nativePackage: "node-bindings-linux-x64",
-          platform: "linux",
-        }),
-      "windows-x64": () =>
-        McpbTargetSpec.make({
-          target,
-          launch: {
-            kind: "runtime-script",
-            runtime: mcpbWindowsRuntime,
-            runtimeArgs: ["--no-env-file"],
-            script: `${appName}.js`,
-          },
-          nativePackage: "node-bindings-win32-x64",
-          platform: "win32",
-        }),
-    })
-);
+  (appName: string): (target: McpbTarget) => McpbTargetSpec
+  (target: McpbTarget, appName: string): McpbTargetSpec
+} = dual(2, (target: McpbTarget, appName: string): McpbTargetSpec =>
+  McpbTarget.match(target, {
+    "linux-x64": () =>
+      McpbTargetSpec.make({
+        target,
+        launch: { kind: "compiled", bunTarget: "bun-linux-x64", executable: appName },
+        nativePackage: "node-bindings-linux-x64",
+        platform: "linux"
+      }),
+    "windows-x64": () =>
+      McpbTargetSpec.make({
+        target,
+        launch: {
+          kind: "runtime-script",
+          runtime: mcpbWindowsRuntime,
+          runtimeArgs: ["--no-env-file"],
+          script: `${appName}.js`
+        },
+        nativePackage: "node-bindings-win32-x64",
+        platform: "win32"
+      })
+  })
+)
 
 /**
  * The full `manifest.json` object of one target: the app's fields plus the
@@ -177,16 +177,16 @@ export const mcpbTargetSpec: {
  * @since 0.0.0
  */
 export const mcpbManifest: {
-  (target: McpbTargetSpec): (fields: McpbManifestFields) => McpbManifest;
-  (fields: McpbManifestFields, target: McpbTargetSpec): McpbManifest;
+  (target: McpbTargetSpec): (fields: McpbManifestFields) => McpbManifest
+  (fields: McpbManifestFields, target: McpbTargetSpec): McpbManifest
 } = dual(2, (fields: McpbManifestFields, { launch, platform }: McpbTargetSpec): McpbManifest => {
   const { args, executable } = McpbLaunch.match(launch, {
     compiled: (compiled) => ({ executable: compiled.executable, args: A.empty<string>() }),
     "runtime-script": ({ runtime, runtimeArgs, script }) => ({
       executable: runtime.executable,
-      args: [...runtimeArgs, `\${__dirname}/${script}`],
-    }),
-  });
+      args: [...runtimeArgs, `\${__dirname}/${script}`]
+    })
+  })
   return McpbManifest.make({
     manifest_version: "0.3",
     name: fields.name,
@@ -208,18 +208,18 @@ export const mcpbManifest: {
           R.toEntries,
           A.sort(Order.mapInput(Str.Order, ([key]: readonly [string, string]) => key)),
           R.fromEntries
-        ),
-      },
+        )
+      }
     },
     user_config: R.map(fields.userConfig, ({ description, required, title, type }) => ({
       type,
       title,
       description,
-      required,
+      required
     })),
-    tools: A.map(fields.tools, ({ description, name }) => ({ name, description })),
-  });
-});
+    tools: A.map(fields.tools, ({ description, name }) => ({ name, description }))
+  })
+})
 
 /**
  * The directory the pinned Windows downloads are cached in:
@@ -246,39 +246,39 @@ export const mcpbManifest: {
  * @since 0.0.0
  */
 export const mcpbCacheDirectory = Effect.gen(function* () {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const cacheHome = yield* XdgBase.require("cache").pipe(
     Effect.mapError((cause) =>
       McpbPackageFailure.make({
         cause,
-        message: "Cannot resolve the cache directory: set an absolute XDG_CACHE_HOME or HOME.",
+        message: "Cannot resolve the cache directory: set an absolute XDG_CACHE_HOME or HOME."
       })
     )
-  );
-  return path.join(cacheHome, "beep", "mcpb");
-});
+  )
+  return path.join(cacheHome, "beep", "mcpb")
+})
 
-const encodeManifest = S.encodeEffect(S.fromJsonString(McpbManifest, { space: 2 }));
+const encodeManifest = S.encodeEffect(S.fromJsonString(McpbManifest, { space: 2 }))
 
 const packageTarget = Effect.fn("McpbPackage.packageTarget")(function* (
   spec: McpbPackageSpec,
   target: McpbTarget,
   outputRoot: string
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { appName, repoRoot } = spec;
-  const targetSpec = mcpbTargetSpec(target, appName);
-  const { launch, nativePackage, platform } = targetSpec;
-  const resolvedOutputRoot = path.resolve(repoRoot, outputRoot);
-  const bundleDir = path.resolve(resolvedOutputRoot, target);
-  const archivePath = path.resolve(resolvedOutputRoot, `${appName}-${target}.mcpb`);
-  const entrypoint = `apps/${appName}/src/bin.ts`;
-  const externals = A.flatMap(NativeAddonExternals, (external) => ["--external", external]);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const { appName, repoRoot } = spec
+  const targetSpec = mcpbTargetSpec(target, appName)
+  const { launch, nativePackage, platform } = targetSpec
+  const resolvedOutputRoot = path.resolve(repoRoot, outputRoot)
+  const bundleDir = path.resolve(resolvedOutputRoot, target)
+  const archivePath = path.resolve(resolvedOutputRoot, `${appName}-${target}.mcpb`)
+  const entrypoint = `apps/${appName}/src/bin.ts`
+  const externals = A.flatMap(NativeAddonExternals, (external) => ["--external", external])
   const nativeSource =
     target === "windows-x64"
       ? yield* Effect.flatMap(mcpbCacheDirectory, (cacheDir) => ensureWindowsBindings(cacheDir, repoRoot))
-      : path.resolve(repoRoot, "node_modules", "@duckdb", nativePackage);
+      : path.resolve(repoRoot, "node_modules", "@duckdb", nativePackage)
   const stagedBeforeBundleRemoval = yield* McpbLaunch.match(launch, {
     compiled: ({ bunTarget, executable }) =>
       Effect.succeed({
@@ -292,10 +292,10 @@ const packageTarget = Effect.fn("McpbPackage.packageTarget")(function* (
             entrypoint,
             `--outfile=${path.join(bundleDir, executable)}`,
             "--asset-naming=[name].[ext]",
-            ...externals,
+            ...externals
           ],
           { cwd: repoRoot }
-        ),
+        )
       }),
     "runtime-script": ({ runtime, script }) =>
       Effect.map(
@@ -311,7 +311,7 @@ const packageTarget = Effect.fn("McpbPackage.packageTarget")(function* (
               `--outdir=${bundleDir}`,
               `--entry-naming=${script}`,
               "--asset-naming=[name].[ext]",
-              ...externals,
+              ...externals
             ],
             { cwd: repoRoot }
           ).pipe(
@@ -324,32 +324,32 @@ const packageTarget = Effect.fn("McpbPackage.packageTarget")(function* (
                   )
                 )
             )
-          ),
+          )
         })
-      ),
-  });
-  yield* fs.remove(bundleDir, { recursive: true, force: true });
-  yield* fs.makeDirectory(bundleDir, { recursive: true });
+      )
+  })
+  yield* fs.remove(bundleDir, { recursive: true, force: true })
+  yield* fs.makeDirectory(bundleDir, { recursive: true })
   const manifest = yield* encodeManifest(mcpbManifest(McpbManifestFields.make(spec.manifest), targetSpec)).pipe(
     Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed encoding the ${target} manifest.` }))
-  );
-  yield* fs.writeFileString(path.join(bundleDir, "manifest.json"), `${manifest}\n`);
-  yield* stagedBeforeBundleRemoval.build;
-  yield* copyDirectory(nativeSource, path.join(bundleDir, "node_modules", "@duckdb", nativePackage));
+  )
+  yield* fs.writeFileString(path.join(bundleDir, "manifest.json"), `${manifest}\n`)
+  yield* stagedBeforeBundleRemoval.build
+  yield* copyDirectory(nativeSource, path.join(bundleDir, "node_modules", "@duckdb", nativePackage))
   yield* assertSignedBinaries({
     bundleDir,
-    allowedUnsigned: [`node_modules/@duckdb/${nativePackage}/duckdb.node`],
-  }).pipe(Effect.when(Effect.succeed(platform === "win32")));
-  yield* fs.remove(archivePath, { force: true });
-  yield* run(["zip", "-q", "-r", archivePath, "."], { cwd: bundleDir });
+    allowedUnsigned: [`node_modules/@duckdb/${nativePackage}/duckdb.node`]
+  }).pipe(Effect.when(Effect.succeed(platform === "win32")))
+  yield* fs.remove(archivePath, { force: true })
+  yield* run(["zip", "-q", "-r", archivePath, "."], { cwd: bundleDir })
   yield* assertArchive({
     archivePath,
     files: stagedBeforeBundleRemoval.files,
     nativePackage,
-    forbiddenFragments: spec.forbiddenArchiveFragments,
-  });
-  yield* Effect.logInfo("MCPB packaged", { archivePath, target });
-});
+    forbiddenFragments: spec.forbiddenArchiveFragments
+  })
+  yield* Effect.logInfo("MCPB packaged", { archivePath, target })
+})
 
 /**
  * The `.mcpb` packaging command for one app, with `--target` and `--output`
@@ -409,9 +409,7 @@ export const makeMcpbPackageCommand = (spec: McpbPackageSpec) =>
     spec.commandName,
     {
       output: Flag.Directory("output").pipe(Flag.withDefault(`apps/${spec.appName}/.mcpb`)),
-      target: Flag.Literals("target", McpbTargetSelection.literals).pipe(
-        Flag.withDefault(McpbTargetSelection.Enum.all)
-      ),
+      target: Flag.Literals("target", McpbTargetSelection.literals).pipe(Flag.withDefault(McpbTargetSelection.Enum.all))
     },
     Effect.fnUntraced(function* ({ output, target }) {
       const targets = Match.value(target).pipe(
@@ -419,13 +417,13 @@ export const makeMcpbPackageCommand = (spec: McpbPackageSpec) =>
         Match.when("linux-x64", () => [McpbTarget.Enum["linux-x64"]]),
         Match.when("windows-x64", () => [McpbTarget.Enum["windows-x64"]]),
         Match.exhaustive
-      );
+      )
       yield* Effect.forEach(targets, (targetName) => packageTarget(spec, targetName, output), {
         concurrency: 1,
-        discard: true,
-      });
+        discard: true
+      })
     })
-  );
+  )
 
 /**
  * The app's packaging command, run against the process arguments, with the
@@ -465,4 +463,4 @@ export const mcpbPackageProgram = flow(
   makeMcpbPackageCommand,
   Command.run({ version: "0.0.0" }),
   Effect.provide(Digest.layerWebCrypto)
-);
+)

@@ -10,16 +10,19 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as GitHub from "@alchemy.run/github";
-import { $InfraGithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as ProviderModule from "alchemy/Provider";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as S from "effect/Schema";
-import type { ResourceClass, ResourceLike } from "alchemy/Resource";
 
-const $I = $InfraGithubId.create("ReadOnlyProviders");
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+
+import * as GitHub from "@alchemy.run/github"
+import * as ProviderModule from "alchemy/Provider"
+import type { ResourceClass, ResourceLike } from "alchemy/Resource"
+
+import { $InfraGithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $InfraGithubId.create("ReadOnlyProviders")
 
 /**
  * **Example** (Narrow a mutating operation)
@@ -35,13 +38,13 @@ const $I = $InfraGithubId.create("ReadOnlyProviders");
  */
 export const MutatingOperation = LiteralKit(["precreate", "reconcile", "delete"]).pipe(
   $I.annoteSchema("MutatingOperation", { description: "A provider lifecycle operation that writes to GitHub." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type MutatingOperation = typeof MutatingOperation.Type;
+export type MutatingOperation = typeof MutatingOperation.Type
 
 /**
  * Raised when a preview stage reaches a mutating provider operation; no request was sent.
@@ -64,7 +67,7 @@ export class PreviewStageIsReadOnly extends S.TaggedError<PreviewStageIsReadOnly
   "PreviewStageIsReadOnly",
   { stage: S.String, resourceType: S.String, operation: MutatingOperation },
   $I.annote("PreviewStageIsReadOnly", {
-    description: "A stage other than prod tried to write to GitHub; it is plan-only and nothing was sent.",
+    description: "A stage other than prod tried to write to GitHub; it is plan-only and nothing was sent."
   })
 ) {}
 
@@ -76,17 +79,17 @@ const readOnly = <R extends ResourceLike, E, RIn>(
   ProviderModule.effect(
     resource,
     Effect.gen(function* () {
-      const base = yield* ProviderModule.Provider<R>(resource.Type);
+      const base = yield* ProviderModule.Provider<R>(resource.Type)
       const refuse = (operation: MutatingOperation) => () =>
-        Effect.fail(PreviewStageIsReadOnly.make({ stage, resourceType: resource.Type, operation }));
+        Effect.fail(PreviewStageIsReadOnly.make({ stage, resourceType: resource.Type, operation }))
       return {
         ...base,
         precreate: refuse("precreate"),
         reconcile: refuse("reconcile"),
-        delete: refuse("delete"),
-      };
+        delete: refuse("delete")
+      }
     })
-  ).pipe(Layer.provide(shipped));
+  ).pipe(Layer.provide(shipped))
 
 /**
  * The read-only providers for every resource type either stack declares
@@ -121,4 +124,4 @@ export const readOnlyGitHubProviders = (stage: string) =>
     readOnly(GitHub.Variable, GitHub.VariableProvider(), stage),
     readOnly(GitHub.Label, GitHub.LabelProvider(), stage),
     readOnly(GitHub.Secret, GitHub.SecretProvider(), stage)
-  );
+  )

@@ -13,23 +13,25 @@
  * the worktree was removed.
  */
 
-import { worktreeCommand } from "@beep/repo-cli/commands/Worktree";
-import * as A from "effect/Array";
-import * as Command from "effect/cli/Command";
-import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import { FenceInvokerLayer, reportFenceOutcome } from "./FenceInvoker.ts";
+import * as A from "effect/Array"
+import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Command from "effect/cli/Command"
 
-const name = O.getOrThrow(A.get(process.argv, 2));
+import { worktreeCommand } from "@beep/repo-cli/commands/Worktree"
+
+import { FenceInvokerLayer, reportFenceOutcome } from "./FenceInvoker.ts"
+
+const name = O.getOrThrow(A.get(process.argv, 2))
 
 const failureMessage = (error: unknown): string =>
-  P.hasProperty(error, "message") && P.isString(error.message) ? error.message : String(error);
+  P.hasProperty(error, "message") && P.isString(error.message) ? error.message : String(error)
 
-await using runtime = ManagedRuntime.make(FenceInvokerLayer);
+await using runtime = ManagedRuntime.make(FenceInvokerLayer)
 const ok = await runtime.runPromise(
   Command.runWith(worktreeCommand, { version: "0.0.0" })(["remove", name, "--archive", "--delete-branch"]).pipe(
     reportFenceOutcome({ onFailure: failureMessage, onSuccess: () => "removed" })
   )
-);
-process.exitCode = ok ? 0 : 1;
+)
+process.exitCode = ok ? 0 : 1

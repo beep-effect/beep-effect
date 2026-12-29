@@ -5,17 +5,18 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { A, Str } from "@beep/utils";
-import { constant, dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
+import { constant, dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Ci/CiLanePartitions");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { A, Str } from "@beep/utils"
+
+const $I = $RepoCliId.create("commands/Ci/CiLanePartitions")
 
 /**
  * Repository-relative path to the committed CI lane partition table.
@@ -31,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiLanePartitions");
  * @category constants
  * @since 0.0.0
  */
-export const CI_LANE_PARTITION_TABLE_PATH = "packages/tooling/tool/cli/src/commands/Ci/CiLanePartitions.ts";
+export const CI_LANE_PARTITION_TABLE_PATH = "packages/tooling/tool/cli/src/commands/Ci/CiLanePartitions.ts"
 
 /**
  * **Example** (Recognize a partitioned lane)
@@ -47,9 +48,9 @@ export const CI_LANE_PARTITION_TABLE_PATH = "packages/tooling/tool/cli/src/comma
  */
 export const PartitionedCiLane = LiteralKit(["lint", "test-unit", "test-integration"]).pipe(
   $I.annoteSchema("PartitionedCiLane", {
-    description: "CI lane whose executable package tasks have deterministic hosted partitions.",
+    description: "CI lane whose executable package tasks have deterministic hosted partitions."
   })
-);
+)
 
 /**
  * **Example** (Type a partitioned lane)
@@ -64,7 +65,7 @@ export const PartitionedCiLane = LiteralKit(["lint", "test-unit", "test-integrat
  * @category models
  * @since 0.0.0
  */
-export type PartitionedCiLane = typeof PartitionedCiLane.Type;
+export type PartitionedCiLane = typeof PartitionedCiLane.Type
 
 /**
  * **Details**
@@ -110,12 +111,12 @@ export const CiLanePartitionId = LiteralKit([
   "unit-f",
   "unit-g",
   "unit-h",
-  "int-rest",
+  "int-rest"
 ]).pipe(
   $I.annoteSchema("CiLanePartitionId", {
-    description: "Stable identifier for one hosted Lint, Test Unit or Test Integration partition.",
+    description: "Stable identifier for one hosted Lint, Test Unit or Test Integration partition."
   })
-);
+)
 
 /**
  * **Example** (Type a unit partition)
@@ -130,7 +131,7 @@ export const CiLanePartitionId = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type CiLanePartitionId = typeof CiLanePartitionId.Type;
+export type CiLanePartitionId = typeof CiLanePartitionId.Type
 
 /**
  * **Details**
@@ -154,7 +155,7 @@ export type CiLanePartitionId = typeof CiLanePartitionId.Type;
 export class CiLanePartitionShard extends S.Opaque<CiLanePartitionShard, { readonly brand: unique symbol }>()(
   S.Struct({
     index: S.Int.check(S.isGreaterThanOrEqualTo(1)),
-    total: S.Int.check(S.isGreaterThanOrEqualTo(2)),
+    total: S.Int.check(S.isGreaterThanOrEqualTo(2))
   })
     .check(
       S.makeFilter(
@@ -162,13 +163,13 @@ export class CiLanePartitionShard extends S.Opaque<CiLanePartitionShard, { reado
         $I.annote("CiLanePartitionShardIndexBoundCheck", {
           title: "CI Lane Partition Shard Index Bound",
           description: "Checks that a Vitest shard index never exceeds its shard total.",
-          message: "Shard index must not exceed the shard total.",
+          message: "Shard index must not exceed the shard total."
         })
       )
     )
     .pipe(
       $I.annoteSchema("CiLanePartitionShard", {
-        description: "One-based Vitest --shard slice (index/total) forwarded by a sharded CI lane partition.",
+        description: "One-based Vitest --shard slice (index/total) forwarded by a sharded CI lane partition."
       })
     )
 ) {}
@@ -202,7 +203,7 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
     packages: S.Array(S.String),
     weightSeconds: S.optionalKey(S.Finite),
     shard: S.optionalKey(CiLanePartitionShard),
-    startFirst: S.String.pipe(S.Array, S.optionalKey),
+    startFirst: S.String.pipe(S.Array, S.optionalKey)
   })
     .check(
       S.makeFilter(
@@ -211,13 +212,13 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
         $I.annote("CiLanePartitionBinWeightCheck", {
           title: "CI Lane Partition Bin Weight",
           description: "Checks that a partition of whole packages carries its measured weight.",
-          message: "A partition without a shard needs weightSeconds.",
+          message: "A partition without a shard needs weightSeconds."
         })
       )
     )
     .pipe(
       $I.annoteSchema("CiLanePartition", {
-        description: "Schema-backed package assignment of one CI lane partition, with the measured weight of a bin.",
+        description: "Schema-backed package assignment of one CI lane partition, with the measured weight of a bin."
       })
     )
 ) {}
@@ -281,8 +282,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/skill-contract",
       "@beep/ui",
       "@beep/uspto",
-      "@beep/schema",
-    ],
+      "@beep/schema"
+    ]
   }),
   CiLanePartition.make({
     id: "lint-b",
@@ -305,105 +306,105 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/sanity",
       "@beep/shared-domain",
       "@beep/text",
-      "@beep/libpff",
-    ],
+      "@beep/libpff"
+    ]
   }),
   CiLanePartition.make({
     id: "repo-cli-1",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 1, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 1, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-2",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 2, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 2, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-3",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 3, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 3, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-4",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 4, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 4, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-5",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 5, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 5, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-6",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 6, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 6, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-7",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 7, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 7, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-8",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 8, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 8, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-9",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 9, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 9, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-10",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 10, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 10, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-11",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 11, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 11, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-12",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 12, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 12, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-13",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 13, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 13, total: 14 })
   }),
   CiLanePartition.make({
     id: "repo-cli-14",
     lane: "test-unit",
     packages: ["@beep/repo-cli"],
-    shard: CiLanePartitionShard.make({ index: 14, total: 14 }),
+    shard: CiLanePartitionShard.make({ index: 14, total: 14 })
   }),
   CiLanePartition.make({
     id: "law-practice",
     lane: "test-unit",
     weightSeconds: 118,
-    packages: ["@beep/law-practice-server"],
+    packages: ["@beep/law-practice-server"]
   }),
   CiLanePartition.make({
     id: "unit-a",
     lane: "test-unit",
     weightSeconds: 270,
     startFirst: ["@beep/cli-kit"],
-    packages: ["@beep/cli-kit", "@beep/codegen-kit", "@beep/pglite", "@beep/repo-gate-vitest", "@beep/repo-utils"],
+    packages: ["@beep/cli-kit", "@beep/codegen-kit", "@beep/pglite", "@beep/repo-gate-vitest", "@beep/repo-utils"]
   }),
   CiLanePartition.make({
     id: "unit-b",
@@ -420,8 +421,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/practice-service",
       "@beep/sqlite",
       "@beep/text",
-      "@beep/xdg",
-    ],
+      "@beep/xdg"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-c",
@@ -434,8 +435,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/repo-configs",
       "@beep/runtime-env",
       "@beep/skill-contract",
-      "@beep/technical-drawing",
-    ],
+      "@beep/technical-drawing"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-d",
@@ -450,8 +451,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/infra-cost-controls",
       "@beep/jsonc",
       "@beep/oip-web",
-      "@beep/types",
-    ],
+      "@beep/types"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-e",
@@ -466,8 +467,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/m365",
       "@beep/occt",
       "@beep/repo-workspaces",
-      "@beep/test-runner",
-    ],
+      "@beep/test-runner"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-f",
@@ -483,8 +484,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/lint-rules",
       "@beep/schema",
       "@beep/shared-domain",
-      "@beep/utils",
-    ],
+      "@beep/utils"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-g",
@@ -497,8 +498,8 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/hubspot",
       "@beep/infra-github",
       "@beep/repo-cli-kit",
-      "@beep/repo-gate-record",
-    ],
+      "@beep/repo-gate-record"
+    ]
   }),
   CiLanePartition.make({
     id: "unit-h",
@@ -515,16 +516,16 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/repo-gate-run",
       "@beep/sanity",
       "@beep/ui",
-      "@beep/uspto",
-    ],
+      "@beep/uspto"
+    ]
   }),
   CiLanePartition.make({
     id: "int-rest",
     lane: "test-integration",
     weightSeconds: 60,
-    packages: [],
-  }),
-];
+    packages: []
+  })
+]
 
 /**
  * Order a partition's items so its `startFirst` packages lead, in their listed order.
@@ -558,11 +559,11 @@ export const ciLaneStartOrder: {
     items: ReadonlyArray<Item>,
     startFirst: ReadonlyArray<string>,
     nameOf: (item: Item) => string
-  ): ReadonlyArray<Item>;
+  ): ReadonlyArray<Item>
   <Item>(
     startFirst: ReadonlyArray<string>,
     nameOf: (item: Item) => string
-  ): (items: ReadonlyArray<Item>) => ReadonlyArray<Item>;
+  ): (items: ReadonlyArray<Item>) => ReadonlyArray<Item>
 } = dual(
   3,
   <Item>(
@@ -579,7 +580,7 @@ export const ciLaneStartOrder: {
         )
       )
     )
-);
+)
 
 /**
  * Default placement for one executable package the curated table does not name.
@@ -599,16 +600,16 @@ export const ciLaneStartOrder: {
 export class CiLaneDefaultPlacement extends S.Opaque<CiLaneDefaultPlacement, { readonly brand: unique symbol }>()(
   S.Struct({
     packageName: S.String,
-    partition: CiLanePartitionId,
+    partition: CiLanePartitionId
   }).pipe(
     $I.annoteSchema("CiLaneDefaultPlacement", {
-      description: "Name-derived partition assigned to an executable package absent from the curated table.",
+      description: "Name-derived partition assigned to an executable package absent from the curated table."
     })
   )
 ) {}
 
-const FNV_OFFSET_BASIS = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
+const FNV_OFFSET_BASIS = 0x811c9dc5
+const FNV_PRIME = 0x01000193
 
 // decision: stable-placement-hash
 const stablePackageNameHash = (packageName: string): number =>
@@ -616,9 +617,9 @@ const stablePackageNameHash = (packageName: string): number =>
     A.makeBy(Str.length(packageName), (index) => O.getOrElse(Str.charCodeAt(index)(packageName), constant(Number.NaN))),
     FNV_OFFSET_BASIS,
     (hash, codeUnit) => Math.imul(hash ^ codeUnit, FNV_PRIME) >>> 0
-  );
+  )
 
-const partitionIdOrder: Order.Order<CiLanePartition> = Order.mapInput(Order.String, (partition) => partition.id);
+const partitionIdOrder: Order.Order<CiLanePartition> = Order.mapInput(Order.String, (partition) => partition.id)
 
 /**
  * Derive the default partition of every executable package the lane's curated bins do not name.
@@ -652,22 +653,22 @@ export const ciLaneDefaultPlacements: {
   (
     lanePartitions: ReadonlyArray<CiLanePartition>,
     taskPackageNames: ReadonlyArray<string>
-  ): ReadonlyArray<CiLaneDefaultPlacement>;
+  ): ReadonlyArray<CiLaneDefaultPlacement>
   (
     taskPackageNames: ReadonlyArray<string>
-  ): (lanePartitions: ReadonlyArray<CiLanePartition>) => ReadonlyArray<CiLaneDefaultPlacement>;
+  ): (lanePartitions: ReadonlyArray<CiLanePartition>) => ReadonlyArray<CiLaneDefaultPlacement>
 } = dual(
   2,
   (
     lanePartitions: ReadonlyArray<CiLanePartition>,
     taskPackageNames: ReadonlyArray<string>
   ): ReadonlyArray<CiLaneDefaultPlacement> => {
-    const assigned = HashSet.fromIterable(A.flatMap(lanePartitions, (partition) => partition.packages));
+    const assigned = HashSet.fromIterable(A.flatMap(lanePartitions, (partition) => partition.packages))
     const bins = pipe(
       lanePartitions,
       A.filter((partition) => P.isUndefined(partition.shard)),
       A.sort(partitionIdOrder)
-    );
+    )
 
     return pipe(
       taskPackageNames,
@@ -681,9 +682,9 @@ export const ciLaneDefaultPlacements: {
         )
       ),
       A.getSomes
-    );
+    )
   }
-);
+)
 
 /**
  * Extend a lane's curated partitions with the default placement of every unlisted executable package.
@@ -709,17 +710,17 @@ export const withCiLaneDefaultPlacements: {
   (
     lanePartitions: ReadonlyArray<CiLanePartition>,
     taskPackageNames: ReadonlyArray<string>
-  ): ReadonlyArray<CiLanePartition>;
+  ): ReadonlyArray<CiLanePartition>
   (
     taskPackageNames: ReadonlyArray<string>
-  ): (lanePartitions: ReadonlyArray<CiLanePartition>) => ReadonlyArray<CiLanePartition>;
+  ): (lanePartitions: ReadonlyArray<CiLanePartition>) => ReadonlyArray<CiLanePartition>
 } = dual(
   2,
   (
     lanePartitions: ReadonlyArray<CiLanePartition>,
     taskPackageNames: ReadonlyArray<string>
   ): ReadonlyArray<CiLanePartition> => {
-    const placements = ciLaneDefaultPlacements(lanePartitions, taskPackageNames);
+    const placements = ciLaneDefaultPlacements(lanePartitions, taskPackageNames)
 
     return A.isReadonlyArrayEmpty(placements)
       ? lanePartitions
@@ -733,8 +734,8 @@ export const withCiLaneDefaultPlacements: {
                 A.filter((placement) => placement.partition === partition.id),
                 A.map((placement) => placement.packageName)
               )
-            ),
+            )
           })
-        );
+        )
   }
-);
+)

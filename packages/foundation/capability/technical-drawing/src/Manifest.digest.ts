@@ -6,9 +6,10 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import { Sha256Hex } from "./Manifest.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as Hex from "effect/encoding/Hex"
+
+import { Sha256Hex } from "./Manifest.schemas.ts"
 
 /**
  * Hash bytes into a lowercase hex SHA-256 digest with Web Crypto.
@@ -34,4 +35,4 @@ import { Sha256Hex } from "./Manifest.schemas.ts";
 export const sha256Hex = (bytes: Uint8Array): Effect.Effect<Sha256Hex> =>
   Effect.promise(() => crypto.subtle.digest("SHA-256", bytes.slice().buffer)).pipe(
     Effect.map((digest) => Sha256Hex.make(Hex.encode(new Uint8Array(digest))))
-  );
+  )

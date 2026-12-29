@@ -4,7 +4,7 @@
  * @since 0.0.0
  */
 
-import { A } from "@beep/utils";
+import { A } from "@beep/utils"
 
 /**
  * Static compiler fields applied to every package-owned synthetic tsgo test config.
@@ -38,6 +38,6 @@ export const testTsgoSyntheticConfigTemplate = {
     incremental: false,
     noEmit: true,
     sourceMap: false,
-    types: ["node", "bun"],
-  },
-};
+    types: ["node", "bun"]
+  }
+}

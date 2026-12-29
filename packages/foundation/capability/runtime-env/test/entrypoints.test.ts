@@ -1,9 +1,10 @@
-import * as Main from "@beep/runtime-env";
-import { assert, describe, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import { assert, describe, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
+import * as Main from "@beep/runtime-env"
 
 describe("the @beep/runtime-env entrypoint", () => {
   it.effect("exports exactly the public runtime surface", () =>
@@ -13,8 +14,8 @@ describe("the @beep/runtime-env entrypoint", () => {
         "Audience",
         "CurrentRuntimeEnv",
         "RuntimeEnv",
-        "TerminalEnv",
-      ]);
+        "TerminalEnv"
+      ])
     })
-  );
-});
+  )
+})

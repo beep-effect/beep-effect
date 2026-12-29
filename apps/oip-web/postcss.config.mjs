@@ -1,1 +1,1 @@
-export { default } from "@beep/ui/postcss.config";
+export { default } from "@beep/ui/postcss.config"

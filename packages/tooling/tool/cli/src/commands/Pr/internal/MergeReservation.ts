@@ -6,24 +6,27 @@
  * @since 0.0.0
  */
 
-import * as NodeOS from "node:os";
-import { Run } from "@beep/commands/Run";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as ChildProcess from "effect/process/ChildProcess";
-import { PrError } from "../Pr.errors.ts";
+import * as NodeOS from "node:os"
+
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as ChildProcess from "effect/process/ChildProcess"
+
+import { Run } from "@beep/commands/Run"
+
+import { PrError } from "../Pr.errors.ts"
 
 const held = () =>
   PrError.make({
     message:
-      "Merge reservation held: cannot validate the reservation owner and exact-head proof. Check the workstation reservation helper and owner evidence.",
-  });
+      "Merge reservation held: cannot validate the reservation owner and exact-head proof. Check the workstation reservation helper and owner evidence."
+  })
 
 const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const home = yield* Effect.try({ try: () => NodeOS.userInfo().homedir, catch: held });
-  const active = yield* fs.exists(`${home}/.local/state/beep/merge-reservations/active`);
-  if (!active) return true;
+  const fs = yield* FileSystem.FileSystem
+  const home = yield* Effect.try({ try: () => NodeOS.userInfo().homedir, catch: held })
+  const active = yield* fs.exists(`${home}/.local/state/beep/merge-reservations/active`)
+  if (!active) return true
   const code = yield* Run.exitCode(
     ChildProcess.make("python3", [
       `${home}/.cache/beep/orchestrator/bin/merge-reservations.py`,
@@ -33,12 +36,12 @@ const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
       "--pr",
       `${prNumber}`,
       "--head",
-      sha,
+      sha
     ]),
     { timeout: "10 seconds" }
-  );
-  return code === 0;
-});
+  )
+  return code === 0
+})
 
 /**
  * Refuses a merge that another session of this workstation has reserved.
@@ -67,8 +70,8 @@ export const requireMergeReservation = Effect.fn("Pr.requireMergeReservation")(f
   prNumber: number,
   sha: string
 ) {
-  const free = yield* mayMerge(prNumber, sha).pipe(Effect.orElseSucceed(() => false));
+  const free = yield* mayMerge(prNumber, sha).pipe(Effect.orElseSucceed(() => false))
   if (!free) {
-    return yield* held();
+    return yield* held()
   }
-});
+})

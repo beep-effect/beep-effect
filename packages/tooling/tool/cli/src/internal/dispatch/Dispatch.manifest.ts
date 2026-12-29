@@ -25,17 +25,19 @@
  * @since 0.0.0
  */
 
-import { CommandGroupHelp } from "./Dispatch.schemas.ts";
-import type { Git } from "@beep/git/Git";
-import type { FsUtils, TSMorphService } from "@beep/repo-utils";
-import type { BunServices } from "@effect/platform-bun/BunServices";
-import type * as Command from "effect/cli/Command";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as HttpClient from "effect/http/HttpClient";
-import type * as Scope from "effect/Scope";
-import type { CommandTree } from "../../commands/Docs/index.ts";
-import type { RuntimeService } from "./Dispatch.schemas.ts";
+import type { BunServices } from "@effect/platform-bun/BunServices"
+import type * as Scope from "effect/Scope"
+import type * as Command from "effect/cli/Command"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as HttpClient from "effect/http/HttpClient"
+
+import type { Git } from "@beep/git/Git"
+import type { FsUtils, TSMorphService } from "@beep/repo-utils"
+
+import type { CommandTree } from "../../commands/Docs/index.ts"
+import type { RuntimeService } from "./Dispatch.schemas.ts"
+import { CommandGroupHelp } from "./Dispatch.schemas.ts"
 
 /**
  * Services every route runs with: the platform base Layer plus the program scope.
@@ -50,21 +52,21 @@ export type BaseServices =
   | Digest.Digest
   | SecureRandom.SecureRandom
   | Git
-  | Scope.Scope;
+  | Scope.Scope
 
 // The service each `RuntimeService` key provides; a type-level map, never a value.
 interface RuntimeServiceTypes {
-  readonly "command-tree": CommandTree;
-  readonly "fs-utils": FsUtils;
-  readonly "ts-morph": TSMorphService;
+  readonly "command-tree": CommandTree
+  readonly "fs-utils": FsUtils
+  readonly "ts-morph": TSMorphService
 }
 
 // One manifest entry: the schema-modeled help and service keys, plus the facade loader. The
 // loader is behavior, so the entry is not a schema; consumers name it as `CommandGroupRoute`.
 interface CommandGroupRoute {
-  readonly help: CommandGroupHelp;
-  readonly load: () => Promise<Command.Command.Any>;
-  readonly services: ReadonlyArray<RuntimeService>;
+  readonly help: CommandGroupHelp
+  readonly load: () => Promise<Command.Command.Any>
+  readonly services: ReadonlyArray<RuntimeService>
 }
 
 const groupRoute =
@@ -76,7 +78,7 @@ const groupRoute =
     load: () => Promise<
       Command.Command<Name, Input, ContextInput, E, BaseServices | RuntimeServiceTypes[Services[number]]>
     >
-  ): CommandGroupRoute => ({ help: CommandGroupHelp.make(help), services, load });
+  ): CommandGroupRoute => ({ help: CommandGroupHelp.make(help), services, load })
 
 /**
  * Every top-level group in `beep --help` order.
@@ -86,10 +88,9 @@ const groupRoute =
  * @since 0.0.0
  */
 export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
-  groupRoute(
-    { name: "cache", description: "Turbo cache task execution, lint profile, remote-read and R2 operations" },
-    ["fs-utils"]
-  )(() => import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)),
+  groupRoute({ name: "cache", description: "Turbo cache task execution, remote-read and R2 operations" }, ["fs-utils"])(
+    () => import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)
+  ),
   groupRoute({ name: "ci", description: "Continuous integration helper commands" }, ["fs-utils"])(() =>
     import("../../commands/Ci/index.ts").then((module) => module.ciCommand)
   ),
@@ -106,7 +107,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     {
       name: "drawings",
-      description: "Design-figure sheet rendering, filing validation, approval, and reviewer intake",
+      description: "Design-figure sheet rendering, filing validation, approval, and reviewer intake"
     },
     []
   )(() => import("../../commands/Drawings/index.ts").then((module) => module.drawingsCommand)),
@@ -124,7 +125,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     {
       name: "identity",
-      description: "Declared terms: generate and check the identity registry, rebind codes, deprecate terms",
+      description: "Declared terms: generate and check the identity registry, rebind codes, deprecate terms"
     },
     []
   )(() => import("../../commands/Identity/index.ts").then((module) => module.identityCommand)),
@@ -165,14 +166,14 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "push",
       description:
-        "Push the current feature branch to origin under the same name, set upstream, and verify its remote commit.",
+        "Push the current feature branch to origin under the same name, set upstream, and verify its remote commit."
     },
     []
   )(() => import("../../commands/Pr/index.ts").then((module) => module.pushCommand)),
   groupRoute(
     {
       name: "schema-idioms",
-      description: "The generated effect/Schema index and advisory schema field hints (index, lookup, hint)",
+      description: "The generated effect/Schema index and advisory schema field hints (index, lookup, hint)"
     },
     []
   )(() => import("../../commands/SchemaIdioms/index.ts").then((module) => module.schemaIdiomsCommand)),
@@ -180,7 +181,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "effect-idioms",
       description:
-        "The generated index of installed Effect modules grouped by need, and a second look at a finished change (index, lookup, review, try, answer, changes)",
+        "The generated index of installed Effect modules grouped by need, and a second look at a finished change (index, lookup, review, try, answer, changes)"
     },
     []
   )(() => import("../../commands/EffectIdioms/index.ts").then((module) => module.effectIdiomsCommand)),
@@ -192,15 +193,14 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "tsconfig-sync",
       description:
-        "Synchronize repo-managed config files including root tsconfig references, aliases, syncpack, package check and test references, the generated Vitest alias data, and the generated Fallow boundary config",
+        "Synchronize repo-managed config files including root tsconfig references, aliases, syncpack, package check and test references, the generated Vitest alias data, and the generated Fallow boundary config"
     },
     ["fs-utils"]
   )(() => import("../../commands/TsconfigSync/index.ts").then((module) => module.tsconfigSyncCommand)),
   groupRoute(
     {
       name: "version-sync",
-      description:
-        "Compare and rewrite the Bun, Node, Biome, Turbo, Effect and tsrs versions written in more than one place",
+      description: "Compare and rewrite the Bun, Node, Turbo, Effect and tsrs versions written in more than one place"
     },
     ["fs-utils"]
   )(() => import("../../commands/VersionSync/index.ts").then((module) => module.versionSyncCommand)),
@@ -211,8 +211,8 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute(
     { name: "yeet", description: "The old pull request commands. `beep push` and `beep pr` replace them" },
     []
-  )(() => import("../../commands/Yeet/index.ts").then((module) => module.yeetCommand)),
-];
+  )(() => import("../../commands/Yeet/index.ts").then((module) => module.yeetCommand))
+]
 
 /**
  * Root quality-task names (`beep build`, `beep check`, ...) parsed by
@@ -222,7 +222,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
  * @category configuration
  * @since 0.0.0
  */
-export const QUALITY_TASK_NAMES: ReadonlyArray<string> = ["build", "check", "test", "lint", "audit", "coverage"];
+export const QUALITY_TASK_NAMES: ReadonlyArray<string> = ["build", "check", "test", "lint", "audit", "coverage"]
 
 /**
  * Loader for the quality-task route: argv parsing and the task program, on the platform base alone.
@@ -231,4 +231,4 @@ export const QUALITY_TASK_NAMES: ReadonlyArray<string> = ["build", "check", "tes
  * @category configuration
  * @since 0.0.0
  */
-export const loadQualityTasks = () => import("../../commands/Quality/Tasks.ts");
+export const loadQualityTasks = () => import("../../commands/Quality/Tasks.ts")

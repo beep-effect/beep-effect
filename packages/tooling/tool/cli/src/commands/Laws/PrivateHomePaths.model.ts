@@ -21,15 +21,16 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { PacketRoot } from "@beep/repo-cli-kit/CheckoutSubject";
-import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
-import { LiteralKit } from "@beep/schema";
-import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Laws/PrivateHomePaths.model");
+import { $RepoCliId } from "@beep/identity/packages"
+import { PacketRoot } from "@beep/repo-cli-kit/CheckoutSubject"
+import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
+import { LiteralKit } from "@beep/schema"
+import { ArrayKeyDefaultEmpty } from "@beep/schema/SchemaUtils/withKeyDefaults"
+
+const $I = $RepoCliId.create("commands/Laws/PrivateHomePaths.model")
 
 /**
  * **Details**
@@ -52,15 +53,15 @@ const $I = $RepoCliId.create("commands/Laws/PrivateHomePaths.model");
  */
 export const PrivateHomePathRule = LiteralKit(["private-home-path", "exemption-count-mismatch"]).pipe(
   $I.annoteSchema("PrivateHomePathRule", {
-    description: "Rule that produced a private home path finding.",
+    description: "Rule that produced a private home path finding."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PrivateHomePathRule = typeof PrivateHomePathRule.Type;
+export type PrivateHomePathRule = typeof PrivateHomePathRule.Type
 
 /**
  * **Details**
@@ -153,18 +154,18 @@ export const PlaceholderHomeUser = LiteralKit([
   "you",
   "your-user",
   "YOUR_USER",
-  "üser",
+  "üser"
 ]).pipe(
   $I.annoteSchema("PlaceholderHomeUser", {
-    description: "Home directory user name that tracked text may record: a placeholder or service account.",
+    description: "Home directory user name that tracked text may record: a placeholder or service account."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PlaceholderHomeUser = typeof PlaceholderHomeUser.Type;
+export type PlaceholderHomeUser = typeof PlaceholderHomeUser.Type
 
 /**
  * App route segments that follow a `/home` route and are never a login.
@@ -209,18 +210,18 @@ export const HomeRouteSegment = LiteralKit([
   "settings",
   "signin",
   "signup",
-  "welcome",
+  "welcome"
 ]).pipe(
   $I.annoteSchema("HomeRouteSegment", {
-    description: "App page name that follows a /home route; such a path is a route, not a home directory.",
+    description: "App page name that follows a /home route; such a path is a route, not a home directory."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type HomeRouteSegment = typeof HomeRouteSegment.Type;
+export type HomeRouteSegment = typeof HomeRouteSegment.Type
 
 /**
  * **Details**
@@ -251,10 +252,10 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
   S.Struct({
     file: S.String,
     count: S.Int.check(S.isGreaterThan(0)),
-    reason: S.String,
+    reason: S.String
   }).pipe(
     $I.annoteSchema("PrivateHomePathExemption", {
-      description: "One sealed archive allowed to keep an exact number of recorded home paths, with the seal named.",
+      description: "One sealed archive allowed to keep an exact number of recorded home paths, with the seal named."
     })
   )
 ) {}
@@ -281,7 +282,7 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
  * @category constants
  * @since 0.0.0
  */
-export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = [];
+export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = []
 
 /**
  * **Example** (Construct a finding)
@@ -311,10 +312,10 @@ export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { r
     column: S.Int,
     match: S.String,
     rule: PrivateHomePathRule,
-    suggestion: S.String,
+    suggestion: S.String
   }).pipe(
     $I.annoteSchema("PrivateHomePathFinding", {
-      description: "One absolute home path that a git-tracked text file must not record, with its position.",
+      description: "One absolute home path that a git-tracked text file must not record, with its position."
     })
   )
 ) {}
@@ -356,10 +357,10 @@ export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, {
     prunablePackets: S.Array(PacketRoot).pipe(
       S.withConstructorDefault(Effect.succeed(productLeaves.packets)),
       S.withDecodingDefaultKey(Effect.succeed(productLeaves.packets))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("PrivateHomePathsOptions", {
-      description: "Runtime options for the private home path law.",
+      description: "Runtime options for the private home path law."
     })
   )
 ) {}
@@ -395,10 +396,10 @@ export class PrivateHomePathsSummary extends S.Opaque<PrivateHomePathsSummary, {
     exemptFiles: S.Int,
     strictFailure: S.Boolean,
     findings: ArrayKeyDefaultEmpty(PrivateHomePathFinding),
-    skippedExemptions: ArrayKeyDefaultEmpty(S.String),
+    skippedExemptions: ArrayKeyDefaultEmpty(S.String)
   }).pipe(
     $I.annoteSchema("PrivateHomePathsSummary", {
-      description: "Result of one private home path law run over the git-tracked text files.",
+      description: "Result of one private home path law run over the git-tracked text files."
     })
   )
 ) {}

@@ -5,19 +5,20 @@
  * @since 0.0.0
  */
 
-import { repoRunOutputBound, runCaptured, runCapturedStreams } from "@beep/repo-cli-kit/process/StepExec";
-import { DomainError } from "@beep/repo-utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Str from "effect/String";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Str from "effect/String"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { repoRunOutputBound, runCaptured, runCapturedStreams } from "@beep/repo-cli-kit/process/StepExec"
+import { DomainError } from "@beep/repo-utils"
 
 type RepoCommandOutput = {
-  readonly exitCode: number;
-  readonly output: string;
-  readonly truncated: boolean;
-};
+  readonly exitCode: number
+  readonly output: string
+  readonly truncated: boolean
+}
 
 const runRepoCommand = (
   command: string,
@@ -30,7 +31,7 @@ const runRepoCommand = (
   DomainError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > => {
-  const commandText = A.join([command, ...args], " ");
+  const commandText = A.join([command, ...args], " ")
   return runCaptured({
     command,
     args,
@@ -41,9 +42,9 @@ const runRepoCommand = (
     source: "merge",
     bound: repoRunOutputBound,
     trim: true,
-    ...(tee ? { tee: true } : {}),
-  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${commandText}.`)));
-};
+    ...(tee ? { tee: true } : {})
+  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${commandText}.`)))
+}
 
 const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
   Effect.fn(identifier)(function* (
@@ -56,8 +57,8 @@ const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
     DomainError,
     SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
   > {
-    return yield* runRepoCommand(command, args, cwd, env, tee);
-  });
+    return yield* runRepoCommand(command, args, cwd, env, tee)
+  })
 
 /**
  * Execute a command and capture combined output.
@@ -82,7 +83,7 @@ const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
  * @category execution
  * @since 0.0.0
  */
-export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoCommandCapture", false);
+export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoCommandCapture", false)
 
 /**
  * Execute a command, stream combined output live, and retain bounded output.
@@ -107,17 +108,17 @@ export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoComm
  * @category execution
  * @since 0.0.0
  */
-export const runRepoCommandStreamingCapture = makeRepoCommandCapture("RepoRun.runRepoCommandStreamingCapture", true);
+export const runRepoCommandStreamingCapture = makeRepoCommandCapture("RepoRun.runRepoCommandStreamingCapture", true)
 
 type RepoCommandSplitOutput = RepoCommandOutput & {
-  readonly stdout: string;
-  readonly stderr: string;
-};
+  readonly stdout: string
+  readonly stderr: string
+}
 
 // What a failed run said, in the order a reader expects it: whatever stdout
 // carried (a `gh api` error body) and then the stderr error line.
 const splitOutputText = (stdout: string, stderr: string): string =>
-  A.join(A.filter([stdout, stderr], Str.isNonEmpty), "\n");
+  A.join(A.filter([stdout, stderr], Str.isNonEmpty), "\n")
 
 /**
  * Execute a command with stdout and stderr captured apart, for a reader that
@@ -172,13 +173,13 @@ export const runRepoCommandCaptureSplit = Effect.fn("RepoRun.runRepoCommandCaptu
     extendEnv: true,
     stdin: "inherit",
     bound: repoRunOutputBound,
-    trim: true,
-  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${A.join([command, ...args], " ")}.`)));
+    trim: true
+  }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${A.join([command, ...args], " ")}.`)))
   return {
     exitCode,
     output: exitCode === 0 ? stdout : splitOutputText(stdout, stderr),
     stdout,
     stderr,
-    truncated,
-  };
-});
+    truncated
+  }
+})

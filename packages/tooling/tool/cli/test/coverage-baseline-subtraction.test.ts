@@ -1,33 +1,34 @@
+import { NodeServices } from "@effect/platform-node"
+import { describe, expect } from "@effect/vitest"
+import { assertSome, assertTrue } from "@effect/vitest/utils"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import {
   coverageRegressionBaselinePath,
-  subtractPackageFromCoverageRegressionBaseline,
-} from "@beep/repo-cli/test/Quality";
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { it } from "@beep/test-runner";
-import { Str } from "@beep/utils";
-import { NodeServices } from "@effect/platform-node";
-import { describe, expect } from "@effect/vitest";
-import { assertSome, assertTrue } from "@effect/vitest/utils";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as R from "effect/Record";
-import * as S from "effect/Schema";
+  subtractPackageFromCoverageRegressionBaseline
+} from "@beep/repo-cli/test/Quality"
+import { it } from "@beep/test-runner"
+import { Str } from "@beep/utils"
 
-const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 
 const BaselineProjection = S.Struct({
   generated_at: S.String,
   git_sha: S.String,
   exemptions: S.Record(S.String, S.String),
   follow_ups: S.Record(S.String, S.String),
-  packages: S.Record(S.String, S.Struct({ path: S.String })),
-});
-const decodeUnknownBaselineProjection = S.decodeUnknownEffect(BaselineProjection);
+  packages: S.Record(S.String, S.Struct({ path: S.String }))
+})
+const decodeUnknownBaselineProjection = S.decodeUnknownEffect(BaselineProjection)
 
-const zeroUncovered = { branches: 0, functions: 0, lines: 0, statements: 0 };
+const zeroUncovered = { branches: 0, functions: 0, lines: 0, statements: 0 }
 
 const packageRow = (packagePath: string) => ({
   path: packagePath,
@@ -42,10 +43,10 @@ const packageRow = (packagePath: string) => ({
       statements: 100,
       branches: 100,
       functions: 100,
-      uncovered: zeroUncovered,
-    },
-  },
-});
+      uncovered: zeroUncovered
+    }
+  }
+})
 
 const baselineFixture = {
   schema_version: 2,
@@ -57,99 +58,99 @@ const baselineFixture = {
   exemptions: { "@beep/courtlistener": "Fixture exemption for the target." },
   follow_ups: {
     "@beep/alpha": "Fixture follow-up for the survivor.",
-    "@beep/courtlistener": "Fixture follow-up for the target.",
+    "@beep/courtlistener": "Fixture follow-up for the target."
   },
   packages: {
     "@beep/alpha": packageRow("packages/foundation/modeling/alpha"),
-    "@beep/courtlistener": packageRow("packages/drivers/courtlistener"),
-  },
-};
+    "@beep/courtlistener": packageRow("packages/drivers/courtlistener")
+  }
+}
 
 const writeBaselineFixture = Effect.fn("writeBaselineFixture")(function* (repoRoot: string, document: unknown) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.join(repoRoot, "ledgers"), { recursive: true });
-  yield* fs.writeFileString(path.join(repoRoot, coverageRegressionBaselinePath), `${yield* encodeJson(document)}\n`);
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* fs.makeDirectory(path.join(repoRoot, "ledgers"), { recursive: true })
+  yield* fs.writeFileString(path.join(repoRoot, coverageRegressionBaselinePath), `${yield* encodeJson(document)}\n`)
+})
 
 const readBaselineText = Effect.fn("readBaselineText")(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  return yield* fs.readFileString(path.join(repoRoot, coverageRegressionBaselinePath));
-});
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  return yield* fs.readFileString(path.join(repoRoot, coverageRegressionBaselinePath))
+})
 
 describe("coverage baseline subtraction", () => {
   it.layer(NodeServices.layer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it.effect("removes exactly the target's packages, exemptions, and follow_ups rows", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" });
-        yield* writeBaselineFixture(repoRoot, baselineFixture);
-        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener");
+        const fs = yield* FileSystem.FileSystem
+        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" })
+        yield* writeBaselineFixture(repoRoot, baselineFixture)
+        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener")
 
-        const text = yield* readBaselineText(repoRoot);
-        expect(Str.startsWith("// Coverage regression baseline. Do not edit by hand.")(text)).toBe(true);
-        expect(Str.includes("@beep/courtlistener")(text)).toBe(false);
+        const text = yield* readBaselineText(repoRoot)
+        expect(Str.startsWith("// Coverage regression baseline. Do not edit by hand.")(text)).toBe(true)
+        expect(Str.includes("@beep/courtlistener")(text)).toBe(false)
 
-        const parsed = yield* decodeJsoncText(S.Unknown)(text);
-        const decoded = yield* decodeUnknownBaselineProjection(parsed);
-        expect(R.keys(decoded.packages)).toStrictEqual(["@beep/alpha"]);
-        expect(R.keys(decoded.exemptions)).toStrictEqual([]);
-        expect(R.keys(decoded.follow_ups)).toStrictEqual(["@beep/alpha"]);
-        assertSome(R.get(decoded.packages, "@beep/alpha"), { path: "packages/foundation/modeling/alpha" });
+        const parsed = yield* decodeJsoncText(S.Unknown)(text)
+        const decoded = yield* decodeUnknownBaselineProjection(parsed)
+        expect(R.keys(decoded.packages)).toStrictEqual(["@beep/alpha"])
+        expect(R.keys(decoded.exemptions)).toStrictEqual([])
+        expect(R.keys(decoded.follow_ups)).toStrictEqual(["@beep/alpha"])
+        assertSome(R.get(decoded.packages, "@beep/alpha"), { path: "packages/foundation/modeling/alpha" })
         // Provenance is inherited, matching how scoped merges carry it through.
-        expect(decoded.generated_at).toBe(baselineFixture.generated_at);
-        expect(decoded.git_sha).toBe(baselineFixture.git_sha);
+        expect(decoded.generated_at).toBe(baselineFixture.generated_at)
+        expect(decoded.git_sha).toBe(baselineFixture.git_sha)
       })
-    );
+    )
 
     it.effect("leaves the document byte-identical when the target has no rows", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" });
-        yield* writeBaselineFixture(repoRoot, baselineFixture);
-        const before = yield* readBaselineText(repoRoot);
-        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/round-trip-probe");
-        const after = yield* readBaselineText(repoRoot);
-        expect(after).toBe(before);
+        const fs = yield* FileSystem.FileSystem
+        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" })
+        yield* writeBaselineFixture(repoRoot, baselineFixture)
+        const before = yield* readBaselineText(repoRoot)
+        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/round-trip-probe")
+        const after = yield* readBaselineText(repoRoot)
+        expect(after).toBe(before)
       })
-    );
+    )
 
     it.effect("succeeds as a no-op when no committed baseline exists", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" });
-        const path = yield* Path.Path;
-        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener");
-        const exists = yield* fs.exists(path.join(repoRoot, coverageRegressionBaselinePath));
-        expect(exists).toBe(false);
+        const fs = yield* FileSystem.FileSystem
+        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" })
+        const path = yield* Path.Path
+        yield* subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener")
+        const exists = yield* fs.exists(path.join(repoRoot, coverageRegressionBaselinePath))
+        expect(exists).toBe(false)
       })
-    );
+    )
 
     it.effect("refuses a schema-v1 document without touching the file", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" });
+        const fs = yield* FileSystem.FileSystem
+        const repoRoot = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-baseline-subtraction-test-" })
         const legacy = {
           schema_version: 1,
           generated_at: "2026-01-01T00:00:00.000Z",
           git_sha: "feedfacefeedfacefeedfacefeedfacefeedface",
           command: "bun run coverage:baseline:write",
           epsilon: 0.001,
-          packages: { "@beep/courtlistener": { path: "packages/drivers/courtlistener" } },
-        };
-        yield* writeBaselineFixture(repoRoot, legacy);
-        const before = yield* readBaselineText(repoRoot);
+          packages: { "@beep/courtlistener": { path: "packages/drivers/courtlistener" } }
+        }
+        yield* writeBaselineFixture(repoRoot, legacy)
+        const before = yield* readBaselineText(repoRoot)
 
-        const exit = yield* Effect.exit(subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener"));
-        exit.pipe(Exit.isFailure, assertTrue);
+        const exit = yield* Effect.exit(subtractPackageFromCoverageRegressionBaseline(repoRoot, "@beep/courtlistener"))
+        exit.pipe(Exit.isFailure, assertTrue)
         if (Exit.isFailure(exit)) {
-          expect(Str.includes("schema version 1")(Cause.pretty(exit.cause))).toBe(true);
+          expect(Str.includes("schema version 1")(Cause.pretty(exit.cause))).toBe(true)
         }
 
-        const after = yield* readBaselineText(repoRoot);
-        expect(after).toBe(before);
+        const after = yield* readBaselineText(repoRoot)
+        expect(after).toBe(before)
       })
-    );
-  });
-});
+    )
+  })
+})

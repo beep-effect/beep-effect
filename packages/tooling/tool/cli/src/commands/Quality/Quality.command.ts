@@ -5,40 +5,65 @@
  * @since 0.0.0
  */
 
-import { Git } from "@beep/git/Git";
-import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
-import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { printLines } from "@beep/repo-cli-kit/cli/Printer";
-import { unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe";
-import { formatCommandLine, QualityTaskStep, runCaptured, runToExit } from "@beep/repo-cli-kit/process/index";
-import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
-import { LiteralKit } from "@beep/schema";
-import { A, Str, thunkFalse } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as Base64 from "effect/encoding/Base64";
-import * as FileSystem from "effect/FileSystem";
-import { dual, flow, pipe } from "effect/Function";
-import * as HM from "effect/HashMap";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as Schedule from "effect/Schedule";
-import * as S from "effect/Schema";
-import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
-import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
-import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts";
-import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
-import { qualityFallowCommand } from "./FallowQuality.command.ts";
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as HM from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as Schedule from "effect/Schedule"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as Digest from "effect/crypto/Digest"
+import type * as SecureRandom from "effect/crypto/SecureRandom"
+import * as Base64 from "effect/encoding/Base64"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { Git } from "@beep/git/Git"
+import { GitCommand } from "@beep/git/GitCommand"
+import { $RepoCliId } from "@beep/identity/packages"
+import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { printLines } from "@beep/repo-cli-kit/cli/Printer"
+import { unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe"
+import { QualityTaskStep, formatCommandLine, runCaptured, runToExit } from "@beep/repo-cli-kit/process/index"
+import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema"
+import { A, Str, thunkFalse } from "@beep/utils"
+
+import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts"
+import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
+import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts"
+import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts"
+import { qualityFallowCommand } from "./FallowQuality.command.ts"
+import { QualityScriptCommandError } from "./Quality.errors.ts"
+import {
+  activeOsvIgnoreIdsForTesting as activeOsvIgnoreIdsForTestingImpl,
+  selectOsvIgnoreIdsForAudit,
+  selectOsvPackageOverrideIdsForAudit
+} from "./Quality.osv-ignore.ts"
+import {
+  detectQualityProfileForTesting as detectQualityProfileForTestingImpl,
+  provideQualityConcurrency,
+  qualityConcurrencyPlan,
+  qualityProfileConfigForTesting as qualityProfileConfigForTestingImpl
+} from "./Quality.plan.ts"
+import type {
+  GithubCheckFailurePolicy as GithubCheckFailurePolicyType,
+  GithubCheckLaneSpec,
+  QualityProfileDetectionInput as QualityProfileDetectionInputType
+} from "./Quality.schemas.ts"
+import { GithubCheckFailurePolicy, GithubCheckMode } from "./Quality.schemas.ts"
+import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts"
+import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts"
 import {
   githubCheckCheapGateLanes,
   githubCheckFallowLanes,
@@ -49,33 +74,10 @@ import {
   githubCheckQualityLanesForTesting as githubCheckQualityLanesForTestingImpl,
   githubCheckRepoSanityLanes,
   githubCheckRepoSanityLanesForTesting as githubCheckRepoSanityLanesForTestingImpl,
-  githubCheckTierConcurrency,
-} from "./internal/GithubChecks.ts";
-import { runPackageVerifyCli } from "./internal/PackageVerify.ts";
-import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts";
-import { QualityScriptCommandError } from "./Quality.errors.ts";
-import {
-  activeOsvIgnoreIdsForTesting as activeOsvIgnoreIdsForTestingImpl,
-  selectOsvIgnoreIdsForAudit,
-  selectOsvPackageOverrideIdsForAudit,
-} from "./Quality.osv-ignore.ts";
-import {
-  detectQualityProfileForTesting as detectQualityProfileForTestingImpl,
-  provideQualityConcurrency,
-  qualityConcurrencyPlan,
-  qualityProfileConfigForTesting as qualityProfileConfigForTestingImpl,
-} from "./Quality.plan.ts";
-import { GithubCheckFailurePolicy, GithubCheckMode } from "./Quality.schemas.ts";
-import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts";
-import type * as Digest from "effect/crypto/Digest";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type {
-  GithubCheckFailurePolicy as GithubCheckFailurePolicyType,
-  GithubCheckLaneSpec,
-  QualityProfileDetectionInput as QualityProfileDetectionInputType,
-} from "./Quality.schemas.ts";
-import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts";
+  githubCheckTierConcurrency
+} from "./internal/GithubChecks.ts"
+import { runPackageVerifyCli } from "./internal/PackageVerify.ts"
+import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts"
 
 /**
  * Synthetic tsgo test config fields shared by package workers.
@@ -83,12 +85,12 @@ import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroup
  * @category configuration
  * @since 0.0.0
  */
-export { testTsgoSyntheticConfigTemplate } from "./internal/TestTsgoSyntheticConfig.ts";
+export { testTsgoSyntheticConfigTemplate } from "./internal/TestTsgoSyntheticConfig.ts"
 /**
  * @category errors
  * @since 0.0.0
  */
-export { QualityScriptCommandError } from "./Quality.errors.ts";
+export { QualityScriptCommandError } from "./Quality.errors.ts"
 /**
  * Public Quality schemas retained at the legacy command-module specifier.
  *
@@ -101,8 +103,8 @@ export {
   GithubCheckMode,
   QualityHardwareProfile,
   QualityProfileConfig,
-  QualityProfileDetection,
-} from "./Quality.schemas.ts";
+  QualityProfileDetection
+} from "./Quality.schemas.ts"
 /**
  * Host facts used when selecting a quality profile.
  *
@@ -118,7 +120,7 @@ export {
  * @category models
  * @since 0.0.0
  */
-export type QualityProfileDetectionInput = QualityProfileDetectionInputType;
+export type QualityProfileDetectionInput = QualityProfileDetectionInputType
 
 /**
  * Build the external pre-push diagnostic lanes used by GitHub check collectors.
@@ -134,7 +136,7 @@ export type QualityProfileDetectionInput = QualityProfileDetectionInputType;
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanesForTestingImpl;
+export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanesForTestingImpl
 
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
@@ -150,7 +152,7 @@ export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExter
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTestingImpl;
+export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTestingImpl
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
@@ -166,7 +168,7 @@ export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTesti
  * @category testing
  * @since 0.0.0
  */
-export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesForTestingImpl;
+export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesForTestingImpl
 
 /**
  * Detect the quality hardware profile from host facts.
@@ -182,7 +184,7 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesFo
  * @category configuration
  * @since 0.0.0
  */
-export const detectQualityProfileForTesting = detectQualityProfileForTestingImpl;
+export const detectQualityProfileForTesting = detectQualityProfileForTestingImpl
 
 /**
  * Return static quality scheduling settings for a hardware profile.
@@ -198,7 +200,7 @@ export const detectQualityProfileForTesting = detectQualityProfileForTestingImpl
  * @category configuration
  * @since 0.0.0
  */
-export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl;
+export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
 
 /**
  * Select OSV advisory ids that may still be suppressed at a given time.
@@ -214,51 +216,51 @@ export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
  * @category testing
  * @since 0.0.0
  */
-export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl;
+export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl
 
-const $I = $RepoCliId.create("commands/Quality/ScriptCommands");
-const { githubCheckLaneWaves } = githubCheckLanePlan;
+const $I = $RepoCliId.create("commands/Quality/ScriptCommands")
+const { githubCheckLaneWaves } = githubCheckLanePlan
 
-const moduleTagScannedRoots = ["docs/standards", "apps", "packages", "tooling"] as const;
-const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const;
-const isPackageSource = (filePath: string): boolean => /^(?:apps|packages)\/(?:.*\/)?src\/.*\.tsx?$/u.test(filePath);
+const moduleTagScannedRoots = ["docs/standards", "apps", "packages", "tooling"] as const
+const moduleTagScannedExtensions = [".hbs", ".md", ".ts", ".tsx"] as const
+const isPackageSource = (filePath: string): boolean => /^(?:apps|packages)\/(?:.*\/)?src\/.*\.tsx?$/u.test(filePath)
 const retiredTags = [
   { pattern: /^\s*\* @module\b/u, remedy: "replace @module with @packageDocumentation", sourceOnly: false },
   {
     pattern: /^\s*(?:\/\*)?\* @example\b/u,
     remedy: "replace @example with an **Example** (Title) section, so that Doctest can run it",
-    sourceOnly: true,
+    sourceOnly: true
   },
   {
     pattern: /^\s*(?:\/\*)?\* @remarks\b/u,
     remedy: "replace @remarks with a **Details** or **Gotchas** section",
-    sourceOnly: true,
-  },
-];
-const effectTsgoDiagnosticPattern = /\b(?:error|warning) TS\d+: .* effect\([^)]+\)/u;
-const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String));
+    sourceOnly: true
+  }
+]
+const effectTsgoDiagnosticPattern = /\b(?:error|warning) TS\d+: .* effect\([^)]+\)/u
+const decodeStringArrayOption = S.decodeUnknownOption(S.Array(S.String))
 type QualityScriptEnvironment =
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
   | Path.Path
   | SecureRandom.SecureRandom
   | ChildProcessSpawner.ChildProcessSpawner
-  | Git;
+  | Git
 type GithubCheckError =
   | QualityScriptCommandError
   | QualityTaskConfigurationError
   | QualityTaskFailed
-  | QualityTaskGroupFailed;
+  | QualityTaskGroupFailed
 type GithubCheckRunOptions = {
-  readonly base?: string;
-  readonly head?: string;
-  readonly failurePolicy?: GithubCheckFailurePolicyType;
-};
+  readonly base?: string
+  readonly head?: string
+  readonly failurePolicy?: GithubCheckFailurePolicyType
+}
 type TsgoDiagnosticOutput = {
-  readonly output: string;
-};
+  readonly output: string
+}
 
-const TestTsgoPackageResultVersion = LiteralKit(["test-tsgo-package-result/v1"]);
+const TestTsgoPackageResultVersion = LiteralKit(["test-tsgo-package-result/v1"])
 
 class TestTsgoPackageResultArtifact extends S.Opaque<
   TestTsgoPackageResultArtifact,
@@ -268,10 +270,10 @@ class TestTsgoPackageResultArtifact extends S.Opaque<
     schemaVersion: TestTsgoPackageResultVersion,
     packageName: S.String,
     output: S.String,
-    exitCode: S.Natural,
+    exitCode: S.Natural
   }).pipe(
     $I.annoteSchema("TestTsgoPackageResultArtifact", {
-      description: "One package worker result consumed by the repo-wide tsgo test renderer.",
+      description: "One package worker result consumed by the repo-wide tsgo test renderer."
     })
   )
 ) {}
@@ -279,10 +281,10 @@ class TestTsgoPackageResultArtifact extends S.Opaque<
 class TestTsgoTurboTaskSummary extends S.Opaque<TestTsgoTurboTaskSummary, { readonly brand: unique symbol }>()(
   S.Struct({
     taskId: S.String,
-    hash: S.String,
+    hash: S.String
   }).pipe(
     $I.annoteSchema("TestTsgoTurboTaskSummary", {
-      description: "Task identity and hash recorded by the tsgo tests Turbo run.",
+      description: "Task identity and hash recorded by the tsgo tests Turbo run."
     })
   )
 ) {}
@@ -290,46 +292,46 @@ class TestTsgoTurboTaskSummary extends S.Opaque<TestTsgoTurboTaskSummary, { read
 class TestTsgoTurboRunSummary extends S.Opaque<TestTsgoTurboRunSummary, { readonly brand: unique symbol }>()(
   S.Struct({ tasks: S.Array(TestTsgoTurboTaskSummary) }).pipe(
     $I.annoteSchema("TestTsgoTurboRunSummary", {
-      description: "Turbo run-summary fields consumed by the tsgo tests aggregate lane.",
+      description: "Turbo run-summary fields consumed by the tsgo tests aggregate lane."
     })
   )
 ) {}
 
-const decodeTestTsgoPackageResultArtifact = S.decodeUnknownEffect(S.fromJsonString(TestTsgoPackageResultArtifact));
-const decodeTestTsgoTurboRunSummary = S.decodeUnknownEffect(S.fromJsonString(TestTsgoTurboRunSummary));
+const decodeTestTsgoPackageResultArtifact = S.decodeUnknownEffect(S.fromJsonString(TestTsgoPackageResultArtifact))
+const decodeTestTsgoTurboRunSummary = S.decodeUnknownEffect(S.fromJsonString(TestTsgoTurboRunSummary))
 
-const testTsgoPackageTaskName = testTsgoPrograms.taskName;
-const testTsgoPackageTaskScript = "beep-cli quality test-tsgo-package";
-const testTsgoPackageResultRelativePath = ".turbo/package-test-typecheck-result.json";
+const testTsgoPackageTaskName = testTsgoPrograms.taskName
+const testTsgoPackageTaskScript = "beep-cli quality test-tsgo-package"
+const testTsgoPackageResultRelativePath = ".turbo/package-test-typecheck-result.json"
 
-const commandText = formatCommandLine;
+const commandText = formatCommandLine
 
 const normalizeExtraArgs = (args: unknown): ReadonlyArray<string> => {
   if (P.isUndefined(args)) {
-    return A.empty();
+    return A.empty()
   }
 
   if (P.isString(args)) {
-    return A.make(args);
+    return A.make(args)
   }
 
-  return P.isIterable(args) ? pipe(A.fromIterable(args), A.filter(P.isString)) : A.empty();
-};
+  return P.isIterable(args) ? pipe(A.fromIterable(args), A.filter(P.isString)) : A.empty()
+}
 
 const withExitCode = (label: string, command: string, args: ReadonlyArray<string>, exitCode: number) =>
   QualityScriptCommandError.make({
     message: `${label} failed with exit code ${exitCode}.`,
     command: commandText(command, args),
-    exitCode,
-  });
+    exitCode
+  })
 
 const qualityFileContext = Effect.fn("QualityScriptCommands.qualityFileContext")(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
 
-  return { fs, path, repoRoot };
-});
+  return { fs, path, repoRoot }
+})
 
 const runStep = Effect.fn("QualityScriptCommands.runStep")(function* (
   step: QualityTaskStep
@@ -338,7 +340,7 @@ const runStep = Effect.fn("QualityScriptCommands.runStep")(function* (
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  yield* Console.log(`[beep-cli] ${step.label}: ${commandText(step.command, step.args)}`);
+  yield* Console.log(`[beep-cli] ${step.label}: ${commandText(step.command, step.args)}`)
   const exitCode = yield* runToExit({
     command: step.command,
     args: step.args,
@@ -346,17 +348,17 @@ const runStep = Effect.fn("QualityScriptCommands.runStep")(function* (
     env: step.env,
     extendEnv: true,
     stdin: "inherit",
-    stdio: "inherit",
+    stdio: "inherit"
   }).pipe(
     QualityScriptCommandError.mapError(`Failed to spawn ${commandText(step.command, step.args)}.`, {
-      command: commandText(step.command, step.args),
+      command: commandText(step.command, step.args)
     })
-  );
+  )
 
   if (exitCode !== 0) {
-    return yield* withExitCode(step.label, step.command, step.args, exitCode);
+    return yield* withExitCode(step.label, step.command, step.args, exitCode)
   }
-});
+})
 
 const runBun = (repoRoot: string, label: string, args: ReadonlyArray<string>) =>
   runStep(
@@ -364,9 +366,9 @@ const runBun = (repoRoot: string, label: string, args: ReadonlyArray<string>) =>
       label,
       command: "bun",
       args: ["run", ...args],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  );
+  )
 
 const runBunWithEnv = (
   repoRoot: string,
@@ -380,9 +382,9 @@ const runBunWithEnv = (
       command: "bun",
       args: ["run", ...args],
       cwd: repoRoot,
-      env,
+      env
     })
-  );
+  )
 
 /**
  * Expose the small quality-command adapters to deterministic unit coverage.
@@ -402,8 +404,8 @@ export const qualityCommandPrimitiveHelpersForTesting = {
   normalizeExtraArgs,
   runBun,
   runBunWithEnv,
-  withExitCode,
-} as const;
+  withExitCode
+} as const
 
 const runFixedStep = (repoRoot: string, label: string, command: string, args: ReadonlyArray<string>) =>
   runStep(
@@ -411,9 +413,9 @@ const runFixedStep = (repoRoot: string, label: string, command: string, args: Re
       label,
       command,
       args,
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  );
+  )
 
 const runGithubCheckLaneGroup = Effect.fn("QualityScriptCommands.runGithubCheckLaneGroup")(function* (
   label: string,
@@ -426,17 +428,16 @@ const runGithubCheckLaneGroup = Effect.fn("QualityScriptCommands.runGithubCheckL
   QualityScriptEnvironment | Digest.Digest
 > {
   const width =
-    concurrency ??
-    (yield* Effect.map(qualityConcurrencyPlan, (value) => githubCheckTierConcurrency("pre-push", value)));
-  yield* runQualityTaskGithubCheckLaneWaves(label, githubCheckLaneWaves(lanes), failurePolicy, width);
-});
+    concurrency ?? (yield* Effect.map(qualityConcurrencyPlan, (value) => githubCheckTierConcurrency("pre-push", value)))
+  yield* runQualityTaskGithubCheckLaneWaves(label, githubCheckLaneWaves(lanes), failurePolicy, width)
+})
 
 const collectOutput = Effect.fn("QualityScriptCommands.collectOutput")(function* (
   step: QualityTaskStep
 ): Effect.fn.Return<
   {
-    readonly output: string;
-    readonly exitCode: number;
+    readonly output: string
+    readonly exitCode: number
   },
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
@@ -448,18 +449,18 @@ const collectOutput = Effect.fn("QualityScriptCommands.collectOutput")(function*
     env: step.env,
     extendEnv: true,
     source: "all",
-    trim: true,
+    trim: true
   }).pipe(
     QualityScriptCommandError.mapError(`Failed to collect output from ${commandText(step.command, step.args)}.`, {
-      command: commandText(step.command, step.args),
+      command: commandText(step.command, step.args)
     })
-  );
+  )
 
   return {
     output: result.output,
-    exitCode: result.exitCode,
-  };
-});
+    exitCode: result.exitCode
+  }
+})
 
 const collectSuccessfulOutput = Effect.fn("QualityScriptCommands.collectSuccessfulOutput")(function* (
   step: QualityTaskStep
@@ -468,29 +469,29 @@ const collectSuccessfulOutput = Effect.fn("QualityScriptCommands.collectSuccessf
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const result = yield* collectOutput(step);
+  const result = yield* collectOutput(step)
 
   if (result.exitCode !== 0) {
-    return yield* withExitCode(step.label, step.command, step.args, result.exitCode);
+    return yield* withExitCode(step.label, step.command, step.args, result.exitCode)
   }
 
-  return result.output;
-});
+  return result.output
+})
 
 const threeAttemptsFiveThenFifteenSecondsApart = Schedule.max([
   Schedule.exponential("5 seconds", 3),
-  Schedule.recurs(2),
-]);
-const singleAttempt = Schedule.recurs(0);
+  Schedule.recurs(2)
+])
+const singleAttempt = Schedule.recurs(0)
 
 const ghEnvToken = Effect.gen(function* () {
-  const ghToken = yield* configStringOption("GH_TOKEN");
-  const githubToken = yield* configStringOption("GITHUB_TOKEN");
+  const ghToken = yield* configStringOption("GH_TOKEN")
+  const githubToken = yield* configStringOption("GITHUB_TOKEN")
   return O.map(
     O.orElse(O.filter(ghToken, Str.isNonEmpty), () => O.filter(githubToken, Str.isNonEmpty)),
     Redacted.make
-  );
-});
+  )
+})
 const tokenHeaderThroughGitConfigEnv = Effect.map(
   ghEnvToken,
   O.match({
@@ -499,11 +500,11 @@ const tokenHeaderThroughGitConfigEnv = Effect.map(
       env: {
         GIT_CONFIG_COUNT: "1",
         GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
-        GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Base64.encode(`x-access-token:${Redacted.value(token)}`)}`,
-      },
-    }),
+        GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Base64.encode(`x-access-token:${Redacted.value(token)}`)}`
+      }
+    })
   })
-);
+)
 
 const isShallowClone = (repoRoot: string) =>
   collectSuccessfulOutput(
@@ -512,9 +513,9 @@ const isShallowClone = (repoRoot: string) =>
       label: "git:shallow",
       command: "git",
       args: ["rev-parse", "--is-shallow-repository"],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  ).pipe(Effect.map((output) => output === "true"));
+  ).pipe(Effect.map((output) => output === "true"))
 
 const resolvedOriginMainSha = (repoRoot: string) =>
   collectOutput(
@@ -523,9 +524,9 @@ const resolvedOriginMainSha = (repoRoot: string) =>
       label: "git:origin-main",
       command: "git",
       args: ["rev-parse", "--verify", "--quiet", "refs/remotes/origin/main"],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  ).pipe(Effect.map(({ exitCode, output }) => (exitCode === 0 ? O.liftPredicate(output, Str.isNonEmpty) : O.none())));
+  ).pipe(Effect.map(({ exitCode, output }) => (exitCode === 0 ? O.liftPredicate(output, Str.isNonEmpty) : O.none())))
 
 const fetchOriginMain = Effect.fn("QualityScriptCommands.fetchOriginMain")(function* (
   repoRoot: string,
@@ -541,12 +542,12 @@ const fetchOriginMain = Effect.fn("QualityScriptCommands.fetchOriginMain")(funct
     runStep(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
       QualityTaskStep.make({ label, command: "git", args, cwd: repoRoot, ...auth })
-    ).pipe(Effect.retry({ schedule: attempts }));
+    ).pipe(Effect.retry({ schedule: attempts }))
   if (shallow) {
-    yield* gitFetch("git:fetch:unshallow", ["fetch", "origin", "--quiet", "--unshallow"]);
+    yield* gitFetch("git:fetch:unshallow", ["fetch", "origin", "--quiet", "--unshallow"])
   }
-  yield* gitFetch("git:fetch:origin-main", ["fetch", "origin", "main:refs/remotes/origin/main", "--quiet"]);
-});
+  yield* gitFetch("git:fetch:origin-main", ["fetch", "origin", "main:refs/remotes/origin/main", "--quiet"])
+})
 
 const refreshOriginMainLocally = Effect.fn("QualityScriptCommands.refreshOriginMainLocally")(function* (
   repoRoot: string
@@ -555,10 +556,10 @@ const refreshOriginMainLocally = Effect.fn("QualityScriptCommands.refreshOriginM
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  yield* Console.log("[github-checks] refreshing origin/main");
-  const shallow = yield* isShallowClone(repoRoot);
-  yield* fetchOriginMain(repoRoot, shallow, {}, singleAttempt);
-});
+  yield* Console.log("[github-checks] refreshing origin/main")
+  const shallow = yield* isShallowClone(repoRoot)
+  yield* fetchOriginMain(repoRoot, shallow, {}, singleAttempt)
+})
 
 const reuseCheckoutOrFetchOriginMainInGithubActions = Effect.fn(
   "QualityScriptCommands.reuseCheckoutOrFetchOriginMainInGithubActions"
@@ -569,18 +570,18 @@ const reuseCheckoutOrFetchOriginMainInGithubActions = Effect.fn(
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const shallow = yield* isShallowClone(repoRoot);
-  const fullHistorySha = shallow ? O.none<string>() : yield* resolvedOriginMainSha(repoRoot);
+  const shallow = yield* isShallowClone(repoRoot)
+  const fullHistorySha = shallow ? O.none<string>() : yield* resolvedOriginMainSha(repoRoot)
   if (O.isSome(fullHistorySha)) {
     yield* Console.log(
       `[github-checks] origin/main from checkout (${Str.takeLeft(fullHistorySha.value, 12)}); not refreshing in CI`
-    );
-    return;
+    )
+    return
   }
-  yield* Console.log("[github-checks] refreshing origin/main");
-  const auth = yield* tokenHeaderThroughGitConfigEnv;
-  yield* fetchOriginMain(repoRoot, shallow, auth, threeAttemptsFiveThenFifteenSecondsApart);
-});
+  yield* Console.log("[github-checks] refreshing origin/main")
+  const auth = yield* tokenHeaderThroughGitConfigEnv
+  yield* fetchOriginMain(repoRoot, shallow, auth, threeAttemptsFiveThenFifteenSecondsApart)
+})
 
 const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(function* (
   repoRoot: string
@@ -589,12 +590,12 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const githubActions = yield* configStringOption("GITHUB_ACTIONS");
+  const githubActions = yield* configStringOption("GITHUB_ACTIONS")
   if (!O.contains(githubActions, "true")) {
-    return yield* refreshOriginMainLocally(repoRoot);
+    return yield* refreshOriginMainLocally(repoRoot)
   }
-  yield* reuseCheckoutOrFetchOriginMainInGithubActions(repoRoot);
-});
+  yield* reuseCheckoutOrFetchOriginMainInGithubActions(repoRoot)
+})
 
 /**
  * Refresh `origin/main` for a GitHub-check battery.
@@ -619,7 +620,7 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  * @category testing
  * @since 0.0.0
  */
-export const ensureOriginMainForTesting = ensureOriginMain;
+export const ensureOriginMainForTesting = ensureOriginMain
 
 /**
  * Run Bun's high-severity package audit with OSV ignores mirrored from config.
@@ -648,32 +649,32 @@ export const runBunAudit = Effect.fn("QualityScriptCommands.runBunAudit")(functi
   QualityScriptCommandError,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const configPath = path.join(repoRoot, "osv-scanner.toml");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const configPath = path.join(repoRoot, "osv-scanner.toml")
   const configText = yield* fs
     .readFileString(configPath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to read ${configPath}.`));
-  const lockfilePath = path.join(repoRoot, "bun.lock");
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${configPath}.`))
+  const lockfilePath = path.join(repoRoot, "bun.lock")
   const lockfileText = yield* fs
     .readFileString(lockfilePath)
-    .pipe(QualityScriptCommandError.mapError(`Failed to read ${lockfilePath}.`));
-  const now = yield* DateTime.now;
-  const selection = selectOsvIgnoreIdsForAudit(configText, now);
-  const packageOverrideIds = selectOsvPackageOverrideIdsForAudit(configText, lockfileText, now);
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${lockfilePath}.`))
+  const now = yield* DateTime.now
+  const selection = selectOsvIgnoreIdsForAudit(configText, now)
+  const packageOverrideIds = selectOsvPackageOverrideIdsForAudit(configText, lockfileText, now)
 
   if (A.isArrayNonEmpty(selection.droppedIds)) {
     yield* Console.log(
       `[github-checks] repo-sanity:bun-audit: dropping expired/malformed OSV ignore(s): ${A.join(selection.droppedIds, ", ")}`
-    );
+    )
   }
 
   yield* runFixedStep(repoRoot, "repo-sanity:bun-audit", "bun", [
     "audit",
     "--audit-level=high",
-    ...A.map(A.dedupe([...selection.activeIds, ...packageOverrideIds]), (id) => `--ignore=${id}`),
-  ]);
-});
+    ...A.map(A.dedupe([...selection.activeIds, ...packageOverrideIds]), (id) => `--ignore=${id}`)
+  ])
+})
 
 const runRepoSanity = Effect.fn("QualityScriptCommands.runRepoSanity")(function* (
   repoRoot: string,
@@ -683,8 +684,8 @@ const runRepoSanity = Effect.fn("QualityScriptCommands.runRepoSanity")(function*
   QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  yield* runGithubCheckLaneGroup("github-checks:repo-sanity", githubCheckRepoSanityLanes(repoRoot), failurePolicy);
-});
+  yield* runGithubCheckLaneGroup("github-checks:repo-sanity", githubCheckRepoSanityLanes(repoRoot), failurePolicy)
+})
 
 const runQuality = Effect.fn("QualityScriptCommands.runQuality")(function* (
   repoRoot: string,
@@ -698,8 +699,8 @@ const runQuality = Effect.fn("QualityScriptCommands.runQuality")(function* (
     "github-checks:quality",
     [...githubCheckRepoSanityLanes(repoRoot), ...githubCheckQualityLanes(repoRoot)],
     failurePolicy
-  );
-});
+  )
+})
 
 const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(function* (
   repoRoot: string,
@@ -715,11 +716,11 @@ const runPrePushChecks = Effect.fn("QualityScriptCommands.runPrePushChecks")(fun
       ...githubCheckRepoSanityLanes(repoRoot),
       ...githubCheckQualityLanes(repoRoot),
       ...githubCheckFallowLanes(repoRoot),
-      ...githubCheckPrePushExternalLanes(repoRoot),
+      ...githubCheckPrePushExternalLanes(repoRoot)
     ],
     failurePolicy
-  );
-});
+  )
+})
 
 const runCheapGates = Effect.fn("QualityScriptCommands.runCheapGates")(function* (
   repoRoot: string
@@ -728,24 +729,24 @@ const runCheapGates = Effect.fn("QualityScriptCommands.runCheapGates")(function*
   QualityScriptCommandError | QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  const argument = githubCheckCheapGateLanes(repoRoot);
-  const qualityConcurrencyPlan2 = yield* qualityConcurrencyPlan;
+  const argument = githubCheckCheapGateLanes(repoRoot)
+  const qualityConcurrencyPlan2 = yield* qualityConcurrencyPlan
   yield* runGithubCheckLaneGroup(
     "github-checks:cheap-gates",
     argument,
     "collect-all",
     githubCheckTierConcurrency("cheap-gates", qualityConcurrencyPlan2)
-  );
-});
+  )
+})
 
 const qualityRangeEnv = (base: string, head: string): Record<string, string | undefined> => ({
   TURBO_SCM_BASE: base,
-  TURBO_SCM_HEAD: head,
-});
+  TURBO_SCM_HEAD: head
+})
 
-const devQualityAffectedArgs = ["--affected", "--summarize"] as const;
+const devQualityAffectedArgs = ["--affected", "--summarize"] as const
 
-type DevQualityStepOptions = { readonly base: string; readonly head: string };
+type DevQualityStepOptions = { readonly base: string; readonly head: string }
 
 /**
  * Build the balanced local development quality steps for a repository.
@@ -774,34 +775,34 @@ type DevQualityStepOptions = { readonly base: string; readonly head: string };
  * @since 0.0.0
  */
 export const devQualityStepsForTesting: {
-  (options: DevQualityStepOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>;
-  (repoRoot: string, options: DevQualityStepOptions): ReadonlyArray<QualityTaskStep>;
+  (options: DevQualityStepOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>
+  (repoRoot: string, options: DevQualityStepOptions): ReadonlyArray<QualityTaskStep>
 } = dual(2, (repoRoot: string, options: DevQualityStepOptions): ReadonlyArray<QualityTaskStep> => {
-  const env = qualityRangeEnv(options.base, options.head);
+  const env = qualityRangeEnv(options.base, options.head)
   return [
     QualityTaskStep.make({
       label: "dev:lint",
       command: "bun",
       args: ["run", "lint", "--", ...devQualityAffectedArgs],
       cwd: repoRoot,
-      env,
+      env
     }),
     QualityTaskStep.make({
       label: "dev:check",
       command: "bun",
       args: ["run", "check", "--", ...devQualityAffectedArgs],
       cwd: repoRoot,
-      env,
+      env
     }),
     QualityTaskStep.make({
       label: "dev:test",
       command: "bun",
       args: ["run", "test", "--", "--unit", ...devQualityAffectedArgs],
       cwd: repoRoot,
-      env,
-    }),
-  ];
-});
+      env
+    })
+  ]
+})
 
 const runDevQuality = Effect.fn("QualityScriptCommands.runDevQuality")(function* (
   repoRoot: string,
@@ -811,23 +812,23 @@ const runDevQuality = Effect.fn("QualityScriptCommands.runDevQuality")(function*
   QualityTaskConfigurationError | QualityTaskGroupFailed,
   QualityScriptEnvironment | Digest.Digest
 > {
-  yield* runQualityTaskStreamingStepGroup("quality:dev", devQualityStepsForTesting(repoRoot, options));
-});
+  yield* runQualityTaskStreamingStepGroup("quality:dev", devQualityStepsForTesting(repoRoot, options))
+})
 
 const runReviewFix = Effect.fn("QualityScriptCommands.runReviewFix")(function* (
   repoRoot: string,
   options: GithubCheckRunOptions
 ): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-  const base = options.base ?? "origin/main";
-  const head = options.head ?? "HEAD";
-  const env = qualityRangeEnv(base, head);
+  const base = options.base ?? "origin/main"
+  const head = options.head ?? "HEAD"
+  const env = qualityRangeEnv(base, head)
 
-  yield* Console.log(`[github-checks] review-fix: affected build/check/lint/test for ${base}...${head}`);
-  yield* runBunWithEnv(repoRoot, "review-fix:build", ["build", "--", "--affected", "--summarize"], env);
-  yield* runBunWithEnv(repoRoot, "review-fix:check", ["check", "--", "--affected", "--summarize"], env);
-  yield* runBunWithEnv(repoRoot, "review-fix:lint", ["lint", "--", "--affected", "--summarize"], env);
-  yield* runBunWithEnv(repoRoot, "review-fix:test", ["test", "--", "--unit", "--affected", "--summarize"], env);
-});
+  yield* Console.log(`[github-checks] review-fix: affected build/check/lint/test for ${base}...${head}`)
+  yield* runBunWithEnv(repoRoot, "review-fix:build", ["build", "--", "--affected", "--summarize"], env)
+  yield* runBunWithEnv(repoRoot, "review-fix:check", ["check", "--", "--affected", "--summarize"], env)
+  yield* runBunWithEnv(repoRoot, "review-fix:lint", ["lint", "--", "--affected", "--summarize"], env)
+  yield* runBunWithEnv(repoRoot, "review-fix:test", ["test", "--", "--unit", "--affected", "--summarize"], env)
+})
 
 const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function* (
   repoRoot: string
@@ -842,11 +843,11 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
       label: "secrets:merge-base",
       command: "git",
       args: ["merge-base", "origin/main", "HEAD"],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  );
+  )
 
-  yield* Console.log("[github-checks] secrets: gitleaks");
+  yield* Console.log("[github-checks] secrets: gitleaks")
   yield* runFixedStep(repoRoot, "secrets:gitleaks", "gitleaks", [
     "git",
     "--no-banner",
@@ -857,9 +858,9 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
     ".gitleaksignore",
     "--log-opts",
     `${mergeBase}..HEAD`,
-    ".",
-  ]);
-});
+    "."
+  ])
+})
 
 /**
  * Pins the local security scan to the release used by the hosted OSV action.
@@ -876,7 +877,7 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
  * @category constants
  * @since 0.0.0
  */
-export const osvScannerVersion = "v2.8.0";
+export const osvScannerVersion = "v2.8.0"
 
 const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(function* (
   repoRoot: string
@@ -885,7 +886,7 @@ const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(funct
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  yield* Console.log("[github-checks] security: osv scan");
+  yield* Console.log("[github-checks] security: osv scan")
   yield* runFixedStep(repoRoot, "security:osv-scan", "docker", [
     "run",
     "--rm",
@@ -895,26 +896,26 @@ const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(funct
     "/github/workspace",
     `ghcr.io/google/osv-scanner-action:${osvScannerVersion}`,
     "--lockfile=bun.lock",
-    "--config=osv-scanner.toml",
-  ]);
-});
+    "--config=osv-scanner.toml"
+  ])
+})
 
 const existingRepoPath = (fs: FileSystem.FileSystem, path: Path.Path, repoRoot: string, filePath: string) => {
-  const absolutePath = path.join(repoRoot, filePath);
+  const absolutePath = path.join(repoRoot, filePath)
   return fs.exists(absolutePath).pipe(
     Effect.orElseSucceed(thunkFalse),
     Effect.map((exists) => O.liftPredicate(absolutePath, () => exists))
-  );
-};
+  )
+}
 
-const firstPartySemgrepFixturePath = ".semgrep/first-party.ts";
+const firstPartySemgrepFixturePath = ".semgrep/first-party.ts"
 
 const SAST_CHANGED_FILES_RANGE = {
   base: "origin/main",
   head: "HEAD",
   diffFilter: "ACMR",
-  pathspec: ["*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs"],
-};
+  pathspec: ["*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+}
 
 const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   repoRoot: string
@@ -923,9 +924,9 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   QualityScriptCommandError,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* Console.log("[github-checks] sast: semgrep rule tests");
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  yield* Console.log("[github-checks] sast: semgrep rule tests")
   yield* runFixedStep(repoRoot, "sast:semgrep-rule-tests", "docker", [
     "run",
     "--rm",
@@ -941,10 +942,10 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
     "--disable-version-check",
     "--config",
     "/src/.semgrep/first-party.yml",
-    `/src/${firstPartySemgrepFixturePath}`,
-  ]);
+    `/src/${firstPartySemgrepFixturePath}`
+  ])
 
-  const git = yield* Git;
+  const git = yield* Git
   const trackedFiles = yield* git.changedFiles(repoRoot, SAST_CHANGED_FILES_RANGE).pipe(
     Effect.mapError(
       adaptGitKitError(GitCommand.changedFiles("origin/main", "HEAD", false, SAST_CHANGED_FILES_RANGE), {
@@ -954,52 +955,52 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
           QualityScriptCommandError.make({
             message: `sast:changed-files failed with exit code ${exitCode}.`,
             command: commandLine,
-            exitCode,
+            exitCode
           }),
-        onTruncated: O.none(),
+        onTruncated: O.none()
       })
     )
-  );
+  )
   const candidateFiles = pipe(
     trackedFiles,
     A.map(Str.trim),
     A.filter(Str.isNonEmpty),
     A.filter(P.not(Str.startsWith(".repos/")))
-  );
+  )
   const semgrepFiles = yield* Effect.forEach(
     candidateFiles,
     Effect.fn(function* (filePath) {
-      const existing = yield* existingRepoPath(fs, path, repoRoot, filePath);
+      const existing = yield* existingRepoPath(fs, path, repoRoot, filePath)
       if (O.isNone(existing)) {
-        return O.none<string>();
+        return O.none<string>()
       }
-      const absolutePath = existing.value;
+      const absolutePath = existing.value
 
-      const symlinkTarget = yield* fs.readLink(absolutePath).pipe(Effect.option);
+      const symlinkTarget = yield* fs.readLink(absolutePath).pipe(Effect.option)
       if (O.isSome(symlinkTarget)) {
         return yield* QualityScriptCommandError.make({
-          message: `Changed JavaScript/TypeScript symlink paths are not accepted by the SAST scan: ${filePath}`,
-        });
+          message: `Changed JavaScript/TypeScript symlink paths are not accepted by the SAST scan: ${filePath}`
+        })
       }
 
-      const canonicalPath = yield* fs.realPath(absolutePath).pipe(Effect.option);
+      const canonicalPath = yield* fs.realPath(absolutePath).pipe(Effect.option)
       if (O.isNone(canonicalPath) || canonicalPath.value !== path.resolve(absolutePath)) {
-        return O.none<string>();
+        return O.none<string>()
       }
 
-      return O.some(filePath);
+      return O.some(filePath)
     }),
     { concurrency: 8 }
-  ).pipe(Effect.map(A.getSomes));
+  ).pipe(Effect.map(A.getSomes))
 
   if (A.isReadonlyArrayEmpty(semgrepFiles)) {
     // DELIBERATE fail-open: Semgrep only runs when tracked JS/TS files are present.
     // Record this path-filter constraint in the gate-integrity expectation file.
-    yield* Console.log("[github-checks] sast: skipped, no tracked JavaScript or TypeScript files");
-    return;
+    yield* Console.log("[github-checks] sast: skipped, no tracked JavaScript or TypeScript files")
+    return
   }
 
-  yield* Console.log("[github-checks] sast: semgrep");
+  yield* Console.log("[github-checks] sast: semgrep")
   // Semgrep combines include patterns into a core-process argument. A broad
   // codemod can overflow Linux's per-argument limit even before ARG_MAX.
   // Keep each invocation bounded while preserving root discovery and ignores.
@@ -1038,11 +1039,11 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
         // applies its ignore rules, then restrict that traversal to literal, root-anchored
         // changed paths rather than interpreting filenames as gitignore patterns.
         ...A.flatMap(files, (file) => ["--include", `/${Str.replace(/[\\[\]*?!#]/g, "\\$&")(file)}`]),
-        ".",
+        "."
       ]),
     { concurrency: 1, discard: true }
-  );
-});
+  )
+})
 
 /**
  * Run a GitHub checks mode from the repository root.
@@ -1071,8 +1072,8 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
   mode: GithubCheckMode,
   options: GithubCheckRunOptions = {}
 ): Effect.fn.Return<void, GithubCheckError, QualityScriptEnvironment | Digest.Digest> {
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  const failurePolicy = options.failurePolicy ?? GithubCheckFailurePolicy.Enum["fail-fast"];
+  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
+  const failurePolicy = options.failurePolicy ?? GithubCheckFailurePolicy.Enum["fail-fast"]
 
   yield* provideQualityConcurrency(
     GithubCheckMode.match(mode, {
@@ -1083,36 +1084,36 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
       secrets: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSecretScan(repoRoot))),
       security: () => runSecurityScan(repoRoot),
       sast: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSastScan(repoRoot))),
-      "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy))),
+      "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy)))
     })
-  );
-});
+  )
+})
 
 type TestTsgoPackageGroup = {
-  readonly packageName: string;
-  readonly packageDir: string;
-  readonly tsconfigPath: string;
-  readonly files: ReadonlyArray<string>;
-  readonly scripts: Readonly<Record<string, string>>;
-  readonly hasTaskScript: boolean;
-};
+  readonly packageName: string
+  readonly packageDir: string
+  readonly tsconfigPath: string
+  readonly files: ReadonlyArray<string>
+  readonly scripts: Readonly<Record<string, string>>
+  readonly hasTaskScript: boolean
+}
 
 type TestTsgoCoveragePartition = {
-  readonly covered: ReadonlyArray<TestTsgoPackageGroup>;
-  readonly uncovered: ReadonlyArray<TestTsgoPackageGroup>;
-};
+  readonly covered: ReadonlyArray<TestTsgoPackageGroup>
+  readonly uncovered: ReadonlyArray<TestTsgoPackageGroup>
+}
 
 type TestTsgoPackageResult = {
-  readonly group: TestTsgoPackageGroup;
-  readonly output: string;
-  readonly exitCode: number;
-};
+  readonly group: TestTsgoPackageGroup
+  readonly output: string
+  readonly exitCode: number
+}
 
-const isTestTsgoFile = testTsgoPrograms.isTestFile;
-const isIgnoredTestTsgoDirectory = testTsgoPrograms.isIgnoredDirectory;
-const tsgoTestPackageLabel = testTsgoPrograms.packageLabel;
-const collectOwnedTestTsgoFiles = testTsgoPrograms.collectOwnedFiles;
-const collectTestTsgoPackageGroups = testTsgoPrograms.collectGroups;
+const isTestTsgoFile = testTsgoPrograms.isTestFile
+const isIgnoredTestTsgoDirectory = testTsgoPrograms.isIgnoredDirectory
+const tsgoTestPackageLabel = testTsgoPrograms.packageLabel
+const collectOwnedTestTsgoFiles = testTsgoPrograms.collectOwnedFiles
+const collectTestTsgoPackageGroups = testTsgoPrograms.collectGroups
 
 const partitionTestTsgoPackageGroupsByCoverage = Effect.fn(
   "QualityScriptCommands.partitionTestTsgoPackageGroupsByCoverage"
@@ -1126,16 +1127,16 @@ const partitionTestTsgoPackageGroupsByCoverage = Effect.fn(
         Effect.map((coverage) => [group, coverage.covered] as const)
       ),
     { concurrency: 1 }
-  );
+  )
   const groupsWhere = (wanted: boolean): ReadonlyArray<TestTsgoPackageGroup> =>
     pipe(
       judged,
       A.filter(([, isCovered]) => isCovered === wanted),
       A.map(([group]) => group)
-    );
+    )
 
-  return { covered: groupsWhere(true), uncovered: groupsWhere(false) };
-});
+  return { covered: groupsWhere(true), uncovered: groupsWhere(false) }
+})
 
 const runTestTsgoPackageGroup = Effect.fn("QualityScriptCommands.runTestTsgoPackageGroup")(function* (
   repoRoot: string,
@@ -1147,77 +1148,77 @@ const runTestTsgoPackageGroup = Effect.fn("QualityScriptCommands.runTestTsgoPack
   QualityScriptCommandError,
   SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const groupLabel = tsgoTestPackageLabel(repoRoot, group.packageDir);
-  const syntheticConfigPath = yield* testTsgoPrograms.writeConfig(repoRoot, tempDir, group);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const groupLabel = tsgoTestPackageLabel(repoRoot, group.packageDir)
+  const syntheticConfigPath = yield* testTsgoPrograms.writeConfig(repoRoot, tempDir, group)
 
   const result = yield* collectOutput(
     QualityTaskStep.make({
       label: `quality:test-tsgo:${groupLabel}`,
       command: path.join(repoRoot, "node_modules", ".bin", "tsgo"),
       args: ["-p", syntheticConfigPath, "--pretty", "false", ...extraArgs],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  ).pipe(Effect.ensuring(fs.remove(syntheticConfigPath).pipe(Effect.ignore)));
+  ).pipe(Effect.ensuring(fs.remove(syntheticConfigPath).pipe(Effect.ignore)))
 
   return {
     group,
     output: result.output,
-    exitCode: result.exitCode,
-  };
-});
+    exitCode: result.exitCode
+  }
+})
 
 const testTsgoPackageResultPath = (path: Path.Path, packageDir: string): string =>
-  path.join(packageDir, testTsgoPackageResultRelativePath);
+  path.join(packageDir, testTsgoPackageResultRelativePath)
 
 const writeTestTsgoPackageResult = Effect.fn("QualityScriptCommands.writeTestTsgoPackageResult")(function* (
   result: TestTsgoPackageResult
 ): Effect.fn.Return<void, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const resultPath = testTsgoPackageResultPath(path, result.group.packageDir);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const resultPath = testTsgoPackageResultPath(path, result.group.packageDir)
   const artifact = TestTsgoPackageResultArtifact.make({
     schemaVersion: "test-tsgo-package-result/v1",
     packageName: result.group.packageName,
     output: result.output,
-    exitCode: S.Natural.make(result.exitCode),
-  });
+    exitCode: S.Natural.make(result.exitCode)
+  })
   const artifactText = yield* jsonStringifyPretty(artifact).pipe(
     QualityScriptCommandError.mapError(`Failed to encode ${result.group.packageName} test tsgo result.`)
-  );
+  )
 
   yield* fs
     .makeDirectory(path.dirname(resultPath), { recursive: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(resultPath)}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to create ${path.dirname(resultPath)}.`))
   yield* fs
     .writeFileString(resultPath, `${artifactText}\n`)
-    .pipe(QualityScriptCommandError.mapError(`Failed to write ${resultPath}.`));
-});
+    .pipe(QualityScriptCommandError.mapError(`Failed to write ${resultPath}.`))
+})
 
 const runTestTsgoPackageTask = Effect.fn("QualityScriptCommands.runTestTsgoPackageTask")(function* (
   extraArgs: unknown
 ): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-  const { fs, path, repoRoot } = yield* qualityFileContext();
-  const packageDir = path.resolve(process.cwd());
-  const files = yield* collectOwnedTestTsgoFiles(repoRoot, packageDir);
-  const groups = yield* collectTestTsgoPackageGroups(repoRoot, files);
-  const group = A.head(groups);
+  const { fs, path, repoRoot } = yield* qualityFileContext()
+  const packageDir = path.resolve(process.cwd())
+  const files = yield* collectOwnedTestTsgoFiles(repoRoot, packageDir)
+  const groups = yield* collectTestTsgoPackageGroups(repoRoot, files)
+  const group = A.head(groups)
 
   if (O.isNone(group)) {
     return yield* QualityScriptCommandError.make({
       message: `${packageDir} has no package-owned test files for ${testTsgoPackageTaskName}.`,
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
-  const tempDir = path.join(repoRoot, "node_modules", ".tmp", "tsgo-test-checks");
+  const tempDir = path.join(repoRoot, "node_modules", ".tmp", "tsgo-test-checks")
   yield* fs
     .makeDirectory(tempDir, { recursive: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to create ${tempDir}.`));
-  const result = yield* runTestTsgoPackageGroup(repoRoot, tempDir, normalizeExtraArgs(extraArgs), group.value);
-  yield* writeTestTsgoPackageResult(result);
-});
+    .pipe(QualityScriptCommandError.mapError(`Failed to create ${tempDir}.`))
+  const result = yield* runTestTsgoPackageGroup(repoRoot, tempDir, normalizeExtraArgs(extraArgs), group.value)
+  yield* writeTestTsgoPackageResult(result)
+})
 
 const testTsgoTurboArgs = (
   groups: ReadonlyArray<TestTsgoPackageGroup>,
@@ -1230,8 +1231,8 @@ const testTsgoTurboArgs = (
   "--output-logs=none",
   "--summarize",
   ...A.map(groups, (group) => `--filter=${group.packageName}`),
-  ...(A.isReadonlyArrayNonEmpty(extraArgs) ? ["--", ...extraArgs] : A.empty<string>()),
-];
+  ...(A.isReadonlyArrayNonEmpty(extraArgs) ? ["--", ...extraArgs] : A.empty<string>())
+]
 
 const testTsgoTurboSummaryPath = (output: string): O.Option<string> =>
   pipe(
@@ -1239,7 +1240,7 @@ const testTsgoTurboSummaryPath = (output: string): O.Option<string> =>
     A.findFirst(Str.includes("Summary:")),
     O.map(flow(Str.replace(/^.*Summary:\s*/u, ""), Str.trim)),
     O.filter(Str.isNonEmpty)
-  );
+  )
 
 /**
  * Pure package-owned tsgo planning helpers exposed to the source test kit.
@@ -1262,15 +1263,15 @@ export const testTsgoPlanningForTesting = {
   packageResultPath: testTsgoPackageResultPath,
   partitionByCoverage: partitionTestTsgoPackageGroupsByCoverage,
   turboArgs: testTsgoTurboArgs,
-  turboSummaryPath: testTsgoTurboSummaryPath,
-};
+  turboSummaryPath: testTsgoTurboSummaryPath
+}
 
 const readTestTsgoPackageResult = Effect.fn("QualityScriptCommands.readTestTsgoPackageResult")(function* (
   group: TestTsgoPackageGroup
 ): Effect.fn.Return<TestTsgoPackageResult, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const resultPath = testTsgoPackageResultPath(path, group.packageDir);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const resultPath = testTsgoPackageResultPath(path, group.packageDir)
   const artifact = yield* fs
     .readFileString(resultPath)
     .pipe(
@@ -1279,21 +1280,21 @@ const readTestTsgoPackageResult = Effect.fn("QualityScriptCommands.readTestTsgoP
       ),
       Effect.flatMap(decodeTestTsgoPackageResultArtifact),
       QualityScriptCommandError.mapError(`Failed to decode ${resultPath}.`)
-    );
+    )
 
   if (artifact.packageName !== group.packageName) {
     return yield* QualityScriptCommandError.make({
       message: `${resultPath} belongs to ${artifact.packageName}, expected ${group.packageName}.`,
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
   return {
     group,
     output: artifact.output,
-    exitCode: artifact.exitCode,
-  };
-});
+    exitCode: artifact.exitCode
+  }
+})
 
 const readTestTsgoTurboResults = Effect.fn("QualityScriptCommands.readTestTsgoTurboResults")(function* (
   repoRoot: string,
@@ -1304,53 +1305,53 @@ const readTestTsgoTurboResults = Effect.fn("QualityScriptCommands.readTestTsgoTu
   QualityScriptCommandError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const summaryPathOption = testTsgoTurboSummaryPath(turboOutput);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const summaryPathOption = testTsgoTurboSummaryPath(turboOutput)
 
   if (O.isNone(summaryPathOption)) {
     return yield* QualityScriptCommandError.make({
       message: `Turbo did not report a run summary for ${testTsgoPackageTaskName}.`,
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
-  const summaryPath = path.resolve(repoRoot, summaryPathOption.value);
+  const summaryPath = path.resolve(repoRoot, summaryPathOption.value)
   const summary = yield* fs
     .readFileString(summaryPath)
     .pipe(
       QualityScriptCommandError.mapError(`Failed to read ${summaryPath}.`),
       Effect.flatMap(decodeTestTsgoTurboRunSummary),
       QualityScriptCommandError.mapError(`Failed to decode ${summaryPath}.`)
-    );
-  const tasksById = HM.fromIterable(A.map(summary.tasks, (task) => [task.taskId, task] as const));
+    )
+  const tasksById = HM.fromIterable(A.map(summary.tasks, (task) => [task.taskId, task] as const))
 
   return yield* Effect.forEach(
     groups,
     Effect.fnUntraced(function* (group) {
-      const taskId = `${group.packageName}#${testTsgoPackageTaskName}`;
-      const task = HM.get(tasksById, taskId);
+      const taskId = `${group.packageName}#${testTsgoPackageTaskName}`
+      const task = HM.get(tasksById, taskId)
 
       if (O.isNone(task) || !Str.isNonEmpty(task.value.hash)) {
         return yield* QualityScriptCommandError.make({
           message: `${summaryPath} has no hashed task for ${taskId}.`,
-          exitCode: 1,
-        });
+          exitCode: 1
+        })
       }
 
-      return yield* readTestTsgoPackageResult(group);
+      return yield* readTestTsgoPackageResult(group)
     }),
     { concurrency: 1 }
-  );
-});
+  )
+})
 
 const runTestTsgoTurboTasks = Effect.fn("QualityScriptCommands.runTestTsgoTurboTasks")(function* (
   repoRoot: string,
   groups: ReadonlyArray<TestTsgoPackageGroup>,
   extraArgs: ReadonlyArray<string>
 ): Effect.fn.Return<ReadonlyArray<TestTsgoPackageResult>, QualityScriptCommandError, QualityScriptEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
   yield* Effect.forEach(
     groups,
@@ -1359,7 +1360,7 @@ const runTestTsgoTurboTasks = Effect.fn("QualityScriptCommands.runTestTsgoTurboT
         .remove(testTsgoPackageResultPath(path, group.packageDir), { force: true })
         .pipe(QualityScriptCommandError.mapError(`Failed to clear ${group.packageName} test tsgo result.`)),
     { concurrency: 1, discard: true }
-  );
+  )
   const turbo = yield* runCaptured({
     command: path.join(repoRoot, "node_modules", ".bin", "turbo"),
     args: testTsgoTurboArgs(groups, extraArgs),
@@ -1368,22 +1369,22 @@ const runTestTsgoTurboTasks = Effect.fn("QualityScriptCommands.runTestTsgoTurboT
       FORCE_COLOR: "0",
       NO_COLOR: "1",
       TURBO_TELEMETRY_DISABLED: "1",
-      TURBO_UI: "stream",
+      TURBO_UI: "stream"
     },
     extendEnv: true,
     source: "all",
-    trim: true,
-  }).pipe(QualityScriptCommandError.mapError(`Failed to run ${testTsgoPackageTaskName} Turbo tasks.`));
+    trim: true
+  }).pipe(QualityScriptCommandError.mapError(`Failed to run ${testTsgoPackageTaskName} Turbo tasks.`))
 
   if (turbo.exitCode !== 0) {
     return yield* QualityScriptCommandError.make({
       message: `${testTsgoPackageTaskName} Turbo execution failed with exit code ${turbo.exitCode}.`,
-      exitCode: turbo.exitCode,
-    });
+      exitCode: turbo.exitCode
+    })
   }
 
-  return yield* readTestTsgoTurboResults(repoRoot, turbo.output, groups);
-});
+  return yield* readTestTsgoTurboResults(repoRoot, turbo.output, groups)
+})
 
 /**
  * Collect Effect tsgo diagnostics from command output regardless of process exit code.
@@ -1408,12 +1409,12 @@ export const collectEffectTsgoDiagnosticLines: (results: ReadonlyArray<TsgoDiagn
         A.filter((line) => effectTsgoDiagnosticPattern.test(line))
       )
     )
-  );
+  )
 
 type TestTsgoTaskOwner = {
-  readonly packageName: string;
-  readonly hasTaskScript: boolean;
-};
+  readonly packageName: string
+  readonly hasTaskScript: boolean
+}
 
 /**
  * Build the actionable preflight failure for discovered packages without the Turbo worker script.
@@ -1439,7 +1440,7 @@ export const missingTestTsgoTaskMessageForTesting = (groups: ReadonlyArray<TestT
     A.filter((group) => !group.hasTaskScript),
     A.map((group) => group.packageName),
     A.sort(Order.String)
-  );
+  )
 
   return A.isReadonlyArrayEmpty(missingPackageNames)
     ? O.none()
@@ -1448,8 +1449,8 @@ export const missingTestTsgoTaskMessageForTesting = (groups: ReadonlyArray<TestT
           missingPackageNames,
           ", "
         )}. Add "${testTsgoPackageTaskName}": "${testTsgoPackageTaskScript}" to each named package.json.`
-      );
-};
+      )
+}
 
 // 0.19 wrote the code bare (`<td><code>name</code></td>`); 0.33 wraps it in a
 // link to the rule's doc page, which nests it one level deeper. Accept both so
@@ -1457,32 +1458,32 @@ export const missingTestTsgoTaskMessageForTesting = (groups: ReadonlyArray<TestT
 // discovering zero rules.
 
 const resolveRelativeTsconfigPath = (file: string, extended: string): string => {
-  let segments = A.dropRight(Str.split(file, "/"), 1);
+  let segments = A.dropRight(Str.split(file, "/"), 1)
   for (const segment of Str.split(extended, "/")) {
     if (segment === "" || segment === ".") {
-      continue;
+      continue
     }
-    segments = segment === ".." ? A.dropRight(segments, 1) : A.append(segments, segment);
+    segments = segment === ".." ? A.dropRight(segments, 1) : A.append(segments, segment)
   }
-  return A.join(segments, "/");
-};
+  return A.join(segments, "/")
+}
 
 const findTsconfigExtends = (config: unknown): O.Option<ReadonlyArray<string>> =>
   pipe(
     unknownRecordProperty(config, "extends"),
     O.flatMap((extended) => (P.isString(extended) ? O.some(A.of(extended)) : decodeStringArrayOption(extended)))
-  );
+  )
 
 type TsconfigInheritanceResolution =
   | { readonly _tag: "ReachedBase" }
-  | { readonly _tag: "Unresolved"; readonly diagnostic: string };
+  | { readonly _tag: "Unresolved"; readonly diagnostic: string }
 
-const reachedTsconfigBase: TsconfigInheritanceResolution = { _tag: "ReachedBase" };
+const reachedTsconfigBase: TsconfigInheritanceResolution = { _tag: "ReachedBase" }
 
 const unresolvedTsconfigInheritance = (file: string, detail: string): TsconfigInheritanceResolution => ({
   _tag: "Unresolved",
-  diagnostic: `${file}: ${detail}`,
-});
+  diagnostic: `${file}: ${detail}`
+})
 
 const resolveTsconfigInheritance = (
   file: string,
@@ -1491,19 +1492,19 @@ const resolveTsconfigInheritance = (
   visited: ReadonlyArray<string>
 ): TsconfigInheritanceResolution => {
   if (current === "tsconfig.base.json") {
-    return reachedTsconfigBase;
+    return reachedTsconfigBase
   }
   if (A.contains(visited, current)) {
-    return unresolvedTsconfigInheritance(file, `tsconfig extends cycle encountered at ${current}`);
+    return unresolvedTsconfigInheritance(file, `tsconfig extends cycle encountered at ${current}`)
   }
 
-  const currentConfig = R.get(configByFile, current);
+  const currentConfig = R.get(configByFile, current)
   if (O.isNone(currentConfig)) {
-    return unresolvedTsconfigInheritance(file, `tsconfig extends chain references missing config ${current}`);
+    return unresolvedTsconfigInheritance(file, `tsconfig extends chain references missing config ${current}`)
   }
 
-  return resolveTsconfigInheritanceBranches(file, current, currentConfig.value, configByFile, visited);
-};
+  return resolveTsconfigInheritanceBranches(file, current, currentConfig.value, configByFile, visited)
+}
 
 const resolveTsconfigInheritanceBranches = (
   file: string,
@@ -1512,21 +1513,21 @@ const resolveTsconfigInheritanceBranches = (
   configByFile: Readonly<Record<string, unknown>>,
   visited: ReadonlyArray<string>
 ): TsconfigInheritanceResolution => {
-  const extended = findTsconfigExtends(currentConfig);
+  const extended = findTsconfigExtends(currentConfig)
   if (O.isNone(extended) || A.isReadonlyArrayEmpty(extended.value)) {
-    return unresolvedTsconfigInheritance(file, "tsconfig extends chain does not reach tsconfig.base.json");
+    return unresolvedTsconfigInheritance(file, "tsconfig extends chain does not reach tsconfig.base.json")
   }
 
-  const nextVisited = A.append(visited, current);
+  const nextVisited = A.append(visited, current)
   const resolutions = A.map(extended.value, (base) =>
     resolveTsconfigInheritance(file, resolveRelativeTsconfigPath(current, base), configByFile, nextVisited)
-  );
+  )
   return pipe(
     A.findFirst(resolutions, (resolution) => resolution._tag === "ReachedBase"),
     O.orElse(() => A.head(resolutions)),
     O.getOrElse(() => unresolvedTsconfigInheritance(file, "tsconfig extends chain does not reach tsconfig.base.json"))
-  );
-};
+  )
+}
 /**
  * Run repo-wide Effect diagnostics for test files.
  *
@@ -1552,39 +1553,39 @@ const resolveTsconfigInheritanceBranches = (
 export const runTestTsgoChecks = Effect.fn("QualityScriptCommands.runTestTsgoChecks")(function* (
   extraArgs: unknown
 ): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-  const { repoRoot } = yield* qualityFileContext();
-  yield* runTestTsgoChecksAt(repoRoot, extraArgs);
-});
+  const { repoRoot } = yield* qualityFileContext()
+  yield* runTestTsgoChecksAt(repoRoot, extraArgs)
+})
 
 const reportTestTsgoFailure = (repoRoot: string, failure: TestTsgoPackageResult) => {
-  const packageName = tsgoTestPackageLabel(repoRoot, failure.group.packageDir);
-  const configName = pipe(failure.group.tsconfigPath, Str.replace(`${failure.group.packageDir}/`, ""));
+  const packageName = tsgoTestPackageLabel(repoRoot, failure.group.packageDir)
+  const configName = pipe(failure.group.tsconfigPath, Str.replace(`${failure.group.packageDir}/`, ""))
   return Console.error(`[quality:test-tsgo] ${packageName} failed with ${configName}`).pipe(
     Effect.andThen(Str.isNonEmpty(failure.output) ? Console.error(failure.output) : Effect.void)
-  );
-};
+  )
+}
 
 const reportTestTsgoResults = Effect.fn("QualityScriptCommands.reportTestTsgoResults")(function* (
   repoRoot: string,
   results: ReadonlyArray<TestTsgoPackageResult>
 ): Effect.fn.Return<boolean> {
-  const failures = A.filter(results, (result) => result.exitCode !== 0);
-  const effectDiagnosticLines = collectEffectTsgoDiagnosticLines(results);
+  const failures = A.filter(results, (result) => result.exitCode !== 0)
+  const effectDiagnosticLines = collectEffectTsgoDiagnosticLines(results)
 
   if (A.isReadonlyArrayNonEmpty(effectDiagnosticLines)) {
     yield* Console.error(
       `[quality:test-tsgo] found ${A.length(effectDiagnosticLines)} Effect diagnostic(s) in test files`
-    );
-    yield* Console.error(A.join(effectDiagnosticLines, "\n"));
+    )
+    yield* Console.error(A.join(effectDiagnosticLines, "\n"))
   }
 
   yield* Effect.forEach(failures, (failure) => reportTestTsgoFailure(repoRoot, failure), {
     concurrency: 1,
-    discard: true,
-  });
+    discard: true
+  })
 
-  return A.isReadonlyArrayNonEmpty(effectDiagnosticLines) || A.isReadonlyArrayNonEmpty(failures);
-});
+  return A.isReadonlyArrayNonEmpty(effectDiagnosticLines) || A.isReadonlyArrayNonEmpty(failures)
+})
 
 const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTestTsgoPackageGroups")(function* (
   repoRoot: string
@@ -1593,37 +1594,37 @@ const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTes
   QualityScriptCommandError,
   QualityScriptEnvironment
 > {
-  const discoveredGroups = yield* testTsgoPrograms.discover(repoRoot);
+  const discoveredGroups = yield* testTsgoPrograms.discover(repoRoot)
 
   if (A.isReadonlyArrayEmpty(discoveredGroups)) {
-    yield* Console.log("[quality:test-tsgo] no test files found");
-    return O.none();
+    yield* Console.log("[quality:test-tsgo] no test files found")
+    return O.none()
   }
 
-  const { covered, uncovered } = yield* partitionTestTsgoPackageGroupsByCoverage(discoveredGroups);
+  const { covered, uncovered } = yield* partitionTestTsgoPackageGroupsByCoverage(discoveredGroups)
 
   if (A.isReadonlyArrayNonEmpty(covered)) {
     yield* Console.log(
       `[quality:test-tsgo] skipped ${A.length(covered)} package(s) already covered by their check script`
-    );
+    )
   }
 
   if (A.isReadonlyArrayEmpty(uncovered)) {
-    yield* Console.log("[quality:test-tsgo] every package's check script already typechecks its test files");
-    return O.none();
+    yield* Console.log("[quality:test-tsgo] every package's check script already typechecks its test files")
+    return O.none()
   }
 
-  const missingTaskMessage = missingTestTsgoTaskMessageForTesting(uncovered);
+  const missingTaskMessage = missingTestTsgoTaskMessageForTesting(uncovered)
 
   if (O.isSome(missingTaskMessage)) {
     return yield* QualityScriptCommandError.make({
       message: missingTaskMessage.value,
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
-  return O.some(uncovered);
-});
+  return O.some(uncovered)
+})
 
 /**
  * Run the repo-wide test-file tsgo lane against an explicit repository root.
@@ -1655,23 +1656,23 @@ export const runTestTsgoChecksAt = Effect.fn("QualityScriptCommands.runTestTsgoC
   repoRoot: string,
   extraArgs: unknown
 ): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const resolved = yield* resolveTestTsgoPackageGroups(repoRoot);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const resolved = yield* resolveTestTsgoPackageGroups(repoRoot)
 
   if (O.isNone(resolved)) {
-    return;
+    return
   }
 
-  const packageGroups = resolved.value;
-  const tempDir = path.join(repoRoot, "node_modules", ".tmp", "tsgo-test-checks");
-  const checkedFileCount = A.length(A.flatMap(packageGroups, (group) => group.files));
+  const packageGroups = resolved.value
+  const tempDir = path.join(repoRoot, "node_modules", ".tmp", "tsgo-test-checks")
+  const checkedFileCount = A.length(A.flatMap(packageGroups, (group) => group.files))
   yield* Console.log(
     `[quality:test-tsgo] checking ${checkedFileCount} file(s) across ${A.length(packageGroups)} package(s)`
-  );
+  )
   const results = yield* runTestTsgoTurboTasks(repoRoot, packageGroups, normalizeExtraArgs(extraArgs)).pipe(
     Effect.ensuring(fs.remove(tempDir, { recursive: true, force: true }).pipe(Effect.ignore))
-  );
+  )
 
   if (yield* reportTestTsgoResults(repoRoot, results)) {
     return yield* withExitCode(
@@ -1679,9 +1680,9 @@ export const runTestTsgoChecksAt = Effect.fn("QualityScriptCommands.runTestTsgoC
       path.join(repoRoot, "node_modules", ".bin", "tsgo"),
       ["-p", "<package-test-tsconfig>"],
       1
-    );
+    )
   }
-});
+})
 
 /**
  * Verify that tsgo reports the Effect diagnostic expected by this repo.
@@ -1702,22 +1703,22 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
   QualityScriptCommandError,
   QualityScriptEnvironment
 > {
-  const { fs, path, repoRoot } = yield* qualityFileContext();
-  const tempRoot = path.join(repoRoot, "node_modules", ".tmp");
+  const { fs, path, repoRoot } = yield* qualityFileContext()
+  const tempRoot = path.join(repoRoot, "node_modules", ".tmp")
   yield* fs
     .makeDirectory(tempRoot, { recursive: true })
-    .pipe(QualityScriptCommandError.mapError("Failed to create tsgo smoke dir."));
+    .pipe(QualityScriptCommandError.mapError("Failed to create tsgo smoke dir."))
   const smokeDir = yield* fs
     .makeTempDirectory({ directory: tempRoot })
-    .pipe(QualityScriptCommandError.mapError("Failed to create tsgo smoke dir."));
-  const srcDir = path.join(smokeDir, "src");
-  const tsconfigPath = path.join(smokeDir, "tsconfig.json");
-  const sourcePath = path.join(srcDir, "index.ts");
-  const tsgoPath = path.join(repoRoot, "node_modules", ".bin", "effect-tsgo");
+    .pipe(QualityScriptCommandError.mapError("Failed to create tsgo smoke dir."))
+  const srcDir = path.join(smokeDir, "src")
+  const tsconfigPath = path.join(smokeDir, "tsconfig.json")
+  const sourcePath = path.join(srcDir, "index.ts")
+  const tsgoPath = path.join(repoRoot, "node_modules", ".bin", "effect-tsgo")
 
   yield* fs
     .makeDirectory(srcDir, { recursive: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to create ${srcDir}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to create ${srcDir}.`))
   yield* fs
     .writeFileString(
       sourcePath,
@@ -1731,12 +1732,12 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
           "    return 42;",
           "  });",
           "};",
-          "",
+          ""
         ],
         "\n"
       )
     )
-    .pipe(QualityScriptCommandError.mapError(`Failed to write ${sourcePath}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to write ${sourcePath}.`))
   const configText = yield* jsonStringifyPretty({
     extends: path.join(repoRoot, "tsconfig.base.json"),
     include: ["src/**/*.ts"],
@@ -1744,50 +1745,48 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
     compilerOptions: {
       composite: false,
       incremental: false,
-      noEmit: true,
-    },
-  }).pipe(QualityScriptCommandError.mapError("Failed to encode smoke config."));
+      noEmit: true
+    }
+  }).pipe(QualityScriptCommandError.mapError("Failed to encode smoke config."))
 
   yield* fs
     .writeFileString(tsconfigPath, `${configText}\n`)
-    .pipe(QualityScriptCommandError.mapError(`Failed to write ${tsconfigPath}.`));
+    .pipe(QualityScriptCommandError.mapError(`Failed to write ${tsconfigPath}.`))
   const result = yield* collectOutput(
     QualityTaskStep.make({
       label: "quality:tsgo-smoke",
       command: tsgoPath,
       args: ["diagnostics", "--project", tsconfigPath, "--format", "text", "--strict"],
-      cwd: repoRoot,
+      cwd: repoRoot
     })
-  ).pipe(Effect.ensuring(fs.remove(smokeDir, { recursive: true }).pipe(Effect.ignore)));
+  ).pipe(Effect.ensuring(fs.remove(smokeDir, { recursive: true }).pipe(Effect.ignore)))
 
   if (result.exitCode === 0) {
-    yield* Console.error(
-      "[quality:tsgo-smoke] expected tsgo to fail on effectFnOpportunity but it exited successfully"
-    );
+    yield* Console.error("[quality:tsgo-smoke] expected tsgo to fail on effectFnOpportunity but it exited successfully")
     if (Str.isNonEmpty(result.output)) {
-      yield* Console.error(result.output);
+      yield* Console.error(result.output)
     }
     return yield* QualityScriptCommandError.make({
       message: "tsgo smoke check unexpectedly passed.",
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
   if (!Str.includes("effect(effectFnOpportunity)")(result.output)) {
     yield* Console.error(
       "[quality:tsgo-smoke] tsgo failed, but did not report the expected effectFnOpportunity diagnostic"
-    );
+    )
     if (Str.isNonEmpty(result.output)) {
-      yield* Console.error(result.output);
+      yield* Console.error(result.output)
     }
     return yield* QualityScriptCommandError.make({
       message: "tsgo smoke check did not report effectFnOpportunity.",
-      exitCode: 1,
-    });
+      exitCode: 1
+    })
   }
 
-  yield* Console.log("[quality:tsgo-smoke] verified tsgo CLI reports effectFnOpportunity under the repo base config");
-});
+  yield* Console.log("[quality:tsgo-smoke] verified tsgo CLI reports effectFnOpportunity under the repo base config")
+})
 
 /**
  * Predicate deciding whether a tracked file joins the module-tags scan.
@@ -1809,7 +1808,7 @@ export const isModuleTagScannedPathForTesting =
   (path: Path.Path) =>
   (filePath: string): boolean =>
     A.some(moduleTagScannedRoots, (root) => filePath === root || Str.startsWith(`${root}/`)(filePath)) &&
-    A.contains(moduleTagScannedExtensions as ReadonlyArray<string>, path.extname(filePath));
+    A.contains(moduleTagScannedExtensions as ReadonlyArray<string>, path.extname(filePath))
 
 /**
  * Verify tracked comments do not use the retired `@module`, `@example` and `@remarks` tags.
@@ -1832,38 +1831,38 @@ export const isModuleTagScannedPathForTesting =
  */
 export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDocModuleTagsCheck")(
   function* (): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
-    const { fs, path, repoRoot } = yield* qualityFileContext();
+    const { fs, path, repoRoot } = yield* qualityFileContext()
     const result = yield* collectOutput(
       // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
       QualityTaskStep.make({
         label: "lint:jsdoc-module-tags:git-ls-files",
         command: "git",
         args: ["ls-files"],
-        cwd: repoRoot,
+        cwd: repoRoot
       })
-    );
+    )
 
     if (result.exitCode !== 0) {
-      yield* Console.error("[check:jsdoc-module-tags] failed to list tracked files with git ls-files");
+      yield* Console.error("[check:jsdoc-module-tags] failed to list tracked files with git ls-files")
       if (Str.isNonEmpty(result.output)) {
-        yield* Console.error(result.output);
+        yield* Console.error(result.output)
       }
-      return yield* withExitCode("lint:jsdoc-module-tags", "git", ["ls-files"], result.exitCode);
+      return yield* withExitCode("lint:jsdoc-module-tags", "git", ["ls-files"], result.exitCode)
     }
 
-    const isScannedPath = isModuleTagScannedPathForTesting(path);
+    const isScannedPath = isModuleTagScannedPathForTesting(path)
     const violations = yield* Effect.forEach(
       pipe(Str.split(result.output, "\n"), A.filter(Str.isNonEmpty), A.filter(isScannedPath)),
       Effect.fn(function* (filePath) {
-        const existing = yield* existingRepoPath(fs, path, repoRoot, filePath);
+        const existing = yield* existingRepoPath(fs, path, repoRoot, filePath)
         if (O.isNone(existing)) {
-          return A.empty<string>();
+          return A.empty<string>()
         }
-        const absolutePath = existing.value;
+        const absolutePath = existing.value
 
         const text = yield* fs
           .readFileString(absolutePath)
-          .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`));
+          .pipe(QualityScriptCommandError.mapError(`Failed to read ${absolutePath}.`))
         return pipe(
           Str.split(text, "\n"),
           A.flatMap((line, index) =>
@@ -1873,30 +1872,30 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
               A.map(({ remedy }) => `${filePath}:${index + 1}: ${remedy}`)
             )
           )
-        );
+        )
       }),
       { concurrency: 8 }
-    ).pipe(Effect.map(A.flatten));
+    ).pipe(Effect.map(A.flatten))
 
     if (A.isReadonlyArrayNonEmpty(violations)) {
       yield* Console.error(
         "[check:jsdoc-module-tags] @module, @example and @remarks are not valid under the repo TSDoc policy."
-      );
-      yield* Console.error(A.join(violations, "\n"));
+      )
+      yield* Console.error(A.join(violations, "\n"))
       return yield* QualityScriptCommandError.make({
         message: "JSDoc module tag violations were found.",
-        exitCode: 1,
-      });
+        exitCode: 1
+      })
     }
 
-    yield* Console.log("[check:jsdoc-module-tags] verified tracked comments do not use @module, @example or @remarks");
+    yield* Console.log("[check:jsdoc-module-tags] verified tracked comments do not use @module, @example or @remarks")
   }
-);
+)
 
 const runQualityProgram = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<void, E, R> =>
-  effect.pipe(Effect.asVoid);
+  effect.pipe(Effect.asVoid)
 
-const variadicStrings: (values: ReadonlyArray<unknown>) => ReadonlyArray<string> = A.filter(P.isString);
+const variadicStrings: (values: ReadonlyArray<unknown>) => ReadonlyArray<string> = A.filter(P.isString)
 
 const githubChecksCommand = Command.make(
   "github-checks",
@@ -1914,19 +1913,17 @@ const githubChecksCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Keep launching local gates after a red to collect the full diagnostic picture")
     ),
-    mode: Argument.Literals("mode", GITHUB_CHECK_MODE_VALUES).pipe(
-      Argument.withDescription("GitHub check mode to run")
-    ),
+    mode: Argument.Literals("mode", GITHUB_CHECK_MODE_VALUES).pipe(Argument.withDescription("GitHub check mode to run"))
   },
   ({ base, collectAll, head, mode, noFailFast }) =>
     runQualityProgram(
       runGithubChecks(mode, {
         base,
         head,
-        failurePolicy: collectAll || noFailFast ? "collect-all" : "fail-fast",
+        failurePolicy: collectAll || noFailFast ? "collect-all" : "fail-fast"
       })
     )
-).pipe(Command.withDescription("Run repository GitHub verification lanes"));
+).pipe(Command.withDescription("Run repository GitHub verification lanes"))
 
 const devQualityCommand = Command.make(
   "dev",
@@ -1938,7 +1935,7 @@ const devQualityCommand = Command.make(
     head: Flag.String("head").pipe(
       Flag.withDefault("HEAD"),
       Flag.withDescription("Head git ref for the local development quality range")
-    ),
+    )
   },
   ({ base, head }) =>
     runQualityProgram(
@@ -1947,7 +1944,7 @@ const devQualityCommand = Command.make(
         Effect.flatMap((repoRoot) => runDevQuality(repoRoot, { base, head }))
       )
     )
-).pipe(Command.withDescription("Run balanced affected local development quality checks"));
+).pipe(Command.withDescription("Run balanced affected local development quality checks"))
 
 const bunAuditCommand = Command.make("bun-audit", {}, () =>
   runQualityProgram(
@@ -1956,31 +1953,31 @@ const bunAuditCommand = Command.make("bun-audit", {}, () =>
       Effect.flatMap(runBunAudit)
     )
   )
-).pipe(Command.withDescription("Run Bun audit with OSV ignore config"));
+).pipe(Command.withDescription("Run Bun audit with OSV ignore config"))
 
 const testTsgoCommand = Command.make(
   "test-tsgo",
   {
-    args: Argument.String("args").pipe(Argument.variadic),
+    args: Argument.String("args").pipe(Argument.variadic)
   },
   ({ args }) => runQualityProgram(runTestTsgoChecks(args as ReadonlyArray<string>))
-).pipe(Command.withDescription("Run Effect tsgo diagnostics for test files"));
+).pipe(Command.withDescription("Run Effect tsgo diagnostics for test files"))
 
 const testTsgoPackageCommand = Command.make(
   "test-tsgo-package",
   {
-    args: Argument.String("args").pipe(Argument.variadic),
+    args: Argument.String("args").pipe(Argument.variadic)
   },
   ({ args }) => runQualityProgram(runTestTsgoPackageTask(args as ReadonlyArray<string>))
-).pipe(Command.withDescription("Run one package-owned tsgo test task for the aggregate lane"));
+).pipe(Command.withDescription("Run one package-owned tsgo test task for the aggregate lane"))
 
 const tsgoSmokeCommand = Command.make("tsgo-smoke", {}, () => runQualityProgram(runTsgoSmokeCheck())).pipe(
   Command.withDescription("Smoke test the repo tsgo Effect diagnostics")
-);
+)
 
 const jsdocModuleTagsCommand = Command.make("jsdoc-module-tags", {}, () =>
   runQualityProgram(runJSDocModuleTagsCheck())
-).pipe(Command.withDescription("Check for the retired @module, @example and @remarks tags"));
+).pipe(Command.withDescription("Check for the retired @module, @example and @remarks tags"))
 
 const packageVerifyCommand = Command.make(
   "package-verify",
@@ -1989,11 +1986,11 @@ const packageVerifyCommand = Command.make(
       Argument.variadic,
       Argument.withDescription("Optional workspace package names to verify sequentially")
     ),
-    quick: Flag.Boolean("quick").pipe(Flag.withDefault(false), Flag.withDescription("Run lint and check only")),
+    quick: Flag.Boolean("quick").pipe(Flag.withDefault(false), Flag.withDescription("Run lint and check only"))
   },
   ({ packageArgs, quick }) =>
     runQualityProgram(runPackageVerifyCli({ packageArgs: variadicStrings(packageArgs), quick }))
-).pipe(Command.withDescription("Build upstream dependencies and verify each requested package"));
+).pipe(Command.withDescription("Build upstream dependencies and verify each requested package"))
 
 const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
   runQualityProgram(
@@ -2006,14 +2003,14 @@ const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
           Effect.mapError((error) =>
             QualityScriptCommandError.new(error, error.message, {
               command: "bun run beep quality catalog-usage",
-              exitCode: 1,
+              exitCode: 1
             })
           )
         )
       )
     )
   )
-).pipe(Command.withDescription("Fail when a root catalog entry or root override has no consumer"));
+).pipe(Command.withDescription("Fail when a root catalog entry or root override has no consumer"))
 
 /**
  * Quality command group for repo operational checks.
@@ -2043,7 +2040,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality jsdoc-module-tags",
     "- bun run beep quality package-verify @beep/repo-cli",
     "- bun run beep quality catalog-usage",
-    "- bun run beep quality fallow audit --advisory",
+    "- bun run beep quality fallow audit --advisory"
   ])
 ).pipe(
   Command.withDescription("Repository operational quality commands"),
@@ -2057,6 +2054,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
     jsdocModuleTagsCommand,
     packageVerifyCommand,
     catalogUsageCommand,
-    qualityFallowCommand,
+    qualityFallowCommand
   ])
-);
+)

@@ -1,8 +1,9 @@
-import { $CliKitId } from "@beep/identity/packages";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $CliKitId.create("internal/ExitRequested");
+import { $CliKitId } from "@beep/identity/packages"
+
+const $I = $CliKitId.create("internal/ExitRequested")
 
 /**
  * The failure `CliRuntime.main` raises when a successful program recorded a
@@ -27,16 +28,16 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
   {
     code: S.Finite.pipe(
       $I.annoteKey("ExitRequested.code", {
-        description: "The non-zero exit code recorded by a successful CLI program.",
+        description: "The non-zero exit code recorded by a successful CLI program."
       })
-    ),
+    )
   },
   $I.annoteError<ExitRequested>("ExitRequested", {
-    description: "A successful CLI program requested a non-zero process exit without a failure report.",
+    description: "A successful CLI program requested a non-zero process exit without a failure report."
   })
 ) {
-  override readonly name = "ExitRequested";
-  override readonly [Runtime.errorReported] = false;
+  override readonly name = "ExitRequested"
+  override readonly [Runtime.errorReported] = false
 
   /**
    * Describes the requested process exit without a failure report.
@@ -53,7 +54,7 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * @since 0.0.0
    */
   override get message(): string {
-    return `exit ${this.code}`;
+    return `exit ${this.code}`
   }
 
   /**
@@ -73,6 +74,6 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
-    return this.code;
+    return this.code
   }
 }

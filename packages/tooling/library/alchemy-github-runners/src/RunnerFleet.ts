@@ -15,65 +15,68 @@
  * @since 0.0.0
  */
 
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import * as EventBridge from "@alchemy.run/aws/EventBridge";
-import * as IAM from "@alchemy.run/aws/IAM";
-import * as KMS from "@alchemy.run/aws/KMS";
-import * as Lambda from "@alchemy.run/aws/Lambda";
-import * as S3 from "@alchemy.run/aws/S3";
-import * as SQS from "@alchemy.run/aws/SQS";
-import * as SSM from "@alchemy.run/aws/SSM";
-import { RunnerLaunchTemplate } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate";
-import * as Namespace from "alchemy/Namespace";
-import * as Output from "alchemy/Output";
-import * as A from "effect/Array";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { instanceStateChangeDetailType, spotInterruptionWarningDetailType } from "./Ec2Events.models.ts";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { FleetNamePrefix, fleetResourceNames, poolResourceNames } from "./RunnerFleetNames.ts";
-import { RunnerPool, RunnerType } from "./RunnerPool.models.ts";
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import type * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+import * as EventBridge from "@alchemy.run/aws/EventBridge"
+import * as IAM from "@alchemy.run/aws/IAM"
+import * as KMS from "@alchemy.run/aws/KMS"
+import * as Lambda from "@alchemy.run/aws/Lambda"
+import * as S3 from "@alchemy.run/aws/S3"
+import * as SQS from "@alchemy.run/aws/SQS"
+import * as SSM from "@alchemy.run/aws/SSM"
+import type { Input, PropsInput } from "alchemy/Input"
+import * as Namespace from "alchemy/Namespace"
+import * as Output from "alchemy/Output"
+
+import type { RunnerLaunchTemplateProps } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate"
+import { RunnerLaunchTemplate } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate"
+
+import { instanceStateChangeDetailType, spotInterruptionWarningDetailType } from "./Ec2Events.models.ts"
+import type { FleetResourceNames, PoolResourceNames } from "./RunnerFleetNames.ts"
+import { FleetNamePrefix, fleetResourceNames, poolResourceNames } from "./RunnerFleetNames.ts"
+import { RunnerPool, RunnerType } from "./RunnerPool.models.ts"
 import {
   HousekeeperRuntimeConfig,
   LaunchTemplateRef,
   PoolMatcher,
   PoolRuntimeConfig,
-  runtimeConfigEnvName,
   SyncerRuntimeConfig,
   TerminationWatcherRuntimeConfig,
   WebhookRuntimeConfig,
-} from "./RunnerRuntime.models.ts";
-import { declareRunnerSweep } from "./RunnerSweep.ts";
-import { RunnerUserDataInput, renderRunnerUserData } from "./RunnerUserData.ts";
-import { AppParameterNames, appParameterNames, poolConfigPath, poolTokenPath } from "./SsmParameters.models.ts";
-import type { RunnerLaunchTemplateProps } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate";
-import type { Input, PropsInput } from "alchemy/Input";
-import type * as Redacted from "effect/Redacted";
-import type { FleetResourceNames, PoolResourceNames } from "./RunnerFleetNames.ts";
+  runtimeConfigEnvName
+} from "./RunnerRuntime.models.ts"
+import { declareRunnerSweep } from "./RunnerSweep.ts"
+import { RunnerUserDataInput, renderRunnerUserData } from "./RunnerUserData.ts"
+import { AppParameterNames, appParameterNames, poolConfigPath, poolTokenPath } from "./SsmParameters.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 
-type Value<T> = T | Output.Output<T>;
+type Value<T> = T | Output.Output<T>
 
-const $I = $AlchemyGithubRunnersId.create("RunnerFleet");
+const $I = $AlchemyGithubRunnersId.create("RunnerFleet")
 
 // Fields that carry Alchemy outputs or inputs are declared, not decoded: the
 // composite passes them straight to the resources that resolve them.
 const StringValue = S.Union([S.String, S.declare((u): u is Output.Output<string> => Output.isOutput(u))]).pipe(
   $I.annoteSchema("StringValue", { description: "A string or an Alchemy output of one." })
-);
+)
 
 const DurationInput = S.declare(
   (u): u is Duration.Input => P.isString(u) || P.isNumber(u) || P.isBigInt(u) || Duration.isDuration(u)
-).pipe($I.annoteSchema("DurationInput", { description: "Anything Duration accepts as input." }));
+).pipe($I.annoteSchema("DurationInput", { description: "Anything Duration accepts as input." }))
 
 const LaunchTemplateInput = S.declare((u): u is RunnerFleetLaunchTemplate => P.isObject(u)).pipe(
   $I.annoteSchema("LaunchTemplateInput", { description: "The fleet-supplied launch-template props." })
-);
+)
 
-const lambdaDir = `${import.meta.dirname}/internal/lambda`;
-const runnerTarballKey = "actions-runner-linux.tar.gz";
+const lambdaDir = `${import.meta.dirname}/internal/lambda`
+const runnerTarballKey = "actions-runner-linux.tar.gz"
 
 /**
  * The launch-template inputs a fleet supplies; the composite adds the rest.
@@ -95,7 +98,7 @@ const runnerTarballKey = "actions-runner-linux.tar.gz";
 export type RunnerFleetLaunchTemplate = Pick<
   PropsInput<RunnerLaunchTemplateProps.Encoded>,
   "associatePublicIpAddress" | "blockDeviceMappings" | "ebsOptimized" | "imageId" | "securityGroupIds" | "tags"
->;
+>
 
 /**
  * **Details**
@@ -140,7 +143,7 @@ export class RunnerFleetProps extends S.Opaque<RunnerFleetProps, { readonly bran
     app: S.Struct({
       id: S.Redacted(S.String),
       keyBase64: S.Redacted(S.String),
-      webhookSecret: S.Redacted(S.String),
+      webhookSecret: S.Redacted(S.String)
     }),
     id: S.String,
     launchTemplate: LaunchTemplateInput,
@@ -157,86 +160,86 @@ export class RunnerFleetProps extends S.Opaque<RunnerFleetProps, { readonly bran
     runnerType: RunnerType,
     ssmRoot: S.String,
     subnetIds: S.NonEmptyArray(StringValue),
-    tokenMinimumDaysOld: S.optionalKey(S.Finite),
+    tokenMinimumDaysOld: S.optionalKey(S.Finite)
   }).pipe($I.annoteSchema("RunnerFleetProps", { description: "Props of one runner fleet." }))
 ) {}
 
 const encodeJson = <A, I>(schema: S.Codec<A, I>) => {
-  const encode = S.encodeEffect(S.fromJsonString(schema));
-  return (value: A) => encode(value).pipe(Effect.orDie);
-};
-const encodePool = encodeJson(PoolRuntimeConfig);
-const encodeWebhook = encodeJson(WebhookRuntimeConfig);
-const encodeHousekeeper = encodeJson(HousekeeperRuntimeConfig);
-const encodeWatcher = encodeJson(TerminationWatcherRuntimeConfig);
-const encodeSyncer = encodeJson(SyncerRuntimeConfig);
+  const encode = S.encodeEffect(S.fromJsonString(schema))
+  return (value: A) => encode(value).pipe(Effect.orDie)
+}
+const encodePool = encodeJson(PoolRuntimeConfig)
+const encodeWebhook = encodeJson(WebhookRuntimeConfig)
+const encodeHousekeeper = encodeJson(HousekeeperRuntimeConfig)
+const encodeWatcher = encodeJson(TerminationWatcherRuntimeConfig)
+const encodeSyncer = encodeJson(SyncerRuntimeConfig)
 
-type Statement = Input<IAM.PolicyStatement>;
+type Statement = Input<IAM.PolicyStatement>
 
 const allow = (input: {
-  readonly actions: ReadonlyArray<string>;
-  readonly resources: ReadonlyArray<Value<string>>;
-  readonly condition?: Record<string, Record<string, Value<string> | Array<Value<string>>>> | undefined;
+  readonly actions: ReadonlyArray<string>
+  readonly resources: ReadonlyArray<Value<string>>
+  readonly condition?: Record<string, Record<string, Value<string> | Array<Value<string>>>> | undefined
 }): Statement => ({
   Effect: "Allow",
   Action: A.copy(input.actions),
   Resource: A.copy(input.resources),
-  ...(input.condition === undefined ? {} : { Condition: input.condition }),
-});
+  ...(input.condition === undefined ? {} : { Condition: input.condition })
+})
 
-const lambdaRole = (statements: ReadonlyArray<Statement>) => ({ policyStatements: A.copy(statements) });
+const lambdaRole = (statements: ReadonlyArray<Statement>) => ({ policyStatements: A.copy(statements) })
 
 // Collects an array of outputs into one output of the array, keeping order.
 const collect = <T>(values: ReadonlyArray<Value<T>>): Output.Output<ReadonlyArray<T>> =>
   A.reduce(values, Output.asOutput<ReadonlyArray<T>>([]), (acc, value) =>
     Output.all(acc, Output.asOutput(value)).pipe(Output.map(([items, item]) => A.append(items, item)))
-  );
+  )
 
-const ssmArn = Output.interpolate;
+const ssmArn = Output.interpolate
 
 const scheduledFunction = Effect.fn("RunnerFleet.scheduledFunction")(function* (input: {
-  readonly id: string;
-  readonly fn: Lambda.Function;
-  readonly scheduleExpression: string;
-  readonly ruleName: O.Option<string>;
+  readonly id: string
+  readonly fn: Lambda.Function
+  readonly scheduleExpression: string
+  readonly ruleName: O.Option<string>
 }) {
   const rule = yield* EventBridge.Rule(`${input.id}Schedule`, {
     ...O.match(input.ruleName, { onNone: () => ({}), onSome: (name) => ({ name }) }),
     scheduleExpression: input.scheduleExpression,
-    targets: [{ Id: input.id, Arn: input.fn.functionArn }],
-  });
+    targets: [{ Id: input.id, Arn: input.fn.functionArn }]
+  })
   yield* Lambda.Permission(`${input.id}Invoke`, {
     action: "lambda:InvokeFunction",
     functionName: input.fn.functionName,
     principal: "events.amazonaws.com",
-    sourceArn: rule.ruleArn,
-  });
-  return rule;
-});
+    sourceArn: rule.ruleArn
+  })
+  return rule
+})
 
 // The permissions boundary every role of the fleet carries, when the fleet sets one.
 const boundaryOf = (props: RunnerFleetProps) =>
-  props.permissionsBoundaryArn === undefined ? {} : { permissionsBoundary: props.permissionsBoundaryArn };
+  props.permissionsBoundaryArn === undefined ? {} : { permissionsBoundary: props.permissionsBoundaryArn }
 
 const queueConsumer = (queue: SQS.Queue): Statement =>
   allow({
     actions: ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ChangeMessageVisibility"],
-    resources: [queue.queueArn],
-  });
+    resources: [queue.queueArn]
+  })
 
 // Without a `maxReceiveCount` SQS never moves a message to the DLQ: only an explicit send reaches it.
 const queueWithDlq = Effect.fn("RunnerFleet.queueWithDlq")(function* (input: {
-  readonly id: string;
-  readonly visibilityTimeout: Duration.Input;
-  readonly maxReceiveCount?: number;
-  readonly messageRetentionPeriod?: Duration.Input;
-  readonly names: O.Option<{ readonly queue: string; readonly dlq: string }>;
+  readonly id: string
+  readonly visibilityTimeout: Duration.Input
+  readonly maxReceiveCount?: number
+  readonly messageRetentionPeriod?: Duration.Input
+  readonly names: O.Option<{ readonly queue: string; readonly dlq: string }>
 }) {
   const dlq = yield* SQS.Queue(`${input.id}Dlq`, {
     ...O.match(input.names, { onNone: () => ({}), onSome: (names) => ({ queueName: names.dlq }) }),
     messageRetentionPeriod: "14 days",
-    sqsManagedSseEnabled: true,
-  });
+    sqsManagedSseEnabled: true
+  })
   const queue = yield* SQS.Queue(input.id, {
     ...O.match(input.names, { onNone: () => ({}), onSome: (names) => ({ queueName: names.queue }) }),
     visibilityTimeout: input.visibilityTimeout,
@@ -244,10 +247,10 @@ const queueWithDlq = Effect.fn("RunnerFleet.queueWithDlq")(function* (input: {
     sqsManagedSseEnabled: true,
     ...(input.maxReceiveCount === undefined
       ? {}
-      : { redrivePolicy: { deadLetterTargetArn: dlq.queueArn, maxReceiveCount: input.maxReceiveCount } }),
-  });
-  return { queue, dlq };
-});
+      : { redrivePolicy: { deadLetterTargetArn: dlq.queueArn, maxReceiveCount: input.maxReceiveCount } })
+  })
+  return { queue, dlq }
+})
 
 /**
  * Declares a runner fleet.
@@ -294,34 +297,34 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
   Namespace.push(
     props.id,
     Effect.gen(function* () {
-      const appNames = appParameterNames(props.ssmRoot);
+      const appNames = appParameterNames(props.ssmRoot)
       // Every ARN the fleet's own policies name carries the stage's account and region, not a wildcard.
-      const { accountId, region } = yield* AWSEnvironment.current;
-      const prefix = O.fromUndefinedOr(props.namePrefix);
-      const fleetNames = O.map(prefix, fleetResourceNames);
+      const { accountId, region } = yield* AWSEnvironment.current
+      const prefix = O.fromUndefinedOr(props.namePrefix)
+      const fleetNames = O.map(prefix, fleetResourceNames)
       const pinFunction = (name: (names: FleetResourceNames) => string) =>
-        O.match(fleetNames, { onNone: () => ({}), onSome: (names) => ({ functionName: name(names) }) });
-      const pinRule = (name: (names: FleetResourceNames) => string) => O.map(fleetNames, name);
-      const logging = { retention: props.logRetention ?? "14 days" };
+        O.match(fleetNames, { onNone: () => ({}), onSome: (names) => ({ functionName: name(names) }) })
+      const pinRule = (name: (names: FleetResourceNames) => string) => O.map(fleetNames, name)
+      const logging = { retention: props.logRetention ?? "14 days" }
       const key = yield* KMS.Key("SecretsKey", {
         description: `GitHub App secrets of runner fleet ${props.name}`,
-        enableKeyRotation: true,
-      });
-      yield* KMS.Alias("SecretsKeyAlias", { aliasName: `alias/${props.name}-github-app`, targetKeyId: key.keyId });
+        enableKeyRotation: true
+      })
+      yield* KMS.Alias("SecretsKeyAlias", { aliasName: `alias/${props.name}-github-app`, targetKeyId: key.keyId })
       const appParameter = (logicalId: string, name: string, value: Redacted.Redacted<string>) =>
-        SSM.Parameter(logicalId, { name, type: "SecureString", keyId: key.keyArn, value });
-      const appId = yield* appParameter("AppId", appNames.id, props.app.id);
-      const appKey = yield* appParameter("AppKey", appNames.keyBase64, props.app.keyBase64);
-      const webhookSecret = yield* appParameter("WebhookSecret", appNames.webhookSecret, props.app.webhookSecret);
+        SSM.Parameter(logicalId, { name, type: "SecureString", keyId: key.keyArn, value })
+      const appId = yield* appParameter("AppId", appNames.id, props.app.id)
+      const appKey = yield* appParameter("AppKey", appNames.keyBase64, props.app.keyBase64)
+      const webhookSecret = yield* appParameter("WebhookSecret", appNames.webhookSecret, props.app.webhookSecret)
       const readAppSecrets = [
         allow({ actions: ["ssm:GetParameter"], resources: [appId.parameterArn, appKey.parameterArn] }),
-        allow({ actions: ["kms:Decrypt"], resources: [key.keyArn] }),
-      ] as const;
+        allow({ actions: ["kms:Decrypt"], resources: [key.keyArn] })
+      ] as const
 
       const bucketName = O.match(fleetNames, {
         onNone: () => ({}),
-        onSome: (names) => ({ bucketName: `${names.binariesBucketPrefix}-${accountId}` }),
-      });
+        onSome: (names) => ({ bucketName: `${names.binariesBucketPrefix}-${accountId}` })
+      })
       const binaries = yield* S3.Bucket("RunnerBinaries", {
         ...bucketName,
         forceDestroy: true,
@@ -329,10 +332,10 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
           blockPublicAcls: true,
           blockPublicPolicy: true,
           ignorePublicAcls: true,
-          restrictPublicBuckets: true,
-        },
-      });
-      const tarballUrl = Output.interpolate`s3://${binaries.bucketName}/${runnerTarballKey}`;
+          restrictPublicBuckets: true
+        }
+      })
+      const tarballUrl = Output.interpolate`s3://${binaries.bucketName}/${runnerTarballKey}`
 
       const pools = yield* Effect.forEach(
         props.pools,
@@ -340,24 +343,24 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
           Namespace.push(
             `Pool${pool.name}`,
             Effect.gen(function* () {
-              const environment = `${props.name}-${pool.name}`;
-              const poolNames = O.map(prefix, poolResourceNames(pool.name));
+              const environment = `${props.name}-${pool.name}`
+              const poolNames = O.map(prefix, poolResourceNames(pool.name))
               const pin = <K extends string>(key: K, name: (names: PoolResourceNames) => string) =>
-                O.match(poolNames, { onNone: () => ({}), onSome: (names) => ({ [key]: name(names) }) });
+                O.match(poolNames, { onNone: () => ({}), onSome: (names) => ({ [key]: name(names) }) })
               const queueNames = (queue: (n: PoolResourceNames) => string, dlq: (n: PoolResourceNames) => string) =>
-                O.map(poolNames, (names) => ({ queue: queue(names), dlq: dlq(names) }));
-              const tokenPath = poolTokenPath(props.ssmRoot, pool.name);
-              const configPath = poolConfigPath(props.ssmRoot, pool.name);
-              const tokenArn = ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${tokenPath}`;
-              const configArn = ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${configPath}`;
+                O.map(poolNames, (names) => ({ queue: queue(names), dlq: dlq(names) }))
+              const tokenPath = poolTokenPath(props.ssmRoot, pool.name)
+              const configPath = poolConfigPath(props.ssmRoot, pool.name)
+              const tokenArn = ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${tokenPath}`
+              const configArn = ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${configPath}`
 
               const runnerRole = yield* IAM.Role("RunnerRole", {
                 ...pin("roleName", (names) => names.runnerRole),
                 assumeRolePolicyDocument: {
                   Version: "2012-10-17",
                   Statement: [
-                    { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: ["sts:AssumeRole"] },
-                  ],
+                    { Effect: "Allow", Principal: { Service: "ec2.amazonaws.com" }, Action: ["sts:AssumeRole"] }
+                  ]
                 },
                 ...boundaryOf(props),
                 ...(props.runnerManagedPolicyArns === undefined
@@ -370,7 +373,7 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                       allow({
                         actions: ["ssm:GetParameter", "ssm:DeleteParameter"],
                         resources: [Output.interpolate`${tokenArn}/*`],
-                        condition: { StringLike: { "ec2:SourceInstanceARN": "*/${aws:ResourceTag/InstanceId}" } },
+                        condition: { StringLike: { "ec2:SourceInstanceARN": "*/${aws:ResourceTag/InstanceId}" } }
                       }),
                       // Decrypt only as Parameter Store serving one of this pool's own tokens. Tokens are SecureString
                       // under the account's aws/ssm key (scale-up names no key), so the resource is any key of this
@@ -381,27 +384,27 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                         resources: [`arn:aws:kms:${region}:${accountId}:key/*`],
                         condition: {
                           StringEquals: { "kms:ViaService": `ssm.${region}.amazonaws.com` },
-                          StringLike: { "kms:EncryptionContext:PARAMETER_ARN": Output.interpolate`${tokenArn}/*` },
-                        },
+                          StringLike: { "kms:EncryptionContext:PARAMETER_ARN": Output.interpolate`${tokenArn}/*` }
+                        }
                       }),
                       allow({
                         actions: ["s3:GetObject"],
-                        resources: [Output.interpolate`${binaries.bucketArn}/${runnerTarballKey}`],
+                        resources: [Output.interpolate`${binaries.bucketArn}/${runnerTarballKey}`]
                       }),
                       allow({
                         actions: ["ec2:TerminateInstances", "ec2:CreateTags"],
                         resources: [`arn:aws:ec2:${region}:${accountId}:instance/*`],
-                        condition: { StringEquals: { "aws:ARN": "${ec2:SourceInstanceARN}" } },
+                        condition: { StringEquals: { "aws:ARN": "${ec2:SourceInstanceARN}" } }
                       }),
-                      allow({ actions: ["ec2:DescribeTags"], resources: ["*"] }),
-                    ],
-                  },
-                },
-              });
+                      allow({ actions: ["ec2:DescribeTags"], resources: ["*"] })
+                    ]
+                  }
+                }
+              })
               const instanceProfile = yield* IAM.InstanceProfile("RunnerInstanceProfile", {
                 ...pin("instanceProfileName", (names) => names.instanceProfile),
-                roleName: runnerRole.roleName,
-              });
+                roleName: runnerRole.roleName
+              })
               const template = yield* RunnerLaunchTemplate("LaunchTemplate", {
                 ...props.launchTemplate,
                 ...pin("launchTemplateName", (names) => names.launchTemplate),
@@ -412,7 +415,7 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                   httpEndpoint: "enabled",
                   httpTokens: "required",
                   httpPutResponseHopLimit: 1,
-                  instanceMetadataTags: "enabled",
+                  instanceMetadataTags: "enabled"
                 },
                 userData: tarballUrl.pipe(
                   Output.map((runnerTarballS3Url) =>
@@ -423,12 +426,12 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                         jitConfig: pool.jitConfig,
                         ...(props.runAs === undefined ? {} : { runAs: props.runAs }),
                         ...(props.preInstall === undefined ? {} : { preInstall: props.preInstall }),
-                        ...(props.postInstall === undefined ? {} : { postInstall: props.postInstall }),
+                        ...(props.postInstall === undefined ? {} : { postInstall: props.postInstall })
                       })
                     )
                   )
-                ),
-              });
+                )
+              })
 
               const { queue: buildQueue, dlq: buildDlq } = yield* queueWithDlq({
                 id: "BuildQueue",
@@ -440,8 +443,8 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                 names: queueNames(
                   (names) => names.buildQueue,
                   (names) => names.buildDlq
-                ),
-              });
+                )
+              })
               const jobRetryQueue = O.isSome(pool.jobRetry)
                 ? yield* queueWithDlq({
                     id: "JobRetryQueue",
@@ -450,9 +453,9 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                     names: queueNames(
                       (names) => names.jobRetryQueue,
                       (names) => names.jobRetryDlq
-                    ),
+                    )
                   }).pipe(Effect.map(({ queue }) => O.some(queue)))
-                : O.none<SQS.Queue>();
+                : O.none<SQS.Queue>()
 
               const runtimeConfig = Output.all(
                 collect(props.subnetIds),
@@ -480,11 +483,11 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                         buildQueueUrl,
                         jobRetryQueueUrl: A.head(jobRetryQueueUrl),
                         buildDlqUrl: O.some(buildDlqUrl),
-                        app: appNames,
+                        app: appNames
                       })
                     )
                 )
-              );
+              )
               const poolFunction = (logicalId: string, file: string, extra: Partial<Lambda.FunctionProps> = {}) =>
                 Lambda.Function(logicalId, {
                   ...boundaryOf(props),
@@ -495,19 +498,19 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                   memorySize: 512,
                   logging,
                   env: { [runtimeConfigEnvName]: runtimeConfig },
-                  ...extra,
-                } as Lambda.FunctionZipProps);
+                  ...extra
+                } as Lambda.FunctionZipProps)
 
               const scaleUp = yield* poolFunction("ScaleUp", "scale-up.ts", {
                 reservedConcurrentExecutions: 1,
-                ...pin("functionName", (names) => names.scaleUp),
-              });
+                ...pin("functionName", (names) => names.scaleUp)
+              })
               yield* Lambda.EventSourceMapping("ScaleUpSource", {
                 functionName: scaleUp.functionArn,
                 eventSourceArn: buildQueue.queueArn,
                 batchSize: 10,
-                functionResponseTypes: ["ReportBatchItemFailures"],
-              });
+                functionResponseTypes: ["ReportBatchItemFailures"]
+              })
               yield* scaleUp.bind(
                 "ScaleUp",
                 lambdaRole([
@@ -518,19 +521,19 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                       "ec2:RunInstances",
                       "ec2:CreateTags",
                       "ec2:DescribeInstances",
-                      "ec2:DescribeLaunchTemplateVersions",
+                      "ec2:DescribeLaunchTemplateVersions"
                     ],
-                    resources: ["*"],
+                    resources: ["*"]
                   }),
                   allow({
                     actions: ["ec2:TerminateInstances"],
                     resources: ["*"],
-                    condition: { StringEquals: { "ec2:ResourceTag/ghr:environment": environment } },
+                    condition: { StringEquals: { "ec2:ResourceTag/ghr:environment": environment } }
                   }),
                   allow({ actions: ["iam:PassRole"], resources: [runnerRole.roleArn] }),
                   allow({
                     actions: ["ssm:PutParameter", "ssm:AddTagsToResource", "ssm:GetParameter"],
-                    resources: [Output.interpolate`${tokenArn}/*`, Output.interpolate`${configArn}/*`],
+                    resources: [Output.interpolate`${tokenArn}/*`, Output.interpolate`${configArn}/*`]
                   }),
                   // Removes the token of a runner whose configuration failed: a token left behind counts as a launched
                   // runner for the in-flight window and holds a slot under the cap.
@@ -542,44 +545,44 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                   allow({ actions: ["sqs:SendMessage"], resources: [buildDlq.queueArn] }),
                   ...O.match(jobRetryQueue, {
                     onNone: () => [],
-                    onSome: (queue) => [allow({ actions: ["sqs:SendMessage"], resources: [queue.queueArn] })],
-                  }),
+                    onSome: (queue) => [allow({ actions: ["sqs:SendMessage"], resources: [queue.queueArn] })]
+                  })
                 ])
-              );
+              )
 
               if (O.isSome(jobRetryQueue)) {
                 const jobRetry = yield* poolFunction(
                   "JobRetry",
                   "job-retry.ts",
                   pin("functionName", (names) => names.jobRetry)
-                );
+                )
                 yield* Lambda.EventSourceMapping("JobRetrySource", {
                   functionName: jobRetry.functionArn,
                   eventSourceArn: jobRetryQueue.value.queueArn,
                   batchSize: 10,
-                  functionResponseTypes: ["ReportBatchItemFailures"],
-                });
+                  functionResponseTypes: ["ReportBatchItemFailures"]
+                })
                 yield* jobRetry.bind(
                   "JobRetry",
                   lambdaRole([
                     queueConsumer(jobRetryQueue.value),
                     allow({ actions: ["sqs:SendMessage"], resources: [buildQueue.queueArn] }),
-                    ...readAppSecrets,
+                    ...readAppSecrets
                   ])
-                );
+                )
               }
 
               const scaleDown = yield* poolFunction(
                 "ScaleDown",
                 "scale-down.ts",
                 pin("functionName", (names) => names.scaleDown)
-              );
+              )
               yield* scheduledFunction({
                 id: "ScaleDown",
                 fn: scaleDown,
                 scheduleExpression: "cron(* * * * ? *)",
-                ruleName: O.map(poolNames, (names) => names.scaleDownRule),
-              });
+                ruleName: O.map(poolNames, (names) => names.scaleDownRule)
+              })
               yield* scaleDown.bind(
                 "ScaleDown",
                 lambdaRole([
@@ -587,11 +590,11 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                   allow({
                     actions: ["ec2:TerminateInstances", "ec2:CreateTags", "ec2:DeleteTags"],
                     resources: ["*"],
-                    condition: { StringEquals: { "ec2:ResourceTag/ghr:environment": environment } },
+                    condition: { StringEquals: { "ec2:ResourceTag/ghr:environment": environment } }
                   }),
-                  ...readAppSecrets,
+                  ...readAppSecrets
                 ])
-              );
+              )
 
               return {
                 pool,
@@ -604,12 +607,12 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                   Output.map((queueUrl) =>
                     PoolMatcher.make({ pool: pool.name, queueUrl, labels: pool.labels, labelMatch: pool.labelMatch })
                   )
-                ),
-              };
+                )
+              }
             })
           ),
         { concurrency: 1 }
-      );
+      )
 
       const webhookConfig = collect(A.map(pools, (pool) => pool.matcher)).pipe(
         Output.mapEffect((matchers) =>
@@ -624,13 +627,13 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                       pool: pool.name,
                       queueUrl: "",
                       labels: pool.labels,
-                      labelMatch: pool.labelMatch,
+                      labelMatch: pool.labelMatch
                     })
-                  ),
+                  )
             })
           )
         )
-      );
+      )
       const webhook = yield* Lambda.Function("Webhook", {
         ...boundaryOf(props),
         ...pinFunction((names) => names.webhook),
@@ -640,18 +643,18 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
         timeout: Duration.seconds(10),
         memorySize: 256,
         logging,
-        env: { [runtimeConfigEnvName]: webhookConfig },
-      });
+        env: { [runtimeConfigEnvName]: webhookConfig }
+      })
       yield* webhook.bind(
         "Webhook",
         lambdaRole([
           allow({ actions: ["ssm:GetParameter"], resources: [webhookSecret.parameterArn] }),
           allow({ actions: ["kms:Decrypt"], resources: [key.keyArn] }),
-          allow({ actions: ["sqs:SendMessage"], resources: A.map(pools, (pool) => pool.buildQueue.queueArn) }),
+          allow({ actions: ["sqs:SendMessage"], resources: A.map(pools, (pool) => pool.buildQueue.queueArn) })
         ])
-      );
+      )
 
-      const tokenPaths = A.map(pools, (pool) => pool.tokenPath);
+      const tokenPaths = A.map(pools, (pool) => pool.tokenPath)
       const housekeeper = yield* Lambda.Function("SsmHousekeeper", {
         ...boundaryOf(props),
         ...pinFunction((names) => names.housekeeper),
@@ -667,17 +670,17 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
             HousekeeperRuntimeConfig.make({
               tokenPaths: A.isReadonlyArrayNonEmpty(tokenPaths) ? tokenPaths : [props.ssmRoot],
               minimumDaysOld: props.tokenMinimumDaysOld ?? 1,
-              dryRun: false,
+              dryRun: false
             })
-          ),
-        },
-      });
+          )
+        }
+      })
       yield* scheduledFunction({
         id: "SsmHousekeeper",
         fn: housekeeper,
         scheduleExpression: "rate(1 day)",
-        ruleName: pinRule((names) => names.housekeeperRule),
-      });
+        ruleName: pinRule((names) => names.housekeeperRule)
+      })
       yield* housekeeper.bind(
         "SsmHousekeeper",
         lambdaRole([
@@ -685,11 +688,11 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
             actions: ["ssm:GetParametersByPath", "ssm:DeleteParameter"],
             resources: A.flatMap(tokenPaths, (path) => [
               ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${path}`,
-              ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${path}/*`,
-            ]),
-          }),
+              ssmArn`arn:aws:ssm:${region}:${accountId}:parameter${path}/*`
+            ])
+          })
         ])
-      );
+      )
 
       const syncerConfig = binaries.bucketName.pipe(
         Output.mapEffect((bucketName) =>
@@ -697,7 +700,7 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
             SyncerRuntimeConfig.make({ bucketName, objectKey: runnerTarballKey, os: "linux", architecture: "x64" })
           )
         )
-      );
+      )
       const syncer = yield* Lambda.Function("RunnerBinariesSyncer", {
         ...boundaryOf(props),
         ...pinFunction((names) => names.syncer),
@@ -707,14 +710,14 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
         timeout: Duration.minutes(5),
         memorySize: 1024,
         logging,
-        env: { [runtimeConfigEnvName]: syncerConfig },
-      });
+        env: { [runtimeConfigEnvName]: syncerConfig }
+      })
       yield* scheduledFunction({
         id: "RunnerBinariesSyncer",
         fn: syncer,
         scheduleExpression: "rate(1 day)",
-        ruleName: pinRule((names) => names.syncerRule),
-      });
+        ruleName: pinRule((names) => names.syncerRule)
+      })
       yield* syncer.bind(
         "RunnerBinariesSyncer",
         lambdaRole([
@@ -722,28 +725,28 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
           // aborted, which needs s3:AbortMultipartUpload, or its parts would stay in the bucket.
           allow({
             actions: ["s3:AbortMultipartUpload", "s3:GetObjectTagging", "s3:PutObject", "s3:PutObjectTagging"],
-            resources: [Output.interpolate`${binaries.bucketArn}/${runnerTarballKey}`],
-          }),
+            resources: [Output.interpolate`${binaries.bucketArn}/${runnerTarballKey}`]
+          })
         ])
-      );
+      )
 
       const { queue: deregisterRetry } = yield* queueWithDlq({
         id: "DeregisterRetryQueue",
         visibilityTimeout: "2 minutes",
         maxReceiveCount: 3,
-        names: O.map(fleetNames, (names) => ({ queue: names.deregisterQueue, dlq: names.deregisterDlq })),
-      });
+        names: O.map(fleetNames, (names) => ({ queue: names.deregisterQueue, dlq: names.deregisterDlq }))
+      })
       const watcherConfig = deregisterRetry.queueUrl.pipe(
         Output.mapEffect((deregisterRetryQueueUrl) =>
           encodeWatcher(
             TerminationWatcherRuntimeConfig.make({
               environments: A.map(pools, (pool) => pool.environment),
               app: appNames,
-              deregisterRetryQueueUrl,
+              deregisterRetryQueueUrl
             })
           )
         )
-      );
+      )
       const watcher = yield* Lambda.Function("TerminationWatcher", {
         ...boundaryOf(props),
         ...pinFunction((names) => names.terminationWatcher),
@@ -754,20 +757,20 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
         // Lambda's 128 MB default left 2 MB free (peak 126 MB over 1,186 runs, 2026-11-20).
         memorySize: 256,
         logging,
-        env: { [runtimeConfigEnvName]: watcherConfig },
-      });
+        env: { [runtimeConfigEnvName]: watcherConfig }
+      })
       yield* Lambda.EventSourceMapping("DeregisterRetrySource", {
         functionName: watcher.functionArn,
         eventSourceArn: deregisterRetry.queueArn,
         batchSize: 1,
-        functionResponseTypes: ["ReportBatchItemFailures"],
-      });
+        functionResponseTypes: ["ReportBatchItemFailures"]
+      })
       yield* Effect.forEach(
         [
           {
             id: "SpotInterruption",
             ruleName: pinRule((names) => names.spotInterruptionRule),
-            pattern: { source: ["aws.ec2"], "detail-type": [spotInterruptionWarningDetailType] },
+            pattern: { source: ["aws.ec2"], "detail-type": [spotInterruptionWarningDetailType] }
           },
           {
             id: "InstanceStateChange",
@@ -775,25 +778,25 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
             pattern: {
               source: ["aws.ec2"],
               "detail-type": [instanceStateChangeDetailType],
-              detail: { state: ["shutting-down", "terminated"] },
-            },
-          },
+              detail: { state: ["shutting-down", "terminated"] }
+            }
+          }
         ],
         Effect.fnUntraced(function* ({ id: ruleId, ruleName, pattern }) {
           const rule = yield* EventBridge.Rule(`${ruleId}Rule`, {
             ...O.match(ruleName, { onNone: () => ({}), onSome: (name) => ({ name }) }),
             eventPattern: pattern,
-            targets: [{ Id: ruleId, Arn: watcher.functionArn }],
-          });
+            targets: [{ Id: ruleId, Arn: watcher.functionArn }]
+          })
           yield* Lambda.Permission(`${ruleId}Invoke`, {
             action: "lambda:InvokeFunction",
             functionName: watcher.functionName,
             principal: "events.amazonaws.com",
-            sourceArn: rule.ruleArn,
-          });
+            sourceArn: rule.ruleArn
+          })
         }),
         { concurrency: 1, discard: true }
-      );
+      )
       yield* watcher.bind(
         "TerminationWatcher",
         lambdaRole([
@@ -806,11 +809,11 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
             Action: ["kms:Decrypt"],
             Resource: [key.keyArn],
             Condition: {
-              StringEquals: { "kms:EncryptionContext:PARAMETER_ARN": [appId.parameterArn, appKey.parameterArn] },
-            },
-          },
+              StringEquals: { "kms:EncryptionContext:PARAMETER_ARN": [appId.parameterArn, appKey.parameterArn] }
+            }
+          }
         ])
-      );
+      )
 
       yield* declareRunnerSweep("Sweep", {
         environments: A.map(pools, (pool) => pool.environment),
@@ -821,9 +824,9 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
           watcher.functionName,
           appId.parameterArn,
           appKey.parameterArn,
-          key.keyArn,
-        ],
-      });
+          key.keyArn
+        ]
+      })
 
       return {
         webhookUrl: webhook.functionUrl,
@@ -833,8 +836,8 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
           name: pool.pool.name,
           environment: pool.environment,
           buildQueueUrl: pool.buildQueue.queueUrl,
-          instanceProfileArn: pool.instanceProfileArn,
-        })),
-      };
+          instanceProfileArn: pool.instanceProfileArn
+        }))
+      }
     })
-  );
+  )

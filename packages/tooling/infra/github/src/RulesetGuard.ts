@@ -16,12 +16,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $InfraGithubId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $InfraGithubId } from "@beep/identity/packages"
+
+import type { MainRuleset } from "./Config.ts"
 import {
   BypassActor,
   BypassActorType,
@@ -30,18 +34,17 @@ import {
   RequiredCheck,
   RulesetEnforcement,
   requiredChecks,
-  reviewerContext,
-} from "./Config.ts";
-import type { MainRuleset } from "./Config.ts";
+  reviewerContext
+} from "./Config.ts"
 
-const $I = $InfraGithubId.create("RulesetGuard");
+const $I = $InfraGithubId.create("RulesetGuard")
 
-const Empty = S.Tuple([]).pipe($I.annoteSchema("Empty", { description: "An empty list." }));
+const Empty = S.Tuple([]).pipe($I.annoteSchema("Empty", { description: "An empty list." }))
 
 const LiveCheck = S.Struct({
   context: S.String,
-  integration_id: S.Int.pipe(S.NullOr, S.optionalKey),
-}).pipe($I.annoteSchema("LiveCheck", { description: "One required status check as GitHub stores it." }));
+  integration_id: S.Int.pipe(S.NullOr, S.optionalKey)
+}).pipe($I.annoteSchema("LiveCheck", { description: "One required status check as GitHub stores it." }))
 
 const LivePullRequest = S.Struct({
   required_approving_review_count: S.Int,
@@ -52,12 +55,12 @@ const LivePullRequest = S.Struct({
   require_last_push_approval: S.Boolean,
   required_review_thread_resolution: S.Boolean,
   require_extra_approval_for_unattributed_changes: S.Boolean.pipe(S.optionalKey),
-  allowed_merge_methods: S.Array(MergeMethod),
+  allowed_merge_methods: S.Array(MergeMethod)
 }).pipe(
   $I.annoteSchema("LivePullRequest", {
-    description: "The pull request rule; settings the provider never sends must sit at their defaults.",
+    description: "The pull request rule; settings the provider never sends must sit at their defaults."
   })
-);
+)
 
 const LiveRule = S.Union([
   S.Struct({ type: S.tag("deletion") }),
@@ -68,14 +71,14 @@ const LiveRule = S.Union([
     parameters: S.Struct({
       strict_required_status_checks_policy: S.Boolean,
       do_not_enforce_on_create: S.Literal(false).pipe(S.optionalKey),
-      required_status_checks: S.Array(LiveCheck),
-    }),
-  }),
+      required_status_checks: S.Array(LiveCheck)
+    })
+  })
 ]).pipe(
   $I.annoteSchema("LiveRule", {
-    description: "A rule of a type the stack writes; any other rule type is a decode failure.",
+    description: "A rule of a type the stack writes; any other rule type is a decode failure."
   })
-);
+)
 
 /**
  * Ruleset 10240248 as `GET /repos/{owner}/{repo}/rulesets/{id}` returns it,
@@ -113,11 +116,11 @@ export class LiveRuleset extends S.Opaque<LiveRuleset, { readonly brand: unique 
     enforcement: RulesetEnforcement,
     conditions: S.Struct({ ref_name: S.Struct({ include: S.Array(S.String), exclude: S.Array(S.String) }) }),
     bypass_actors: S.Array(S.Struct({ actor_id: S.Int, actor_type: BypassActorType, bypass_mode: BypassMode })),
-    rules: S.Array(LiveRule),
+    rules: S.Array(LiveRule)
   }).pipe($I.annoteSchema("LiveRuleset", { description: "A live GitHub branch ruleset, decoded strictly." }))
 ) {}
 
-const LiveRulesetJson = S.fromJsonString(LiveRuleset);
+const LiveRulesetJson = S.fromJsonString(LiveRuleset)
 
 /**
  * Decodes a captured ruleset, failing on any key, rule type or value the
@@ -143,7 +146,7 @@ const LiveRulesetJson = S.fromJsonString(LiveRuleset);
  * @since 0.0.0
  */
 export const decodeLiveRuleset = (input: unknown) =>
-  S.decodeUnknownEffect(LiveRuleset)(input, { onExcessProperty: "error" });
+  S.decodeUnknownEffect(LiveRuleset)(input, { onExcessProperty: "error" })
 
 /**
  * Decodes a captured ruleset from its JSON text, as strictly as {@link decodeLiveRuleset}.
@@ -163,7 +166,7 @@ export const decodeLiveRuleset = (input: unknown) =>
  * @since 0.0.0
  */
 export const decodeLiveRulesetJson = (text: string) =>
-  S.decodeEffect(LiveRulesetJson)(text, { onExcessProperty: "error" });
+  S.decodeEffect(LiveRulesetJson)(text, { onExcessProperty: "error" })
 
 /**
  * One required check in the guard's view; `integrationId` is `None` when
@@ -208,7 +211,7 @@ export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly 
     requireCodeOwnerReview: S.Boolean,
     requireLastPushApproval: S.Boolean,
     requiredReviewThreadResolution: S.Boolean,
-    requireExtraApprovalForUnattributedChanges: S.Boolean,
+    requireExtraApprovalForUnattributedChanges: S.Boolean
   }).pipe($I.annoteSchema("GuardedPullRequest", { description: "The compared pull request rule settings." }))
 ) {}
 
@@ -243,7 +246,7 @@ export class GuardedFields extends S.Opaque<GuardedFields, { readonly brand: uni
     pullRequest: GuardedPullRequest,
     allowedMergeMethods: S.Array(MergeMethod),
     strictRequiredStatusChecksPolicy: S.Boolean,
-    requiredChecks: S.Array(GuardedCheck),
+    requiredChecks: S.Array(GuardedCheck)
   }).pipe($I.annoteSchema("GuardedFields", { description: "The ruleset fields the pre-write guard compares." }))
 ) {}
 
@@ -286,20 +289,20 @@ export class RulesetDrift extends S.TaggedError<RulesetDrift, { readonly brand: 
   "RulesetDrift",
   { diffs: S.Array(FieldDiff) },
   $I.annote("RulesetDrift", {
-    description: "The planned ruleset body differs from the live one; the check itself writes nothing.",
+    description: "The planned ruleset body differs from the live one; the check itself writes nothing."
   })
 ) {}
 
-type Rule = LiveRuleset["rules"][number];
+type Rule = LiveRuleset["rules"][number]
 
 const pullRequestOf = (live: LiveRuleset) =>
-  A.flatMap(live.rules, (rule: Rule) => (rule.type === "pull_request" ? [rule.parameters] : []));
+  A.flatMap(live.rules, (rule: Rule) => (rule.type === "pull_request" ? [rule.parameters] : []))
 
 const checksRuleOf = (live: LiveRuleset) =>
-  A.flatMap(live.rules, (rule: Rule) => (rule.type === "required_status_checks" ? [rule.parameters] : []));
+  A.flatMap(live.rules, (rule: Rule) => (rule.type === "required_status_checks" ? [rule.parameters] : []))
 
 const liveChecks = (live: LiveRuleset) =>
-  A.flatMap(checksRuleOf(live), (parameters) => parameters.required_status_checks);
+  A.flatMap(checksRuleOf(live), (parameters) => parameters.required_status_checks)
 
 /**
  * The live `beep-reviewer` check, which the stack carries through unchanged.
@@ -329,14 +332,14 @@ export const liveReviewerCheck = (live: LiveRuleset): O.Option<RequiredCheck> =>
   A.findFirst(liveChecks(live), (check) => check.context === reviewerContext).pipe(
     O.flatMap((check) => O.fromNullishOr(check.integration_id)),
     O.map((integrationId) => RequiredCheck.make({ context: reviewerContext, integrationId }))
-  );
+  )
 
 const plannedRuleTypes = (ruleset: MainRuleset) => [
   ...(ruleset.deletion ? ["deletion"] : []),
   ...(ruleset.nonFastForward ? ["non_fast_forward"] : []),
   "pull_request",
-  "required_status_checks",
-];
+  "required_status_checks"
+]
 
 /**
  * The guarded fields of the body the stack writes.
@@ -358,34 +361,32 @@ const plannedRuleTypes = (ruleset: MainRuleset) => [
  * @since 0.0.0
  */
 export const plannedFields: {
-  (liveReviewer: O.Option<RequiredCheck>): (ruleset: MainRuleset) => GuardedFields;
-  (ruleset: MainRuleset, liveReviewer: O.Option<RequiredCheck>): GuardedFields;
-} = dual(
-  2,
-  (ruleset: MainRuleset, liveReviewer: O.Option<RequiredCheck>): GuardedFields =>
-    GuardedFields.make({
-      name: ruleset.name,
-      target: "branch",
-      enforcement: ruleset.enforcement,
-      include: ruleset.include,
-      exclude: ruleset.exclude,
-      bypassActors: ruleset.bypassActors,
-      ruleTypes: plannedRuleTypes(ruleset),
-      pullRequest: GuardedPullRequest.make({
-        requiredApprovingReviewCount: ruleset.pullRequest.requiredApprovingReviewCount,
-        dismissStaleReviewsOnPush: ruleset.pullRequest.dismissStaleReviewsOnPush,
-        requireCodeOwnerReview: ruleset.pullRequest.requireCodeOwnerReview,
-        requireLastPushApproval: ruleset.pullRequest.requireLastPushApproval,
-        requiredReviewThreadResolution: ruleset.pullRequest.requiredReviewThreadResolution,
-        requireExtraApprovalForUnattributedChanges: ruleset.pullRequest.requireExtraApprovalForUnattributedChanges,
-      }),
-      allowedMergeMethods: ruleset.pullRequest.allowedMergeMethods,
-      strictRequiredStatusChecksPolicy: ruleset.strictRequiredStatusChecksPolicy,
-      requiredChecks: A.map(requiredChecks(ruleset, liveReviewer), ({ context, integrationId }) =>
-        GuardedCheck.make({ context, integrationId: O.some(integrationId) })
-      ),
-    })
-);
+  (liveReviewer: O.Option<RequiredCheck>): (ruleset: MainRuleset) => GuardedFields
+  (ruleset: MainRuleset, liveReviewer: O.Option<RequiredCheck>): GuardedFields
+} = dual(2, (ruleset: MainRuleset, liveReviewer: O.Option<RequiredCheck>): GuardedFields =>
+  GuardedFields.make({
+    name: ruleset.name,
+    target: "branch",
+    enforcement: ruleset.enforcement,
+    include: ruleset.include,
+    exclude: ruleset.exclude,
+    bypassActors: ruleset.bypassActors,
+    ruleTypes: plannedRuleTypes(ruleset),
+    pullRequest: GuardedPullRequest.make({
+      requiredApprovingReviewCount: ruleset.pullRequest.requiredApprovingReviewCount,
+      dismissStaleReviewsOnPush: ruleset.pullRequest.dismissStaleReviewsOnPush,
+      requireCodeOwnerReview: ruleset.pullRequest.requireCodeOwnerReview,
+      requireLastPushApproval: ruleset.pullRequest.requireLastPushApproval,
+      requiredReviewThreadResolution: ruleset.pullRequest.requiredReviewThreadResolution,
+      requireExtraApprovalForUnattributedChanges: ruleset.pullRequest.requireExtraApprovalForUnattributedChanges
+    }),
+    allowedMergeMethods: ruleset.pullRequest.allowedMergeMethods,
+    strictRequiredStatusChecksPolicy: ruleset.strictRequiredStatusChecksPolicy,
+    requiredChecks: A.map(requiredChecks(ruleset, liveReviewer), ({ context, integrationId }) =>
+      GuardedCheck.make({ context, integrationId: O.some(integrationId) })
+    )
+  })
+)
 
 const noPullRequest = GuardedPullRequest.make({
   requiredApprovingReviewCount: -1,
@@ -393,8 +394,8 @@ const noPullRequest = GuardedPullRequest.make({
   requireCodeOwnerReview: false,
   requireLastPushApproval: false,
   requiredReviewThreadResolution: false,
-  requireExtraApprovalForUnattributedChanges: false,
-});
+  requireExtraApprovalForUnattributedChanges: false
+})
 
 /**
  * The guarded fields of the live ruleset. A live ruleset without a pull
@@ -420,7 +421,7 @@ const noPullRequest = GuardedPullRequest.make({
  * @since 0.0.0
  */
 export const liveFields = (live: LiveRuleset): GuardedFields => {
-  const pullRequest = A.head(pullRequestOf(live));
+  const pullRequest = A.head(pullRequestOf(live))
   return GuardedFields.make({
     name: live.name,
     target: live.target,
@@ -441,8 +442,8 @@ export const liveFields = (live: LiveRuleset): GuardedFields => {
           requireLastPushApproval: parameters.require_last_push_approval,
           requiredReviewThreadResolution: parameters.required_review_thread_resolution,
           requireExtraApprovalForUnattributedChanges:
-            parameters.require_extra_approval_for_unattributed_changes ?? false,
-        }),
+            parameters.require_extra_approval_for_unattributed_changes ?? false
+        })
     }),
     allowedMergeMethods: A.flatMap(pullRequestOf(live), (parameters) => parameters.allowed_merge_methods),
     strictRequiredStatusChecksPolicy: A.some(
@@ -451,12 +452,12 @@ export const liveFields = (live: LiveRuleset): GuardedFields => {
     ),
     requiredChecks: A.map(liveChecks(live), (check) =>
       GuardedCheck.make({ context: check.context, integrationId: O.fromNullishOr(check.integration_id) })
-    ),
-  });
-};
+    )
+  })
+}
 
-const encodeFields = S.encodeEffect(GuardedFields);
-const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown));
+const encodeFields = S.encodeEffect(GuardedFields)
+const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown))
 
 const guardedNames = [
   "name",
@@ -469,8 +470,8 @@ const guardedNames = [
   "pullRequest",
   "allowedMergeMethods",
   "strictRequiredStatusChecksPolicy",
-  "requiredChecks",
-] as const;
+  "requiredChecks"
+] as const
 
 /**
  * Every guarded field whose planned and live values differ.
@@ -494,8 +495,8 @@ const guardedNames = [
  * @since 0.0.0
  */
 export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned: GuardedFields, live: GuardedFields) {
-  const plannedEncoded = yield* encodeFields(planned);
-  const liveEncoded = yield* encodeFields(live);
+  const plannedEncoded = yield* encodeFields(planned)
+  const liveEncoded = yield* encodeFields(live)
   const compared = yield* Effect.forEach(
     guardedNames,
     (field) =>
@@ -504,9 +505,9 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
         { concurrency: 1 }
       ).pipe(Effect.map((values) => (values.planned === values.live ? [] : [FieldDiff.make({ field, ...values })]))),
     { concurrency: 1 }
-  );
-  return A.flatten(compared);
-}, Effect.orDie);
+  )
+  return A.flatten(compared)
+}, Effect.orDie)
 
 /**
  * Compares the body the stack would write for the declared ruleset with the
@@ -533,23 +534,23 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
  * @since 0.0.0
  */
 export const guardRuleset = Effect.fn("InfraGithub.guardRuleset")(function* (ruleset: MainRuleset, live: LiveRuleset) {
-  const planned = plannedFields(ruleset, liveReviewerCheck(live));
-  const captured = liveFields(live);
-  const diffs = yield* diffFields(planned, captured);
-  if (A.isReadonlyArrayEmpty(diffs)) return diffs;
+  const planned = plannedFields(ruleset, liveReviewerCheck(live))
+  const captured = liveFields(live)
+  const diffs = yield* diffFields(planned, captured)
+  if (A.isReadonlyArrayEmpty(diffs)) return diffs
   const previous = GuardedFields.make({
     ...planned,
     requiredChecks: [
       ...A.take(planned.requiredChecks, 11),
       GuardedCheck.make({ context: "Nix Shell", integrationId: O.some(15_368) }),
       GuardedCheck.make({ context: "Professional Desktop IPC Stdio", integrationId: O.some(15_368) }),
-      ...A.drop(planned.requiredChecks, 11),
-    ],
-  });
-  const remaining = yield* diffFields(previous, captured);
-  if (live.id !== 10_240_248 || A.isReadonlyArrayNonEmpty(remaining)) return yield* RulesetDrift.make({ diffs });
-  return diffs;
-});
+      ...A.drop(planned.requiredChecks, 11)
+    ]
+  })
+  const remaining = yield* diffFields(previous, captured)
+  if (live.id !== 10_240_248 || A.isReadonlyArrayNonEmpty(remaining)) return yield* RulesetDrift.make({ diffs })
+  return diffs
+})
 
 /**
  * Raised by the post-deploy check when the only guarded difference is the
@@ -577,12 +578,12 @@ export class ReviewerChangedDuringDeploy extends S.TaggedError<
   "ReviewerChangedDuringDeploy",
   { written: S.String, live: S.String },
   $I.annote("ReviewerChangedDuringDeploy", {
-    description: "The beep-reviewer check differs from what the deploy wrote; confirm the switch position.",
+    description: "The beep-reviewer check differs from what the deploy wrote; confirm the switch position."
   })
 ) {}
 
 const reviewerPosition = (check: O.Option<RequiredCheck>) =>
-  O.match(check, { onNone: () => "advisory (absent)", onSome: (found) => `required (App ${found.integrationId})` });
+  O.match(check, { onNone: () => "advisory (absent)", onSome: (found) => `required (App ${found.integrationId})` })
 
 /**
  * The post-deploy check: the ruleset read after the deploy must equal the body
@@ -618,19 +619,19 @@ export const guardAfterDeploy = Effect.fn("InfraGithub.guardAfterDeploy")(functi
   before: LiveRuleset,
   after: LiveRuleset
 ) {
-  const written = liveReviewerCheck(before);
-  const diffs = yield* diffFields(plannedFields(ruleset, written), liveFields(after));
-  if (!A.isReadonlyArrayNonEmpty(diffs)) return diffs;
-  const live = liveReviewerCheck(after);
-  const selfDiffs = yield* diffFields(plannedFields(ruleset, live), liveFields(after));
+  const written = liveReviewerCheck(before)
+  const diffs = yield* diffFields(plannedFields(ruleset, written), liveFields(after))
+  if (!A.isReadonlyArrayNonEmpty(diffs)) return diffs
+  const live = liveReviewerCheck(after)
+  const selfDiffs = yield* diffFields(plannedFields(ruleset, live), liveFields(after))
   if (!A.isReadonlyArrayNonEmpty(selfDiffs)) {
     return yield* ReviewerChangedDuringDeploy.make({
       written: reviewerPosition(written),
-      live: reviewerPosition(live),
-    });
+      live: reviewerPosition(live)
+    })
   }
-  return yield* RulesetDrift.make({ diffs });
-});
+  return yield* RulesetDrift.make({ diffs })
+})
 
 /**
  * The post-deploy check's message for {@link ReviewerChangedDuringDeploy}: it
@@ -652,4 +653,4 @@ export const guardAfterDeploy = Effect.fn("InfraGithub.guardAfterDeploy")(functi
  * @since 0.0.0
  */
 export const reviewerMismatchMessage = (error: ReviewerChangedDuringDeploy): string =>
-  `ruleset-guard: beep-reviewer differs from what the deploy wrote (written: ${error.written}; live now: ${error.live}); confirm the switch position.`;
+  `ruleset-guard: beep-reviewer differs from what the deploy wrote (written: ${error.written}; live now: ${error.live}); confirm the switch position.`

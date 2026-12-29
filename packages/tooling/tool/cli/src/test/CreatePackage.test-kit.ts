@@ -5,5 +5,5 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli/commands/CreatePackage/FileGenerationPlanService";
-export * from "@beep/repo-cli/commands/CreatePackage/index";
+export * from "@beep/repo-cli/commands/CreatePackage/FileGenerationPlanService"
+export * from "@beep/repo-cli/commands/CreatePackage/index"

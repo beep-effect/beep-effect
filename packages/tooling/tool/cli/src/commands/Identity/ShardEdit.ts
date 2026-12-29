@@ -19,54 +19,56 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import type { FileSystem } from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import type { Path } from "effect/Path"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
 import {
   CodeId,
   CodeMove,
   CodePackage,
-  moveCode,
   RegistryShard,
   RegistryTable,
-  registryConflictMessage,
   ShardBinding,
   TermSnapshot,
-} from "@beep/identity/Term";
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { findRepoRoot } from "@beep/repo-utils";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Argument from "effect/cli/Argument";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { dual, flow, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+  moveCode,
+  registryConflictMessage
+} from "@beep/identity/Term"
+import { $RepoCliId } from "@beep/identity/packages"
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { findRepoRoot } from "@beep/repo-utils"
+import { LiteralKit } from "@beep/schema"
+
+import type { BaseSnapshot, IdentityRegistryIssue, RegistryWrite } from "./Registry.ts"
 import {
-  danglingBindingCodes,
-  decodeShardFile,
   IdentityRegistryGeneratorError,
-  issueLine,
-  previousSnapshot,
   RegistryLayout,
   RegistrySourceFile,
   ReleasePolicy,
+  danglingBindingCodes,
+  decodeShardFile,
+  issueLine,
+  previousSnapshot,
   readRegistryPlanInput,
   releasePolicy,
   renderRegistryJson,
   resolveRegistryLayout,
-  writeRegistry,
-} from "./Registry.ts";
-import { baseFlag, readBaseSnapshot } from "./RegistryBase.ts";
-import type { FileSystem } from "effect/FileSystem";
-import type { Path } from "effect/Path";
-import type { BaseSnapshot, IdentityRegistryIssue, RegistryWrite } from "./Registry.ts";
+  writeRegistry
+} from "./Registry.ts"
+import { baseFlag, readBaseSnapshot } from "./RegistryBase.ts"
 
-const $I = $RepoCliId.create("commands/Identity/ShardEdit");
+const $I = $RepoCliId.create("commands/Identity/ShardEdit")
 
 /**
  * **Example** (Check a refusal reason)
@@ -92,13 +94,13 @@ export const ShardEditRefusalReason = LiteralKit([
   "unknown-term",
   "term-bound",
   "replacement-outside-namespace",
-  "replacement-unknown",
+  "replacement-unknown"
 ]).pipe(
   $I.annoteSchema("ShardEditRefusalReason", {
     description:
-      "Why a registry shard edit is refused: an invalid shard, a resulting registry conflict, a malformed code identity or CURIE, a rebind between a package and a code identity or between two code identities one of which is under the other, a rebind that moves nothing or onto a module the checkout does not have, a term that is not live or is still bound, or a replacement outside the namespace or not live.",
+      "Why a registry shard edit is refused: an invalid shard, a resulting registry conflict, a malformed code identity or CURIE, a rebind between a package and a code identity or between two code identities one of which is under the other, a rebind that moves nothing or onto a module the checkout does not have, a term that is not live or is still bound, or a replacement outside the namespace or not live."
   })
-);
+)
 
 /**
  * Lets callers select a repair path without parsing diagnostic prose.
@@ -106,7 +108,7 @@ export const ShardEditRefusalReason = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type ShardEditRefusalReason = typeof ShardEditRefusalReason.Type;
+export type ShardEditRefusalReason = typeof ShardEditRefusalReason.Type
 
 /**
  * A refused shard edit: why, what it is about and how to repair it.
@@ -127,10 +129,10 @@ export class ShardEditRefusal extends S.Opaque<ShardEditRefusal, { readonly bran
   S.Struct({
     reason: ShardEditRefusalReason,
     subject: S.String.annotateKey({ description: "The shard file, code identity or CURIE the refusal is about." }),
-    detail: S.String.annotateKey({ description: "What is wrong and how to repair it." }),
+    detail: S.String.annotateKey({ description: "What is wrong and how to repair it." })
   }).pipe(
     $I.annoteSchema("ShardEditRefusal", {
-      description: "A refused registry shard edit: reason, subject and remediation detail.",
+      description: "A refused registry shard edit: reason, subject and remediation detail."
     })
   )
 ) {}
@@ -161,8 +163,8 @@ export class DeprecateRequest extends S.Opaque<DeprecateRequest, { readonly bran
   S.Struct({
     curie: S.String.annotateKey({ description: "CURIE of the live term to deprecate." }),
     replacement: S.Option(S.String).annotateKey({
-      description: "CURIE of the successor in the same namespace, when one exists.",
-    }),
+      description: "CURIE of the successor in the same namespace, when one exists."
+    })
   }).pipe($I.annoteSchema("DeprecateRequest", { description: "Retire a live term of the identity registry." }))
 ) {}
 
@@ -189,20 +191,20 @@ export class ShardEditInput extends S.Opaque<ShardEditInput, { readonly brand: u
     shardFiles: S.Array(RegistrySourceFile).annotateKey({ description: "The shard files, in path order." }),
     previous: TermSnapshot,
     policy: ReleasePolicy.pipe(S.withConstructorDefault(Effect.succeed(ReleasePolicy.Enum.succeed))).annotateKey({
-      description: "Whether the edit succeeds the previous snapshot or keeps its release.",
-    }),
+      description: "Whether the edit succeeds the previous snapshot or keeps its release."
+    })
   }).pipe($I.annoteSchema("ShardEditInput", { description: "The inputs of one registry shard edit." }))
 ) {}
 
-type ShardEditResult = Result.Result<ReadonlyArray<RegistrySourceFile>, A.NonEmptyReadonlyArray<ShardEditRefusal>>;
+type ShardEditResult = Result.Result<ReadonlyArray<RegistrySourceFile>, A.NonEmptyReadonlyArray<ShardEditRefusal>>
 
-type ShardFile = readonly [file: RegistrySourceFile, shard: RegistryShard];
+type ShardFile = readonly [file: RegistrySourceFile, shard: RegistryShard]
 
 const refusal = (reason: ShardEditRefusalReason, subject: string, detail: string): ShardEditRefusal =>
-  ShardEditRefusal.make({ reason, subject, detail });
+  ShardEditRefusal.make({ reason, subject, detail })
 
-const encodeShard = flow(S.encodeResult(RegistryShard), Result.getOrThrow);
-const decodeEncodedShard = S.decodeResult(RegistryShard);
+const encodeShard = flow(S.encodeResult(RegistryShard), Result.getOrThrow)
+const decodeEncodedShard = S.decodeResult(RegistryShard)
 
 const decodeShardFiles = (
   files: ReadonlyArray<RegistrySourceFile>
@@ -213,10 +215,10 @@ const decodeShardFiles = (
       Result.map((shard): ShardFile => [file, shard]),
       Result.mapError((issue) => refusal("shard-invalid", issue.subject, issue.detail))
     )
-  );
-  const invalid = A.getFailures(decoded);
-  return A.isReadonlyArrayNonEmpty(invalid) ? Result.fail(invalid) : Result.succeed(A.getSuccesses(decoded));
-};
+  )
+  const invalid = A.getFailures(decoded)
+  return A.isReadonlyArrayNonEmpty(invalid) ? Result.fail(invalid) : Result.succeed(A.getSuccesses(decoded))
+}
 
 const tableOf = (
   layout: RegistryLayout,
@@ -225,10 +227,10 @@ const tableOf = (
   Result.mapError(
     RegistryTable.fromShards(shards),
     A.map((conflict) => refusal("registry-conflict", layout.shards, registryConflictMessage(conflict)))
-  );
+  )
 
 const shardFileOf = (file: RegistrySourceFile, encoded: RegistryShard.Encoded): RegistrySourceFile =>
-  RegistrySourceFile.make({ path: file.path, content: renderRegistryJson(encoded) });
+  RegistrySourceFile.make({ path: file.path, content: renderRegistryJson(encoded) })
 
 const editedFile = (
   file: RegistrySourceFile,
@@ -238,10 +240,10 @@ const editedFile = (
     decodeEncodedShard(encoded),
     Result.mapError((error) => refusal("shard-invalid", file.path, error.message)),
     Result.map((shard) => [shardFileOf(file, encoded), shard] as const)
-  );
+  )
 
-const byCode = Order.mapInput(Order.String, (binding: { readonly code: string }) => binding.code);
-const byTerm = Order.mapInput(Order.String, (deprecation: { readonly term: string }) => deprecation.term);
+const byCode = Order.mapInput(Order.String, (binding: { readonly code: string }) => binding.code)
+const byTerm = Order.mapInput(Order.String, (deprecation: { readonly term: string }) => deprecation.term)
 
 const movedShard = (shard: RegistryShard, move: CodeMove): RegistryShard =>
   RegistryShard.make({
@@ -249,8 +251,8 @@ const movedShard = (shard: RegistryShard, move: CodeMove): RegistryShard =>
     bindings: A.sort(
       A.map(shard.bindings, (binding) => ShardBinding.make({ ...binding, code: moveCode(binding.code, move) })),
       byCode
-    ),
-  });
+    )
+  })
 
 /**
  * Plan a rebind: the shard files whose bindings move, or every refusal.
@@ -304,38 +306,36 @@ const movedShard = (shard: RegistryShard, move: CodeMove): RegistryShard =>
  * @since 0.0.0
  */
 export const planRebind: {
-  (move: CodeMove): (input: ShardEditInput) => ShardEditResult;
-  (input: ShardEditInput, move: CodeMove): ShardEditResult;
-} = dual(
-  2,
-  (input: ShardEditInput, move: CodeMove): ShardEditResult =>
-    Result.gen(function* () {
-      const files = yield* decodeShardFiles(input.shardFiles);
-      const table = yield* tableOf(
-        input.layout,
-        A.map(files, ([, shard]) => shard)
-      );
-      yield* Result.mapError(
-        RegistryTable.rebind(table, move),
-        A.map((conflict) => refusal("registry-conflict", input.layout.shards, registryConflictMessage(conflict)))
-      );
-      const touched = A.filter(files, ([, shard]) =>
-        A.some(shard.bindings, (binding) => moveCode(binding.code, move) !== binding.code)
-      );
-      if (!A.isReadonlyArrayNonEmpty(touched)) {
-        return yield* Result.fail(
-          A.of(
-            refusal(
-              "nothing-bound",
-              move.from,
-              `No binding has the code ${move.from} or a code under ${move.from}/; nothing moves.`
-            )
+  (move: CodeMove): (input: ShardEditInput) => ShardEditResult
+  (input: ShardEditInput, move: CodeMove): ShardEditResult
+} = dual(2, (input: ShardEditInput, move: CodeMove): ShardEditResult =>
+  Result.gen(function* () {
+    const files = yield* decodeShardFiles(input.shardFiles)
+    const table = yield* tableOf(
+      input.layout,
+      A.map(files, ([, shard]) => shard)
+    )
+    yield* Result.mapError(
+      RegistryTable.rebind(table, move),
+      A.map((conflict) => refusal("registry-conflict", input.layout.shards, registryConflictMessage(conflict)))
+    )
+    const touched = A.filter(files, ([, shard]) =>
+      A.some(shard.bindings, (binding) => moveCode(binding.code, move) !== binding.code)
+    )
+    if (!A.isReadonlyArrayNonEmpty(touched)) {
+      return yield* Result.fail(
+        A.of(
+          refusal(
+            "nothing-bound",
+            move.from,
+            `No binding has the code ${move.from} or a code under ${move.from}/; nothing moves.`
           )
-        );
-      }
-      return A.map(touched, ([file, shard]) => shardFileOf(file, encodeShard(movedShard(shard, move))));
-    })
-);
+        )
+      )
+    }
+    return A.map(touched, ([file, shard]) => shardFileOf(file, encodeShard(movedShard(shard, move))))
+  })
+)
 
 const splitCurie = (curie: string): Result.Result<readonly [prefix: string, local: string], ShardEditRefusal> =>
   pipe(
@@ -343,7 +343,7 @@ const splitCurie = (curie: string): Result.Result<readonly [prefix: string, loca
     O.filter((index) => index > 0),
     O.map((index) => [Str.slice(0, index)(curie), Str.slice(index + 1)(curie)] as const),
     Result.fromOption(() => refusal("invalid-curie", curie, "Expected a CURIE of the form <prefix>:<local>."))
-  );
+  )
 
 const replacementLocal = (
   shard: RegistryShard,
@@ -361,7 +361,7 @@ const replacementLocal = (
               curie,
               `A replacement is a term of the deprecated term's namespace "${shard.namespace.prefix}"; deprecate it there or name no replacement.`
             )
-          );
+          )
         }
         return successor !== local && A.contains(shard.terms, successor)
           ? Result.succeed(O.some(successor))
@@ -373,9 +373,9 @@ const replacementLocal = (
                   ? `A term is succeeded by a term, never by its namespace IRI; name a live term of "${prefix}".`
                   : `The replacement is not a live term of "${prefix}".`
               )
-            );
-      }),
-  });
+            )
+      })
+  })
 
 const deprecatedRows = (
   shard: RegistryShard,
@@ -383,7 +383,7 @@ const deprecatedRows = (
   replacement: O.Option<string>,
   since: string
 ): RegistryShard.Encoded => {
-  const encoded = encodeShard(shard);
+  const encoded = encodeShard(shard)
   return {
     ...encoded,
     terms: A.filter(encoded.terms, (term) => term !== local),
@@ -392,13 +392,13 @@ const deprecatedRows = (
         encoded.deprecations,
         O.match(replacement, {
           onNone: () => ({ term: `${shard.namespace.iri}${local}`, since }),
-          onSome: (successor) => ({ term: `${shard.namespace.iri}${local}`, since, replacement: successor }),
+          onSome: (successor) => ({ term: `${shard.namespace.iri}${local}`, since, replacement: successor })
         })
       ),
       byTerm
-    ),
-  };
-};
+    )
+  }
+}
 
 /**
  * Plan a deprecation: the shard file that retires the term, or every refusal.
@@ -454,55 +454,53 @@ const deprecatedRows = (
  * @since 0.0.0
  */
 export const planDeprecate: {
-  (request: DeprecateRequest): (input: ShardEditInput) => ShardEditResult;
-  (input: ShardEditInput, request: DeprecateRequest): ShardEditResult;
-} = dual(
-  2,
-  (input: ShardEditInput, request: DeprecateRequest): ShardEditResult =>
-    Result.gen(function* () {
-      const files = yield* decodeShardFiles(input.shardFiles);
-      const [prefix, local] = yield* Result.mapError(splitCurie(request.curie), A.of);
-      const [file, shard] = yield* pipe(
-        A.findFirst(files, ([, candidate]) => candidate.namespace.prefix === prefix),
-        O.filter(([, candidate]) => A.contains(candidate.terms, local)),
-        Result.fromOption(() =>
-          A.of(refusal("unknown-term", request.curie, `${request.curie} is not a live term of the registry.`))
-        )
-      );
-      const codes = A.filterMap(shard.bindings, (binding) =>
-        binding.local === local ? Result.succeed(binding.code) : Result.failVoid
-      );
-      if (A.isReadonlyArrayNonEmpty(codes)) {
-        return yield* Result.fail(
-          A.of(
-            refusal(
-              "term-bound",
-              request.curie,
-              `${request.curie} is bound by ${A.join(codes, ", ")}; remove the binding from ${file.path} before deprecating the term. A rebind does not help: it keeps the term bound.`
-            )
+  (request: DeprecateRequest): (input: ShardEditInput) => ShardEditResult
+  (input: ShardEditInput, request: DeprecateRequest): ShardEditResult
+} = dual(2, (input: ShardEditInput, request: DeprecateRequest): ShardEditResult =>
+  Result.gen(function* () {
+    const files = yield* decodeShardFiles(input.shardFiles)
+    const [prefix, local] = yield* Result.mapError(splitCurie(request.curie), A.of)
+    const [file, shard] = yield* pipe(
+      A.findFirst(files, ([, candidate]) => candidate.namespace.prefix === prefix),
+      O.filter(([, candidate]) => A.contains(candidate.terms, local)),
+      Result.fromOption(() =>
+        A.of(refusal("unknown-term", request.curie, `${request.curie} is not a live term of the registry.`))
+      )
+    )
+    const codes = A.filterMap(shard.bindings, (binding) =>
+      binding.local === local ? Result.succeed(binding.code) : Result.failVoid
+    )
+    if (A.isReadonlyArrayNonEmpty(codes)) {
+      return yield* Result.fail(
+        A.of(
+          refusal(
+            "term-bound",
+            request.curie,
+            `${request.curie} is bound by ${A.join(codes, ", ")}; remove the binding from ${file.path} before deprecating the term. A rebind does not help: it keeps the term bound.`
           )
-        );
-      }
-      const replacement = yield* Result.mapError(replacementLocal(shard, local, request.replacement), A.of);
-      const others = A.filterMap(files, ([other, otherShard]) =>
-        other.path === file.path ? Result.failVoid : Result.succeed(otherShard)
-      );
-      const [, draft] = yield* Result.mapError(
-        editedFile(file, deprecatedRows(shard, local, replacement, input.previous.release)),
-        A.of
-      );
-      const drafted = yield* tableOf(input.layout, A.append(others, draft));
-      const since = ReleasePolicy.is.keep(input.policy)
-        ? RegistryTable.snapshotKeeping(drafted, input.previous).release
-        : RegistryTable.releaseAfter(drafted, input.previous);
-      const [edited, retired] = yield* Result.mapError(
-        editedFile(file, deprecatedRows(shard, local, replacement, since)),
-        A.of
-      );
-      yield* tableOf(input.layout, A.append(others, retired));
-      return A.of(edited);
-    })
-);
+        )
+      )
+    }
+    const replacement = yield* Result.mapError(replacementLocal(shard, local, request.replacement), A.of)
+    const others = A.filterMap(files, ([other, otherShard]) =>
+      other.path === file.path ? Result.failVoid : Result.succeed(otherShard)
+    )
+    const [, draft] = yield* Result.mapError(
+      editedFile(file, deprecatedRows(shard, local, replacement, input.previous.release)),
+      A.of
+    )
+    const drafted = yield* tableOf(input.layout, A.append(others, draft))
+    const since = ReleasePolicy.is.keep(input.policy)
+      ? RegistryTable.snapshotKeeping(drafted, input.previous).release
+      : RegistryTable.releaseAfter(drafted, input.previous)
+    const [edited, retired] = yield* Result.mapError(
+      editedFile(file, deprecatedRows(shard, local, replacement, since)),
+      A.of
+    )
+    yield* tableOf(input.layout, A.append(others, retired))
+    return A.of(edited)
+  })
+)
 
 /**
  * Read the inputs of a shard edit from the checkout at `repoRoot`, over the given base.
@@ -526,29 +524,29 @@ export const readShardEditInput = Effect.fn("IdentityShardEdit.readInput")(funct
   layout: RegistryLayout,
   base: BaseSnapshot
 ) {
-  const input = yield* readRegistryPlanInput(repoRoot, layout, O.some(base));
+  const input = yield* readRegistryPlanInput(repoRoot, layout, O.some(base))
   return Result.map(previousSnapshot(input), (previous) =>
     ShardEditInput.make({ layout, shardFiles: input.shardFiles, previous, policy: releasePolicy(input.base) })
-  );
-});
+  )
+})
 
 const reportRefusals = Effect.fn("IdentityShardEdit.reportRefusals")(function* (
   label: string,
   refusals: A.NonEmptyReadonlyArray<ShardEditRefusal>
 ) {
-  yield* Console.error(`[identity:${label}] refused: ${A.length(refusals)} reason(s).`);
+  yield* Console.error(`[identity:${label}] refused: ${A.length(refusals)} reason(s).`)
   for (const refused of refusals) {
-    yield* Console.error(`${refused.subject} [${refused.reason}] ${refused.detail}`);
+    yield* Console.error(`${refused.subject} [${refused.reason}] ${refused.detail}`)
   }
-  return yield* failWithReportedExit(`identity ${label}: refused.`);
-});
+  return yield* failWithReportedExit(`identity ${label}: refused.`)
+})
 
 type CheckoutRefusals = (
   repoRoot: string,
   input: ShardEditInput
-) => Effect.Effect<ReadonlyArray<ShardEditRefusal>, IdentityRegistryGeneratorError, FileSystem | Path>;
+) => Effect.Effect<ReadonlyArray<ShardEditRefusal>, IdentityRegistryGeneratorError, FileSystem | Path>
 
-const noCheckoutRefusals: CheckoutRefusals = () => Effect.succeed(A.empty());
+const noCheckoutRefusals: CheckoutRefusals = () => Effect.succeed(A.empty())
 
 const reportWrite = Effect.fn("IdentityShardEdit.reportWrite")(function* (
   label: string,
@@ -556,13 +554,13 @@ const reportWrite = Effect.fn("IdentityShardEdit.reportWrite")(function* (
   { removed, written }: RegistryWrite
 ) {
   for (const file of written) {
-    const verb = A.some(planned, (shard) => shard.path === file) ? "rewrote" : "regenerated";
-    yield* Console.log(`[identity:${label}] ${verb} ${file}`);
+    const verb = A.some(planned, (shard) => shard.path === file) ? "rewrote" : "regenerated"
+    yield* Console.log(`[identity:${label}] ${verb} ${file}`)
   }
   for (const file of removed) {
-    yield* Console.log(`[identity:${label}] removed ${file}`);
+    yield* Console.log(`[identity:${label}] removed ${file}`)
   }
-});
+})
 
 const reportIssues = Effect.fn("IdentityShardEdit.reportIssues")(function* (
   label: string,
@@ -570,10 +568,10 @@ const reportIssues = Effect.fn("IdentityShardEdit.reportIssues")(function* (
   issues: ReadonlyArray<IdentityRegistryIssue>
 ) {
   for (const issue of issues) {
-    yield* Console.error(issueLine(issue));
+    yield* Console.error(issueLine(issue))
   }
-  return yield* failWithReportedExit(`identity ${label}: ${reason}`);
-});
+  return yield* failWithReportedExit(`identity ${label}: ${reason}`)
+})
 
 const runShardEdit = Effect.fn("IdentityShardEdit.run")(function* (
   label: string,
@@ -585,38 +583,38 @@ const runShardEdit = Effect.fn("IdentityShardEdit.run")(function* (
     Effect.mapError((cause) =>
       IdentityRegistryGeneratorError.make({ message: "Cannot find the repository root.", cause })
     )
-  );
-  const layout = yield* resolveRegistryLayout(repoRoot);
-  const base = yield* readBaseSnapshot(`identity:${label}`, repoRoot, layout, ref);
+  )
+  const layout = yield* resolveRegistryLayout(repoRoot)
+  const base = yield* readBaseSnapshot(`identity:${label}`, repoRoot, layout, ref)
   if (Result.isFailure(base)) {
-    return yield* reportIssues(label, "the base ref's snapshot does not decode.", A.of(base.failure));
+    return yield* reportIssues(label, "the base ref's snapshot does not decode.", A.of(base.failure))
   }
-  const input = yield* readShardEditInput(repoRoot, layout, base.success);
+  const input = yield* readShardEditInput(repoRoot, layout, base.success)
   if (Result.isFailure(input)) {
-    return yield* reportIssues(label, "the committed snapshot does not decode.", A.of(input.failure));
+    return yield* reportIssues(label, "the committed snapshot does not decode.", A.of(input.failure))
   }
-  const planned = plan(input.success);
+  const planned = plan(input.success)
   if (Result.isFailure(planned)) {
-    return yield* reportRefusals(label, planned.failure);
+    return yield* reportRefusals(label, planned.failure)
   }
-  const refused = yield* checkout(repoRoot, input.success);
+  const refused = yield* checkout(repoRoot, input.success)
   if (A.isReadonlyArrayNonEmpty(refused)) {
-    return yield* reportRefusals(label, refused);
+    return yield* reportRefusals(label, refused)
   }
-  const written = yield* writeRegistry(repoRoot, layout, base.success, planned.success);
+  const written = yield* writeRegistry(repoRoot, layout, base.success, planned.success)
   if (Result.isFailure(written)) {
-    return yield* reportIssues(label, "the edited shards do not regenerate.", written.failure);
+    return yield* reportIssues(label, "the edited shards do not regenerate.", written.failure)
   }
-  yield* reportWrite(label, planned.success, written.success);
-});
+  yield* reportWrite(label, planned.success, written.success)
+})
 
-const isMoveEnd = S.is(S.Union([CodeId, CodePackage]));
-const isCodeId = S.is(CodeId);
-const decodeMove = S.decodeUnknownResult(CodeMove);
+const isMoveEnd = S.is(S.Union([CodeId, CodePackage]))
+const isCodeId = S.is(CodeId)
+const decodeMove = S.decodeUnknownResult(CodeMove)
 
 const moveOf = (options: {
-  readonly from: string;
-  readonly to: string;
+  readonly from: string
+  readonly to: string
 }): Result.Result<CodeMove, A.NonEmptyReadonlyArray<ShardEditRefusal>> => {
   const invalid = A.map(
     A.filter([options.from, options.to], (end) => !isMoveEnd(end)),
@@ -626,7 +624,7 @@ const moveOf = (options: {
         end,
         "Expected a code identity of the form @beep/<package>/<path>, or a package of the form @beep/<package>."
       )
-  );
+  )
   return A.isReadonlyArrayNonEmpty(invalid)
     ? Result.fail(invalid)
     : Result.mapError(decodeMove(options), () =>
@@ -643,8 +641,8 @@ const moveOf = (options: {
                 "A package moves to a package and a code identity to a code identity; name both ends of the same kind."
               )
         )
-      );
-};
+      )
+}
 
 const rebindTargetRefusals = (move: CodeMove): CheckoutRefusals =>
   Effect.fnUntraced(function* (repoRoot: string, input: ShardEditInput) {
@@ -653,35 +651,35 @@ const rebindTargetRefusals = (move: CodeMove): CheckoutRefusals =>
       A.flatMap((file) =>
         O.match(Result.getSuccess(decodeShardFile(file)), {
           onNone: A.empty<RegistryShard["bindings"][number]>,
-          onSome: (shard) => shard.bindings,
+          onSome: (shard) => shard.bindings
         })
       ),
       A.filterMap((binding) => {
-        const code = moveCode(binding.code, move);
-        return code === binding.code ? Result.failVoid : Result.succeed(code);
+        const code = moveCode(binding.code, move)
+        return code === binding.code ? Result.failVoid : Result.succeed(code)
       })
-    );
-    const dangling = yield* danglingBindingCodes(repoRoot, moved);
+    )
+    const dangling = yield* danglingBindingCodes(repoRoot, moved)
     return A.map(dangling, (code) =>
       refusal(
         "target-module-missing",
         code,
         `${code} names no module of the checkout; create or rename the module (or the package) first, then rebind.`
       )
-    );
-  });
+    )
+  })
 
 const runRebind = Effect.fn("IdentityShardEdit.runRebind")(function* (options: {
-  readonly from: string;
-  readonly to: string;
-  readonly base: O.Option<string>;
+  readonly from: string
+  readonly to: string
+  readonly base: O.Option<string>
 }) {
-  const move = moveOf(options);
+  const move = moveOf(options)
   if (Result.isFailure(move)) {
-    return yield* reportRefusals("rebind", move.failure);
+    return yield* reportRefusals("rebind", move.failure)
   }
-  return yield* runShardEdit("rebind", options.base, planRebind(move.success), rebindTargetRefusals(move.success));
-});
+  return yield* runShardEdit("rebind", options.base, planRebind(move.success), rebindTargetRefusals(move.success))
+})
 
 /**
  * `beep identity rebind <from> <to>`: move the bindings of a renamed module, or of a renamed package, to its new code identities.
@@ -716,14 +714,14 @@ export const identityRebindCommand = Command.make(
         "Code identity the bindings move to, such as @beep/<package>/<new module path>, or the package @beep/<new package>"
       )
     ),
-    base: baseFlag,
+    base: baseFlag
   },
   runRebind
 ).pipe(
   Command.withDescription(
     "Move the registry bindings of a code identity and every code under it, or of every code of a package, to new code identities that name modules of the checkout; no published IRI changes"
   )
-);
+)
 
 /**
  * `beep identity deprecate <curie> [--replacement <curie>]`: retire a live term with an append-only deprecation.
@@ -752,7 +750,7 @@ export const identityDeprecateCommand = Command.make(
       Flag.withDescription("CURIE of its successor, a live term of the same namespace"),
       Flag.optional
     ),
-    base: baseFlag,
+    base: baseFlag
   },
   ({ base, curie, replacement }) =>
     runShardEdit("deprecate", base, planDeprecate(DeprecateRequest.make({ curie, replacement })))
@@ -760,4 +758,4 @@ export const identityDeprecateCommand = Command.make(
   Command.withDescription(
     "Retire a live registry term: remove it from its shard and append its deprecation with the vocabulary release of the change against the base ref"
   )
-);
+)

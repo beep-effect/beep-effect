@@ -1,43 +1,44 @@
-import { CliLogger, makeCliLogger } from "@beep/cli-kit/CliLogger";
-import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
-import { assert, describe, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as References from "effect/References";
-import type * as Fiber from "effect/Fiber";
+import { assert, describe, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import type * as Fiber from "effect/Fiber"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as References from "effect/References"
+
+import { CliLogger, makeCliLogger } from "@beep/cli-kit/CliLogger"
+import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 
 const capturing = (): { readonly console: Console.Console; readonly out: string[]; readonly err: string[] } => {
-  const out: string[] = [];
-  const err: string[] = [];
+  const out: string[] = []
+  const err: string[] = []
   const console_: Console.Console = Object.assign(Object.create(console), {
     log: (...args: ReadonlyArray<unknown>) => out.push(pipe(args, A.map(String), A.join(" "))),
-    error: (...args: ReadonlyArray<unknown>) => err.push(pipe(args, A.map(String), A.join(" "))),
-  });
-  return { console: console_, out, err };
-};
+    error: (...args: ReadonlyArray<unknown>) => err.push(pipe(args, A.map(String), A.join(" ")))
+  })
+  return { console: console_, out, err }
+}
 
 const capture = (
   program: Effect.Effect<void>,
   options: Parameters<typeof CliLogger.layer>[0] = {}
 ): Effect.Effect<{ out: string[]; err: string[] }> =>
   Effect.gen(function* () {
-    const { console: double, out, err } = capturing();
-    yield* program.pipe(provideBuilt(CliLogger.layer(options)), Effect.provideService(Console.Console, double));
-    return { out, err };
-  });
+    const { console: double, out, err } = capturing()
+    yield* program.pipe(provideBuilt(CliLogger.layer(options)), Effect.provideService(Console.Console, double))
+    return { out, err }
+  })
 
 describe("CliLogger, through the fiber's Console: a double keeps stdout and stderr apart", () => {
   it.effect("dispatches data-first constructors and the required-action curried constructor", () =>
     Effect.gen(function* () {
-      const acceptsEmptyCurriedArgs: [] extends Parameters<typeof makeCliLogger> ? true : false = false;
-      assert.isFalse(acceptsEmptyCurriedArgs);
-      const underActions = (_fiber: Fiber.Fiber<unknown, unknown>): boolean => true;
+      const acceptsEmptyCurriedArgs: [] extends Parameters<typeof makeCliLogger> ? true : false = false
+      assert.isFalse(acceptsEmptyCurriedArgs)
+      const underActions = (_fiber: Fiber.Fiber<unknown, unknown>): boolean => true
       const curried: (options?: Parameters<typeof CliLogger.layer>[0]) => Logger.Logger<unknown, void> =
-        makeCliLogger(underActions);
+        makeCliLogger(underActions)
       const loggers: ReadonlyArray<Logger.Logger<unknown, void>> = [
         makeCliLogger(),
         makeCliLogger(undefined),
@@ -45,8 +46,8 @@ describe("CliLogger, through the fiber's Console: a double keeps stdout and stde
         makeCliLogger({}, underActions),
         makeCliLogger(undefined, underActions),
         curried(),
-        curried({}),
-      ];
+        curried({})
+      ]
       const expected = [
         "::warning::literal",
         "::warning::literal",
@@ -54,130 +55,130 @@ describe("CliLogger, through the fiber's Console: a double keeps stdout and stde
         "\u200b::warning::literal",
         "\u200b::warning::literal",
         "\u200b::warning::literal",
-        "\u200b::warning::literal",
-      ];
-      const { console: double, out, err } = capturing();
+        "\u200b::warning::literal"
+      ]
+      const { console: double, out, err } = capturing()
       for (const logger of loggers) {
         yield* Effect.scopedWith((scope) =>
           Effect.flatMap(Layer.buildWithScope(Logger.layer([logger]), scope), (context) =>
             Effect.provideContext(Effect.logWarning("::warning::literal"), context)
           )
-        ).pipe(Effect.provideService(Console.Console, double));
+        ).pipe(Effect.provideService(Console.Console, double))
       }
-      assert.deepStrictEqual(out, []);
-      assert.deepStrictEqual(err, expected);
+      assert.deepStrictEqual(out, [])
+      assert.deepStrictEqual(err, expected)
     })
-  );
+  )
 
   it.effect("writes info to stderr and errors to stderr under the default stderrFrom", () =>
     Effect.gen(function* () {
       const { out, err } = yield* capture(
         Effect.gen(function* () {
-          yield* Effect.log("progress");
-          yield* Effect.logError("broke");
+          yield* Effect.log("progress")
+          yield* Effect.logError("broke")
         })
-      );
+      )
 
-      assert.deepStrictEqual(out, []);
-      assert.deepStrictEqual(err, ["progress", "broke"]);
+      assert.deepStrictEqual(out, [])
+      assert.deepStrictEqual(err, ["progress", "broke"])
     })
-  );
+  )
 
   it.effect("routes every level at or above Error to stderr, and nothing below, with stderrFrom Error", () =>
     Effect.gen(function* () {
       const { out, err } = yield* capture(
         Effect.gen(function* () {
-          yield* Effect.logDebug("debug");
-          yield* Effect.logInfo("info");
-          yield* Effect.logWarning("warn");
-          yield* Effect.logError("error");
-          yield* Effect.logFatal("fatal");
+          yield* Effect.logDebug("debug")
+          yield* Effect.logInfo("info")
+          yield* Effect.logWarning("warn")
+          yield* Effect.logError("error")
+          yield* Effect.logFatal("fatal")
         }).pipe(Effect.provideService(References.MinimumLogLevel, "Debug")),
         { stderrFrom: "Error" }
-      );
+      )
 
-      assert.deepStrictEqual(err, ["error", "fatal"]);
+      assert.deepStrictEqual(err, ["error", "fatal"])
       assert.deepStrictEqual(
         out,
         ["debug", "info", "warn"],
         "Warn is the boundary that catches a route-everything mutant"
-      );
+      )
     })
-  );
+  )
 
   it.effect("renders plainly, with no timestamp, level or fiber id", () =>
     Effect.gen(function* () {
-      const { err } = yield* capture(Effect.log("a plain line"));
+      const { err } = yield* capture(Effect.log("a plain line"))
 
-      assert.deepStrictEqual(err, ["a plain line"]);
-      assert.notMatch(err[0] ?? "", /^\[|INFO|\(#\d+\)/);
+      assert.deepStrictEqual(err, ["a plain line"])
+      assert.notMatch(err[0] ?? "", /^\[|INFO|\(#\d+\)/)
     })
-  );
+  )
 
   it.effect("joins a variadic message with spaces", () =>
     Effect.gen(function* () {
-      const { err } = yield* capture(Effect.log("synced", 3, "repos"));
+      const { err } = yield* capture(Effect.log("synced", 3, "repos"))
 
-      assert.deepStrictEqual(err, ["synced 3 repos"]);
+      assert.deepStrictEqual(err, ["synced 3 repos"])
     })
-  );
+  )
   it.layer(CliLogger.layer(), { timeout: "30 seconds" })((it) => {
     it.effect("by default routes Info and Warning to stderr, keeping stdout for program output (#716)", () =>
       Effect.gen(function* () {
-        const { console: double, out, err } = capturing();
+        const { console: double, out, err } = capturing()
         yield* Effect.logInfo("info line").pipe(
           Effect.andThen(Effect.logWarning("warning line")),
           Effect.andThen(Console.log("the document")),
 
           Effect.provideService(Console.Console, double)
-        );
-        assert.deepStrictEqual(err, ["info line", "warning line"]);
-        assert.deepStrictEqual(out, ["the document"]);
+        )
+        assert.deepStrictEqual(err, ["info line", "warning line"])
+        assert.deepStrictEqual(out, ["the document"])
       })
-    );
-  });
+    )
+  })
   it.layer(CliLogger.layer({ stderrFrom: "Error" }), { timeout: "30 seconds" })((it) => {
     it.effect("stderrFrom still opts back into stdout for lower levels", () =>
       Effect.gen(function* () {
-        const { console: double, out, err } = capturing();
-        yield* Effect.logInfo("info line").pipe(Effect.provideService(Console.Console, double));
-        assert.deepStrictEqual(out, ["info line"]);
-        assert.deepStrictEqual(err, []);
+        const { console: double, out, err } = capturing()
+        yield* Effect.logInfo("info line").pipe(Effect.provideService(Console.Console, double))
+        assert.deepStrictEqual(out, ["info line"])
+        assert.deepStrictEqual(err, [])
       })
-    );
-  });
+    )
+  })
 
   it.effect("honours LogToStderr by forcing everything to stderr", () =>
     Effect.gen(function* () {
       const { out, err } = yield* capture(
         Effect.gen(function* () {
-          yield* Effect.log("progress");
-          yield* Effect.logError("broke");
+          yield* Effect.log("progress")
+          yield* Effect.logError("broke")
         }).pipe(Effect.provideService(References.LogToStderr, true)),
         { stderrFrom: "Error" }
-      );
+      )
 
       assert.deepStrictEqual(
         err,
         ["progress", "broke"],
         "under stderrFrom Error only the force moves Info to stderr; the default All would leave the force untested"
-      );
-      assert.deepStrictEqual(out, [], "the force moves one direction only: never an error onto stdout");
+      )
+      assert.deepStrictEqual(out, [], "the force moves one direction only: never an error onto stdout")
     })
-  );
+  )
 
   it.effect("takes a custom renderer and a custom stderr threshold", () =>
     Effect.gen(function* () {
       const { out, err } = yield* capture(
         Effect.gen(function* () {
-          yield* Effect.logInfo("info");
-          yield* Effect.logWarning("warn");
+          yield* Effect.logInfo("info")
+          yield* Effect.logWarning("warn")
         }).pipe(Effect.provideService(References.MinimumLogLevel, "Debug")),
         { render: (message) => `> ${String(message)}`, stderrFrom: "Warn" }
-      );
+      )
 
-      assert.deepStrictEqual(out, ["> info"]);
-      assert.deepStrictEqual(err, ["> warn"]);
+      assert.deepStrictEqual(out, ["> info"])
+      assert.deepStrictEqual(err, ["> warn"])
     })
-  );
-});
+  )
+})

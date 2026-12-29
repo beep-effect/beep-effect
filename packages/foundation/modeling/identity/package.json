@@ -1,11 +1,49 @@
 {
   "name": "@beep/identity",
   "version": "0.1.1",
-  "description": "Effect v4 identity package",
-  "license": "Apache-2.0",
   "private": true,
+  "description": "Effect v4 identity package",
+  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/identity",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:beep-effect/beep-effect.git",
+    "directory": "packages/foundation/modeling/identity"
+  },
+  "files": [
+    "src/**/*.ts",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map"
+  ],
   "type": "module",
+  "sideEffects": [],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./packages": "./src/packages.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      ".": "./dist/index.js",
+      "./*": "./dist/*.js",
+      "./internal/*": null
+    },
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
+    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
+    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
+    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
+    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
+    "beep:lint": "oxfmt --check .",
+    "beep:lint:fix": "oxfmt --write .",
+    "beep:test": "bunx vitest run",
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
     "coverage": "bunx vitest run --coverage",
@@ -15,15 +53,7 @@
     "lint:fix": "bun run beep:lint:fix",
     "package-test-typecheck": "beep-cli quality test-tsgo-package",
     "test": "bun run beep:test",
-    "test:property": "bun run beep:test",
-    "beep:build": "tsrs -p tsconfig.json --emitDeclarationOnly",
-    "beep:check": "tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests",
-    "beep:doctest": "BEEP_VITEST_DOCTEST=1 bunx vitest run",
-    "beep:lint": "biome check . > /dev/null 2>&1",
-    "beep:lint:fix": "biome check . --write",
-    "beep:test": "bunx vitest run",
-    "beep:check:tests": "tsrs -p tsconfig.test.json --noEmit",
-    "beep:lint:verbose": "biome check ."
+    "test:property": "bun run beep:test"
   },
   "dependencies": {
     "effect": "catalog:"
@@ -34,37 +64,6 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "type-fest": "catalog:"
-  },
-  "exports": {
-    "./package.json": "./package.json",
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./packages": "./src/packages.ts"
-  },
-  "files": [
-    "src/**/*.ts",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "dist/**/*.d.ts.map"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git@github.com:beep-effect/beep-effect.git",
-    "directory": "packages/foundation/modeling/identity"
-  },
-  "homepage": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/identity",
-  "sideEffects": [],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true,
-    "exports": {
-      "./package.json": "./package.json",
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null
-    }
   },
   "beep": {
     "family": "foundation",

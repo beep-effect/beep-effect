@@ -5,38 +5,39 @@
  * @packageDocumentation
  */
 
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import * as Hex from "effect/encoding/Hex";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import * as Digest from "effect/crypto/Digest"
+import * as Hex from "effect/encoding/Hex"
 
-const $I = $SchemaId.create("Sha256");
+import { $SchemaId } from "./internal/SchemaId.ts"
 
-const sha256HexLowercaseRegExp = /^[0-9a-f]+$/;
+const $I = $SchemaId.create("Sha256")
+
+const sha256HexLowercaseRegExp = /^[0-9a-f]+$/
 
 const Sha256HexChecks = S.makeFilterGroup([
   S.isBetweenLength(64, 64, {
     title: "isSha256HexLength",
     description: "a SHA-256 hex digest with exactly 64 characters",
-    message: "SHA-256 digest must be exactly 64 characters long",
+    message: "SHA-256 digest must be exactly 64 characters long"
   }),
   S.isPattern(sha256HexLowercaseRegExp, {
     title: "isLowercaseHex",
     description: "a lowercase hexadecimal string",
-    message: "SHA-256 digest must contain only lowercase hexadecimal characters",
-  }),
-]);
+    message: "SHA-256 digest must contain only lowercase hexadecimal characters"
+  })
+])
 
 const computeSha256Hex = Effect.fn("computeSha256Hex")(function* (
   input: Uint8Array
 ): Effect.fn.Return<string, never, Digest.Digest> {
-  const digestService = yield* Digest.Digest;
-  const digest = yield* digestService.digest(Digest.sha256, Uint8Array.from(input));
+  const digestService = yield* Digest.Digest
+  const digest = yield* digestService.digest(Digest.sha256, Uint8Array.from(input))
 
-  return Hex.encode(digest);
-});
+  return Hex.encode(digest)
+})
 
 /**
  * Branded schema for canonical lowercase SHA-256 hex digests (64 hex characters).
@@ -59,9 +60,9 @@ const computeSha256Hex = Effect.fn("computeSha256Hex")(function* (
 export const Sha256Hex = S.String.check(Sha256HexChecks).pipe(
   S.brand("Sha256Hex"),
   $I.annoteSchema("Sha256Hex", {
-    description: "A canonical lowercase SHA-256 hex digest.",
+    description: "A canonical lowercase SHA-256 hex digest."
   })
-);
+)
 
 /**
  * Type for {@link Sha256Hex}.
@@ -81,9 +82,9 @@ export const Sha256Hex = S.String.check(Sha256HexChecks).pipe(
  * @category models
  * @since 0.0.0
  */
-export type Sha256Hex = typeof Sha256Hex.Type;
+export type Sha256Hex = typeof Sha256Hex.Type
 
-const SHA256_DIGEST_PREFIX = "sha256:";
+const SHA256_DIGEST_PREFIX = "sha256:"
 
 /**
  * Branded schema for a self-describing SHA-256 digest: the `sha256:` algorithm
@@ -130,9 +131,9 @@ const SHA256_DIGEST_PREFIX = "sha256:";
 export const Sha256PrefixedDigest = S.TemplateLiteral([SHA256_DIGEST_PREFIX, Sha256Hex]).pipe(
   S.brand("Sha256PrefixedDigest"),
   $I.annoteSchema("Sha256PrefixedDigest", {
-    description: "A self-describing SHA-256 digest: the sha256: prefix followed by 64 lowercase hex characters.",
+    description: "A self-describing SHA-256 digest: the sha256: prefix followed by 64 lowercase hex characters."
   })
-);
+)
 
 /**
  * Type for {@link Sha256PrefixedDigest}.
@@ -152,7 +153,7 @@ export const Sha256PrefixedDigest = S.TemplateLiteral([SHA256_DIGEST_PREFIX, Sha
  * @category models
  * @since 0.0.0
  */
-export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type;
+export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type
 
 /**
  * One-way schema that decodes a byte array into a canonical lowercase SHA-256
@@ -178,12 +179,12 @@ export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type;
 export const Sha256HexFromBytes = S.Uint8Array.pipe(
   S.decodeTo(Sha256Hex, {
     decode: SchemaGetter.transformEffect(computeSha256Hex),
-    encode: SchemaGetter.forbidden(() => "Encoding Sha256Hex back to original bytes is not supported"),
+    encode: SchemaGetter.forbidden(() => "Encoding Sha256Hex back to original bytes is not supported")
   }),
   $I.annoteSchema("Sha256HexFromBytes", {
-    description: "A one-way schema that hashes bytes into a canonical lowercase SHA-256 hex digest.",
+    description: "A one-way schema that hashes bytes into a canonical lowercase SHA-256 hex digest."
   })
-);
+)
 
 /**
  * Type for {@link Sha256HexFromBytes}.
@@ -205,4 +206,4 @@ export const Sha256HexFromBytes = S.Uint8Array.pipe(
  * @category models
  * @since 0.0.0
  */
-export type Sha256HexFromBytes = typeof Sha256HexFromBytes.Type;
+export type Sha256HexFromBytes = typeof Sha256HexFromBytes.Type

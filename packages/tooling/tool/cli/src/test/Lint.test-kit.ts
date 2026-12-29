@@ -5,7 +5,7 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli/commands/Lint";
+export * from "@beep/repo-cli/commands/Lint"
 /**
  * Import graph internals of the CI binary closure, for focused tests.
  *
@@ -18,5 +18,5 @@ export {
   joinPath,
   makePolicyGraph,
   moduleSyntax,
-  resolvePackageSubpath,
-} from "../commands/Ci/PolicyFingerprintGraph.ts";
+  resolvePackageSubpath
+} from "../commands/Ci/PolicyFingerprintGraph.ts"

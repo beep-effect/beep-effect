@@ -14,22 +14,24 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { classifyNormalizedLog, KnownFailedJobStepConclusion, YeetMonitorFlakeClass } from "./FlakeClass.ts";
-import { summaryTable } from "./internal/SummaryTable.ts";
-import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts";
-import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./WorkflowJobs.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { KnownFailedJobStepConclusion, YeetMonitorFlakeClass, classifyNormalizedLog } from "./FlakeClass.ts"
+import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts"
+import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./WorkflowJobs.ts"
+import { summaryTable } from "./internal/SummaryTable.ts"
+
+const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun")
 
 /**
  * The run-attempt ceiling: no rerun is requested once a run reaches it.
@@ -50,7 +52,7 @@ const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun");
  * @category constants
  * @since 0.0.0
  */
-export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8;
+export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8
 
 /**
  * Maximum automatic reruns of one job name at one head SHA.
@@ -66,7 +68,7 @@ export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8;
  * @category constants
  * @since 0.0.0
  */
-export const RUNNER_LOSS_MAX_JOB_RERUNS = 1;
+export const RUNNER_LOSS_MAX_JOB_RERUNS = 1
 
 /**
  * Matches GitHub's check-run annotation for a runner that stopped reporting.
@@ -89,7 +91,7 @@ export const RUNNER_LOSS_MAX_JOB_RERUNS = 1;
  * @category constants
  * @since 0.0.0
  */
-export const RUNNER_LOSS_ANNOTATION_PATTERN = /lost communication with the server/iu;
+export const RUNNER_LOSS_ANNOTATION_PATTERN = /lost communication with the server/iu
 
 /**
  * Why the rerun did or did not happen.
@@ -127,13 +129,13 @@ export const RunnerLossRerunReason = LiteralKit([
   "superseded-head",
   "no-open-pull-request",
   "unsupported-event",
-  "head-unchecked",
+  "head-unchecked"
 ]).pipe(
   $I.annoteSchema("RunnerLossRerunReason", {
     title: "Runner Loss Rerun Reason",
-    description: "Why a completed workflow run was or was not re-run for runner loss.",
+    description: "Why a completed workflow run was or was not re-run for runner loss."
   })
-);
+)
 
 /**
  * Why the rerun did or did not happen.
@@ -141,7 +143,7 @@ export const RunnerLossRerunReason = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type RunnerLossRerunReason = typeof RunnerLossRerunReason.Type;
+export type RunnerLossRerunReason = typeof RunnerLossRerunReason.Type
 
 /**
  * What the head gate learned about a run's SHA.
@@ -162,13 +164,13 @@ export const RunnerLossHeadStatus = LiteralKit([
   "superseded",
   "no-open-pull-request",
   "unsupported-event",
-  "unchecked",
+  "unchecked"
 ]).pipe(
   $I.annoteSchema("RunnerLossHeadStatus", {
     title: "Runner Loss Head Status",
-    description: "Whether a run's SHA is still the head of its pull request or branch.",
+    description: "Whether a run's SHA is still the head of its pull request or branch."
   })
-);
+)
 
 /**
  * What the head gate learned about a run's SHA.
@@ -176,7 +178,7 @@ export const RunnerLossHeadStatus = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type RunnerLossHeadStatus = typeof RunnerLossHeadStatus.Type;
+export type RunnerLossHeadStatus = typeof RunnerLossHeadStatus.Type
 
 /**
  * The head gate's finding for one run.
@@ -201,15 +203,15 @@ export type RunnerLossHeadStatus = typeof RunnerLossHeadStatus.Type;
 export class RunnerLossHead extends S.Opaque<RunnerLossHead, { readonly brand: unique symbol }>()(
   S.Struct({
     status: RunnerLossHeadStatus,
-    currentSha: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    currentSha: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("RunnerLossHead", {
-      description: "Whether a workflow run's SHA is still the head of its pull request or branch.",
+      description: "Whether a workflow run's SHA is still the head of its pull request or branch."
     })
   )
 ) {}
 
-const runnerLossRunPullRequestsDefault = A.empty<number>();
+const runnerLossRunPullRequestsDefault = A.empty<number>()
 /**
  * **Details**
  *
@@ -255,10 +257,10 @@ export class RunnerLossRun extends S.Opaque<RunnerLossRun, { readonly brand: uni
     pull_requests: S.Array(S.Finite).pipe(
       S.withConstructorDefault(Effect.succeed(runnerLossRunPullRequestsDefault)),
       S.withDecodingDefaultTypeKey(Effect.succeed(runnerLossRunPullRequestsDefault))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RunnerLossRun", {
-      description: "The fields of a GitHub Actions workflow run the runner-loss rerun decision reads.",
+      description: "The fields of a GitHub Actions workflow run the runner-loss rerun decision reads."
     })
   )
 ) {}
@@ -267,9 +269,9 @@ const JobRerunCount = S.Finite.pipe(
   S.withConstructorDefault(Effect.succeed(0)),
   S.withDecodingDefaultTypeKey(Effect.succeed(0)),
   $I.annoteSchema("JobRerunCount", {
-    description: "Observed prior job executions beyond the original, defaulting to zero.",
+    description: "Observed prior job executions beyond the original, defaulting to zero."
   })
-);
+)
 
 /**
  * One failed job of the evaluated attempt, with its runner-loss verdict.
@@ -303,10 +305,10 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
     runnerName: S.NullOr(S.String),
     runnerLoss: S.Boolean,
     flakeClass: YeetMonitorFlakeClass.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    reruns: JobRerunCount,
+    reruns: JobRerunCount
   }).pipe(
     $I.annoteSchema("RunnerLossFailedJob", {
-      description: "One failed job of a workflow-run attempt, whether its runner was lost, and its prior reruns.",
+      description: "One failed job of a workflow-run attempt, whether its runner was lost, and its prior reruns."
     })
   )
 ) {}
@@ -358,10 +360,10 @@ export class RunnerLossRerunInput extends S.Opaque<RunnerLossRerunInput, { reado
       S.withDecodingDefaultTypeKey(Effect.succeed(RUNNER_LOSS_MAX_JOB_RERUNS))
     ),
     failedJobs: S.Array(RunnerLossFailedJob),
-    head: RunnerLossHead,
+    head: RunnerLossHead
   }).pipe(
     $I.annoteSchema("RunnerLossRerunInput", {
-      description: "The run, attempt, failed jobs, bounds, and head finding the runner-loss rerun decision reads.",
+      description: "The run, attempt, failed jobs, bounds, and head finding the runner-loss rerun decision reads."
     })
   )
 ) {}
@@ -407,10 +409,10 @@ export class RunnerLossRerunDecision extends S.Opaque<RunnerLossRerunDecision, {
     rerunJob: RunnerLossFailedJob.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
     lostJobs: S.Array(RunnerLossFailedJob),
     otherFailedJobs: S.Array(RunnerLossFailedJob),
-    head: RunnerLossHead.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    head: RunnerLossHead.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("RunnerLossRerunDecision", {
-      description: "Whether one lost job of a workflow-run attempt is re-run, with the jobs that decided it.",
+      description: "Whether one lost job of a workflow-run attempt is re-run, with the jobs that decided it."
     })
   )
 ) {}
@@ -443,10 +445,10 @@ export class RunnerLossRerunDecision extends S.Opaque<RunnerLossRerunDecision, {
 export class RunnerLossRerunReport extends S.Opaque<RunnerLossRerunReport, { readonly brand: unique symbol }>()(
   S.Struct({
     decision: RunnerLossRerunDecision,
-    dryRun: S.Boolean,
+    dryRun: S.Boolean
   }).pipe(
     $I.annoteSchema("RunnerLossRerunReport", {
-      description: "A runner-loss rerun decision and whether its rerun was only reported.",
+      description: "A runner-loss rerun decision and whether its rerun was only reported."
     })
   )
 ) {}
@@ -473,10 +475,10 @@ export class RunnerLossJobEvidence extends S.Opaque<RunnerLossJobEvidence, { rea
       S.withConstructorDefault(Effect.succeed(A.empty<string>())),
       S.withDecodingDefaultTypeKey(Effect.succeed(A.empty<string>()))
     ),
-    reruns: JobRerunCount,
+    reruns: JobRerunCount
   }).pipe(
     $I.annoteSchema("RunnerLossJobEvidence", {
-      description: "The check-run annotation messages and prior rerun count a failed job is judged on.",
+      description: "The check-run annotation messages and prior rerun count a failed job is judged on."
     })
   )
 ) {}
@@ -485,7 +487,7 @@ const isCopyOf = (job: CiWorkflowJob) => (prior: CiWorkflowJob) =>
   prior.run_attempt < job.run_attempt &&
   prior.name === job.name &&
   prior.started_at === job.started_at &&
-  prior.completed_at === job.completed_at;
+  prior.completed_at === job.completed_at
 
 /**
  * Find the job a rerun attempt copied a job from.
@@ -526,19 +528,17 @@ const isCopyOf = (job: CiWorkflowJob) => (prior: CiWorkflowJob) =>
  * @since 0.0.0
  */
 export const runnerLossCopiedFrom: {
-  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<CiWorkflowJob>;
-  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<CiWorkflowJob>;
-} = dual(
-  2,
-  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<CiWorkflowJob> =>
-    job.started_at === null || job.completed_at === null
-      ? O.none()
-      : pipe(
-          A.filter(runJobs, isCopyOf(job)),
-          A.sort(Order.mapInput(Order.Number, (prior: CiWorkflowJob) => prior.run_attempt)),
-          A.head
-        )
-);
+  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<CiWorkflowJob>
+  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<CiWorkflowJob>
+} = dual(2, (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<CiWorkflowJob> =>
+  job.started_at === null || job.completed_at === null
+    ? O.none()
+    : pipe(
+        A.filter(runJobs, isCopyOf(job)),
+        A.sort(Order.mapInput(Order.Number, (prior: CiWorkflowJob) => prior.run_attempt)),
+        A.head
+      )
+)
 
 /**
  * Count how often a job has already been re-run, following it across attempts.
@@ -578,8 +578,8 @@ export const runnerLossCopiedFrom: {
  * @since 0.0.0
  */
 export const runnerLossJobReruns: {
-  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => number;
-  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): number;
+  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => number
+  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): number
 } = dual(2, (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): number =>
   A.length(
     A.filter(
@@ -591,7 +591,7 @@ export const runnerLossJobReruns: {
         O.isNone(runnerLossCopiedFrom(candidate, runJobs))
     )
   )
-);
+)
 
 /**
  * **Example** (Represent an unspent history without an executing origin)
@@ -608,27 +608,27 @@ export const runnerLossJobReruns: {
 export class RunnerLossJobHistory extends S.Opaque<RunnerLossJobHistory, { readonly brand: unique symbol }>()(
   S.Struct({
     reruns: S.Natural,
-    origin: CiWorkflowJob.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+    origin: CiWorkflowJob.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("RunnerLossJobHistory", {
       description:
-        "A retry count and original execution derived from complete, unambiguous attempt rows with valid timestamps.",
+        "A retry count and original execution derived from complete, unambiguous attempt rows with valid timestamps."
     })
   )
 ) {}
 
-const decodeHistoryTime = S.decodeUnknownOption(S.DateTimeUtcFromString);
+const decodeHistoryTime = S.decodeUnknownOption(S.DateTimeUtcFromString)
 const historySkipped = (job: CiWorkflowJob): boolean =>
-  O.exists(githubConclusion(job.conclusion), (value) => value === "skipped");
+  O.exists(githubConclusion(job.conclusion), (value) => value === "skipped")
 const sameHistoryExecution = (first: CiWorkflowJob, second: CiWorkflowJob): boolean =>
-  first.started_at === second.started_at && first.completed_at === second.completed_at;
+  first.started_at === second.started_at && first.completed_at === second.completed_at
 const historyExecutionComplete = (job: CiWorkflowJob): boolean =>
   Str.toLowerCase(job.status) === "completed" &&
   O.isSome(githubConclusion(job.conclusion)) &&
   O.exists(
     O.all([decodeHistoryTime(job.started_at), decodeHistoryTime(job.completed_at)]),
     ([start, end]) => DateTime.toEpochMillis(start) <= DateTime.toEpochMillis(end)
-  );
+  )
 
 const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJob>): boolean =>
   O.isSome(A.findFirst(rows, (row) => row.id === job.id)) &&
@@ -636,7 +636,7 @@ const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJ
   A.every(
     A.range(1, job.run_attempt),
     (attempt) => A.length(A.filter(rows, (row) => row.run_attempt === attempt)) === 1
-  );
+  )
 
 /**
  * Prove prior executions without treating missing timestamps as fresh work.
@@ -659,31 +659,31 @@ const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJ
  * @since 0.0.0
  */
 export const runnerLossJobHistory: {
-  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<RunnerLossJobHistory>;
-  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<RunnerLossJobHistory>;
+  (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<RunnerLossJobHistory>
+  (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<RunnerLossJobHistory>
 } = dual(2, (job: CiWorkflowJob, runJobs: ReadonlyArray<CiWorkflowJob>): O.Option<RunnerLossJobHistory> => {
-  if (!S.is(S.Natural)(job.run_attempt) || job.run_attempt < 1) return O.none();
+  if (!S.is(S.Natural)(job.run_attempt) || job.run_attempt < 1) return O.none()
   const rows = pipe(
     runJobs,
     A.filter((row: CiWorkflowJob) => row.name === job.name && row.run_attempt <= job.run_attempt),
     A.sort(Order.mapInput(Order.Number, (row: CiWorkflowJob) => row.run_attempt))
-  );
-  if (!historyRowsComplete(job, rows)) return O.none();
-  const executed = A.filter(rows, (row) => !historySkipped(row));
-  if (A.some(executed, (row) => !historyExecutionComplete(row))) return O.none();
+  )
+  if (!historyRowsComplete(job, rows)) return O.none()
+  const executed = A.filter(rows, (row) => !historySkipped(row))
+  if (A.some(executed, (row) => !historyExecutionComplete(row))) return O.none()
   if (
     A.some(executed, (row) =>
       A.some(executed, (other) => sameHistoryExecution(row, other) && row.conclusion !== other.conclusion)
     )
   )
-    return O.none();
-  const unique = A.dedupeWith(executed, sameHistoryExecution);
+    return O.none()
+  const unique = A.dedupeWith(executed, sameHistoryExecution)
   const origin = historySkipped(job)
     ? O.none<CiWorkflowJob>()
-    : A.findFirst(executed, (row) => sameHistoryExecution(row, job));
-  if (!historySkipped(job) && O.isNone(origin)) return O.none();
-  return RunnerLossJobHistory.makeOption({ reruns: Math.max(0, unique.length - 1), origin });
-});
+    : A.findFirst(executed, (row) => sameHistoryExecution(row, job))
+  if (!historySkipped(job) && O.isNone(origin)) return O.none()
+  return RunnerLossJobHistory.makeOption({ reruns: Math.max(0, unique.length - 1), origin })
+})
 
 /**
  * Judge one failed REST job row against its annotation messages and reruns.
@@ -728,21 +728,21 @@ export const runnerLossJobHistory: {
  * @since 0.0.0
  */
 export const runnerLossFailedJob: {
-  (evidence: RunnerLossJobEvidence): (job: CiWorkflowJob) => RunnerLossFailedJob;
-  (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob;
+  (evidence: RunnerLossJobEvidence): (job: CiWorkflowJob) => RunnerLossFailedJob
+  (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob
 } = dual(2, (job: CiWorkflowJob, evidence: RunnerLossJobEvidence): RunnerLossFailedJob => {
-  const record = ciWorkflowJobShapeRecord(job);
+  const record = ciWorkflowJobShapeRecord(job)
   const failedCount = A.length(
     A.filter(record.steps, (step) =>
       O.exists(githubConclusion(step.conclusion), (value) => value === "failure" || value === "timed_out")
     )
-  );
+  )
   const logClass =
     A.isReadonlyArrayNonEmpty(evidence.normalizedLogs) &&
     A.every(evidence.normalizedLogs, (log) => O.isSome(classifyNormalizedLog(log)))
       ? classifyNormalizedLog(A.join(evidence.normalizedLogs, "\n"))
-      : O.none<YeetMonitorFlakeClass>();
-  const shapeClass = failedCount <= 1 ? detectGithubJobShapeClass(record) : O.none<YeetMonitorFlakeClass>();
+      : O.none<YeetMonitorFlakeClass>()
+  const shapeClass = failedCount <= 1 ? detectGithubJobShapeClass(record) : O.none<YeetMonitorFlakeClass>()
   const flakeClass =
     !O.exists(githubConclusion(job.conclusion), (value) => value === "failure") ||
     A.some(record.steps, (step) =>
@@ -756,23 +756,23 @@ export const runnerLossFailedJob: {
             A.every(record.steps, (step) =>
               O.match(githubConclusion(step.conclusion), {
                 onNone: () => true,
-                onSome: (value) => value === "success" || value === "skipped",
+                onSome: (value) => value === "success" || value === "skipped"
               })
             )
               ? O.some(YeetMonitorFlakeClass.Enum["runner-loss"])
               : O.none()
           ),
           O.orElse(() => logClass)
-        );
+        )
   return RunnerLossFailedJob.make({
     id: job.id,
     name: job.name,
     runnerName: job.runner_name,
     runnerLoss: O.isSome(flakeClass),
     flakeClass,
-    reruns: evidence.reruns,
-  });
-});
+    reruns: evidence.reruns
+  })
+})
 
 const reasonForHead = (status: RunnerLossHeadStatus): RunnerLossRerunReason =>
   RunnerLossHeadStatus.match(status, {
@@ -780,13 +780,13 @@ const reasonForHead = (status: RunnerLossHeadStatus): RunnerLossRerunReason =>
     superseded: () => RunnerLossRerunReason.Enum["superseded-head"],
     "no-open-pull-request": () => RunnerLossRerunReason.Enum["no-open-pull-request"],
     "unsupported-event": () => RunnerLossRerunReason.Enum["unsupported-event"],
-    unchecked: () => RunnerLossRerunReason.Enum["head-unchecked"],
-  });
+    unchecked: () => RunnerLossRerunReason.Enum["head-unchecked"]
+  })
 
 const isRunConclusion = (run: RunnerLossRun, expected: string): boolean =>
-  O.exists(githubConclusion(run.conclusion), (value) => value === expected);
+  O.exists(githubConclusion(run.conclusion), (value) => value === expected)
 
-const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.reruns);
+const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.reruns)
 
 /**
  * Decide whether one lost job of a workflow-run attempt is re-run.
@@ -831,11 +831,11 @@ const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.
  * @since 0.0.0
  */
 export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRerunDecision => {
-  const lostJobs = A.filter(input.failedJobs, (job) => job.runnerLoss);
-  const otherFailedJobs = A.filter(input.failedJobs, (job) => !job.runnerLoss);
-  const eligible = A.filter(lostJobs, (job) => job.reruns < Math.min(input.maxJobReruns, RUNNER_LOSS_MAX_JOB_RERUNS));
+  const lostJobs = A.filter(input.failedJobs, (job) => job.runnerLoss)
+  const otherFailedJobs = A.filter(input.failedJobs, (job) => !job.runnerLoss)
+  const eligible = A.filter(lostJobs, (job) => job.reruns < Math.min(input.maxJobReruns, RUNNER_LOSS_MAX_JOB_RERUNS))
   const decision = (reason: RunnerLossRerunReason, head: O.Option<RunnerLossHead>) => {
-    const rerun = reason === RunnerLossRerunReason.Enum["runner-loss"];
+    const rerun = reason === RunnerLossRerunReason.Enum["runner-loss"]
     return RunnerLossRerunDecision.make({
       rerun,
       reason,
@@ -846,30 +846,30 @@ export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRe
       rerunJob: rerun ? A.head(A.sort(eligible, byReruns)) : O.none(),
       lostJobs,
       otherFailedJobs,
-      head,
-    });
-  };
-  const skip = (reason: RunnerLossRerunReason) => decision(reason, O.none());
+      head
+    })
+  }
+  const skip = (reason: RunnerLossRerunReason) => decision(reason, O.none())
   if (Str.toLowerCase(input.run.status) !== "completed") {
-    return skip(RunnerLossRerunReason.Enum["run-not-completed"]);
+    return skip(RunnerLossRerunReason.Enum["run-not-completed"])
   }
   if (!isRunConclusion(input.run, "failure")) {
-    return skip(RunnerLossRerunReason.Enum["run-not-failed"]);
+    return skip(RunnerLossRerunReason.Enum["run-not-failed"])
   }
   if (input.attempt !== input.run.run_attempt || input.attempt < 1) {
-    return skip(RunnerLossRerunReason.Enum["attempt-already-rerun"]);
+    return skip(RunnerLossRerunReason.Enum["attempt-already-rerun"])
   }
   if (input.run.run_attempt >= Math.min(input.maxAttempt, RUNNER_LOSS_RERUN_MAX_ATTEMPT)) {
-    return skip(RunnerLossRerunReason.Enum["attempt-cap"]);
+    return skip(RunnerLossRerunReason.Enum["attempt-cap"])
   }
   if (A.isReadonlyArrayEmpty(lostJobs)) {
-    return skip(RunnerLossRerunReason.Enum["no-runner-loss"]);
+    return skip(RunnerLossRerunReason.Enum["no-runner-loss"])
   }
   if (A.isReadonlyArrayEmpty(eligible)) {
-    return skip(RunnerLossRerunReason.Enum["job-reruns-exhausted"]);
+    return skip(RunnerLossRerunReason.Enum["job-reruns-exhausted"])
   }
-  return decision(reasonForHead(input.head.status), O.some(input.head));
-};
+  return decision(reasonForHead(input.head.status), O.some(input.head))
+}
 
 const reasonSentence = (decision: RunnerLossRerunDecision): string =>
   RunnerLossRerunReason.match(decision.reason, {
@@ -885,25 +885,25 @@ const reasonSentence = (decision: RunnerLossRerunDecision): string =>
       "a newer commit superseded this run's head; re-running it would cancel the current head's run",
     "no-open-pull-request": () => "no open pull request has this run's head",
     "unsupported-event": () => "only pull_request and push runs are re-run",
-    "head-unchecked": () => "the head was not read",
-  });
+    "head-unchecked": () => "the head was not read"
+  })
 
 const isExhausted = (decision: RunnerLossRerunDecision, job: RunnerLossFailedJob): boolean =>
-  job.reruns >= decision.maxJobReruns;
+  job.reruns >= decision.maxJobReruns
 
 const lostJobAction = (report: RunnerLossRerunReport, job: RunnerLossFailedJob): string => {
-  const { decision } = report;
+  const { decision } = report
   if (isExhausted(decision, job)) {
-    return `left red: re-run ${job.reruns} times already`;
+    return `left red: re-run ${job.reruns} times already`
   }
   if (decision.reason === RunnerLossRerunReason.Enum["attempt-cap"]) {
-    return "left red: run ceiling reached";
+    return "left red: run ceiling reached"
   }
   if (O.exists(decision.rerunJob, (chosen) => chosen.id === job.id)) {
-    return report.dryRun ? "would re-run" : "re-run requested";
+    return report.dryRun ? "would re-run" : "re-run requested"
   }
-  return decision.rerun ? "waits for the next attempt" : "not re-run";
-};
+  return decision.rerun ? "waits for the next attempt" : "not re-run"
+}
 
 const jobRow = (job: RunnerLossFailedJob, action: string): ReadonlyArray<string> => [
   job.name,
@@ -911,8 +911,8 @@ const jobRow = (job: RunnerLossFailedJob, action: string): ReadonlyArray<string>
   job.runnerName ?? "unknown",
   O.getOrElse(job.flakeClass, () => (job.runnerLoss ? "runner lost" : "failed")),
   `${job.reruns}`,
-  action,
-];
+  action
+]
 
 const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.Option<string> =>
   A.isReadonlyArrayNonEmpty(jobs)
@@ -922,7 +922,7 @@ const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.O
           ", "
         )}`
       )
-    : O.none();
+    : O.none()
 
 /**
  * Render a rerun report as the Markdown the workflow writes to its job summary.
@@ -961,28 +961,28 @@ const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.O
  * @since 0.0.0
  */
 export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): string => {
-  const { decision } = report;
+  const { decision } = report
   const verdict = O.match(decision.rerunJob, {
     onNone: () => "skipped",
-    onSome: (job) => `${report.dryRun ? "would re-run" : "re-ran"} ${job.name} with \`gh run rerun --job ${job.id}\``,
-  });
+    onSome: (job) => `${report.dryRun ? "would re-run" : "re-ran"} ${job.name} with \`gh run rerun --job ${job.id}\``
+  })
   const currentHead = pipe(
     decision.head,
     O.flatMap((head) => head.currentSha),
     O.map((sha) => `- Current head: \`${sha}\``)
-  );
-  const exhausted = A.filter(decision.lostJobs, (job) => isExhausted(decision, job));
+  )
+  const exhausted = A.filter(decision.lostJobs, (job) => isExhausted(decision, job))
   const ceilinged =
     decision.reason === RunnerLossRerunReason.Enum["attempt-cap"]
       ? A.filter(decision.lostJobs, (job) => !isExhausted(decision, job))
-      : A.empty<RunnerLossFailedJob>();
+      : A.empty<RunnerLossFailedJob>()
   const rows = [
     ...A.map(decision.lostJobs, (job) => jobRow(job, lostJobAction(report, job))),
-    ...A.map(decision.otherFailedJobs, (job) => jobRow(job, "not chosen: not runner loss")),
-  ];
+    ...A.map(decision.otherFailedJobs, (job) => jobRow(job, "not chosen: not runner loss"))
+  ]
   const table = A.isReadonlyArrayNonEmpty(rows)
     ? ["", summaryTable(["Job", "Id", "Runner", "Failure", "Reruns", "Action"], rows)]
-    : A.empty<string>();
+    : A.empty<string>()
   const lines = [
     "## Runner-loss rerun",
     "",
@@ -997,7 +997,7 @@ export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): str
     ),
     ...O.toArray(namesLine(`Left red, re-run ${decision.maxJobReruns} times already`, exhausted)),
     ...O.toArray(namesLine("Left red, run ceiling reached", ceilinged)),
-    ...table,
-  ];
-  return `${A.join(lines, "\n")}\n`;
-};
+    ...table
+  ]
+  return `${A.join(lines, "\n")}\n`
+}

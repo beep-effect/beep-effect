@@ -8,10 +8,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RuntimeEnvId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $RuntimeEnvId.create("internal/types");
+import * as S from "effect/Schema"
+
+import { $RuntimeEnvId } from "@beep/identity/packages"
+
+const $I = $RuntimeEnvId.create("internal/types")
 
 /**
  * **Example** (Validate an environment record)
@@ -28,12 +30,12 @@ const $I = $RuntimeEnvId.create("internal/types");
  */
 export const Env = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("Env", {
-    description: "A plain environment record: variable name to value, undefined reads as unset.",
+    description: "A plain environment record: variable name to value, undefined reads as unset."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type Env = typeof Env.Type;
+export type Env = typeof Env.Type

@@ -25,8 +25,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  cacheCommand,
-} from "./commands/Cache/index.ts";
+  cacheCommand
+} from "./commands/Cache/index.ts"
 /**
  * CI helper command group.
  *
@@ -40,8 +40,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  ciCommand,
-} from "./commands/Ci/index.ts";
+  ciCommand
+} from "./commands/Ci/index.ts"
 /**
  * Package scaffolding command for creating new workspace packages.
  *
@@ -55,8 +55,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  createPackageCommand,
-} from "./commands/CreatePackage/index.ts";
+  createPackageCommand
+} from "./commands/CreatePackage/index.ts"
 /**
  * Commands for the examples in JSDoc comments.
  *
@@ -70,8 +70,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  docgenCommand,
-} from "./commands/Docgen/index.ts";
+  docgenCommand
+} from "./commands/Docgen/index.ts"
 /**
  * Command-first docs discovery command tree.
  *
@@ -85,8 +85,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  docsCommand,
-} from "./commands/Docs/index.ts";
+  docsCommand
+} from "./commands/Docs/index.ts"
 /**
  * Design-figure drawings command group.
  *
@@ -100,8 +100,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  drawingsCommand,
-} from "./commands/Drawings/index.ts";
+  drawingsCommand
+} from "./commands/Drawings/index.ts"
 /**
  * Fallow quality-tooling command group.
  *
@@ -115,8 +115,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  fallowCommand,
-} from "./commands/Fallow/index.ts";
+  fallowCommand
+} from "./commands/Fallow/index.ts"
 /**
  * Effect laws command group.
  *
@@ -130,8 +130,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  lawsCommand,
-} from "./commands/Laws/index.ts";
+  lawsCommand
+} from "./commands/Laws/index.ts"
 /**
  * Lint policy command group.
  *
@@ -145,8 +145,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  lintCommand,
-} from "./commands/Lint/index.ts";
+  lintCommand
+} from "./commands/Lint/index.ts"
 /**
  * Purge command for removing root/workspace build artifacts.
  *
@@ -160,8 +160,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  purgeCommand,
-} from "./commands/Purge/index.ts";
+  purgeCommand
+} from "./commands/Purge/index.ts"
 /**
  * Repository operational quality command group.
  *
@@ -175,8 +175,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  qualityCommand,
-} from "./commands/Quality/index.ts";
+  qualityCommand
+} from "./commands/Quality/index.ts"
 /**
  * Root CLI command that composes subcommands.
  *
@@ -190,15 +190,15 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  rootCommand,
-} from "./commands/Root.ts";
+  rootCommand
+} from "./commands/Root.ts"
 /**
  * Runner AMI command group.
  *
  * @category cli-commands
  * @since 0.0.0
  */
-export { runnersCommand } from "./commands/Runners/index.ts";
+export { runnersCommand } from "./commands/Runners/index.ts"
 /**
  * Tsconfig sync command for workspace tsconfig references and root aliases.
  *
@@ -212,8 +212,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  tsconfigSyncCommand,
-} from "./commands/TsconfigSync/index.ts";
+  tsconfigSyncCommand
+} from "./commands/TsconfigSync/index.ts"
 /**
  * Version sync command for detecting and fixing version drift.
  *
@@ -227,8 +227,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  versionSyncCommand,
-} from "./commands/VersionSync/index.ts";
+  versionSyncCommand
+} from "./commands/VersionSync/index.ts"
 /**
  * Sibling git-worktree management command.
  *
@@ -242,8 +242,8 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  worktreeCommand,
-} from "./commands/Worktree/index.ts";
+  worktreeCommand
+} from "./commands/Worktree/index.ts"
 /**
  * Legacy pull request command names.
  *
@@ -257,5 +257,5 @@ export {
    * @category cli-commands
    * @since 0.0.0
    */
-  yeetCommand,
-} from "./commands/Yeet/index.ts";
+  yeetCommand
+} from "./commands/Yeet/index.ts"

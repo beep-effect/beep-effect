@@ -4,10 +4,11 @@
  * @packageDocumentation
  */
 
-import * as Effect from "effect/Effect";
-import * as R from "./Record.ts";
+import * as Effect from "effect/Effect"
 
-type LazyArg<A> = () => A;
+import * as R from "./Record.ts"
+
+type LazyArg<A> = () => A
 
 /**
  * Creates a thunk that always returns the provided value.
@@ -30,7 +31,7 @@ type LazyArg<A> = () => A;
 export const thunk =
   <A>(value: A): LazyArg<A> =>
   () =>
-    value;
+    value
 
 /**
  * A thunk that always yields `null`.
@@ -49,7 +50,7 @@ export const thunk =
  * @category utilities
  * @since 0.0.0
  */
-export const thunkNull = thunk(null);
+export const thunkNull = thunk(null)
 
 /**
  * A thunk that always yields `undefined`.
@@ -68,7 +69,7 @@ export const thunkNull = thunk(null);
  * @category utilities
  * @since 0.0.0
  */
-export const thunkUndefined = thunk(undefined);
+export const thunkUndefined = thunk(undefined)
 
 /**
  * A thunk that always yields `true`.
@@ -87,7 +88,7 @@ export const thunkUndefined = thunk(undefined);
  * @category utilities
  * @since 0.0.0
  */
-export const thunkTrue = thunk<true>(true);
+export const thunkTrue = thunk<true>(true)
 
 /**
  * A thunk that always yields `false`.
@@ -106,7 +107,7 @@ export const thunkTrue = thunk<true>(true);
  * @category utilities
  * @since 0.0.0
  */
-export const thunkFalse = thunk<false>(false);
+export const thunkFalse = thunk<false>(false)
 
 /**
  * A thunk that always yields the empty string.
@@ -125,7 +126,7 @@ export const thunkFalse = thunk<false>(false);
  * @category utilities
  * @since 0.0.0
  */
-export const thunkEmptyStr = thunk<"">("");
+export const thunkEmptyStr = thunk<"">("")
 
 /**
  * A thunk that always yields `0`.
@@ -144,7 +145,7 @@ export const thunkEmptyStr = thunk<"">("");
  * @category utilities
  * @since 0.0.0
  */
-export const thunk0 = thunk<0>(0);
+export const thunk0 = thunk<0>(0)
 
 /**
  * A thunk that returns `Effect.void`.
@@ -164,7 +165,7 @@ export const thunk0 = thunk<0>(0);
  * @category utilities
  * @since 0.0.0
  */
-export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void;
+export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void
 
 /**
  * Returns a thunk that yields an empty record.
@@ -182,4 +183,4 @@ export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void;
  * @category constructors
  * @since 0.0.0
  */
-export const thunkEmptyRecord = <K extends string | symbol = never, V = never>() => R.empty<K, V>();
+export const thunkEmptyRecord = <K extends string | symbol = never, V = never>() => R.empty<K, V>()

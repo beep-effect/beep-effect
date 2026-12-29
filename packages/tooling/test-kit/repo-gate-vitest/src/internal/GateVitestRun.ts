@@ -8,41 +8,44 @@
  *
  * @since 0.0.0
  */
-import { GateRecord } from "@beep/gate-report/GateRecord";
-import { reduceEvents } from "@beep/gate-report/Reducer";
-import { mergeReports } from "@beep/gate-report/ReportMerge";
-import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { inputFingerprint, locatePackage } from "@beep/repo-gate-record/PackageLocation";
-import { makeRunId } from "@beep/repo-gate-record/RunId";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Config from "effect/Config";
-import * as Console from "effect/Console";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { pipe } from "effect/Function";
-import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { makeConsoleLogBuffer, runLogText } from "./RunLog.ts";
-import { readStrayOutput } from "./StrayOutputRecorder.ts";
-import { synthesizeEvents } from "./Synthesize.ts";
-import type { GateReport } from "@beep/gate-report/GateReport";
-import type { GateRecordStoreShape } from "@beep/repo-gate-record/GateRecordStore";
-import type { VitestConsoleLog, VitestError, VitestModule } from "./VitestShapes.ts";
+
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+
+import { GateRecord } from "@beep/gate-report/GateRecord"
+import type { GateReport } from "@beep/gate-report/GateReport"
+import { reduceEvents } from "@beep/gate-report/Reducer"
+import { mergeReports } from "@beep/gate-report/ReportMerge"
+import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths"
+import type { GateRecordStoreShape } from "@beep/repo-gate-record/GateRecordStore"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { inputFingerprint, locatePackage } from "@beep/repo-gate-record/PackageLocation"
+import { makeRunId } from "@beep/repo-gate-record/RunId"
+
+import { makeConsoleLogBuffer, runLogText } from "./RunLog.ts"
+import { readStrayOutput } from "./StrayOutputRecorder.ts"
+import { synthesizeEvents } from "./Synthesize.ts"
+import type { VitestConsoleLog, VitestError, VitestModule } from "./VitestShapes.ts"
 
 /**
  * The line every adapter message on stderr starts with.
  *
  * @since 0.0.0
  */
-export const ADAPTER_PREFIX = "[@beep/repo-gate-vitest]";
+export const ADAPTER_PREFIX = "[@beep/repo-gate-vitest]"
 
 /**
  * The gate a Vitest invocation records: `test-integration` when it was
@@ -51,21 +54,21 @@ export const ADAPTER_PREFIX = "[@beep/repo-gate-vitest]";
  * @since 0.0.0
  */
 export const gateOf = (argv: ReadonlyArray<string>): string =>
-  A.some(argv, Str.startsWith("test/integration")) ? "test-integration" : "test";
+  A.some(argv, Str.startsWith("test/integration")) ? "test-integration" : "test"
 
 type FinishInput = {
-  readonly root: string;
-  readonly argv: ReadonlyArray<string>;
-  readonly startedAt: O.Option<DateTime.Utc>;
-  readonly consoleText: string;
-  readonly modules: ReadonlyArray<VitestModule>;
-  readonly unhandledErrors: ReadonlyArray<VitestError>;
-  readonly reason: string;
-  readonly exitCode?: number | undefined;
-  readonly logger: unknown;
-};
+  readonly root: string
+  readonly argv: ReadonlyArray<string>
+  readonly startedAt: O.Option<DateTime.Utc>
+  readonly consoleText: string
+  readonly modules: ReadonlyArray<VitestModule>
+  readonly unhandledErrors: ReadonlyArray<VitestError>
+  readonly reason: string
+  readonly exitCode?: number | undefined
+  readonly logger: unknown
+}
 
-const encoder = new TextEncoder();
+const encoder = new TextEncoder()
 
 /**
  * The variable a package script sets on every Vitest run it chains after the
@@ -74,7 +77,7 @@ const encoder = new TextEncoder();
  *
  * @since 0.0.0
  */
-export const GATE_CONTINUES_ENV = "BEEP_GATE_CONTINUES";
+export const GATE_CONTINUES_ENV = "BEEP_GATE_CONTINUES"
 
 /**
  * The sidecar beside a gate's record naming the run id of the record that a
@@ -82,59 +85,59 @@ export const GATE_CONTINUES_ENV = "BEEP_GATE_CONTINUES";
  *
  * @since 0.0.0
  */
-export const SESSION_FILE = "session";
+export const SESSION_FILE = "session"
 
-const continues = Config.withDefault(Config.Boolean(GATE_CONTINUES_ENV), false);
+const continues = Config.withDefault(Config.Boolean(GATE_CONTINUES_ENV), false)
 
 type GateFiles = {
-  readonly store: GateRecordStoreShape;
-  readonly target: RecordTarget;
-  readonly session: string;
-  readonly log: string;
-};
+  readonly store: GateRecordStoreShape
+  readonly target: RecordTarget
+  readonly session: string
+  readonly log: string
+}
 
 const gateFiles = Effect.fnUntraced(function* (repoRoot: string, target: RecordTarget) {
-  const path = yield* Path.Path;
-  const location = recordLocation(target);
+  const path = yield* Path.Path
+  const location = recordLocation(target)
   return {
     store: yield* GateRecordStore.make(repoRoot),
     target,
     session: path.join(repoRoot, path.dirname(location.record), SESSION_FILE),
-    log: path.join(repoRoot, location.log),
-  };
-});
+    log: path.join(repoRoot, location.log)
+  }
+})
 
 const earlierRun = Effect.fnUntraced(function* (files: GateFiles) {
-  const fs = yield* FileSystem.FileSystem;
-  const named = yield* fs.readFileString(files.session).pipe(Effect.option);
-  const record = yield* files.store.readRecord(files.target).pipe(Effect.option);
-  const log = yield* fs.readFile(files.log).pipe(Effect.orElseSucceed(() => new Uint8Array()));
+  const fs = yield* FileSystem.FileSystem
+  const named = yield* fs.readFileString(files.session).pipe(Effect.option)
+  const record = yield* files.store.readRecord(files.target).pipe(Effect.option)
+  const log = yield* fs.readFile(files.log).pipe(Effect.orElseSucceed(() => new Uint8Array()))
   return pipe(
     record,
     O.filter((earlier) => O.contains(named, earlier.report.runId)),
     O.map((earlier) => ({ report: earlier.report, log }))
-  );
-});
+  )
+})
 
 const persistRun = Effect.fnUntraced(function* (input: {
-  readonly files: GateFiles;
-  readonly report: GateReport;
-  readonly consoleText: string;
-  readonly generatedAt: DateTime.Utc;
+  readonly files: GateFiles
+  readonly report: GateReport
+  readonly consoleText: string
+  readonly generatedAt: DateTime.Utc
 }) {
-  const fs = yield* FileSystem.FileSystem;
-  const continuing = yield* continues;
-  const earlier = continuing ? yield* earlierRun(input.files) : O.none();
-  const ownLog = encoder.encode(runLogText(input.report, input.consoleText));
+  const fs = yield* FileSystem.FileSystem
+  const continuing = yield* continues
+  const earlier = continuing ? yield* earlierRun(input.files) : O.none()
+  const ownLog = encoder.encode(runLogText(input.report, input.consoleText))
   const report = O.match(earlier, {
     onNone: () => input.report,
-    onSome: (run) => mergeReports(run.report, input.report),
-  });
-  const log = O.match(earlier, { onNone: () => [ownLog], onSome: (run) => [run.log, ownLog] });
-  yield* input.files.store.writeLog(input.files.target, Stream.fromIterable(log));
-  yield* input.files.store.writeRecord(input.files.target, GateRecord.make({ generatedAt: input.generatedAt, report }));
-  yield* fs.writeFileString(input.files.session, report.runId).pipe(Effect.ignore);
-});
+    onSome: (run) => mergeReports(run.report, input.report)
+  })
+  const log = O.match(earlier, { onNone: () => [ownLog], onSome: (run) => [run.log, ownLog] })
+  yield* input.files.store.writeLog(input.files.target, Stream.fromIterable(log))
+  yield* input.files.store.writeRecord(input.files.target, GateRecord.make({ generatedAt: input.generatedAt, report }))
+  yield* fs.writeFileString(input.files.session, report.runId).pipe(Effect.ignore)
+})
 
 /**
  * Clear the record's sidecar as a run starts, unless the run continues a
@@ -145,14 +148,14 @@ const persistRun = Effect.fnUntraced(function* (input: {
  * @since 0.0.0
  */
 export const clearSession = Effect.fnUntraced(function* (root: string, argv: ReadonlyArray<string>) {
-  const continuing = yield* continues;
-  const located = yield* locatePackage(root);
-  if (continuing || O.isNone(located)) return;
-  const fs = yield* FileSystem.FileSystem;
-  const target = RecordTarget.cases.PackageTarget.make({ packageDir: located.value.packageDir, gate: gateOf(argv) });
-  const files = yield* gateFiles(located.value.repoRoot, target);
-  yield* fs.remove(files.session).pipe(Effect.ignore);
-});
+  const continuing = yield* continues
+  const located = yield* locatePackage(root)
+  if (continuing || O.isNone(located)) return
+  const fs = yield* FileSystem.FileSystem
+  const target = RecordTarget.cases.PackageTarget.make({ packageDir: located.value.packageDir, gate: gateOf(argv) })
+  const files = yield* gateFiles(located.value.repoRoot, target)
+  yield* fs.remove(files.session).pipe(Effect.ignore)
+})
 
 /**
  * Settle and write one finished run's record and raw log. Does nothing when
@@ -172,13 +175,13 @@ export const clearSession = Effect.fnUntraced(function* (root: string, argv: Rea
  * @since 0.0.0
  */
 export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function* (input: FinishInput) {
-  const located = yield* locatePackage(input.root);
-  if (O.isNone(located)) return;
-  const { repoRoot, packageDir, subject } = located.value;
-  const runId = yield* makeRunId;
-  const finishedAt = yield* DateTime.now;
-  const startedAt = O.getOrElse(input.startedAt, () => finishedAt);
-  const gate = gateOf(input.argv);
+  const located = yield* locatePackage(input.root)
+  if (O.isNone(located)) return
+  const { repoRoot, packageDir, subject } = located.value
+  const runId = yield* makeRunId
+  const finishedAt = yield* DateTime.now
+  const startedAt = O.getOrElse(input.startedAt, () => finishedAt)
+  const gate = gateOf(input.argv)
   const events = synthesizeEvents({
     runId,
     gate,
@@ -191,12 +194,12 @@ export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function
     unhandledErrors: input.unhandledErrors,
     reason: input.reason,
     exitCode: input.exitCode,
-    strayOutput: readStrayOutput(input.logger),
-  });
-  const report = yield* Effect.fromResult(reduceEvents(events));
-  const files = yield* gateFiles(repoRoot, RecordTarget.cases.PackageTarget.make({ packageDir, gate }));
-  yield* persistRun({ files, report, consoleText: input.consoleText, generatedAt: finishedAt });
-});
+    strayOutput: readStrayOutput(input.logger)
+  })
+  const report = yield* Effect.fromResult(reduceEvents(events))
+  const files = yield* gateFiles(repoRoot, RecordTarget.cases.PackageTarget.make({ packageDir, gate }))
+  yield* persistRun({ files, report, consoleText: input.consoleText, generatedAt: finishedAt })
+})
 
 /**
  * The one stderr line naming why the adapter wrote nothing.
@@ -204,16 +207,16 @@ export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function
  * @since 0.0.0
  */
 export const failureLine = (cause: Cause.Cause<unknown>): string =>
-  `${ADAPTER_PREFIX} gate record not written: ${pipe(cause, Cause.pretty, Str.split("\n"), A.headNonEmpty)}`;
+  `${ADAPTER_PREFIX} gate record not written: ${pipe(cause, Cause.pretty, Str.split("\n"), A.headNonEmpty)}`
 
 const printToStderr = (line: string): void => {
-  Effect.runSync(Console.error(line));
-};
+  Effect.runSync(Console.error(line))
+}
 
 const runWithPlatform = (effect: Effect.Effect<void, never, NodeServices.NodeServices>): Promise<void> => {
-  const runtime = ManagedRuntime.make(NodeServices.layer);
-  return runtime.runPromise(effect).finally(runtime.dispose);
-};
+  const runtime = ManagedRuntime.make(NodeServices.layer)
+  return runtime.runPromise(effect).finally(runtime.dispose)
+}
 
 /**
  * The live session the registered reporter drives.
@@ -221,12 +224,12 @@ const runWithPlatform = (effect: Effect.Effect<void, never, NodeServices.NodeSer
  * @since 0.0.0
  */
 export type GateVitestRun = {
-  readonly start: () => Promise<void>;
-  readonly console: (log: VitestConsoleLog) => void;
+  readonly start: () => Promise<void>
+  readonly console: (log: VitestConsoleLog) => void
   readonly finish: (
     input: Pick<FinishInput, "modules" | "unhandledErrors" | "reason" | "exitCode" | "logger">
-  ) => Promise<void>;
-};
+  ) => Promise<void>
+}
 
 /**
  * Make the session for one Vitest instance.
@@ -240,18 +243,18 @@ export type GateVitestRun = {
  * @since 0.0.0
  */
 export const makeGateVitestRun = (options: {
-  readonly root: string;
-  readonly argv: ReadonlyArray<string>;
-  readonly printLine?: (line: string) => void;
+  readonly root: string
+  readonly argv: ReadonlyArray<string>
+  readonly printLine?: (line: string) => void
 }) => {
-  const printLine = options.printLine ?? printToStderr;
-  const logs = makeConsoleLogBuffer();
-  const state: { startedAt: O.Option<DateTime.Utc> } = { startedAt: O.none() };
+  const printLine = options.printLine ?? printToStderr
+  const logs = makeConsoleLogBuffer()
+  const state: { startedAt: O.Option<DateTime.Utc> } = { startedAt: O.none() }
   const session: GateVitestRun = {
     start: () => {
-      state.startedAt = O.some(DateTime.nowUnsafe());
-      logs.reset();
-      return runWithPlatform(clearSession(options.root, options.argv).pipe(Effect.ignoreCause));
+      state.startedAt = O.some(DateTime.nowUnsafe())
+      logs.reset()
+      return runWithPlatform(clearSession(options.root, options.argv).pipe(Effect.ignoreCause))
     },
     console: logs.add,
     finish: (input) =>
@@ -261,9 +264,9 @@ export const makeGateVitestRun = (options: {
           root: options.root,
           argv: options.argv,
           startedAt: state.startedAt,
-          consoleText: logs.text(),
+          consoleText: logs.text()
         }).pipe(Effect.catchCause((cause) => Effect.sync(() => pipe(cause, failureLine, printLine))))
-      ),
-  };
-  return session;
-};
+      )
+  }
+  return session
+}

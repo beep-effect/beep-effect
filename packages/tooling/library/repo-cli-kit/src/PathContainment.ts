@@ -13,9 +13,9 @@
  * @since 0.0.0
  */
 
-import { dual } from "effect/Function";
-import * as Str from "effect/String";
-import type * as Path from "effect/Path";
+import { dual } from "effect/Function"
+import type * as Path from "effect/Path"
+import * as Str from "effect/String"
 
 /**
  * Reports whether `candidate` lies strictly inside `root`.
@@ -49,9 +49,9 @@ import type * as Path from "effect/Path";
  * @since 0.0.0
  */
 export const isWithinRoot: {
-  (root: string, candidate: string): (path: Path.Path) => boolean;
-  (path: Path.Path, root: string, candidate: string): boolean;
+  (root: string, candidate: string): (path: Path.Path) => boolean
+  (path: Path.Path, root: string, candidate: string): boolean
 } = dual(3, (path: Path.Path, root: string, candidate: string): boolean => {
-  const relative = path.relative(root, candidate);
-  return relative.length > 0 && !Str.startsWith("..")(relative) && !path.isAbsolute(relative);
-});
+  const relative = path.relative(root, candidate)
+  return relative.length > 0 && !Str.startsWith("..")(relative) && !path.isAbsolute(relative)
+})

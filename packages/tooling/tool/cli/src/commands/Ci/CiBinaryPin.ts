@@ -16,21 +16,24 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { Sha256Hex } from "@beep/schema/Sha256";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiBinaryPin");
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { Sha256Hex } from "@beep/schema/Sha256"
+
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiBinaryPin")
 
 /**
  * The checked-in file that pins the CI binary release, relative to the repository root.
@@ -46,7 +49,7 @@ const $I = $RepoCliId.create("commands/Ci/CiBinaryPin");
  * @category constants
  * @since 0.0.0
  */
-export const CI_BINARY_PIN_FILE = ".github/actions/fetch-beep-ci/action.yml";
+export const CI_BINARY_PIN_FILE = ".github/actions/fetch-beep-ci/action.yml"
 
 /**
  * A CI binary release tag: `beep-ci-` and the first 12 hex characters of the main commit.
@@ -69,20 +72,20 @@ export const BeepCiReleaseTag = S.String.check(
     identifier: "BeepCiReleaseTagPattern",
     title: "Beep CI release tag",
     description: "beep-ci- followed by the 12-character lowercase hex prefix of a main commit",
-    message: "expected a beep-ci-<12 lowercase hex> release tag",
+    message: "expected a beep-ci-<12 lowercase hex> release tag"
   })
 ).pipe(
   S.brand("BeepCiReleaseTag"),
   $I.annoteSchema("BeepCiReleaseTag", {
-    description: "The tag of a published pre-toolchain beep CI binary release.",
+    description: "The tag of a published pre-toolchain beep CI binary release."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type BeepCiReleaseTag = typeof BeepCiReleaseTag.Type;
+export type BeepCiReleaseTag = typeof BeepCiReleaseTag.Type
 
 /**
  * The pinned CI binary: a release tag and the sha256 of its `beep-linux-x64` asset.
@@ -104,12 +107,12 @@ export type BeepCiReleaseTag = typeof BeepCiReleaseTag.Type;
 export class CiBinaryPin extends S.Opaque<CiBinaryPin, { readonly brand: unique symbol }>()(
   S.Struct({ tag: BeepCiReleaseTag, sha256: Sha256Hex }).pipe(
     $I.annoteSchema("CiBinaryPin", {
-      description: "The release tag and sha256 the fetch-beep-ci composite action pins.",
+      description: "The release tag and sha256 the fetch-beep-ci composite action pins."
     })
   )
 ) {}
 
-const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin);
+const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin)
 
 /**
  * Decode a `--tag` and `--sha256` flag pair into a {@link CiBinaryPin}.
@@ -138,26 +141,26 @@ const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin);
 export const decodeCiBinaryPinFlags = (flags: typeof CiBinaryPin.Encoded) =>
   decodeCiBinaryPin({ tag: flags.tag, sha256: flags.sha256 }).pipe(
     Effect.mapError((error) => CiCommandError.make({ message: `Invalid pin: ${error.message}` }))
-  );
+  )
 
-const pinLinePattern = (key: string): RegExp => new RegExp(`^([\\t ]*${key}:[\\t ]*)(\\S+)[\\t ]*$`, "gmu");
+const pinLinePattern = (key: string): RegExp => new RegExp(`^([\\t ]*${key}:[\\t ]*)(\\S+)[\\t ]*$`, "gmu")
 
-const TAG_KEY = "BEEP_CI_RELEASE_TAG";
-const SHA256_KEY = "BEEP_CI_SHA256";
+const TAG_KEY = "BEEP_CI_RELEASE_TAG"
+const SHA256_KEY = "BEEP_CI_SHA256"
 
 const rewritePinLine = Effect.fnUntraced(function* (text: string, key: string, value: string) {
-  const matches = A.fromIterable(Str.matchAll(pinLinePattern(key))(text));
+  const matches = A.fromIterable(Str.matchAll(pinLinePattern(key))(text))
   if (A.length(matches) !== 1) {
     return yield* CiCommandError.make({
-      message: `${CI_BINARY_PIN_FILE} must contain exactly one ${key} line; found ${A.length(matches)}.`,
-    });
+      message: `${CI_BINARY_PIN_FILE} must contain exactly one ${key} line; found ${A.length(matches)}.`
+    })
   }
-  const current = A.flatMap(matches, (match) => A.fromNullishOr(match[2]));
+  const current = A.flatMap(matches, (match) => A.fromNullishOr(match[2]))
   return {
     current: A.join(current, ""),
-    text: Str.replace(pinLinePattern(key), `$1${value}`)(text),
-  };
-});
+    text: Str.replace(pinLinePattern(key), `$1${value}`)(text)
+  }
+})
 
 /**
  * Rewrite the two pinned values in the text of the fetch-beep-ci action.
@@ -191,41 +194,41 @@ const rewritePinLine = Effect.fnUntraced(function* (text: string, key: string, v
  * @since 0.0.0
  */
 export const rewriteCiBinaryPin = Effect.fn("Ci.rewriteCiBinaryPin")(function* (text: string, pin: CiBinaryPin) {
-  const tag = yield* rewritePinLine(text, TAG_KEY, pin.tag);
-  const sha256 = yield* rewritePinLine(tag.text, SHA256_KEY, pin.sha256);
-  return { text: sha256.text, previousTag: tag.current, previousSha256: sha256.current };
-});
+  const tag = yield* rewritePinLine(text, TAG_KEY, pin.tag)
+  const sha256 = yield* rewritePinLine(tag.text, SHA256_KEY, pin.sha256)
+  return { text: sha256.text, previousTag: tag.current, previousSha256: sha256.current }
+})
 
 const runBinaryPin = Effect.fn("Ci.binaryPin")(function* (options: {
-  readonly tag: string;
-  readonly sha256: string;
-  readonly check: boolean;
-  readonly write: boolean;
-  readonly file: string;
+  readonly tag: string
+  readonly sha256: string
+  readonly check: boolean
+  readonly write: boolean
+  readonly file: string
 }) {
   if (options.check && options.write) {
-    return yield* CiCommandError.make({ message: "Pass --check or --write, not both." });
+    return yield* CiCommandError.make({ message: "Pass --check or --write, not both." })
   }
-  const pin = yield* decodeCiBinaryPinFlags(options);
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* findRepoRoot().pipe(Effect.mapError(CiCommandError.new("Cannot find the repository root.")));
-  const file = path.resolve(root, options.file);
-  const text = yield* fs.readFileString(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)));
-  const rewritten = yield* rewriteCiBinaryPin(text, pin);
-  const pinned = `${pin.tag} (sha256 ${pin.sha256})`;
+  const pin = yield* decodeCiBinaryPinFlags(options)
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const root = yield* findRepoRoot().pipe(Effect.mapError(CiCommandError.new("Cannot find the repository root.")))
+  const file = path.resolve(root, options.file)
+  const text = yield* fs.readFileString(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)))
+  const rewritten = yield* rewriteCiBinaryPin(text, pin)
+  const pinned = `${pin.tag} (sha256 ${pin.sha256})`
   if (rewritten.text === text) {
-    yield* Console.log(`${options.file} already pins ${pinned}.`);
-    return;
+    yield* Console.log(`${options.file} already pins ${pinned}.`)
+    return
   }
   if (!options.write) {
     return yield* CiCommandError.make({
-      message: `${options.file} pins ${rewritten.previousTag} (sha256 ${rewritten.previousSha256}), not ${pinned}; rerun with --write.`,
-    });
+      message: `${options.file} pins ${rewritten.previousTag} (sha256 ${rewritten.previousSha256}), not ${pinned}; rerun with --write.`
+    })
   }
-  yield* fs.writeFileString(file, rewritten.text).pipe(Effect.mapError(CiCommandError.new(`Failed to write ${file}.`)));
-  yield* Console.log(`${options.file}: ${rewritten.previousTag} -> ${pinned}.`);
-});
+  yield* fs.writeFileString(file, rewritten.text).pipe(Effect.mapError(CiCommandError.new(`Failed to write ${file}.`)))
+  yield* Console.log(`${options.file}: ${rewritten.previousTag} -> ${pinned}.`)
+})
 
 /**
  * `beep ci binary-pin --tag <beep-ci-...> --sha256 <hex> [--check|--write] [--file <path>]`.
@@ -260,7 +263,7 @@ export const ciBinaryPinCommand = Command.make(
     file: Flag.String("file").pipe(
       Flag.withDefault(CI_BINARY_PIN_FILE),
       Flag.withDescription("Pin file, relative to the repository root")
-    ),
+    )
   },
   (options) => runBinaryPin(options).pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
-).pipe(Command.withDescription("Check or rewrite the pinned CI binary release tag and sha256"));
+).pipe(Command.withDescription("Check or rewrite the pinned CI binary release tag and sha256"))

@@ -6,26 +6,28 @@
  * @since 0.0.0
  */
 
-import { $CommandsId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as PlatformError from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Sink from "effect/Sink";
-import * as Stream from "effect/Stream";
-import { ExitCode, RunOptions } from "./Run.ts";
-import type * as CommandLine from "effect/process/CommandLine";
-import type * as Types from "effect/Types";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Sink from "effect/Sink"
+import * as Stream from "effect/Stream"
+import type * as Types from "effect/Types"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+import type * as CommandLine from "effect/process/CommandLine"
 
-const $I = $CommandsId.create("ScriptedSpawner");
+import { $CommandsId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { ExitCode, RunOptions } from "./Run.ts"
+
+const $I = $CommandsId.create("ScriptedSpawner")
 
 class ScriptedPipelineError extends S.TaggedError<ScriptedPipelineError, { readonly brand: unique symbol }>(
   $I`ScriptedPipelineError`
@@ -33,7 +35,7 @@ class ScriptedPipelineError extends S.TaggedError<ScriptedPipelineError, { reado
   "ScriptedPipelineError",
   { message: S.String },
   $I.annoteError<ScriptedPipelineError>("ScriptedPipelineError", {
-    description: "A piped command reached the standard-command-only scripted spawner.",
+    description: "A piped command reached the standard-command-only scripted spawner."
   })
 ) {}
 
@@ -69,10 +71,10 @@ export class ScriptCompletion extends S.Opaque<ScriptCompletion, { readonly bran
     ),
     hang: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("ScriptCompletion.hang", { description: "Whether exitCode remains unresolved." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("ScriptCompletion", {
-      description: "A scripted completed run with optional output, exit code and hang flag.",
+      description: "A scripted completed run with optional output, exit code and hang flag."
     })
   )
 ) {}
@@ -105,14 +107,14 @@ export class ScriptCompletion extends S.Opaque<ScriptCompletion, { readonly bran
  */
 export const ScriptResult = S.Union([S.instanceOf(PlatformError.PlatformError), ScriptCompletion]).pipe(
   $I.annoteSchema("ScriptResult", { description: "A scripted completed run or an opaque platform spawn failure." })
-);
+)
 /**
  * Decoded scripted spawn outcome.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type ScriptResult = typeof ScriptResult.Type;
+export type ScriptResult = typeof ScriptResult.Type
 
 /**
  * @category type-level
@@ -126,7 +128,7 @@ export declare namespace ScriptResult {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof ScriptResult.Encoded;
+  export type Encoded = typeof ScriptResult.Encoded
 }
 
 /**
@@ -143,23 +145,23 @@ export declare namespace ScriptResult {
  * @category type-level
  * @since 0.0.0
  */
-export type SpawnScript = (command: string, args: ReadonlyArray<string>) => ScriptResult.Encoded;
+export type SpawnScript = (command: string, args: ReadonlyArray<string>) => ScriptResult.Encoded
 
 const InputStream = S.declare<Stream.Stream<Uint8Array, PlatformError.PlatformError>>(
   (input): input is Stream.Stream<Uint8Array, PlatformError.PlatformError> => Stream.isStream(input)
-).pipe($I.annoteSchema("InputStream", { description: "Opaque platform byte input stream." }));
+).pipe($I.annoteSchema("InputStream", { description: "Opaque platform byte input stream." }))
 const OutputSink = S.declare<Sink.Sink<Uint8Array, Uint8Array, never, PlatformError.PlatformError>>(
   (input): input is Sink.Sink<Uint8Array, Uint8Array, never, PlatformError.PlatformError> => Sink.isSink(input)
-).pipe($I.annoteSchema("OutputSink", { description: "Opaque platform byte output sink." }));
+).pipe($I.annoteSchema("OutputSink", { description: "Opaque platform byte output sink." }))
 const StdioMode = LiteralKit(["pipe", "inherit", "ignore", "overlapped"]).pipe(
   $I.annoteSchema("StdioMode", { description: "Platform standard-stream modes." })
-);
+)
 const CommandInput = S.Union([StdioMode, InputStream]).pipe(
   $I.annoteSchema("CommandInput", { description: "Platform stdin carrier." })
-);
+)
 const CommandOutput = S.Union([StdioMode, OutputSink]).pipe(
   $I.annoteSchema("CommandOutput", { description: "Platform stdout/stderr carrier." })
-);
+)
 const Encoding = LiteralKit([
   "ascii",
   "utf8",
@@ -172,8 +174,8 @@ const Encoding = LiteralKit([
   "base64url",
   "latin1",
   "binary",
-  "hex",
-]).pipe($I.annoteSchema("Encoding", { description: "Platform buffer encodings." }));
+  "hex"
+]).pipe($I.annoteSchema("Encoding", { description: "Platform buffer encodings." }))
 const Signal = LiteralKit([
   "SIGABRT",
   "SIGALRM",
@@ -211,22 +213,22 @@ const Signal = LiteralKit([
   "SIGXFSZ",
   "SIGBREAK",
   "SIGLOST",
-  "SIGINFO",
-]).pipe($I.annoteSchema("Signal", { description: "Platform process termination signals." }));
+  "SIGINFO"
+]).pipe($I.annoteSchema("Signal", { description: "Platform process termination signals." }))
 const Environment = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("Environment", {
     description:
-      "Platform environment values, including explicitly undefined entries, mutable as core CommandOptions declares them.",
+      "Platform environment values, including explicitly undefined entries, mutable as core CommandOptions declares them."
   })
-);
+)
 const CommandEnvironment = S.Record(S.String, S.UndefinedOr(S.Union([S.String, S.Redacted(S.String)]))).pipe(
   $I.annoteSchema("CommandEnvironment", {
-    description: "Platform command environment values, including redacted and explicitly undefined entries.",
+    description: "Platform command environment values, including redacted and explicitly undefined entries."
   })
-);
-const wordValue = (word: CommandLine.Word): string => (Redacted.isRedacted(word) ? Redacted.value(word) : word);
+)
+const wordValue = (word: CommandLine.Word): string => (Redacted.isRedacted(word) ? Redacted.value(word) : word)
 const envValue = (value: CommandLine.Word | undefined): string | undefined =>
-  P.isUndefined(value) ? value : wordValue(value);
+  P.isUndefined(value) ? value : wordValue(value)
 const AdditionalFdKey = S.TemplateLiteral([
   "fd",
   S.String.check(
@@ -234,15 +236,15 @@ const AdditionalFdKey = S.TemplateLiteral([
       /^\s*(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0[xX][\da-fA-F]+|0[bB][01]+|0[oO][0-7]+|\s)\s*$/u,
       $I.annote("AdditionalFdNumber", {
         message: "Additional FD number",
-        description: "A numeric-template spelling, including whitespace, radix prefixes and exponents.",
+        description: "A numeric-template spelling, including whitespace, radix prefixes and exponents."
       })
     )
-  ),
+  )
 ]).pipe(
   $I.annoteSchema("AdditionalFdKey", {
-    description: "Core fd${number} option keys without narrowing their numeric spellings.",
+    description: "Core fd${number} option keys without narrowing their numeric spellings."
   })
-);
+)
 const CommandOptions = S.Struct({
   killSignal: S.optionalKey(Signal),
   forceKillAfter: RunOptions.fields.timeout,
@@ -255,7 +257,7 @@ const CommandOptions = S.Struct({
   stdin: S.optionalKey(
     S.Union([
       CommandInput,
-      S.Struct({ stream: CommandInput, endOnDone: S.optionalKey(S.Boolean), encoding: S.optionalKey(Encoding) }),
+      S.Struct({ stream: CommandInput, endOnDone: S.optionalKey(S.Boolean), encoding: S.optionalKey(Encoding) })
     ])
   ),
   stdout: S.optionalKey(S.Union([CommandOutput, S.Struct({ stream: S.optionalKey(CommandOutput) })])),
@@ -265,17 +267,17 @@ const CommandOptions = S.Struct({
       AdditionalFdKey,
       S.Union([
         S.Struct({ type: S.tag("input"), stream: S.optionalKey(InputStream) }),
-        S.Struct({ type: S.tag("output"), sink: S.optionalKey(OutputSink) }),
+        S.Struct({ type: S.tag("output"), sink: S.optionalKey(OutputSink) })
       ])
     )
-  ),
+  )
 }).pipe(
   S.is,
   S.declare<ChildProcess.CommandOptions>,
   $I.annoteSchema("CommandOptions", {
-    description: "Opaque complete platform command options checked against their known shape.",
+    description: "Opaque complete platform command options checked against their known shape."
   })
-);
+)
 
 /**
  * What the scripted spawner observed for one spawn, in call order.
@@ -327,28 +329,26 @@ export class SpawnRecord extends S.Opaque<SpawnRecord, { readonly brand: unique 
     /** Set when the handle's unref effect actually runs. */
     unrefed: S.Boolean.pipe(
       $I.annoteKey("SpawnRecord.unrefed", { description: "Live state set when unref actually runs." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("SpawnRecord", { description: "An observed spawn with its full options and live unref state." })
   )
 ) {}
 
 const bytes = (text: string): Stream.Stream<Uint8Array, PlatformError.PlatformError> =>
-  text === "" ? Stream.empty : Stream.make(new TextEncoder().encode(text));
+  text === "" ? Stream.empty : Stream.make(new TextEncoder().encode(text))
 
 const spawnError: {
-  (tag: "NotFound" | "PermissionDenied", command: string, code: string): PlatformError.PlatformError;
-  (command: string, code: string): (tag: "NotFound" | "PermissionDenied") => PlatformError.PlatformError;
-} = dual(
-  3,
-  (tag: "NotFound" | "PermissionDenied", command: string, code: string): PlatformError.PlatformError =>
-    PlatformError.systemError({
-      _tag: tag,
-      module: "ChildProcess",
-      method: "spawn",
-      description: `spawn ${command} ${code}`,
-    })
-);
+  (tag: "NotFound" | "PermissionDenied", command: string, code: string): PlatformError.PlatformError
+  (command: string, code: string): (tag: "NotFound" | "PermissionDenied") => PlatformError.PlatformError
+} = dual(3, (tag: "NotFound" | "PermissionDenied", command: string, code: string): PlatformError.PlatformError =>
+  PlatformError.systemError({
+    _tag: tag,
+    module: "ChildProcess",
+    method: "spawn",
+    description: `spawn ${command} ${code}`
+  })
+)
 
 /**
  * A scripted `ChildProcessSpawner` test double: script each spawn's outcome,
@@ -414,7 +414,7 @@ export class ScriptedSpawner {
    * @category layers
    * @since 0.0.0
    */
-  readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner>;
+  readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner>
   /**
    * The spawns observed so far, in call order. Reads live — assert after running.
    *
@@ -436,11 +436,11 @@ export class ScriptedSpawner {
    * @category getters
    * @since 0.0.0
    */
-  readonly spawns: ReadonlyArray<SpawnRecord>;
+  readonly spawns: ReadonlyArray<SpawnRecord>
 
   private constructor(layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner>, spawns: ReadonlyArray<SpawnRecord>) {
-    this.layer = layer;
-    this.spawns = spawns;
+    this.layer = layer
+    this.spawns = spawns
   }
 
   /**
@@ -468,7 +468,7 @@ export class ScriptedSpawner {
    * @since 0.0.0
    */
   static readonly make = (script: SpawnScript): ScriptedSpawner => {
-    const spawns: Array<SpawnRecord> = [];
+    const spawns: Array<SpawnRecord> = []
     const layer = Layer.succeed(
       ChildProcessSpawner.ChildProcessSpawner,
       ChildProcessSpawner.make((command) => {
@@ -476,14 +476,12 @@ export class ScriptedSpawner {
           return Effect.die(
             ScriptedPipelineError.make({
               message:
-                "ScriptedSpawner scripts standard commands only — a piped command (ChildProcess.pipeTo) reached the spawner. Script each side separately, or run the pipeline e2e against a real platform layer.",
+                "ScriptedSpawner scripts standard commands only — a piped command (ChildProcess.pipeTo) reached the spawner. Script each side separately, or run the pipeline e2e against a real platform layer."
             })
-          );
+          )
         }
-        const argsAsChildReceives = A.map(command.args, wordValue);
-        const envAsChildReceives = P.isUndefined(command.options.env)
-          ? undefined
-          : R.map(command.options.env, envValue);
+        const argsAsChildReceives = A.map(command.args, wordValue)
+        const envAsChildReceives = P.isUndefined(command.options.env) ? undefined : R.map(command.options.env, envValue)
         return Effect.suspend(() => {
           const record: Types.Mutable<SpawnRecord> = SpawnRecord.make({
             command: command.command,
@@ -492,15 +490,15 @@ export class ScriptedSpawner {
             env: envAsChildReceives,
             extendEnv: command.options.extendEnv,
             options: command.options,
-            unrefed: false,
-          });
-          spawns.push(record);
-          const result = script(command.command, argsAsChildReceives);
+            unrefed: false
+          })
+          spawns.push(record)
+          const result = script(command.command, argsAsChildReceives)
           if (result instanceof PlatformError.PlatformError) {
-            return Effect.fail(result);
+            return Effect.fail(result)
           }
           const exitCode =
-            result.hang === true ? Effect.never : Effect.succeed(ChildProcessSpawner.ExitCode(result.exit ?? 0));
+            result.hang === true ? Effect.never : Effect.succeed(ChildProcessSpawner.ExitCode(result.exit ?? 0))
           return Effect.succeed(
             ChildProcessSpawner.makeHandle({
               pid: ChildProcessSpawner.ProcessId(4242),
@@ -515,16 +513,16 @@ export class ScriptedSpawner {
               getInputFd: () => Sink.drain,
               getOutputFd: () => Stream.empty,
               unref: Effect.sync(() => {
-                record.unrefed = true;
-                return Effect.void;
-              }),
+                record.unrefed = true
+                return Effect.void
+              })
             })
-          );
-        });
+          )
+        })
       })
-    );
-    return new ScriptedSpawner(layer, spawns);
-  };
+    )
+    return new ScriptedSpawner(layer, spawns)
+  }
 
   /**
    * `PlatformError` for an executable that is not on PATH — the shape the
@@ -542,8 +540,7 @@ export class ScriptedSpawner {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly notFound = (command: string): PlatformError.PlatformError =>
-    spawnError("NotFound", command, "ENOENT");
+  static readonly notFound = (command: string): PlatformError.PlatformError => spawnError("NotFound", command, "ENOENT")
 
   /**
    * `PlatformError` for a spawn that failed for a reason other than absence —
@@ -562,5 +559,5 @@ export class ScriptedSpawner {
    * @since 0.0.0
    */
   static readonly permissionDenied = (command: string): PlatformError.PlatformError =>
-    spawnError("PermissionDenied", command, "EACCES");
+    spawnError("PermissionDenied", command, "EACCES")
 }

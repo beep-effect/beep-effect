@@ -1,12 +1,13 @@
-import { $CliKitId } from "@beep/identity/packages";
-import { AudienceKind } from "@beep/runtime-env/Audience";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $CliKitId.create("internal/scanAudience");
+import { $CliKitId } from "@beep/identity/packages"
+import { AudienceKind } from "@beep/runtime-env/Audience"
+
+const $I = $CliKitId.create("internal/scanAudience")
 
 /**
  * The four parsed audience flags, as core hands them to a shared-flag command.
@@ -38,10 +39,10 @@ export class AudienceFlagValues extends S.Opaque<AudienceFlagValues, { readonly 
     ),
     ci: S.Array(S.Boolean).pipe(
       $I.annoteKey("AudienceFlagValues.ci", { description: "Every parsed CI flag occurrence." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("AudienceFlagValues", {
-      description: "The four parsed audience flag arrays, including disabled occurrences.",
+      description: "The four parsed audience flag arrays, including disabled occurrences."
     })
   )
 ) {}
@@ -64,7 +65,7 @@ export declare namespace AudienceFlagValues {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof AudienceFlagValues.Encoded;
+  export type Encoded = typeof AudienceFlagValues.Encoded
 }
 
 /**
@@ -89,7 +90,7 @@ export class AudienceTally extends S.Opaque<AudienceTally, { readonly brand: uni
     ),
     conflict: S.Boolean.pipe(
       $I.annoteKey("AudienceTally.conflict", { description: "Whether more than one audience occurrence was enabled." })
-    ),
+    )
   }).pipe($I.annoteSchema("AudienceTally", { description: "Plain audience occurrences and their conflict result." }))
 ) {}
 
@@ -111,7 +112,7 @@ export declare namespace AudienceTally {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof AudienceTally.Encoded;
+  export type Encoded = typeof AudienceTally.Encoded
 }
 
 /**
@@ -148,31 +149,31 @@ export const tallyAudience = (input: AudienceFlagValues.Encoded): AudienceTally.
       input.ci,
       A.filter(Boolean),
       A.map((): AudienceKind => "ci")
-    ),
-  ];
-  return { given, conflict: given.length > 1 };
-};
+    )
+  ]
+  return { given, conflict: given.length > 1 }
+}
 
 // The spellings core's boolean parser accepts, exactly as it accepts them (and nothing else, case included).
-const TRUE_WORDS: ReadonlyArray<string> = ["true", "yes", "on", "1", "y"];
-const FALSE_WORDS: ReadonlyArray<string> = ["false", "no", "off", "0", "n"];
+const TRUE_WORDS: ReadonlyArray<string> = ["true", "yes", "on", "1", "y"]
+const FALSE_WORDS: ReadonlyArray<string> = ["false", "no", "off", "0", "n"]
 
-const isKind = S.is(AudienceKind);
+const isKind = S.is(AudienceKind)
 
 const booleanValue = (value: string | undefined): boolean | undefined => {
-  if (value === undefined) return undefined;
-  if (A.contains(TRUE_WORDS, value)) return true;
-  if (A.contains(FALSE_WORDS, value)) return false;
-  return undefined;
-};
+  if (value === undefined) return undefined
+  if (A.contains(TRUE_WORDS, value)) return true
+  if (A.contains(FALSE_WORDS, value)) return false
+  return undefined
+}
 
 const audienceValue = (argv: ReadonlyArray<string>, index: number, inline: string | undefined) => {
-  if (inline !== undefined) return { value: inline, index };
-  const next = A.get(argv, index + 1).pipe(O.getOrUndefined);
+  if (inline !== undefined) return { value: inline, index }
+  const next = A.get(argv, index + 1).pipe(O.getOrUndefined)
   return next !== undefined && !Str.startsWith("-")(next)
     ? { value: next, index: index + 1 }
-    : { value: undefined, index };
-};
+    : { value: undefined, index }
+}
 
 const scanBoolean = (
   argv: ReadonlyArray<string>,
@@ -181,14 +182,14 @@ const scanBoolean = (
   values: boolean[]
 ): number => {
   if (inline !== undefined) {
-    const parsed = booleanValue(inline);
-    if (parsed !== undefined) values.push(parsed);
-    return index;
+    const parsed = booleanValue(inline)
+    if (parsed !== undefined) values.push(parsed)
+    return index
   }
-  const parsed = booleanValue(A.get(argv, index + 1).pipe(O.getOrUndefined));
-  values.push(parsed ?? true);
-  return parsed === undefined ? index : index + 1;
-};
+  const parsed = booleanValue(A.get(argv, index + 1).pipe(O.getOrUndefined))
+  values.push(parsed ?? true)
+  return parsed === undefined ? index : index + 1
+}
 
 const scanFlag = (
   argv: ReadonlyArray<string>,
@@ -196,21 +197,21 @@ const scanFlag = (
   audience: AudienceKind[],
   booleans: Record<AudienceKind, boolean[]>
 ): number => {
-  const token = A.getUnsafe(argv, index);
-  if (!Str.startsWith("--")(token)) return index;
-  const equals = Str.indexOf("=")(token);
-  const name = O.match(equals, { onNone: () => Str.slice(2)(token), onSome: (at) => Str.slice(2, at)(token) });
-  const inline = O.getOrUndefined(O.map(equals, (at) => Str.slice(at + 1)(token)));
+  const token = A.getUnsafe(argv, index)
+  if (!Str.startsWith("--")(token)) return index
+  const equals = Str.indexOf("=")(token)
+  const name = O.match(equals, { onNone: () => Str.slice(2)(token), onSome: (at) => Str.slice(2, at)(token) })
+  const inline = O.getOrUndefined(O.map(equals, (at) => Str.slice(at + 1)(token)))
   if (name === "audience") {
-    const parsed = audienceValue(argv, index, inline);
-    if (parsed.value !== undefined && isKind(parsed.value)) audience.push(parsed.value);
-    return parsed.index;
+    const parsed = audienceValue(argv, index, inline)
+    if (parsed.value !== undefined && isKind(parsed.value)) audience.push(parsed.value)
+    return parsed.index
   }
-  if (isKind(name)) return scanBoolean(argv, index, inline, booleans[name]);
-  const negated = Str.slice(3)(name);
-  if (Str.startsWith("no-")(name) && isKind(negated)) booleans[negated].push(false);
-  return index;
-};
+  if (isKind(name)) return scanBoolean(argv, index, inline, booleans[name])
+  const negated = Str.slice(3)(name)
+  if (Str.startsWith("no-")(name) && isKind(negated)) booleans[negated].push(false)
+  return index
+}
 
 /**
  * Read the audience flags straight out of `argv`, the way core will parse them later.
@@ -238,12 +239,12 @@ const scanFlag = (
  * @since 0.0.0
  */
 export const scanAudience = (argv: ReadonlyArray<string>): AudienceTally.Encoded => {
-  const audience: AudienceKind[] = [];
-  const booleans: Record<AudienceKind, boolean[]> = { human: [], agent: [], ci: [] };
+  const audience: AudienceKind[] = []
+  const booleans: Record<AudienceKind, boolean[]> = { human: [], agent: [], ci: [] }
   for (let index = 0; index < argv.length; index++) {
-    if (A.getUnsafe(argv, index) === "--") break;
-    index = scanFlag(argv, index, audience, booleans);
+    if (A.getUnsafe(argv, index) === "--") break
+    index = scanFlag(argv, index, audience, booleans)
   }
 
-  return tallyAudience({ audience, ...booleans });
-};
+  return tallyAudience({ audience, ...booleans })
+}

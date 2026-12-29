@@ -9,29 +9,29 @@
  * @since 0.0.0
  * @category utilities
  */
-export * from "./collectAnnotationsAt.ts";
+export * from "./collectAnnotationsAt.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * from "./isCodecDataFirst.ts";
+export * from "./isCodecDataFirst.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * from "./toEquivalence.ts";
+export * from "./toEquivalence.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * from "./withKeyDefaults.ts";
+export * from "./withKeyDefaults.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * from "./withLiteralKitStatics.ts";
+export * from "./withLiteralKitStatics.ts"
 /**
  * @since 0.0.0
  * @category utilities
  */
-export * from "./withStatics.ts";
+export * from "./withStatics.ts"

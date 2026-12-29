@@ -15,14 +15,15 @@
  * @packageDocumentation
  */
 
-import * as A from "effect/Array";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as A from "effect/Array"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 
-const $I = $SchemaId.create("CanonicalHashSet");
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("CanonicalHashSet")
 
 /**
  * A set of members whose encoded form is a string, decoded to an
@@ -70,10 +71,10 @@ export const CanonicalHashSet = <Item extends S.Top & { readonly Encoded: string
       SchemaTransformation.transform({
         decode: HashSet.fromIterable,
         encode: (members: HashSet.HashSet<Item["Encoded"]>): ReadonlyArray<Item["Encoded"]> =>
-          A.sort(A.fromIterable(members), Order.String),
+          A.sort(A.fromIterable(members), Order.String)
       })
     ),
     $I.annoteSchema("CanonicalHashSet", {
-      description: "A HashSet whose encoded form is the ascending array of its members' encoded strings.",
+      description: "A HashSet whose encoded form is the ascending array of its members' encoded strings."
     })
-  );
+  )

@@ -5,11 +5,12 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Worktree/internal/FleetRoots.schemas");
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoCliId.create("commands/Worktree/internal/FleetRoots.schemas")
 
 /**
  * One discovery root: a directory whose immediate children are fleet
@@ -43,10 +44,10 @@ export class FleetRootEntry extends S.Opaque<FleetRootEntry, { readonly brand: u
     path: S.String.check(
       S.isPattern(/^\//u, { description: "An absolute path; a relative root would resolve against the cwd." })
     ),
-    namePrefix: S.optionalKey(S.String),
+    namePrefix: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("FleetRootEntry", {
-      description: "One fleet discovery root: an absolute directory and an optional child-name prefix.",
+      description: "One fleet discovery root: an absolute directory and an optional child-name prefix."
     })
   )
 ) {}
@@ -75,10 +76,10 @@ export class FleetRootEntry extends S.Opaque<FleetRootEntry, { readonly brand: u
 export class FleetRootsDocument extends S.Opaque<FleetRootsDocument, { readonly brand: unique symbol }>()(
   S.Struct({
     schemaVersion: S.tag("fleet-roots/v1"),
-    roots: S.NonEmptyArray(FleetRootEntry),
+    roots: S.NonEmptyArray(FleetRootEntry)
   }).pipe(
     $I.annoteSchema("FleetRootsDocument", {
-      description: "Per-repository ordered list of fleet discovery roots, authored in roots.json.",
+      description: "Per-repository ordered list of fleet discovery roots, authored in roots.json."
     })
   )
 ) {}
@@ -99,15 +100,15 @@ export class FleetRootsDocument extends S.Opaque<FleetRootsDocument, { readonly 
  */
 export const FleetRootsSource = LiteralKit(["env", "file"]).pipe(
   $I.annoteSchema("FleetRootsSource", {
-    description: "Origin of a resolved fleet roots list: BEEP_FLEET_ROOTS or roots.json.",
+    description: "Origin of a resolved fleet roots list: BEEP_FLEET_ROOTS or roots.json."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type FleetRootsSource = typeof FleetRootsSource.Type;
+export type FleetRootsSource = typeof FleetRootsSource.Type
 
 /**
  * **Example** (A list read from the environment)
@@ -128,10 +129,10 @@ export type FleetRootsSource = typeof FleetRootsSource.Type;
 export class ConfiguredFleetRoots extends S.Opaque<ConfiguredFleetRoots, { readonly brand: unique symbol }>()(
   S.Struct({
     source: FleetRootsSource,
-    roots: S.NonEmptyArray(FleetRootEntry),
+    roots: S.NonEmptyArray(FleetRootEntry)
   }).pipe(
     $I.annoteSchema("ConfiguredFleetRoots", {
-      description: "A fleet roots list and the source it was resolved from.",
+      description: "A fleet roots list and the source it was resolved from."
     })
   )
 ) {}

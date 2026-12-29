@@ -5,46 +5,49 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { CommandNeutralizer } from "@beep/github-commands";
-import { $CliKitId } from "@beep/identity/packages";
-import { Audience, TerminalEnv } from "@beep/runtime-env";
-import { AudienceKind } from "@beep/runtime-env/Audience";
-import { ColorLevel } from "@beep/runtime-env/ColorLevel";
-import * as O from "@beep/utils/Option";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { CliLinks } from "./CliLinks.ts";
-import { CliTheme, StreamTheme } from "./CliTheme.ts";
-import { GlyphSet, Glyphs } from "./Glyphs.ts";
-import { paintStyle } from "./internal/ansi.ts";
-import { underGithubActions } from "./internal/autoFormat.ts";
-import { AnyNumber, DisplayPath, LinksService } from "./internal/declared.ts";
-import { renderAnsi } from "./internal/renderAnsi.ts";
-import { renderGithubLog } from "./internal/renderGithubLog.ts";
-import { renderMarkdown } from "./internal/renderMarkdown.ts";
-import { renderPlain } from "./internal/renderPlain.ts";
-import { Token } from "./Token.ts";
-import type { Document } from "./Doc.ts";
-import type { LinkTargetInput } from "./LinkTarget.ts";
-import type { Style, TokenName } from "./Token.ts";
 
-const $I = $CliKitId.create("Render");
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { CommandNeutralizer } from "@beep/github-commands"
+import { $CliKitId } from "@beep/identity/packages"
+import { Audience, TerminalEnv } from "@beep/runtime-env"
+import { AudienceKind } from "@beep/runtime-env/Audience"
+import { ColorLevel } from "@beep/runtime-env/ColorLevel"
+import * as O from "@beep/utils/Option"
+
+import { CliLinks } from "./CliLinks.ts"
+import { CliTheme, StreamTheme } from "./CliTheme.ts"
+import type { Document } from "./Doc.ts"
+import { GlyphSet, Glyphs } from "./Glyphs.ts"
+import type { LinkTargetInput } from "./LinkTarget.ts"
+import type { Style, TokenName } from "./Token.ts"
+import { Token } from "./Token.ts"
+import { paintStyle } from "./internal/ansi.ts"
+import { underGithubActions } from "./internal/autoFormat.ts"
+import { AnyNumber, DisplayPath, LinksService } from "./internal/declared.ts"
+import { renderAnsi } from "./internal/renderAnsi.ts"
+import { renderGithubLog } from "./internal/renderGithubLog.ts"
+import { renderMarkdown } from "./internal/renderMarkdown.ts"
+import { renderPlain } from "./internal/renderPlain.ts"
+
+const $I = $CliKitId.create("Render")
 
 const RenderContextLink = S.declare<{
-  (target: LinkTargetInput, label: string): string;
-  (label: string): (target: LinkTargetInput) => string;
+  (target: LinkTargetInput, label: string): string
+  (label: string): (target: LinkTargetInput) => string
 }>(
   (
     value
   ): value is {
-    (target: LinkTargetInput, label: string): string;
-    (label: string): (target: LinkTargetInput) => string;
+    (target: LinkTargetInput, label: string): string
+    (label: string): (target: LinkTargetInput) => string
   } => P.isFunction(value)
 ).pipe(
   $I.annoteSchema("RenderContextLink", { description: "Wraps a label in a link to a target where the context links." })
-);
+)
 
 /**
  * Everything a renderer needs to know about where its output is going.
@@ -118,7 +121,7 @@ export class RenderContext extends S.Opaque<RenderContext, { readonly brand: uni
      */
     neutralizeWorkflowCommands: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("RenderContext.neutralizeWorkflowCommands", {
-        description: "The neutralizeWorkflowCommands field of RenderContext.",
+        description: "The neutralizeWorkflowCommands field of RenderContext."
       })
     ),
     /** Paints text in a token or a style; the identity at colour `none`. */
@@ -135,7 +138,7 @@ export class RenderContext extends S.Opaque<RenderContext, { readonly brand: uni
      * stdout reports them, even for a context built for `"stderr"` (core's `Terminal` has one width), and gives no limit
      * when the stream is not a terminal; pass `width` to override it.
      */
-    width: AnyNumber.pipe($I.annoteKey("RenderContext.width", { description: "The width field of RenderContext." })),
+    width: AnyNumber.pipe($I.annoteKey("RenderContext.width", { description: "The width field of RenderContext." }))
   }).pipe($I.annoteSchema("RenderContext", { description: "Plain RenderContext data." }))
 ) {}
 /**
@@ -156,7 +159,7 @@ export declare namespace RenderContext {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RenderContext.Encoded;
+  export type Encoded = typeof RenderContext.Encoded
 }
 
 /**
@@ -186,7 +189,7 @@ export class RenderContextOfOptions extends S.Opaque<RenderContextOfOptions, { r
     /** Turns an absolute path into its display form; the identity by default. */
     displayPath: S.optionalKey(DisplayPath).pipe(
       $I.annoteKey("RenderContextOfOptions.displayPath", {
-        description: "The displayPath field of RenderContextOfOptions.",
+        description: "The displayPath field of RenderContextOfOptions."
       })
     ),
     /** The glyph set; Unicode by default. */
@@ -210,13 +213,13 @@ export class RenderContextOfOptions extends S.Opaque<RenderContextOfOptions, { r
      */
     neutralizeWorkflowCommands: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("RenderContextOfOptions.neutralizeWorkflowCommands", {
-        description: "The neutralizeWorkflowCommands field of RenderContextOfOptions.",
+        description: "The neutralizeWorkflowCommands field of RenderContextOfOptions."
       })
     ),
     /** The display columns; unbounded (`Infinity`) by default. */
     width: S.optionalKey(AnyNumber).pipe(
       $I.annoteKey("RenderContextOfOptions.width", { description: "The width field of RenderContextOfOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("RenderContextOfOptions", { description: "Plain RenderContextOfOptions data." }))
 ) {}
 /**
@@ -238,16 +241,16 @@ export declare namespace RenderContextOfOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RenderContextOfOptions.Encoded;
+  export type Encoded = typeof RenderContextOfOptions.Encoded
 }
 
 /** A renderer's text, with workflow commands neutralized when the context says the runner is reading it. */
 const guarded: {
-  (text: string, ctx: RenderContext.Encoded): string;
-  (ctx: RenderContext.Encoded): (text: string) => string;
+  (text: string, ctx: RenderContext.Encoded): string
+  (ctx: RenderContext.Encoded): (text: string) => string
 } = dual(2, (text: string, ctx: RenderContext.Encoded): string =>
   ctx.neutralizeWorkflowCommands === true ? CommandNeutralizer.text(text) : text
-);
+)
 
 /**
  * **Example** (Validate plain options)
@@ -268,7 +271,7 @@ export class RenderContextOptions extends S.Opaque<RenderContextOptions, { reado
     /** Turns an absolute path into its display form, for example relative to the working directory; the identity by default. */
     displayPath: S.optionalKey(DisplayPath).pipe(
       $I.annoteKey("RenderContextOptions.displayPath", {
-        description: "The displayPath field of RenderContextOptions.",
+        description: "The displayPath field of RenderContextOptions."
       })
     ),
     /**
@@ -278,7 +281,7 @@ export class RenderContextOptions extends S.Opaque<RenderContextOptions, { reado
      */
     width: S.optionalKey(AnyNumber).pipe(
       $I.annoteKey("RenderContextOptions.width", { description: "The width field of RenderContextOptions." })
-    ),
+    )
   }).pipe($I.annoteSchema("RenderContextOptions", { description: "Plain RenderContextOptions data." }))
 ) {}
 /**
@@ -300,22 +303,20 @@ export declare namespace RenderContextOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RenderContextOptions.Encoded;
+  export type Encoded = typeof RenderContextOptions.Encoded
 }
 
 const contextPaint = (color: ColorLevel): RenderContext.Encoded["paint"] =>
   color === "none"
     ? dual(2, (_token: TokenName | Style.Encoded, text: string): string => text)
-    : dual(2, (token: TokenName | Style.Encoded, text: string): string =>
-        paintStyle(Token.resolve(token), color, text)
-      );
+    : dual(2, (token: TokenName | Style.Encoded, text: string): string => paintStyle(Token.resolve(token), color, text))
 
 const neutralizeOptions = (
   options: RenderContextOfOptions.Encoded
 ): { readonly neutralizeWorkflowCommands?: boolean } => {
-  if (options.neutralizeWorkflowCommands ?? options.audience === "ci") return { neutralizeWorkflowCommands: true };
-  return options.neutralizeWorkflowCommands === false ? { neutralizeWorkflowCommands: false } : {};
-};
+  if (options.neutralizeWorkflowCommands ?? options.audience === "ci") return { neutralizeWorkflowCommands: true }
+  return options.neutralizeWorkflowCommands === false ? { neutralizeWorkflowCommands: false } : {}
+}
 
 /**
  * Pure renderers of a document: `(doc, context) => string`.
@@ -382,26 +383,26 @@ export class Render {
     (
       stream: "stdout" | "stderr",
       options?: RenderContextOptions.Encoded
-    ): Effect.Effect<RenderContext.Encoded, never, CliTheme | TerminalEnv | Audience | CliLinks>;
+    ): Effect.Effect<RenderContext.Encoded, never, CliTheme | TerminalEnv | Audience | CliLinks>
     (
       options?: RenderContextOptions.Encoded
     ): (
       stream: "stdout" | "stderr"
-    ) => Effect.Effect<RenderContext.Encoded, never, CliTheme | TerminalEnv | Audience | CliLinks>;
+    ) => Effect.Effect<RenderContext.Encoded, never, CliTheme | TerminalEnv | Audience | CliLinks>
   } = dual(
     (args) => P.isString(args[0]),
     Effect.fn("Render.context")(function* (
       stream: "stdout" | "stderr",
       options?: RenderContextOptions.Encoded
     ): Effect.fn.Return<RenderContext.Encoded, never, CliTheme | TerminalEnv | Audience | CliLinks> {
-      const terminal = yield* TerminalEnv;
-      const { kind } = yield* Audience;
-      const theme = (yield* CliTheme).forStream(stream);
-      const seen = CliTheme.forAudience(theme, kind);
-      const links = yield* CliLinks;
+      const terminal = yield* TerminalEnv
+      const { kind } = yield* Audience
+      const theme = (yield* CliTheme).forStream(stream)
+      const seen = CliTheme.forAudience(theme, kind)
+      const links = yield* CliLinks
       // Read if the environment has it, as `Doc.print` does: GitHub Actions makes every format unable to inject a
       // workflow command, whoever the audience is.
-      const underActions = yield* underGithubActions;
+      const underActions = yield* underGithubActions
       return {
         ...(underActions ? { neutralizeWorkflowCommands: true } : {}),
         // A pipe or a file has no width to honour: wrapping at a guessed 80 only splits a line someone greps.
@@ -415,10 +416,10 @@ export class Render {
         paint: seen.paint,
         glyphs: theme.glyphs,
         link: CliLinks.linker({ links, hyperlinks: terminal[stream].hyperlinks, audience: kind }),
-        displayPath: options?.displayPath ?? ((absolute: string) => absolute),
-      };
+        displayPath: options?.displayPath ?? ((absolute: string) => absolute)
+      }
     })
-  );
+  )
 
   /**
    * A {@link RenderContext} from plain options, for a caller outside Effect, such as a test reporter or an Ink tree.
@@ -444,9 +445,9 @@ export class Render {
    * @since 0.0.0
    */
   static readonly contextOf = (options: RenderContextOfOptions.Encoded): RenderContext.Encoded => {
-    const agent = options.audience === "agent";
-    const color: ColorLevel = agent ? "none" : (options.color ?? "none");
-    const links = agent ? "off" : (options.links ?? "off");
+    const agent = options.audience === "agent"
+    const color: ColorLevel = agent ? "none" : (options.color ?? "none")
+    const links = agent ? "off" : (options.links ?? "off")
     return {
       width: options.width ?? Number.POSITIVE_INFINITY,
       audience: options.audience,
@@ -460,9 +461,9 @@ export class Render {
       displayPath: options.displayPath ?? ((absolute: string) => absolute),
       // A ci audience may be read by the Actions runner, and neutralizing is harmless anywhere else.
       ...neutralizeOptions(options),
-      ...O.getSomesStruct({ linkBase: O.fromUndefinedOr(options.linkBase) }),
-    };
-  };
+      ...O.getSomesStruct({ linkBase: O.fromUndefinedOr(options.linkBase) })
+    }
+  }
 
   /**
    * Render a document as plain text for an agent.
@@ -512,9 +513,9 @@ export class Render {
    * @since 0.0.0
    */
   static readonly plain: {
-    (doc: Document, ctx: RenderContext.Encoded): string;
-    (ctx: RenderContext.Encoded): (doc: Document) => string;
-  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderPlain(doc, ctx), ctx));
+    (doc: Document, ctx: RenderContext.Encoded): string
+    (ctx: RenderContext.Encoded): (doc: Document) => string
+  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderPlain(doc, ctx), ctx))
 
   /**
    * Render a document for a person: the same layout as {@link Render.plain}, painted and linked.
@@ -559,9 +560,9 @@ export class Render {
    * @since 0.0.0
    */
   static readonly ansi: {
-    (doc: Document, ctx: RenderContext.Encoded): string;
-    (ctx: RenderContext.Encoded): (doc: Document) => string;
-  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderAnsi(doc, ctx), ctx));
+    (doc: Document, ctx: RenderContext.Encoded): string
+    (ctx: RenderContext.Encoded): (doc: Document) => string
+  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderAnsi(doc, ctx), ctx))
 
   /**
    * Render a document as GitHub-flavoured markdown, for a step summary or a file.
@@ -627,9 +628,9 @@ export class Render {
    * @since 0.0.0
    */
   static readonly markdown: {
-    (doc: Document, ctx: RenderContext.Encoded): string;
-    (ctx: RenderContext.Encoded): (doc: Document) => string;
-  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderMarkdown(doc, ctx), ctx));
+    (doc: Document, ctx: RenderContext.Encoded): string
+    (ctx: RenderContext.Encoded): (doc: Document) => string
+  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => guarded(renderMarkdown(doc, ctx), ctx))
 
   /**
    * Render a document for a GitHub Actions log.
@@ -671,7 +672,7 @@ export class Render {
    * @since 0.0.0
    */
   static readonly githubLog: {
-    (doc: Document, ctx: RenderContext.Encoded): string;
-    (ctx: RenderContext.Encoded): (doc: Document) => string;
-  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => renderGithubLog(doc, ctx));
+    (doc: Document, ctx: RenderContext.Encoded): string
+    (ctx: RenderContext.Encoded): (doc: Document) => string
+  } = dual(2, (doc: Document, ctx: RenderContext.Encoded): string => renderGithubLog(doc, ctx))
 }

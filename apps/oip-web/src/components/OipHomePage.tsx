@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { cn } from "@beep/ui/lib/utils";
-import { A } from "@beep/utils";
+import * as Str from "effect/String"
+
+import type { Icon } from "@phosphor-icons/react"
 import {
   DiscordLogoIcon,
   InstagramLogoIcon,
@@ -16,23 +17,25 @@ import {
   ThreadsLogoIcon,
   TiktokLogoIcon,
   XLogoIcon,
-  YoutubeLogoIcon,
-} from "@phosphor-icons/react/ssr";
-import * as Str from "effect/String";
-import Image from "next/image";
-import { BackToTop } from "./BackToTop";
-import { ContactForm } from "./ContactForm";
-import { HeroVideo } from "./HeroVideo";
-import { ThemeModeToggle } from "./ThemeModeToggle";
-import type { Icon } from "@phosphor-icons/react";
-import type { ContactSubmissionStatus } from "../contact";
-import type { OipSiteContent, SocialPlatform } from "../content";
+  YoutubeLogoIcon
+} from "@phosphor-icons/react/ssr"
+import Image from "next/image"
 
-const sectionShell = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12";
-const monoLabel = "font-oip-mono text-xs font-medium uppercase tracking-oip-widest";
-const displayClass = "font-oip-display";
+import { cn } from "@beep/ui/lib/utils"
+import { A } from "@beep/utils"
+
+import type { ContactSubmissionStatus } from "../contact"
+import type { OipSiteContent, SocialPlatform } from "../content"
+import { BackToTop } from "./BackToTop"
+import { ContactForm } from "./ContactForm"
+import { HeroVideo } from "./HeroVideo"
+import { ThemeModeToggle } from "./ThemeModeToggle"
+
+const sectionShell = "mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12"
+const monoLabel = "font-oip-mono text-xs font-medium uppercase tracking-oip-widest"
+const displayClass = "font-oip-display"
 const ctaClass =
-  "inline-flex h-12 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-oip-gold";
+  "inline-flex h-12 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-oip-gold"
 
 function Lockup({ className = "", width = 176 }: { readonly className?: string; readonly width?: number }) {
   return (
@@ -44,19 +47,19 @@ function Lockup({ className = "", width = 176 }: { readonly className?: string; 
       preload
       className={className}
     />
-  );
+  )
 }
 
 function Nav({ content }: { readonly content: OipSiteContent }) {
   return (
     <>
       <a
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-oip-paper focus:px-4 focus:py-2 focus:text-oip-heading"
+        className="focus:bg-oip-paper focus:text-oip-heading sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2"
         href="#main-content"
       >
         Skip to main content
       </a>
-      <nav className="fixed inset-x-0 top-0 z-40 border-b border-oip-on-soil/20 bg-oip-soil/82 backdrop-blur-md">
+      <nav className="border-oip-on-soil/20 bg-oip-soil/82 fixed inset-x-0 top-0 z-40 border-b backdrop-blur-md">
         <div className={`${sectionShell} flex h-14 items-center gap-2`}>
           <div className="flex flex-1 justify-start">
             <a href="/" aria-label="Oppold IP Law — home" className="flex shrink-0 items-center">
@@ -82,7 +85,7 @@ function Nav({ content }: { readonly content: OipSiteContent }) {
             {A.map(content.nav, (item) => (
               <li key={item.href}>
                 <a
-                  className="block px-2 py-2 font-oip-mono text-2xs font-medium uppercase tracking-oip-wider text-oip-on-soil opacity-80 transition-opacity hover:opacity-100 sm:px-3"
+                  className="font-oip-mono tracking-oip-wider text-oip-on-soil block px-2 py-2 text-2xs font-medium uppercase opacity-80 transition-opacity hover:opacity-100 sm:px-3"
                   href={item.href}
                 >
                   {item.label}
@@ -96,26 +99,26 @@ function Nav({ content }: { readonly content: OipSiteContent }) {
         </div>
       </nav>
     </>
-  );
+  )
 }
 
 function Hero({ content }: { readonly content: OipSiteContent }) {
-  const { hero } = content;
+  const { hero } = content
 
   return (
     <section
-      className="relative isolate grid min-h-180 overflow-hidden bg-oip-soil pt-14 text-oip-on-soil lg:grid-cols-oip-hero"
+      className="bg-oip-soil text-oip-on-soil lg:grid-cols-oip-hero relative isolate grid min-h-180 overflow-hidden pt-14"
       aria-labelledby="hero-title"
     >
-      <div className="relative z-10 flex min-h-162.5 flex-col justify-center px-5 py-10 sm:px-8 sm:py-14 lg:pl-oip-hero-inset lg:pr-14">
+      <div className="lg:pl-oip-hero-inset relative z-10 flex min-h-162.5 flex-col justify-center px-5 py-10 sm:px-8 sm:py-14 lg:pr-14">
         <div className="max-w-164 2xl:max-w-lg">
           <h1
             id="hero-title"
-            className={`${displayClass} max-w-3xl text-5xl leading-oip-hero sm:text-6xl lg:text-7xl 2xl:text-oip-hero`}
+            className={`${displayClass} leading-oip-hero 2xl:text-oip-hero max-w-3xl text-5xl sm:text-6xl lg:text-7xl`}
           >
             {hero.headline}
           </h1>
-          <p className={`${displayClass} mt-6 max-w-xl text-2xl italic leading-9 text-oip-cream-muted`}>{hero.lede}</p>
+          <p className={`${displayClass} text-oip-cream-muted mt-6 max-w-xl text-2xl leading-9 italic`}>{hero.lede}</p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a
               className={`${ctaClass} border-oip-gold bg-oip-gold text-oip-soil hover:border-oip-gold-bright hover:bg-oip-gold-bright`}
@@ -124,7 +127,7 @@ function Hero({ content }: { readonly content: OipSiteContent }) {
               {hero.primaryCta.label}
             </a>
             <a
-              className="font-oip-mono text-sm font-medium uppercase tracking-oip-wide text-oip-gold"
+              className="font-oip-mono tracking-oip-wide text-oip-gold text-sm font-medium uppercase"
               href={hero.secondaryCta.href}
             >
               {hero.secondaryCta.label}
@@ -133,15 +136,15 @@ function Hero({ content }: { readonly content: OipSiteContent }) {
         </div>
       </div>
 
-      <div className="relative min-h-105 overflow-hidden bg-oip-soil lg:min-h-full lg:clip-oip-hero-wedge">
+      <div className="bg-oip-soil lg:clip-oip-hero-wedge relative min-h-105 overflow-hidden lg:min-h-full">
         <HeroVideo
           clips={A.map(hero.clips, (clip) => ({
             poster: clip.poster.src,
             mp4: clip.video.src,
-            webm: Str.replace(/\.mp4$/, ".webm")(clip.video.src),
+            webm: Str.replace(/\.mp4$/, ".webm")(clip.video.src)
           }))}
         />
-        <div className="absolute inset-0 bg-oip-hero-scrim" />
+        <div className="bg-oip-hero-scrim absolute inset-0" />
       </div>
 
       <Image
@@ -153,25 +156,25 @@ function Hero({ content }: { readonly content: OipSiteContent }) {
         sizes="(min-width: 1536px) 28vw, 1px"
       />
     </section>
-  );
+  )
 }
 
 function About({ content }: { readonly content: OipSiteContent }) {
   return (
-    <section className="bg-oip-paper py-20 text-oip-body" id="about" aria-labelledby="about-title">
+    <section className="bg-oip-paper text-oip-body py-20" id="about" aria-labelledby="about-title">
       <div className={sectionShell}>
         <h2 id="about-title" className="sr-only">
           About Thomas J. Oppold's practice
         </h2>
         <div className="grid gap-7 lg:grid-cols-3">
           {A.map(content.about, (panel) => {
-            const isPortraitPanel = panel.id === "law";
+            const isPortraitPanel = panel.id === "law"
 
             return (
               <article key={panel.id} className="flex flex-col gap-5">
                 <figure
                   className={cn(
-                    "overflow-hidden rounded-lg border border-oip-rule",
+                    "border-oip-rule overflow-hidden rounded-lg border",
                     isPortraitPanel ? "bg-oip-portrait-ground" : "bg-oip-figure-ground"
                   )}
                 >
@@ -187,62 +190,62 @@ function About({ content }: { readonly content: OipSiteContent }) {
                   </div>
                 </figure>
                 <div>
-                  <h3 className={`${displayClass} text-4xl leading-tight text-oip-heading`}>{panel.title}</h3>
-                  <p className="mt-4 text-base leading-7 text-oip-body">{panel.body}</p>
+                  <h3 className={`${displayClass} text-oip-heading text-4xl leading-tight`}>{panel.title}</h3>
+                  <p className="text-oip-body mt-4 text-base leading-7">{panel.body}</p>
                 </div>
               </article>
-            );
+            )
           })}
         </div>
       </div>
     </section>
-  );
+  )
 }
 
 function Practice({ content }: { readonly content: OipSiteContent }) {
   return (
-    <section className="bg-oip-paper py-20 text-oip-body" id="practice" aria-labelledby="practice-title">
+    <section className="bg-oip-paper text-oip-body py-20" id="practice" aria-labelledby="practice-title">
       <div className={sectionShell}>
         <header className="max-w-3xl">
-          <h2 id="practice-title" className={`${displayClass} text-5xl leading-tight text-oip-heading`}>
+          <h2 id="practice-title" className={`${displayClass} text-oip-heading text-5xl leading-tight`}>
             Practice Areas
           </h2>
         </header>
         <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {A.map(content.practices, (practice) => (
-            <article key={practice.id} className="rounded-lg border border-oip-rule bg-oip-card p-5">
-              <h3 className={`${displayClass} min-h-14 text-2xl leading-8 text-oip-heading`}>{practice.title}</h3>
-              <p className="mt-4 text-sm leading-7 text-oip-body">{practice.body}</p>
+            <article key={practice.id} className="border-oip-rule bg-oip-card rounded-lg border p-5">
+              <h3 className={`${displayClass} text-oip-heading min-h-14 text-2xl leading-8`}>{practice.title}</h3>
+              <p className="text-oip-body mt-4 text-sm leading-7">{practice.body}</p>
             </article>
           ))}
         </div>
       </div>
     </section>
-  );
+  )
 }
 
 function Contact({
   content,
   initialSubmittedAt,
-  status,
+  status
 }: {
-  readonly content: OipSiteContent;
-  readonly initialSubmittedAt: number;
-  readonly status: ContactSubmissionStatus | undefined;
+  readonly content: OipSiteContent
+  readonly initialSubmittedAt: number
+  readonly status: ContactSubmissionStatus | undefined
 }) {
-  const { contact } = content;
-  const mailto = `mailto:${contact.email}?subject=oip.law%20-%20new%20matter`;
-  const officePhoneHref = `tel:${contact.officePhone}`;
+  const { contact } = content
+  const mailto = `mailto:${contact.email}?subject=oip.law%20-%20new%20matter`
+  const officePhoneHref = `tel:${contact.officePhone}`
 
   return (
-    <section className="bg-oip-contact-ground py-20 text-oip-on-soil" id="contact" aria-labelledby="contact-title">
-      <div className={`${sectionShell} grid gap-10 lg:grid-cols-oip-contact lg:items-start`}>
+    <section className="bg-oip-contact-ground text-oip-on-soil py-20" id="contact" aria-labelledby="contact-title">
+      <div className={`${sectionShell} lg:grid-cols-oip-contact grid gap-10 lg:items-start`}>
         <div>
           <p className={`${monoLabel} text-oip-on-burgundy-accent`}>Contact</p>
           <h2 id="contact-title" className={`${displayClass} mt-4 text-5xl leading-tight`}>
             {contact.title}
           </h2>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-oip-on-soil/88">{contact.lede}</p>
+          <p className="text-oip-on-soil/88 mt-6 max-w-2xl text-lg leading-8">{contact.lede}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <a
               className={`${ctaClass} border-oip-on-soil bg-oip-on-soil text-oip-contact-ground hover:border-white hover:bg-white`}
@@ -251,7 +254,7 @@ function Contact({
               {contact.email}
             </a>
             <a
-              className={`${ctaClass} border border-oip-on-soil/42 text-oip-on-soil hover:border-white hover:text-white`}
+              className={`${ctaClass} border-oip-on-soil/42 text-oip-on-soil border hover:border-white hover:text-white`}
               href={officePhoneHref}
             >
               {contact.officePhone}
@@ -260,9 +263,9 @@ function Contact({
         </div>
         <div className="grid gap-5">
           <ContactForm email={contact.email} initialSubmittedAt={initialSubmittedAt} status={status} />
-          <aside className="rounded-lg border border-oip-on-soil/22 bg-oip-soil/22 p-6">
+          <aside className="border-oip-on-soil/22 bg-oip-soil/22 rounded-lg border p-6">
             <p className={`${monoLabel} text-oip-on-burgundy-accent`}>Notice</p>
-            <div className="mt-4 grid gap-4 text-sm leading-7 text-oip-on-soil/88">
+            <div className="text-oip-on-soil/88 mt-4 grid gap-4 text-sm leading-7">
               {A.map(contact.notice, (line) => (
                 <p key={line}>{line}</p>
               ))}
@@ -271,7 +274,7 @@ function Contact({
         </div>
       </div>
     </section>
-  );
+  )
 }
 
 const socialIcon: Record<SocialPlatform, Icon> = {
@@ -283,25 +286,25 @@ const socialIcon: Record<SocialPlatform, Icon> = {
   tiktok: TiktokLogoIcon,
   reddit: RedditLogoIcon,
   discord: DiscordLogoIcon,
-  pinterest: PinterestLogoIcon,
-};
+  pinterest: PinterestLogoIcon
+}
 
 function SocialLinks({ socials }: { readonly socials: OipSiteContent["socials"] }) {
-  const visible = A.filter(socials, (social) => social.active);
+  const visible = A.filter(socials, (social) => social.active)
   if (!A.matchToBoolean(visible)) {
-    return null;
+    return null
   }
 
   return (
     <ul aria-label="OIP social media" className="flex flex-wrap items-center gap-1 md:justify-end">
       {A.map(visible, (social) => {
-        const Glyph = socialIcon[social.platform];
+        const Glyph = socialIcon[social.platform]
 
         return (
           <li key={social.platform}>
             <a
               aria-label={social.label}
-              className="inline-flex size-11 items-center justify-center rounded-md text-oip-on-soil transition-colors hover:text-oip-gold focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-oip-gold"
+              className="text-oip-on-soil hover:text-oip-gold focus-visible:ring-oip-gold inline-flex size-11 items-center justify-center rounded-md transition-colors focus-visible:ring-3 focus-visible:outline-none"
               href={social.href}
               rel="me noopener noreferrer"
               target="_blank"
@@ -309,32 +312,32 @@ function SocialLinks({ socials }: { readonly socials: OipSiteContent["socials"] 
               <Glyph aria-hidden size={20} weight="regular" />
             </a>
           </li>
-        );
+        )
       })}
     </ul>
-  );
+  )
 }
 
 function Footer({ content }: { readonly content: OipSiteContent }) {
   return (
-    <footer className="bg-oip-soil py-10 text-oip-on-soil">
+    <footer className="bg-oip-soil text-oip-on-soil py-10">
       <div className={`${sectionShell} grid gap-8 md:grid-cols-fr-auto md:items-end`}>
         <div>
           <h2 id="footer-title" className="sr-only">
             Site footer
           </h2>
           <Lockup className="h-auto w-64 brightness-0 invert md:w-75" />
-          <p className={`${displayClass} mt-4 text-xl italic text-oip-cream-muted`}>
+          <p className={`${displayClass} text-oip-cream-muted mt-4 text-xl italic`}>
             Patent counsel for the people who build the machines.
           </p>
         </div>
         <div className="grid gap-4 text-left md:justify-items-end md:text-right">
           <SocialLinks socials={content.socials} />
-          <p className="text-sm text-oip-cream-muted">Copyright 2026 Oppold IP Law</p>
+          <p className="text-oip-cream-muted text-sm">Copyright 2026 Oppold IP Law</p>
         </div>
       </div>
     </footer>
-  );
+  )
 }
 
 /**
@@ -356,14 +359,14 @@ function Footer({ content }: { readonly content: OipSiteContent }) {
 export function OipHomePage({
   contactStatus,
   content,
-  initialContactSubmittedAt,
+  initialContactSubmittedAt
 }: {
-  readonly contactStatus: ContactSubmissionStatus | undefined;
-  readonly content: OipSiteContent;
-  readonly initialContactSubmittedAt: number;
+  readonly contactStatus: ContactSubmissionStatus | undefined
+  readonly content: OipSiteContent
+  readonly initialContactSubmittedAt: number
 }) {
   return (
-    <div className="min-h-screen bg-oip-paper text-oip-body">
+    <div className="bg-oip-paper text-oip-body min-h-screen">
       <Nav content={content} />
       <main id="main-content">
         <Hero content={content} />
@@ -374,5 +377,5 @@ export function OipHomePage({
       <Footer content={content} />
       <BackToTop />
     </div>
-  );
+  )
 }

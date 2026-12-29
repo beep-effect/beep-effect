@@ -5,15 +5,16 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
-import * as FileSystem from "effect/FileSystem";
-import { constFalse, dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as Str from "effect/String";
-import { SystemdBunCandidate } from "./SystemdUnit.schemas.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Str from "effect/String"
+
+import { SystemdBunCandidate } from "./SystemdUnit.schemas.ts"
 
 /**
  * Makes an operator-typed path absolute, expanding a leading `~/` against `home`.
@@ -41,11 +42,11 @@ import { SystemdBunCandidate } from "./SystemdUnit.schemas.ts";
  * @since 0.0.0
  */
 export const resolveOperatorPath: {
-  (input: string, home: string, resolve: (input: string) => string): string;
-  (home: string, resolve: (input: string) => string): (input: string) => string;
+  (input: string, home: string, resolve: (input: string) => string): string
+  (home: string, resolve: (input: string) => string): (input: string) => string
 } = dual(3, (input: string, home: string, resolve: (input: string) => string): string =>
   resolve(Str.startsWith("~/")(input) ? `${home}/${Str.slice(2)(input)}` : input)
-);
+)
 
 /**
  * Resolves the Bun a rendered unit runs when the operator pins none.
@@ -78,8 +79,8 @@ export const resolveOperatorPath: {
  * @since 0.0.0
  */
 export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(function* (home: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const found = yield* Effect.findFirst(
     A.map(SystemdBunCandidate.literals, (candidate) => path.join(home, candidate)),
     (candidate) =>
@@ -87,9 +88,9 @@ export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(fun
         Effect.map((info) => Eq.equals(info.type, "File") && (info.mode & 0o111) !== 0),
         Effect.orElseSucceed(constFalse)
       )
-  );
-  return O.getOrElse(found, () => process.execPath);
-});
+  )
+  return O.getOrElse(found, () => process.execPath)
+})
 
 /**
  * Resolves the Bun a unit runs from the operator's pin or, absent one, the probe.
@@ -117,15 +118,15 @@ export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(fun
  * @since 0.0.0
  */
 export const resolveUnitBunPath = Effect.fn("SystemdUnit.resolveUnitBunPath")(function* (options: {
-  readonly home: string;
-  readonly pinned: O.Option<string>;
+  readonly home: string
+  readonly pinned: O.Option<string>
 }) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   return yield* O.match(options.pinned, {
     onNone: () => resolveSystemdBunPath(options.home),
-    onSome: (given) => Effect.succeed(resolveOperatorPath(given, options.home, path.resolve)),
-  });
-});
+    onSome: (given) => Effect.succeed(resolveOperatorPath(given, options.home, path.resolve))
+  })
+})
 
 /**
  * The directory systemd reads this user's units from.
@@ -148,6 +149,6 @@ export const resolveUnitBunPath = Effect.fn("SystemdUnit.resolveUnitBunPath")(fu
  * @since 0.0.0
  */
 export const systemdUserUnitDir: {
-  (path: Path.Path, home: string): string;
-  (home: string): (path: Path.Path) => string;
-} = dual(2, (path: Path.Path, home: string): string => path.join(home, ".config", "systemd", "user"));
+  (path: Path.Path, home: string): string
+  (home: string): (path: Path.Path) => string
+} = dual(2, (path: Path.Path, home: string): string => path.join(home, ".config", "systemd", "user"))

@@ -14,7 +14,7 @@
  * @since 0.0.0
  */
 
-import { $BeepId } from "@beep/identity/Root";
+import { $BeepId } from "@beep/identity/Root"
 
 /**
  * Identity composer for the `@beep/infra-ci-runners` package, built without
@@ -31,4 +31,4 @@ import { $BeepId } from "@beep/identity/Root";
  * @category configuration
  * @since 0.0.0
  */
-export const $InfraCiRunnersId = /*#__PURE__*/ $BeepId.create("infra-ci-runners");
+export const $InfraCiRunnersId = /*#__PURE__*/ $BeepId.create("infra-ci-runners")

@@ -3,10 +3,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $JsonlId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $JsonlId.create("LineSlice");
+import * as S from "effect/Schema"
+
+import { $JsonlId } from "@beep/identity/packages"
+
+const $I = $JsonlId.create("LineSlice")
 
 /**
  * **Details**
@@ -26,14 +28,14 @@ const $I = $JsonlId.create("LineSlice");
  */
 export const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ByteCount", { description: "A non-negative integer UTF-8 byte count or offset." })
-);
+)
 
 /**
  * The validated numeric type of a byte count or offset.
  * @category type-level
  * @since 0.0.0
  */
-export type ByteCount = typeof ByteCount.Type;
+export type ByteCount = typeof ByteCount.Type
 
 /**
  * **Details**
@@ -67,7 +69,7 @@ export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symb
     /** UTF-8 byte offset of this line's first content byte. */
     offset: ByteCount.pipe(
       $I.annoteKey("LineSlice.offset", {
-        description: "UTF-8 byte offset of this line's first content byte.",
+        description: "UTF-8 byte offset of this line's first content byte."
       })
     ),
     /**
@@ -82,19 +84,19 @@ export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symb
       $I.annoteKey("LineSlice.end", {
         description:
           "UTF-8 byte offset just past this line's terminator — the offset at which the next line begins, and the resume cursor for an incremental read.",
-        documentation: "Equal to `offset + length` when the line is unterminated.",
+        documentation: "Equal to `offset + length` when the line is unterminated."
       })
     ),
     /** UTF-8 byte length of `LineSlice.text`, excluding any terminator. */
     length: ByteCount.pipe(
       $I.annoteKey("LineSlice.length", {
-        description: "UTF-8 byte length of `LineSlice.text`, excluding any terminator.",
+        description: "UTF-8 byte length of `LineSlice.text`, excluding any terminator."
       })
     ),
     /** The line's content, with its terminator and any paired `\r` removed. */
     text: S.String.pipe(
       $I.annoteKey("LineSlice.text", {
-        description: "The line's content, with its terminator and any paired `\r` removed.",
+        description: "The line's content, with its terminator and any paired `\r` removed."
       })
     ),
     /**
@@ -110,9 +112,9 @@ export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symb
       $I.annoteKey("LineSlice.terminated", {
         description: "Whether a `\n` terminated this line in the source.",
         documentation:
-          "`false` can only occur on the final line, and means the line **may be a torn tail** — a writer caught mid-append. A reader walks back over it and leaves its bytes unconsumed so the next read sees the completed line.",
+          "`false` can only occur on the final line, and means the line **may be a torn tail** — a writer caught mid-append. A reader walks back over it and leaves its bytes unconsumed so the next read sees the completed line."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("LineSlice", {
       description: "A single candidate line: its text, and where it lives in the source **in bytes**.",
@@ -125,7 +127,7 @@ export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symb
         "\n" +
         "The terminator is **not** part of the content: `text` and `length` exclude\n" +
         "the trailing `\\n`, and exclude the `\\r` of a `\\r\\n` pair. `end` includes it,\n" +
-        "which is why `end - offset` is not always `length`.\n",
+        "which is why `end - offset` is not always `length`.\n"
     })
   )
 ) {}

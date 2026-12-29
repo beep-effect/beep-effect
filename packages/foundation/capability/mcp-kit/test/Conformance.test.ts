@@ -4,7 +4,8 @@
  *
  * @since 0.0.0
  */
-import { conformance2026 } from "@beep/mcp-kit/test/Conformance";
-import { fixtureHost } from "./fixtures/FixtureHost.ts";
+import { conformance2026 } from "@beep/mcp-kit/test/Conformance"
 
-conformance2026(fixtureHost);
+import { fixtureHost } from "./fixtures/FixtureHost.ts"
+
+conformance2026(fixtureHost)

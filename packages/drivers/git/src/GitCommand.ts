@@ -6,22 +6,23 @@
  * @since 0.0.0
  */
 
-import { $GitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as S from "effect/Schema";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
 
-const $I = $GitId.create("GitCommand");
+import { $GitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
+
+const $I = $GitId.create("GitCommand")
 
 const StandardCommandSchema = S.declare(
   (u: unknown): u is ChildProcess.StandardCommand => ChildProcess.isCommand(u) && ChildProcess.isStandardCommand(u)
-).pipe($I.annoteSchema("StandardCommand", { description: "A single spawnable (non-piped) child-process command." }));
+).pipe($I.annoteSchema("StandardCommand", { description: "A single spawnable (non-piped) child-process command." }))
 
 /**
  * A pure `git` invocation: the spawnable command plus the diagnostic argv the
@@ -57,26 +58,26 @@ export class GitInvocation extends S.Opaque<GitInvocation, { readonly brand: uni
   S.Struct({
     command: StandardCommandSchema.pipe(
       $I.annoteKey("GitInvocation.command", {
-        description: "The spawnable, cwd-less command carrying the raw argv.",
+        description: "The spawnable, cwd-less command carrying the raw argv."
       })
     ),
     redactedArgs: S.Array(S.String).pipe(
       $I.annoteKey("GitInvocation.redactedArgs", {
-        description: "The argv with sensitive positionals masked — the only argv diagnostics may persist.",
+        description: "The argv with sensitive positionals masked — the only argv diagnostics may persist."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GitInvocation", {
-      description: "A pure `git` invocation: the spawnable command plus the diagnostic argv it may persist.",
+      description: "A pure `git` invocation: the spawnable command plus the diagnostic argv it may persist."
     })
   )
 ) {}
 
-const REDACTED = "<redacted>";
+const REDACTED = "<redacted>"
 
 const GitArgRedaction = LiteralKit(["value", "url"]).pipe(
   $I.annoteSchema("GitArgRedaction", { description: "The mask applied to a sensitive Git argv segment." })
-);
+)
 
 const GitArg = S.Union([
   S.String,
@@ -84,90 +85,89 @@ const GitArg = S.Union([
     redact: GitArgRedaction.pipe(
       $I.annoteKey("SensitiveGitArg.redact", { description: "The redaction policy for this segment." })
     ),
-    value: S.String.pipe($I.annoteKey("SensitiveGitArg.value", { description: "The raw argv segment passed to Git." })),
-  }).pipe($I.annoteSchema("SensitiveGitArg", { description: "A private sensitive Git argv carrier." })),
-]).pipe($I.annoteSchema("GitArg", { description: "A plain or sensitive Git argv segment." }));
-type GitArg = typeof GitArg.Type;
+    value: S.String.pipe($I.annoteKey("SensitiveGitArg.value", { description: "The raw argv segment passed to Git." }))
+  }).pipe($I.annoteSchema("SensitiveGitArg", { description: "A private sensitive Git argv carrier." }))
+]).pipe($I.annoteSchema("GitArg", { description: "A plain or sensitive Git argv segment." }))
+type GitArg = typeof GitArg.Type
 
-const secretValue = (value: string): GitArg => ({ redact: GitArgRedaction.Enum.value, value });
+const secretValue = (value: string): GitArg => ({ redact: GitArgRedaction.Enum.value, value })
 
-const secretUrl = (value: string): GitArg => ({ redact: GitArgRedaction.Enum.url, value });
+const secretUrl = (value: string): GitArg => ({ redact: GitArgRedaction.Enum.url, value })
 
 const redactUrlUserinfo = (value: string): string =>
-  Str.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, `$1${REDACTED}@`)(value);
+  Str.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, `$1${REDACTED}@`)(value)
 
 const git: {
-  (args: ReadonlyArray<GitArg>, stdin?: string): GitInvocation;
-  (stdin?: string): (args: ReadonlyArray<GitArg>) => GitInvocation;
+  (args: ReadonlyArray<GitArg>, stdin?: string): GitInvocation
+  (stdin?: string): (args: ReadonlyArray<GitArg>) => GitInvocation
 } = dual(
   (args) => A.isArray(args[0]),
   (args: ReadonlyArray<GitArg>, stdin?: string): GitInvocation => {
-    const raw = A.map(args, (arg) => (P.isString(arg) ? arg : arg.value));
+    const raw = A.map(args, (arg) => (P.isString(arg) ? arg : arg.value))
     const redactedArgs = A.map(args, (arg) =>
       P.isString(arg) ? arg : arg.redact === GitArgRedaction.Enum.value ? REDACTED : redactUrlUserinfo(arg.value)
-    );
+    )
     return GitInvocation.make({
       command: ChildProcess.make("git", raw, {
         extendEnv: true,
         ...O.getSomesStruct({
-          stdin: O.map(O.fromUndefinedOr(stdin), (input) => Stream.make(new TextEncoder().encode(input))),
-        }),
+          stdin: O.map(O.fromUndefinedOr(stdin), (input) => Stream.make(new TextEncoder().encode(input)))
+        })
       }),
-      redactedArgs,
-    });
+      redactedArgs
+    })
   }
-);
+)
 
 const show: {
-  (ref: string, path: string): GitInvocation;
-  (path: string): (ref: string) => GitInvocation;
-} = dual(2, (ref: string, path: string): GitInvocation => git(["show", `${ref}:${path}`]));
+  (ref: string, path: string): GitInvocation
+  (path: string): (ref: string) => GitInvocation
+} = dual(2, (ref: string, path: string): GitInvocation => git(["show", `${ref}:${path}`]))
 
 const pathspecArgs = (pathspec: ReadonlyArray<string> | undefined): ReadonlyArray<string> =>
-  pathspec !== undefined && pathspec.length > 0 ? ["--", ...pathspec] : [];
+  pathspec !== undefined && pathspec.length > 0 ? ["--", ...pathspec] : []
 
 const lsTree: {
-  (ref: string, pathspec?: ReadonlyArray<string>, fullTree?: boolean): GitInvocation;
-  (pathspec?: ReadonlyArray<string>, fullTree?: boolean): (ref: string) => GitInvocation;
+  (ref: string, pathspec?: ReadonlyArray<string>, fullTree?: boolean): GitInvocation
+  (pathspec?: ReadonlyArray<string>, fullTree?: boolean): (ref: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (ref: string, pathspec: ReadonlyArray<string> = [], fullTree?: boolean): GitInvocation =>
     git(["ls-tree", "-r", "-z", ...(fullTree === true ? ["--full-tree"] : []), ref, ...pathspecArgs(pathspec)])
-);
+)
 
-const refExists = (ref: string): GitInvocation => git(["cat-file", "-e", ref]);
+const refExists = (ref: string): GitInvocation => git(["cat-file", "-e", ref])
 
 const mergeBase: {
-  (a: string, b: string): GitInvocation;
-  (b: string): (a: string) => GitInvocation;
-} = dual(2, (a: string, b: string): GitInvocation => git(["merge-base", a, b]));
+  (a: string, b: string): GitInvocation
+  (b: string): (a: string) => GitInvocation
+} = dual(2, (a: string, b: string): GitInvocation => git(["merge-base", a, b]))
 
 const isAncestor: {
-  (ancestor: string, descendant: string): GitInvocation;
-  (descendant: string): (ancestor: string) => GitInvocation;
-} = dual(
-  2,
-  (ancestor: string, descendant: string): GitInvocation => git(["merge-base", "--is-ancestor", ancestor, descendant])
-);
+  (ancestor: string, descendant: string): GitInvocation
+  (descendant: string): (ancestor: string) => GitInvocation
+} = dual(2, (ancestor: string, descendant: string): GitInvocation =>
+  git(["merge-base", "--is-ancestor", ancestor, descendant])
+)
 
 type DiffListOptions = {
-  readonly diffFilter?: string;
-  readonly noRenames?: boolean;
-  readonly pathspec?: ReadonlyArray<string>;
-};
+  readonly diffFilter?: string
+  readonly noRenames?: boolean
+  readonly pathspec?: ReadonlyArray<string>
+}
 
 const diffListFlags = (options: DiffListOptions): ReadonlyArray<string> => [
   ...(options.noRenames === true ? ["--no-renames"] : []),
-  ...(options.diffFilter !== undefined ? [`--diff-filter=${options.diffFilter}`] : []),
-];
+  ...(options.diffFilter !== undefined ? [`--diff-filter=${options.diffFilter}`] : [])
+]
 
 const rangeArgs = (base: string, head: string, twoDot: boolean | undefined): ReadonlyArray<string> =>
-  twoDot === true ? [base, head] : [`${base}...${head}`];
+  twoDot === true ? [base, head] : [`${base}...${head}`]
 
 type ChangedFilesOptions = DiffListOptions & {
-  readonly twoDot?: boolean;
-  readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-};
+  readonly twoDot?: boolean
+  readonly ignoreSubmodules?: StatusIgnoreSubmodules
+}
 
 const changedFiles = (base: string, head: string, relative = false, options: ChangedFilesOptions = {}): GitInvocation =>
   git([
@@ -178,10 +178,10 @@ const changedFiles = (base: string, head: string, relative = false, options: Cha
     ...diffListFlags(options),
     ...(options.ignoreSubmodules !== undefined ? [`--ignore-submodules=${options.ignoreSubmodules}`] : []),
     ...rangeArgs(base, head, options.twoDot),
-    ...pathspecArgs(options.pathspec),
-  ]);
+    ...pathspecArgs(options.pathspec)
+  ])
 
-type WorkingDiffOptions = DiffListOptions & { readonly head?: string };
+type WorkingDiffOptions = DiffListOptions & { readonly head?: string }
 
 const unstagedChanges = (relative = false, options: WorkingDiffOptions = {}): GitInvocation =>
   git([
@@ -191,8 +191,8 @@ const unstagedChanges = (relative = false, options: WorkingDiffOptions = {}): Gi
     relative ? "--relative" : "--no-relative",
     ...diffListFlags(options),
     ...(options.head !== undefined ? [options.head] : []),
-    ...pathspecArgs(options.pathspec),
-  ]);
+    ...pathspecArgs(options.pathspec)
+  ])
 
 const stagedChanges = (relative = false, options: WorkingDiffOptions = {}): GitInvocation =>
   git([
@@ -203,8 +203,8 @@ const stagedChanges = (relative = false, options: WorkingDiffOptions = {}): GitI
     "--cached",
     ...diffListFlags(options),
     ...(options.head !== undefined ? [options.head] : []),
-    ...pathspecArgs(options.pathspec),
-  ]);
+    ...pathspecArgs(options.pathspec)
+  ])
 
 const untrackedFiles = (relative = false, pathspec: ReadonlyArray<string> = []): GitInvocation =>
   git([
@@ -213,17 +213,17 @@ const untrackedFiles = (relative = false, pathspec: ReadonlyArray<string> = []):
     "--exclude-standard",
     "-z",
     ...(relative ? [] : ["--full-name"]),
-    ...pathspecArgs(pathspec),
-  ]);
+    ...pathspecArgs(pathspec)
+  ])
 
 type RevParseOptions = {
-  readonly peel?: "commit";
-  readonly quiet?: boolean;
-};
+  readonly peel?: "commit"
+  readonly quiet?: boolean
+}
 
 const revParse: {
-  (ref: string, options?: RevParseOptions): GitInvocation;
-  (options?: RevParseOptions): (ref: string) => GitInvocation;
+  (ref: string, options?: RevParseOptions): GitInvocation
+  (options?: RevParseOptions): (ref: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (ref: string, options?: RevParseOptions): GitInvocation =>
@@ -234,22 +234,22 @@ const revParse: {
           "--verify",
           ...(options.quiet === true ? ["--quiet"] : []),
           "--end-of-options",
-          options.peel === undefined ? ref : `${ref}^{${options.peel}}`,
+          options.peel === undefined ? ref : `${ref}^{${options.peel}}`
         ])
-);
+)
 
 const checkout: {
-  (ref: string, detach?: boolean): GitInvocation;
-  (detach?: boolean): (ref: string) => GitInvocation;
+  (ref: string, detach?: boolean): GitInvocation
+  (detach?: boolean): (ref: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (ref: string, detach?: boolean): GitInvocation => git(["checkout", ...(detach === true ? ["--detach"] : []), ref])
-);
+)
 
 type FetchFlags = {
-  readonly noTags?: boolean;
-  readonly noWriteFetchHead?: boolean;
-};
+  readonly noTags?: boolean
+  readonly noWriteFetchHead?: boolean
+}
 
 const fetch = (
   remote: string,
@@ -269,19 +269,19 @@ const fetch = (
     ...(flags.noWriteFetchHead === true ? ["--no-write-fetch-head"] : []),
     secretUrl(remote),
     ...(tag ? ["tag"] : []),
-    ...(ref !== undefined ? [ref] : []),
-  ]);
+    ...(ref !== undefined ? [ref] : [])
+  ])
 
 const submoduleUpdate = (
   init = false,
   depth?: number,
   paths: ReadonlyArray<string> = [],
   options: {
-    readonly checkout?: boolean;
-    readonly remote?: boolean;
-    readonly fetch?: false;
-    readonly recursive?: boolean;
-    readonly force?: boolean;
+    readonly checkout?: boolean
+    readonly remote?: boolean
+    readonly fetch?: false
+    readonly recursive?: boolean
+    readonly force?: boolean
   } = {}
 ): GitInvocation =>
   git([
@@ -294,29 +294,27 @@ const submoduleUpdate = (
     ...(options.recursive === true ? ["--recursive"] : []),
     ...(options.force === true ? ["--force"] : []),
     ...(depth !== undefined ? ["--depth", String(depth)] : []),
-    ...(paths.length > 0 ? ["--", ...paths] : []),
-  ]);
+    ...(paths.length > 0 ? ["--", ...paths] : [])
+  ])
 
 const submoduleAdd = (url: string, path: string, depth?: number): GitInvocation =>
-  git(["submodule", "add", ...(depth !== undefined ? ["--depth", String(depth)] : []), "--", secretUrl(url), path]);
+  git(["submodule", "add", ...(depth !== undefined ? ["--depth", String(depth)] : []), "--", secretUrl(url), path])
 
 const sparseCheckoutSet: {
-  (patterns: ReadonlyArray<string>, cone: boolean): GitInvocation;
-  (cone: boolean): (patterns: ReadonlyArray<string>) => GitInvocation;
-} = dual(
-  2,
-  (patterns: ReadonlyArray<string>, cone: boolean): GitInvocation =>
-    git(["sparse-checkout", "set", cone ? "--cone" : "--no-cone", ...patterns])
-);
+  (patterns: ReadonlyArray<string>, cone: boolean): GitInvocation
+  (cone: boolean): (patterns: ReadonlyArray<string>) => GitInvocation
+} = dual(2, (patterns: ReadonlyArray<string>, cone: boolean): GitInvocation =>
+  git(["sparse-checkout", "set", cone ? "--cone" : "--no-cone", ...patterns])
+)
 
 const configSet = (key: string, value: string, file?: string, add = false): GitInvocation =>
-  git(["config", ...(file !== undefined ? ["-f", file] : []), ...(add ? ["--add"] : []), key, secretValue(value)]);
+  git(["config", ...(file !== undefined ? ["-f", file] : []), ...(add ? ["--add"] : []), key, secretValue(value)])
 
 const add = (paths: ReadonlyArray<string>, force = false): GitInvocation =>
-  git(["add", ...(force ? ["--force"] : []), "--", ...paths]);
+  git(["add", ...(force ? ["--force"] : []), "--", ...paths])
 
 const reset = (mode: "soft" | "mixed" | "hard" = "mixed", ref?: string): GitInvocation =>
-  git(["reset", `--${mode}`, ...(ref !== undefined ? [ref] : [])]);
+  git(["reset", `--${mode}`, ...(ref !== undefined ? [ref] : [])])
 
 const clean = (directories = false, ignored = false, paths: ReadonlyArray<string> = []): GitInvocation =>
   git([
@@ -324,12 +322,12 @@ const clean = (directories = false, ignored = false, paths: ReadonlyArray<string
     "--force",
     ...(directories ? ["-d"] : []),
     ...(ignored ? ["-x"] : []),
-    ...(paths.length > 0 ? ["--", ...paths] : []),
-  ]);
+    ...(paths.length > 0 ? ["--", ...paths] : [])
+  ])
 
 const restore: {
-  (paths: ReadonlyArray<string>, source?: string, staged?: boolean, worktree?: boolean): GitInvocation;
-  (source?: string, staged?: boolean, worktree?: boolean): (paths: ReadonlyArray<string>) => GitInvocation;
+  (paths: ReadonlyArray<string>, source?: string, staged?: boolean, worktree?: boolean): GitInvocation
+  (source?: string, staged?: boolean, worktree?: boolean): (paths: ReadonlyArray<string>) => GitInvocation
 } = dual(
   (args) => A.isArray(args[0]),
   (paths: ReadonlyArray<string>, source?: string, staged?: boolean, worktree?: boolean): GitInvocation =>
@@ -339,35 +337,35 @@ const restore: {
       ...(staged === true ? ["--staged"] : []),
       ...(worktree === true ? ["--worktree"] : []),
       "--",
-      ...paths,
+      ...paths
     ])
-);
+)
 
 const branchCreate = (name: string, startPoint?: string, checkout = false, force = false): GitInvocation => {
-  const target = startPoint === undefined ? [name] : [name, startPoint];
-  if (checkout) return git(["checkout", force ? "-B" : "-b", ...target]);
-  return git(force ? ["branch", "-f", ...target] : ["branch", ...target]);
-};
+  const target = startPoint === undefined ? [name] : [name, startPoint]
+  if (checkout) return git(["checkout", force ? "-B" : "-b", ...target])
+  return git(force ? ["branch", "-f", ...target] : ["branch", ...target])
+}
 
 const branchDelete: {
-  (name: string, force?: boolean): GitInvocation;
-  (force?: boolean): (name: string) => GitInvocation;
+  (name: string, force?: boolean): GitInvocation
+  (force?: boolean): (name: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (name: string, force?: boolean): GitInvocation => git(["branch", force === true ? "-D" : "-d", name])
-);
+)
 
-const isShallow = (): GitInvocation => git(["rev-parse", "--is-shallow-repository"]);
+const isShallow = (): GitInvocation => git(["rev-parse", "--is-shallow-repository"])
 
-const fetchUnshallow = (remote = "origin"): GitInvocation => git(["fetch", "--unshallow", secretUrl(remote)]);
+const fetchUnshallow = (remote = "origin"): GitInvocation => git(["fetch", "--unshallow", secretUrl(remote)])
 
 type NameStatusOptions = {
-  readonly findRenames?: number;
-  readonly noRenames?: boolean;
-  readonly diffFilter?: string;
-  readonly pathspec?: ReadonlyArray<string>;
-  readonly twoDot?: boolean;
-};
+  readonly findRenames?: number
+  readonly noRenames?: boolean
+  readonly diffFilter?: string
+  readonly pathspec?: ReadonlyArray<string>
+  readonly twoDot?: boolean
+}
 
 const nameStatus = (
   base: string,
@@ -384,11 +382,11 @@ const nameStatus = (
     ...(options.findRenames !== undefined ? [`--find-renames=${options.findRenames}%`] : []),
     ...(options.diffFilter !== undefined ? [`--diff-filter=${options.diffFilter}`] : []),
     ...(head === undefined ? [base] : rangeArgs(base, head, options.twoDot)),
-    ...pathspecArgs(options.pathspec),
-  ]);
+    ...pathspecArgs(options.pathspec)
+  ])
 
 const defaultBranch = (remote = "origin"): GitInvocation =>
-  git(["symbolic-ref", "--quiet", "--short", `refs/remotes/${remote}/HEAD`]);
+  git(["symbolic-ref", "--quiet", "--short", `refs/remotes/${remote}/HEAD`])
 
 /**
  * How {@link GitCommand.currentBranch} asks for the branch name.
@@ -417,7 +415,7 @@ const defaultBranch = (remote = "origin"): GitInvocation =>
  */
 export const CurrentBranchMode = LiteralKit(["abbrev-ref", "show-current"]).pipe(
   $I.annoteSchema("CurrentBranchMode", { description: "Which git question answers the current branch name." })
-);
+)
 /**
  * Selects the git question {@link GitCommand.currentBranch} asks.
  *
@@ -425,58 +423,58 @@ export const CurrentBranchMode = LiteralKit(["abbrev-ref", "show-current"]).pipe
  * @category type-level
  * @since 0.0.0
  */
-export type CurrentBranchMode = typeof CurrentBranchMode.Type;
+export type CurrentBranchMode = typeof CurrentBranchMode.Type
 
 const currentBranch = (mode: CurrentBranchMode = "abbrev-ref"): GitInvocation =>
-  mode === "show-current" ? git(["branch", "--show-current"]) : git(["rev-parse", "--abbrev-ref", "HEAD"]);
+  mode === "show-current" ? git(["branch", "--show-current"]) : git(["rev-parse", "--abbrev-ref", "HEAD"])
 
-const repoRoot = (): GitInvocation => git(["rev-parse", "--show-toplevel"]);
+const repoRoot = (): GitInvocation => git(["rev-parse", "--show-toplevel"])
 
-const commonDir = (): GitInvocation => git(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+const commonDir = (): GitInvocation => git(["rev-parse", "--path-format=absolute", "--git-common-dir"])
 
 const gitDir = (path?: string): GitInvocation =>
-  git(["rev-parse", "--path-format=absolute", ...(path === undefined ? ["--git-dir"] : ["--git-path", path])]);
+  git(["rev-parse", "--path-format=absolute", ...(path === undefined ? ["--git-dir"] : ["--git-path", path])])
 
 const commitInfo = (ref = "HEAD"): GitInvocation =>
-  git(["log", "--no-show-signature", "-1", "--format=%H%x00%G?%x00%B", ref]);
+  git(["log", "--no-show-signature", "-1", "--format=%H%x00%G?%x00%B", ref])
 
-const LOG_FORMAT = "--format=%x00%H%x00%aI%x00%cI%x00%an%x00%ae%x00%s";
+const LOG_FORMAT = "--format=%x00%H%x00%aI%x00%cI%x00%an%x00%ae%x00%s"
 
-const LOG_BODY_FORMAT = `${LOG_FORMAT}%x00%b`;
+const LOG_BODY_FORMAT = `${LOG_FORMAT}%x00%b`
 
 type LogOptions = {
-  readonly nameStatus?: boolean;
-  readonly diffFilter?: string;
-  readonly findRenames?: number;
-  readonly noRenames?: boolean;
-  readonly noWalk?: boolean;
-  readonly quotePath?: false;
-  readonly revisions?: ReadonlyArray<string>;
-  readonly noMerges?: boolean;
-  readonly reverse?: boolean;
-  readonly since?: string;
-  readonly omitPaths?: boolean;
-  readonly includeBody?: boolean;
-};
+  readonly nameStatus?: boolean
+  readonly diffFilter?: string
+  readonly findRenames?: number
+  readonly noRenames?: boolean
+  readonly noWalk?: boolean
+  readonly quotePath?: false
+  readonly revisions?: ReadonlyArray<string>
+  readonly noMerges?: boolean
+  readonly reverse?: boolean
+  readonly since?: string
+  readonly omitPaths?: boolean
+  readonly includeBody?: boolean
+}
 
 const logBodyMode = (options: LogOptions): ReadonlyArray<string> =>
-  options.omitPaths === true ? [] : [options.nameStatus === true ? "--name-status" : "--name-only"];
+  options.omitPaths === true ? [] : [options.nameStatus === true ? "--name-status" : "--name-only"]
 
 const logDiffOptions = (options: LogOptions): ReadonlyArray<string> => [
   ...(options.diffFilter !== undefined ? [`--diff-filter=${options.diffFilter}`] : []),
   ...(options.noRenames === true ? ["--no-renames"] : []),
-  ...(options.findRenames !== undefined ? [`--find-renames=${options.findRenames}%`] : []),
-];
+  ...(options.findRenames !== undefined ? [`--find-renames=${options.findRenames}%`] : [])
+]
 
 const logWalkFilters = (options: LogOptions): ReadonlyArray<string> => [
   ...(options.noMerges === true ? ["--no-merges"] : []),
   ...(options.reverse === true ? ["--reverse"] : []),
   ...(options.since !== undefined ? [`--since=${options.since}`] : []),
-  ...(options.noWalk === true ? ["--no-walk=unsorted"] : []),
-];
+  ...(options.noWalk === true ? ["--no-walk=unsorted"] : [])
+]
 
 const logWalkArgs = (revisions: ReadonlyArray<string>, paths: ReadonlyArray<string>): ReadonlyArray<string> =>
-  revisions.length > 0 ? ["--end-of-options", ...revisions, "--", ...paths] : pathspecArgs(paths);
+  revisions.length > 0 ? ["--end-of-options", ...revisions, "--", ...paths] : pathspecArgs(paths)
 
 const log = (
   paths: ReadonlyArray<string> = [],
@@ -497,8 +495,8 @@ const log = (
     ...(firstParentDiffMerges ? ["--diff-merges=first-parent"] : []),
     ...(limit !== undefined ? [`--max-count=${limit}`] : []),
     ...logWalkFilters(options),
-    ...logWalkArgs(options.revisions ?? [], paths),
-  ]);
+    ...logWalkArgs(options.revisions ?? [], paths)
+  ])
 
 /**
  * **Gotchas**
@@ -528,22 +526,22 @@ const log = (
  */
 export const GitConfigScope = LiteralKit(["local", "global", "system", "worktree"]).pipe(
   $I.annoteSchema("GitConfigScope", { description: "Which Git configuration file a read is scoped to." })
-);
+)
 /**
  * @see {@link GitConfigScope} for the runtime schema of accepted scope names.
  * @category type-level
  * @since 0.0.0
  */
-export type GitConfigScope = typeof GitConfigScope.Type;
+export type GitConfigScope = typeof GitConfigScope.Type
 
 const scopeArgs = (scope: GitConfigScope | undefined): ReadonlyArray<string> =>
-  scope === undefined ? [] : [`--${scope}`];
+  scope === undefined ? [] : [`--${scope}`]
 
 const configGet = (key: string, scope?: GitConfigScope): GitInvocation =>
-  git(["config", ...scopeArgs(scope), "--get", key]);
+  git(["config", ...scopeArgs(scope), "--get", key])
 
 const remoteUrl = (remote = "origin", push = false): GitInvocation =>
-  git(["remote", "get-url", ...(push ? ["--push"] : []), remote]);
+  git(["remote", "get-url", ...(push ? ["--push"] : []), remote])
 
 /**
  * `--untracked-files=<mode>`'s domain: `all` lists every file inside an
@@ -566,13 +564,13 @@ const remoteUrl = (remote = "origin", push = false): GitInvocation =>
  */
 export const StatusUntrackedFiles = LiteralKit(["all", "normal", "no"]).pipe(
   $I.annoteSchema("StatusUntrackedFiles", { description: "How `git status` reports untracked paths." })
-);
+)
 /**
  * @see {@link StatusUntrackedFiles} for the runtime schema of accepted modes.
  * @category type-level
  * @since 0.0.0
  */
-export type StatusUntrackedFiles = typeof StatusUntrackedFiles.Type;
+export type StatusUntrackedFiles = typeof StatusUntrackedFiles.Type
 
 /**
  * `--ignore-submodules=<when>`'s domain: `none` reports a submodule as
@@ -596,23 +594,23 @@ export type StatusUntrackedFiles = typeof StatusUntrackedFiles.Type;
  */
 export const StatusIgnoreSubmodules = LiteralKit(["none", "untracked", "dirty", "all"]).pipe(
   $I.annoteSchema("StatusIgnoreSubmodules", {
-    description: "Which submodule changes `git status` or a `git diff` path list ignores.",
+    description: "Which submodule changes `git status` or a `git diff` path list ignores."
   })
-);
+)
 /**
  * @see {@link StatusIgnoreSubmodules} for the runtime schema of accepted modes.
  * @category type-level
  * @since 0.0.0
  */
-export type StatusIgnoreSubmodules = typeof StatusIgnoreSubmodules.Type;
+export type StatusIgnoreSubmodules = typeof StatusIgnoreSubmodules.Type
 
 type StatusOptions = {
-  readonly ignoreSubmodules?: StatusIgnoreSubmodules;
-  readonly noOptionalLocks?: boolean;
-  readonly noRenames?: boolean;
-  readonly pathspec?: ReadonlyArray<string>;
-  readonly untrackedFiles?: StatusUntrackedFiles;
-};
+  readonly ignoreSubmodules?: StatusIgnoreSubmodules
+  readonly noOptionalLocks?: boolean
+  readonly noRenames?: boolean
+  readonly pathspec?: ReadonlyArray<string>
+  readonly untrackedFiles?: StatusUntrackedFiles
+}
 
 const status = (options: StatusOptions = {}): GitInvocation =>
   git([
@@ -623,18 +621,18 @@ const status = (options: StatusOptions = {}): GitInvocation =>
     ...(options.untrackedFiles !== undefined ? [`--untracked-files=${options.untrackedFiles}`] : []),
     ...(options.ignoreSubmodules !== undefined ? [`--ignore-submodules=${options.ignoreSubmodules}`] : []),
     ...(options.noRenames === true ? ["--no-renames"] : []),
-    ...pathspecArgs(options.pathspec),
-  ]);
+    ...pathspecArgs(options.pathspec)
+  ])
 
 const submoduleStatus = (paths: ReadonlyArray<string> = [], recursive = false): GitInvocation =>
-  git(["submodule", "status", ...(recursive ? ["--recursive"] : []), ...(paths.length > 0 ? ["--", ...paths] : [])]);
+  git(["submodule", "status", ...(recursive ? ["--recursive"] : []), ...(paths.length > 0 ? ["--", ...paths] : [])])
 
 const submoduleInit = (paths: ReadonlyArray<string> = []): GitInvocation =>
-  git(["submodule", "init", ...(paths.length > 0 ? ["--", ...paths] : [])]);
+  git(["submodule", "init", ...(paths.length > 0 ? ["--", ...paths] : [])])
 
 const submoduleDeinit: {
-  (paths: ReadonlyArray<string>, all?: boolean, force?: boolean): GitInvocation;
-  (all?: boolean, force?: boolean): (paths: ReadonlyArray<string>) => GitInvocation;
+  (paths: ReadonlyArray<string>, all?: boolean, force?: boolean): GitInvocation
+  (all?: boolean, force?: boolean): (paths: ReadonlyArray<string>) => GitInvocation
 } = dual(
   (args) => A.isArray(args[0]),
   (paths: ReadonlyArray<string>, all?: boolean, force?: boolean): GitInvocation =>
@@ -642,27 +640,27 @@ const submoduleDeinit: {
       "submodule",
       "deinit",
       ...(force === true ? ["--force"] : []),
-      ...(all === true ? ["--all"] : ["--", ...paths]),
+      ...(all === true ? ["--all"] : ["--", ...paths])
     ])
-);
+)
 
 const submoduleSync = (paths: ReadonlyArray<string> = [], recursive = false): GitInvocation =>
-  git(["submodule", "sync", ...(recursive ? ["--recursive"] : []), ...(paths.length > 0 ? ["--", ...paths] : [])]);
+  git(["submodule", "sync", ...(recursive ? ["--recursive"] : []), ...(paths.length > 0 ? ["--", ...paths] : [])])
 
 const submoduleSetUrl: {
-  (path: string, url: string): GitInvocation;
-  (url: string): (path: string) => GitInvocation;
-} = dual(2, (path: string, url: string): GitInvocation => git(["submodule", "set-url", "--", path, secretUrl(url)]));
+  (path: string, url: string): GitInvocation
+  (url: string): (path: string) => GitInvocation
+} = dual(2, (path: string, url: string): GitInvocation => git(["submodule", "set-url", "--", path, secretUrl(url)]))
 
 const submoduleSetBranch = (path: string, branch?: string): GitInvocation =>
-  git(["submodule", "set-branch", ...(branch === undefined ? ["--default"] : ["--branch", branch]), "--", path]);
+  git(["submodule", "set-branch", ...(branch === undefined ? ["--default"] : ["--branch", branch]), "--", path])
 
 const submoduleAbsorbgitdirs = (paths: ReadonlyArray<string> = []): GitInvocation =>
-  git(["submodule", "absorbgitdirs", ...(paths.length > 0 ? ["--", ...paths] : [])]);
+  git(["submodule", "absorbgitdirs", ...(paths.length > 0 ? ["--", ...paths] : [])])
 
 const submoduleForeach: {
-  (command: string, recursive?: boolean, quiet?: boolean): GitInvocation;
-  (recursive?: boolean, quiet?: boolean): (command: string) => GitInvocation;
+  (command: string, recursive?: boolean, quiet?: boolean): GitInvocation
+  (recursive?: boolean, quiet?: boolean): (command: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (command: string, recursive?: boolean, quiet?: boolean): GitInvocation =>
@@ -671,13 +669,13 @@ const submoduleForeach: {
       "foreach",
       ...(quiet === true ? ["--quiet"] : []),
       ...(recursive === true ? ["--recursive"] : []),
-      command,
+      command
     ])
-);
+)
 
 const lsRemote: {
-  (remote: string, heads?: boolean, tags?: boolean, patterns?: ReadonlyArray<string>): GitInvocation;
-  (heads?: boolean, tags?: boolean, patterns?: ReadonlyArray<string>): (remote: string) => GitInvocation;
+  (remote: string, heads?: boolean, tags?: boolean, patterns?: ReadonlyArray<string>): GitInvocation
+  (heads?: boolean, tags?: boolean, patterns?: ReadonlyArray<string>): (remote: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (remote: string, heads?: boolean, tags?: boolean, patterns: ReadonlyArray<string> = []): GitInvocation =>
@@ -686,23 +684,23 @@ const lsRemote: {
       ...(heads === true ? ["--heads"] : []),
       ...(tags === true ? ["--tags"] : []),
       secretUrl(remote),
-      ...patterns,
+      ...patterns
     ])
-);
+)
 
 const remoteAdd: {
-  (name: string, url: string): GitInvocation;
-  (url: string): (name: string) => GitInvocation;
-} = dual(2, (name: string, url: string): GitInvocation => git(["remote", "add", name, secretUrl(url)]));
+  (name: string, url: string): GitInvocation
+  (url: string): (name: string) => GitInvocation
+} = dual(2, (name: string, url: string): GitInvocation => git(["remote", "add", name, secretUrl(url)]))
 
-const remoteRemove = (name: string): GitInvocation => git(["remote", "remove", name]);
+const remoteRemove = (name: string): GitInvocation => git(["remote", "remove", name])
 
 const remoteSetUrl: {
-  (name: string, url: string): GitInvocation;
-  (url: string): (name: string) => GitInvocation;
-} = dual(2, (name: string, url: string): GitInvocation => git(["remote", "set-url", name, secretUrl(url)]));
+  (name: string, url: string): GitInvocation
+  (url: string): (name: string) => GitInvocation
+} = dual(2, (name: string, url: string): GitInvocation => git(["remote", "set-url", name, secretUrl(url)]))
 
-const stashRef = (index: number): string => `stash@{${index}}`;
+const stashRef = (index: number): string => `stash@{${index}}`
 
 const stashPush = (
   message?: string,
@@ -716,19 +714,19 @@ const stashPush = (
     ...(includeUntracked ? ["--include-untracked"] : []),
     ...(keepIndex ? ["--keep-index"] : []),
     ...(message !== undefined ? ["-m", message] : []),
-    ...(paths.length > 0 ? ["--", ...paths] : []),
-  ]);
+    ...(paths.length > 0 ? ["--", ...paths] : [])
+  ])
 
 const stashPop = (index?: number): GitInvocation =>
-  git(["stash", "pop", ...(index !== undefined ? [stashRef(index)] : [])]);
+  git(["stash", "pop", ...(index !== undefined ? [stashRef(index)] : [])])
 
 const stashApply = (index?: number): GitInvocation =>
-  git(["stash", "apply", ...(index !== undefined ? [stashRef(index)] : [])]);
+  git(["stash", "apply", ...(index !== undefined ? [stashRef(index)] : [])])
 
 const stashDrop = (index?: number): GitInvocation =>
-  git(["stash", "drop", ...(index !== undefined ? [stashRef(index)] : [])]);
+  git(["stash", "drop", ...(index !== undefined ? [stashRef(index)] : [])])
 
-const stashList = (): GitInvocation => git(["stash", "list", "-z", "--format=%gd%x1f%H%x1f%gs"]);
+const stashList = (): GitInvocation => git(["stash", "list", "-z", "--format=%gd%x1f%H%x1f%gs"])
 
 const branchList = (remotes = false, all = false, contains?: string): GitInvocation =>
   git([
@@ -736,8 +734,8 @@ const branchList = (remotes = false, all = false, contains?: string): GitInvocat
     "--list",
     ...(all ? ["--all"] : remotes ? ["--remotes"] : []),
     ...(contains !== undefined ? ["--contains", contains] : []),
-    "--format=%(HEAD)%00%(refname:short)%00%(objectname)",
-  ]);
+    "--format=%(HEAD)%00%(refname:short)%00%(objectname)"
+  ])
 
 const tagCreate = (name: string, ref?: string, message?: string, force = false): GitInvocation =>
   git([
@@ -745,20 +743,19 @@ const tagCreate = (name: string, ref?: string, message?: string, force = false):
     ...(force ? ["--force"] : []),
     ...(message !== undefined ? ["-m", message] : []),
     name,
-    ...(ref !== undefined ? [ref] : []),
-  ]);
+    ...(ref !== undefined ? [ref] : [])
+  ])
 
-const tagDelete = (name: string): GitInvocation => git(["tag", "--delete", name]);
+const tagDelete = (name: string): GitInvocation => git(["tag", "--delete", name])
 
-const tagList = (pattern?: string): GitInvocation =>
-  git(["tag", "--list", ...(pattern !== undefined ? [pattern] : [])]);
+const tagList = (pattern?: string): GitInvocation => git(["tag", "--list", ...(pattern !== undefined ? [pattern] : [])])
 
 const forEachRef = (patterns: ReadonlyArray<string> = []): GitInvocation =>
-  git(["for-each-ref", "--format=%(refname)%00%(objectname)%00%(objecttype)", ...patterns]);
+  git(["for-each-ref", "--format=%(refname)%00%(objectname)%00%(objecttype)", ...patterns])
 
 const revList: {
-  (ref: string, limit?: number, firstParent?: boolean): GitInvocation;
-  (limit?: number, firstParent?: boolean): (ref: string) => GitInvocation;
+  (ref: string, limit?: number, firstParent?: boolean): GitInvocation
+  (limit?: number, firstParent?: boolean): (ref: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (ref: string, limit?: number, firstParent?: boolean): GitInvocation =>
@@ -766,47 +763,43 @@ const revList: {
       "rev-list",
       ...(limit !== undefined ? [`--max-count=${limit}`] : []),
       ...(firstParent === true ? ["--first-parent"] : []),
-      ref,
+      ref
     ])
-);
+)
 
-type UpdateRefChange = { readonly create: string } | { readonly delete: string };
+type UpdateRefChange = { readonly create: string } | { readonly delete: string }
 
 const revListCount: {
-  (range: string, firstParent?: boolean): GitInvocation;
-  (firstParent?: boolean): (range: string) => GitInvocation;
+  (range: string, firstParent?: boolean): GitInvocation
+  (firstParent?: boolean): (range: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (range: string, firstParent?: boolean): GitInvocation =>
     git(["rev-list", "--count", ...(firstParent === true ? ["--first-parent"] : []), "--end-of-options", range, "--"])
-);
+)
 
-const localOnlyCommitCount = (): GitInvocation => git(["rev-list", "--count", "--all", "--not", "--remotes", "--"]);
+const localOnlyCommitCount = (): GitInvocation => git(["rev-list", "--count", "--all", "--not", "--remotes", "--"])
 
 const mergeTree: {
-  (base: string, head: string): GitInvocation;
-  (head: string): (base: string) => GitInvocation;
-} = dual(
-  2,
-  (base: string, head: string): GitInvocation =>
-    git(["merge-tree", "--write-tree", "-z", "--name-only", "--end-of-options", base, head])
-);
+  (base: string, head: string): GitInvocation
+  (head: string): (base: string) => GitInvocation
+} = dual(2, (base: string, head: string): GitInvocation =>
+  git(["merge-tree", "--write-tree", "-z", "--name-only", "--end-of-options", base, head])
+)
 
 const upstream = (branch: string): GitInvocation =>
-  git(["for-each-ref", "--format=%(refname)%00%(upstream)", "--end-of-options", `refs/heads/${branch}`]);
+  git(["for-each-ref", "--format=%(refname)%00%(upstream)", "--end-of-options", `refs/heads/${branch}`])
 
-const checkRefFormat = (ref: string): GitInvocation => git(["check-ref-format", ref]);
+const checkRefFormat = (ref: string): GitInvocation => git(["check-ref-format", ref])
 
 const updateRef: {
-  (ref: string, change: UpdateRefChange): GitInvocation;
-  (change: UpdateRefChange): (ref: string) => GitInvocation;
-} = dual(
-  2,
-  (ref: string, change: UpdateRefChange): GitInvocation =>
-    "create" in change
-      ? git(["update-ref", "--end-of-options", ref, change.create, ""])
-      : git(["update-ref", "-d", "--end-of-options", ref, change.delete])
-);
+  (ref: string, change: UpdateRefChange): GitInvocation
+  (change: UpdateRefChange): (ref: string) => GitInvocation
+} = dual(2, (ref: string, change: UpdateRefChange): GitInvocation =>
+  "create" in change
+    ? git(["update-ref", "--end-of-options", ref, change.create, ""])
+    : git(["update-ref", "-d", "--end-of-options", ref, change.delete])
+)
 
 const commit: {
   (
@@ -818,7 +811,7 @@ const commit: {
     only?: boolean,
     noVerify?: boolean,
     noGpgSign?: boolean
-  ): GitInvocation;
+  ): GitInvocation
   (
     all?: boolean,
     allowEmpty?: boolean,
@@ -827,7 +820,7 @@ const commit: {
     only?: boolean,
     noVerify?: boolean,
     noGpgSign?: boolean
-  ): (message: string) => GitInvocation;
+  ): (message: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (
@@ -850,9 +843,9 @@ const commit: {
       ...(noGpgSign === true ? ["--no-gpg-sign"] : []),
       ...(author !== undefined ? [`--author=${author}`] : []),
       "-m",
-      message,
+      message
     ])
-);
+)
 
 const push = (
   remote: string,
@@ -869,8 +862,8 @@ const push = (
     ...(tags ? ["--tags"] : []),
     ...(setUpstream ? ["--set-upstream"] : []),
     secretUrl(remote),
-    ...(refspec !== undefined ? [refspec] : []),
-  ]);
+    ...(refspec !== undefined ? [refspec] : [])
+  ])
 
 const pull = (remote: string, ref?: string, rebase = false, ffOnly = false): GitInvocation =>
   git([
@@ -878,24 +871,24 @@ const pull = (remote: string, ref?: string, rebase = false, ffOnly = false): Git
     ...(rebase ? ["--rebase"] : []),
     ...(ffOnly ? ["--ff-only"] : []),
     secretUrl(remote),
-    ...(ref !== undefined ? [ref] : []),
-  ]);
+    ...(ref !== undefined ? [ref] : [])
+  ])
 
 const configList = (file?: string, scope?: GitConfigScope): GitInvocation =>
-  git(["config", ...(file !== undefined ? ["-f", file] : []), ...scopeArgs(scope), "--list", "-z"]);
+  git(["config", ...(file !== undefined ? ["-f", file] : []), ...scopeArgs(scope), "--list", "-z"])
 
 const configGetAll = (key: string, file?: string): GitInvocation =>
-  git(["config", ...(file !== undefined ? ["-f", file] : []), "--get-all", "-z", key]);
+  git(["config", ...(file !== undefined ? ["-f", file] : []), "--get-all", "-z", key])
 
 const configRemoveSection = (section: string, file?: string): GitInvocation =>
-  git(["config", ...(file !== undefined ? ["-f", file] : []), "--remove-section", section]);
+  git(["config", ...(file !== undefined ? ["-f", file] : []), "--remove-section", section])
 
 const configRenameSection = (oldName: string, newName: string, file?: string): GitInvocation =>
-  git(["config", ...(file !== undefined ? ["-f", file] : []), "--rename-section", oldName, newName]);
+  git(["config", ...(file !== undefined ? ["-f", file] : []), "--rename-section", oldName, newName])
 
 const rm: {
-  (paths: ReadonlyArray<string>, cached?: boolean, recursive?: boolean, force?: boolean): GitInvocation;
-  (cached?: boolean, recursive?: boolean, force?: boolean): (paths: ReadonlyArray<string>) => GitInvocation;
+  (paths: ReadonlyArray<string>, cached?: boolean, recursive?: boolean, force?: boolean): GitInvocation
+  (cached?: boolean, recursive?: boolean, force?: boolean): (paths: ReadonlyArray<string>) => GitInvocation
 } = dual(
   (args) => A.isArray(args[0]),
   (paths: ReadonlyArray<string>, cached?: boolean, recursive?: boolean, force?: boolean): GitInvocation =>
@@ -905,12 +898,12 @@ const rm: {
       ...(recursive === true ? ["-r"] : []),
       ...(force === true ? ["--force"] : []),
       "--",
-      ...paths,
+      ...paths
     ])
-);
+)
 
 const mv = (source: string, destination: string, force = false): GitInvocation =>
-  git(["mv", ...(force ? ["--force"] : []), "--", source, destination]);
+  git(["mv", ...(force ? ["--force"] : []), "--", source, destination])
 
 const checkIgnore = (paths: ReadonlyArray<string>, noIndex = false): GitInvocation =>
   git(
@@ -920,7 +913,7 @@ const checkIgnore = (paths: ReadonlyArray<string>, noIndex = false): GitInvocati
       A.map((path) => `${path}\0`),
       A.join("")
     )
-  );
+  )
 
 const worktreeAdd = (path: string, ref?: string, detach = false, force = false, newBranch?: string): GitInvocation =>
   git([
@@ -930,41 +923,41 @@ const worktreeAdd = (path: string, ref?: string, detach = false, force = false, 
     ...(detach ? ["--detach"] : []),
     ...(newBranch !== undefined ? ["-b", newBranch] : []),
     path,
-    ...(ref !== undefined ? [ref] : []),
-  ]);
+    ...(ref !== undefined ? [ref] : [])
+  ])
 
-const worktreeList = (): GitInvocation => git(["worktree", "list", "--porcelain", "-z"]);
+const worktreeList = (): GitInvocation => git(["worktree", "list", "--porcelain", "-z"])
 
-const worktreePrune = (): GitInvocation => git(["worktree", "prune"]);
+const worktreePrune = (): GitInvocation => git(["worktree", "prune"])
 
 const worktreeLock = (path: string, reason?: string): GitInvocation =>
-  git(["worktree", "lock", ...(reason !== undefined ? ["--reason", reason] : []), path]);
+  git(["worktree", "lock", ...(reason !== undefined ? ["--reason", reason] : []), path])
 
-const worktreeUnlock = (path: string): GitInvocation => git(["worktree", "unlock", path]);
+const worktreeUnlock = (path: string): GitInvocation => git(["worktree", "unlock", path])
 
 const worktreeRemove: {
-  (path: string, force?: boolean): GitInvocation;
-  (force?: boolean): (path: string) => GitInvocation;
+  (path: string, force?: boolean): GitInvocation
+  (force?: boolean): (path: string) => GitInvocation
 } = dual(
   (args) => P.isString(args[0]),
   (path: string, force?: boolean): GitInvocation =>
     git(["worktree", "remove", ...(force === true ? ["--force"] : []), path])
-);
+)
 
 const lsFiles = (pathspec: ReadonlyArray<string> = []): GitInvocation =>
-  git(["ls-files", "--stage", "-z", ...(pathspec.length > 0 ? ["--", ...pathspec] : [])]);
+  git(["ls-files", "--stage", "-z", ...(pathspec.length > 0 ? ["--", ...pathspec] : [])])
 
 type DiffPatchOptions = {
-  readonly base?: string;
-  readonly head?: string;
-  readonly cached?: boolean;
-  readonly noIndex?: readonly [string, string];
-  readonly binary?: boolean;
-  readonly unified?: number;
-  readonly noRenames?: boolean;
-  readonly findRenames?: number;
-  readonly pathspec?: ReadonlyArray<string>;
-};
+  readonly base?: string
+  readonly head?: string
+  readonly cached?: boolean
+  readonly noIndex?: readonly [string, string]
+  readonly binary?: boolean
+  readonly unified?: number
+  readonly noRenames?: boolean
+  readonly findRenames?: number
+  readonly pathspec?: ReadonlyArray<string>
+}
 
 const diffPatchTarget = (options: DiffPatchOptions): ReadonlyArray<string> => [
   ...(options.cached === true ? ["--cached"] : []),
@@ -972,8 +965,8 @@ const diffPatchTarget = (options: DiffPatchOptions): ReadonlyArray<string> => [
     ? ["--end-of-options", options.base, ...(options.head !== undefined ? [options.head] : [])]
     : []),
   "--",
-  ...(options.pathspec ?? []),
-];
+  ...(options.pathspec ?? [])
+]
 
 const diffPatch = (options: DiffPatchOptions = {}): GitInvocation =>
   git([
@@ -986,8 +979,8 @@ const diffPatch = (options: DiffPatchOptions = {}): GitInvocation =>
     ...(options.unified !== undefined ? [`--unified=${options.unified}`] : []),
     ...(options.noRenames === true ? ["--no-renames"] : []),
     ...(options.findRenames !== undefined ? [`--find-renames=${options.findRenames}%`] : []),
-    ...(options.noIndex !== undefined ? ["--no-index", "--", ...options.noIndex] : diffPatchTarget(options)),
-  ]);
+    ...(options.noIndex !== undefined ? ["--no-index", "--", ...options.noIndex] : diffPatchTarget(options))
+  ])
 
 /**
  * Pure constructors for the `git` {@link GitInvocation} values this package
@@ -1049,7 +1042,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly show = show;
+  static readonly show = show
 
   /**
    * Builds an invocation to list committed tree entries recursively.
@@ -1095,7 +1088,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly lsTree = lsTree;
+  static readonly lsTree = lsTree
 
   /**
    * Builds an invocation to probe whether an object exists.
@@ -1118,7 +1111,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly refExists = refExists;
+  static readonly refExists = refExists
 
   /**
    * Builds an invocation to find the best common ancestor of two revisions.
@@ -1148,7 +1141,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly mergeBase = mergeBase;
+  static readonly mergeBase = mergeBase
 
   /**
    * Builds an invocation to ask whether one commit is an ancestor of another.
@@ -1179,7 +1172,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly isAncestor = isAncestor;
+  static readonly isAncestor = isAncestor
 
   /**
    * Builds an invocation to list paths changed since a merge base.
@@ -1245,7 +1238,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly changedFiles = changedFiles;
+  static readonly changedFiles = changedFiles
 
   /**
    * Builds an invocation to list unstaged paths.
@@ -1287,7 +1280,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly unstagedChanges = unstagedChanges;
+  static readonly unstagedChanges = unstagedChanges
 
   /**
    * Builds an invocation to list staged paths.
@@ -1327,7 +1320,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stagedChanges = stagedChanges;
+  static readonly stagedChanges = stagedChanges
 
   /**
    * Builds an invocation to list untracked, non-ignored paths.
@@ -1367,7 +1360,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly untrackedFiles = untrackedFiles;
+  static readonly untrackedFiles = untrackedFiles
 
   /**
    * Builds an invocation to resolve a revision to an object id.
@@ -1406,7 +1399,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly revParse = revParse;
+  static readonly revParse = revParse
 
   /**
    * Builds an invocation to switch the working tree to a revision.
@@ -1430,7 +1423,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly checkout = checkout;
+  static readonly checkout = checkout
 
   /**
    * Builds an invocation to fetch a ref or refspec from a remote.
@@ -1484,7 +1477,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly fetch = fetch;
+  static readonly fetch = fetch
 
   /**
    * Builds an invocation to complete the history of a shallow clone.
@@ -1518,7 +1511,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly fetchUnshallow = fetchUnshallow;
+  static readonly fetchUnshallow = fetchUnshallow
 
   /**
    * Builds an invocation to probe whether the repository is shallow.
@@ -1547,7 +1540,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly isShallow = isShallow;
+  static readonly isShallow = isShallow
 
   /**
    * Builds an invocation to reset HEAD and the selected repository state.
@@ -1574,7 +1567,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly reset = reset;
+  static readonly reset = reset
 
   /**
    * Builds an invocation to remove untracked working-tree files.
@@ -1605,7 +1598,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly clean = clean;
+  static readonly clean = clean
 
   /**
    * Builds an invocation to restore selected paths.
@@ -1635,7 +1628,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly restore = restore;
+  static readonly restore = restore
 
   /**
    * Builds an invocation to create or reset a branch, optionally checking it out.
@@ -1671,7 +1664,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly branchCreate = branchCreate;
+  static readonly branchCreate = branchCreate
 
   /**
    * Builds an invocation to delete a local branch.
@@ -1700,7 +1693,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly branchDelete = branchDelete;
+  static readonly branchDelete = branchDelete
 
   /**
    * Builds an invocation to update selected submodules.
@@ -1739,7 +1732,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleUpdate = submoduleUpdate;
+  static readonly submoduleUpdate = submoduleUpdate
 
   /**
    * Builds an invocation to register and initialize a submodule.
@@ -1766,7 +1759,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleAdd = submoduleAdd;
+  static readonly submoduleAdd = submoduleAdd
 
   /**
    * Builds an invocation to select sparse-checkout paths.
@@ -1791,7 +1784,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly sparseCheckoutSet = sparseCheckoutSet;
+  static readonly sparseCheckoutSet = sparseCheckoutSet
 
   /**
    * Builds an invocation to write a configuration value with redacted diagnostics.
@@ -1822,7 +1815,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configSet = configSet;
+  static readonly configSet = configSet
 
   /**
    * Builds an invocation to stage selected paths.
@@ -1856,7 +1849,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly add = add;
+  static readonly add = add
 
   /**
    * Builds an invocation to list changed paths with their status codes.
@@ -1917,7 +1910,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly nameStatus = nameStatus;
+  static readonly nameStatus = nameStatus
 
   /**
    * Builds an invocation to look up a remote’s locally recorded default branch.
@@ -1946,7 +1939,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly defaultBranch = defaultBranch;
+  static readonly defaultBranch = defaultBranch
 
   /**
    * Builds an invocation to identify the current branch.
@@ -1987,7 +1980,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly currentBranch = currentBranch;
+  static readonly currentBranch = currentBranch
 
   /**
    * Builds an invocation to locate the enclosing repository root.
@@ -2010,7 +2003,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly repoRoot = repoRoot;
+  static readonly repoRoot = repoRoot
 
   /**
    * Builds an invocation to locate the shared Git directory of linked worktrees.
@@ -2041,7 +2034,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly commonDir = commonDir;
+  static readonly commonDir = commonDir
 
   /**
    * Builds an invocation to locate this checkout's own Git directory, or a path inside it.
@@ -2075,7 +2068,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly gitDir = gitDir;
+  static readonly gitDir = gitDir
 
   /**
    * Builds an invocation to read a commit’s hash, signature status, and full message.
@@ -2107,7 +2100,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly commitInfo = commitInfo;
+  static readonly commitInfo = commitInfo
 
   /**
    * Builds an invocation to list commit metadata and changed paths.
@@ -2222,7 +2215,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly log = log;
+  static readonly log = log
 
   /**
    * Builds an invocation to read a configuration key at an optional scope.
@@ -2245,7 +2238,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configGet = configGet;
+  static readonly configGet = configGet
 
   /**
    * Builds an invocation to read a remote’s fetch URL.
@@ -2280,7 +2273,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly remoteUrl = remoteUrl;
+  static readonly remoteUrl = remoteUrl
 
   /**
    * Builds an invocation to read machine-readable working-tree status.
@@ -2340,7 +2333,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly status = status;
+  static readonly status = status
 
   /**
    * Builds an invocation to inspect registered submodule states.
@@ -2372,7 +2365,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleStatus = submoduleStatus;
+  static readonly submoduleStatus = submoduleStatus
 
   /**
    * Builds an invocation to register submodules in local configuration.
@@ -2396,7 +2389,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleInit = submoduleInit;
+  static readonly submoduleInit = submoduleInit
 
   /**
    * Builds an invocation to unregister submodules and clear their working trees.
@@ -2421,7 +2414,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleDeinit = submoduleDeinit;
+  static readonly submoduleDeinit = submoduleDeinit
 
   /**
    * Builds an invocation to synchronize submodule URLs into live configuration.
@@ -2446,7 +2439,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleSync = submoduleSync;
+  static readonly submoduleSync = submoduleSync
 
   /**
    * Builds an invocation to change and synchronize a submodule URL.
@@ -2474,7 +2467,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleSetUrl = submoduleSetUrl;
+  static readonly submoduleSetUrl = submoduleSetUrl
 
   /**
    * Builds an invocation to set or clear a submodule’s tracked branch.
@@ -2499,7 +2492,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleSetBranch = submoduleSetBranch;
+  static readonly submoduleSetBranch = submoduleSetBranch
 
   /**
    * Builds an invocation to relocate submodule Git directories into the superproject.
@@ -2523,7 +2516,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleAbsorbgitdirs = submoduleAbsorbgitdirs;
+  static readonly submoduleAbsorbgitdirs = submoduleAbsorbgitdirs
 
   /**
    * Builds an invocation to run a trusted shell command in checked-out submodules.
@@ -2569,7 +2562,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly submoduleForeach = submoduleForeach;
+  static readonly submoduleForeach = submoduleForeach
 
   /**
    * Builds an invocation to inspect refs advertised by a remote.
@@ -2600,7 +2593,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly lsRemote = lsRemote;
+  static readonly lsRemote = lsRemote
 
   /**
    * Builds an invocation to register a remote with redacted URL diagnostics.
@@ -2625,7 +2618,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly remoteAdd = remoteAdd;
+  static readonly remoteAdd = remoteAdd
 
   /**
    * Builds an invocation to remove a remote and its tracking state.
@@ -2648,7 +2641,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly remoteRemove = remoteRemove;
+  static readonly remoteRemove = remoteRemove
 
   /**
    * Builds an invocation to change a remote’s fetch URL.
@@ -2674,7 +2667,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly remoteSetUrl = remoteSetUrl;
+  static readonly remoteSetUrl = remoteSetUrl
 
   /**
    * Builds an invocation to save working-tree and index changes on the stash stack.
@@ -2711,7 +2704,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stashPush = stashPush;
+  static readonly stashPush = stashPush
 
   /**
    * Builds an invocation to apply and remove a stash entry.
@@ -2735,7 +2728,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stashPop = stashPop;
+  static readonly stashPop = stashPop
 
   /**
    * Builds an invocation to apply a stash entry while retaining it.
@@ -2759,7 +2752,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stashApply = stashApply;
+  static readonly stashApply = stashApply
 
   /**
    * Builds an invocation to remove a stash entry without applying it.
@@ -2783,7 +2776,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stashDrop = stashDrop;
+  static readonly stashDrop = stashDrop
 
   /**
    * Builds an invocation to list stash entries with split-safe fields.
@@ -2811,7 +2804,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly stashList = stashList;
+  static readonly stashList = stashList
 
   /**
    * Builds an invocation to list branch names, tips, and the current-branch marker.
@@ -2853,7 +2846,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly branchList = branchList;
+  static readonly branchList = branchList
 
   /**
    * Builds an invocation to create a lightweight or annotated tag.
@@ -2877,7 +2870,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly tagCreate = tagCreate;
+  static readonly tagCreate = tagCreate
 
   /**
    * Builds an invocation to delete a local tag.
@@ -2899,7 +2892,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly tagDelete = tagDelete;
+  static readonly tagDelete = tagDelete
 
   /**
    * Builds an invocation to list tags matching an optional pattern.
@@ -2922,7 +2915,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly tagList = tagList;
+  static readonly tagList = tagList
 
   /**
    * Builds an invocation to list matching refs and their object metadata.
@@ -2951,7 +2944,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly forEachRef = forEachRef;
+  static readonly forEachRef = forEachRef
 
   /**
    * Builds an invocation to list reachable commit ids in newest-first order.
@@ -2974,7 +2967,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly revList = revList;
+  static readonly revList = revList
 
   /**
    * Builds an invocation to count the commits a range selects.
@@ -2999,7 +2992,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly revListCount = revListCount;
+  static readonly revListCount = revListCount
 
   /**
    * Builds an invocation to count the commits no remote-tracking ref reaches.
@@ -3025,7 +3018,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly localOnlyCommitCount = localOnlyCommitCount;
+  static readonly localOnlyCommitCount = localOnlyCommitCount
 
   /**
    * Builds an invocation to merge two commits in the object store only.
@@ -3059,7 +3052,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly mergeTree = mergeTree;
+  static readonly mergeTree = mergeTree
 
   /**
    * Builds an invocation to read a local branch's configured upstream.
@@ -3091,7 +3084,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly upstream = upstream;
+  static readonly upstream = upstream
 
   /**
    * Builds an invocation to check that a full refname is well formed.
@@ -3116,7 +3109,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly checkRefFormat = checkRefFormat;
+  static readonly checkRefFormat = checkRefFormat
 
   /**
    * Builds an invocation to create or delete one ref as a compare-and-swap.
@@ -3145,7 +3138,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly updateRef = updateRef;
+  static readonly updateRef = updateRef
 
   /**
    * Builds an invocation to record a commit with an explicit message.
@@ -3185,7 +3178,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly commit = commit;
+  static readonly commit = commit
 
   /**
    * Builds an invocation to update remote refs with redacted URL diagnostics.
@@ -3211,7 +3204,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly push = push;
+  static readonly push = push
 
   /**
    * Builds an invocation to fetch and integrate remote changes.
@@ -3237,7 +3230,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly pull = pull;
+  static readonly pull = pull
 
   /**
    * Builds an invocation to enumerate configuration entries losslessly.
@@ -3267,7 +3260,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configList = configList;
+  static readonly configList = configList
 
   /**
    * Builds an invocation to read every value of a configuration key.
@@ -3291,7 +3284,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configGetAll = configGetAll;
+  static readonly configGetAll = configGetAll
 
   /**
    * Builds an invocation to remove a complete configuration section.
@@ -3322,7 +3315,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configRemoveSection = configRemoveSection;
+  static readonly configRemoveSection = configRemoveSection
 
   /**
    * Builds an invocation to rename a configuration section while preserving its keys.
@@ -3350,7 +3343,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly configRenameSection = configRenameSection;
+  static readonly configRenameSection = configRenameSection
 
   /**
    * Builds an invocation to remove tracked paths from the index and optionally the working tree.
@@ -3375,7 +3368,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly rm = rm;
+  static readonly rm = rm
 
   /**
    * Builds an invocation to move or rename a tracked path.
@@ -3399,7 +3392,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly mv = mv;
+  static readonly mv = mv
 
   /**
    * Builds an invocation to probe ignored paths using NUL-separated stdin.
@@ -3442,7 +3435,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly checkIgnore = checkIgnore;
+  static readonly checkIgnore = checkIgnore
 
   /**
    * Builds an invocation to create a linked working tree.
@@ -3477,7 +3470,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreeAdd = worktreeAdd;
+  static readonly worktreeAdd = worktreeAdd
 
   /**
    * Builds an invocation to list working trees and their attributes.
@@ -3502,7 +3495,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreeList = worktreeList;
+  static readonly worktreeList = worktreeList
 
   /**
    * Builds an invocation to remove a linked working tree.
@@ -3524,7 +3517,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreeRemove = worktreeRemove;
+  static readonly worktreeRemove = worktreeRemove
 
   /**
    * Builds an invocation to drop worktree registrations whose directory is gone.
@@ -3548,7 +3541,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreePrune = worktreePrune;
+  static readonly worktreePrune = worktreePrune
 
   /**
    * Builds an invocation to lock a linked working tree against pruning.
@@ -3573,7 +3566,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreeLock = worktreeLock;
+  static readonly worktreeLock = worktreeLock
 
   /**
    * Builds an invocation to unlock a linked working tree.
@@ -3597,7 +3590,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly worktreeUnlock = worktreeUnlock;
+  static readonly worktreeUnlock = worktreeUnlock
 
   /**
    * Builds an invocation to list staged index entries.
@@ -3627,7 +3620,7 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly lsFiles = lsFiles;
+  static readonly lsFiles = lsFiles
 
   /**
    * Builds an invocation to render a patch between revisions, the index, the working tree or two files.
@@ -3675,5 +3668,5 @@ export class GitCommand {
    * @category constructors
    * @since 0.0.0
    */
-  static readonly diffPatch = diffPatch;
+  static readonly diffPatch = diffPatch
 }

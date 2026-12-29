@@ -5,12 +5,13 @@
  * @since 0.0.0
  */
 
-import { $PracticeKgMcpId } from "@beep/identity/packages";
-import { SchemaUtils } from "@beep/schema";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $PracticeKgMcpId.create("PracticeKgMcp.errors");
+import { $PracticeKgMcpId } from "@beep/identity/packages"
+import { SchemaUtils } from "@beep/schema"
+
+const $I = $PracticeKgMcpId.create("PracticeKgMcp.errors")
 
 /**
  * Sanitized packaging failure for the MCPB build entrypoint.
@@ -33,10 +34,10 @@ export class PackageFailure extends S.TaggedError<PackageFailure, { readonly bra
   "PackageFailure",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<PackageFailure>("PackageFailure", {
-    description: "Sanitized failure from compiling or assembling an MCPB artifact.",
+    description: "Sanitized failure from compiling or assembling an MCPB artifact."
   })
 ) {}
 
@@ -59,7 +60,7 @@ export class SmokeFailure extends S.TaggedError<SmokeFailure, { readonly brand: 
   "SmokeFailure",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<SmokeFailure>("SmokeFailure", { description: "Sanitized compiled-host smoke failure." })
 ) {}
@@ -92,11 +93,11 @@ export class SelfCheckFailure extends S.TaggedError<SelfCheckFailure, { readonly
   "SelfCheckFailure",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
-    message: S.NonEmptyString,
+    message: S.NonEmptyString
   },
   $I.annoteError<SelfCheckFailure>("SelfCheckFailure", {
-    description: "Bundle-check failure whose refusal was already printed.",
+    description: "Bundle-check failure whose refusal was already printed."
   })
 ) {
-  override readonly [Runtime.errorReported] = false;
+  override readonly [Runtime.errorReported] = false
 }

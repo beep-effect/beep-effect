@@ -6,7 +6,7 @@
       "cache": false,
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/biome.jsonc",
+        "$TURBO_ROOT$/.oxfmtrc.json",
         "$TURBO_ROOT$/.gitignore",
         "$TURBO_ROOT$/packages/.gitignore",
         "$TURBO_ROOT$/packages/foundation/.gitignore",

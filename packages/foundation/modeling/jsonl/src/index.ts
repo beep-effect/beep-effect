@@ -21,6 +21,6 @@
  * @since 0.0.0
  */
 
-export { MalformedLine } from "./JsonlError.ts";
-export { Line, ParsedLine } from "./Line.ts";
-export { ByteCount, LineSlice } from "./LineSlice.ts";
+export { MalformedLine } from "./JsonlError.ts"
+export { Line, ParsedLine } from "./Line.ts"
+export { ByteCount, LineSlice } from "./LineSlice.ts"

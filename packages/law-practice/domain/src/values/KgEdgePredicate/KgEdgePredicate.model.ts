@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/KgEdgePredicate");
+const $I = $LawPracticeDomainId.create("values/KgEdgePredicate")
 
 /**
  * Predicates admitted to deterministic practice knowledge-graph edges.
@@ -49,12 +49,12 @@ export const KgEdgePredicate = LiteralKit([
   "family_document",
   "archived_in",
   "continuation_of",
-  "mentioned_in_family",
+  "mentioned_in_family"
 ]).pipe(
   $I.annoteSchema("KgEdgePredicate", {
-    description: "Closed predicate domain for practice knowledge-graph projections.",
+    description: "Closed predicate domain for practice knowledge-graph projections."
   })
-);
+)
 
 /**
  * **Example** (Type document edge predicates)
@@ -70,4 +70,4 @@ export const KgEdgePredicate = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type KgEdgePredicate = typeof KgEdgePredicate.Type;
+export type KgEdgePredicate = typeof KgEdgePredicate.Type

@@ -8,25 +8,28 @@
  * @since 0.0.0
  */
 
-import * as AWS from "@alchemy.run/aws";
-import { AwsAuth } from "@alchemy.run/aws/AuthProvider";
-import * as AwsCredentials from "@alchemy.run/aws/Credentials";
-import * as AwsEndpoint from "@alchemy.run/aws/Endpoint";
-import { providedOrDefault } from "@alchemy.run/aws/Environment";
-import * as AwsRegion from "@alchemy.run/aws/Region";
-import { DockerLive } from "@alchemy.run/docker/Docker";
-import * as AwsExtras from "@beep/alchemy-aws-extras";
-import { ec2FleetLive, ssmStoreLive } from "@beep/alchemy-github-runners/Aws.layer";
-import { GitHubLiveOptions, gitHubAppAuthLive, gitHubRunnersLive } from "@beep/alchemy-github-runners/GitHubApp.layer";
-import { RunnerSweepProvider } from "@beep/alchemy-github-runners/RunnerSweep";
-import { appParameterNames } from "@beep/alchemy-github-runners/SsmParameters.models";
-import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
-import * as Provider from "alchemy/Provider";
-import { Stage } from "alchemy/Stage";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { FleetRegion } from "./Config.ts";
-import { physicalNames } from "./Names.ts";
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
+import * as AWS from "@alchemy.run/aws"
+import { AwsAuth } from "@alchemy.run/aws/AuthProvider"
+import * as AwsCredentials from "@alchemy.run/aws/Credentials"
+import * as AwsEndpoint from "@alchemy.run/aws/Endpoint"
+import { providedOrDefault } from "@alchemy.run/aws/Environment"
+import * as AwsRegion from "@alchemy.run/aws/Region"
+import { DockerLive } from "@alchemy.run/docker/Docker"
+import { CredentialsStoreLive } from "alchemy/Auth/Credentials"
+import * as Provider from "alchemy/Provider"
+import { Stage } from "alchemy/Stage"
+
+import * as AwsExtras from "@beep/alchemy-aws-extras"
+import { ec2FleetLive, ssmStoreLive } from "@beep/alchemy-github-runners/Aws.layer"
+import { GitHubLiveOptions, gitHubAppAuthLive, gitHubRunnersLive } from "@beep/alchemy-github-runners/GitHubApp.layer"
+import { RunnerSweepProvider } from "@beep/alchemy-github-runners/RunnerSweep"
+import { appParameterNames } from "@beep/alchemy-github-runners/SsmParameters.models"
+
+import { FleetRegion } from "./Config.ts"
+import { physicalNames } from "./Names.ts"
 
 /**
  * Every Alchemy-shipped resource type the stack declares, directly or
@@ -65,8 +68,8 @@ export const shippedResources = [
   AWS.Lambda.Function,
   AWS.Lambda.EventSourceMapping,
   AWS.Lambda.Permission,
-  AWS.EventBridge.Rule,
-];
+  AWS.EventBridge.Rule
+]
 
 const awsCollection = Layer.effect(AWS.Providers, Provider.collection(shippedResources)).pipe(
   Layer.provide(
@@ -95,12 +98,12 @@ const awsCollection = Layer.effect(AWS.Providers, Provider.collection(shippedRes
       AWS.EventBridge.RuleProvider()
     )
   )
-);
+)
 
 const extrasCollection = Layer.effect(
   AwsExtras.Providers,
   Provider.collection([AwsExtras.RunnerLaunchTemplate.RunnerLaunchTemplate])
-).pipe(Layer.provide(AwsExtras.RunnerLaunchTemplate.RunnerLaunchTemplateProvider));
+).pipe(Layer.provide(AwsExtras.RunnerLaunchTemplate.RunnerLaunchTemplateProvider))
 
 /**
  * The `RunnerSweep` provider over live fleet services for the stage's App
@@ -120,18 +123,18 @@ const extrasCollection = Layer.effect(
  */
 export const sweepProvider = Layer.unwrap(
   Effect.gen(function* () {
-    const stage = yield* Stage;
+    const stage = yield* Stage
     const options = GitHubLiveOptions.make({
       app: appParameterNames(physicalNames(stage).ssmRoot),
       apiBaseUrl: "https://api.github.com",
-      userAgent: "beep-infra-ci-runners",
-    });
+      userAgent: "beep-infra-ci-runners"
+    })
     const services = Layer.mergeAll(gitHubAppAuthLive(options), gitHubRunnersLive(options)).pipe(
       Layer.provideMerge(Layer.mergeAll(ec2FleetLive, ssmStoreLive))
-    );
-    return RunnerSweepProvider.pipe(Layer.provide(services));
+    )
+    return RunnerSweepProvider.pipe(Layer.provide(services))
   })
-);
+)
 
 /**
  * Providers for every resource the stack declares, and nothing else.
@@ -164,4 +167,4 @@ export const providers = Layer.mergeAll(awsCollection, extrasCollection, sweepPr
   Layer.provideMerge(AwsAuth),
   Layer.provideMerge(CredentialsStoreLive),
   Layer.orDie
-);
+)

@@ -22,16 +22,16 @@
  * @since 0.0.0
  */
 
-export { Audience } from "./Audience.ts";
-export { AgentEnvKey, CurrentRuntimeEnv, RuntimeEnv } from "./RuntimeEnv.ts";
-export { TerminalEnv } from "./TerminalEnv.ts";
-export type { AudienceKind, AudienceOptions, AudienceShape } from "./Audience.ts";
-export type { ColorLevel } from "./ColorLevel.ts";
-export type { CiName, RuntimeEnvOverrides } from "./RuntimeEnv.ts";
+export { Audience } from "./Audience.ts"
+export { AgentEnvKey, CurrentRuntimeEnv, RuntimeEnv } from "./RuntimeEnv.ts"
+export { TerminalEnv } from "./TerminalEnv.ts"
+export type { AudienceKind, AudienceOptions, AudienceShape } from "./Audience.ts"
+export type { ColorLevel } from "./ColorLevel.ts"
+export type { CiName, RuntimeEnvOverrides } from "./RuntimeEnv.ts"
 export type {
   StreamEnv,
   TerminalEnvOptions,
   TerminalEnvShape,
   TerminalEnvTestOptions,
-  TerminalSnapshot,
-} from "./TerminalEnv.ts";
+  TerminalSnapshot
+} from "./TerminalEnv.ts"

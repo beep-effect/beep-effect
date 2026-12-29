@@ -13,13 +13,15 @@
  * @since 0.0.0
  */
 
-import { A, O } from "@beep/utils";
-import { pipe } from "effect/Function";
-import * as Result from "effect/Result";
-import * as Str from "effect/String";
-import { approvalStatement } from "./Approval.schemas.ts";
-import type { ApprovalRefusalReason, Confirmation, EmailAddress } from "./Approval.schemas.ts";
-import type { Sha256Hex } from "./Manifest.schemas.ts";
+import { pipe } from "effect/Function"
+import * as Result from "effect/Result"
+import * as Str from "effect/String"
+
+import { A, O } from "@beep/utils"
+
+import type { ApprovalRefusalReason, Confirmation, EmailAddress } from "./Approval.schemas.ts"
+import { approvalStatement } from "./Approval.schemas.ts"
+import type { Sha256Hex } from "./Manifest.schemas.ts"
 
 const BOUNDARY_PATTERNS: ReadonlyArray<RegExp> = [
   /^-{2,}\s*original message\s*-{2,}$/i,
@@ -28,10 +30,10 @@ const BOUNDARY_PATTERNS: ReadonlyArray<RegExp> = [
   /^_{8,}$/,
   /^from:\s+\S/i,
   /^on .+ wrote:$/i,
-  /^>/,
-];
+  /^>/
+]
 
-const isBoundary = (line: string): boolean => A.some(BOUNDARY_PATTERNS, (pattern) => pattern.test(line));
+const isBoundary = (line: string): boolean => A.some(BOUNDARY_PATTERNS, (pattern) => pattern.test(line))
 
 /**
  * Split text into lines, dropping only trailing whitespace and carriage
@@ -49,7 +51,7 @@ const isBoundary = (line: string): boolean => A.some(BOUNDARY_PATTERNS, (pattern
  * @since 0.0.0
  */
 export const textLines = (text: string): ReadonlyArray<string> =>
-  A.map(Str.split("\n")(text), (line) => Str.replace(/[\s\r]+$/, "")(line));
+  A.map(Str.split("\n")(text), (line) => Str.replace(/[\s\r]+$/, "")(line))
 
 /**
  * The lines above the first reply/forward boundary.
@@ -66,7 +68,7 @@ export const textLines = (text: string): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const authoredLines = (text: string): ReadonlyArray<string> =>
-  A.takeWhile(textLines(text), (line) => !isBoundary(Str.trim(line)));
+  A.takeWhile(textLines(text), (line) => !isBoundary(Str.trim(line)))
 
 /**
  * The outcome of verifying a confirmation.
@@ -77,16 +79,16 @@ export const authoredLines = (text: string): ReadonlyArray<string> =>
 export type ConfirmationCheck = Result.Result<
   { readonly matchedAddress: EmailAddress; readonly matchedText: string },
   ApprovalRefusalReason
->;
+>
 
 const statementCheck = (text: string, statement: string, scoped: boolean): O.Option<ApprovalRefusalReason> => {
-  const lines = scoped ? authoredLines(text) : textLines(text);
+  const lines = scoped ? authoredLines(text) : textLines(text)
   if (A.contains(lines, statement)) {
-    return O.none();
+    return O.none()
   }
-  const quoteStrippedLines = A.map(textLines(text), (line) => Str.replace(/^(\s*>\s?)+/, "")(line));
-  return A.contains(quoteStrippedLines, statement) ? O.some("statement-only-quoted") : O.some("statement-missing");
-};
+  const quoteStrippedLines = A.map(textLines(text), (line) => Str.replace(/^(\s*>\s?)+/, "")(line))
+  return A.contains(quoteStrippedLines, statement) ? O.some("statement-only-quoted") : O.some("statement-missing")
+}
 
 /**
  * Verify a confirmation artifact against a sheet set and approver.
@@ -117,32 +119,32 @@ const statementCheck = (text: string, statement: string, scoped: boolean): O.Opt
  * @since 0.0.0
  */
 export const verifyConfirmation = (input: {
-  readonly sheetSetSha256: Sha256Hex;
-  readonly approver: EmailAddress;
-  readonly confirmation: Confirmation;
+  readonly sheetSetSha256: Sha256Hex
+  readonly approver: EmailAddress
+  readonly confirmation: Confirmation
 }): ConfirmationCheck => {
-  const statement = approvalStatement(input.sheetSetSha256);
-  const { confirmation, approver } = input;
+  const statement = approvalStatement(input.sheetSetSha256)
+  const { confirmation, approver } = input
   if (confirmation.kind === "email") {
     if (confirmation.from !== approver || confirmation.sender !== approver) {
-      return Result.fail("sender-mismatch");
+      return Result.fail("sender-mismatch")
     }
     return pipe(
       statementCheck(confirmation.authoredText, statement, true),
       O.match({
         onNone: () => Result.succeed({ matchedAddress: approver, matchedText: confirmation.authoredText }),
-        onSome: Result.fail,
+        onSome: Result.fail
       })
-    );
+    )
   }
   if (confirmation.deliveredBy !== approver) {
-    return Result.fail("delivery-mismatch");
+    return Result.fail("delivery-mismatch")
   }
   return pipe(
     statementCheck(confirmation.pageText, statement, false),
     O.match({
       onNone: () => Result.succeed({ matchedAddress: approver, matchedText: confirmation.pageText }),
-      onSome: Result.fail,
+      onSome: Result.fail
     })
-  );
-};
+  )
+}

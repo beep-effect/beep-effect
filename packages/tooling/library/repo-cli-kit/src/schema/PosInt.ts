@@ -13,10 +13,11 @@
  */
 // fallow-ignore-file code-duplication -- consumer-local PosInt composition replacing the retired `@beep/schema` export; the upstream-first ruling (docs/standards/new-packages.md) forbids a shared helper. Owner: @beep/repo-cli. Exit: delete this file and import upstream when effect/Schema ships a positive-integer schema, or when that ruling admits a shared export.
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliKitId.create("schema/PosInt");
+import { $RepoCliKitId } from "@beep/identity/packages"
+
+const $I = $RepoCliKitId.create("schema/PosInt")
 
 /**
  * Integer greater than zero, for counts, limits, sizes and one-based
@@ -43,9 +44,9 @@ const $I = $RepoCliKitId.create("schema/PosInt");
  */
 export const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).pipe(
   $I.annoteSchema("PosInt", {
-    description: "An integer greater than zero.",
+    description: "An integer greater than zero."
   })
-);
+)
 
 /**
  * Decoded type of {@link PosInt}: a plain `number`.
@@ -54,4 +55,4 @@ export const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a posi
  * @category models
  * @since 0.0.0
  */
-export type PosInt = typeof PosInt.Type;
+export type PosInt = typeof PosInt.Type

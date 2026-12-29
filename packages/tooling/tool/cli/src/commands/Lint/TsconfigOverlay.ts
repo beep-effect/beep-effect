@@ -32,33 +32,35 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { renderTruncatedLines } from "@beep/repo-cli-kit/artifacts/index";
-import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
-import { LiteralKit, normalizePath } from "@beep/schema";
-import { A, O, pipe, R, Str } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as HashSet from "effect/HashSet";
-import * as Order from "effect/Order";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { expandWorkspaceFiles, pathExists, testFixtureSegment } from "../../internal/quality/TestTypecheckCoverage.ts";
-import { TsconfigOverlayReadError } from "./Lint.errors.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
 
-const $I = $RepoCliId.create("commands/Lint/TsconfigOverlay");
+import { $RepoCliId } from "@beep/identity/packages"
+import { renderTruncatedLines } from "@beep/repo-cli-kit/artifacts/index"
+import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+import { LiteralKit, normalizePath } from "@beep/schema"
+import { A, O, R, Str, pipe } from "@beep/utils"
 
-const overlayFileName = "tsconfig.check.json";
-const canonicalFileName = "tsconfig.json";
-const buildOwnerFileName = "tsconfig.build.json";
-const allowlistDetail = "outside the overlay allowlist";
-const checkCommand = "bun run beep lint tsconfig-overlay";
-const syncCommand = "bun run beep tsconfig-sync --write";
-const overlaySearchRoots = ["apps", "packages"] as const;
-const renderedViolationLimit = 40;
+import { expandWorkspaceFiles, pathExists, testFixtureSegment } from "../../internal/quality/TestTypecheckCoverage.ts"
+import { TsconfigOverlayReadError } from "./Lint.errors.ts"
+
+const $I = $RepoCliId.create("commands/Lint/TsconfigOverlay")
+
+const overlayFileName = "tsconfig.check.json"
+const canonicalFileName = "tsconfig.json"
+const buildOwnerFileName = "tsconfig.build.json"
+const allowlistDetail = "outside the overlay allowlist"
+const checkCommand = "bun run beep lint tsconfig-overlay"
+const syncCommand = "bun run beep tsconfig-sync --write"
+const overlaySearchRoots = ["apps", "packages"] as const
+const renderedViolationLimit = 40
 
 /**
  * **Details**
@@ -86,12 +88,12 @@ export const TsconfigOverlayDocumentKey = LiteralKit([
   "references",
   "include",
   "exclude",
-  "compilerOptions",
+  "compilerOptions"
 ]).pipe(
   $I.annoteSchema("TsconfigOverlayDocumentKey", {
-    description: "Top-level keys a tsconfig.check.json overlay may set.",
+    description: "Top-level keys a tsconfig.check.json overlay may set."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as TsconfigOverlayDocumentKey)
@@ -106,7 +108,7 @@ export const TsconfigOverlayDocumentKey = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type TsconfigOverlayDocumentKey = typeof TsconfigOverlayDocumentKey.Type;
+export type TsconfigOverlayDocumentKey = typeof TsconfigOverlayDocumentKey.Type
 
 /**
  * **Details**
@@ -137,12 +139,12 @@ export const TsconfigOverlayCompilerOptionKey = LiteralKit([
   "declarationMap",
   "emitDeclarationOnly",
   "rootDir",
-  "tsBuildInfoFile",
+  "tsBuildInfoFile"
 ]).pipe(
   $I.annoteSchema("TsconfigOverlayCompilerOptionKey", {
-    description: "Compiler options a tsconfig.check.json overlay may set.",
+    description: "Compiler options a tsconfig.check.json overlay may set."
   })
-);
+)
 
 /**
  * **Example** (Annotate a value as TsconfigOverlayCompilerOptionKey)
@@ -157,7 +159,7 @@ export const TsconfigOverlayCompilerOptionKey = LiteralKit([
  * @category type-level
  * @since 0.0.0
  */
-export type TsconfigOverlayCompilerOptionKey = typeof TsconfigOverlayCompilerOptionKey.Type;
+export type TsconfigOverlayCompilerOptionKey = typeof TsconfigOverlayCompilerOptionKey.Type
 
 /**
  * Where in the overlay document a violation was found.
@@ -180,9 +182,9 @@ export type TsconfigOverlayCompilerOptionKey = typeof TsconfigOverlayCompilerOpt
  */
 export const TsconfigOverlayViolationScope = LiteralKit(["document", "compilerOptions", "references"]).pipe(
   $I.annoteSchema("TsconfigOverlayViolationScope", {
-    description: "Whether a violation names a top-level key, a compilerOptions key, or the drifted references list.",
+    description: "Whether a violation names a top-level key, a compilerOptions key, or the drifted references list."
   })
-);
+)
 
 /**
  * Where in the overlay document a violation was found.
@@ -199,7 +201,7 @@ export const TsconfigOverlayViolationScope = LiteralKit(["document", "compilerOp
  * @category type-level
  * @since 0.0.0
  */
-export type TsconfigOverlayViolationScope = typeof TsconfigOverlayViolationScope.Type;
+export type TsconfigOverlayViolationScope = typeof TsconfigOverlayViolationScope.Type
 
 /**
  * One finding against a `tsconfig.check.json` overlay: a key set outside the
@@ -228,43 +230,43 @@ export class TsconfigOverlayViolation extends S.Opaque<TsconfigOverlayViolation,
     file: S.String,
     scope: TsconfigOverlayViolationScope,
     key: S.String,
-    detail: S.String,
+    detail: S.String
   }).pipe(
     $I.annoteSchema("TsconfigOverlayViolation", {
       description:
-        "A key a tsconfig.check.json overlay sets outside the allowlist, or its references drifting from its owner tsconfig.",
+        "A key a tsconfig.check.json overlay sets outside the allowlist, or its references drifting from its owner tsconfig."
     })
   )
 ) {}
 
-const TsconfigOverlayRawDocument = S.Record(S.String, S.Unknown);
-const decodeOverlayDocument = decodeJsoncText(TsconfigOverlayRawDocument);
-const isRawDocument = S.is(TsconfigOverlayRawDocument);
-const isAllowedDocumentKey = S.is(TsconfigOverlayDocumentKey);
-const isAllowedCompilerOptionKey = S.is(TsconfigOverlayCompilerOptionKey);
+const TsconfigOverlayRawDocument = S.Record(S.String, S.Unknown)
+const decodeOverlayDocument = decodeJsoncText(TsconfigOverlayRawDocument)
+const isRawDocument = S.is(TsconfigOverlayRawDocument)
+const isAllowedDocumentKey = S.is(TsconfigOverlayDocumentKey)
+const isAllowedCompilerOptionKey = S.is(TsconfigOverlayCompilerOptionKey)
 
 const TsconfigReferenceList = S.Struct({
-  references: S.Struct({ path: S.String }).pipe(S.Array, S.optionalKey),
-});
-const decodeReferenceList = S.decodeUnknownEffect(TsconfigReferenceList);
-const decodeCanonicalReferenceList = decodeJsoncText(TsconfigReferenceList);
+  references: S.Struct({ path: S.String }).pipe(S.Array, S.optionalKey)
+})
+const decodeReferenceList = S.decodeUnknownEffect(TsconfigReferenceList)
+const decodeCanonicalReferenceList = decodeJsoncText(TsconfigReferenceList)
 const referencePathsOf = (document: typeof TsconfigReferenceList.Type): ReadonlyArray<string> =>
-  A.map(document.references ?? A.empty(), (entry) => entry.path);
-const referenceListEquivalence = A.makeEquivalence(Str.equivalence);
+  A.map(document.references ?? A.empty(), (entry) => entry.path)
+const referenceListEquivalence = A.makeEquivalence(Str.equivalence)
 
 const violationOrder: Order.Order<TsconfigOverlayViolation> = Order.Struct({
   file: Order.String,
   scope: Order.String,
-  key: Order.String,
-});
+  key: Order.String
+})
 
 const collectOverlayFiles = Effect.fn("TsconfigOverlay.collectOverlayFiles")(function* (
   searchRoot: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
-  const overlays = yield* expandWorkspaceFiles(searchRoot, `**/${overlayFileName}`);
+  const overlays = yield* expandWorkspaceFiles(searchRoot, `**/${overlayFileName}`)
 
-  return A.filter(overlays, (overlayPath) => !Str.includes(testFixtureSegment)(`${overlayPath}/`));
-});
+  return A.filter(overlays, (overlayPath) => !Str.includes(testFixtureSegment)(`${overlayPath}/`))
+})
 
 const violationsOf = (
   file: string,
@@ -274,7 +276,7 @@ const violationsOf = (
     R.keys(document),
     A.filter((key) => !isAllowedDocumentKey(key)),
     A.map((key) => TsconfigOverlayViolation.make({ file, scope: "document", key, detail: allowlistDetail }))
-  );
+  )
   const compilerOptionViolations = pipe(
     R.get(document, "compilerOptions"),
     O.filter(isRawDocument),
@@ -282,9 +284,9 @@ const violationsOf = (
     O.getOrElse(A.empty<string>),
     A.filter((key) => !isAllowedCompilerOptionKey(key)),
     A.map((key) => TsconfigOverlayViolation.make({ file, scope: "compilerOptions", key, detail: allowlistDetail }))
-  );
-  return A.appendAll(documentViolations, compilerOptionViolations);
-};
+  )
+  return A.appendAll(documentViolations, compilerOptionViolations)
+}
 
 const referenceViolationOf = (
   file: string,
@@ -293,23 +295,23 @@ const referenceViolationOf = (
   ownerName: string
 ): O.Option<TsconfigOverlayViolation> => {
   if (referenceListEquivalence(expected, actual)) {
-    return O.none();
+    return O.none()
   }
-  const expectedSet = HashSet.fromIterable(expected);
-  const actualSet = HashSet.fromIterable(actual);
-  const missing = HashSet.size(HashSet.difference(expectedSet, actualSet));
-  const extra = HashSet.size(HashSet.difference(actualSet, expectedSet));
-  const reordered = missing === 0 && extra === 0 ? ", reordered" : "";
+  const expectedSet = HashSet.fromIterable(expected)
+  const actualSet = HashSet.fromIterable(actual)
+  const missing = HashSet.size(HashSet.difference(expectedSet, actualSet))
+  const extra = HashSet.size(HashSet.difference(actualSet, expectedSet))
+  const reordered = missing === 0 && extra === 0 ? ", reordered" : ""
 
   return O.some(
     TsconfigOverlayViolation.make({
       file,
       scope: "references",
       key: "references",
-      detail: `expected the ${A.length(expected)} reference(s) of ${ownerName}, found ${A.length(actual)} (missing ${missing}, extra ${extra}${reordered})`,
+      detail: `expected the ${A.length(expected)} reference(s) of ${ownerName}, found ${A.length(actual)} (missing ${missing}, extra ${extra}${reordered})`
     })
-  );
-};
+  )
+}
 
 const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePaths")(function* (
   overlayFile: string,
@@ -319,24 +321,24 @@ const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePat
   TsconfigOverlayReadError,
   FileSystem.FileSystem | Path.Path
 > {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = path.dirname(overlayFile);
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const directory = path.dirname(overlayFile)
   const ownerName = (yield* pathExists(fs, path.join(directory, buildOwnerFileName)))
     ? buildOwnerFileName
-    : canonicalFileName;
-  const canonicalFile = path.join(directory, ownerName);
+    : canonicalFileName
+  const canonicalFile = path.join(directory, ownerName)
   if (!(yield* pathExists(fs, canonicalFile))) {
-    return { ownerName, paths: A.empty() };
+    return { ownerName, paths: A.empty() }
   }
   const text = yield* fs
     .readFileString(canonicalFile)
-    .pipe(TsconfigOverlayReadError.mapError(`Failed to read the ${ownerName} next to ${relativeFile}.`));
+    .pipe(TsconfigOverlayReadError.mapError(`Failed to read the ${ownerName} next to ${relativeFile}.`))
   const document = yield* decodeCanonicalReferenceList(text).pipe(
     TsconfigOverlayReadError.mapError(`Failed to decode references from the ${ownerName} next to ${relativeFile}.`)
-  );
-  return { ownerName, paths: referencePathsOf(document) };
-});
+  )
+  return { ownerName, paths: referencePathsOf(document) }
+})
 
 /**
  * Scan every workspace `tsconfig.check.json` and report the keys each one
@@ -377,54 +379,54 @@ export const collectTsconfigOverlayViolations = Effect.fn("TsconfigOverlay.colle
     TsconfigOverlayReadError,
     FileSystem.FileSystem | Path.Path
   > {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
+    const fs = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
     const overlayFiles = yield* pipe(
       overlaySearchRoots,
       Effect.forEach((root) => collectOverlayFiles(path.join(repoRoot, root)), { concurrency: 1 }),
       Effect.map(A.flatten)
-    );
+    )
 
     const violations = yield* Effect.forEach(
       overlayFiles,
       Effect.fnUntraced(function* (overlayFile) {
-        const relativeFile = normalizePath(path.relative(repoRoot, overlayFile));
+        const relativeFile = normalizePath(path.relative(repoRoot, overlayFile))
         const text = yield* fs
           .readFileString(overlayFile)
-          .pipe(TsconfigOverlayReadError.mapError(`Failed to read ${relativeFile}.`));
+          .pipe(TsconfigOverlayReadError.mapError(`Failed to read ${relativeFile}.`))
         const document = yield* decodeOverlayDocument(text).pipe(
           TsconfigOverlayReadError.mapError(`Failed to parse ${relativeFile} as a JSONC object.`)
-        );
+        )
         const overlayReferences = yield* decodeReferenceList(document).pipe(
           TsconfigOverlayReadError.mapError(`Failed to decode references from ${relativeFile}.`),
           Effect.map(referencePathsOf)
-        );
-        const canonical = yield* canonicalReferencePaths(overlayFile, relativeFile);
+        )
+        const canonical = yield* canonicalReferencePaths(overlayFile, relativeFile)
         return A.appendAll(
           violationsOf(relativeFile, document),
           A.fromOption(referenceViolationOf(relativeFile, canonical.paths, overlayReferences, canonical.ownerName))
-        );
+        )
       }),
       { concurrency: 1 }
-    );
+    )
 
-    return pipe(violations, A.flatten, A.sort(violationOrder));
+    return pipe(violations, A.flatten, A.sort(violationOrder))
   }
-);
+)
 
 const renderViolation = (violation: TsconfigOverlayViolation): string => {
   const location = TsconfigOverlayViolationScope.match(violation.scope, {
     document: () => violation.key,
     compilerOptions: () => `compilerOptions.${violation.key}`,
-    references: () => "references",
-  });
-  return `  - ${violation.file} ${location}: ${violation.detail}`;
-};
+    references: () => "references"
+  })
+  return `  - ${violation.file} ${location}: ${violation.detail}`
+}
 
-const allowlistHint = `[tsconfig-overlay] an overlay may set only ${A.join(TsconfigOverlayDocumentKey.literals, ", ")} and compilerOptions { ${A.join(TsconfigOverlayCompilerOptionKey.literals, ", ")} }; move anything else into the package's tsconfig.json so build and check inherit it together`;
-const referencesHint = `[tsconfig-overlay] an overlay's references must equal those of its owner tsconfig (tsconfig.build.json when present, else tsconfig.json) verbatim (extends does not inherit them); regenerate with: ${syncCommand}`;
+const allowlistHint = `[tsconfig-overlay] an overlay may set only ${A.join(TsconfigOverlayDocumentKey.literals, ", ")} and compilerOptions { ${A.join(TsconfigOverlayCompilerOptionKey.literals, ", ")} }; move anything else into the package's tsconfig.json so build and check inherit it together`
+const referencesHint = `[tsconfig-overlay] an overlay's references must equal those of its owner tsconfig (tsconfig.build.json when present, else tsconfig.json) verbatim (extends does not inherit them); regenerate with: ${syncCommand}`
 const isReferencesViolation = (violation: TsconfigOverlayViolation): boolean =>
-  TsconfigOverlayViolationScope.is.references(violation.scope);
+  TsconfigOverlayViolationScope.is.references(violation.scope)
 
 /**
  * Fail when any workspace `tsconfig.check.json` sets a key outside the
@@ -454,47 +456,47 @@ const isReferencesViolation = (violation: TsconfigOverlayViolation): boolean =>
  */
 export const runTsconfigOverlayLint = Effect.fn("TsconfigOverlay.runTsconfigOverlayLint")(
   function* (): Effect.fn.Return<void, TsconfigOverlayReadError | CliReportedExit, FileSystem.FileSystem | Path.Path> {
-    const path = yield* Path.Path;
-    const repoRoot = normalizePath(path.resolve(process.cwd()));
+    const path = yield* Path.Path
+    const repoRoot = normalizePath(path.resolve(process.cwd()))
     const overlayCount = yield* pipe(
       overlaySearchRoots,
       Effect.forEach((root) => collectOverlayFiles(path.join(repoRoot, root)), { concurrency: 1 }),
       Effect.map(A.flatten),
       Effect.map(A.length)
-    );
-    const violations = yield* collectTsconfigOverlayViolations(repoRoot);
+    )
+    const violations = yield* collectTsconfigOverlayViolations(repoRoot)
 
     if (A.isReadonlyArrayNonEmpty(violations)) {
       const files = pipe(
         violations,
         A.map((violation) => violation.file),
         A.dedupe
-      );
+      )
       const hints = A.appendAll(
         A.some(violations, (violation) => !isReferencesViolation(violation)) ? A.of(allowlistHint) : A.empty<string>(),
         A.some(violations, isReferencesViolation) ? A.of(referencesHint) : A.empty<string>()
-      );
+      )
       yield* Console.error(
         A.join(
           [
             `[tsconfig-overlay] violation: ${A.length(violations)} finding(s) across ${A.length(files)} overlay(s)`,
             ...renderTruncatedLines({ items: violations, render: renderViolation, limit: renderedViolationLimit }),
             ...hints,
-            `[tsconfig-overlay] re-check with: ${checkCommand}`,
+            `[tsconfig-overlay] re-check with: ${checkCommand}`
           ],
           "\n"
         )
-      );
+      )
       return yield* CliReportedExit.make({
         message:
           "tsconfig-overlay: a tsconfig.check.json sets keys outside the overlay allowlist or drifts from its tsconfig.json references.",
-        exitCode: 1,
-      });
+        exitCode: 1
+      })
     }
 
-    yield* Console.log(`[tsconfig-overlay] ok: ${overlayCount} overlay(s), 0 violation(s)`);
+    yield* Console.log(`[tsconfig-overlay] ok: ${overlayCount} overlay(s), 0 violation(s)`)
   }
-);
+)
 
 /**
  * `bun run beep lint tsconfig-overlay` — fail when a `tsconfig.check.json`
@@ -516,4 +518,4 @@ export const lintTsconfigOverlayCommand = Command.make("tsconfig-overlay", {}, (
   Command.withDescription(
     "Fail when a tsconfig.check.json overlay sets keys outside the allowlist or drifts from its tsconfig.json references"
   )
-);
+)

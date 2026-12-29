@@ -16,13 +16,13 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import { dual } from "effect/Function";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual } from "effect/Function"
+import * as Str from "effect/String"
 
-const lineBreakPattern = /\r?\n/u;
+const lineBreakPattern = /\r?\n/u
 
 const decodeNumberedLines = <Row, E>(
   lines: ReadonlyArray<string>,
@@ -35,7 +35,7 @@ const decodeNumberedLines = <Row, E>(
     ),
     ({ content, lineNumber }) => decodeLine(content, lineNumber),
     { concurrency: 1 }
-  );
+  )
 
 /**
  * Read a JSONL file, decoding each non-blank line with its line number.
@@ -62,12 +62,12 @@ export const readJsonlLines: {
   <Row, E>(
     readFailure: (cause: unknown) => E,
     decodeLine: (content: string, lineNumber: number) => Effect.Effect<Row, E>
-  ): (path: string) => Effect.Effect<ReadonlyArray<Row>, E, FileSystem.FileSystem>;
+  ): (path: string) => Effect.Effect<ReadonlyArray<Row>, E, FileSystem.FileSystem>
   <Row, E>(
     path: string,
     readFailure: (cause: unknown) => E,
     decodeLine: (content: string, lineNumber: number) => Effect.Effect<Row, E>
-  ): Effect.Effect<ReadonlyArray<Row>, E, FileSystem.FileSystem>;
+  ): Effect.Effect<ReadonlyArray<Row>, E, FileSystem.FileSystem>
 } = dual(
   3,
   <Row, E>(
@@ -80,7 +80,7 @@ export const readJsonlLines: {
       Effect.mapError(readFailure),
       Effect.flatMap((text) => decodeNumberedLines(Str.split(text, lineBreakPattern), decodeLine))
     )
-);
+)
 
 /**
  * Decode the complete lines of a JSONL text that may still be appended to.
@@ -111,11 +111,11 @@ export const readJsonlLines: {
 export const decodeCompleteJsonlLines: {
   <Row, E>(
     decodeLine: (content: string, lineNumber: number) => Effect.Effect<Row, E>
-  ): (text: string) => Effect.Effect<ReadonlyArray<Row>, E>;
+  ): (text: string) => Effect.Effect<ReadonlyArray<Row>, E>
   <Row, E>(
     text: string,
     decodeLine: (content: string, lineNumber: number) => Effect.Effect<Row, E>
-  ): Effect.Effect<ReadonlyArray<Row>, E>;
+  ): Effect.Effect<ReadonlyArray<Row>, E>
 } = dual(
   2,
   <Row, E>(
@@ -123,4 +123,4 @@ export const decodeCompleteJsonlLines: {
     decodeLine: (content: string, lineNumber: number) => Effect.Effect<Row, E>
   ): Effect.Effect<ReadonlyArray<Row>, E> =>
     decodeNumberedLines(A.dropRight(Str.split(text, lineBreakPattern), 1), decodeLine)
-);
+)

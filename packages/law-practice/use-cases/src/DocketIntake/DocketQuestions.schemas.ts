@@ -6,17 +6,19 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { CalendarDate, SourceRef } from "@beep/law-practice-domain";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { DocketCandidateDate, DocketIntakeOutcome } from "./DocketIntake.schemas.ts";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketQuestions.schemas");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { CalendarDate, SourceRef } from "@beep/law-practice-domain"
 
-const OptionalText = S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
+import { DocketCandidateDate, DocketIntakeOutcome } from "./DocketIntake.schemas.ts"
 
-const OptionalDate = CalendarDate.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
+const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketQuestions.schemas")
+
+const OptionalText = S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
+
+const OptionalDate = CalendarDate.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
 
 /**
  * **Details**
@@ -41,13 +43,13 @@ export class DocketQuestionEmail extends S.Opaque<DocketQuestionEmail, { readonl
   S.Struct({
     messageLink: OptionalText.annotateKey({ description: "Link that opens the email in Outlook." }),
     receivedDate: OptionalDate.annotateKey({
-      description: "Calendar day the email was received on, in the practice time zone.",
+      description: "Calendar day the email was received on, in the practice time zone."
     }),
     sender: OptionalText.annotateKey({ description: "Sender address of the email (never logged)." }),
-    subject: OptionalText.annotateKey({ description: "Subject line of the email (never logged)." }),
+    subject: OptionalText.annotateKey({ description: "Subject line of the email (never logged)." })
   }).pipe(
     $I.annoteSchema("DocketQuestionEmail", {
-      description: "What tells the attorney which email a docket question is about.",
+      description: "What tells the attorney which email a docket question is about."
     })
   )
 ) {}
@@ -86,7 +88,7 @@ export class DocketQuestionInput extends S.Opaque<DocketQuestionInput, { readonl
     docket: OptionalText.annotateKey({ description: "Docket number of the matched matter." }),
     entryLink: OptionalText.annotateKey({ description: "Link that opens the needs-review calendar entry in Outlook." }),
     matter: OptionalText.annotateKey({
-      description: "One-line summary of what the matter lookup found (never logged).",
+      description: "One-line summary of what the matter lookup found (never logged)."
     }),
     ...DocketQuestionEmail.fields,
     sourceRefs: S.Array(SourceRef).pipe(
@@ -94,10 +96,10 @@ export class DocketQuestionInput extends S.Opaque<DocketQuestionInput, { readonl
       S.annotateKey({ description: "Filed documents the candidate dates were read from." }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
-    title: OptionalText.annotateKey({ description: "Calendar title the docket entry would carry." }),
+    title: OptionalText.annotateKey({ description: "Calendar title the docket entry would carry." })
   }).pipe(
     $I.annoteSchema("DocketQuestionInput", {
-      description: "A docket intake outcome, with what the pipeline knows about it, to raise as a question.",
+      description: "A docket intake outcome, with what the pipeline knows about it, to raise as a question."
     })
   )
 ) {}

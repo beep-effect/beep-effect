@@ -5,14 +5,15 @@
  * @since 0.0.0
  */
 
-import * as BunCrypto from "@effect/platform-bun/BunCrypto";
-import * as BunServices from "@effect/platform-bun/BunServices";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import { makeCommand } from "./Commands.ts";
-import { liveWiring } from "./Wiring.ts";
+import * as BunCrypto from "@effect/platform-bun/BunCrypto"
+import * as BunServices from "@effect/platform-bun/BunServices"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as Command from "effect/cli/Command"
+
+import { makeCommand } from "./Commands.ts"
+import { liveWiring } from "./Wiring.ts"
 
 /**
  * The whole program: parse the command line and run the chosen command. Logs
@@ -35,4 +36,4 @@ export const main = Layer.effectDiscard(Command.run(makeCommand(liveWiring), { v
   Layer.provide(Layer.succeed(Logger.LogToStderr, true)),
   Layer.build,
   Effect.scoped
-);
+)

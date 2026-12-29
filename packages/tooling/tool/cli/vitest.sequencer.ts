@@ -1,12 +1,14 @@
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { BaseSequencer } from "vitest/node";
-import { divideTestFiles } from "./src/commands/Ci/CiLptAssign.ts";
-import type { TestSpecification } from "vitest/node";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
+import type { TestSpecification } from "vitest/node"
+import { BaseSequencer } from "vitest/node"
+
+import { divideTestFiles } from "./src/commands/Ci/CiLptAssign.ts"
 
 /**
  * Build the Vitest sequencer that divides the collected test files over `--shard=<index>/<count>`.
@@ -31,35 +33,35 @@ import type { TestSpecification } from "vitest/node";
 export const makeTimedSequencer = (fileMilliseconds: Readonly<Record<string, number>>): typeof BaseSequencer =>
   class TimedSequencer extends BaseSequencer {
     private relativeFile(file: TestSpecification): string {
-      return Str.replace(`${this.ctx.config.root}/`, "")(file.moduleId);
+      return Str.replace(`${this.ctx.config.root}/`, "")(file.moduleId)
     }
 
     override shard(files: TestSpecification[]): Promise<TestSpecification[]> {
-      const shard = this.ctx.config.shard;
-      if (shard === undefined) return super.shard(files);
+      const shard = this.ctx.config.shard
+      if (shard === undefined) return super.shard(files)
       const shards = divideTestFiles({
         fileMilliseconds,
         files: A.map(files, (value) => {
-          const file = this.relativeFile(value);
-          return { file, key: `${file} ${value.project.name}`, value };
+          const file = this.relativeFile(value)
+          return { file, key: `${file} ${value.project.name}`, value }
         }),
-        shardCount: shard.count,
-      });
+        shardCount: shard.count
+      })
       return Effect.runPromise(
         Effect.succeed(
           O.match(A.get(shards, shard.index - 1), {
             onNone: A.empty<TestSpecification>,
-            onSome: ({ items }) => A.copy(items),
+            onSome: ({ items }) => A.copy(items)
           })
         )
-      );
+      )
     }
 
     override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-      if (this.ctx.config.shard === undefined) return super.sort(files);
+      if (this.ctx.config.shard === undefined) return super.sort(files)
       const untimedThenLongestFirst = Order.mapInput(Order.flip(Order.Number), (file: TestSpecification) =>
         O.getOrElse(R.get(fileMilliseconds, this.relativeFile(file)), () => Number.POSITIVE_INFINITY)
-      );
+      )
       return Effect.promise(() => super.sort(files)).pipe(
         Effect.map((sorted) =>
           A.isReadonlyArrayNonEmpty(sorted)
@@ -70,6 +72,6 @@ export const makeTimedSequencer = (fileMilliseconds: Readonly<Record<string, num
             : sorted
         ),
         Effect.runPromise
-      );
+      )
     }
-  };
+  }

@@ -5,14 +5,17 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GateReportId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as S from "effect/Schema";
-import { Count } from "./Scalars.ts";
-import { OutputStream } from "./Vocabulary.ts";
 
-const $I = $GateReportId.create("StrayOutput");
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as S from "effect/Schema"
+
+import { $GateReportId } from "@beep/identity/packages"
+
+import { Count } from "./Scalars.ts"
+import { OutputStream } from "./Vocabulary.ts"
+
+const $I = $GateReportId.create("StrayOutput")
 
 /**
  * **Example** (Build a sample)
@@ -30,10 +33,10 @@ const $I = $GateReportId.create("StrayOutput");
 export class StrayOutputSample extends S.Opaque<StrayOutputSample, { readonly brand: unique symbol }>()(
   S.Struct({
     stream: OutputStream,
-    text: S.String,
+    text: S.String
   }).pipe(
     $I.annoteSchema("StrayOutputSample", {
-      description: "One sampled stray output line and the stream it was written to.",
+      description: "One sampled stray output line and the stream it was written to."
     })
   )
 ) {}
@@ -59,18 +62,18 @@ export class StrayOutput extends S.Opaque<StrayOutput, { readonly brand: unique 
     stdout: Count,
     stderr: Count,
     bytes: Count,
-    samples: S.Array(StrayOutputSample),
+    samples: S.Array(StrayOutputSample)
   }).pipe(
     $I.annoteSchema("StrayOutput", {
-      description: "Output a run wrote directly to stdout or stderr, around the runner's console capture.",
+      description: "Output a run wrote directly to stdout or stderr, around the runner's console capture."
     })
   )
 ) {}
 
-const MAX_NOTE_SAMPLES = 3;
+const MAX_NOTE_SAMPLES = 3
 
 const streamsOf = (stray: StrayOutput): string =>
-  stray.stdout > 0 && stray.stderr > 0 ? "stdout and stderr" : stray.stdout > 0 ? "stdout" : "stderr";
+  stray.stdout > 0 && stray.stderr > 0 ? "stdout and stderr" : stray.stdout > 0 ? "stdout" : "stderr"
 
 /**
  * The note a console prints for stray output: one line naming the count, the
@@ -90,12 +93,12 @@ const streamsOf = (stray: StrayOutput): string =>
  * @since 0.0.0
  */
 export const strayOutputNote = (stray: StrayOutput): ReadonlyArray<string> => {
-  const shown = A.take(stray.samples, MAX_NOTE_SAMPLES);
-  const more = stray.total - shown.length;
-  const head = `Stray output: the run wrote ${stray.total} ${stray.total === 1 ? "line" : "lines"} directly to ${streamsOf(stray)}, bypassing the runner's console capture. A child process with inherited stdio is the usual cause; pass \`stdio: "pipe"\`.`;
+  const shown = A.take(stray.samples, MAX_NOTE_SAMPLES)
+  const more = stray.total - shown.length
+  const head = `Stray output: the run wrote ${stray.total} ${stray.total === 1 ? "line" : "lines"} directly to ${streamsOf(stray)}, bypassing the runner's console capture. A child process with inherited stdio is the usual cause; pass \`stdio: "pipe"\`.`
   return pipe(
     [head],
     A.appendAll(A.map(shown, (sample) => `  ${sample.stream}: ${sample.text}`)),
     A.appendAll(more > 0 && shown.length > 0 ? [`  (+${more} more)`] : [])
-  );
-};
+  )
+}

@@ -13,12 +13,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { PackageFailure } from "./PracticeKgMcp.errors.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
+import { PackageFailure } from "./PracticeKgMcp.errors.ts"
 
 const NativeAddonExternals: ReadonlyArray<string> = [
   "@duckdb/node-bindings-linux-x64/duckdb.node",
@@ -28,8 +29,8 @@ const NativeAddonExternals: ReadonlyArray<string> = [
   "@duckdb/node-bindings-darwin-arm64/duckdb.node",
   "@duckdb/node-bindings-darwin-x64/duckdb.node",
   "@duckdb/node-bindings-win32-arm64/duckdb.node",
-  "@duckdb/node-bindings-win32-x64/duckdb.node",
-];
+  "@duckdb/node-bindings-win32-x64/duckdb.node"
+]
 
 const ForbiddenBundleFragments: ReadonlyArray<string> = [
   "@effect/opentelemetry/",
@@ -37,8 +38,8 @@ const ForbiddenBundleFragments: ReadonlyArray<string> = [
   "capability/observability/src/server/",
   "capability/observability/src/experimental/server/",
   "@beep/observability/server",
-  "@beep/observability/experimental/server",
-];
+  "@beep/observability/experimental/server"
+]
 
 /**
  * The input module paths of a bundle that match a forbidden fragment.
@@ -61,7 +62,7 @@ export const forbiddenBundleInputs = (inputs: ReadonlyArray<string>): ReadonlyAr
   A.sort(
     A.filter(inputs, (input) => A.some(ForbiddenBundleFragments, (fragment) => Str.includes(fragment)(input))),
     Order.String
-  );
+  )
 
 /**
  * Bundles `entrypoint` for Bun with a metafile and fails when any input
@@ -88,19 +89,19 @@ export const assertBundleGraph = Effect.fn("PracticeKgBundleGraph.assert")(funct
         entrypoints: [entrypoint],
         target: "bun",
         metafile: true,
-        external: [...NativeAddonExternals],
+        external: [...NativeAddonExternals]
       }),
-    catch: (cause) => PackageFailure.make({ cause, message: "The host bundle graph could not be built." }),
-  });
+    catch: (cause) => PackageFailure.make({ cause, message: "The host bundle graph could not be built." })
+  })
   if (!build.success || build.metafile === undefined) {
-    return yield* PackageFailure.make({ message: "The host bundle graph build failed." });
+    return yield* PackageFailure.make({ message: "The host bundle graph build failed." })
   }
-  const inputs = R.keys(build.metafile.inputs);
-  const forbidden = forbiddenBundleInputs(inputs);
+  const inputs = R.keys(build.metafile.inputs)
+  const forbidden = forbiddenBundleInputs(inputs)
   if (A.isReadonlyArrayNonEmpty(forbidden)) {
     return yield* PackageFailure.make({
-      message: `The host bundle reaches forbidden modules: ${A.join(forbidden, ", ")}`,
-    });
+      message: `The host bundle reaches forbidden modules: ${A.join(forbidden, ", ")}`
+    })
   }
-  return A.length(inputs);
-});
+  return A.length(inputs)
+})

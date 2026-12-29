@@ -12,13 +12,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $GithubId } from "@beep/identity/packages";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest";
-import type { Endpoints, RequestHeaders } from "@octokit/types";
 
-const $I = $GithubId.create("Rest");
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest"
+import type { Endpoints, RequestHeaders } from "@octokit/types"
+
+import { $GithubId } from "@beep/identity/packages"
+
+const $I = $GithubId.create("Rest")
 
 /**
  * Every REST route GitHub documents, as a `"<METHOD> <path>"` literal — for
@@ -38,11 +41,11 @@ const $I = $GithubId.create("Rest");
  * @category type-level
  * @since 0.0.0
  */
-export type Route = keyof Endpoints;
+export type Route = keyof Endpoints
 
 const RequestHeadersSchema = S.declare((u: unknown): u is RequestHeaders => P.isObject(u)).pipe(
   $I.annoteSchema("RequestHeaders", { description: "Extra request headers, keyed by lowercase header name." })
-);
+)
 
 /**
  * **Details**
@@ -86,14 +89,14 @@ export class RequestExtras extends S.Opaque<RequestExtras, { readonly brand: uni
       S.Struct({
         format: S.optionalKey(S.String).pipe(
           $I.annoteKey("RequestExtras.mediaType.format", { description: "The requested media-type format." })
-        ),
+        )
       })
     ).pipe(
       $I.annoteKey("RequestExtras.mediaType", { description: 'Media-type negotiation, e.g. `{ format: "raw" }`.' })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("RequestExtras", {
-      description: "Transport knobs octokit accepts on any route, narrowed to the three this package allows.",
+      description: "Transport knobs octokit accepts on any route, narrowed to the three this package allows."
     })
   )
 ) {}
@@ -110,7 +113,7 @@ export declare namespace RequestExtras {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RequestExtras.Encoded;
+  export type Encoded = typeof RequestExtras.Encoded
 }
 
 /**
@@ -121,7 +124,7 @@ export declare namespace RequestExtras {
  * @category type-level
  * @since 0.0.0
  */
-export type Params<R extends Route> = Endpoints[R]["parameters"] & RequestExtras.Encoded;
+export type Params<R extends Route> = Endpoints[R]["parameters"] & RequestExtras.Encoded
 
 /**
  * The `data` payload `Route` returns. Octokit returns an empty string for
@@ -135,7 +138,7 @@ export type Data<R extends Route> = R extends Route
   ? [Endpoints[R]["response"]["data"]] extends [never]
     ? ""
     : Endpoints[R]["response"]["data"]
-  : never;
+  : never
 
 /**
  * The subset of routes that paginate.
@@ -153,7 +156,7 @@ export type Data<R extends Route> = R extends Route
  * @category type-level
  * @since 0.0.0
  */
-export type PaginatingRoute = keyof PaginatingEndpoints & Route;
+export type PaginatingRoute = keyof PaginatingEndpoints & Route
 
 /**
  * One element of a paginating route's collection.
@@ -175,7 +178,7 @@ export type Item<R extends PaginatingRoute> =
     ? T
     : PaginatingEndpoints[R]["response"]["data"] extends { readonly items: ReadonlyArray<infer T> }
       ? T
-      : never;
+      : never
 
 /**
  * **Gotchas**
@@ -210,9 +213,9 @@ export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique 
     /** Stop after this many pages. Absent means "until GitHub stops". */
     maxPages: S.optionalKey(S.Int.check(S.isGreaterThan(0))).pipe(
       $I.annoteKey("PageOptions.maxPages", {
-        description: 'Stop after this many pages. Absent means "until GitHub stops".',
+        description: 'Stop after this many pages. Absent means "until GitHub stops".'
       })
-    ),
+    )
   }).pipe($I.annoteSchema("PageOptions", { description: "How far a paginated read should go." }))
 ) {
   /**
@@ -229,7 +232,7 @@ export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique 
    * @category constants
    * @since 0.0.0
    */
-  static readonly all: PageOptions = PageOptions.make({ perPage: 100 });
+  static readonly all: PageOptions = PageOptions.make({ perPage: 100 })
 
   /**
    * Reads at most one page of `perPage` items.
@@ -251,6 +254,6 @@ export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique 
    * @since 0.0.0
    */
   static first(perPage: number): PageOptions {
-    return PageOptions.make({ perPage, maxPages: 1 });
+    return PageOptions.make({ perPage, maxPages: 1 })
   }
 }

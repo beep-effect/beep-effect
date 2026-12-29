@@ -10,12 +10,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
-import { applyEdits, modify } from "jsonc-parser";
-import type { FormattingOptions } from "jsonc-parser";
+import * as S from "effect/Schema"
 
-const $I = $RepoCliKitId.create("cli/Jsonc");
+import type { FormattingOptions } from "jsonc-parser"
+import { applyEdits, modify } from "jsonc-parser"
+
+import { $RepoCliKitId } from "@beep/identity/packages"
+
+const $I = $RepoCliKitId.create("cli/Jsonc")
 
 /**
  * The repo's canonical 2-space JSONC formatting options.
@@ -33,8 +35,8 @@ const $I = $RepoCliKitId.create("cli/Jsonc");
  */
 export const JSONC_FORMATTING_OPTIONS: FormattingOptions = {
   tabSize: 2,
-  insertSpaces: true,
-};
+  insertSpaces: true
+}
 
 /**
  * **Details**
@@ -60,10 +62,10 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
     content: S.String,
     path: S.Array(S.Union([S.String, S.Natural])),
     value: S.Unknown,
-    isArrayInsertion: S.optionalKey(S.Boolean),
+    isArrayInsertion: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("JsoncModification", {
-      description: "A comment-preserving JSONC modification request (content, JSON path, value, array-insertion flag).",
+      description: "A comment-preserving JSONC modification request (content, JSON path, value, array-insertion flag)."
     })
   )
 ) {}
@@ -87,19 +89,19 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
  * @since 0.0.0
  */
 export const applyJsoncModification = (request: JsoncModification): string => {
-  const indent = /^[ \t]+(?=\S)/m.exec(request.content)?.[0];
+  const indent = /^[ \t]+(?=\S)/m.exec(request.content)?.[0]
   const formattingOptions =
     indent === undefined
       ? JSONC_FORMATTING_OPTIONS
       : {
           insertSpaces: indent[0] !== "\t",
-          tabSize: indent.length,
-        };
+          tabSize: indent.length
+        }
   return applyEdits(
     request.content,
     modify(request.content, [...request.path], request.value, {
       formattingOptions,
-      ...(request.isArrayInsertion === true ? { isArrayInsertion: true } : {}),
+      ...(request.isArrayInsertion === true ? { isArrayInsertion: true } : {})
     })
-  );
-};
+  )
+}

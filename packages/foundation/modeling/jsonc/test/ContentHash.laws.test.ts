@@ -1,79 +1,81 @@
-import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint";
+import { assert, describe, it } from "@effect/vitest"
+import { assertFailure, assertSuccess, assertTrue } from "@effect/vitest/utils"
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Digest from "effect/crypto/Digest"
+
+import { JsoncFingerprint } from "@beep/jsonc/JsoncFingerprint"
 import {
   DuplicateDomainTag,
-  definePreimage,
-  mintContentHashResult,
   PreimageGoldenMismatch,
   PreimageGoldenNotCanonical,
   PreimageRegistry,
-} from "@beep/jsonc/Mint";
-import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet";
-import { ContentHash, DomainTag } from "@beep/schema/ContentHash";
-import { WellFormedText } from "@beep/schema/WellFormedText";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { assert, describe, it } from "@effect/vitest";
-import { assertFailure, assertSuccess, assertTrue } from "@effect/vitest/utils";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as N from "effect/Number";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
-import * as R from "effect/Record";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import { sha256 } from "./support/Sha256.ts";
+  definePreimage,
+  mintContentHashResult
+} from "@beep/jsonc/Mint"
+import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet"
+import { ContentHash, DomainTag } from "@beep/schema/ContentHash"
+import { WellFormedText } from "@beep/schema/WellFormedText"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-const runs = { arbitrary: fcRuns(100) };
+import { sha256 } from "./support/Sha256.ts"
+
+const runs = { arbitrary: fcRuns(100) }
 
 const Probe = S.Struct({
   label: WellFormedText,
   count: S.Int,
   tags: CanonicalHashSet(WellFormedText),
-  nested: S.Struct({ note: WellFormedText, flags: CanonicalHashSet(WellFormedText) }),
-});
-type Probe = typeof Probe.Type;
+  nested: S.Struct({ note: WellFormedText, flags: CanonicalHashSet(WellFormedText) })
+})
+type Probe = typeof Probe.Type
 
-const ProbeDomainTag = DomainTag.make("probe/v1");
+const ProbeDomainTag = DomainTag.make("probe/v1")
 
 const ProbePreimage = definePreimage({
   domainTag: ProbeDomainTag,
   schema: S.Tuple([Probe]),
   golden: {
     preimage: [{ label: "a", count: 1, tags: ["x", "y"], nested: { note: "n", flags: [] } }],
-    hash: ContentHash.make("sha256:ddd15834784fbd86fd5a4e93aac42aa69ed0e398046cdda2f7c899faf8af7c5d"),
-  },
-});
+    hash: ContentHash.make("sha256:ddd15834784fbd86fd5a4e93aac42aa69ed0e398046cdda2f7c899faf8af7c5d")
+  }
+})
 
 const NotePreimage = definePreimage({
   domainTag: DomainTag.make("note/v1"),
   schema: S.Tuple([WellFormedText]),
   golden: {
     preimage: ["a"],
-    hash: ContentHash.make("sha256:44da07127ddac1ee888bfce049db05a9d02cb265967584e1161ec81c77d21208"),
-  },
-});
+    hash: ContentHash.make("sha256:44da07127ddac1ee888bfce049db05a9d02cb265967584e1161ec81c77d21208")
+  }
+})
 
-const encodeProbe = S.encodeResult(Probe);
-const decodeProbe = S.decodeUnknownResult(Probe);
-const mint = mintContentHashResult(sha256);
-const mintProbe = ProbePreimage.mintResult(sha256);
-const sameProbe = S.toEquivalence(Probe);
-const isContentHash = S.is(ContentHash);
+const encodeProbe = S.encodeResult(Probe)
+const decodeProbe = S.decodeUnknownResult(Probe)
+const mint = mintContentHashResult(sha256)
+const mintProbe = ProbePreimage.mintResult(sha256)
+const sameProbe = S.toEquivalence(Probe)
+const isContentHash = S.is(ContentHash)
 
 const ScrambleWeights = S.Struct({
   outerKeys: S.Tuple([S.Int, S.Int, S.Int, S.Int]),
   nestedKeys: S.Tuple([S.Int, S.Int]),
   tags: S.Array(S.Int),
-  flags: S.Array(S.Int),
-});
-type ScrambleWeights = typeof ScrambleWeights.Type;
+  flags: S.Array(S.Int)
+})
+type ScrambleWeights = typeof ScrambleWeights.Type
 
 const weightAt = (weights: ReadonlyArray<number>, index: number): number =>
-  A.isReadonlyArrayNonEmpty(weights) ? A.getUnsafe(weights, index % weights.length) : 0;
+  A.isReadonlyArrayNonEmpty(weights) ? A.getUnsafe(weights, index % weights.length) : 0
 
 const byWeight = <Item>(items: ReadonlyArray<Item>, weights: ReadonlyArray<number>): Array<Item> =>
   pipe(
@@ -83,10 +85,10 @@ const byWeight = <Item>(items: ReadonlyArray<Item>, weights: ReadonlyArray<numbe
     ),
     A.sort(Order.mapInput(Order.Number, ([, weight]: readonly [Item, number]) => weight)),
     A.map(([item]) => item)
-  );
+  )
 
 const reorderKeys = (record: R.ReadonlyRecord<string, unknown>, weights: ReadonlyArray<number>) =>
-  R.fromEntries(byWeight(R.toEntries(record), weights));
+  R.fromEntries(byWeight(R.toEntries(record), weights))
 
 const shuffleByWeightRepeatingEvenWeighted = (
   members: ReadonlyArray<string>,
@@ -95,85 +97,85 @@ const shuffleByWeightRepeatingEvenWeighted = (
   A.appendAll(
     byWeight(members, weights),
     A.filter(members, (_, index) => N.remainder(weightAt(weights, index), 2) === 0)
-  );
+  )
 
 const scrambleKeys = (encoded: typeof Probe.Encoded, scramble: ScrambleWeights) =>
-  reorderKeys({ ...encoded, nested: reorderKeys(encoded.nested, scramble.nestedKeys) }, scramble.outerKeys);
+  reorderKeys({ ...encoded, nested: reorderKeys(encoded.nested, scramble.nestedKeys) }, scramble.outerKeys)
 
 const scrambleAll = (encoded: typeof Probe.Encoded, scramble: ScrambleWeights) =>
   scrambleKeys(
     {
       ...encoded,
       tags: shuffleByWeightRepeatingEvenWeighted(encoded.tags, scramble.tags),
-      nested: { ...encoded.nested, flags: shuffleByWeightRepeatingEvenWeighted(encoded.nested.flags, scramble.flags) },
+      nested: { ...encoded.nested, flags: shuffleByWeightRepeatingEvenWeighted(encoded.nested.flags, scramble.flags) }
     },
     scramble
-  );
+  )
 
 const ProbeTwoDecodedScramblesAndTheirHashes = Arbitrary.all([
   Arbitrary.schema(Probe),
   Arbitrary.schema(ScrambleWeights),
-  Arbitrary.schema(ScrambleWeights),
+  Arbitrary.schema(ScrambleWeights)
 ]).pipe(
   Arbitrary.map(([probe, first, second]) => {
-    const encoded = Result.getOrThrow(encodeProbe(probe));
-    const left = Result.getOrThrow(decodeProbe(scrambleAll(encoded, first)));
-    const right = Result.getOrThrow(decodeProbe(scrambleAll(encoded, second)));
+    const encoded = Result.getOrThrow(encodeProbe(probe))
+    const left = Result.getOrThrow(decodeProbe(scrambleAll(encoded, first)))
+    const right = Result.getOrThrow(decodeProbe(scrambleAll(encoded, second)))
     return {
       probe,
       left,
       right,
-      hashes: A.map([probe, left, right], (value: Probe) => Result.getOrThrow(mintProbe([value]))),
-    };
+      hashes: A.map([probe, left, right], (value: Probe) => Result.getOrThrow(mintProbe([value])))
+    }
   })
-);
+)
 
 const KeyOrders = Arbitrary.all([Arbitrary.schema(Probe), Arbitrary.schema(ScrambleWeights)]).pipe(
   Arbitrary.map(([probe, scramble]) => {
-    const encoded = Result.getOrThrow(encodeProbe(probe));
+    const encoded = Result.getOrThrow(encodeProbe(probe))
     return {
       inOrder: mint(ProbeDomainTag, [encoded]),
-      reordered: mint(ProbeDomainTag, [scrambleKeys(encoded, scramble)]),
-    };
+      reordered: mint(ProbeDomainTag, [scrambleKeys(encoded, scramble)])
+    }
   })
-);
+)
 
 describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests on CanonicalHashSet in the preimage schema", () => {
   it.prop(
     "L0-2 equivalent records hash alike under key order and under two orderings and duplications of one set",
     [ProbeTwoDecodedScramblesAndTheirHashes],
     ([{ probe, left, right, hashes }]) => {
-      assertTrue(sameProbe(probe, left));
-      assertTrue(sameProbe(probe, right));
-      const [first, ...rest] = hashes;
-      assertTrue(isContentHash(first));
-      assert.deepStrictEqual(rest, [first, first]);
+      assertTrue(sameProbe(probe, left))
+      assertTrue(sameProbe(probe, right))
+      const [first, ...rest] = hashes
+      assertTrue(isContentHash(first))
+      assert.deepStrictEqual(rest, [first, first])
     },
     runs
-  );
+  )
 
   it.prop(
     "L0-2 object key order never changes the minted hash",
     [KeyOrders],
     ([{ inOrder, reordered }]) => {
-      assertTrue(inOrder.pipe(Result.isSuccess));
-      assert.deepStrictEqual(reordered, inOrder);
+      assertTrue(inOrder.pipe(Result.isSuccess))
+      assert.deepStrictEqual(reordered, inOrder)
     },
     runs
-  );
+  )
 
   it.prop(
     "L0-2 another domain or another version of one domain hashes the same preimage apart",
     [Probe],
     ([probe]) => {
-      const encoded = Result.getOrThrow(encodeProbe(probe));
+      const encoded = Result.getOrThrow(encodeProbe(probe))
       const hashes = A.map(["probe/v1", "probe/v2", "other/v1"], (tag) =>
         Result.getOrThrow(mint(DomainTag.make(tag), [encoded]))
-      );
-      assert.strictEqual(HashSet.size(HashSet.fromIterable(hashes)), 3);
+      )
+      assert.strictEqual(HashSet.size(HashSet.fromIterable(hashes)), 3)
     },
     runs
-  );
+  )
 
   it.layer(Digest.layerWebCrypto)("through the Digest service", (it) => {
     it.effect.prop(
@@ -181,78 +183,78 @@ describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests 
       [Probe],
       ([probe]) => ProbePreimage.mint([probe]).pipe(Effect.map((hash) => assertSuccess(mintProbe([probe]), hash))),
       runs
-    );
+    )
 
     it.effect("L0-2 the golden vectors hold through the Digest service", () =>
       Effect.fromResult(PreimageRegistry.make([NotePreimage, ProbePreimage])).pipe(
         Effect.flatMap((registry) => registry.verifyGoldens())
       )
-    );
-  });
+    )
+  })
 
   describe("golden vectors", () => {
     it("L0-2 every declared preimage mints its committed golden hash", () => {
-      const registry = PreimageRegistry.make([NotePreimage, ProbePreimage]);
-      assertTrue(registry.pipe(Result.isSuccess));
-      assertSuccess(registry.pipe(Result.flatMap((declared) => declared.verifyGoldensResult(sha256))), undefined);
-    });
+      const registry = PreimageRegistry.make([NotePreimage, ProbePreimage])
+      assertTrue(registry.pipe(Result.isSuccess))
+      assertSuccess(registry.pipe(Result.flatMap((declared) => declared.verifyGoldensResult(sha256))), undefined)
+    })
 
     it("L0-2 the probe/v1 golden hashes these canonical bytes, domain tag first", () => {
       assertSuccess(
         JsoncFingerprint.canonicalizeResult(A.prepend(ProbePreimage.golden.preimage, ProbePreimage.domainTag)),
         '["probe/v1",{"count":1,"label":"a","nested":{"flags":[],"note":"n"},"tags":["x","y"]}]'
-      );
-    });
+      )
+    })
 
     it("L0-2 a duplicate domain tag is refused", () => {
       assertFailure(
         PreimageRegistry.make([NotePreimage, ProbePreimage, NotePreimage]),
         DuplicateDomainTag.make({ domainTag: NotePreimage.domainTag })
-      );
-    });
+      )
+    })
 
     it("L0-2 a registry finds each declared domain tag and misses an undeclared one", () => {
-      const registry = Result.getOrThrow(PreimageRegistry.make([NotePreimage, ProbePreimage]));
-      assert.deepStrictEqual(registry.get(NotePreimage.domainTag), O.some(NotePreimage));
-      assert.deepStrictEqual(registry.get(ProbeDomainTag), O.some(ProbePreimage));
-      assert.deepStrictEqual(registry.get(DomainTag.make("unknown/v1")), O.none());
-    });
+      const registry = Result.getOrThrow(PreimageRegistry.make([NotePreimage, ProbePreimage]))
+      assert.deepStrictEqual(registry.get(NotePreimage.domainTag), O.some(NotePreimage))
+      assert.deepStrictEqual(registry.get(ProbeDomainTag), O.some(ProbePreimage))
+      assert.deepStrictEqual(registry.get(DomainTag.make("unknown/v1")), O.none())
+    })
 
     it("L0-2 a golden that records another hash is refused", () => {
       const stale = definePreimage({
         ...ProbePreimage,
-        golden: { ...ProbePreimage.golden, hash: NotePreimage.golden.hash },
-      });
+        golden: { ...ProbePreimage.golden, hash: NotePreimage.golden.hash }
+      })
       assertFailure(
         stale.verifyGoldenResult(sha256),
         PreimageGoldenMismatch.make({
           domainTag: ProbeDomainTag,
           expected: NotePreimage.golden.hash,
-          actual: ProbePreimage.golden.hash,
+          actual: ProbePreimage.golden.hash
         })
-      );
-    });
+      )
+    })
 
     it("L0-2 a golden whose recorded set is unsorted or repeats a member is refused", () => {
-      const canonical = ProbePreimage.golden.preimage[0];
+      const canonical = ProbePreimage.golden.preimage[0]
       const recordedTags = [
         ["y", "x"],
-        ["x", "x", "y"],
-      ] as const;
+        ["x", "x", "y"]
+      ] as const
       A.forEach(recordedTags, (tags) => {
         const loose = definePreimage({
           ...ProbePreimage,
-          golden: { ...ProbePreimage.golden, preimage: [{ ...canonical, tags }] },
-        });
+          golden: { ...ProbePreimage.golden, preimage: [{ ...canonical, tags }] }
+        })
         const expected = PreimageGoldenNotCanonical.make({
           domainTag: ProbeDomainTag,
           recorded: Result.getOrThrow(JsoncFingerprint.canonicalizeResult(loose.golden.preimage)),
-          canonical: Result.getOrThrow(JsoncFingerprint.canonicalizeResult(ProbePreimage.golden.preimage)),
-        });
-        assertFailure(loose.verifyGoldenResult(sha256), expected);
-      });
-    });
-  });
+          canonical: Result.getOrThrow(JsoncFingerprint.canonicalizeResult(ProbePreimage.golden.preimage))
+        })
+        assertFailure(loose.verifyGoldenResult(sha256), expected)
+      })
+    })
+  })
 
   it.layer(Digest.layerWebCrypto)("a non-canonical golden through the Digest service", (it) => {
     it.effect("L0-2 the Digest-service golden check refuses an unsorted recorded set", () =>
@@ -260,14 +262,14 @@ describe("ContentHash laws: RFC 8785 sorts object keys only, so set order rests 
         ...ProbePreimage,
         golden: {
           ...ProbePreimage.golden,
-          preimage: [{ ...ProbePreimage.golden.preimage[0], tags: ["y", "x"] }],
-        },
+          preimage: [{ ...ProbePreimage.golden.preimage[0], tags: ["y", "x"] }]
+        }
       })
         .verifyGolden()
         .pipe(
           Effect.flip,
           Effect.map((error) => assert.strictEqual(error._tag, "PreimageGoldenNotCanonical"))
         )
-    );
-  });
-});
+    )
+  })
+})

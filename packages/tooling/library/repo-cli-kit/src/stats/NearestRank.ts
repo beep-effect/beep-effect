@@ -5,11 +5,11 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as Num from "effect/Number";
-import * as Order from "effect/Order";
-import type * as O from "effect/Option";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as Num from "effect/Number"
+import type * as O from "effect/Option"
+import * as Order from "effect/Order"
 
 /**
  * Pick the nearest-rank percentile of a sample.
@@ -39,10 +39,10 @@ import type * as O from "effect/Option";
  * @since 0.0.0
  */
 export const nearestRank: {
-  (quantile: number): (values: ReadonlyArray<number>) => O.Option<number>;
-  (values: ReadonlyArray<number>, quantile: number): O.Option<number>;
+  (quantile: number): (values: ReadonlyArray<number>) => O.Option<number>
+  (values: ReadonlyArray<number>, quantile: number): O.Option<number>
 } = dual(2, (values: ReadonlyArray<number>, quantile: number): O.Option<number> => {
-  const sorted = A.sort(values, Order.Number);
-  const count = A.length(sorted);
-  return A.get(sorted, Num.clamp(Math.ceil(quantile * count) - 1, { minimum: 0, maximum: count - 1 }));
-});
+  const sorted = A.sort(values, Order.Number)
+  const count = A.length(sorted)
+  return A.get(sorted, Num.clamp(Math.ceil(quantile * count) - 1, { minimum: 0, maximum: count - 1 }))
+})

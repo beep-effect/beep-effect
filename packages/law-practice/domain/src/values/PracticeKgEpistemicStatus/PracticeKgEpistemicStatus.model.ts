@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/PracticeKgEpistemicStatus");
+const $I = $LawPracticeDomainId.create("values/PracticeKgEpistemicStatus")
 
 /**
  * Epistemic labels stored on practice knowledge-graph projections.
@@ -43,12 +43,12 @@ export const PracticeKgEpistemicStatus = LiteralKit([
   "derived-from-official-records",
   "candidate-unreviewed",
   "mention-derived",
-  "recycled-unverified",
+  "recycled-unverified"
 ]).pipe(
   $I.annoteSchema("PracticeKgEpistemicStatus", {
-    description: "Authority label distinguishing deterministic spine rows from candidate claims.",
+    description: "Authority label distinguishing deterministic spine rows from candidate claims."
   })
-);
+)
 
 /**
  * **Example** (Check settled status)
@@ -65,4 +65,4 @@ export const PracticeKgEpistemicStatus = LiteralKit([
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgEpistemicStatus = typeof PracticeKgEpistemicStatus.Type;
+export type PracticeKgEpistemicStatus = typeof PracticeKgEpistemicStatus.Type

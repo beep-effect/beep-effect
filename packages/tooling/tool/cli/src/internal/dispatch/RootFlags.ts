@@ -13,4 +13,4 @@
  * @category configuration
  * @since 0.0.0
  */
-export const ROOT_VALUE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--log-level"];
+export const ROOT_VALUE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--log-level"]

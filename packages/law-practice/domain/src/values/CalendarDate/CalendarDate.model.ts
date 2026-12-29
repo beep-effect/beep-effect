@@ -15,12 +15,13 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages";
-import { daysInMonth, LocalDateFromString } from "@beep/schema/LocalDate";
-import * as S from "effect/Schema";
-import type { LocalDate } from "@beep/schema/LocalDate";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeDomainId.create("values/CalendarDate/CalendarDate.model");
+import { $LawPracticeDomainId } from "@beep/identity/packages"
+import type { LocalDate } from "@beep/schema/LocalDate"
+import { LocalDateFromString, daysInMonth } from "@beep/schema/LocalDate"
+
+const $I = $LawPracticeDomainId.create("values/CalendarDate/CalendarDate.model")
 
 /**
  * **Details**
@@ -48,14 +49,14 @@ export const CalendarDate = LocalDateFromString.check(
     $I.annote("CalendarDateDayInMonthCheck", {
       title: "Day exists in its month",
       description: "The day of the month exists in that month and year, so February 30 is rejected.",
-      message: "Expected a calendar date whose day exists in its month.",
+      message: "Expected a calendar date whose day exists in its month."
     })
   )
 ).pipe(
   $I.annoteSchema("CalendarDate", {
-    description: "A day that exists in its month, encoded as an ISO date string (YYYY-MM-DD).",
+    description: "A day that exists in its month, encoded as an ISO date string (YYYY-MM-DD)."
   })
-);
+)
 
 /**
  * Decoded type of {@link CalendarDate}: a `LocalDate`.
@@ -63,4 +64,4 @@ export const CalendarDate = LocalDateFromString.check(
  * @category models
  * @since 0.0.0
  */
-export type CalendarDate = typeof CalendarDate.Type;
+export type CalendarDate = typeof CalendarDate.Type

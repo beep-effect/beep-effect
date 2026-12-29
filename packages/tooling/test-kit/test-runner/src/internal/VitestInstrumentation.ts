@@ -1,52 +1,53 @@
-import { aroundEach, TestRunner } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as Cause from "effect/Cause";
-import * as Clock from "effect/Clock";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { dual, pipe } from "effect/Function";
-import * as Inspectable from "effect/Inspectable";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as Match from "effect/Match";
-import * as MutableRef from "effect/MutableRef";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Scope from "effect/Scope";
-import { TestContextUnavailable, TestHang } from "../Vitest.errors.ts";
-import type { TestContext, Vitest } from "@effect/vitest";
+import type { TestContext, Vitest } from "@effect/vitest"
+import { TestRunner, aroundEach } from "@effect/vitest"
+import * as Arr from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Clock from "effect/Clock"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { dual, pipe } from "effect/Function"
+import * as Inspectable from "effect/Inspectable"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as Match from "effect/Match"
+import * as MutableRef from "effect/MutableRef"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Scope from "effect/Scope"
 
-const liveClock = Effect.runSync(Clock.Clock);
-const WatchdogMaximumMarginMillis = 250;
-const WatchdogMinimumReliableMarginMillis = 25;
-const WatchdogMarginRatio = 0.05;
+import { TestContextUnavailable, TestHang } from "../Vitest.errors.ts"
+
+const liveClock = Effect.runSync(Clock.Clock)
+const WatchdogMaximumMarginMillis = 250
+const WatchdogMinimumReliableMarginMillis = 25
+const WatchdogMarginRatio = 0.05
 
 const traceEnabled = Effect.gen(function* () {
-  const explicit = yield* Config.option(Config.String("BEEP_TEST_TRACE"));
-  const ci = yield* Config.Boolean("CI").pipe(Config.withDefault(false));
-  return O.contains(explicit, "1") || ci;
-}).pipe(Effect.orElseSucceed(() => false));
+  const explicit = yield* Config.option(Config.String("BEEP_TEST_TRACE"))
+  const ci = yield* Config.Boolean("CI").pipe(Config.withDefault(false))
+  return O.contains(explicit, "1") || ci
+}).pipe(Effect.orElseSucceed(() => false))
 
 interface ResolvedTestTask {
-  readonly fullTestName: string;
-  readonly name: string;
-  readonly timeout: number;
+  readonly fullTestName: string
+  readonly name: string
+  readonly timeout: number
 }
 
 interface PropertyRunState {
-  deadlineMillis: O.Option<number>;
-  finish: O.Option<() => Promise<void>>;
-  readonly lastLogLine: MutableRef.MutableRef<O.Option<string>>;
-  outcome: "failure" | "interrupted" | "success";
-  startedAtMillis: O.Option<number>;
-  watchdogBudgetMillis: O.Option<number>;
+  deadlineMillis: O.Option<number>
+  finish: O.Option<() => Promise<void>>
+  readonly lastLogLine: MutableRef.MutableRef<O.Option<string>>
+  outcome: "failure" | "interrupted" | "success"
+  startedAtMillis: O.Option<number>
+  watchdogBudgetMillis: O.Option<number>
 }
 
 // decision: execution-state-keyed-by-identity
 interface TestExecutionState {
-  readonly propertyRuns: Array<readonly [registration: object, propertyRun: PropertyRunState]>;
+  readonly propertyRuns: Array<readonly [registration: object, propertyRun: PropertyRunState]>
 }
 
 const makePropertyRunState = (): PropertyRunState => ({
@@ -55,53 +56,53 @@ const makePropertyRunState = (): PropertyRunState => ({
   startedAtMillis: O.none(),
   deadlineMillis: O.none(),
   outcome: "success",
-  watchdogBudgetMillis: O.none(),
-});
+  watchdogBudgetMillis: O.none()
+})
 
 // decision: execution-state-keyed-by-identity
 // oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const testExecutions = new WeakMap<TestContext, TestExecutionState>();
+const testExecutions = new WeakMap<TestContext, TestExecutionState>()
 
-const taskName = (task: ResolvedTestTask): string => task.fullTestName || task.name;
+const taskName = (task: ResolvedTestTask): string => task.fullTestName || task.name
 
 const taskFromContext = (context: TestContext): ResolvedTestTask => {
-  const task = context.task;
-  return { fullTestName: task.fullTestName, name: task.name, timeout: task.timeout };
-};
+  const task = context.task
+  return { fullTestName: task.fullTestName, name: task.name, timeout: task.timeout }
+}
 
 const watchdogBudget = (timeout: number): O.Option<number> => {
   if (!globalThis.Number.isFinite(timeout) || timeout <= 0) {
-    return O.none();
+    return O.none()
   }
   if (timeout <= WatchdogMinimumReliableMarginMillis) {
-    const subMillisecondBudget = timeout / 2;
-    return subMillisecondBudget > 0 ? O.some(subMillisecondBudget) : O.none();
+    const subMillisecondBudget = timeout / 2
+    return subMillisecondBudget > 0 ? O.some(subMillisecondBudget) : O.none()
   }
   const margin = Num.min(
     WatchdogMaximumMarginMillis,
     Num.max(WatchdogMinimumReliableMarginMillis, timeout * WatchdogMarginRatio)
-  );
-  return O.some(timeout - margin);
-};
+  )
+  return O.some(timeout - margin)
+}
 
 const renderLogLine = (message: unknown): string =>
   pipe(
     Arr.ensure(message),
     Arr.map((part) => Inspectable.toStringUnknown(part, 0)),
     Arr.join(" ")
-  );
+  )
 
 const outcomeOf = <A, E>(exit: Exit.Exit<A, E>): PropertyRunState["outcome"] => {
   if (Exit.isSuccess(exit)) {
-    return "success";
+    return "success"
   }
-  return Cause.hasInterrupts(exit.cause) ? "interrupted" : "failure";
-};
+  return Cause.hasInterrupts(exit.cause) ? "interrupted" : "failure"
+}
 
 const retainFailureOutcome = (
   current: PropertyRunState["outcome"],
   next: PropertyRunState["outcome"]
-): PropertyRunState["outcome"] => (current === "success" ? next : current);
+): PropertyRunState["outcome"] => (current === "success" ? next : current)
 
 const provideLoggerLayer = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
@@ -109,7 +110,7 @@ const provideLoggerLayer = <A, E, R>(
 ): Effect.Effect<A, E, R | Scope.Scope> =>
   Scope.Scope.use((scope) =>
     Layer.buildWithScope(layer, scope).pipe(Effect.flatMap((context) => Effect.provide(effect, context)))
-  );
+  )
 
 const startTestLifecycle = Effect.fnUntraced(function* (
   name: string,
@@ -120,18 +121,18 @@ const startTestLifecycle = Effect.fnUntraced(function* (
   propertyRun?: PropertyRunState
 ) {
   if (shouldTrace && (propertyRun === undefined || isFirstPropertyTrial)) {
-    yield* Effect.log("effect-vitest test start").pipe(Effect.annotateLogs({ event: "start", testName: name }));
+    yield* Effect.log("effect-vitest test start").pipe(Effect.annotateLogs({ event: "start", testName: name }))
   }
 
   if (propertyRun !== undefined && isFirstPropertyTrial && shouldTrace) {
-    const currentLoggers = yield* Logger.CurrentLoggers;
-    const context1 = yield* Effect.context<never>();
-    const runInContext = Effect.runPromiseWith(context1);
+    const currentLoggers = yield* Logger.CurrentLoggers
+    const context1 = yield* Effect.context<never>()
+    const runInContext = Effect.runPromiseWith(context1)
     propertyRun.finish = O.some(() =>
       runInContext(
         monotonicMillis.pipe(
           Effect.flatMap((endedAtMillis) => {
-            const durationMillis = endedAtMillis - startedAtMillis;
+            const durationMillis = endedAtMillis - startedAtMillis
             return Effect.log(
               `effect-vitest test end outcome=${propertyRun.outcome} durationMillis=${durationMillis}`
             ).pipe(
@@ -139,16 +140,16 @@ const startTestLifecycle = Effect.fnUntraced(function* (
                 durationMillis,
                 event: "end",
                 outcome: propertyRun.outcome,
-                testName: name,
+                testName: name
               })
-            );
+            )
           }),
           Effect.provideService(Logger.CurrentLoggers, currentLoggers)
         )
       )
-    );
+    )
   }
-});
+})
 
 const instrumentEffect = Effect.fnUntraced(function* <A, E, R>(
   self: Effect.Effect<A, E, R>,
@@ -156,38 +157,38 @@ const instrumentEffect = Effect.fnUntraced(function* <A, E, R>(
   clock: Clock.Clock,
   propertyRun?: PropertyRunState
 ) {
-  const monotonicMillis = Effect.map(clock.monotonicTimeNanos, (nanos) => globalThis.Number(nanos) / 1_000_000);
-  const name = taskName(task);
-  const lastLogLine = propertyRun?.lastLogLine ?? MutableRef.make(O.none<string>());
+  const monotonicMillis = Effect.map(clock.monotonicTimeNanos, (nanos) => globalThis.Number(nanos) / 1_000_000)
+  const name = taskName(task)
+  const lastLogLine = propertyRun?.lastLogLine ?? MutableRef.make(O.none<string>())
   const captureLogger = Logger.make<unknown, void>(({ message }) => {
-    MutableRef.set(lastLogLine, O.some(renderLogLine(message)));
-  });
-  const shouldTrace = yield* traceEnabled;
-  const loggerLayer = Logger.layer(shouldTrace ? [Logger.consolePretty()] : [], { mergeWithExisting: true });
-  const captureLoggerLayer = Logger.layer([captureLogger], { mergeWithExisting: true });
-  const startedAtMillis = yield* monotonicMillis;
-  const isFirstPropertyTrial = propertyRun !== undefined && O.isNone(propertyRun.startedAtMillis);
+    MutableRef.set(lastLogLine, O.some(renderLogLine(message)))
+  })
+  const shouldTrace = yield* traceEnabled
+  const loggerLayer = Logger.layer(shouldTrace ? [Logger.consolePretty()] : [], { mergeWithExisting: true })
+  const captureLoggerLayer = Logger.layer([captureLogger], { mergeWithExisting: true })
+  const startedAtMillis = yield* monotonicMillis
+  const isFirstPropertyTrial = propertyRun !== undefined && O.isNone(propertyRun.startedAtMillis)
   if (isFirstPropertyTrial) {
-    propertyRun.startedAtMillis = O.some(startedAtMillis);
-    propertyRun.watchdogBudgetMillis = watchdogBudget(task.timeout);
+    propertyRun.startedAtMillis = O.some(startedAtMillis)
+    propertyRun.watchdogBudgetMillis = watchdogBudget(task.timeout)
     propertyRun.deadlineMillis = O.map(propertyRun.watchdogBudgetMillis, (timeoutMillis) =>
       Num.sum(startedAtMillis, timeoutMillis)
-    );
+    )
   }
 
   return yield* provideLoggerLayer(
     Effect.gen(function* () {
-      yield* startTestLifecycle(name, shouldTrace, startedAtMillis, monotonicMillis, isFirstPropertyTrial, propertyRun);
+      yield* startTestLifecycle(name, shouldTrace, startedAtMillis, monotonicMillis, isFirstPropertyTrial, propertyRun)
 
       const body: Effect.Effect<Exit.Exit<A, E | TestHang>, never, R | Scope.Scope> = Effect.exit(
         provideLoggerLayer(self, captureLoggerLayer)
-      );
+      )
       const watchdogExpired = (timeoutMillis: number) =>
         Effect.sync(() =>
           TestHang.make({
             lastLogLine: MutableRef.get(lastLogLine),
             testName: name,
-            timeoutMillis,
+            timeoutMillis
           })
         ).pipe(
           Effect.tap((error) =>
@@ -198,14 +199,14 @@ const instrumentEffect = Effect.fnUntraced(function* <A, E, R>(
               : Effect.void
           ),
           Effect.map(Exit.fail)
-        );
-      const armedAtMillis = yield* monotonicMillis;
+        )
+      const armedAtMillis = yield* monotonicMillis
       const watchdog =
         propertyRun === undefined
           ? O.map(watchdogBudget(task.timeout), (timeoutMillis) => ({
               reportMillis: timeoutMillis,
               sleepMillis: timeoutMillis,
-              wait: Effect.provideService(Effect.sleep(timeoutMillis), Clock.Clock, clock),
+              wait: Effect.provideService(Effect.sleep(timeoutMillis), Clock.Clock, clock)
             }))
           : O.zipWith(
               propertyRun.deadlineMillis,
@@ -217,66 +218,66 @@ const instrumentEffect = Effect.fnUntraced(function* <A, E, R>(
                 // too, by reading NOW again in the watchdog branch itself.
                 wait: monotonicMillis.pipe(
                   Effect.flatMap((nowMillis) => {
-                    const remainingMillis = deadlineMillis - nowMillis;
+                    const remainingMillis = deadlineMillis - nowMillis
                     return remainingMillis <= 0
                       ? Effect.void
-                      : Effect.provideService(Effect.sleep(remainingMillis), Clock.Clock, clock);
+                      : Effect.provideService(Effect.sleep(remainingMillis), Clock.Clock, clock)
                   })
-                ),
+                )
               })
-            );
+            )
       const winner = O.match(watchdog, {
         onNone: (): Effect.Effect<Exit.Exit<A, E | TestHang>, never, R | Scope.Scope> => body,
         onSome: ({
           reportMillis,
           sleepMillis,
-          wait,
+          wait
         }): Effect.Effect<Exit.Exit<A, E | TestHang>, never, R | Scope.Scope> =>
           sleepMillis <= 0
             ? watchdogExpired(reportMillis)
-            : Effect.raceFirst(body, wait.pipe(Effect.andThen(watchdogExpired(reportMillis)))),
-      });
-      const exit = yield* winner;
-      const outcome = outcomeOf(exit);
+            : Effect.raceFirst(body, wait.pipe(Effect.andThen(watchdogExpired(reportMillis))))
+      })
+      const exit = yield* winner
+      const outcome = outcomeOf(exit)
       if (propertyRun !== undefined) {
-        propertyRun.outcome = retainFailureOutcome(propertyRun.outcome, outcome);
+        propertyRun.outcome = retainFailureOutcome(propertyRun.outcome, outcome)
       }
 
       if (shouldTrace && propertyRun === undefined) {
-        const endedAtMillis = yield* monotonicMillis;
-        const durationMillis = endedAtMillis - startedAtMillis;
+        const endedAtMillis = yield* monotonicMillis
+        const durationMillis = endedAtMillis - startedAtMillis
         yield* Effect.log(`effect-vitest test end outcome=${outcome} durationMillis=${durationMillis}`).pipe(
           Effect.annotateLogs({
             durationMillis,
             event: "end",
             outcome,
-            testName: name,
+            testName: name
           })
-        );
+        )
       }
 
-      return yield* exit;
+      return yield* exit
     }),
     loggerLayer
-  );
-});
+  )
+})
 
 const missingTestContext = (method: string): Effect.Effect<never, TestContextUnavailable> =>
-  Effect.fail(TestContextUnavailable.make({ method }));
+  Effect.fail(TestContextUnavailable.make({ method }))
 
 const propertyRunFor = (registration: object, context: TestContext): PropertyRunState | undefined => {
-  const execution = testExecutions.get(context);
+  const execution = testExecutions.get(context)
   if (execution === undefined) {
-    return undefined;
+    return undefined
   }
-  const existing = Arr.findFirst(execution.propertyRuns, ([token]) => token === registration);
+  const existing = Arr.findFirst(execution.propertyRuns, ([token]) => token === registration)
   if (O.isSome(existing)) {
-    return existing.value[1];
+    return existing.value[1]
   }
-  const propertyRun = makePropertyRunState();
-  execution.propertyRuns.push([registration, propertyRun]);
-  return propertyRun;
-};
+  const propertyRun = makePropertyRunState()
+  execution.propertyRuns.push([registration, propertyRun])
+  return propertyRun
+}
 
 const finishPropertyRuns = (execution: TestExecutionState): Promise<void> =>
   Effect.forEach(
@@ -284,36 +285,36 @@ const finishPropertyRuns = (execution: TestExecutionState): Promise<void> =>
     ([, propertyRun]) =>
       O.match(propertyRun.finish, {
         onNone: () => Effect.void,
-        onSome: (finish) => Effect.promise(finish),
+        onSome: (finish) => Effect.promise(finish)
       }),
     { concurrency: 1, discard: true }
-  ).pipe(Effect.runPromise);
+  ).pipe(Effect.runPromise)
 
 // Coverage reuses this module across files, while hooks belong to the current suite.
 // oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const instrumentedSuites = new WeakSet<object>();
+const instrumentedSuites = new WeakSet<object>()
 
 const ensureExecutionContext = (): void => {
-  const collector = TestRunner.getCurrentSuite();
-  const suite = collector.suite ?? collector.file;
+  const collector = TestRunner.getCurrentSuite()
+  const suite = collector.suite ?? collector.file
   if (instrumentedSuites.has(suite)) {
-    return;
+    return
   }
-  instrumentedSuites.add(suite);
+  instrumentedSuites.add(suite)
   aroundEach((runTest, context) => {
-    const ownedByAncestorSuite = testExecutions.has(context);
+    const ownedByAncestorSuite = testExecutions.has(context)
     if (ownedByAncestorSuite) {
-      return runTest();
+      return runTest()
     }
-    const execution: TestExecutionState = { propertyRuns: [] };
-    testExecutions.set(context, execution);
+    const execution: TestExecutionState = { propertyRuns: [] }
+    testExecutions.set(context, execution)
     return runTest()
       .finally(() => finishPropertyRuns(execution))
       .finally(() => {
-        testExecutions.delete(context);
-      });
-  });
-};
+        testExecutions.delete(context)
+      })
+  })
+}
 
 const instrumentContextCallback =
   <Args extends Array<unknown>, A, E, R>(
@@ -322,29 +323,29 @@ const instrumentContextCallback =
     propertyRegistration?: object
   ): ((...args: [...Args, TestContext]) => Effect.Effect<A, E | TestContextUnavailable | TestHang, R | Scope.Scope>) =>
   (...args) => {
-    const context = args[args.length - 1] as TestContext;
+    const context = args[args.length - 1] as TestContext
     if (propertyRegistration === undefined) {
-      return instrumentEffect(self(...args), taskFromContext(context), clock);
+      return instrumentEffect(self(...args), taskFromContext(context), clock)
     }
-    const propertyRun = propertyRunFor(propertyRegistration, context);
+    const propertyRun = propertyRunFor(propertyRegistration, context)
     if (propertyRun === undefined) {
-      return missingTestContext("property");
+      return missingTestContext("property")
     }
-    return instrumentEffect(self(...args), taskFromContext(context), clock, propertyRun);
-  };
+    return instrumentEffect(self(...args), taskFromContext(context), clock, propertyRun)
+  }
 
 const instrumentCaseCallback =
   <T, A, E, R>(self: (...args: Array<T>) => Effect.Effect<A, E, R>, clock: Clock.Clock) =>
   (value: T, context: TestContext): Effect.Effect<A, E | TestHang, R | Scope.Scope> =>
-    instrumentEffect(self(value), taskFromContext(context), clock);
+    instrumentEffect(self(value), taskFromContext(context), clock)
 
 const instrumentTest = <R>(test: Vitest.Test<R>, clock: Clock.Clock): Vitest.Test<R> =>
   new Proxy(test, {
     apply(target, thisArg, args) {
-      const [name, self, timeout] = args;
-      return Reflect.apply(target, thisArg, [name, instrumentContextCallback(self, clock), timeout]);
-    },
-  });
+      const [name, self, timeout] = args
+      return Reflect.apply(target, thisArg, [name, instrumentContextCallback(self, clock), timeout])
+    }
+  })
 
 const instrumentConditional = <R>(
   conditional: (condition: unknown) => Vitest.Test<R>,
@@ -352,52 +353,52 @@ const instrumentConditional = <R>(
 ): ((condition: unknown) => Vitest.Test<R>) =>
   new Proxy(conditional, {
     apply(target, thisArg, args) {
-      return instrumentTest(Reflect.apply(target, thisArg, args), clock);
-    },
-  });
+      return instrumentTest(Reflect.apply(target, thisArg, args), clock)
+    }
+  })
 
 const instrumentEach = <R>(tester: Vitest.Tester<R>, clock: Clock.Clock): Vitest.Tester<R>["each"] =>
   new Proxy(tester.each, {
     apply(_target, _thisArg, args) {
-      const [cases] = args;
+      const [cases] = args
       return new Proxy(() => undefined, {
         apply(_register, registerThisArg, registerArgs) {
-          const [name, self, timeout] = registerArgs;
+          const [name, self, timeout] = registerArgs
           const formatRowsThenDelegate = TestRunner.createTaskCollector((formattedName, options, callback) =>
             Reflect.apply(tester, registerThisArg, [formattedName, callback, options])
-          );
+          )
           // The collector transports the returned Effect to the original tester;
           // its public .for types otherwise expect an ordinary Promise/void body.
           return Reflect.apply(formatRowsThenDelegate.for(cases), registerThisArg, [
             name,
             P.isNumber(timeout) ? { timeout } : (timeout ?? {}),
-            instrumentCaseCallback(self, clock),
-          ]);
-        },
-      });
-    },
-  });
+            instrumentCaseCallback(self, clock)
+          ])
+        }
+      })
+    }
+  })
 
 const instrumentProperty = <R>(property: Vitest.Tester<R>["prop"], clock: Clock.Clock): Vitest.Tester<R>["prop"] =>
   new Proxy(property, {
     apply(target, thisArg, args) {
-      ensureExecutionContext();
-      const [name, arbitraries, self, timeout] = args;
-      const propertyRegistration = {};
+      ensureExecutionContext()
+      const [name, arbitraries, self, timeout] = args
+      const propertyRegistration = {}
       return Reflect.apply(target, thisArg, [
         name,
         arbitraries,
         instrumentContextCallback(self, clock, propertyRegistration),
-        timeout,
-      ]);
-    },
-  });
+        timeout
+      ])
+    }
+  })
 
 const instrumentTester = <R>(tester: Vitest.Tester<R>, clock: Clock.Clock): Vitest.Tester<R> =>
   new Proxy(tester, {
     apply(target, thisArg, args) {
-      const [name, self, timeout] = args;
-      return Reflect.apply(target, thisArg, [name, instrumentContextCallback(self, clock), timeout]);
+      const [name, self, timeout] = args
+      return Reflect.apply(target, thisArg, [name, instrumentContextCallback(self, clock), timeout])
     },
     get(target, property, receiver) {
       return Match.value(property).pipe(
@@ -410,9 +411,9 @@ const instrumentTester = <R>(tester: Vitest.Tester<R>, clock: Clock.Clock): Vite
         Match.when("each", () => instrumentEach(target, clock)),
         Match.when("prop", () => instrumentProperty(Reflect.get(target, property, receiver), clock)),
         Match.orElse(() => Reflect.get(target, property, receiver))
-      );
-    },
-  });
+      )
+    }
+  })
 
 const instrumentLayerCallback =
   <R>(
@@ -420,7 +421,7 @@ const instrumentLayerCallback =
     clock: Clock.Clock
   ): ((methods: Vitest.MethodsNonLive<R>) => void) =>
   (methods) =>
-    callback(instrumentMethodsNonLive(methods, clock));
+    callback(instrumentMethodsNonLive(methods, clock))
 
 const instrumentLayerRegistration = <LayerFn extends (...args: ReadonlyArray<never>) => unknown>(
   layer: LayerFn,
@@ -429,11 +430,11 @@ const instrumentLayerRegistration = <LayerFn extends (...args: ReadonlyArray<nev
   new Proxy(layer, {
     apply(target, thisArg, args) {
       if (args.length === 1) {
-        return Reflect.apply(target, thisArg, [instrumentLayerCallback(args[0], clock)]);
+        return Reflect.apply(target, thisArg, [instrumentLayerCallback(args[0], clock)])
       }
-      return Reflect.apply(target, thisArg, [args[0], instrumentLayerCallback(args[1], clock)]);
-    },
-  });
+      return Reflect.apply(target, thisArg, [args[0], instrumentLayerCallback(args[1], clock)])
+    }
+  })
 
 const instrumentLayer = <LayerFn extends (...args: ReadonlyArray<never>) => (...args: ReadonlyArray<never>) => unknown>(
   layer: LayerFn,
@@ -441,9 +442,9 @@ const instrumentLayer = <LayerFn extends (...args: ReadonlyArray<never>) => (...
 ): LayerFn =>
   new Proxy(layer, {
     apply(target, thisArg, args) {
-      return instrumentLayerRegistration(Reflect.apply(target, thisArg, args), clock);
-    },
-  });
+      return instrumentLayerRegistration(Reflect.apply(target, thisArg, args), clock)
+    }
+  })
 
 const instrumentMethod = <R>(
   target: Vitest.MethodsNonLive<R>,
@@ -455,17 +456,17 @@ const instrumentMethod = <R>(
     Match.when("effect", () => instrumentTester(target.effect, clock)),
     Match.when("layer", () => instrumentLayer(target.layer, clock)),
     Match.orElse(() => Reflect.get(target, property, receiver))
-  );
+  )
 
 const instrumentMethodsNonLive = <R>(methods: Vitest.MethodsNonLive<R>, clock: Clock.Clock): Vitest.MethodsNonLive<R> =>
   new Proxy(methods, {
-    get: (target, property, receiver) => instrumentMethod(target, property, receiver, clock),
-  });
+    get: (target, property, receiver) => instrumentMethod(target, property, receiver, clock)
+  })
 
 /** @internal */
 export const instrumentMethods: {
-  (clock: Clock.Clock | undefined): <R>(methods: Vitest.Methods<R>) => Vitest.Methods<R>;
-  <R>(methods: Vitest.Methods<R>, clock: Clock.Clock | undefined): Vitest.Methods<R>;
+  (clock: Clock.Clock | undefined): <R>(methods: Vitest.Methods<R>) => Vitest.Methods<R>
+  <R>(methods: Vitest.Methods<R>, clock: Clock.Clock | undefined): Vitest.Methods<R>
 } = dual(
   2,
   <R>(methods: Vitest.Methods<R>, clock: Clock.Clock = liveClock): Vitest.Methods<R> =>
@@ -474,7 +475,7 @@ export const instrumentMethods: {
         return Match.value(property).pipe(
           Match.when("live", () => instrumentTester(target.live, clock)),
           Match.orElse(() => instrumentMethod(target, property, receiver, clock))
-        );
-      },
+        )
+      }
     })
-);
+)

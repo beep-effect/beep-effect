@@ -12,17 +12,38 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline";
-import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
+import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
+import type {
+  DocketCalendarEntry,
+  DocketCalendarShape,
+  DocketIntakeStage,
+  DocketMailboxShape,
+  DocketSourceFolder
+} from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
   DocketIntakeError,
   DocketMailbox,
   DocketMessage,
   DocketSourceDocument,
-  DocketWrittenEntry,
-} from "@beep/law-practice-use-cases/DocketIntake";
+  DocketWrittenEntry
+} from "@beep/law-practice-use-cases/DocketIntake"
+import type { GraphAttachment, GraphCategoryColor, GraphEvent, GraphMessage, M365Error, M365Shape } from "@beep/m365"
 import {
   M365,
   M365CreateEventRequest,
@@ -37,39 +58,19 @@ import {
   M365ListMessagesRequest,
   M365MasterCategoryDraft,
   M365UpdateMessageCategoriesRequest,
-  m365AllDayWindow,
-} from "@beep/m365";
-import { LiteralKit } from "@beep/schema";
-import { isAfter, LocalDate } from "@beep/schema/LocalDate";
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { dual, pipe } from "effect/Function";
-import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type {
-  DocketCalendarEntry,
-  DocketCalendarShape,
-  DocketIntakeStage,
-  DocketMailboxShape,
-  DocketSourceFolder,
-} from "@beep/law-practice-use-cases/DocketIntake";
-import type { GraphAttachment, GraphCategoryColor, GraphEvent, GraphMessage, M365Error, M365Shape } from "@beep/m365";
+  m365AllDayWindow
+} from "@beep/m365"
+import { LiteralKit } from "@beep/schema"
+import { LocalDate, isAfter } from "@beep/schema/LocalDate"
 
-const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.graph");
+const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.graph")
 
-const PositiveCount = S.Int.check(S.isGreaterThan(0));
+const PositiveCount = S.Int.check(S.isGreaterThan(0))
 
-const docketGraphConfigPageSizeDefault = 50;
-const docketGraphConfigMaxDocumentsDefault = 3;
-const docketGraphConfigMaxDocumentBytesDefault = 15_000_000;
-const docketGraphConfigMaxTotalDocumentBytesDefault = 20_000_000;
+const docketGraphConfigPageSizeDefault = 50
+const docketGraphConfigMaxDocumentsDefault = 3
+const docketGraphConfigMaxDocumentBytesDefault = 15_000_000
+const docketGraphConfigMaxTotalDocumentBytesDefault = 20_000_000
 
 /**
  * Settings of the Graph mailbox and calendar adapters.
@@ -102,7 +103,7 @@ const docketGraphConfigMaxTotalDocumentBytesDefault = 20_000_000;
 export class DocketGraphConfig extends S.Opaque<DocketGraphConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     initialSince: S.NonEmptyString.annotateKey({
-      description: "UTC ISO-8601 timestamp used as the listing floor when the pipeline passes no cursor.",
+      description: "UTC ISO-8601 timestamp used as the listing floor when the pipeline passes no cursor."
     }),
     mailbox: S.NonEmptyString.annotateKey({ description: "Mailbox user id or address; never logged." }),
     maxDocumentBytes: S.Natural.pipe(
@@ -119,7 +120,7 @@ export class DocketGraphConfig extends S.Opaque<DocketGraphConfig, { readonly br
       S.withConstructorDefault(Effect.succeed(docketGraphConfigMaxTotalDocumentBytesDefault)),
       S.annotateKey({
         description:
-          "Most raw bytes of source documents handed to the reviewer for one message. The default of 20,000,000 stays under a 32 MB request once base64 encoding inflates the bytes by four thirds.",
+          "Most raw bytes of source documents handed to the reviewer for one message. The default of 20,000,000 stays under a 32 MB request once base64 encoding inflates the bytes by four thirds."
       }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketGraphConfigMaxTotalDocumentBytesDefault))
     ),
@@ -128,31 +129,31 @@ export class DocketGraphConfig extends S.Opaque<DocketGraphConfig, { readonly br
       S.annotateKey({ description: "Messages requested per Graph page." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketGraphConfigPageSizeDefault))
     ),
-    timeZone: S.TimeZoneNamedFromString.annotateKey({ description: "IANA time zone of the practice; required." }),
+    timeZone: S.TimeZoneNamedFromString.annotateKey({ description: "IANA time zone of the practice; required." })
   }).pipe($I.annoteSchema("DocketGraphConfig", { description: "Settings of the docket intake Graph adapters." }))
 ) {}
 
-const ENTERED_CATEGORY: DocketCategory = "Docket - entered";
-const FILE_ATTACHMENT_TYPE = "#microsoft.graph.fileAttachment";
-const PDF_CONTENT_TYPE = "application/pdf";
-const PDF_EXTENSION = ".pdf";
-const PRECONDITION_FAILED = 412;
+const ENTERED_CATEGORY: DocketCategory = "Docket - entered"
+const FILE_ATTACHMENT_TYPE = "#microsoft.graph.fileAttachment"
+const PDF_CONTENT_TYPE = "application/pdf"
+const PDF_EXTENSION = ".pdf"
+const PRECONDITION_FAILED = 412
 
-const SELF_WRITTEN_FOLDERS = ["sentitems", "drafts", "outbox"] as const;
+const SELF_WRITTEN_FOLDERS = ["sentitems", "drafts", "outbox"] as const
 
 const MARKED_FOLDERS: ReadonlyArray<readonly [folder: string, sourceFolder: DocketSourceFolder]> = [
   ["junkemail", "junk"],
-  ["deleteditems", "deleted"],
-];
+  ["deleteditems", "deleted"]
+]
 
 type MailboxFolders = {
-  readonly excluded: HashSet.HashSet<string>;
-  readonly marked: HashMap.HashMap<string, DocketSourceFolder>;
-};
+  readonly excluded: HashSet.HashSet<string>
+  readonly marked: HashMap.HashMap<string, DocketSourceFolder>
+}
 
-const IN_MAILBOX: DocketSourceFolder = "mailbox";
+const IN_MAILBOX: DocketSourceFolder = "mailbox"
 
-const stringOrderableTimestamp = DateTime.formatIso;
+const stringOrderableTimestamp = DateTime.formatIso
 
 const categoryColor = DocketCategory.match({
   "Docket - digest": (): GraphCategoryColor => "preset12",
@@ -160,12 +161,12 @@ const categoryColor = DocketCategory.match({
   "Docket - needs review": (): GraphCategoryColor => "preset1",
   "Docket - reminder": (): GraphCategoryColor => "preset7",
   "Docket - unverified": (): GraphCategoryColor => "preset0",
-  "Docket - verified": (): GraphCategoryColor => "preset4",
-});
+  "Docket - verified": (): GraphCategoryColor => "preset4"
+})
 
 const masterCategories = A.map(DocketCategory.literals, (displayName) =>
   M365MasterCategoryDraft.make({ color: categoryColor(displayName), displayName })
-);
+)
 
 /**
  * Add one docket category to a message's category list.
@@ -189,30 +190,28 @@ const masterCategories = A.map(DocketCategory.literals, (displayName) =>
  * @since 0.0.0
  */
 export const withDocketCategory: {
-  (category: DocketCategory): (existing: ReadonlyArray<string>) => ReadonlyArray<string>;
-  (existing: ReadonlyArray<string>, category: DocketCategory): ReadonlyArray<string>;
-} = dual(
-  2,
-  (existing: ReadonlyArray<string>, category: DocketCategory): ReadonlyArray<string> =>
-    A.contains(existing, category) ? existing : A.append(existing, category)
-);
+  (category: DocketCategory): (existing: ReadonlyArray<string>) => ReadonlyArray<string>
+  (existing: ReadonlyArray<string>, category: DocketCategory): ReadonlyArray<string>
+} = dual(2, (existing: ReadonlyArray<string>, category: DocketCategory): ReadonlyArray<string> =>
+  A.contains(existing, category) ? existing : A.append(existing, category)
+)
 
 const GraphServiceFault = LiteralKit(["auth", "config", "throttled", "transport"]).pipe(
   $I.annoteSchema("GraphServiceFault", {
-    description: "Reasons of a Graph error that are about the connection to Graph, never about one message.",
+    description: "Reasons of a Graph error that are about the connection to Graph, never about one message."
   })
-);
-const isGraphServiceFault = S.is(GraphServiceFault);
+)
+const isGraphServiceFault = S.is(GraphServiceFault)
 
-const UNAUTHORIZED = 401;
-const FIRST_SERVER_ERROR = 500;
+const UNAUTHORIZED = 401
+const FIRST_SERVER_ERROR = 500
 
-const isServiceStatus = (status: number): boolean => status === UNAUTHORIZED || status >= FIRST_SERVER_ERROR;
+const isServiceStatus = (status: number): boolean => status === UNAUTHORIZED || status >= FIRST_SERVER_ERROR
 
 const faultScope = (error: M365Error): DocketIntakeError["scope"] =>
   isGraphServiceFault(error.reason) || (error.reason === "response status" && O.exists(error.status, isServiceStatus))
     ? "service"
-    : "message";
+    : "message"
 
 const portError =
   (stage: DocketIntakeStage) =>
@@ -221,49 +220,49 @@ const portError =
       ambiguousWrite: stage === "calendar" && error.reason === "ambiguous write",
       cause: error.reason,
       scope: faultScope(error),
-      stage,
-    });
+      stage
+    })
 
-const mailboxError = portError("mailbox");
-const calendarError = portError("calendar");
+const mailboxError = portError("mailbox")
+const calendarError = portError("calendar")
 
 const categoryError =
   (stage: DocketIntakeStage) =>
   (error: M365Error): DocketIntakeError =>
-    DocketIntakeError.make({ cause: error.reason, scope: "service", stage });
+    DocketIntakeError.make({ cause: error.reason, scope: "service", stage })
 
-type BeforeWrite = (stage: DocketIntakeStage) => Effect.Effect<void, DocketIntakeError>;
+type BeforeWrite = (stage: DocketIntakeStage) => Effect.Effect<void, DocketIntakeError>
 
-const lowerCase = Str.toLowerCase;
+const lowerCase = Str.toLowerCase
 
 const senderAddress = (message: GraphMessage): O.Option<string> =>
   pipe(
     message.from,
     O.flatMap((recipient) => recipient.emailAddress),
     O.flatMap((emailAddress) => emailAddress.address)
-  );
+  )
 
 const isInExcludedFolder =
   (folders: MailboxFolders) =>
   (message: GraphMessage): boolean =>
-    O.exists(message.parentFolderId, (folderId) => HashSet.has(folders.excluded, folderId));
+    O.exists(message.parentFolderId, (folderId) => HashSet.has(folders.excluded, folderId))
 
 const sourceFolderOf = (folders: MailboxFolders, message: GraphMessage): DocketSourceFolder =>
   pipe(
     message.parentFolderId,
     O.flatMap((folderId) => HashMap.get(folders.marked, folderId)),
     O.getOrElse(() => IN_MAILBOX)
-  );
+  )
 
 const isInbound =
   (mailbox: string) =>
   (message: GraphMessage): boolean =>
     Str.isNonEmpty(message.id) &&
     !O.contains(message.isDraft, true) &&
-    !O.exists(senderAddress(message), (address) => lowerCase(address) === lowerCase(mailbox));
+    !O.exists(senderAddress(message), (address) => lowerCase(address) === lowerCase(mailbox))
 
 const receivedInstant = (message: GraphMessage): O.Option<DateTime.DateTime> =>
-  O.flatMap(message.receivedDateTime, DateTime.make);
+  O.flatMap(message.receivedDateTime, DateTime.make)
 
 const toDocketMessage =
   (zone: DateTime.TimeZone, folders: MailboxFolders) =>
@@ -285,14 +284,14 @@ const toDocketMessage =
           sender: senderAddress(message),
           sourceFolder: sourceFolderOf(folders, message),
           subject: message.subject,
-          webLink: message.webLink,
+          webLink: message.webLink
         })
       )
-    );
+    )
 
 const isPdf = (attachment: GraphAttachment): boolean =>
   O.exists(attachment.contentType, (contentType) => lowerCase(contentType) === PDF_CONTENT_TYPE) ||
-  O.exists(attachment.name, (name) => Str.endsWith(PDF_EXTENSION)(lowerCase(name)));
+  O.exists(attachment.name, (name) => Str.endsWith(PDF_EXTENSION)(lowerCase(name)))
 
 const isReadableDocument =
   (maxDocumentBytes: number) =>
@@ -300,12 +299,12 @@ const isReadableDocument =
     O.contains(attachment["@odata.type"], FILE_ATTACHMENT_TYPE) &&
     !O.contains(attachment.isInline, true) &&
     isPdf(attachment) &&
-    O.exists(attachment.size, (size) => size <= maxDocumentBytes);
+    O.exists(attachment.size, (size) => size <= maxDocumentBytes)
 
 type DocumentBudget<Document> = {
-  readonly kept: ReadonlyArray<Document>;
-  readonly remainingBytes: number;
-};
+  readonly kept: ReadonlyArray<Document>
+  readonly remainingBytes: number
+}
 
 const keepIfFitsElseSkip = <Document>(
   budget: DocumentBudget<Document>,
@@ -314,12 +313,12 @@ const keepIfFitsElseSkip = <Document>(
 ): DocumentBudget<Document> =>
   bytes <= budget.remainingBytes
     ? { kept: A.append(budget.kept, document), remainingBytes: budget.remainingBytes - bytes }
-    : budget;
+    : budget
 
-type SizedAttachment = { readonly attachment: GraphAttachment; readonly bytes: number };
+type SizedAttachment = { readonly attachment: GraphAttachment; readonly bytes: number }
 
 const sized = (attachment: GraphAttachment): O.Option<SizedAttachment> =>
-  O.map(attachment.size, (bytes) => ({ attachment, bytes }));
+  O.map(attachment.size, (bytes) => ({ attachment, bytes }))
 
 const selectWithinBudget = (
   attachments: ReadonlyArray<GraphAttachment>,
@@ -330,16 +329,16 @@ const selectWithinBudget = (
     { kept: A.empty<GraphAttachment>(), remainingBytes: totalBytes },
     (budget: DocumentBudget<GraphAttachment>, candidate) =>
       keepIfFitsElseSkip(budget, candidate.attachment, candidate.bytes)
-  ).kept;
+  ).kept
 
 const toWrittenEntry = (event: GraphEvent): O.Option<DocketWrittenEntry> =>
   pipe(
     O.liftPredicate(event.id, Str.isNonEmpty),
     O.map((eventId) => DocketWrittenEntry.make({ eventId, webLink: event.webLink }))
-  );
+  )
 
 const isStaleWrite = (error: M365Error): boolean =>
-  error.reason === "response status" && O.contains(error.status, PRECONDITION_FAILED);
+  error.reason === "response status" && O.contains(error.status, PRECONDITION_FAILED)
 
 /**
  * Rewrite one message's category list, conditional on the change key just
@@ -373,31 +372,31 @@ const isStaleWrite = (error: M365Error): boolean =>
  * @since 0.0.0
  */
 export const rewriteMessageCategories: (input: {
-  readonly edit: (existing: ReadonlyArray<string>) => ReadonlyArray<string>;
-  readonly m365: M365Shape;
-  readonly mailbox: string;
-  readonly messageId: string;
+  readonly edit: (existing: ReadonlyArray<string>) => ReadonlyArray<string>
+  readonly m365: M365Shape
+  readonly mailbox: string
+  readonly messageId: string
 }) => Effect.Effect<void, M365Error> = Effect.fn("DocketGraph.rewriteMessageCategories")(
   function* (input) {
-    const { m365, messageId } = input;
-    const userId = O.some(input.mailbox);
-    const current = yield* m365.getMessage(M365GetMessageRequest.make({ messageId, userId }));
-    const existing = A.filter(O.getOrElse(current.categories, A.empty<string>), Str.isNonEmpty);
-    const categories = input.edit(existing);
+    const { m365, messageId } = input
+    const userId = O.some(input.mailbox)
+    const current = yield* m365.getMessage(M365GetMessageRequest.make({ messageId, userId }))
+    const existing = A.filter(O.getOrElse(current.categories, A.empty<string>), Str.isNonEmpty)
+    const categories = input.edit(existing)
     if (A.length(categories) === A.length(existing)) {
-      return;
+      return
     }
     yield* m365.updateMessageCategories(
       M365UpdateMessageCategoriesRequest.make({
         categories,
         changeKey: O.filter(current.changeKey, Str.isNonEmpty),
         messageId,
-        userId,
+        userId
       })
-    );
+    )
   },
   Effect.retry({ times: 1, while: isStaleWrite })
-);
+)
 
 const toEventDraft = (entry: DocketCalendarEntry, timeZone: string): M365EventDraft =>
   M365EventDraft.make({
@@ -408,14 +407,14 @@ const toEventDraft = (entry: DocketCalendarEntry, timeZone: string): M365EventDr
     isReminderOn: O.some(true),
     reminderMinutesBeforeStart: O.some(0),
     showAs: O.some(entry.tentative ? "tentative" : "free"),
-    subject: entry.subject,
-  });
+    subject: entry.subject
+  })
 
-const latestAllDayEventStart = LocalDate.make({ year: 9999, month: 12, day: 30 });
+const latestAllDayEventStart = LocalDate.make({ year: 9999, month: 12, day: 30 })
 
 const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: MailboxFolders, beforeWrite: BeforeWrite) => {
-  const userId = O.some(config.mailbox);
-  const zone = config.timeZone;
+  const userId = O.some(config.mailbox)
+  const zone = config.timeZone
 
   const downloadWithinBudgetByRealSize = Effect.fnUntraced(function* (
     messageId: string,
@@ -424,45 +423,45 @@ const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: Mailbo
   ) {
     const content = yield* m365.downloadMessageAttachment(
       M365DownloadMessageAttachmentRequest.make({ attachmentId: attachment.id, messageId, userId })
-    );
-    const bytes = content.bytes.length;
+    )
+    const bytes = content.bytes.length
     return bytes <= config.maxDocumentBytes
       ? keepIfFitsElseSkip(
           budget,
           DocketSourceDocument.make({ bytes: content.bytes, contentType: PDF_CONTENT_TYPE, name: attachment.name }),
           bytes
         )
-      : budget;
-  });
+      : budget
+  })
 
   const listPages: (request: M365ListMessagesRequest) => Effect.Effect<ReadonlyArray<GraphMessage>, M365Error> =
     Effect.fnUntraced(function* (request) {
-      const page = yield* m365.listMessages(request);
+      const page = yield* m365.listMessages(request)
       if (O.isNone(page["@odata.nextLink"])) {
-        return page.value;
+        return page.value
       }
       const rest = yield* listPages(
         M365ListMessagesRequest.make({
           bodyContentType: request.bodyContentType,
           nextLink: page["@odata.nextLink"],
-          userId,
+          userId
         })
-      );
-      return A.appendAll(page.value, rest);
-    });
+      )
+      return A.appendAll(page.value, rest)
+    })
 
   return DocketMailbox.of({
     markEntered: Effect.fn("DocketGraph.markEntered")(function* (message) {
-      yield* beforeWrite("mailbox");
+      yield* beforeWrite("mailbox")
       yield* rewriteMessageCategories({
         edit: withDocketCategory(ENTERED_CATEGORY),
         m365,
         mailbox: config.mailbox,
-        messageId: message.messageId,
-      }).pipe(Effect.mapError(mailboxError));
+        messageId: message.messageId
+      }).pipe(Effect.mapError(mailboxError))
     }),
     receivedSince: Effect.fn("DocketGraph.receivedSince")(function* (since) {
-      const floor = O.getOrElse(since, () => config.initialSince);
+      const floor = O.getOrElse(since, () => config.initialSince)
       const listed = yield* listPages(
         M365ListMessagesRequest.make({
           bodyContentType: O.some("text"),
@@ -472,13 +471,13 @@ const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: Mailbo
             "id,conversationId,internetMessageId,receivedDateTime,body,from,sender,isDraft,parentFolderId,subject,webLink"
           ),
           top: O.some(config.pageSize),
-          userId,
+          userId
         })
-      ).pipe(Effect.mapError(mailboxError));
-      const inExcludedFolder = isInExcludedFolder(folders);
-      const elsewhere = A.filter(listed, (received) => !inExcludedFolder(received));
-      const inbound = A.filter(elsewhere, isInbound(config.mailbox));
-      const messages = A.getSomes(A.map(inbound, toDocketMessage(zone, folders)));
+      ).pipe(Effect.mapError(mailboxError))
+      const inExcludedFolder = isInExcludedFolder(folders)
+      const elsewhere = A.filter(listed, (received) => !inExcludedFolder(received))
+      const inbound = A.filter(elsewhere, isInbound(config.mailbox))
+      const messages = A.getSomes(A.map(inbound, toDocketMessage(zone, folders)))
       yield* Effect.annotateCurrentSpan({
         docket_dropped_sent_drafts_outbox: A.length(listed) - A.length(elsewhere),
         docket_found_in_junk_or_deleted: A.length(
@@ -486,67 +485,67 @@ const makeMailbox = (m365: M365Shape, config: DocketGraphConfig, folders: Mailbo
         ),
         docket_listed: A.length(listed),
         docket_returned: A.length(messages),
-        docket_skipped_undated: A.length(inbound) - A.length(messages),
-      });
-      return messages;
+        docket_skipped_undated: A.length(inbound) - A.length(messages)
+      })
+      return messages
     }),
     sourceDocuments: Effect.fn("DocketGraph.sourceDocuments")(function* (message) {
       const attachments = yield* m365
         .listMessageAttachments(M365ListMessageAttachmentsRequest.make({ messageId: message.messageId, userId }))
-        .pipe(Effect.mapError(mailboxError));
-      const readable = A.filter(attachments.value, isReadableDocument(config.maxDocumentBytes));
-      const selected = A.take(selectWithinBudget(readable, config.maxTotalDocumentBytes), config.maxDocuments);
+        .pipe(Effect.mapError(mailboxError))
+      const readable = A.filter(attachments.value, isReadableDocument(config.maxDocumentBytes))
+      const selected = A.take(selectWithinBudget(readable, config.maxTotalDocumentBytes), config.maxDocuments)
       const downloaded = yield* Effect.reduce(
         selected,
         (): DocumentBudget<DocketSourceDocument> => ({
           kept: A.empty<DocketSourceDocument>(),
-          remainingBytes: config.maxTotalDocumentBytes,
+          remainingBytes: config.maxTotalDocumentBytes
         }),
         (budget: DocumentBudget<DocketSourceDocument>, attachment) =>
           downloadWithinBudgetByRealSize(message.messageId, budget, attachment)
-      ).pipe(Effect.mapError(mailboxError));
+      ).pipe(Effect.mapError(mailboxError))
       yield* Effect.annotateCurrentSpan({
         docket_attachments: A.length(attachments.value),
         docket_documents: A.length(downloaded.kept),
-        docket_documents_dropped_oversize: A.length(selected) - A.length(downloaded.kept),
-      });
-      return downloaded.kept;
-    }),
-  });
-};
+        docket_documents_dropped_oversize: A.length(selected) - A.length(downloaded.kept)
+      })
+      return downloaded.kept
+    })
+  })
+}
 
 const makeCalendar = (m365: M365Shape, config: DocketGraphConfig, beforeWrite: BeforeWrite) => {
-  const userId = O.some(config.mailbox);
+  const userId = O.some(config.mailbox)
 
   return DocketCalendar.of({
     create: Effect.fn("DocketGraph.create")(function* (entry) {
-      yield* Effect.annotateCurrentSpan({ docket_entry_kind: entry.kind });
+      yield* Effect.annotateCurrentSpan({ docket_entry_kind: entry.kind })
       if (isAfter(entry.date, latestAllDayEventStart)) {
-        return yield* DocketIntakeError.make({ cause: "all-day-date-out-of-range", stage: "calendar" });
+        return yield* DocketIntakeError.make({ cause: "all-day-date-out-of-range", stage: "calendar" })
       }
-      yield* beforeWrite("calendar");
+      yield* beforeWrite("calendar")
       const event = yield* m365
         .createEvent(
           M365CreateEventRequest.make({
             event: toEventDraft(entry, DateTime.zoneToString(config.timeZone)),
             idempotencyKey: O.some(entry.key),
-            userId,
+            userId
           })
         )
-        .pipe(Effect.mapError(calendarError));
+        .pipe(Effect.mapError(calendarError))
       return yield* Effect.fromOption(toWrittenEntry(event), () =>
         DocketIntakeError.make({ cause: "event-without-id", stage: "calendar" })
-      );
+      )
     }),
     findByKey: Effect.fn("DocketGraph.findByKey")(function* (key) {
       const found = yield* m365
         .findEventsByIdempotencyKey(M365FindEventsByIdempotencyKeyRequest.make({ idempotencyKey: key, userId }))
-        .pipe(Effect.mapError(calendarError));
-      yield* Effect.annotateCurrentSpan({ docket_events_found: A.length(found.value) });
-      return O.flatMap(A.head(found.value), toWrittenEntry);
-    }),
-  });
-};
+        .pipe(Effect.mapError(calendarError))
+      yield* Effect.annotateCurrentSpan({ docket_events_found: A.length(found.value) })
+      return O.flatMap(A.head(found.value), toWrittenEntry)
+    })
+  })
+}
 
 const resolveFolders = Effect.fnUntraced(function* (
   m365: M365Shape,
@@ -555,15 +554,15 @@ const resolveFolders = Effect.fnUntraced(function* (
   const folderId = (folder: string) =>
     m365
       .getMailFolder(M365GetMailFolderRequest.make({ folder, userId: O.some(config.mailbox) }))
-      .pipe(Effect.mapBoth({ onFailure: mailboxError, onSuccess: (resolved) => resolved.id }));
-  const excluded = yield* Effect.forEach(SELF_WRITTEN_FOLDERS, folderId, { concurrency: 1 });
+      .pipe(Effect.mapBoth({ onFailure: mailboxError, onSuccess: (resolved) => resolved.id }))
+  const excluded = yield* Effect.forEach(SELF_WRITTEN_FOLDERS, folderId, { concurrency: 1 })
   const marked = yield* Effect.forEach(
     MARKED_FOLDERS,
     ([folder, sourceFolder]) => Effect.map(folderId(folder), (id) => [id, sourceFolder] as const),
     { concurrency: 1 }
-  );
-  return { excluded: HashSet.fromIterable(excluded), marked: HashMap.fromIterable(marked) };
-});
+  )
+  return { excluded: HashSet.fromIterable(excluded), marked: HashMap.fromIterable(marked) }
+})
 
 const ensureCategories = Effect.fn("DocketGraph.ensureCategories")(function* (
   m365: M365Shape,
@@ -571,12 +570,12 @@ const ensureCategories = Effect.fn("DocketGraph.ensureCategories")(function* (
 ) {
   const ensured = yield* m365.ensureMasterCategories(
     M365EnsureMasterCategoriesRequest.make({ categories: masterCategories, userId: O.some(config.mailbox) })
-  );
-  yield* Effect.annotateCurrentSpan({ docket_categories_created: A.length(ensured.created) });
-});
+  )
+  yield* Effect.annotateCurrentSpan({ docket_categories_created: A.length(ensured.created) })
+})
 
 const portsLayer = (mailbox: DocketMailboxShape, calendar: DocketCalendarShape) =>
-  Layer.merge(Layer.succeed(DocketMailbox, mailbox), Layer.succeed(DocketCalendar, calendar));
+  Layer.merge(Layer.succeed(DocketMailbox, mailbox), Layer.succeed(DocketCalendar, calendar))
 
 /**
  * Build the Graph-backed mailbox and calendar ports of the docket intake
@@ -623,20 +622,20 @@ export const makeDocketGraphLayer = (
 ): Layer.Layer<DocketCalendar | DocketMailbox, DocketIntakeError, M365> =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const m365 = yield* M365;
-      const folders = yield* resolveFolders(m365, config);
-      const ensure = ensureCategories(m365, config);
+      const m365 = yield* M365
+      const folders = yield* resolveFolders(m365, config)
+      const ensure = ensureCategories(m365, config)
       const ensureOnce = yield* Effect.cachedWithTTL(ensure, (exit) =>
         Exit.isSuccess(exit) ? Duration.infinity : Duration.zero
-      );
-      const beforeWrite: BeforeWrite = (stage) => ensureOnce.pipe(Effect.mapError(categoryError(stage)));
-      return portsLayer(makeMailbox(m365, config, folders, beforeWrite), makeCalendar(m365, config, beforeWrite));
+      )
+      const beforeWrite: BeforeWrite = (stage) => ensureOnce.pipe(Effect.mapError(categoryError(stage)))
+      return portsLayer(makeMailbox(m365, config, folders, beforeWrite), makeCalendar(m365, config, beforeWrite))
     }).pipe(Effect.withSpan("DocketGraph.make"))
-  );
+  )
 
 const refuseWrite: BeforeWrite = Effect.fnUntraced(function* (stage: DocketIntakeStage) {
-  return yield* DocketIntakeError.make({ cause: "read-only", stage });
-});
+  return yield* DocketIntakeError.make({ cause: "read-only", stage })
+})
 
 /**
  * Build Graph-backed mailbox and calendar ports that only read, for a dry run.
@@ -675,8 +674,8 @@ export const makeDocketGraphReadOnlyLayer = (
 ): Layer.Layer<DocketCalendar | DocketMailbox, DocketIntakeError, M365> =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const m365 = yield* M365;
-      const folders = yield* resolveFolders(m365, config);
-      return portsLayer(makeMailbox(m365, config, folders, refuseWrite), makeCalendar(m365, config, refuseWrite));
+      const m365 = yield* M365
+      const folders = yield* resolveFolders(m365, config)
+      return portsLayer(makeMailbox(m365, config, folders, refuseWrite), makeCalendar(m365, config, refuseWrite))
     }).pipe(Effect.withSpan("DocketGraph.makeReadOnly"))
-  );
+  )

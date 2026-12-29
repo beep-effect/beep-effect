@@ -5,10 +5,12 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas");
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas")
 
 /**
  * **Example** (Ask for a package's tests and V8 sources)
@@ -32,11 +34,11 @@ export class CoverageCensusRequest extends S.Opaque<CoverageCensusRequest, { rea
   S.Struct({
     cwd: S.NonEmptyString,
     argv: S.Array(S.String),
-    provider: S.optionalKey(S.Literals(["istanbul", "v8"])),
+    provider: S.optionalKey(S.Literals(["istanbul", "v8"]))
   }).pipe(
     $I.annoteSchema("CoverageCensusRequest", {
       description:
-        "One canonical Vitest command to resolve in its package directory; a provider also asks for its coverage sources.",
+        "One canonical Vitest command to resolve in its package directory; a provider also asks for its coverage sources."
     })
   )
 ) {}
@@ -57,15 +59,15 @@ export class CoverageCensusRequest extends S.Opaque<CoverageCensusRequest, { rea
  */
 export const CoverageCensusEntry = S.TaggedUnion({
   listed: { testFiles: S.Array(S.String), sources: S.Array(S.String) },
-  refused: { message: S.String },
+  refused: { message: S.String }
 }).pipe(
   $I.annoteSchema("CoverageCensusEntry", {
-    description: "The configured test files and sources of one requested command, or the reason it could not be read.",
+    description: "The configured test files and sources of one requested command, or the reason it could not be read."
   })
-);
+)
 
 /** @internal @category type-level @since 0.0.0 */
-export type CoverageCensusEntry = typeof CoverageCensusEntry.Type;
+export type CoverageCensusEntry = typeof CoverageCensusEntry.Type
 
 /**
  * **Example** (Read the runtime that answered)
@@ -85,10 +87,10 @@ export class CoverageCensusReceipt extends S.Opaque<CoverageCensusReceipt, { rea
   S.Struct({
     testRuntime: S.Literals(["bun", "node"]),
     runtimeVersion: S.NonEmptyString,
-    entries: S.Array(CoverageCensusEntry),
+    entries: S.Array(CoverageCensusEntry)
   }).pipe(
     $I.annoteSchema("CoverageCensusReceipt", {
-      description: "The runtime a census process really ran under and one entry per request, in request order.",
+      description: "The runtime a census process really ran under and one entry per request, in request order."
     })
   )
 ) {}
@@ -117,10 +119,10 @@ export class CoverageCensusInvocation extends S.Opaque<CoverageCensusInvocation,
     packageName: S.NonEmptyString,
     testRuntime: S.Literals(["bun", "node"]),
     testEnvironment: S.Record(S.String, S.String),
-    request: CoverageCensusRequest,
+    request: CoverageCensusRequest
   }).pipe(
     $I.annoteSchema("CoverageCensusInvocation", {
-      description: "A census request with the package, runtime and environment its canonical command runs under.",
+      description: "A census request with the package, runtime and environment its canonical command runs under."
     })
   )
 ) {}
@@ -158,10 +160,10 @@ export class CoverageCensusAnswer extends S.Opaque<CoverageCensusAnswer, { reado
     invocation: CoverageCensusInvocation,
     runtimeVersion: S.NonEmptyString,
     testFiles: S.Array(S.String),
-    sources: S.Array(S.String),
+    sources: S.Array(S.String)
   }).pipe(
     $I.annoteSchema("CoverageCensusAnswer", {
-      description: "The absolute test files and sources a warm process resolved for one census invocation.",
+      description: "The absolute test files and sources a warm process resolved for one census invocation."
     })
   )
 ) {}

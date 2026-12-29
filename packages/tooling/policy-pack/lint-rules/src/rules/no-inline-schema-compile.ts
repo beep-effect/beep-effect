@@ -6,24 +6,27 @@
  * @since 0.0.0
  */
 
-import { thunkFalse } from "@beep/utils/thunk";
-import { defineRule } from "@oxlint/plugins";
-import * as A from "effect/Array";
-import * as HashSet from "effect/HashSet";
-import * as Match from "effect/Match";
-import * as MutableHashSet from "effect/MutableHashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import * as HashSet from "effect/HashSet"
+import * as Match from "effect/Match"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import { thunkFalse } from "@beep/utils/thunk"
+
+import type { AstNode, MaybeNode } from "./utils.ts"
 import {
+  ImportBinding,
   classifyImportSpecifier,
   getPropertyName,
-  ImportBinding,
   unwrapExpression,
-  unwrapMemberExpression,
-} from "./utils.ts";
-import type { ESTree } from "@oxlint/plugins";
-import type { AstNode, MaybeNode } from "./utils.ts";
+  unwrapMemberExpression
+} from "./utils.ts"
 
 const COMPILER_METHODS = HashSet.fromIterable([
   "is",
@@ -52,17 +55,17 @@ const COMPILER_METHODS = HashSet.fromIterable([
   "encodeUnknownOption",
   "encodeUnknownPromise",
   "encodeUnknownResult",
-  "encodeUnknownSync",
-]);
-const SCHEMA_NAMED_SOURCES = HashSet.fromIterable(["effect", "effect/Schema"]);
-const SCHEMA_MODULE_SOURCES = HashSet.fromIterable(["effect/Schema"]);
-const SCHEMA_BUILDER_METHODS = HashSet.fromIterable(["annotate", "annotateKey", "check", "pipe"]);
+  "encodeUnknownSync"
+])
+const SCHEMA_NAMED_SOURCES = HashSet.fromIterable(["effect", "effect/Schema"])
+const SCHEMA_MODULE_SOURCES = HashSet.fromIterable(["effect/Schema"])
+const SCHEMA_BUILDER_METHODS = HashSet.fromIterable(["annotate", "annotateKey", "check", "pipe"])
 
-type ModuleStatement = ESTree.Program["body"][number];
-type BindingTarget = { readonly type: string; readonly name?: string } | null | undefined;
+type ModuleStatement = ESTree.Program["body"][number]
+type BindingTarget = { readonly type: string; readonly name?: string } | null | undefined
 
 const inlineSchemaMessage = (method: string) =>
-  `Hoist the schema passed to Schema.${method}(...) to module scope: inline schema construction defeats the per-AST parser cache, so every call builds and compiles a new schema.`;
+  `Hoist the schema passed to Schema.${method}(...) to module scope: inline schema construction defeats the per-AST parser cache, so every call builds and compiles a new schema.`
 
 /**
  * Oxlint rule that reports Effect Schema decoder and encoder calls whose
@@ -112,25 +115,25 @@ export default defineRule({
     type: "problem",
     docs: {
       description:
-        "Disallow Schema decoder/encoder calls over a schema constructed inline in a function body; hoist the schema to module scope so the per-AST parser cache applies.",
-    },
+        "Disallow Schema decoder/encoder calls over a schema constructed inline in a function body; hoist the schema to module scope so the per-AST parser cache applies."
+    }
   },
   createOnce(context) {
-    const schemaIdentifiers = MutableHashSet.empty<string>();
-    const moduleBindings = MutableHashSet.empty<string>();
-    let functionDepth = 0;
+    const schemaIdentifiers = MutableHashSet.empty<string>()
+    const moduleBindings = MutableHashSet.empty<string>()
+    let functionDepth = 0
 
     const before = () => {
-      MutableHashSet.clear(schemaIdentifiers);
-      MutableHashSet.clear(moduleBindings);
-      functionDepth = 0;
-    };
+      MutableHashSet.clear(schemaIdentifiers)
+      MutableHashSet.clear(moduleBindings)
+      functionDepth = 0
+    }
 
     const recordModuleBinding = (target: BindingTarget) => {
       if (P.isNotNullish(target) && Str.Equivalence(target.type, "Identifier") && P.isString(target.name)) {
-        MutableHashSet.add(moduleBindings, target.name);
+        MutableHashSet.add(moduleBindings, target.name)
       }
-    };
+    }
 
     const recordModuleStatement = (statement: ModuleStatement | null): void =>
       Match.value(statement).pipe(
@@ -144,29 +147,29 @@ export default defineRule({
         ),
         Match.when({ type: "ExportNamedDeclaration" }, ({ declaration }) => recordModuleStatement(declaration)),
         Match.orElse(() => undefined)
-      );
+      )
     const isStaticSchemaReference = (node: MaybeNode): boolean => {
-      const expression = unwrapExpression(node);
-      if (O.isNone(expression)) return false;
-      if (expression.value.type === "Identifier") return MutableHashSet.has(moduleBindings, expression.value.name);
-      return expression.value.type === "MemberExpression" && isStaticSchemaReference(expression.value.object);
-    };
+      const expression = unwrapExpression(node)
+      if (O.isNone(expression)) return false
+      if (expression.value.type === "Identifier") return MutableHashSet.has(moduleBindings, expression.value.name)
+      return expression.value.type === "MemberExpression" && isStaticSchemaReference(expression.value.object)
+    }
 
     const isSchemaReceiver = (node: O.Option<AstNode>): boolean =>
       O.exists(
         node,
         (expression) => expression.type === "Identifier" && MutableHashSet.has(schemaIdentifiers, expression.name)
-      );
+      )
     const compilerMethod = (callee: MaybeNode): O.Option<string> =>
       unwrapMemberExpression(callee).pipe(
         O.filter(
           P.Struct({
-            object: isSchemaReceiver,
+            object: isSchemaReceiver
           })
         ),
         O.flatMap((access) => getPropertyName(access.property)),
         O.filter((method) => HashSet.has(COMPILER_METHODS, method))
-      );
+      )
     const asSchemaMethodCall = (
       node: MaybeNode
     ): O.Option<{ readonly method: O.Option<string>; readonly args: ReadonlyArray<ESTree.Argument> }> =>
@@ -178,7 +181,7 @@ export default defineRule({
             O.map((access) => ({ method: getPropertyName(access.property), args: call.arguments }))
           )
         )
-      );
+      )
     const asSchemaBuilderCall = (
       node: MaybeNode
     ): O.Option<{ readonly receiver: O.Option<AstNode>; readonly args: ReadonlyArray<ESTree.Argument> }> =>
@@ -193,11 +196,11 @@ export default defineRule({
             O.map((access) => ({ receiver: access.object, args: call.arguments }))
           )
         )
-      );
+      )
 
     const isStaticSchemaExpression = (node: MaybeNode): boolean => {
-      const expression = unwrapExpression(node);
-      if (O.isNone(expression)) return false;
+      const expression = unwrapExpression(node)
+      if (O.isNone(expression)) return false
 
       return Match.value(expression.value).pipe(
         Match.discriminator("type")("Identifier", isStaticSchemaReference),
@@ -213,9 +216,9 @@ export default defineRule({
         ),
         Match.discriminator("type")("ObjectExpression", ({ properties }) =>
           A.every(properties, (property) => {
-            if (property.type === "SpreadElement") return isStaticSchemaExpression(property.argument);
-            if (property.computed && !isStaticSchemaExpression(property.key)) return false;
-            return property.kind === "init" && !property.method && isStaticSchemaExpression(property.value);
+            if (property.type === "SpreadElement") return isStaticSchemaExpression(property.argument)
+            if (property.computed && !isStaticSchemaExpression(property.key)) return false
+            return property.kind === "init" && !property.method && isStaticSchemaExpression(property.value)
           })
         ),
         Match.discriminator("type")("TemplateLiteral", ({ expressions }) => A.isReadonlyArrayEmpty(expressions)),
@@ -226,47 +229,47 @@ export default defineRule({
         ),
         Match.discriminator("type")("CallExpression", isStaticInlineConstruction),
         Match.orElse(thunkFalse)
-      );
-    };
+      )
+    }
     const inlineConstructionParts = (node: MaybeNode): O.Option<ReadonlyArray<MaybeNode>> =>
       O.orElse(
         O.map(asSchemaMethodCall(node), ({ args }) => args),
         () => O.map(asSchemaBuilderCall(node), ({ receiver, args }) => A.prepend(args, O.getOrUndefined(receiver)))
-      );
+      )
 
     const isStaticInlineConstruction = (node: MaybeNode): boolean =>
-      O.exists(inlineConstructionParts(node), A.every(isStaticSchemaExpression));
+      O.exists(inlineConstructionParts(node), A.every(isStaticSchemaExpression))
     const reportMessage = (method: string, firstArg: MaybeNode): O.Option<string> =>
-      isStaticInlineConstruction(firstArg) ? O.some(inlineSchemaMessage(method)) : O.none();
+      isStaticInlineConstruction(firstArg) ? O.some(inlineSchemaMessage(method)) : O.none()
 
     const tracksSchema = (source: string, binding: ImportBinding): boolean =>
       ImportBinding.match(binding, {
         named: ({ imported }) => imported === "Schema" && HashSet.has(SCHEMA_NAMED_SOURCES, source),
         namespace: () => HashSet.has(SCHEMA_MODULE_SOURCES, source),
-        default: () => HashSet.has(SCHEMA_MODULE_SOURCES, source),
-      });
+        default: () => HashSet.has(SCHEMA_MODULE_SOURCES, source)
+      })
     const recordBinding = (source: string, binding: ImportBinding) => {
-      if (tracksSchema(source, binding)) MutableHashSet.add(schemaIdentifiers, binding.local);
-    };
+      if (tracksSchema(source, binding)) MutableHashSet.add(schemaIdentifiers, binding.local)
+    }
 
     const enterFunction = () => {
-      functionDepth++;
-    };
+      functionDepth++
+    }
 
     const exitFunction = () => {
-      functionDepth--;
-    };
+      functionDepth--
+    }
 
     return {
       before,
       Program(node) {
-        A.forEach(node.body, recordModuleStatement);
+        A.forEach(node.body, recordModuleStatement)
       },
       ImportDeclaration(node) {
-        if (node.importKind === "type") return;
-        const source = node.source.value;
+        if (node.importKind === "type") return
+        const source = node.source.value
         for (const specifier of node.specifiers) {
-          O.match(classifyImportSpecifier(specifier), { onNone: () => {}, onSome: (b) => recordBinding(source, b) });
+          O.match(classifyImportSpecifier(specifier), { onNone: () => {}, onSome: (b) => recordBinding(source, b) })
         }
       },
       FunctionDeclaration: enterFunction,
@@ -276,13 +279,13 @@ export default defineRule({
       ArrowFunctionExpression: enterFunction,
       "ArrowFunctionExpression:exit": exitFunction,
       CallExpression(node) {
-        if (functionDepth === 0) return;
+        if (functionDepth === 0) return
 
-        const message = O.flatMap(compilerMethod(node.callee), (method) => reportMessage(method, node.arguments[0]));
-        if (O.isNone(message)) return;
+        const message = O.flatMap(compilerMethod(node.callee), (method) => reportMessage(method, node.arguments[0]))
+        if (O.isNone(message)) return
 
-        context.report({ node: node.callee, message: message.value });
-      },
-    };
-  },
-});
+        context.report({ node: node.callee, message: message.value })
+      }
+    }
+  }
+})

@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { dual } from "effect/Function";
-import * as Str from "effect/String";
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as Str from "effect/String"
 
 /**
  * The name of the check that judges the checks in {@link BEHIND_GATE}.
@@ -23,7 +23,7 @@ import * as Str from "effect/String";
  * @category constants
  * @since 0.0.0
  */
-export const GATE_CHECK = "Gate";
+export const GATE_CHECK = "Gate"
 
 /**
  * The names of the checks behind `Gate`.
@@ -59,8 +59,8 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
   "Heavy / Coverage Regression",
   "Property Laws",
   "Fallow Advisory Envelopes",
-  "Docs Policy",
-];
+  "Docs Policy"
+]
 
 /**
  * Add the checks behind `Gate` to the names a ruleset requires.
@@ -86,20 +86,18 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
  * @since 0.0.0
  */
 export const withChecksBehindGate: {
-  (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string>;
-  (reported: ReadonlyArray<string>): (contexts: ReadonlyArray<string>) => ReadonlyArray<string>;
-} = dual(
-  2,
-  (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string> =>
-    A.contains(contexts, GATE_CHECK)
-      ? A.dedupe([
-          ...contexts,
-          ...BEHIND_GATE,
-          ...A.filter(reported, (name) =>
-            A.some(["Lint (", "Property Laws (", "Test Unit (", "Test Integration ("], (prefix) =>
-              Str.startsWith(prefix)(name)
-            )
-          ),
-        ])
-      : contexts
-);
+  (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string>
+  (reported: ReadonlyArray<string>): (contexts: ReadonlyArray<string>) => ReadonlyArray<string>
+} = dual(2, (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string> =>
+  A.contains(contexts, GATE_CHECK)
+    ? A.dedupe([
+        ...contexts,
+        ...BEHIND_GATE,
+        ...A.filter(reported, (name) =>
+          A.some(["Lint (", "Property Laws (", "Test Unit (", "Test Integration ("], (prefix) =>
+            Str.startsWith(prefix)(name)
+          )
+        )
+      ])
+    : contexts
+)

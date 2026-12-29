@@ -6,16 +6,18 @@
  * @since 0.0.0
  */
 
-import { DeployTarget, requireDeployTarget } from "@beep/alchemy-aws-extras/DeployTarget";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as Str from "effect/String";
-import { productionStage } from "./Config.ts";
-import { liveFleetOverlaps, stageSlug } from "./Names.ts";
-import type { CiRunnersConfig } from "./Config.ts";
-import type { PhysicalNames } from "./Names.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as Str from "effect/String"
+
+import { DeployTarget, requireDeployTarget } from "@beep/alchemy-aws-extras/DeployTarget"
+
+import type { CiRunnersConfig } from "./Config.ts"
+import { productionStage } from "./Config.ts"
+import type { PhysicalNames } from "./Names.ts"
+import { liveFleetOverlaps, stageSlug } from "./Names.ts"
 
 /**
  * Fail a `prod` plan or deploy that does not run in CI (`CI=true`).
@@ -42,9 +44,9 @@ import type { PhysicalNames } from "./Names.ts";
  */
 export const requireCiForProduction = Effect.fn("CiRunners.requireCiForProduction")(function* (stage: string) {
   if (stage === productionStage) {
-    yield* Config.Literal("true", "CI");
+    yield* Config.Literal("true", "CI")
   }
-});
+})
 
 /**
  * Fail unless the deploying identity is in the configured account and
@@ -69,7 +71,7 @@ export const requireCiForProduction = Effect.fn("CiRunners.requireCiForProductio
 export const requireConfiguredTarget = (config: CiRunnersConfig) =>
   requireDeployTarget(
     DeployTarget.make({ stack: "CiRunners", accountId: config.expectedAccountId, region: config.region })
-  );
+  )
 
 /**
  * Fail when any pinned name of the stage overlaps a live Pulumi fleet name,
@@ -91,15 +93,15 @@ export const requireConfiguredTarget = (config: CiRunnersConfig) =>
  * @since 0.0.0
  */
 export const requireFencedNames = Effect.fn("CiRunners.requireFencedNames")(function* (names: PhysicalNames) {
-  const overlaps = liveFleetOverlaps(names);
+  const overlaps = liveFleetOverlaps(names)
   if (A.isReadonlyArrayNonEmpty(overlaps)) {
     return yield* Effect.fail(
       new Config.ConfigError(
         new ConfigProvider.SourceError({ message: `Names overlap the live fleet: ${A.join(overlaps, ", ")}` })
       )
-    );
+    )
   }
-});
+})
 
 /**
  * The longest stage slug a personal stage may use, so every name Alchemy
@@ -127,35 +129,35 @@ export const requireFencedNames = Effect.fn("CiRunners.requireFencedNames")(func
  * @category guards
  * @since 0.0.0
  */
-export const maxStageSlugLength = 16;
+export const maxStageSlugLength = 16
 
 // Each rule: when it refuses a stage, and the reason it gives. `stage` is the stage name, `slug` its name slug.
 const stageRules: ReadonlyArray<{
-  readonly refuses: (stage: string, slug: string) => boolean;
-  readonly reason: (slug: string) => string;
+  readonly refuses: (stage: string, slug: string) => boolean
+  readonly reason: (slug: string) => string
 }> = [
   { refuses: (_stage, slug) => Str.isEmpty(slug), reason: () => "its name slug is empty" },
   {
     refuses: (_stage, slug) => slug.length > maxStageSlugLength,
-    reason: () => `its name slug is longer than ${maxStageSlugLength} characters`,
+    reason: () => `its name slug is longer than ${maxStageSlugLength} characters`
   },
   {
     refuses: (stage, slug) => stage !== slug,
-    reason: (slug) => `it is not canonical: use "${slug}", lower case letters, digits and "-" only`,
+    reason: (slug) => `it is not canonical: use "${slug}", lower case letters, digits and "-" only`
   },
   // The termination watcher matches `ghr:environment` exactly; this keeps the fleet names apart by prefix, so no
   // `beep-fleet-<slug>-*` name pattern of one stage (grants, the boundary, the live-fleet fence) reaches the other.
   {
     refuses: (_stage, slug) => Str.startsWith(productionStage)(slug) || Str.startsWith(slug)(productionStage),
-    reason: (slug) => `its fleet name beep-fleet-${slug} and the ${productionStage} fleet name prefix one another`,
+    reason: (slug) => `its fleet name beep-fleet-${slug} and the ${productionStage} fleet name prefix one another`
   },
   // The prod boundary matches Alchemy's generated names by `CiRunners-*-prod-*`, which a personal slug with a `prod`
   // segment (`alice-prod`) would also produce.
   {
     refuses: (_stage, slug) => /(?:^|-)prod(?:-|$)/u.test(slug),
-    reason: () => "stage slug contains a 'prod' segment, reserved for production",
-  },
-];
+    reason: () => "stage slug contains a 'prod' segment, reserved for production"
+  }
+]
 
 const stageRefusal = (stage: string, slug: string): ReadonlyArray<string> =>
   stage === productionStage
@@ -163,7 +165,7 @@ const stageRefusal = (stage: string, slug: string): ReadonlyArray<string> =>
     : A.map(
         A.filter(stageRules, (rule) => rule.refuses(stage, slug)),
         (rule) => rule.reason(slug)
-      );
+      )
 
 /**
  * Fail a stage other than `prod` that is not canonical, whose fleet name
@@ -201,12 +203,12 @@ const stageRefusal = (stage: string, slug: string): ReadonlyArray<string> =>
  * @since 0.0.0
  */
 export const requireDistinctStage = Effect.fn("CiRunners.requireDistinctStage")(function* (stage: string) {
-  const reasons = stageRefusal(stage, stageSlug(stage));
+  const reasons = stageRefusal(stage, stageSlug(stage))
   if (A.isReadonlyArrayNonEmpty(reasons)) {
     return yield* Effect.fail(
       new Config.ConfigError(
         new ConfigProvider.SourceError({ message: `Stage "${stage}" is refused: ${A.join(reasons, "; ")}` })
       )
-    );
+    )
   }
-});
+})

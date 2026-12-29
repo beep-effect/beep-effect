@@ -36,13 +36,13 @@ export {
   StatusRenderOptions,
   SubmoduleStatusEntry,
   UnknownRefError,
-  WorktreeEntry,
-} from "./Git.ts";
+  WorktreeEntry
+} from "./Git.ts"
 export {
   CurrentBranchMode,
   GitCommand,
   GitConfigScope,
   GitInvocation,
   StatusIgnoreSubmodules,
-  StatusUntrackedFiles,
-} from "./GitCommand.ts";
+  StatusUntrackedFiles
+} from "./GitCommand.ts"

@@ -14,13 +14,14 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $RepoCliKitId.create("process/OutputBound");
+import { $RepoCliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $RepoCliKitId.create("process/OutputBound")
 
 /**
  * What a bound keeps once output passes its cap: the head, or the head and
@@ -39,13 +40,13 @@ const $I = $RepoCliKitId.create("process/OutputBound");
  */
 export const OutputRetention = LiteralKit(["head", "head-tail"]).pipe(
   $I.annoteSchema("OutputRetention", { description: "Retain the leading output or both bounded edges." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type OutputRetention = typeof OutputRetention.Type;
+export type OutputRetention = typeof OutputRetention.Type
 
 /**
  * **Details**
@@ -72,10 +73,10 @@ export class OutputBound extends S.Opaque<OutputBound, { readonly brand: unique 
     retention: OutputRetention.pipe(
       S.withDecodingDefaultKey(Effect.succeed(OutputRetention.Enum.head)),
       S.withConstructorDefault(Effect.succeed(OutputRetention.Enum.head))
-    ),
+    )
   }).pipe(
     $I.annoteSchema("OutputBound", {
-      description: "Character cap, truncation notice and backward-compatible output retention policy.",
+      description: "Character cap, truncation notice and backward-compatible output retention policy."
     })
   )
 ) {}
@@ -96,10 +97,10 @@ export class OutputBound extends S.Opaque<OutputBound, { readonly brand: unique 
 export class BoundedOutput extends S.Opaque<BoundedOutput, { readonly brand: unique symbol }>()(
   S.Struct({
     text: S.String,
-    truncated: S.Boolean,
+    truncated: S.Boolean
   }).pipe(
     $I.annoteSchema("BoundedOutput", {
-      description: "Accumulator produced by the bounded subprocess output fold.",
+      description: "Accumulator produced by the bounded subprocess output fold."
     })
   )
 ) {}
@@ -120,8 +121,8 @@ export class BoundedOutput extends S.Opaque<BoundedOutput, { readonly brand: uni
  */
 export const emptyBoundedOutput = BoundedOutput.make({
   text: "",
-  truncated: false,
-});
+  truncated: false
+})
 
 /**
  * Reducer that appends a decoded chunk while enforcing an output bound.
@@ -150,43 +151,43 @@ export const emptyBoundedOutput = BoundedOutput.make({
 export const boundedChunkReducer = (bound: OutputBound) => {
   if (bound.retention === OutputRetention.Enum["head-tail"]) {
     return (state: BoundedOutput, chunk: string): BoundedOutput => {
-      if (Str.isEmpty(chunk)) return state;
-      const combined = `${state.text}${chunk}`;
+      if (Str.isEmpty(chunk)) return state
+      const combined = `${state.text}${chunk}`
       if (!state.truncated && Str.length(combined) <= bound.maxChars) {
-        return BoundedOutput.make({ text: combined, truncated: false });
+        return BoundedOutput.make({ text: combined, truncated: false })
       }
-      const head = Str.takeLeft(bound.maxChars / 2)(combined);
-      const tail = Str.takeRight(bound.maxChars - Str.length(head))(combined);
+      const head = Str.takeLeft(bound.maxChars / 2)(combined)
+      const tail = Str.takeRight(bound.maxChars - Str.length(head))(combined)
       return BoundedOutput.make({
         text: `${head}${bound.truncatedNotice}${tail}`,
-        truncated: true,
-      });
-    };
+        truncated: true
+      })
+    }
   }
 
   return (state: BoundedOutput, chunk: string): BoundedOutput => {
     if (state.truncated) {
-      return state;
+      return state
     }
 
-    const remaining = bound.maxChars - Str.length(state.text);
+    const remaining = bound.maxChars - Str.length(state.text)
     if (remaining <= 0) {
       return BoundedOutput.make({
         text: `${state.text}${bound.truncatedNotice}`,
-        truncated: true,
-      });
+        truncated: true
+      })
     }
 
     if (Str.length(chunk) <= remaining) {
       return BoundedOutput.make({
         text: `${state.text}${chunk}`,
-        truncated: false,
-      });
+        truncated: false
+      })
     }
 
     return BoundedOutput.make({
       text: `${state.text}${Str.slice(0, remaining)(chunk)}${bound.truncatedNotice}`,
-      truncated: true,
-    });
-  };
-};
+      truncated: true
+    })
+  }
+}

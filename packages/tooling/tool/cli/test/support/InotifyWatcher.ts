@@ -11,13 +11,13 @@
  * open file) is in place, and the handle belongs to the caller's scope.
  */
 
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Stream from "effect/Stream";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Stream from "effect/Stream"
+import * as ChildProcess from "effect/process/ChildProcess"
 
-const WATCHED_DIRECTORY_ENV = "BEEP_TEST_WATCHED_DIRECTORY";
-const HELD_FILE_ENV = "BEEP_TEST_HELD_FILE";
+const WATCHED_DIRECTORY_ENV = "BEEP_TEST_WATCHED_DIRECTORY"
+const HELD_FILE_ENV = "BEEP_TEST_HELD_FILE"
 
 const WATCHER_SCRIPT = A.join(
   [
@@ -26,10 +26,10 @@ const WATCHER_SCRIPT = A.join(
     `const held = process.env.${HELD_FILE_ENV};`,
     `if (held !== undefined && held !== "") fs.openSync(held, "r");`,
     `console.log("watching");`,
-    `setInterval(() => {}, 60000);`,
+    `setInterval(() => {}, 60000);`
   ],
   " "
-);
+)
 
 export const spawnInotifyWatcher = Effect.fn("InotifyWatcher.spawn")(function* (
   directory: string,
@@ -42,9 +42,9 @@ export const spawnInotifyWatcher = Effect.fn("InotifyWatcher.spawn")(function* (
     extendEnv: true,
     stdin: "ignore",
     stdout: "pipe",
-    stderr: "ignore",
-  });
+    stderr: "ignore"
+  })
   // The ready line is printed after `fs.watch` and `openSync` return, so both holds exist.
-  yield* handle.stdout.pipe(Stream.decodeText(), Stream.take(1), Stream.runDrain);
-  return handle;
-});
+  yield* handle.stdout.pipe(Stream.decodeText(), Stream.take(1), Stream.runDrain)
+  return handle
+})

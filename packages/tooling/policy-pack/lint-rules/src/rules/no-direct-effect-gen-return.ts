@@ -5,14 +5,16 @@
  * @since 0.0.0
  */
 
-import { defineRule } from "@oxlint/plugins";
-import * as A from "effect/Array";
-import * as O from "effect/Option";
-import { getPropertyName, identifierName, unwrapExpression, unwrapMemberExpression } from "./utils.ts";
-import type { ESTree } from "@oxlint/plugins";
-import type { MaybeNode } from "./utils.ts";
+import * as A from "effect/Array"
+import * as O from "effect/Option"
 
-type FunctionNode = ESTree.ArrowFunctionExpression | ESTree.Function;
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import type { MaybeNode } from "./utils.ts"
+import { getPropertyName, identifierName, unwrapExpression, unwrapMemberExpression } from "./utils.ts"
+
+type FunctionNode = ESTree.ArrowFunctionExpression | ESTree.Function
 
 const isEffectCall = (node: MaybeNode, members: ReadonlyArray<string>): boolean =>
   O.exists(
@@ -25,23 +27,22 @@ const isEffectCall = (node: MaybeNode, members: ReadonlyArray<string>): boolean 
           O.contains(O.flatMap(object, identifierName), "Effect") &&
           O.exists(getPropertyName(property), (name) => A.contains(members, name))
       )
-  );
+  )
 
 const isFunctionNode = (node: ESTree.Node): node is FunctionNode =>
-  node.type === "ArrowFunctionExpression" || node.type === "FunctionDeclaration" || node.type === "FunctionExpression";
+  node.type === "ArrowFunctionExpression" || node.type === "FunctionDeclaration" || node.type === "FunctionExpression"
 
 const enclosingFunction = (node: ESTree.Node): O.Option<FunctionNode> => {
-  if (isFunctionNode(node)) return O.some(node);
-  return node.parent === null ? O.none() : enclosingFunction(node.parent);
-};
+  if (isFunctionNode(node)) return O.some(node)
+  return node.parent === null ? O.none() : enclosingFunction(node.parent)
+}
 
 const isAccessor = ({ parent }: FunctionNode): boolean =>
-  (parent.type === "MethodDefinition" || parent.type === "Property") &&
-  (parent.kind === "get" || parent.kind === "set");
+  (parent.type === "MethodDefinition" || parent.type === "Property") && (parent.kind === "get" || parent.kind === "set")
 
 const isEffectFnBody = ({ parent }: FunctionNode): boolean =>
   parent.type === "CallExpression" &&
-  A.some([parent, parent.callee], (constructor) => isEffectCall(constructor, ["fn", "fnUntraced"]));
+  A.some([parent, parent.callee], (constructor) => isEffectCall(constructor, ["fn", "fnUntraced"]))
 
 /**
  * Oxlint rule that refuses a function, callback or method whose returned value is `Effect.gen(...)`.
@@ -69,24 +70,24 @@ const isEffectFnBody = ({ parent }: FunctionNode): boolean =>
 export default defineRule({
   meta: {
     type: "problem",
-    docs: { description: "Disallow functions that directly return Effect.gen" },
+    docs: { description: "Disallow functions that directly return Effect.gen" }
   },
   create(context) {
     const check = (owner: FunctionNode, returned: MaybeNode): void => {
-      if (!isEffectCall(returned, ["gen"]) || owner.generator || isAccessor(owner) || isEffectFnBody(owner)) return;
+      if (!isEffectCall(returned, ["gen"]) || owner.generator || isAccessor(owner) || isEffectFnBody(owner)) return
       context.report({
         node: owner,
-        message: 'Build a reusable function with Effect.fn("name") or Effect.fnUntraced, not with Effect.gen.',
-      });
-    };
+        message: 'Build a reusable function with Effect.fn("name") or Effect.fnUntraced, not with Effect.gen.'
+      })
+    }
 
     return {
       ArrowFunctionExpression(node) {
-        if (node.body.type !== "BlockStatement") check(node, node.body);
+        if (node.body.type !== "BlockStatement") check(node, node.body)
       },
       ReturnStatement(node) {
-        O.map(enclosingFunction(node), (owner) => check(owner, node.argument));
-      },
-    };
-  },
-});
+        O.map(enclosingFunction(node), (owner) => check(owner, node.argument))
+      }
+    }
+  }
+})

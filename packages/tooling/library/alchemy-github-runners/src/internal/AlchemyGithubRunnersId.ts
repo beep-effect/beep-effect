@@ -14,7 +14,7 @@
  * @since 0.0.0
  */
 
-import { $BeepId } from "@beep/identity/Root";
+import { $BeepId } from "@beep/identity/Root"
 
 /**
  * Identity composer for the `@beep/alchemy-github-runners` package, built
@@ -31,4 +31,4 @@ import { $BeepId } from "@beep/identity/Root";
  * @category configuration
  * @since 0.0.0
  */
-export const $AlchemyGithubRunnersId = /*#__PURE__*/ $BeepId.create("alchemy-github-runners");
+export const $AlchemyGithubRunnersId = /*#__PURE__*/ $BeepId.create("alchemy-github-runners")

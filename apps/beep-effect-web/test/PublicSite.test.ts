@@ -1,10 +1,11 @@
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import { pipe } from "effect/Function";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
-import { apexHost, wwwHost } from "../src/PublicHosts.ts";
-import { getRouter } from "../src/router.tsx";
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
+import { apexHost, wwwHost } from "../src/PublicHosts.ts"
+import { getRouter } from "../src/router.tsx"
 
 const RESERVED_SLUGS = [
   "ns",
@@ -17,22 +18,22 @@ const RESERVED_SLUGS = [
   "explorations",
   "research",
   ".well-known",
-  "sitemap.xml",
-];
+  "sitemap.xml"
+]
 
 describe("public-site alignment", () => {
   it("serves the apex origin", () => {
-    expect(apexHost).toBe("beep-effect.com");
-    expect(wwwHost).toBe("www.beep-effect.com");
-  });
+    expect(apexHost).toBe("beep-effect.com")
+    expect(wwwHost).toBe("www.beep-effect.com")
+  })
 
   it("serves no route under a reserved slug", () => {
-    const reserved = pipe(R.keys(getRouter().routesByPath), A.flatMap(firstSegment), A.intersection(RESERVED_SLUGS));
+    const reserved = pipe(R.keys(getRouter().routesByPath), A.flatMap(firstSegment), A.intersection(RESERVED_SLUGS))
 
-    expect(reserved).toEqual([]);
-  });
-});
+    expect(reserved).toEqual([])
+  })
+})
 
 function firstSegment(path: string): ReadonlyArray<string> {
-  return pipe(Str.split(path, "/"), A.drop(1), A.take(1));
+  return pipe(Str.split(path, "/"), A.drop(1), A.take(1))
 }

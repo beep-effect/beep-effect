@@ -19,16 +19,17 @@
  * @since 0.0.0
  */
 
-import { $McpKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as Config from "effect/Config";
-import * as Data from "effect/Data";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import type * as Redacted from "effect/Redacted";
+import * as Config from "effect/Config"
+import * as Data from "effect/Data"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import type * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
 
-const $I = $McpKitId.create("SourceAuth");
+import { $McpKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $McpKitId.create("SourceAuth")
 
 /**
  * Gate policy applied to a credential-backed source.
@@ -57,9 +58,9 @@ const $I = $McpKitId.create("SourceAuth");
 export const SourceAuthGate = LiteralKit(["none", "soft", "hard"]).pipe(
   $I.annoteSchema("SourceAuthGate", {
     description:
-      "Credential gate policy: none (always mounted), soft (degrades at call time), hard (vanishes at composition).",
+      "Credential gate policy: none (always mounted), soft (degrades at call time), hard (vanishes at composition)."
   })
-);
+)
 
 /**
  * **Example** (Hard gate type satisfaction)
@@ -74,7 +75,7 @@ export const SourceAuthGate = LiteralKit(["none", "soft", "hard"]).pipe(
  * @category type-level
  * @since 0.0.0
  */
-export type SourceAuthGate = typeof SourceAuthGate.Type;
+export type SourceAuthGate = typeof SourceAuthGate.Type
 
 /**
  * **Example** (Soft registration construction)
@@ -98,23 +99,23 @@ export type SourceAuthGate = typeof SourceAuthGate.Type;
 export class SourceAuthRegistration extends S.Opaque<SourceAuthRegistration, { readonly brand: unique symbol }>()(
   S.Struct({
     name: S.NonEmptyString.annotateKey({
-      description: "Human-readable source name surfaced to callers and audit records.",
+      description: "Human-readable source name surfaced to callers and audit records."
     }),
     envVar: S.NonEmptyString.annotateKey({
-      description: "Environment variable carrying the source's optional secret credential.",
+      description: "Environment variable carrying the source's optional secret credential."
     }),
     gate: SourceAuthGate.annotateKey({
-      description: "Credential gate policy for this source.",
+      description: "Credential gate policy for this source."
     }),
     signupUrl: S.OptionFromNullOr(S.String).pipe(
       S.withConstructorDefault(Effect.succeedNone),
       S.annotateKey({
-        description: "Optional signup URL surfaced when the credential is missing.",
+        description: "Optional signup URL surfaced when the credential is missing."
       })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("SourceAuthRegistration", {
-      description: "Schema-first per-source credential-gate registration.",
+      description: "Schema-first per-source credential-gate registration."
     })
   )
 ) {}
@@ -148,7 +149,7 @@ export class SourceAuthRegistration extends S.Opaque<SourceAuthRegistration, { r
 export const resolveSourceCredential = (
   registration: SourceAuthRegistration
 ): Effect.Effect<O.Option<Redacted.Redacted<string>>, Config.ConfigError> =>
-  Config.Redacted(registration.envVar).pipe(Config.option);
+  Config.Redacted(registration.envVar).pipe(Config.option)
 
 /**
  * The composition-time verdict for one registered source: `Mount` when the
@@ -175,9 +176,9 @@ export const resolveSourceCredential = (
  * @since 0.0.0
  */
 export type SourceAuthDecision = Data.TaggedEnum<{
-  readonly Mount: { readonly credential: O.Option<Redacted.Redacted<string>> };
-  readonly Vanish: {};
-}>;
+  readonly Mount: { readonly credential: O.Option<Redacted.Redacted<string>> }
+  readonly Vanish: {}
+}>
 
 /**
  * Tagged-enum constructors and matchers for {@link SourceAuthDecision}.
@@ -195,7 +196,7 @@ export type SourceAuthDecision = Data.TaggedEnum<{
  * @category constructors
  * @since 0.0.0
  */
-export const SourceAuthDecision = Data.taggedEnum<SourceAuthDecision>();
+export const SourceAuthDecision = Data.taggedEnum<SourceAuthDecision>()
 
 /**
  * Decides whether a registered source should mount or vanish, applying the
@@ -234,6 +235,6 @@ export const decideSourceAuthMount = Effect.fn("decideSourceAuthMount")(function
     hard: () =>
       Effect.map(resolveSourceCredential(registration), (credential) =>
         O.isNone(credential) ? SourceAuthDecision.Vanish() : SourceAuthDecision.Mount({ credential })
-      ),
-  });
-});
+      )
+  })
+})

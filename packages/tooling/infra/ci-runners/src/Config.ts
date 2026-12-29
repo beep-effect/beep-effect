@@ -8,20 +8,22 @@
  * @since 0.0.0
  */
 
-import { AwsAccountId } from "@beep/alchemy-aws-extras/DeployTarget";
-import { RunnerType } from "@beep/alchemy-github-runners/RunnerPool.models";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraCiRunnersId.create("Config");
+import { AwsAccountId } from "@beep/alchemy-aws-extras/DeployTarget"
+import { RunnerType } from "@beep/alchemy-github-runners/RunnerPool.models"
+import { LiteralKit } from "@beep/schema"
+
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("Config")
 
 /**
  * **Example** (Read the pinned region)
@@ -37,13 +39,13 @@ const $I = $InfraCiRunnersId.create("Config");
  */
 export const FleetRegion = LiteralKit(["us-east-1"]).pipe(
   $I.annoteSchema("FleetRegion", { description: "The region the runner fleet runs in." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type FleetRegion = typeof FleetRegion.Type;
+export type FleetRegion = typeof FleetRegion.Type
 
 /**
  * The 64 GiB x86_64 instance types the pools launch.
@@ -72,14 +74,14 @@ export const RunnerInstanceType = LiteralKit([
   "r6i.2xlarge",
   "m7a.4xlarge",
   "m7i.4xlarge",
-  "m6a.4xlarge",
-]).pipe($I.annoteSchema("RunnerInstanceType", { description: "An EC2 instance type a runner pool may launch." }));
+  "m6a.4xlarge"
+]).pipe($I.annoteSchema("RunnerInstanceType", { description: "An EC2 instance type a runner pool may launch." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type RunnerInstanceType = typeof RunnerInstanceType.Type;
+export type RunnerInstanceType = typeof RunnerInstanceType.Type
 
 /**
  * vCPUs of one instance of a type, as the Spot vCPU quota counts them.
@@ -103,8 +105,8 @@ export const instanceVcpus = (type: RunnerInstanceType): number =>
     "r6i.2xlarge": () => 8,
     "m7a.4xlarge": () => 16,
     "m7i.4xlarge": () => 16,
-    "m6a.4xlarge": () => 16,
-  });
+    "m6a.4xlarge": () => 16
+  })
 
 /**
  * Which caps the pools run at.
@@ -131,13 +133,13 @@ export const instanceVcpus = (type: RunnerInstanceType): number =>
  */
 export const FleetPhase = LiteralKit(["overlap", "primary"]).pipe(
   $I.annoteSchema("FleetPhase", { description: "Whether the fleet runs beside the live fleet or replaces it." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type FleetPhase = typeof FleetPhase.Type;
+export type FleetPhase = typeof FleetPhase.Type
 
 /**
  * **Example** (Read the pool names)
@@ -153,34 +155,34 @@ export type FleetPhase = typeof FleetPhase.Type;
  */
 export const PoolName = LiteralKit(["heavy", "overflow"]).pipe(
   $I.annoteSchema("PoolName", { description: "A pool of the runner fleet." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PoolName = typeof PoolName.Type;
+export type PoolName = typeof PoolName.Type
 
 // An IPv4 CIDR read as its first address (an unsigned 32-bit integer) and its address count.
-const cidrPattern = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/u;
+const cidrPattern = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/u
 
 const readCidr = (cidr: string): O.Option<{ readonly first: number; readonly size: number; readonly prefix: number }> =>
   O.flatMap(O.fromNullishOr(cidrPattern.exec(cidr)), (match) => {
-    const octets = A.map(A.take(A.drop(match, 1), 4), Number);
-    const prefix = Number(match[5]);
-    const first = A.reduce(octets, 0, (address, octet) => address * 256 + octet);
-    return A.every(octets, (octet) => octet <= 255) ? O.some({ first, size: 2 ** (32 - prefix), prefix }) : O.none();
-  });
+    const octets = A.map(A.take(A.drop(match, 1), 4), Number)
+    const prefix = Number(match[5])
+    const first = A.reduce(octets, 0, (address, octet) => address * 256 + octet)
+    return A.every(octets, (octet) => octet <= 255) ? O.some({ first, size: 2 ** (32 - prefix), prefix }) : O.none()
+  })
 
 // AWS accepts VPC and subnet blocks from /16 to /28; the block must start on its own boundary.
 const isAwsCidr = (cidr: string): boolean =>
-  O.exists(readCidr(cidr), (block) => block.prefix >= 16 && block.prefix <= 28 && block.first % block.size === 0);
+  O.exists(readCidr(cidr), (block) => block.prefix >= 16 && block.prefix <= 28 && block.first % block.size === 0)
 
 const Ipv4Cidr = S.String.check(
   S.makeFilter(isAwsCidr, {
-    message: "Expected an IPv4 CIDR block from /16 to /28 whose address is the block's first address",
+    message: "Expected an IPv4 CIDR block from /16 to /28 whose address is the block's first address"
   })
-).pipe($I.annoteSchema("Ipv4Cidr", { description: "An IPv4 CIDR block AWS accepts for a VPC or subnet." }));
+).pipe($I.annoteSchema("Ipv4Cidr", { description: "An IPv4 CIDR block AWS accepts for a VPC or subnet." }))
 
 const contains =
   (outer: string) =>
@@ -188,41 +190,41 @@ const contains =
     O.exists(
       O.all([readCidr(outer), readCidr(inner)]),
       ([o, i]) => i.first >= o.first && i.first + i.size <= o.first + o.size
-    );
+    )
 
 const apart = (left: string, right: string): boolean =>
   O.exists(
     O.all([readCidr(left), readCidr(right)]),
     ([a, b]) => a.first + a.size <= b.first || b.first + b.size <= a.first
-  );
+  )
 
 // The private ranges of RFC 1918. AWS reserves or refuses parts of the rest for a VPC (169.254.0.0/16 link-local,
 // 224.0.0.0/4 multicast, 0.0.0.0/8, 127.0.0.0/8), and the fleet needs no public block, so a VPC block must lie in one.
-const privateRanges = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
+const privateRanges = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
 
-const isPrivateBlock = (cidr: string): boolean => A.some(privateRanges, (range) => contains(range)(cidr));
+const isPrivateBlock = (cidr: string): boolean => A.some(privateRanges, (range) => contains(range)(cidr))
 
 const disjoint = (blocks: ReadonlyArray<string>): boolean =>
-  A.every(blocks, (cidr, index) => A.every(A.drop(blocks, index + 1), (other) => apart(cidr, other)));
+  A.every(blocks, (cidr, index) => A.every(A.drop(blocks, index + 1), (other) => apart(cidr, other)))
 
 // The retention periods CloudWatch Logs PutRetentionPolicy accepts.
 const FlowLogRetentionDays = S.Literals([
-  1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653,
-]);
+  1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653
+])
 
 const AvailabilityZone = S.String.check(
   S.isPattern(
     /^[a-z]{2}(?:-[a-z]+)+-\d[a-z]$/u,
     $I.annote("AvailabilityZoneFormat", {
       description: "An AWS availability zone name.",
-      message: "Expected an availability zone such as us-east-1a",
+      message: "Expected an availability zone such as us-east-1a"
     })
   )
-).pipe($I.annoteSchema("AvailabilityZone", { description: "An AWS availability zone name." }));
+).pipe($I.annoteSchema("AvailabilityZone", { description: "An AWS availability zone name." }))
 
 const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("NonNegativeInt", { description: "An integer of zero or more." })
-);
+)
 
 /**
  * One public subnet of the fleet VPC.
@@ -279,17 +281,17 @@ export class NetworkSettings extends S.Opaque<NetworkSettings, { readonly brand:
   S.Struct({
     vpcCidr: Ipv4Cidr,
     subnets: S.NonEmptyArray(SubnetSlot),
-    flowLogRetentionDays: FlowLogRetentionDays,
+    flowLogRetentionDays: FlowLogRetentionDays
   }).pipe(
     S.check(
       S.makeFilter((network) => A.every(network.subnets, (subnet) => contains(network.vpcCidr)(subnet.cidrBlock)), {
-        message: "Every subnet block must lie inside the VPC block",
+        message: "Every subnet block must lie inside the VPC block"
       }),
       S.makeFilter((network) => disjoint(A.map(network.subnets, (subnet) => subnet.cidrBlock)), {
-        message: "Subnet blocks must not overlap",
+        message: "Subnet blocks must not overlap"
       }),
       S.makeFilter((network) => isPrivateBlock(network.vpcCidr), {
-        message: "The VPC block must lie in an RFC 1918 private range (10/8, 172.16/12 or 192.168/16)",
+        message: "The VPC block must lie in an RFC 1918 private range (10/8, 172.16/12 or 192.168/16)"
       }),
       // One CreateFleet request takes at most one subnet per Availability Zone, and scale-up passes every subnet.
       S.makeFilter(
@@ -336,7 +338,7 @@ export class ImageSettings extends S.Opaque<ImageSettings, { readonly brand: uni
     rootDeviceName: S.String.check(S.isPattern(/^\/dev\/[a-z0-9]+$/u)),
     rootVolumeGb: S.Int.check(S.isBetween({ minimum: 30, maximum: 1000 })),
     // The post-install grants its IMDS helper to `ec2-user` only (RunnerBootstrap), so no other run-as user is accepted.
-    runAs: S.tag("ec2-user"),
+    runAs: S.tag("ec2-user")
   }).pipe($I.annoteSchema("ImageSettings", { description: "AMI, root device and run-as user of every runner." }))
 ) {}
 
@@ -387,7 +389,7 @@ export class PoolSettings extends S.Opaque<PoolSettings, { readonly brand: uniqu
     runnerGroup: S.String.check(S.isPattern(/^[A-Za-z0-9_-]{1,64}$/u)),
     runnerNamePrefix: S.String.check(S.isPattern(/^[a-z0-9-]{1,32}$/u)),
     jobRetry: S.Boolean,
-    jobQueuedCheck: S.Boolean,
+    jobQueuedCheck: S.Boolean
   }).pipe($I.annoteSchema("PoolSettings", { description: "Instance types, caps, label and group of one pool." }))
 ) {}
 
@@ -410,11 +412,11 @@ export class PoolSettings extends S.Opaque<PoolSettings, { readonly brand: uniqu
  * @since 0.0.0
  */
 export const effectiveCap: {
-  (phase: FleetPhase): (pool: PoolSettings) => number;
-  (pool: PoolSettings, phase: FleetPhase): number;
+  (phase: FleetPhase): (pool: PoolSettings) => number
+  (pool: PoolSettings, phase: FleetPhase): number
 } = dual(2, (pool: PoolSettings, phase: FleetPhase): number =>
   FleetPhase.match(phase, { overlap: () => pool.overlapMaximumCount, primary: () => pool.maximumCount })
-);
+)
 
 /**
  * The most vCPU a pool can hold in a phase: every VM of its largest type.
@@ -434,13 +436,13 @@ export const effectiveCap: {
  * @since 0.0.0
  */
 export const poolWorstCaseVcpu: {
-  (phase: FleetPhase): (pool: PoolSettings) => number;
-  (pool: PoolSettings, phase: FleetPhase): number;
+  (phase: FleetPhase): (pool: PoolSettings) => number
+  (pool: PoolSettings, phase: FleetPhase): number
 } = dual(
   2,
   (pool: PoolSettings, phase: FleetPhase): number =>
     effectiveCap(pool, phase) * Math.max(...A.map(pool.instanceTypes, instanceVcpus))
-);
+)
 
 const SpotBudgetFields = S.Struct({
   phase: FleetPhase,
@@ -449,17 +451,17 @@ const SpotBudgetFields = S.Struct({
   heavy: PoolSettings,
   overflow: PoolSettings,
   runnerType: RunnerType,
-  repositoryAllowList: S.Array(S.String),
-});
+  repositoryAllowList: S.Array(S.String)
+})
 
 // Scale-up caps each pool per runner owner (`ScaleUp.program` counts runners by environment and owner), and it
 // derives the owner as `ownerOf` does: the organization for Org runners, `owner/repo` for Repo runners, compared
 // exactly. The worst case is the pools' caps times the distinct owners the allow list admits (at least one).
 const ownerOf = (runnerType: RunnerType, repository: string): string =>
-  runnerType === "Org" ? A.headNonEmpty(Str.split("/")(repository)) : repository;
+  runnerType === "Org" ? A.headNonEmpty(Str.split("/")(repository)) : repository
 
 const ownerCount = (runnerType: RunnerType, allowList: ReadonlyArray<string>): number =>
-  Math.max(1, A.dedupe(A.map(allowList, (repository) => ownerOf(runnerType, repository))).length);
+  Math.max(1, A.dedupe(A.map(allowList, (repository) => ownerOf(runnerType, repository))).length)
 
 /**
  * The Spot vCPU a stage commits: both pools' worst case, once per runner
@@ -484,7 +486,7 @@ const ownerCount = (runnerType: RunnerType, allowList: ReadonlyArray<string>): n
 export const spotVcpuCommitted = (config: typeof SpotBudgetFields.Type): number =>
   (poolWorstCaseVcpu(config.heavy, config.phase) + poolWorstCaseVcpu(config.overflow, config.phase)) *
     ownerCount(config.runnerType, config.repositoryAllowList) +
-  FleetPhase.match(config.phase, { overlap: () => config.liveFleetReserveVcpu, primary: () => 0 });
+  FleetPhase.match(config.phase, { overlap: () => config.liveFleetReserveVcpu, primary: () => 0 })
 
 /**
  * **Details**
@@ -521,11 +523,11 @@ export class CiRunnersConfig extends S.Opaque<CiRunnersConfig, { readonly brand:
     overflow: PoolSettings,
     reaperTtlMinutes: S.Int.check(S.isBetween({ minimum: 10, maximum: 720 })),
     runnerType: RunnerType,
-    repositoryAllowList: S.Array(S.String.check(S.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u))),
+    repositoryAllowList: S.Array(S.String.check(S.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u)))
   }).pipe(
     S.check(
       S.makeFilter((config) => spotVcpuCommitted(config) <= config.spotQuotaVcpu, {
-        message: "The pools' worst-case Spot vCPU plus the live-fleet reserve exceeds the Spot vCPU quota",
+        message: "The pools' worst-case Spot vCPU plus the live-fleet reserve exceeds the Spot vCPU quota"
       }),
       // Each slot names its own pool: two pools under one name would share resource ids and ghr:environment.
       S.makeFilter(
@@ -534,7 +536,7 @@ export class CiRunnersConfig extends S.Opaque<CiRunnersConfig, { readonly brand:
       )
     ),
     $I.annoteSchema("CiRunnersConfig", {
-      description: "Account guard, network, image, pools and Spot budget of one stack stage.",
+      description: "Account guard, network, image, pools and Spot budget of one stack stage."
     })
   )
 ) {}
@@ -550,7 +552,7 @@ export declare namespace CiRunnersConfig {
    * @category configuration
    * @since 0.0.0
    */
-  export type Encoded = typeof CiRunnersConfig.Encoded;
+  export type Encoded = typeof CiRunnersConfig.Encoded
 }
 
 /**
@@ -567,7 +569,7 @@ export declare namespace CiRunnersConfig {
  * @category configuration
  * @since 0.0.0
  */
-export const productionStage = "prod";
+export const productionStage = "prod"
 
 /**
  * The Beep Effect repository served by the production fleet.
@@ -583,7 +585,7 @@ export const productionStage = "prod";
  * @category configuration
  * @since 0.0.0
  */
-export const productionRepository = "beep-effect/beep-effect";
+export const productionRepository = "beep-effect/beep-effect"
 
 /**
  * Configuration input of the `prod` stage: the live fleet's values, in the
@@ -626,9 +628,9 @@ export const productionConfig: CiRunnersConfig.Encoded = {
       { availabilityZone: "us-east-1b", cidrBlock: "10.89.16.0/20" },
       { availabilityZone: "us-east-1c", cidrBlock: "10.89.32.0/20" },
       { availabilityZone: "us-east-1d", cidrBlock: "10.89.48.0/20" },
-      { availabilityZone: "us-east-1f", cidrBlock: "10.89.64.0/20" },
+      { availabilityZone: "us-east-1f", cidrBlock: "10.89.64.0/20" }
     ],
-    flowLogRetentionDays: 14,
+    flowLogRetentionDays: 14
   },
   image: { amiId: "ami-07af50c345b5ba065", rootDeviceName: "/dev/xvda", rootVolumeGb: 100, runAs: "ec2-user" },
   heavy: {
@@ -640,7 +642,7 @@ export const productionConfig: CiRunnersConfig.Encoded = {
     runnerGroup: "beep-ec2-heavy",
     runnerNamePrefix: "beep-fleet-heavy-",
     jobRetry: true,
-    jobQueuedCheck: true,
+    jobQueuedCheck: true
   },
   overflow: {
     name: "overflow",
@@ -651,12 +653,12 @@ export const productionConfig: CiRunnersConfig.Encoded = {
     runnerGroup: "beep-shard-overflow",
     runnerNamePrefix: "beep-fleet-ovf-",
     jobRetry: true,
-    jobQueuedCheck: true,
+    jobQueuedCheck: true
   },
   reaperTtlMinutes: 90,
   runnerType: "Org",
-  repositoryAllowList: [productionRepository, "beep-effect/political-ontology", "beep-effect/inventory-import"],
-};
+  repositoryAllowList: [productionRepository, "beep-effect/political-ontology", "beep-effect/inventory-import"]
+}
 
 /**
  * A repository a personal-stage rehearsal registers its runners to.
@@ -682,9 +684,9 @@ export const productionConfig: CiRunnersConfig.Encoded = {
 export const RehearsalRepository = S.String.check(
   S.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u),
   S.makeFilter((repository: string) => !A.contains(productionConfig.repositoryAllowList, Str.toLowerCase(repository)), {
-    message: "A personal stage may not register runners to a repository served by the production fleet",
+    message: "A personal stage may not register runners to a repository served by the production fleet"
   })
-).pipe($I.annoteSchema("RehearsalRepository", { description: "The repository a personal rehearsal serves." }));
+).pipe($I.annoteSchema("RehearsalRepository", { description: "The repository a personal rehearsal serves." }))
 
 /**
  * Environment variable naming a personal stage's rehearsal repository.
@@ -700,7 +702,7 @@ export const RehearsalRepository = S.String.check(
  * @category configuration
  * @since 0.0.0
  */
-export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY";
+export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY"
 
 /**
  * Configuration input of a personal stage (`dev-$USER`).
@@ -731,7 +733,7 @@ export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY";
  * @since 0.0.0
  */
 export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Encoded => {
-  const cap = O.isSome(rehearsal) ? 1 : 0;
+  const cap = O.isSome(rehearsal) ? 1 : 0
   return {
     ...productionConfig,
     phase: "overlap",
@@ -739,9 +741,9 @@ export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Enc
     heavy: { ...productionConfig.heavy, maximumCount: cap, overlapMaximumCount: cap, jobRetry: false },
     overflow: { ...productionConfig.overflow, maximumCount: cap, overlapMaximumCount: cap, jobRetry: false },
     runnerType: "Repo",
-    repositoryAllowList: O.toArray(rehearsal),
-  };
-};
+    repositoryAllowList: O.toArray(rehearsal)
+  }
+}
 
 /**
  * Decode a stage configuration from unknown input, failing with a
@@ -763,7 +765,7 @@ export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Enc
  * @since 0.0.0
  */
 export const decodeCiRunnersConfig = (input: unknown): Effect.Effect<CiRunnersConfig, S.SchemaError> =>
-  S.decodeUnknownEffect(CiRunnersConfig)(input);
+  S.decodeUnknownEffect(CiRunnersConfig)(input)
 
 /**
  * The optional rehearsal repository of a personal stage, read from
@@ -780,7 +782,7 @@ export const decodeCiRunnersConfig = (input: unknown): Effect.Effect<CiRunnersCo
  * @category configuration
  * @since 0.0.0
  */
-export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalRepositoryVariable).pipe(Config.option);
+export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalRepositoryVariable).pipe(Config.option)
 
 /**
  * Decode the configuration of a stage: `prod` gets {@link productionConfig},
@@ -805,11 +807,11 @@ export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalR
  * @since 0.0.0
  */
 export const resolveStageConfig = Effect.fn("CiRunners.resolveStageConfig")(function* (stage: string) {
-  const input = stage === productionStage ? productionConfig : yield* Config.map(rehearsalRepository, personalConfig);
+  const input = stage === productionStage ? productionConfig : yield* Config.map(rehearsalRepository, personalConfig)
   return yield* decodeCiRunnersConfig(input).pipe(
     Effect.mapError(
       (error) =>
         new Config.ConfigError(new ConfigProvider.SourceError({ message: `Stage "${stage}": ${error.message}` }))
     )
-  );
-});
+  )
+})

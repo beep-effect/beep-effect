@@ -5,13 +5,14 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
-import { addDays, isAfter, LocalDate } from "@beep/schema/LocalDate";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-const $I = $PracticeServiceId.create("docket/Digest");
+import { $PracticeServiceId } from "@beep/identity/packages"
+import { LocalDate, addDays, isAfter } from "@beep/schema/LocalDate"
+
+const $I = $PracticeServiceId.create("docket/Digest")
 
 /**
  * How far the digests have come, read from the saved state.
@@ -33,8 +34,8 @@ export class DigestProgress extends S.Opaque<DigestProgress, { readonly brand: u
   S.Struct({
     digestedThrough: S.Option(LocalDate).annotateKey({ description: "The last day a digest was written for." }),
     earliestProcessed: S.Option(LocalDate).annotateKey({
-      description: "The earliest day any message in the ledger was processed on.",
-    }),
+      description: "The earliest day any message in the ledger was processed on."
+    })
   }).pipe($I.annoteSchema("DigestProgress", { description: "How far the docket intake digests have come." }))
 ) {}
 
@@ -70,10 +71,10 @@ export class DigestProgress extends S.Opaque<DigestProgress, { readonly brand: u
  * @since 0.0.0
  */
 export const digestDayDue: {
-  (progress: DigestProgress): (today: LocalDate) => O.Option<LocalDate>;
-  (today: LocalDate, progress: DigestProgress): O.Option<LocalDate>;
+  (progress: DigestProgress): (today: LocalDate) => O.Option<LocalDate>
+  (today: LocalDate, progress: DigestProgress): O.Option<LocalDate>
 } = dual(2, (today: LocalDate, progress: DigestProgress): O.Option<LocalDate> => {
-  const yesterday = addDays(today, -1);
-  const next = O.orElse(O.map(progress.digestedThrough, addDays(1)), () => progress.earliestProcessed);
-  return O.filter(next, (day) => !isAfter(day, yesterday));
-});
+  const yesterday = addDays(today, -1)
+  const next = O.orElse(O.map(progress.digestedThrough, addDays(1)), () => progress.earliestProcessed)
+  return O.filter(next, (day) => !isAfter(day, yesterday))
+})

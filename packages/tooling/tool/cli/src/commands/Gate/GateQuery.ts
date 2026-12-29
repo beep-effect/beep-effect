@@ -15,28 +15,31 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { VerdictLine } from "@beep/gate-report/ConsoleDocument";
-import { formatCounts } from "@beep/gate-report/Format";
-import { verdictText } from "@beep/gate-report/PlainText";
-import { $RepoCliId } from "@beep/identity/packages";
-import { GateName, RunId } from "@beep/repo-gate-record/GatePaths";
-import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
-import { findRepoRoot, locatePackage } from "@beep/repo-gate-record/PackageLocation";
-import { GateQueries, ItemQuery, ItemSelector, listedItems, RunQuery, RunScope } from "@beep/repo-gate-run/GateQueries";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-import { GateNotAPackage } from "./GateRuntime.ts";
-import type { Unit } from "@beep/gate-report/GateReport";
-import type { Item } from "@beep/gate-report/Item";
-import type { ItemView, RunView } from "@beep/repo-gate-run/GateQueries";
 
-const $I = $RepoCliId.create("commands/Gate/GateQuery");
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
+import { VerdictLine } from "@beep/gate-report/ConsoleDocument"
+import { formatCounts } from "@beep/gate-report/Format"
+import type { Unit } from "@beep/gate-report/GateReport"
+import type { Item } from "@beep/gate-report/Item"
+import { verdictText } from "@beep/gate-report/PlainText"
+import { $RepoCliId } from "@beep/identity/packages"
+import { GateName, RunId } from "@beep/repo-gate-record/GatePaths"
+import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
+import { findRepoRoot, locatePackage } from "@beep/repo-gate-record/PackageLocation"
+import type { ItemView, RunView } from "@beep/repo-gate-run/GateQueries"
+import { GateQueries, ItemQuery, ItemSelector, RunQuery, RunScope, listedItems } from "@beep/repo-gate-run/GateQueries"
+
+import { GateNotAPackage } from "./GateRuntime.ts"
+
+const $I = $RepoCliId.create("commands/Gate/GateQuery")
 
 /**
  * **Example** (Look at the newest root run)
@@ -54,10 +57,10 @@ const $I = $RepoCliId.create("commands/Gate/GateQuery");
 export class QueryWhere extends S.Opaque<QueryWhere, { readonly brand: unique symbol }>()(
   S.Struct({
     dir: S.Option(S.String),
-    run: S.Option(S.String),
+    run: S.Option(S.String)
   }).pipe(
     $I.annoteSchema("QueryWhere", {
-      description: "The package directory and the root run id a gate query was given, each optional.",
+      description: "The package directory and the root run id a gate query was given, each optional."
     })
   )
 ) {}
@@ -82,16 +85,16 @@ export class QueryWhere extends S.Opaque<QueryWhere, { readonly brand: unique sy
 export class ResolvedRunQuery extends S.Opaque<ResolvedRunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
     repoRoot: S.NonEmptyString,
-    query: RunQuery,
+    query: RunQuery
   }).pipe(
     $I.annoteSchema("ResolvedRunQuery", {
-      description: "The repository root a gate query reads under, and the run it shows.",
+      description: "The repository root a gate query reads under, and the run it shows."
     })
   )
 ) {}
 
-const decodeGate = S.decodeUnknownEffect(GateName);
-const decodeRunId = S.decodeUnknownEffect(RunId);
+const decodeGate = S.decodeUnknownEffect(GateName)
+const decodeRunId = S.decodeUnknownEffect(RunId)
 
 const packageQuery = (gate: GateName, dir: string) =>
   Effect.flatMap(locatePackage(dir), (located) =>
@@ -101,23 +104,23 @@ const packageQuery = (gate: GateName, dir: string) =>
         onSuccess: (found) =>
           ResolvedRunQuery.make({
             repoRoot: found.repoRoot,
-            query: RunQuery.make({ gate, scope: RunScope.cases.PackageRun.make({ packageDir: found.packageDir }) }),
-          }),
+            query: RunQuery.make({ gate, scope: RunScope.cases.PackageRun.make({ packageDir: found.packageDir }) })
+          })
       })
     )
-  );
+  )
 
 const rootQuery = Effect.fnUntraced(function* (gate: GateName, cwd: string, run: O.Option<string>) {
   const repoRoot = yield* findRepoRoot(cwd).pipe(
     Effect.flatMap(Effect.fromOption),
     Effect.mapError(() => GateNotAPackage.make({ dir: cwd }))
-  );
-  const runId = yield* Effect.transposeOption(O.map(run, decodeRunId));
+  )
+  const runId = yield* Effect.transposeOption(O.map(run, decodeRunId))
   return ResolvedRunQuery.make({
     repoRoot,
-    query: RunQuery.make({ gate, scope: RunScope.cases.RootRun.make({ runId }) }),
-  });
-});
+    query: RunQuery.make({ gate, scope: RunScope.cases.RootRun.make({ runId }) })
+  })
+})
 
 /**
  * Resolve which record a query shows.
@@ -143,26 +146,26 @@ const rootQuery = Effect.fnUntraced(function* (gate: GateName, cwd: string, run:
  * @since 0.0.0
  */
 export const resolveRunQuery = Effect.fn("Gate.resolveRunQuery")(function* (gate: string, where: QueryWhere) {
-  const path = yield* Path.Path;
-  const name = yield* decodeGate(gate);
-  const cwd = path.resolve(process.cwd());
-  if (O.isSome(where.run)) return yield* rootQuery(name, cwd, where.run);
+  const path = yield* Path.Path
+  const name = yield* decodeGate(gate)
+  const cwd = path.resolve(process.cwd())
+  if (O.isSome(where.run)) return yield* rootQuery(name, cwd, where.run)
   if (O.isSome(where.dir)) {
-    const base = yield* findRepoRoot(cwd);
+    const base = yield* findRepoRoot(cwd)
     return yield* packageQuery(
       name,
       path.resolve(
         O.getOrElse(base, () => cwd),
         where.dir.value
       )
-    );
+    )
   }
-  const here = yield* locatePackage(cwd);
+  const here = yield* locatePackage(cwd)
   return yield* O.match(here, {
     onNone: () => rootQuery(name, cwd, O.none()),
-    onSome: () => packageQuery(name, cwd),
-  });
-});
+    onSome: () => packageQuery(name, cwd)
+  })
+})
 
 /**
  * Parse an item selector: a whole number is a position among the listed
@@ -187,7 +190,7 @@ export const itemSelectorOf = (text: string): ItemSelector =>
     O.flatMap(Num.parse),
     O.flatMap((position) => ItemSelector.cases.ByPosition.makeOption({ position })),
     O.getOrElse(() => ItemSelector.cases.ByText.make({ text }))
-  );
+  )
 
 /**
  * Run a query against the record store at a repository root.
@@ -214,23 +217,23 @@ export const withQueries =
       Layer.build,
       Effect.flatMap((context) => Effect.provide(effect, context)),
       Effect.scoped
-    );
+    )
 
-const titleOf = (item: Item): string => A.join(A.append(item.path, item.name), " > ");
+const titleOf = (item: Item): string => A.join(A.append(item.path, item.name), " > ")
 
 const kindOf = (item: Item): string =>
   pipe(
     item.failureKind,
     O.map((kind) => `${item.outcome}, ${kind}`),
     O.getOrElse(() => item.outcome)
-  );
+  )
 
 const unitLine =
   (units: ReadonlyArray<Unit>) =>
   (unit: Unit): string => {
-    const children = A.filter(units, (child) => O.contains(child.parent, unit.id)).length;
-    return children === 0 ? `  ${unit.id} (${unit.kind})` : `  ${unit.id} (${unit.kind}, ${children} files)`;
-  };
+    const children = A.filter(units, (child) => O.contains(child.parent, unit.id)).length
+    return children === 0 ? `  ${unit.id} (${unit.kind})` : `  ${unit.id} (${unit.kind}, ${children} files)`
+  }
 
 /**
  * The lines `beep gate show` prints for a run: the verdict, the run id, the
@@ -251,9 +254,9 @@ const unitLine =
  * @since 0.0.0
  */
 export const runViewLines = (view: RunView): ReadonlyArray<string> => {
-  const report = view.record.report;
-  const listed = listedItems(view.record);
-  const topUnits = A.filter(report.units, (unit) => O.isNone(unit.parent));
+  const report = view.record.report
+  const listed = listedItems(view.record)
+  const topUnits = A.filter(report.units, (unit) => O.isNone(unit.parent))
   return [
     verdictText(
       VerdictLine.make({
@@ -261,7 +264,7 @@ export const runViewLines = (view: RunView): ReadonlyArray<string> => {
         scope: report.subject,
         reason: report.reason,
         counts: formatCounts({ totals: report.totals, itemKind: report.itemKind }),
-        durationMs: report.durationMs,
+        durationMs: report.durationMs
       })
     ),
     `run: ${report.runId}`,
@@ -270,9 +273,9 @@ export const runViewLines = (view: RunView): ReadonlyArray<string> => {
     `listed items: ${listed.length}`,
     ...A.map(listed, (item, index) => `  ${index + 1}. ${item.unit} > ${titleOf(item)} [${kindOf(item)}]`),
     `record: ${view.location.record}`,
-    `log: ${view.location.log}`,
-  ];
-};
+    `log: ${view.location.log}`
+  ]
+}
 
 /**
  * The lines `beep gate item` prints: the run and record the item came from,
@@ -293,8 +296,8 @@ export const runViewLines = (view: RunView): ReadonlyArray<string> => {
  */
 export const itemViewLines = (view: ItemView): ReadonlyArray<string> => [
   `run: ${view.runId} (record: ${view.location.record})`,
-  ...view.lines,
-];
+  ...view.lines
+]
 
 /**
  * Show one run's record.
@@ -316,12 +319,10 @@ export const itemViewLines = (view: ItemView): ReadonlyArray<string> => [
  * @since 0.0.0
  */
 export const showRunLines = Effect.fn("Gate.showRunLines")(function* (gate: string, where: QueryWhere) {
-  const resolved = yield* resolveRunQuery(gate, where);
-  const view = yield* GateQueries.use((queries) => queries.showRun(resolved.query)).pipe(
-    withQueries(resolved.repoRoot)
-  );
-  return runViewLines(view);
-});
+  const resolved = yield* resolveRunQuery(gate, where)
+  const view = yield* GateQueries.use((queries) => queries.showRun(resolved.query)).pipe(withQueries(resolved.repoRoot))
+  return runViewLines(view)
+})
 
 /**
  * Show one item of a run in full.
@@ -348,9 +349,9 @@ export const showItemLines = Effect.fn("Gate.showItemLines")(function* (
   selector: string,
   where: QueryWhere
 ) {
-  const resolved = yield* resolveRunQuery(gate, where);
+  const resolved = yield* resolveRunQuery(gate, where)
   const view = yield* GateQueries.use((queries) =>
     queries.showItem(ItemQuery.make({ run: resolved.query, selector: itemSelectorOf(selector) }))
-  ).pipe(withQueries(resolved.repoRoot));
-  return itemViewLines(view);
-});
+  ).pipe(withQueries(resolved.repoRoot))
+  return itemViewLines(view)
+})

@@ -6,32 +6,35 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GateReport } from "@beep/gate-report/GateReport";
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import type * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { GateReport } from "@beep/gate-report/GateReport"
+import type { DeltaRun, GateHistoryError } from "@beep/gate-report/History"
 import {
-  checkedUnitOf,
   DeltaFailure,
-  deltaRunOf,
   Observation,
   ObservationOrigin,
   ObservedOutcome,
-  observedOutcomes,
-} from "@beep/gate-report/History";
-import { fingerprint } from "@beep/gate-report/ItemKey";
-import { Count, IsoInstant, Text } from "@beep/gate-report/Scalars";
-import { ItemKind } from "@beep/gate-report/Vocabulary";
-import { $RepoGateRunId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { HistoryAnswer } from "./GateHistory.ts";
-import type { DeltaRun, GateHistoryError } from "@beep/gate-report/History";
-import type { Item } from "@beep/gate-report/Item";
-import type * as HashMap from "effect/HashMap";
+  checkedUnitOf,
+  deltaRunOf,
+  observedOutcomes
+} from "@beep/gate-report/History"
+import type { Item } from "@beep/gate-report/Item"
+import { fingerprint } from "@beep/gate-report/ItemKey"
+import { Count, IsoInstant, Text } from "@beep/gate-report/Scalars"
+import { ItemKind } from "@beep/gate-report/Vocabulary"
+import { $RepoGateRunId } from "@beep/identity/packages"
 
-const $I = $RepoGateRunId.create("GateHistoryRecord");
+import { HistoryAnswer } from "./GateHistory.ts"
+
+const $I = $RepoGateRunId.create("GateHistoryRecord")
 
 /**
  * Where a report's runs are recorded when the report does not say: the
@@ -61,11 +64,11 @@ export class HistoryScope extends S.Opaque<HistoryScope, { readonly brand: uniqu
     head: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
     mergeBase: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
     origin: ObservationOrigin.pipe(S.withConstructorDefault(Effect.succeed("local" as const))),
-    partial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
+    partial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false)))
   }).pipe(
     $I.annoteSchema("HistoryScope", {
       description:
-        "The branch, head commit and origin a report is recorded under, and whether it reports only part of its gate.",
+        "The branch, head commit and origin a report is recorded under, and whether it reports only part of its gate."
     })
   )
 ) {}
@@ -93,10 +96,10 @@ export class HistoryEntry extends S.Opaque<HistoryEntry, { readonly brand: uniqu
     unit: Text,
     title: S.String,
     outcome: ObservedOutcome,
-    attempt: Count,
+    attempt: Count
   }).pipe(
     $I.annoteSchema("HistoryEntry", {
-      description: "One recorded observation: key fingerprint, checked unit, title, outcome and attempt.",
+      description: "One recorded observation: key fingerprint, checked unit, title, outcome and attempt."
     })
   )
 ) {}
@@ -142,11 +145,11 @@ export class HistoryRunRecord extends S.Opaque<HistoryRunRecord, { readonly bran
     entries: HistoryEntry.pipe(S.Array),
     unobserved: Text.pipe(S.Array, S.withConstructorDefault(Effect.succeed([]))),
     partial: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(false))),
-    answer: S.OptionFromOptionalKey(HistoryAnswer).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    answer: S.OptionFromOptionalKey(HistoryAnswer).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("HistoryRunRecord", {
       description:
-        "One recorded run: its series coordinates, input, checked units, failed items, observations and answer.",
+        "One recorded run: its series coordinates, input, checked units, failed items, observations and answer."
     })
   )
 ) {}
@@ -168,10 +171,10 @@ export class HistoryRunRecord extends S.Opaque<HistoryRunRecord, { readonly bran
 export class HistoryIngest extends S.Opaque<HistoryIngest, { readonly brand: unique symbol }>()(
   S.Struct({
     runId: Text,
-    inserted: S.Boolean,
+    inserted: S.Boolean
   }).pipe(
     $I.annoteSchema("HistoryIngest", {
-      description: "The run an ingest recorded and whether it was new; a replayed run id adds nothing.",
+      description: "The run an ingest recorded and whether it was new; a replayed run id adds nothing."
     })
   )
 ) {}
@@ -204,10 +207,10 @@ export class LaneQuery extends S.Opaque<LaneQuery, { readonly brand: unique symb
     fingerprints: Text.pipe(S.Array),
     excludeRunId: Text,
     before: IsoInstant,
-    window: Count,
+    window: Count
   }).pipe(
     $I.annoteSchema("LaneQuery", {
-      description: "The items, branch and cut-off of a lane series read, newest first and at most the window.",
+      description: "The items, branch and cut-off of a lane series read, newest first and at most the window."
     })
   )
 ) {}
@@ -237,10 +240,10 @@ export class PreviousRunQuery extends S.Opaque<PreviousRunQuery, { readonly bran
     subject: Text,
     branch: Text,
     excludeRunId: Text,
-    before: IsoInstant,
+    before: IsoInstant
   }).pipe(
     $I.annoteSchema("PreviousRunQuery", {
-      description: "The gate, subject, branch and cut-off of the run a delta compares with.",
+      description: "The gate, subject, branch and cut-off of the run a delta compares with."
     })
   )
 ) {}
@@ -260,10 +263,10 @@ export class PreviousRunQuery extends S.Opaque<PreviousRunQuery, { readonly bran
 export class RecordedRunQuery extends S.Opaque<RecordedRunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
     runId: Text,
-    branch: Text,
+    branch: Text
   }).pipe(
     $I.annoteSchema("RecordedRunQuery", {
-      description: "The run id and branch whose recorded answer a replay reuses.",
+      description: "The run id and branch whose recorded answer a replay reuses."
     })
   )
 ) {}
@@ -285,10 +288,10 @@ export class HistoryRunsQuery extends S.Opaque<HistoryRunsQuery, { readonly bran
   S.Struct({
     gate: Text,
     subject: Text,
-    branch: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone)),
+    branch: S.OptionFromOptionalKey(Text).pipe(S.withConstructorDefault(Effect.succeedNone))
   }).pipe(
     $I.annoteSchema("HistoryRunsQuery", {
-      description: "The gate and subject whose runs to list, and optionally one branch.",
+      description: "The gate and subject whose runs to list, and optionally one branch."
     })
   )
 ) {}
@@ -322,10 +325,10 @@ export class HistoryRunView extends S.Opaque<HistoryRunView, { readonly brand: u
     at: IsoInstant,
     units: Count,
     failed: Count,
-    observations: Count,
+    observations: Count
   }).pipe(
     $I.annoteSchema("HistoryRunView", {
-      description: "One recorded run: branch, origin, input, head, time and its unit, failure and observation counts.",
+      description: "One recorded run: branch, origin, input, head, time and its unit, failure and observation counts."
     })
   )
 ) {}
@@ -346,10 +349,10 @@ export class HistoryItemQuery extends S.Opaque<HistoryItemQuery, { readonly bran
   S.Struct({
     gate: Text,
     subject: Text,
-    selector: Text,
+    selector: Text
   }).pipe(
     $I.annoteSchema("HistoryItemQuery", {
-      description: "The gate, subject and item fingerprint or title text whose series to show.",
+      description: "The gate, subject and item fingerprint or title text whose series to show."
     })
   )
 ) {}
@@ -379,10 +382,10 @@ export class HistoryItemSeries extends S.Opaque<HistoryItemSeries, { readonly br
     branch: Text,
     origin: ObservationOrigin,
     flaky: S.Boolean,
-    observations: Observation.pipe(S.Array),
+    observations: Observation.pipe(S.Array)
   }).pipe(
     $I.annoteSchema("HistoryItemSeries", {
-      description: "One item's observations on one branch and origin, newest first, and whether it is flaky.",
+      description: "One item's observations on one branch and origin, newest first, and whether it is flaky."
     })
   )
 ) {}
@@ -403,10 +406,10 @@ export class BaselineCoordinates extends S.Opaque<BaselineCoordinates, { readonl
   S.Struct({
     mergeBase: Text,
     head: Text,
-    distance: Count,
+    distance: Count
   }).pipe(
     $I.annoteSchema("BaselineCoordinates", {
-      description: "The merge base and selected hosted main head, with its first-parent distance.",
+      description: "The merge base and selected hosted main head, with its first-parent distance."
     })
   )
 ) {}
@@ -427,10 +430,10 @@ export class BaselineQuery extends S.Opaque<BaselineQuery, { readonly brand: uni
   S.Struct({
     mergeBase: Text,
     gate: Text,
-    subject: Text,
+    subject: Text
   }).pipe(
     $I.annoteSchema("BaselineQuery", {
-      description: "The merge base, gate and subject of a persisted hosted baseline.",
+      description: "The merge base, gate and subject of a persisted hosted baseline."
     })
   )
 ) {}
@@ -450,10 +453,10 @@ export class BaselineQuery extends S.Opaque<BaselineQuery, { readonly brand: uni
 export class BaselineSnapshot extends S.Opaque<BaselineSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
     coordinates: BaselineCoordinates,
-    record: HistoryRunRecord,
+    record: HistoryRunRecord
   }).pipe(
     $I.annoteSchema("BaselineSnapshot", {
-      description: "A hosted main report retained independently of lane history pruning.",
+      description: "A hosted main report retained independently of lane history pruning."
     })
   )
 ) {}
@@ -489,18 +492,18 @@ export class BaselineSnapshot extends S.Opaque<BaselineSnapshot, { readonly bran
  * @since 0.0.0
  */
 export interface HistoryBackend {
-  readonly baseline: (query: BaselineQuery) => Effect.Effect<ReadonlyArray<BaselineSnapshot>, GateHistoryError>;
+  readonly baseline: (query: BaselineQuery) => Effect.Effect<ReadonlyArray<BaselineSnapshot>, GateHistoryError>
   readonly insert: (
     record: HistoryRunRecord,
     baseline?: BaselineCoordinates
-  ) => Effect.Effect<boolean, GateHistoryError>;
+  ) => Effect.Effect<boolean, GateHistoryError>
   readonly lane: (
     query: LaneQuery
-  ) => Effect.Effect<HashMap.HashMap<string, ReadonlyArray<Observation>>, GateHistoryError>;
-  readonly previous: (query: PreviousRunQuery) => Effect.Effect<O.Option<DeltaRun>, GateHistoryError>;
-  readonly recorded: (query: RecordedRunQuery) => Effect.Effect<O.Option<HistoryAnswer>, GateHistoryError>;
-  readonly runs: (query: HistoryRunsQuery) => Effect.Effect<ReadonlyArray<HistoryRunView>, GateHistoryError>;
-  readonly series: (query: HistoryItemQuery) => Effect.Effect<ReadonlyArray<HistoryItemSeries>, GateHistoryError>;
+  ) => Effect.Effect<HashMap.HashMap<string, ReadonlyArray<Observation>>, GateHistoryError>
+  readonly previous: (query: PreviousRunQuery) => Effect.Effect<O.Option<DeltaRun>, GateHistoryError>
+  readonly recorded: (query: RecordedRunQuery) => Effect.Effect<O.Option<HistoryAnswer>, GateHistoryError>
+  readonly runs: (query: HistoryRunsQuery) => Effect.Effect<ReadonlyArray<HistoryRunView>, GateHistoryError>
+  readonly series: (query: HistoryItemQuery) => Effect.Effect<ReadonlyArray<HistoryItemSeries>, GateHistoryError>
 }
 
 /**
@@ -521,10 +524,10 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
   S.Struct({
     fingerprint: Text,
     unit: Text,
-    title: S.String,
+    title: S.String
   }).pipe(
     $I.annoteSchema("KnownKey", {
-      description: "An item key the store already holds in a unit, with its title.",
+      description: "An item key the store already holds in a unit, with its title."
     })
   )
 ) {}
@@ -552,7 +555,7 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
  * @since 0.0.0
  */
 export const observesAbsence = (record: HistoryRunRecord): boolean =>
-  record.itemKind === "diagnostic" && !record.partial;
+  record.itemKind === "diagnostic" && !record.partial
 
 /**
  * Add a passed observation for every known key absent from a unit a
@@ -586,21 +589,21 @@ export const observesAbsence = (record: HistoryRunRecord): boolean =>
  * @since 0.0.0
  */
 export const withAbsentPassed: {
-  (record: HistoryRunRecord, known: ReadonlyArray<KnownKey>): HistoryRunRecord;
-  (known: ReadonlyArray<KnownKey>): (record: HistoryRunRecord) => HistoryRunRecord;
+  (record: HistoryRunRecord, known: ReadonlyArray<KnownKey>): HistoryRunRecord
+  (known: ReadonlyArray<KnownKey>): (record: HistoryRunRecord) => HistoryRunRecord
 } = dual(2, (record: HistoryRunRecord, known: ReadonlyArray<KnownKey>): HistoryRunRecord => {
-  if (!observesAbsence(record)) return record;
-  const present = HashSet.fromIterable([...A.map(record.entries, (entry) => entry.fingerprint), ...record.unobserved]);
+  if (!observesAbsence(record)) return record
+  const present = HashSet.fromIterable([...A.map(record.entries, (entry) => entry.fingerprint), ...record.unobserved])
   const absent = pipe(
     known,
     A.filter((key) => A.contains(record.units, key.unit) && !HashSet.has(present, key.fingerprint)),
     A.dedupeWith((left, right) => left.fingerprint === right.fingerprint),
     A.map((key) => HistoryEntry.make({ ...key, outcome: "passed", attempt: 0 }))
-  );
-  return HistoryRunRecord.make({ ...record, entries: [...record.entries, ...absent] });
-});
+  )
+  return HistoryRunRecord.make({ ...record, entries: [...record.entries, ...absent] })
+})
 
-const titleOf = (item: Item): string => A.join([item.unit, ...item.path, item.name], " > ");
+const titleOf = (item: Item): string => A.join([item.unit, ...item.path, item.name], " > ")
 
 const entriesOf =
   (report: GateReport) =>
@@ -611,9 +614,9 @@ const entriesOf =
         unit: checkedUnitOf(report, item),
         title: titleOf(item),
         outcome,
-        attempt,
+        attempt
       })
-    );
+    )
 
 /**
  * A report with the scope's branch and head filled in where the report does
@@ -642,17 +645,15 @@ const entriesOf =
  * @since 0.0.0
  */
 export const scopedReport: {
-  (report: GateReport, scope: HistoryScope): GateReport;
-  (scope: HistoryScope): (report: GateReport) => GateReport;
-} = dual(
-  2,
-  (report: GateReport, scope: HistoryScope): GateReport =>
-    GateReport.make({
-      ...report,
-      branch: O.orElse(report.branch, () => O.some(scope.branch)),
-      head: O.orElse(report.head, () => scope.head),
-    })
-);
+  (report: GateReport, scope: HistoryScope): GateReport
+  (scope: HistoryScope): (report: GateReport) => GateReport
+} = dual(2, (report: GateReport, scope: HistoryScope): GateReport =>
+  GateReport.make({
+    ...report,
+    branch: O.orElse(report.branch, () => O.some(scope.branch)),
+    head: O.orElse(report.head, () => scope.head)
+  })
+)
 
 /**
  * The run record of a report under a scope.
@@ -679,11 +680,11 @@ export const scopedReport: {
  * @since 0.0.0
  */
 export const runRecordOf: {
-  (report: GateReport, scope: HistoryScope): HistoryRunRecord;
-  (scope: HistoryScope): (report: GateReport) => HistoryRunRecord;
+  (report: GateReport, scope: HistoryScope): HistoryRunRecord
+  (scope: HistoryScope): (report: GateReport) => HistoryRunRecord
 } = dual(2, (report: GateReport, scope: HistoryScope): HistoryRunRecord => {
-  const placed = scopedReport(report, scope);
-  const delta = deltaRunOf(placed);
+  const placed = scopedReport(report, scope)
+  const delta = deltaRunOf(placed)
   return HistoryRunRecord.make({
     gate: placed.gate,
     subject: placed.subject,
@@ -698,6 +699,6 @@ export const runRecordOf: {
     failed: delta.failed,
     entries: A.flatMap(placed.items, entriesOf(placed)),
     unobserved: delta.unobserved,
-    partial: scope.partial,
-  });
-});
+    partial: scope.partial
+  })
+})

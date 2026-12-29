@@ -11,11 +11,12 @@
  * @since 0.0.0
  */
 
-import * as S from "effect/Schema";
-import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts";
-import { RepositoryOwnerType } from "./WorkflowJob.models.ts";
+import * as S from "effect/Schema"
 
-const $I = $AlchemyGithubRunnersId.create("RunnerMessages.models");
+import { RepositoryOwnerType } from "./WorkflowJob.models.ts"
+import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+
+const $I = $AlchemyGithubRunnersId.create("RunnerMessages.models")
 
 /**
  * A request for one runner, sent by the webhook to a pool's build queue.
@@ -58,10 +59,10 @@ export class ActionRequestMessage extends S.Opaque<ActionRequestMessage, { reado
     queueId: S.String.annotateKey({ description: "URL of the build queue the message was sent to." }),
     repoOwnerType: RepositoryOwnerType,
     labels: S.Array(S.String).pipe(S.optionalKey, S.annotateKey({ description: "The job's labels as dispatched." })),
-    retryCounter: S.Int.pipe(S.optionalKey, S.annotateKey({ description: "Job-retry attempts already made." })),
+    retryCounter: S.Int.pipe(S.optionalKey, S.annotateKey({ description: "Job-retry attempts already made." }))
   }).pipe(
     $I.annoteSchema("ActionRequestMessage", {
-      description: "A request for one runner, sent by the webhook to a pool's build queue.",
+      description: "A request for one runner, sent by the webhook to a pool's build queue."
     })
   )
 ) {}
@@ -91,10 +92,10 @@ export class ActionRequestMessage extends S.Opaque<ActionRequestMessage, { reado
 export class QueuedActionRequest extends S.Opaque<QueuedActionRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     messageId: S.String.annotateKey({ description: "SQS message id." }),
-    message: ActionRequestMessage,
+    message: ActionRequestMessage
   }).pipe(
     $I.annoteSchema("QueuedActionRequest", {
-      description: "An action request paired with the SQS message id it arrived under.",
+      description: "An action request paired with the SQS message id it arrived under."
     })
   )
 ) {}
@@ -123,10 +124,10 @@ export class DeregisterRetryMessage extends S.Opaque<DeregisterRetryMessage, { r
     owner: S.String.annotateKey({ description: "Org name, or owner/repo for repository runners." }),
     runnerType: S.String.annotateKey({ description: "Org or Repo." }),
     runnerId: S.Int.annotateKey({ description: "GitHub runner id when known, else 0." }),
-    retryCount: S.Int,
+    retryCount: S.Int
   }).pipe(
     $I.annoteSchema("DeregisterRetryMessage", {
-      description: "A busy-runner deregistration re-queued with a delay.",
+      description: "A busy-runner deregistration re-queued with a delay."
     })
   )
 ) {}

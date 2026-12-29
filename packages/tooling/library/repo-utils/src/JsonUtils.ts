@@ -8,16 +8,18 @@
  * @since 0.0.0
  */
 
-import { thunkEmptyStr } from "@beep/utils";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as SchemaGetter from "effect/SchemaGetter";
-import { DomainError } from "./errors/index.ts";
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
 
-const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
+import { thunkEmptyStr } from "@beep/utils"
 
-const prettyGetter = SchemaGetter.stringifyJson({ space: 2 });
+import { DomainError } from "./errors/index.ts"
+
+const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown))
+
+const prettyGetter = SchemaGetter.stringifyJson({ space: 2 })
 
 /**
  * Serialize a value to a pretty-printed JSON string (2-space indent)
@@ -41,9 +43,9 @@ const prettyGetter = SchemaGetter.stringifyJson({ space: 2 });
 export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, DomainError> = Effect.fn(function* (value) {
   const result = yield* SchemaGetter.run(prettyGetter, O.some(value), {}).pipe(
     Effect.mapError((issue) => DomainError.make({ message: `JSON serialization failed: ${issue}`, cause: issue }))
-  );
-  return O.getOrElse(result, thunkEmptyStr);
-});
+  )
+  return O.getOrElse(result, thunkEmptyStr)
+})
 
 /**
  * Parse a JSON string into an unknown value using `SchemaGetter.parseJson`.
@@ -66,5 +68,5 @@ export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, Doma
 export const jsonParse: (input: string) => Effect.Effect<unknown, DomainError> = Effect.fn(function* (input) {
   return yield* decodeJsonEffect(input).pipe(
     Effect.mapError((e) => DomainError.make({ message: `JSON parse failed: ${e.message}`, cause: e }))
-  );
-});
+  )
+})

@@ -4,11 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $CliKitId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as S from "effect/Schema";
 
-const $I = $CliKitId.create("GithubAnnotation");
+import * as S from "effect/Schema"
+
+import { $CliKitId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+
+const $I = $CliKitId.create("GithubAnnotation")
 
 /**
  * **Example** (Read the annotation severity vocabulary)
@@ -25,14 +27,14 @@ const $I = $CliKitId.create("GithubAnnotation");
  */
 export const AnnotationLevel = LiteralKit(["error", "warning", "notice"]).pipe(
   $I.annoteSchema("AnnotationLevel", { description: "The severity of a GitHub annotation." })
-);
+)
 /**
  * A severity accepted by GitHub Actions annotations.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type AnnotationLevel = typeof AnnotationLevel.Type;
+export type AnnotationLevel = typeof AnnotationLevel.Type
 
 /**
  * What an annotation says about where it points and what it is called.
@@ -78,16 +80,16 @@ export class GithubAnnotationProperties extends S.Opaque<
     /** The last annotated column. */
     endColumn: S.optionalKey(S.Finite).pipe(
       $I.annoteKey("GithubAnnotationProperties.endColumn", {
-        description: "The endColumn field of a GitHub annotation.",
+        description: "The endColumn field of a GitHub annotation."
       })
     ),
     /** A short title shown above the annotation. */
     title: S.optionalKey(S.String).pipe(
       $I.annoteKey("GithubAnnotationProperties.title", { description: "The title field of a GitHub annotation." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GithubAnnotationProperties", {
-      description: "A GitHub annotation level and optional source position and title.",
+      description: "A GitHub annotation level and optional source position and title."
     })
   )
 ) {}
@@ -110,5 +112,5 @@ export declare namespace GithubAnnotationProperties {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof GithubAnnotationProperties.Encoded;
+  export type Encoded = typeof GithubAnnotationProperties.Encoded
 }

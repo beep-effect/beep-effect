@@ -14,20 +14,22 @@
  * @since 0.0.0
  */
 
-import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
-import { findRepoRoot } from "@beep/repo-utils/Root";
-import { A } from "@beep/utils";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import { workspaceCoverageOwnerDrift } from "../Quality/internal/CoverageScopeReaders.ts";
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
+import { findRepoRoot } from "@beep/repo-utils/Root"
+import { A } from "@beep/utils"
+
+import { workspaceCoverageOwnerDrift } from "../Quality/internal/CoverageScopeReaders.ts"
 
 const ownerList = (owners: ReadonlyArray<string>): string =>
-  A.isReadonlyArrayNonEmpty(owners) ? A.join(owners, ", ") : "(none)";
+  A.isReadonlyArrayNonEmpty(owners) ? A.join(owners, ", ") : "(none)"
 
 /**
  * Scan the workspace and fail when an owner row and the reader scan disagree.
@@ -48,27 +50,27 @@ const ownerList = (owners: ReadonlyArray<string>): string =>
 export const runCoverageOwnersLint = Effect.fn("CoverageOwners.runCoverageOwnersLint")(function* (
   repoRootOverride: O.Option<string> = O.none()
 ) {
-  const path = yield* Path.Path;
+  const path = yield* Path.Path
   const repoRoot = yield* O.match(repoRootOverride, {
     onNone: () => findRepoRoot(),
-    onSome: flow(path.resolve, Effect.succeed),
-  });
-  const report = yield* workspaceCoverageOwnerDrift(repoRoot);
-  yield* Console.log(`[coverage-owners] sources=${report.sourceCount} drift=${A.length(report.drift)}`);
+    onSome: flow(path.resolve, Effect.succeed)
+  })
+  const report = yield* workspaceCoverageOwnerDrift(repoRoot)
+  yield* Console.log(`[coverage-owners] sources=${report.sourceCount} drift=${A.length(report.drift)}`)
   if (report.sourceCount === 0) {
-    return yield* failWithReportedExit("coverage-owners: the reader scan found no workspace sources.");
+    return yield* failWithReportedExit("coverage-owners: the reader scan found no workspace sources.")
   }
   if (A.isReadonlyArrayNonEmpty(report.drift)) {
     for (const row of report.drift) {
       yield* Console.error(
         `[coverage-owners] ${row.readerPath}: rows ${ownerList(row.rowOwners)}; scan ${ownerList(row.scannedOwners)}`
-      );
+      )
     }
     return yield* failWithReportedExit(
       "coverage-owners: set the rows in COVERAGE_SCANNED_OWNER_ROWS (CoverageScope.ts) to the scanned owners."
-    );
+    )
   }
-});
+})
 
 /**
  * `bun run beep lint coverage-owners`: compare the owner rows with the reader scan.
@@ -90,7 +92,7 @@ export const lintCoverageOwnersCommand = Command.make(
     repoRoot: Flag.String("repo-root").pipe(
       Flag.withDescription("Repository root to scan (default: the enclosing checkout)"),
       Flag.optional
-    ),
+    )
   },
   ({ repoRoot }) => runCoverageOwnersLint(repoRoot)
-).pipe(Command.withDescription("Fail when the scanned coverage owner rows differ from the reader scan"));
+).pipe(Command.withDescription("Fail when the scanned coverage owner rows differ from the reader scan"))

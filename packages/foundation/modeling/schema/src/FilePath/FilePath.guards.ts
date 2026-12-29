@@ -4,10 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Str } from "@beep/utils";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { $I, usesUnsupportedWindowsNamespacePrefix } from "./FilePath.shared.ts";
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { Str } from "@beep/utils"
+
+import { $I, usesUnsupportedWindowsNamespacePrefix } from "./FilePath.shared.ts"
 
 /**
  * Branded schema for strings that contain an embedded NUL byte.
@@ -33,15 +36,15 @@ export const HasNullByte = S.String.check(
     $I.annote("HasNullByteCheck", {
       title: "Has Null Byte",
       description: "A string that contains an embedded NUL byte.",
-      message: "Path text must contain an embedded NUL byte",
+      message: "Path text must contain an embedded NUL byte"
     })
   )
 ).pipe(
   S.brand("HasNullByte"),
   $I.annoteSchema("HasNullByte", {
-    description: "A string that contains an embedded NUL byte.",
+    description: "A string that contains an embedded NUL byte."
   })
-);
+)
 
 /**
  * Branded string type containing an embedded NUL byte.
@@ -59,7 +62,7 @@ export const HasNullByte = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type HasNullByte = typeof HasNullByte.Type;
+export type HasNullByte = typeof HasNullByte.Type
 
 /**
  * Branded schema for path strings that do not use unsupported Windows device
@@ -84,15 +87,15 @@ export const SupportedWindowsNamespace = S.NonEmptyString.check(
     $I.annote("SupportedWindowsNamespaceCheck", {
       title: "Supported Windows Namespace",
       description: "A path string that does not start with \\\\?\\ or \\\\.\\.",
-      message: "Windows namespace paths starting with \\\\?\\ or \\\\.\\ are not supported",
+      message: "Windows namespace paths starting with \\\\?\\ or \\\\.\\ are not supported"
     })
   )
 ).pipe(
   S.brand("SupportedWindowsNamespace"),
   $I.annoteSchema("SupportedWindowsNamespace", {
-    description: "A non-empty path string that does not use unsupported Windows namespace prefixes.",
+    description: "A non-empty path string that does not use unsupported Windows namespace prefixes."
   })
-);
+)
 
 /**
  * Type for {@link SupportedWindowsNamespace}.
@@ -110,7 +113,7 @@ export const SupportedWindowsNamespace = S.NonEmptyString.check(
  * @category models
  * @since 0.0.0
  */
-export type SupportedWindowsNamespace = typeof SupportedWindowsNamespace.Type;
+export type SupportedWindowsNamespace = typeof SupportedWindowsNamespace.Type
 
 /**
  * Branded schema for strings that contain a POSIX separator.
@@ -134,15 +137,15 @@ export const UsesPosixSeparator = S.String.check(
     $I.annote("UsesPosixSeparatorCheck", {
       title: "Uses Posix Separator",
       description: "A string that contains the POSIX path separator /.",
-      message: "Path text must contain the POSIX separator /",
+      message: "Path text must contain the POSIX separator /"
     })
   )
 ).pipe(
   S.brand("UsesPosixSeparator"),
   $I.annoteSchema("UsesPosixSeparator", {
-    description: "A string that contains the POSIX path separator /.",
+    description: "A string that contains the POSIX path separator /."
   })
-);
+)
 
 /**
  * Type for {@link UsesPosixSeparator}.
@@ -160,7 +163,7 @@ export const UsesPosixSeparator = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type UsesPosixSeparator = typeof UsesPosixSeparator.Type;
+export type UsesPosixSeparator = typeof UsesPosixSeparator.Type
 
 /**
  * Branded schema for strings that contain a Windows separator.
@@ -184,15 +187,15 @@ export const UsesWindowsSeparator = S.String.check(
     $I.annote("UsesWindowsSeparatorCheck", {
       title: "Uses Windows Separator",
       description: "A string that contains the Windows path separator \\.",
-      message: "Path text must contain the Windows separator \\",
+      message: "Path text must contain the Windows separator \\"
     })
   )
 ).pipe(
   S.brand("UsesWindowsSeparator"),
   $I.annoteSchema("UsesWindowsSeparator", {
-    description: "A string that contains the Windows path separator \\.",
+    description: "A string that contains the Windows path separator \\."
   })
-);
+)
 
 /**
  * Type for {@link UsesWindowsSeparator}.
@@ -210,7 +213,7 @@ export const UsesWindowsSeparator = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type UsesWindowsSeparator = typeof UsesWindowsSeparator.Type;
+export type UsesWindowsSeparator = typeof UsesWindowsSeparator.Type
 
 /**
  * Branded schema for strings that end with a POSIX or Windows path separator.
@@ -234,15 +237,15 @@ export const EndsWithSeparator = S.String.check(
     $I.annote("EndsWithSeparatorCheck", {
       title: "Ends With Separator",
       description: "A string that ends with either / or \\.",
-      message: "Path text must end with a path separator",
+      message: "Path text must end with a path separator"
     })
   )
 ).pipe(
   S.brand("EndsWithSeparator"),
   $I.annoteSchema("EndsWithSeparator", {
-    description: "A string that ends with either the POSIX or Windows path separator.",
+    description: "A string that ends with either the POSIX or Windows path separator."
   })
-);
+)
 
 /**
  * Type for {@link EndsWithSeparator}.
@@ -260,4 +263,4 @@ export const EndsWithSeparator = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type EndsWithSeparator = typeof EndsWithSeparator.Type;
+export type EndsWithSeparator = typeof EndsWithSeparator.Type

@@ -5,15 +5,17 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { ReviewItemId } from "@beep/law-practice-domain";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as S from "effect/Schema";
-import { DefectCause } from "../internal/DefectCause.ts";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.errors");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { ReviewItemId } from "@beep/law-practice-domain"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
 
-const ReviewItemStoreOperationBase = LiteralKit(["read", "upsert", "repair"]);
+import { DefectCause } from "../internal/DefectCause.ts"
+
+const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.errors")
+
+const ReviewItemStoreOperationBase = LiteralKit(["read", "upsert", "repair"])
 
 /**
  * **Example** (Guard a store operation)
@@ -30,17 +32,17 @@ const ReviewItemStoreOperationBase = LiteralKit(["read", "upsert", "repair"]);
 export const ReviewItemStoreOperation = ReviewItemStoreOperationBase.pipe(
   $I.annoteSchema("ReviewItemStoreOperation", {
     description:
-      "Review-item store operation that failed: reading the items, storing some, or storing an explicit repair.",
+      "Review-item store operation that failed: reading the items, storing some, or storing an explicit repair."
   }),
   SchemaUtils.withLiteralKitStatics(ReviewItemStoreOperationBase)
-);
+)
 
 /**
  * @see {@link ReviewItemStoreOperation} for the operation names.
  * @category errors
  * @since 0.0.0
  */
-export type ReviewItemStoreOperation = typeof ReviewItemStoreOperation.Type;
+export type ReviewItemStoreOperation = typeof ReviewItemStoreOperation.Type
 
 /**
  * **Details**
@@ -68,18 +70,18 @@ export class ReviewItemStoreError extends S.TaggedError<ReviewItemStoreError, { 
   "ReviewItemStoreError",
   {
     cause: DefectCause.annotateKey({
-      description: "Optional underlying store defect.",
+      description: "Optional underlying store defect."
     }),
     operation: ReviewItemStoreOperation.annotateKey({
-      description: "Store operation that failed.",
+      description: "Store operation that failed."
     }),
     reason: S.NonEmptyString.annotateKey({
-      description: "Diagnostic made of file names, line numbers and counts only; never item text.",
-    }),
+      description: "Diagnostic made of file names, line numbers and counts only; never item text."
+    })
   },
   $I.annoteError<ReviewItemStoreError>("ReviewItemStoreError", {
     title: "Review-item store unavailable",
-    description: "The review-item store could not read its items or store some.",
+    description: "The review-item store could not read its items or store some."
   })
 ) {}
 
@@ -109,11 +111,11 @@ export class ReviewItemRepairRequiredError extends S.TaggedError<
   "ReviewItemRepairRequiredError",
   {
     itemId: ReviewItemId.annotateKey({
-      description: "Stored item whose legacy quote could not become a selector.",
-    }),
+      description: "Stored item whose legacy quote could not become a selector."
+    })
   },
   $I.annoteError<ReviewItemRepairRequiredError>("ReviewItemRepairRequiredError", {
     title: "Review item awaiting repair",
-    description: "A stored item is an unresolved legacy import, so an executable write to it is refused.",
+    description: "A stored item is an unresolved legacy import, so an executable write to it is refused."
   })
 ) {}

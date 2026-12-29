@@ -17,10 +17,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as S from "effect/Schema";
-import type * as O from "effect/Option";
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import type * as O from "effect/Option"
+import * as S from "effect/Schema"
 
 /**
  * Effect codecs for a schema's JSON-string boundary.
@@ -36,20 +36,20 @@ export interface JsonStringCodec<Sch extends S.Codec<unknown, unknown>> {
    *
    * @since 0.0.0
    */
-  readonly decode: (text: string) => Effect.Effect<Sch["Type"], S.SchemaError>;
+  readonly decode: (text: string) => Effect.Effect<Sch["Type"], S.SchemaError>
   /**
    * Decode JSON text into an `Option`, yielding `None` on any failure. Use at
    * soft boundaries where a malformed line is dropped rather than raised.
    *
    * @since 0.0.0
    */
-  readonly decodeOption: (text: string) => O.Option<Sch["Type"]>;
+  readonly decodeOption: (text: string) => O.Option<Sch["Type"]>
   /**
    * Encode the schema type into compact JSON text.
    *
    * @since 0.0.0
    */
-  readonly encode: (value: Sch["Type"]) => Effect.Effect<string, S.SchemaError>;
+  readonly encode: (value: Sch["Type"]) => Effect.Effect<string, S.SchemaError>
 }
 
 /**
@@ -75,15 +75,15 @@ export interface JsonStringCodec<Sch extends S.Codec<unknown, unknown>> {
  * @since 0.0.0
  */
 export const JsonStringCodec = <Sch extends S.Codec<unknown, unknown>>(schema: Sch): JsonStringCodec<Sch> => {
-  const json = S.fromJsonString(schema);
+  const json = S.fromJsonString(schema)
   return {
     decode: S.decodeUnknownEffect(json),
     decodeOption: S.decodeUnknownOption(json),
-    encode: S.encodeUnknownEffect(json),
-  };
-};
+    encode: S.encodeUnknownEffect(json)
+  }
+}
 
-type JsonTextDecoder<Sch extends S.Codec<unknown, unknown>, E> = (text: string) => Effect.Effect<Sch["Type"], E>;
+type JsonTextDecoder<Sch extends S.Codec<unknown, unknown>, E> = (text: string) => Effect.Effect<Sch["Type"], E>
 
 /**
  * Decode JSON text through a schema, mapping any `SchemaError` to a caller-owned
@@ -115,18 +115,15 @@ type JsonTextDecoder<Sch extends S.Codec<unknown, unknown>, E> = (text: string) 
 export const decodeOrFail: {
   <Sch extends S.Codec<unknown, unknown>, E>(
     toError: (error: S.SchemaError) => E
-  ): (schema: Sch) => JsonTextDecoder<Sch, E>;
-  <Sch extends S.Codec<unknown, unknown>, E>(
-    schema: Sch,
-    toError: (error: S.SchemaError) => E
-  ): JsonTextDecoder<Sch, E>;
+  ): (schema: Sch) => JsonTextDecoder<Sch, E>
+  <Sch extends S.Codec<unknown, unknown>, E>(schema: Sch, toError: (error: S.SchemaError) => E): JsonTextDecoder<Sch, E>
 } = dual(
   2,
   <Sch extends S.Codec<unknown, unknown>, E>(
     schema: Sch,
     toError: (error: S.SchemaError) => E
   ): JsonTextDecoder<Sch, E> => {
-    const decode = S.decodeUnknownEffect(S.fromJsonString(schema));
-    return (text) => decode(text).pipe(Effect.mapError(toError));
+    const decode = S.decodeUnknownEffect(S.fromJsonString(schema))
+    return (text) => decode(text).pipe(Effect.mapError(toError))
   }
-);
+)

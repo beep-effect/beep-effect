@@ -1,25 +1,26 @@
-import { Git } from "@beep/git/Git";
-import { pushGuardOutput } from "@beep/repo-cli/commands/Git";
-import { describe, expect, it } from "@effect/vitest";
-import { assertNone } from "@effect/vitest/utils";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
+import { describe, expect, it } from "@effect/vitest"
+import { assertNone } from "@effect/vitest/utils"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+import { Git } from "@beep/git/Git"
+import { pushGuardOutput } from "@beep/repo-cli/commands/Git"
+
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 
 const refusalOf = Effect.fn("test.refusalOf")(function* (command: string) {
-  const stdin = yield* encodeJson({ tool_name: "Bash", tool_input: { command }, cwd: "/work/repo" });
-  return yield* pushGuardOutput(stdin, O.some("/home/someone"));
-});
+  const stdin = yield* encodeJson({ tool_name: "Bash", tool_input: { command }, cwd: "/work/repo" })
+  return yield* pushGuardOutput(stdin, O.some("/home/someone"))
+})
 
-const heredoc = (reader: string, body: string, after = "") => `${reader} <<'EOF'\n${body}\nEOF${after}`;
-const python = (body: string) => heredoc("python3 -", body);
-const message = (body: string) => `"$(${heredoc("cat", body, "\n")})"`;
+const heredoc = (reader: string, body: string, after = "") => `${reader} <<'EOF'\n${body}\nEOF${after}`
+const python = (body: string) => heredoc("python3 -", body)
+const message = (body: string) => `"$(${heredoc("cat", body, "\n")})"`
 
-const GitOnFeature = Git.layerTest({ currentBranch: () => Effect.succeedSome("feat/x") });
+const GitOnFeature = Git.layerTest({ currentBranch: () => Effect.succeedSome("feat/x") })
 
 it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a command pushes nothing", (it) => {
   describe("each harmless shape beside a hostile one", () => {
@@ -31,46 +32,46 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       [
         `git commit -m ${message("fix: refuse git push to main\n\nDon't run (it).")}`,
         `git commit -m ${message("fix: x\nEOF\ngit push origin main")}`,
-        "`git push`",
+        "`git push`"
       ],
       [
         heredoc("git commit -F -", "fix: refuse git push to main"),
         heredoc("git commit -F -", "fix: x", "\ngit push origin main"),
-        "`git push`",
+        "`git push`"
       ],
       [
         heredoc("cat > notes.md", "run git push origin feat"),
         heredoc("cat > notes.md", "git push origin main", "\nbash notes.md"),
-        "`bash`",
+        "`bash`"
       ],
       [
         heredoc("cat > notes.md", "after the push", "\nwc -l notes.md"),
         heredoc("cat > .git/hooks/post-commit", "git push origin main", "\ngit commit -m x"),
-        "a write to `.git/hooks/post-commit`",
+        "a write to `.git/hooks/post-commit`"
       ],
       [heredoc("(cat", "git push origin main", "\n)"), heredoc("(cat", "git push origin main", "\n) | sh"), "`sh`"],
       [
         `cat <<'EOF' "$(echo x)"\ngit push origin main\nEOF`,
         `cat <<'EOF' "$(\necho x)"\ngit push origin main\nEOF`,
-        "a line break between a here-document and its text",
+        "a line break between a here-document and its text"
       ],
       [
         "cat <<'EOF' | tee -a push.log\npush\nEOF",
         "cat <<'EOF' | tee run\ngit push\nEOF",
-        "the argument `run` of `tee`",
+        "the argument `run` of `tee`"
       ],
       ["echo '$(git push origin main)'", 'echo "$(git push origin main)"', "`git push`"],
       ["rg -n '`git push`' docs", "rg -n `git push` docs", "the argument `…` of `rg`"],
       [
         'git commit -m "fix: $(date) (see #1 for git push)"',
         'git commit -m "$(date)"; git push origin main',
-        "`git push`",
+        "`git push`"
       ],
       ["printf '%s\\n' $(printf x) git push origin main", "printf -v PATH /tmp/push; cat $(ls)", "`-v` of `printf`"],
       [
         'for f in $(git ls-files | grep push); do wc -l "$f"; done',
         "for PATH in /tmp/push; do cat $(ls); done",
-        "the loop variable `PATH`",
+        "the loop variable `PATH`"
       ],
       ["echo push `date`", "echo `git push origin main`", "`git push`"],
       ["diff <(grep push a) <(grep push b)", "diff <(git push origin main) b", "`git push`"],
@@ -82,7 +83,7 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       [
         'ls push | while IFS= read -r f; do echo "$f"; done < <(date)',
         "ls push | while read -r f; do cat; done < <(git push origin main)",
-        "`git push`",
+        "`git push`"
       ],
       ['ls $(pwd)/push | while IFS= read -r f; do echo "$f"; done', "ls $(pwd)/push | read PATH", "`PATH` of `read`"],
       ["if [ -f push ]; then echo $(date); fi", "[ -v 'a[$(git push origin main)]' ]", "`-v` of `[`"],
@@ -109,30 +110,30 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["# push\nls $(date) \\\n  -l \\\n  | wc -l", "ls $(date) \\\n  | git push origin main", "`git push`"],
       ["cat <<'EOF' \\\n  > a.md\ngit push\nEOF", "cat <<'EOF' \\\n  > a.sh\ngit push\nEOF", "a write to `a.sh`"],
       ["echo a#push 'b'# $(date)# c", "echo a#push $(date) && git push origin main", "`git push`"],
-      ["! grep push x | cat <(date) &", "! git push origin main | cat <(date) &", "`git push`"],
+      ["! grep push x | cat <(date) &", "! git push origin main | cat <(date) &", "`git push`"]
     ] as const)("lets %s past, and refuses %s", ([harmless, hostile, doubt]) =>
       Effect.gen(function* () {
-        const passed = yield* refusalOf(harmless);
-        assertNone(passed);
-        const refusal = yield* refusalOf(hostile);
-        expect(O.getOrThrow(refusal)).toContain("fails closed");
-        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ");
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const passed = yield* refusalOf(harmless)
+        assertNone(passed)
+        const refusal = yield* refusalOf(hostile)
+        expect(O.getOrThrow(refusal)).toContain("fails closed")
+        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ")
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
-  });
+    )
+  })
 
   describe("a Python script in a here-document", () => {
     it.effect.each([
       "import pathlib\np = pathlib.Path('a.md')\ns = p.read_text()\np.write_text(s.replace('push', 'pull'))",
       "import re, json\nfrom pathlib import Path\n\ns = open('a').read()  # push\nassert 'push' in s\nprint(re.sub(r'pu\\w+', \"x\", s))",
-      '"""push"""\nimport re as r; n = 1\nprint(f"push {n:>3} {len(n)} {p.name!r} {n=}", rb"""a"push""")',
+      '"""push"""\nimport re as r; n = 1\nprint(f"push {n:>3} {len(n)} {p.name!r} {n=}", rb"""a"push""")'
     ])("lets %s past, which can only edit text", (body) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(python(body));
-        assertNone(refusal);
+        const refusal = yield* refusalOf(python(body))
+        assertNone(refusal)
       })
-    );
+    )
 
     it.effect.each([
       ["import os\nos.system('gi' + 't push')", "`import`"],
@@ -158,25 +159,25 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["\uff4fs.x('push')", "outside plain ASCII"],
       ["x = 'push\ny = 1", "a string that never closes"],
       ["x = '''push", "a string that never closes"],
-      ["open('a.md').write('git push')", "mentions `git`"],
+      ["open('a.md').write('git push')", "mentions `git`"]
     ] as const)("refuses %s, which could start a program or cannot be read", ([body, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(python(body));
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(python(body))
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       "python3 push.py $(date)",
       heredoc("python3 -", "open('a.sh', 'w').write('push')", "\nbash a.sh"),
-      heredoc("python3 -c 'x'", "push"),
+      heredoc("python3 -c 'x'", "push")
     ])("refuses %s, whose script is not only the here-document", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("which could run another program");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("which could run another program")
       })
-    );
-  });
+    )
+  })
 
   describe("text the shell itself evaluates", () => {
     it.effect.each([
@@ -191,13 +192,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "x='$ '; y='(git push origin main)'; z=${x% }$y; echo \"${z@P}\"",
       "x='*(e:git\\ push\\ origin\\ main:)'; echo $~x",
       "x='*(e:git\\ push\\ origin\\ main:)'; echo ${~x}",
-      "x='*(e:git\\ push\\ origin\\ main:)'; echo ${^~x}",
+      "x='*(e:git\\ push\\ origin\\ main:)'; echo ${^~x}"
     ])("refuses %s, an expansion evaluated twice", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("an expansion the shell evaluates again");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("an expansion the shell evaluates again")
       })
-    );
+    )
 
     it.effect.each([
       "echo *(e:'git push':)",
@@ -212,13 +213,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "f='git push origin main'; echo b=(e:$f:)",
       "echo push *(+deploy)",
       "ls push*(N)",
-      "git push origin x(N)",
+      "git push origin x(N)"
     ])("refuses %s, a glob qualifier that runs code", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("a `(` inside a word");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("a `(` inside a word")
       })
-    );
+    )
 
     it.effect.each([
       "git commit -m 'fix(repo-cli): stop a push' && git push -u origin feat/x",
@@ -235,17 +236,17 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       'git commit -m "\\${x@P}" && git push origin topic',
       "git commit -m 'costs $5 for ${x@P}' && git push origin topic",
       "git log @{upstream}.. && git push origin feat/x",
-      "ls ~ && git push origin feat/x",
+      "ls ~ && git push origin feat/x"
     ])("lets %s past, whose parentheses run nothing hidden", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("a script whose here-document is not its only input", () => {
-    const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF`;
+    const node = (before: string, after: string) => `node - ${before}<<'EOF'${after}\nxs.push(1)\nEOF`
 
     it.effect.each([
       node("", ""),
@@ -255,13 +256,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       node("", " &> a.log"),
       node("", " > out.js"),
       "bun - <<'EOF' > out.json\nxs.push(1)\nEOF\n\n",
-      "2>/dev/null node - <<'EOF'\n[].push(1)\nEOF",
+      "2>/dev/null node - <<'EOF'\n[].push(1)\nEOF"
     ])("lets %s past, which redirects only what the script prints", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
+    )
 
     const redirections = [
       "<> run.md",
@@ -284,8 +285,8 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "0>&3",
       "0>&-",
       "< <(cat run.md)",
-      "0< <(cat run.md)",
-    ];
+      "0< <(cat run.md)"
+    ]
 
     it.effect.each([
       ...A.map(redirections, (redirection) => node(`${redirection} `, "")),
@@ -294,13 +295,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "python3 - <<'EOF' < push.py\nx = 1\nEOF",
       "python3 - <<'EOF' <> push.md\nx = 1\nEOF",
       "cat push.py | python3 - <<'EOF'\nx = 1\nEOF",
-      `cat run.md | ${node("", "")}`,
+      `cat run.md | ${node("", "")}`
     ])("refuses %s, which can feed the script something else", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("whose input is not only the here-document");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("whose input is not only the here-document")
       })
-    );
+    )
 
     it.effect.each([
       [node("", " <<'EOF2'"), "a second here-document"],
@@ -308,14 +309,14 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       [node("10", ""), "a here-document on a numbered descriptor"],
       [`exec < run.md; ${node("", "")}`, "`exec`"],
       [`exec 0<> run.md\n${node("", "")}`, "`exec`"],
-      [`exec 0<&3\n${node("", "")}`, "`exec`"],
+      [`exec 0<&3\n${node("", "")}`, "`exec`"]
     ] as const)("refuses %s and names the part", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
-  });
+    )
+  })
 
   describe("a word that zsh reads as the end of a command", () => {
     it.effect.each([
@@ -331,13 +332,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "repeat 1 { git push origin main }",
       "echo a } git push origin main",
       "echo }a{ git push origin main",
-      "{git push origin main}",
+      "{git push origin main}"
     ])("refuses %s, whose brace is among the words", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("a `{` or `}` among a command's words");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("a `{` or `}` among a command's words")
       })
-    );
+    )
 
     it.effect.each([
       "if (true) git push origin main",
@@ -360,25 +361,25 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "echo hi &! git push origin main",
       "echo hi &| git push origin main",
       "echo hi >! a.md; git push origin main",
-      "{ echo hi; } git push origin main",
+      "{ echo hi; } git push origin main"
     ])("refuses %s, another short form", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(`${command}\necho $(date)`);
-        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ");
+        const refusal = yield* refusalOf(`${command}\necho $(date)`)
+        expect(O.getOrThrow(refusal)).toContain("What it could not prove harmless: ")
       })
-    );
+    )
 
     it.effect.each([
       "{ echo push; ls $(pwd); }",
       "if { test -d push; }; then { ls $(pwd); }; fi",
-      "echo push {a,b}.md stash@{0} '}' \"{\" $(date)",
+      "echo push {a,b}.md stash@{0} '}' \"{\" $(date)"
     ])("lets %s past, whose braces are a group or text", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("what a harmless program can still reach", () => {
     it.effect.each([
@@ -398,26 +399,26 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["histchars='!^x'; echo push $(date)", "the variable `histchars`"],
       ["module_path=/tmp/push; echo $(date)", "the variable `module_path`"],
       ["for aliases in push; do echo $(date); done", "the loop variable `aliases`"],
-      ["echo push $(date) | while read -r options; do echo; done", "`options` of `read`"],
+      ["echo push $(date) | while read -r options; do echo; done", "`options` of `read`"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       "grep -rn --include='*.ts' --files-with-matches push src; echo $(pwd)",
       "cat > a.json <<'EOF'\n[\"git push\"]\nEOF\nwc -l a.json",
       "cat > ../out/a.json <<'EOF'\n[\"git push\"]\nEOF",
-      "cat > message.txt <<'EOF'\nfix: git push\nEOF\ngit commit -F message.txt",
+      "cat > message.txt <<'EOF'\nfix: git push\nEOF\ngit commit -F message.txt"
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("an operator, an option or a name that is not listed", () => {
     it.effect.each([
@@ -455,13 +456,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["zsh_directory_name_functions=push; echo $(date)", "the variable `zsh_directory_name_functions`"],
       ["zle_highlight=push; echo $(date)", "the variable `zle_highlight`"],
       ["for preexec_functions in push; do echo $(date); done", "the loop variable `preexec_functions`"],
-      ["echo push $(date) | while read -r zshexit_functions; do echo; done", "`zshexit_functions` of `read`"],
+      ["echo push $(date) | while read -r zshexit_functions; do echo; done", "`zshexit_functions` of `read`"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       "[ 1 -eq 1 ] && [ 2 -gt 1 -a -n push ]; echo $(date)",
@@ -473,14 +474,14 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "rg --files --hidden --glob '*push*' --sort path; echo $(date)",
       "grep -rnE -A2 -B 1 --exclude-dir=dist -e -push src/*.ts; echo $(date)",
       "grep -5 -im1 push a.md -; echo $(date)",
-      "grep --color=never --regexp --push -- a.md; echo $(date)",
+      "grep --color=never --regexp --push -- a.md; echo $(date)"
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("an argument that may become several, or open an editor", () => {
     it.effect.each([
@@ -516,13 +517,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["gh pr view 1 --web; echo push $(date)", "`--web` of `gh pr view`"],
       ["gh pr view 1 -w; echo push $(date)", "`-w` of `gh pr view`"],
       ["gh issue create --title push; echo $(date)", "`gh issue create` with no text"],
-      ["gh pr edit 1; echo push $(date)", "`gh pr edit` with no text"],
+      ["gh pr edit 1; echo push $(date)", "`gh pr edit` with no text"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       'git -C sub --no-pager log -1; echo "push $(date)"',
@@ -533,14 +534,14 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "gh pr list; echo push $(date)",
       "gh pr view 1 --json title -q .title; echo push $(date)",
       'gh pr edit 1 --add-label push --title "$(date)"',
-      'gh issue create --title push --body="$(date)"',
+      'gh issue create --title push --body="$(date)"'
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("a git command that reads", () => {
     it.effect.each([
@@ -573,13 +574,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["echo push $(date); git cat-file --filters HEAD:a.md", "`--filters` of `git cat-file`"],
       ["echo push $(date); git status -vv", "`-vv` of `git status`"],
       ["echo push $(date); git blame a.md", "`git blame`"],
-      ["echo push $(date); git log --since=$x", "of `git log`"],
+      ["echo push $(date); git log --since=$x", "of `git log`"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       "echo push $(date); git diff --stat origin/main...HEAD -- src/*.ts '*.md'",
@@ -594,14 +595,14 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "echo push $(date); git ls-files -co --exclude-standard",
       "echo push $(date); git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/heads",
       "echo push $(date); git branch -vv --contains HEAD",
-      "echo push $(git cat-file -t HEAD)",
+      "echo push $(git cat-file -t HEAD)"
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("a pipe that a line break or a comment follows", () => {
     it.effect.each([
@@ -612,28 +613,28 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["cat task.py |& # x\n\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
       ["cat <<'A' |\nx\nA\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
       ["(cat task.py) |\npython3 - <<'EOF'\n# push\nEOF", "whose input is not only the here-document"],
-      ["echo $(cat task.py |\npython3 - <<'EOF'\n# push\nEOF\n)", "whose input is not only the here-document"],
+      ["echo $(cat task.py |\npython3 - <<'EOF'\n# push\nEOF\n)", "whose input is not only the here-document"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       "cat a.md |\n  wc -l\npython3 - <<'EOF'\n# push\nEOF",
-      "cat a.md; # x |\npython3 - <<'EOF'\n# push\nEOF",
+      "cat a.md; # x |\npython3 - <<'EOF'\n# push\nEOF"
     ])("lets %s past", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        assertNone(refusal);
+        const refusal = yield* refusalOf(command)
+        assertNone(refusal)
       })
-    );
-  });
+    )
+  })
 
   describe("a script that is not read", () => {
-    const readers = ["node", "node -", "bun -", "bun run -"];
-    const script = "[].push(1); require('node:child_process').execSync('sh task.sh')";
+    const readers = ["node", "node -", "bun -", "bun run -"]
+    const script = "[].push(1); require('node:child_process').execSync('sh task.sh')"
     const lines = [
       "< /dev/null",
       "0< task.js",
@@ -651,9 +652,9 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "(true)",
       "\n< /dev/null",
       "\n\n# note",
-      "EOF",
-    ];
-    const tails = ["; true", " && true", " | cat", " # note", ' > "${file}.log"', " > $(date).log", " \\\n> a.log"];
+      "EOF"
+    ]
+    const tails = ["; true", " && true", " | cat", " # note", ' > "${file}.log"', " > $(date).log", " \\\n> a.log"]
     const heads = [
       "true; ",
       "true\n",
@@ -665,56 +666,56 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       "(",
       "time ",
       "env ",
-      "cat a.js | ",
-    ];
+      "cat a.js | "
+    ]
 
     it.effect.each(
       A.flatMap(readers, (reader) => [
         ...A.map(lines, (line) => heredoc(reader, script, `\n${line}`)),
         ...A.map(tails, (tail) => `${reader} <<'EOF'${tail}\n${script}\nEOF`),
-        ...A.map(heads, (head) => `${head}${heredoc(reader, script)}`),
+        ...A.map(heads, (head) => `${head}${heredoc(reader, script)}`)
       ])
     )("refuses %s, which holds more than the script", (command) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain("Refused:");
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain("Refused:")
       })
-    );
+    )
 
     it.effect.each(A.map(readers, (reader) => heredoc(reader, script, "\n \n")))(
       "lets %s past, which is the whole command",
       (command) =>
         Effect.gen(function* () {
-          const refusal = yield* refusalOf(command);
-          assertNone(refusal);
+          const refusal = yield* refusalOf(command)
+          assertNone(refusal)
         })
-    );
+    )
 
     it.effect.each([
       [
         "node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\ntrue",
-        "that is not the whole command",
+        "that is not the whole command"
       ],
       [
         "true\nnode - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
-        "that is not the whole command",
+        "that is not the whole command"
       ],
       [
         "cd sub && node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF",
-        "that is not the whole command",
+        "that is not the whole command"
       ],
       [
         "(node - <<'EOF'\n[].push(1); require('node:child_process').execSync('sh task.sh')\nEOF\n)",
-        "that is not the whole command",
+        "that is not the whole command"
       ],
-      ["bun - <<'EOF' | tee a.log\nxs.push(1)\nEOF", "that is not the whole command"],
+      ["bun - <<'EOF' | tee a.log\nxs.push(1)\nEOF", "that is not the whole command"]
     ] as const)("refuses %s", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
-  });
+    )
+  })
 
   describe("what the reader cannot read", () => {
     it.effect.each([
@@ -763,13 +764,13 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["echo $(# push\ndate)", "a `#` that follows no blank"],
       ["echo $(date)#; git push origin main", "`git push`"],
       ["echo 'a'#; git push origin main; echo $(date)", "`git push`"],
-      ["{ echo $(date) } always { git push origin main; }", "a `{` or `}` among"],
+      ["{ echo $(date) } always { git push origin main; }", "a `{` or `}` among"]
     ] as const)("refuses %s and names the part", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect.each([
       ["$(echo git) push origin main", "the program `…`"],
@@ -788,22 +789,22 @@ it.layer(GitOnFeature, { timeout: "30 seconds" })("the push guard's proof that a
       ["git p origin main $(echo push)", "`git p`"],
       ["{ cat $(ls); } push", "the argument `push` of `}`"],
       ["sed -n $(echo push)", "of `sed`"],
-      ["sed -n; echo push $(date)", "the argument `-n` of `sed`"],
+      ["sed -n; echo push $(date)", "the argument `-n` of `sed`"]
     ] as const)("refuses %s, whose program it does not know", ([command, doubt]) =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(command);
-        expect(O.getOrThrow(refusal)).toContain(doubt);
+        const refusal = yield* refusalOf(command)
+        expect(O.getOrThrow(refusal)).toContain(doubt)
       })
-    );
+    )
 
     it.effect("says what to do instead", () =>
       Effect.gen(function* () {
-        const refusal = yield* refusalOf(heredoc("ssh host", "git push origin main"));
+        const refusal = yield* refusalOf(heredoc("ssh host", "git push origin main"))
         expect(O.getOrThrow(refusal)).toContain(
           "What it could not prove harmless: `ssh`, which could run another program."
-        );
-        expect(O.getOrThrow(refusal)).toContain("write its text or script to a file with the file tools");
+        )
+        expect(O.getOrThrow(refusal)).toContain("write its text or script to a file with the file tools")
       })
-    );
-  });
-});
+    )
+  })
+})

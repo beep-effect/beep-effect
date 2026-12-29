@@ -8,11 +8,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Cache/Cache.r2.schemas");
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+const $I = $RepoCliId.create("commands/Cache/Cache.r2.schemas")
 
 /**
  * Fleet enrollment status of one checkout.
@@ -29,16 +31,16 @@ const $I = $RepoCliId.create("commands/Cache/Cache.r2.schemas");
  */
 export const CacheR2FleetStatus = LiteralKit(["planned", "legacy-use-beep-turbo", "enrolled", "blocked"]).pipe(
   $I.annoteSchema("CacheR2FleetStatus", {
-    description: "Plan, unsupported historical resolver, applied enrollment, or failed enrollment.",
+    description: "Plan, unsupported historical resolver, applied enrollment, or failed enrollment."
   })
-);
+)
 
 /**
  * @internal
  * @category models
  * @since 0.0.0
  */
-export type CacheR2FleetStatus = typeof CacheR2FleetStatus.Type;
+export type CacheR2FleetStatus = typeof CacheR2FleetStatus.Type
 
 /**
  * One checkout row of the fleet enrollment receipt.
@@ -59,10 +61,10 @@ export class CacheR2FleetRow extends S.Opaque<CacheR2FleetRow, { readonly brand:
     head: S.String,
     mode: S.Literals(["local:rw,remote:rw", "local:rw,remote:r"]),
     status: CacheR2FleetStatus,
-    exit_code: S.Int.pipe(S.optionalKey),
+    exit_code: S.Int.pipe(S.optionalKey)
   }).pipe(
     $I.annoteSchema("CacheR2FleetRow", {
-      description: "Checkout path, HEAD, selected cache mode and enrollment status; never credentials or refs.",
+      description: "Checkout path, HEAD, selected cache mode and enrollment status; never credentials or refs."
     })
   )
 ) {}
@@ -83,7 +85,7 @@ export class CacheR2FleetRow extends S.Opaque<CacheR2FleetRow, { readonly brand:
 export class CacheR2FleetReceipt extends S.Opaque<CacheR2FleetReceipt, { readonly brand: unique symbol }>()(
   S.Struct({ recorded_utc: S.String, applied: S.Boolean, checkouts: S.Array(CacheR2FleetRow) }).pipe(
     $I.annoteSchema("CacheR2FleetReceipt", {
-      description: "Recorded time, apply flag and per-checkout rows of one fleet enrollment run.",
+      description: "Recorded time, apply flag and per-checkout rows of one fleet enrollment run."
     })
   )
 ) {}
@@ -113,10 +115,10 @@ export class CacheR2FleetRequest extends S.Opaque<CacheR2FleetRequest, { readonl
     roots: S.Array(S.String),
     apply: S.Boolean,
     output: S.Option(S.String),
-    workstation: S.String,
+    workstation: S.String
   }).pipe(
     $I.annoteSchema("CacheR2FleetRequest", {
-      description: "Clone roots, apply flag, optional private receipt path and the enrollment script.",
+      description: "Clone roots, apply flag, optional private receipt path and the enrollment script."
     })
   )
 ) {}

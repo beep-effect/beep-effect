@@ -5,27 +5,29 @@
  * @since 0.0.0
  */
 
-import { AnswerRow, VerdictRow } from "@beep/law-practice-domain";
-import { annotateFourHints, FourHintAnnotations } from "@beep/mcp-kit";
-import * as Tool from "effect/ai/Tool";
-import * as Toolkit from "effect/ai/Toolkit";
-import { RecordVerdictInput } from "../ReviewQueue/ReviewQueue.ports.ts";
-import { ReviewHubToolError } from "./ReviewHub.errors.ts";
-import { LockBatchRequest, OpenItems, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts";
+import * as Tool from "effect/ai/Tool"
+import * as Toolkit from "effect/ai/Toolkit"
+
+import { AnswerRow, VerdictRow } from "@beep/law-practice-domain"
+import { FourHintAnnotations, annotateFourHints } from "@beep/mcp-kit"
+
+import { RecordVerdictInput } from "../ReviewQueue/ReviewQueue.ports.ts"
+import { ReviewHubToolError } from "./ReviewHub.errors.ts"
+import { LockBatchRequest, OpenItems, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts"
 
 const localStoreReadHints = FourHintAnnotations.make({
   destructive: false,
   idempotent: true,
   openWorld: false,
-  readOnly: true,
-});
+  readOnly: true
+})
 
 const localStoreAppendHints = FourHintAnnotations.make({
   destructive: false,
   idempotent: false,
   openWorld: false,
-  readOnly: false,
-});
+  readOnly: false
+})
 
 /**
  * Lists the items waiting for the attorney: the open verdict items plus the
@@ -49,10 +51,10 @@ export const OpenItemsTool = annotateFourHints(
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: OpenItemsRequest,
-    success: OpenItems,
+    success: OpenItems
   }),
   localStoreReadHints
-);
+)
 
 /**
  * Records the attorney's verdict on one item as its next revision in a batch.
@@ -75,10 +77,10 @@ export const RecordVerdictTool = annotateFourHints(
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: RecordVerdictInput,
-    success: VerdictRow,
+    success: VerdictRow
   }),
   localStoreAppendHints
-);
+)
 
 /**
  * Locks one review batch, so it accepts no further verdicts.
@@ -101,10 +103,10 @@ export const LockBatchTool = annotateFourHints(
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: LockBatchRequest,
-    success: VerdictRow,
+    success: VerdictRow
   }),
   localStoreAppendHints
-);
+)
 
 /**
  * Records the attorney's answer to one stored question.
@@ -127,10 +129,10 @@ export const RecordAnswerTool = annotateFourHints(
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: RecordAnswerRequest,
-    success: AnswerRow,
+    success: AnswerRow
   }),
   localStoreAppendHints
-);
+)
 
 /**
  * The review hub's four tools.
@@ -152,4 +154,4 @@ export const RecordAnswerTool = annotateFourHints(
  * @category tools
  * @since 0.0.0
  */
-export const ReviewHubToolkit = Toolkit.make(OpenItemsTool, RecordVerdictTool, LockBatchTool, RecordAnswerTool);
+export const ReviewHubToolkit = Toolkit.make(OpenItemsTool, RecordVerdictTool, LockBatchTool, RecordAnswerTool)

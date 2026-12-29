@@ -17,18 +17,19 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { effectiveCap, FleetPhase, PoolName, PoolSettings, productionConfig } from "./Config.ts";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
-import type { CiRunnersConfig } from "./Config.ts";
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraCiRunnersId.create("FleetPoolCaps");
+import type { CiRunnersConfig } from "./Config.ts"
+import { FleetPhase, PoolName, PoolSettings, effectiveCap, productionConfig } from "./Config.ts"
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("FleetPoolCaps")
 
 const Cap = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("FleetPoolCap", { description: "A pool's runner cap: zero or more." })
-);
+)
 
 /**
  * **Example** (Project the production heavy pool)
@@ -49,7 +50,7 @@ export class FleetPoolCapProjection extends S.Opaque<FleetPoolCapProjection, { r
     pool: PoolName,
     label: S.String,
     overlap: Cap,
-    primary: Cap,
+    primary: Cap
   }).pipe($I.annoteSchema("FleetPoolCapProjection", { description: "One pool's label and cap in each phase." }))
 ) {}
 
@@ -69,7 +70,7 @@ export class FleetPoolCapProjection extends S.Opaque<FleetPoolCapProjection, { r
 export class FleetPoolCapsProjection extends S.Opaque<FleetPoolCapsProjection, { readonly brand: unique symbol }>()(
   S.Struct({
     phase: FleetPhase,
-    pools: S.Array(FleetPoolCapProjection),
+    pools: S.Array(FleetPoolCapProjection)
   }).pipe($I.annoteSchema("FleetPoolCapsProjection", { description: "The fleet phase and every pool's caps." }))
 ) {}
 
@@ -87,7 +88,7 @@ export class FleetPoolCapsProjection extends S.Opaque<FleetPoolCapsProjection, {
  * @category configuration
  * @since 0.0.0
  */
-export const fleetPoolCapsGeneratedPath = "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts";
+export const fleetPoolCapsGeneratedPath = "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts"
 
 /**
  * Project a configuration's pools onto their labels and phase caps.
@@ -110,15 +111,15 @@ export const projectFleetPoolCaps = (config: CiRunnersConfig.Encoded): FleetPool
   FleetPoolCapsProjection.make({
     phase: config.phase,
     pools: A.map([config.heavy, config.overflow], (encoded) => {
-      const pool = PoolSettings.make(encoded);
+      const pool = PoolSettings.make(encoded)
       return FleetPoolCapProjection.make({
         pool: pool.name,
         label: pool.label,
         overlap: effectiveCap(pool, "overlap"),
-        primary: effectiveCap(pool, "primary"),
-      });
-    }),
-  });
+        primary: effectiveCap(pool, "primary")
+      })
+    })
+  })
 
 const poolLines = (pool: FleetPoolCapProjection): ReadonlyArray<string> => [
   "    {",
@@ -126,8 +127,8 @@ const poolLines = (pool: FleetPoolCapProjection): ReadonlyArray<string> => [
   `      label: "${pool.label}",`,
   `      overlap: ${pool.overlap},`,
   `      primary: ${pool.primary},`,
-  "    },",
-];
+  "    },"
+]
 
 const projectionLines = (projection: FleetPoolCapsProjection): ReadonlyArray<string> => [
   "export const fleetPoolCapsProjection = {",
@@ -135,8 +136,8 @@ const projectionLines = (projection: FleetPoolCapsProjection): ReadonlyArray<str
   "  pools: [",
   ...A.flatMap(projection.pools, poolLines),
   "  ],",
-  "} as const;",
-];
+  "} as const;"
+]
 
 const moduleHeader = [
   "/**",
@@ -159,8 +160,8 @@ const moduleHeader = [
   " *",
   " * @category configuration",
   " * @since 0.0.0",
-  " */",
-];
+  " */"
+]
 
 /**
  * Render the generated module for a projection.
@@ -181,7 +182,7 @@ const moduleHeader = [
  * @since 0.0.0
  */
 export const renderFleetPoolCapsModule = (projection: FleetPoolCapsProjection): string =>
-  Str.concat(A.join(A.appendAll(moduleHeader, projectionLines(projection)), "\n"), "\n");
+  Str.concat(A.join(A.appendAll(moduleHeader, projectionLines(projection)), "\n"), "\n")
 
 /**
  * The module text the production configuration renders to.
@@ -199,4 +200,4 @@ export const renderFleetPoolCapsModule = (projection: FleetPoolCapsProjection): 
  * @since 0.0.0
  */
 export const productionFleetPoolCapsModule = (): string =>
-  renderFleetPoolCapsModule(projectFleetPoolCaps(productionConfig));
+  renderFleetPoolCapsModule(projectFleetPoolCaps(productionConfig))

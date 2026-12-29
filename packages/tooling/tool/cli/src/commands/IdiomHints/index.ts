@@ -12,4 +12,4 @@
  * @category use-cases
  * @since 0.0.0
  */
-export * from "./IdiomHints.hook.ts";
+export * from "./IdiomHints.hook.ts"

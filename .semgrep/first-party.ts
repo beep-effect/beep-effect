@@ -1,4 +1,3 @@
-// biome-ignore-all lint: Semgrep rule fixture for .semgrep/first-party.yml; each line is a deliberate positive or negative case.
 // Paired positive (`ruleid:`) and negative (`ok:`) cases for every first-party
 // Semgrep rule. `bun run beep ci lane sast` runs them with `semgrep --test` on
 // every invocation, and a repo-cli test fails when a rule lacks either case.

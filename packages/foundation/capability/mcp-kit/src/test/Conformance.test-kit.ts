@@ -19,52 +19,53 @@
  * @since 0.0.0
  */
 
-import { assert, it as defaultIt, describe } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as McpSchema from "effect/ai/McpSchema";
-import * as McpServer from "effect/ai/McpServer";
-import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
-import * as Deferred from "effect/Deferred";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Queue from "effect/Queue";
-import * as S from "effect/Schema";
-import * as Sink from "effect/Sink";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
+import type { Vitest } from "@effect/vitest"
+import { assert, it as defaultIt, describe } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Context from "effect/Context"
+import * as Deferred from "effect/Deferred"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as Fiber from "effect/Fiber"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Queue from "effect/Queue"
+import * as S from "effect/Schema"
+import type * as Scope from "effect/Scope"
+import * as Sink from "effect/Sink"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as McpSchema from "effect/ai/McpSchema"
+import * as McpServer from "effect/ai/McpServer"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as HttpClientResponse from "effect/http/HttpClientResponse"
+import * as HttpRouter from "effect/http/HttpRouter"
+
+import { MCP_PROTOCOL_VERSION, statelessMcpProtocols } from "../Version.ts"
+import type { McpClientConnection, McpHttpExchange } from "../client.ts"
 import {
   CLIENT_CAPABILITIES_META_KEY,
   CLIENT_INFO_META_KEY,
-  connect,
-  decodeLines,
   JsonRpcMessage,
   JsonRpcMessageFromLine,
-  layerProtocolHttp,
-  layerProtocolNdjson,
   MCP_PROTOCOL_VERSION_HEADER,
   McpClientOptions,
   McpHttpProtocolOptions,
   PROTOCOL_VERSION_META_KEY,
+  UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE,
+  connect,
+  decodeLines,
+  layerProtocolHttp,
+  layerProtocolNdjson,
   postJsonRpc,
   requestMetadata,
   routingHeaders,
-  UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE,
-  withRequestMetadata,
-} from "../client.ts";
-import { MCP_PROTOCOL_VERSION, statelessMcpProtocols } from "../Version.ts";
-import type { Vitest } from "@effect/vitest";
-import type * as Scope from "effect/Scope";
-import type { McpClientConnection, McpHttpExchange } from "../client.ts";
+  withRequestMetadata
+} from "../client.ts"
 
 /**
  * What the runner needs to know about a host: its identity, its registration
@@ -76,26 +77,26 @@ import type { McpClientConnection, McpHttpExchange } from "../client.ts";
  * @since 0.0.0
  */
 export interface ConformanceHost<E> {
-  readonly instructions?: string | undefined;
-  readonly name: string;
+  readonly instructions?: string | undefined
+  readonly name: string
   readonly prompt?:
     | {
-        readonly name: string;
-        readonly title: string;
-        readonly arguments?: Readonly<Record<string, string>> | undefined;
+        readonly name: string
+        readonly title: string
+        readonly arguments?: Readonly<Record<string, string>> | undefined
       }
-    | undefined;
-  readonly registrations: Layer.Layer<never, E, McpServer.McpServer>;
-  readonly tester?: Vitest.MethodsNonLive | undefined;
+    | undefined
+  readonly registrations: Layer.Layer<never, E, McpServer.McpServer>
+  readonly tester?: Vitest.MethodsNonLive | undefined
   readonly tool: {
-    readonly name: string;
-    readonly arguments: Readonly<Record<string, unknown>>;
-    readonly invalidArguments: Readonly<Record<string, unknown>>;
-  };
-  readonly version: string;
+    readonly name: string
+    readonly arguments: Readonly<Record<string, unknown>>
+    readonly invalidArguments: Readonly<Record<string, unknown>>
+  }
+  readonly version: string
 }
 
-const MCP_URL = "http://localhost/mcp";
+const MCP_URL = "http://localhost/mcp"
 
 /**
  * Streamable HTTP harness around a host: a web handler built from
@@ -108,12 +109,12 @@ const MCP_URL = "http://localhost/mcp";
 export class ConformanceHttp extends Context.Service<
   ConformanceHttp,
   {
-    readonly url: string;
-    readonly httpClient: HttpClient.HttpClient;
+    readonly url: string
+    readonly httpClient: HttpClient.HttpClient
     readonly post: (
       message: JsonRpcMessage,
       headers: Readonly<Record<string, string>>
-    ) => Effect.Effect<McpHttpExchange>;
+    ) => Effect.Effect<McpHttpExchange>
   }
 >()("@beep/mcp-kit/test/Conformance.test-kit/ConformanceHttp") {}
 
@@ -133,19 +134,19 @@ export const layerConformanceHttp = <E>(host: ConformanceHost<E>): Layer.Layer<C
             version: host.version,
             instructions: host.instructions,
             path: "/mcp",
-            protocols: statelessMcpProtocols,
+            protocols: statelessMcpProtocols
           })
         )
-      );
-      const { dispose, handler } = HttpRouter.toWebHandler(app, { disableLogger: true });
-      yield* Effect.addFinalizer(() => Effect.promise(() => dispose()));
+      )
+      const { dispose, handler } = HttpRouter.toWebHandler(app, { disableLogger: true })
+      yield* Effect.addFinalizer(() => Effect.promise(() => dispose()))
       const httpClient = HttpClient.make((request) =>
         HttpClientRequest.toWeb(request).pipe(
           Effect.orDie,
           Effect.flatMap((web) => Effect.promise(() => handler(web))),
           Effect.map((response) => HttpClientResponse.fromWeb(request, response))
         )
-      );
+      )
       return ConformanceHttp.of({
         url: MCP_URL,
         httpClient,
@@ -154,10 +155,10 @@ export const layerConformanceHttp = <E>(host: ConformanceHost<E>): Layer.Layer<C
             Effect.orDie,
             Effect.provideService(HttpClient.HttpClient, httpClient)
           )
-        ),
-      });
+        )
+      })
     })
-  );
+  )
 
 /**
  * Connects the kit client to the harness host over HTTP (sends
@@ -175,14 +176,14 @@ export const connectHttp = (
   options?: McpClientOptions
 ): Effect.Effect<McpClientConnection, McpSchema.McpError, ConformanceHttp | Scope.Scope> =>
   Effect.gen(function* () {
-    const http = yield* ConformanceHttp;
+    const http = yield* ConformanceHttp
     const protocol = yield* Layer.build(
       layerProtocolHttp(
         McpHttpProtocolOptions.make({ url: http.url, ...(options === undefined ? {} : { client: options }) })
       ).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, http.httpClient)))
-    );
-    return yield* connect.pipe(Effect.provideContext(protocol), Effect.orDie);
-  });
+    )
+    return yield* connect.pipe(Effect.provideContext(protocol), Effect.orDie)
+  })
 
 /**
  * Raw stdio harness around a host: writes reach the host's stdin, its stdout
@@ -192,23 +193,23 @@ export const connectHttp = (
  * @since 0.0.0
  */
 export interface StdioHost {
-  readonly close: Effect.Effect<void>;
-  readonly lines: Stream.Stream<string>;
-  readonly metadata: Readonly<Record<string, unknown>>;
-  readonly nextLine: Effect.Effect<string>;
-  readonly nextMessage: Effect.Effect<JsonRpcMessage>;
-  readonly sendChunk: (chunk: string | Uint8Array) => Effect.Effect<void>;
-  readonly sendMessage: (message: JsonRpcMessage) => Effect.Effect<void>;
-  readonly serverExit: Effect.Effect<Exit.Exit<never, unknown>>;
+  readonly close: Effect.Effect<void>
+  readonly lines: Stream.Stream<string>
+  readonly metadata: Readonly<Record<string, unknown>>
+  readonly nextLine: Effect.Effect<string>
+  readonly nextMessage: Effect.Effect<JsonRpcMessage>
+  readonly sendChunk: (chunk: string | Uint8Array) => Effect.Effect<void>
+  readonly sendMessage: (message: JsonRpcMessage) => Effect.Effect<void>
+  readonly serverExit: Effect.Effect<Exit.Exit<never, unknown>>
 }
 
-const encoder = new TextEncoder();
-const toBytes = (chunk: string | Uint8Array): Uint8Array => (P.isString(chunk) ? encoder.encode(chunk) : chunk);
-const encodeLine = S.encodeEffect(JsonRpcMessageFromLine);
-const decodeLine = S.decodeEffect(JsonRpcMessageFromLine);
-const encodeLineOrDie = (message: JsonRpcMessage) => Effect.orDie(encodeLine(message));
-const decodeLineOrDie = (line: string) => Effect.orDie(decodeLine(line));
-const defaultRequestMetadata = Effect.orDie(requestMetadata(McpClientOptions.make({})));
+const encoder = new TextEncoder()
+const toBytes = (chunk: string | Uint8Array): Uint8Array => (P.isString(chunk) ? encoder.encode(chunk) : chunk)
+const encodeLine = S.encodeEffect(JsonRpcMessageFromLine)
+const decodeLine = S.decodeEffect(JsonRpcMessageFromLine)
+const encodeLineOrDie = (message: JsonRpcMessage) => Effect.orDie(encodeLine(message))
+const decodeLineOrDie = (line: string) => Effect.orDie(decodeLine(line))
+const defaultRequestMetadata = Effect.orDie(requestMetadata(McpClientOptions.make({})))
 
 /**
  * Runs `use` against a fresh stdio instance of a complete server layer built
@@ -233,31 +234,31 @@ export const withStdioServer =
   <A, E2, R>(use: (io: StdioHost) => Effect.Effect<A, E2, R>): Effect.Effect<A, E2, R> =>
     Effect.scoped(
       Effect.gen(function* () {
-        const stdin = yield* Queue.unbounded<Uint8Array, Cause.Done>();
-        const stdout = yield* Queue.unbounded<string | Uint8Array>();
-        const lines = yield* Queue.unbounded<string>();
+        const stdin = yield* Queue.unbounded<Uint8Array, Cause.Done>()
+        const stdout = yield* Queue.unbounded<string | Uint8Array>()
+        const lines = yield* Queue.unbounded<string>()
         const stdioLayer = Stdio.layerTest({
           stdin: Stream.fromQueue(stdin),
           stdout: () => Sink.forEach((chunk) => Queue.offer(stdout, chunk)),
-          stderr: () => Sink.drain,
-        });
-        const serverLayer = Layer.provide(server, stdioLayer);
-        const serverLayerBuilt = yield* Deferred.make<void>();
+          stderr: () => Sink.drain
+        })
+        const serverLayer = Layer.provide(server, stdioLayer)
+        const serverLayerBuilt = yield* Deferred.make<void>()
         const serverFiber = yield* Layer.build(serverLayer).pipe(
           Effect.tap(() => Deferred.succeed(serverLayerBuilt, void 0)),
           Effect.andThen(Effect.never),
           Effect.scoped,
           Effect.forkScoped
-        );
-        yield* Effect.raceFirst(Deferred.await(serverLayerBuilt), Fiber.join(serverFiber)).pipe(Effect.orDie);
+        )
+        yield* Effect.raceFirst(Deferred.await(serverLayerBuilt), Fiber.join(serverFiber)).pipe(Effect.orDie)
         yield* Stream.fromQueue(stdout).pipe(
           Stream.map(toBytes),
           decodeLines,
           Stream.runForEach((line) => Queue.offer(lines, line)),
           Effect.forkScoped
-        );
-        const sendChunk = (chunk: string | Uint8Array) => Effect.asVoid(Queue.offer(stdin, toBytes(chunk)));
-        const metadata = yield* defaultRequestMetadata;
+        )
+        const sendChunk = (chunk: string | Uint8Array) => Effect.asVoid(Queue.offer(stdin, toBytes(chunk)))
+        const metadata = yield* defaultRequestMetadata
         return yield* use({
           sendChunk,
           sendMessage: (message) => Effect.flatMap(encodeLineOrDie(message), (line) => sendChunk(`${line}\n`)),
@@ -266,10 +267,10 @@ export const withStdioServer =
           lines: Stream.fromQueue(lines),
           close: Effect.asVoid(Queue.end(stdin)),
           serverExit: Fiber.await(serverFiber),
-          metadata,
-        });
+          metadata
+        })
       })
-    );
+    )
 
 /**
  * Runs `use` against a fresh stdio instance of the host's registrations on the
@@ -289,11 +290,11 @@ export const withStdioHost = <E>(host: ConformanceHost<E>) =>
           name: host.name,
           version: host.version,
           instructions: host.instructions,
-          protocols: statelessMcpProtocols,
+          protocols: statelessMcpProtocols
         })
       )
     )
-  );
+  )
 
 /**
  * Connects the kit client to a stdio instance of the host through
@@ -312,14 +313,14 @@ export const connectStdio = (io: StdioHost): Effect.Effect<McpClientConnection, 
     const protocol = yield* Layer.build(
       layerProtocolNdjson({
         write: (line) => io.sendChunk(`${line}\n`),
-        lines: io.lines,
+        lines: io.lines
       })
-    );
-    return yield* connect.pipe(Effect.provideContext(protocol), Effect.orDie);
-  });
+    )
+    return yield* connect.pipe(Effect.provideContext(protocol), Effect.orDie)
+  })
 
 const errorOf = (exchange: McpHttpExchange) =>
-  O.flatMap(A.head(exchange.messages), (message) => O.fromNullishOr(message.error));
+  O.flatMap(A.head(exchange.messages), (message) => O.fromNullishOr(message.error))
 
 const assertErrorCode = (
   exchange: McpHttpExchange,
@@ -327,14 +328,14 @@ const assertErrorCode = (
   options?: { readonly status?: number | undefined; readonly label?: string | undefined }
 ): void => {
   if (options?.status !== undefined) {
-    assert.strictEqual(exchange.status, options.status, options.label);
+    assert.strictEqual(exchange.status, options.status, options.label)
   }
   assert.deepStrictEqual(
     O.map(errorOf(exchange), (error) => error.code),
     O.some(code),
     options?.label
-  );
-};
+  )
+}
 
 const legacyInitialize = (id: number) =>
   JsonRpcMessage.make({
@@ -343,9 +344,9 @@ const legacyInitialize = (id: number) =>
     params: {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "legacy-client", version: "0.0.0" },
-    },
-  });
+      clientInfo: { name: "legacy-client", version: "0.0.0" }
+    }
+  })
 
 /**
  * Registers the `conformance 2026-07-28` suite for a host.
@@ -374,207 +375,207 @@ const legacyInitialize = (id: number) =>
  * @since 0.0.0
  */
 export const conformance2026 = <E>(host: ConformanceHost<E>): void => {
-  const it = O.getOrElse(O.fromUndefinedOr(host.tester), () => defaultIt);
+  const it = O.getOrElse(O.fromUndefinedOr(host.tester), () => defaultIt)
   describe(`conformance 2026-07-28: ${host.name}`, () => {
     it.layer(layerConformanceHttp(host))("over streamable HTTP", (it) => {
       it.effect("discovers the server without initialize or a session", () =>
         Effect.gen(function* () {
-          const { discovery } = yield* connectHttp();
-          assert.include(discovery.supportedVersions, MCP_PROTOCOL_VERSION);
-          assert.isDefined(discovery.capabilities.tools);
-          assert.strictEqual(discovery.instructions, host.instructions);
+          const { discovery } = yield* connectHttp()
+          assert.include(discovery.supportedVersions, MCP_PROTOCOL_VERSION)
+          assert.isDefined(discovery.capabilities.tools)
+          assert.strictEqual(discovery.instructions, host.instructions)
           assert.deepStrictEqual(
             O.map(discovery.serverInfo, (info) => ({ name: info.name, version: info.version })),
             O.some({ name: host.name, version: host.version })
-          );
+          )
         })
-      );
+      )
 
       it.effect("lists tools with object-rooted input schemas", () =>
         Effect.gen(function* () {
-          const { rpc } = yield* connectHttp();
-          const listed = yield* rpc["tools/list"]({});
+          const { rpc } = yield* connectHttp()
+          const listed = yield* rpc["tools/list"]({})
           assert.include(
             A.map(listed.tools, (tool) => tool.name),
             host.tool.name
-          );
+          )
           for (const tool of listed.tools) {
-            assert.strictEqual(tool.inputSchema.type, "object", `${tool.name} inputSchema root`);
+            assert.strictEqual(tool.inputSchema.type, "object", `${tool.name} inputSchema root`)
           }
         })
-      );
+      )
 
       it.effect("calls a tool and returns a non-error result", () =>
         Effect.gen(function* () {
-          const { rpc } = yield* connectHttp();
-          const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.arguments });
-          assert.notStrictEqual(result.isError, true);
-          assert.isAtLeast(result.content.length, 1);
+          const { rpc } = yield* connectHttp()
+          const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.arguments })
+          assert.notStrictEqual(result.isError, true)
+          assert.isAtLeast(result.content.length, 1)
         })
-      );
+      )
 
       it.effect("projects invalid arguments as a tool error and malformed arguments as InvalidParams", () =>
         Effect.gen(function* () {
-          const { rpc } = yield* connectHttp();
-          const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.invalidArguments });
+          const { rpc } = yield* connectHttp()
+          const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.invalidArguments })
           assert.isTrue(
             result.isError,
             "the 2026-07-28 adapter projects a validation failure as a scrubbed tool error; the kit still classifies it InvalidParams"
-          );
-          assert.isUndefined(result.structuredContent);
-          const [first] = result.content;
-          const text = first?.type === "text" ? first.text : "";
-          assert.include(text, `Invalid parameters for tool '${host.tool.name}'`);
-          assert.notMatch(text, /AiError|ToolParameterValidationError|Toolkit/);
+          )
+          assert.isUndefined(result.structuredContent)
+          const [first] = result.content
+          const text = first?.type === "text" ? first.text : ""
+          assert.include(text, `Invalid parameters for tool '${host.tool.name}'`)
+          assert.notMatch(text, /AiError|ToolParameterValidationError|Toolkit/)
 
-          const http = yield* ConformanceHttp;
-          const metadata = yield* defaultRequestMetadata;
+          const http = yield* ConformanceHttp
+          const metadata = yield* defaultRequestMetadata
           const malformed = JsonRpcMessage.make({
             id: 11,
             method: "tools/call",
-            params: withRequestMetadata({ name: host.tool.name, arguments: "invalid" }, metadata),
-          });
-          const exchange = yield* http.post(malformed, routingHeaders(malformed));
-          assertErrorCode(exchange, McpSchema.INVALID_PARAMS_ERROR_CODE);
+            params: withRequestMetadata({ name: host.tool.name, arguments: "invalid" }, metadata)
+          })
+          const exchange = yield* http.post(malformed, routingHeaders(malformed))
+          assertErrorCode(exchange, McpSchema.INVALID_PARAMS_ERROR_CODE)
         })
-      );
+      )
 
       it.effect("answers a legacy initialize with a 400 header mismatch", () =>
         Effect.gen(function* () {
-          const http = yield* ConformanceHttp;
-          const exchange = yield* http.post(legacyInitialize(1), {});
-          assertErrorCode(exchange, McpSchema.HEADER_MISMATCH_ERROR_CODE, { status: 400 });
+          const http = yield* ConformanceHttp
+          const exchange = yield* http.post(legacyInitialize(1), {})
+          assertErrorCode(exchange, McpSchema.HEADER_MISMATCH_ERROR_CODE, { status: 400 })
         })
-      );
+      )
 
       it.effect("answers a 2026-framed initialize and ping with method not found", () =>
         Effect.gen(function* () {
-          const http = yield* ConformanceHttp;
-          const metadata = yield* defaultRequestMetadata;
+          const http = yield* ConformanceHttp
+          const metadata = yield* defaultRequestMetadata
           for (const method of ["initialize", "ping"]) {
-            const message = JsonRpcMessage.make({ id: 2, method, params: withRequestMetadata({}, metadata) });
-            const exchange = yield* http.post(message, routingHeaders(message));
-            assertErrorCode(exchange, McpSchema.METHOD_NOT_FOUND_ERROR_CODE, { label: method });
+            const message = JsonRpcMessage.make({ id: 2, method, params: withRequestMetadata({}, metadata) })
+            const exchange = yield* http.post(message, routingHeaders(message))
+            assertErrorCode(exchange, McpSchema.METHOD_NOT_FOUND_ERROR_CODE, { label: method })
           }
         })
-      );
+      )
 
       it.effect("rejects a POST missing request metadata with 400", () =>
         Effect.gen(function* () {
-          const http = yield* ConformanceHttp;
-          const metadata = yield* defaultRequestMetadata;
-          const withoutMeta = JsonRpcMessage.make({ id: 3, method: "tools/list", params: {} });
+          const http = yield* ConformanceHttp
+          const metadata = yield* defaultRequestMetadata
+          const withoutMeta = JsonRpcMessage.make({ id: 3, method: "tools/list", params: {} })
           const missingCapabilities = JsonRpcMessage.make({
             id: 4,
             method: "tools/list",
             params: {
               _meta: {
                 [PROTOCOL_VERSION_META_KEY]: MCP_PROTOCOL_VERSION,
-                [CLIENT_INFO_META_KEY]: metadata[CLIENT_INFO_META_KEY],
-              },
-            },
-          });
+                [CLIENT_INFO_META_KEY]: metadata[CLIENT_INFO_META_KEY]
+              }
+            }
+          })
           const missingVersion = JsonRpcMessage.make({
             id: 5,
             method: "tools/list",
-            params: { _meta: { [CLIENT_CAPABILITIES_META_KEY]: {} } },
-          });
+            params: { _meta: { [CLIENT_CAPABILITIES_META_KEY]: {} } }
+          })
           for (const message of [withoutMeta, missingCapabilities, missingVersion]) {
-            const exchange = yield* http.post(message, routingHeaders(message));
-            assert.strictEqual(exchange.status, 400, String(message.id));
+            const exchange = yield* http.post(message, routingHeaders(message))
+            assert.strictEqual(exchange.status, 400, String(message.id))
             assert.deepStrictEqual(
               O.map(errorOf(exchange), (error) => error.code),
               O.some(McpSchema.INVALID_PARAMS_ERROR_CODE),
               String(message.id)
-            );
+            )
           }
         })
-      );
+      )
 
       it.effect("rejects an unsupported protocol version with -32022 and the supported list", () =>
         Effect.gen(function* () {
-          const http = yield* ConformanceHttp;
-          const metadata = yield* defaultRequestMetadata;
+          const http = yield* ConformanceHttp
+          const metadata = yield* defaultRequestMetadata
           const message = JsonRpcMessage.make({
             id: 6,
             method: "tools/list",
-            params: withRequestMetadata({}, { ...metadata, [PROTOCOL_VERSION_META_KEY]: "2025-11-25" }),
-          });
+            params: withRequestMetadata({}, { ...metadata, [PROTOCOL_VERSION_META_KEY]: "2025-11-25" })
+          })
           const exchange = yield* http.post(message, {
             ...routingHeaders(message),
-            [MCP_PROTOCOL_VERSION_HEADER]: "2025-11-25",
-          });
-          assert.strictEqual(exchange.status, 400);
-          const error = errorOf(exchange);
+            [MCP_PROTOCOL_VERSION_HEADER]: "2025-11-25"
+          })
+          assert.strictEqual(exchange.status, 400)
+          const error = errorOf(exchange)
           assert.deepStrictEqual(
             O.map(error, (value) => value.code),
             O.some(UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE)
-          );
+          )
           const supported = O.flatMap(error, (value) =>
             P.hasProperty(value.data, "supported") && A.isArray(value.data.supported)
               ? O.some(value.data.supported)
               : O.none()
-          );
-          assert.deepStrictEqual(supported, O.some([MCP_PROTOCOL_VERSION]));
+          )
+          assert.deepStrictEqual(supported, O.some([MCP_PROTOCOL_VERSION]))
         })
-      );
+      )
 
       it.effect("rejects a method header that does not match the request", () =>
         Effect.gen(function* () {
-          const http = yield* ConformanceHttp;
-          const metadata = yield* defaultRequestMetadata;
+          const http = yield* ConformanceHttp
+          const metadata = yield* defaultRequestMetadata
           const message = JsonRpcMessage.make({
             id: 7,
             method: "tools/list",
-            params: withRequestMetadata({}, metadata),
-          });
+            params: withRequestMetadata({}, metadata)
+          })
           const exchange = yield* http.post(message, {
-            ...routingHeaders(JsonRpcMessage.make({ id: 7, method: "prompts/list", params: message.params })),
-          });
-          assertErrorCode(exchange, McpSchema.HEADER_MISMATCH_ERROR_CODE, { status: 400 });
+            ...routingHeaders(JsonRpcMessage.make({ id: 7, method: "prompts/list", params: message.params }))
+          })
+          assertErrorCode(exchange, McpSchema.HEADER_MISMATCH_ERROR_CODE, { status: 400 })
         })
-      );
+      )
 
       if (host.prompt !== undefined) {
-        const prompt = host.prompt;
+        const prompt = host.prompt
         it.effect("advertises prompt titles and serves prompts/get", () =>
           Effect.gen(function* () {
-            const { rpc } = yield* connectHttp();
-            const listed = yield* rpc["prompts/list"]({});
-            const entry = A.findFirst(listed.prompts, (candidate) => candidate.name === prompt.name);
+            const { rpc } = yield* connectHttp()
+            const listed = yield* rpc["prompts/list"]({})
+            const entry = A.findFirst(listed.prompts, (candidate) => candidate.name === prompt.name)
             assert.deepStrictEqual(
               O.map(entry, (candidate) => candidate.title),
               O.some(prompt.title)
-            );
-            const served = yield* rpc["prompts/get"]({ name: prompt.name, arguments: prompt.arguments ?? {} });
-            assert.isAtLeast(served.messages.length, 1);
+            )
+            const served = yield* rpc["prompts/get"]({ name: prompt.name, arguments: prompt.arguments ?? {} })
+            assert.isAtLeast(served.messages.length, 1)
           })
-        );
+        )
       }
-    });
+    })
 
     describe("over newline-delimited stdio", () => {
       it.effect("sends server/discover then tools/call over stdio", () =>
         withStdioHost(host)((io) =>
           Effect.gen(function* () {
-            const { discovery, rpc } = yield* connectStdio(io);
-            assert.include(discovery.supportedVersions, MCP_PROTOCOL_VERSION);
-            const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.arguments });
-            assert.notStrictEqual(result.isError, true);
+            const { discovery, rpc } = yield* connectStdio(io)
+            assert.include(discovery.supportedVersions, MCP_PROTOCOL_VERSION)
+            const result = yield* rpc["tools/call"]({ name: host.tool.name, arguments: host.tool.arguments })
+            assert.notStrictEqual(result.isError, true)
           })
         )
-      );
+      )
 
       it.effect("answers a legacy initialize with -32022 over stdio", () =>
         withStdioHost(host)((io) =>
           Effect.gen(function* () {
-            yield* io.sendMessage(legacyInitialize(1));
-            const response = yield* io.nextMessage;
-            assert.strictEqual(response.id, 1);
-            assert.strictEqual(response.error?.code, UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE);
+            yield* io.sendMessage(legacyInitialize(1))
+            const response = yield* io.nextMessage
+            assert.strictEqual(response.id, 1)
+            assert.strictEqual(response.error?.code, UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE)
           })
         )
-      );
+      )
 
       it.effect("reconstructs a request whose bytes arrive in separate chunks", () =>
         withStdioHost(host)((io) =>
@@ -583,53 +584,53 @@ export const conformance2026 = <E>(host: ConformanceHost<E>): void => {
               JsonRpcMessage.make({
                 id: 8,
                 method: "server/discover",
-                params: withRequestMetadata({}, io.metadata),
+                params: withRequestMetadata({}, io.metadata)
               })
-            );
-            const line = `${frame}\n`;
-            const bytes = encoder.encode(line);
-            const split = Math.floor(bytes.length / 2);
-            yield* io.sendChunk(bytes.slice(0, split));
-            yield* io.sendChunk(bytes.slice(split));
-            const response = yield* io.nextMessage;
-            assert.strictEqual(response.id, 8);
-            assert.isDefined(response.result);
+            )
+            const line = `${frame}\n`
+            const bytes = encoder.encode(line)
+            const split = Math.floor(bytes.length / 2)
+            yield* io.sendChunk(bytes.slice(0, split))
+            yield* io.sendChunk(bytes.slice(split))
+            const response = yield* io.nextMessage
+            assert.strictEqual(response.id, 8)
+            assert.isDefined(response.result)
           })
         )
-      );
+      )
 
       it.effect("emits one compact JSON-RPC message per line and processes requests independently", () =>
         withStdioHost(host)((io) =>
           Effect.gen(function* () {
             yield* io.sendMessage(
               JsonRpcMessage.make({ id: 9, method: "tools/list", params: withRequestMetadata({}, io.metadata) })
-            );
-            const first = yield* io.nextLine;
-            assert.strictEqual((yield* decodeLineOrDie(first)).id, 9);
-            assert.isFalse(Str.includes("\n")(first));
+            )
+            const first = yield* io.nextLine
+            assert.strictEqual((yield* decodeLineOrDie(first)).id, 9)
+            assert.isFalse(Str.includes("\n")(first))
             yield* io.sendMessage(
               JsonRpcMessage.make({
                 id: 10,
                 method: "tools/call",
-                params: withRequestMetadata({ name: host.tool.name, arguments: host.tool.arguments }, io.metadata),
+                params: withRequestMetadata({ name: host.tool.name, arguments: host.tool.arguments }, io.metadata)
               })
-            );
-            const second = yield* io.nextMessage;
-            assert.strictEqual(second.id, 10);
-            assert.isDefined(second.result);
+            )
+            const second = yield* io.nextMessage
+            assert.strictEqual(second.id, 10)
+            assert.isDefined(second.result)
           })
         )
-      );
+      )
 
       it.effect("shuts down when the client closes stdin", () =>
         withStdioHost(host)((io) =>
           Effect.gen(function* () {
-            yield* io.close;
-            const exit = yield* io.serverExit;
-            assert.isTrue(Exit.isSuccess(exit) || (Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)));
+            yield* io.close
+            const exit = yield* io.serverExit
+            assert.isTrue(Exit.isSuccess(exit) || (Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)))
           })
         )
-      );
-    });
-  });
-};
+      )
+    })
+  })
+}

@@ -6,4 +6,4 @@
  * @since 0.0.0
  */
 
-export * from "./NoticeMailbox.layer.ts";
+export * from "./NoticeMailbox.layer.ts"

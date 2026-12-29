@@ -5,14 +5,18 @@
  * @since 0.0.0
  */
 
-import { $AiSyncId } from "@beep/identity/packages";
-import { LiteralKit, SlugChecks } from "@beep/schema";
-import * as Arbitrary from "effect/Arbitrary";
-import * as A from "effect/Array";
-import { flow, identity } from "effect/Function";
-import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as Arbitrary from "effect/Arbitrary"
+import * as A from "effect/Array"
+import type * as Effect from "effect/Effect"
+import { flow, identity } from "effect/Function"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
+import { $AiSyncId } from "@beep/identity/packages"
+import { LiteralKit, SlugChecks } from "@beep/schema"
+
 import {
   ClaudeMcpJson,
   ClaudeSettings,
@@ -20,14 +24,12 @@ import {
   CodexMcpServer,
   CodexSkillEntry,
   CodexSkills,
-  McpJsonServer,
-} from "./_generated/schemas.gen.ts";
-import type * as Effect from "effect/Effect";
-import type * as AST from "effect/SchemaAST";
+  McpJsonServer
+} from "./_generated/schemas.gen.ts"
 
-const $I = $AiSyncId.create("schemas");
+const $I = $AiSyncId.create("schemas")
 
-const normalizeInstructionText = flow(Str.split("\n"), A.map(Str.trimEnd), A.join("\n"), Str.trim);
+const normalizeInstructionText = flow(Str.split("\n"), A.map(Str.trimEnd), A.join("\n"), Str.trim)
 
 /**
  * **Example** (Decode agent instruction document)
@@ -45,9 +47,9 @@ const normalizeInstructionText = flow(Str.split("\n"), A.map(Str.trimEnd), A.joi
  */
 export const AgentInstructionDocument = S.NonEmptyString.pipe(
   $I.annoteSchema("AgentInstructionDocument", {
-    description: "Non-empty markdown instructions read by agents such as Codex, Claude Code, Grok Build, and Junie.",
+    description: "Non-empty markdown instructions read by agents such as Codex, Claude Code, Grok Build, and Junie."
   })
-);
+)
 
 /**
  * **Example** (Annotate instruction document type)
@@ -61,7 +63,7 @@ export const AgentInstructionDocument = S.NonEmptyString.pipe(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentInstructionDocument = typeof AgentInstructionDocument.Type;
+export type AgentInstructionDocument = typeof AgentInstructionDocument.Type
 
 /**
  * **Example** (Decode normalized document with Effect)
@@ -83,13 +85,13 @@ export const NormalizedAgentInstructionDocument = S.String.pipe(
     AgentInstructionDocument,
     SchemaTransformation.transform({
       decode: normalizeInstructionText,
-      encode: identity,
+      encode: identity
     })
   ),
   $I.annoteSchema("NormalizedAgentInstructionDocument", {
-    description: "Markdown instruction document normalized by trimming trailing line whitespace and outer whitespace.",
+    description: "Markdown instruction document normalized by trimming trailing line whitespace and outer whitespace."
   })
-);
+)
 
 /**
  * **Example** (Annotate normalized document type)
@@ -104,7 +106,7 @@ export const NormalizedAgentInstructionDocument = S.String.pipe(
  * @category schemas
  * @since 0.0.0
  */
-export type NormalizedAgentInstructionDocument = typeof NormalizedAgentInstructionDocument.Type;
+export type NormalizedAgentInstructionDocument = typeof NormalizedAgentInstructionDocument.Type
 
 /**
  * **Details**
@@ -131,9 +133,9 @@ export const AgentSkillName = S.NonEmptyString.check(
   S.isMaxLength(64, { message: "Skill name must be at most 64 characters" })
 ).pipe(
   $I.annoteSchema("AgentSkillName", {
-    description: "Agent Skills name: 1-64 lowercase ASCII letters, digits, and single hyphen separators.",
+    description: "Agent Skills name: 1-64 lowercase ASCII letters, digits, and single hyphen separators."
   })
-);
+)
 
 /**
  * **Example** (Annotate a skill name)
@@ -148,7 +150,7 @@ export const AgentSkillName = S.NonEmptyString.check(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentSkillName = typeof AgentSkillName.Type;
+export type AgentSkillName = typeof AgentSkillName.Type
 
 /**
  * **Example** (Reject a blank description)
@@ -170,9 +172,9 @@ export const AgentSkillDescription = S.String.check(
 ).pipe(
   $I.annoteSchema("AgentSkillDescription", {
     description:
-      "Agent Skills description: non-blank text of at most 1024 characters saying what the skill does and when to use it.",
+      "Agent Skills description: non-blank text of at most 1024 characters saying what the skill does and when to use it."
   })
-);
+)
 
 /**
  * **Example** (Annotate a description)
@@ -187,7 +189,7 @@ export const AgentSkillDescription = S.String.check(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentSkillDescription = typeof AgentSkillDescription.Type;
+export type AgentSkillDescription = typeof AgentSkillDescription.Type
 
 /**
  * **Example** (Bound the compatibility note)
@@ -207,9 +209,9 @@ export const AgentSkillCompatibility = S.NonEmptyString.check(
   S.isMaxLength(500, { message: "Skill compatibility must be at most 500 characters" })
 ).pipe(
   $I.annoteSchema("AgentSkillCompatibility", {
-    description: "Agent Skills compatibility note: environment requirements in 1-500 characters.",
+    description: "Agent Skills compatibility note: environment requirements in 1-500 characters."
   })
-);
+)
 
 /**
  * **Example** (Annotate a compatibility note)
@@ -224,7 +226,7 @@ export const AgentSkillCompatibility = S.NonEmptyString.check(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentSkillCompatibility = typeof AgentSkillCompatibility.Type;
+export type AgentSkillCompatibility = typeof AgentSkillCompatibility.Type
 
 /**
  * Agent Skills `metadata`: the specification's only extension point, a map of
@@ -250,9 +252,9 @@ export type AgentSkillCompatibility = typeof AgentSkillCompatibility.Type;
  */
 export const AgentSkillMetadata = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("AgentSkillMetadata", {
-    description: "Agent Skills metadata map: string keys to string values for client- or repo-specific properties.",
+    description: "Agent Skills metadata map: string keys to string values for client- or repo-specific properties."
   })
-);
+)
 
 /**
  * **Example** (Annotate a metadata map)
@@ -267,7 +269,7 @@ export const AgentSkillMetadata = S.Record(S.String, S.String).pipe(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentSkillMetadata = typeof AgentSkillMetadata.Type;
+export type AgentSkillMetadata = typeof AgentSkillMetadata.Type
 
 /**
  * **Details**
@@ -291,9 +293,9 @@ export type AgentSkillMetadata = typeof AgentSkillMetadata.Type;
  */
 export const AgentSkillStringList = S.Union([S.String, S.Array(S.String)]).pipe(
   $I.annoteSchema("AgentSkillStringList", {
-    description: "One space- or comma-separated string, or a YAML list of strings.",
+    description: "One space- or comma-separated string, or a YAML list of strings."
   })
-);
+)
 
 /**
  * **Example** (Annotate a tool list)
@@ -308,7 +310,7 @@ export const AgentSkillStringList = S.Union([S.String, S.Array(S.String)]).pipe(
  * @category schemas
  * @since 0.0.0
  */
-export type AgentSkillStringList = typeof AgentSkillStringList.Type;
+export type AgentSkillStringList = typeof AgentSkillStringList.Type
 
 /**
  * Effort levels Claude Code accepts in a skill's `effort` key.
@@ -327,9 +329,9 @@ export type AgentSkillStringList = typeof AgentSkillStringList.Type;
  */
 export const ClaudeCodeSkillEffort = LiteralKit(["low", "medium", "high", "xhigh", "max"]).pipe(
   $I.annoteSchema("ClaudeCodeSkillEffort", {
-    description: "Effort level a Claude Code skill may pin while it is active.",
+    description: "Effort level a Claude Code skill may pin while it is active."
   })
-);
+)
 
 /**
  * **Example** (Annotate an effort level)
@@ -344,7 +346,7 @@ export const ClaudeCodeSkillEffort = LiteralKit(["low", "medium", "high", "xhigh
  * @category schemas
  * @since 0.0.0
  */
-export type ClaudeCodeSkillEffort = typeof ClaudeCodeSkillEffort.Type;
+export type ClaudeCodeSkillEffort = typeof ClaudeCodeSkillEffort.Type
 
 /**
  * **Example** (Check a shell)
@@ -361,9 +363,9 @@ export type ClaudeCodeSkillEffort = typeof ClaudeCodeSkillEffort.Type;
  */
 export const ClaudeCodeSkillShell = LiteralKit(["bash", "powershell"]).pipe(
   $I.annoteSchema("ClaudeCodeSkillShell", {
-    description: "Shell a Claude Code skill runs its inline command blocks with.",
+    description: "Shell a Claude Code skill runs its inline command blocks with."
   })
-);
+)
 
 /**
  * **Example** (Annotate a shell)
@@ -378,7 +380,7 @@ export const ClaudeCodeSkillShell = LiteralKit(["bash", "powershell"]).pipe(
  * @category schemas
  * @since 0.0.0
  */
-export type ClaudeCodeSkillShell = typeof ClaudeCodeSkillShell.Type;
+export type ClaudeCodeSkillShell = typeof ClaudeCodeSkillShell.Type
 
 /**
  * **Details**
@@ -434,11 +436,11 @@ export class AgentSkillFrontmatter extends S.Opaque<AgentSkillFrontmatter, { rea
     background: S.optionalKey(S.Boolean),
     hooks: S.optionalKey(S.Record(S.String, S.Unknown)),
     paths: S.optionalKey(AgentSkillStringList),
-    shell: S.optionalKey(ClaudeCodeSkillShell),
+    shell: S.optionalKey(ClaudeCodeSkillShell)
   }).pipe(
     $I.annoteSchema("AgentSkillFrontmatter", {
       description:
-        "SKILL.md frontmatter: the Agent Skills specification fields shared by Claude Code, Codex, Grok Build, and Junie, plus Claude Code's native extension keys.",
+        "SKILL.md frontmatter: the Agent Skills specification fields shared by Claude Code, Codex, Grok Build, and Junie, plus Claude Code's native extension keys."
     })
   )
 ) {}
@@ -466,10 +468,10 @@ export class AgentSkillFrontmatter extends S.Opaque<AgentSkillFrontmatter, { rea
  */
 export const AgentSkillFrontmatterStrictParseOptions: AST.ParseOptions = {
   errors: "all",
-  onExcessProperty: "error",
-};
+  onExcessProperty: "error"
+}
 
-const decodeUnknownAgentSkillFrontmatter = S.decodeUnknownEffect(AgentSkillFrontmatter);
+const decodeUnknownAgentSkillFrontmatter = S.decodeUnknownEffect(AgentSkillFrontmatter)
 
 /**
  * Decode parsed YAML frontmatter into {@link AgentSkillFrontmatter} under
@@ -495,7 +497,7 @@ const decodeUnknownAgentSkillFrontmatter = S.decodeUnknownEffect(AgentSkillFront
 export const decodeAgentSkillFrontmatterStrict = (
   input: unknown
 ): Effect.Effect<AgentSkillFrontmatter, S.SchemaError> =>
-  decodeUnknownAgentSkillFrontmatter(input, AgentSkillFrontmatterStrictParseOptions);
+  decodeUnknownAgentSkillFrontmatter(input, AgentSkillFrontmatterStrictParseOptions)
 
 /**
  * Generated Codex config schema, Claude-style MCP JSON, and settings schemas.
@@ -503,7 +505,7 @@ export const decodeAgentSkillFrontmatterStrict = (
  * @category schemas
  * @since 0.0.0
  */
-export { ClaudeMcpJson, ClaudeSettings, CodexConfig, CodexMcpServer, CodexSkillEntry, CodexSkills, McpJsonServer };
+export { ClaudeMcpJson, ClaudeSettings, CodexConfig, CodexMcpServer, CodexSkillEntry, CodexSkills, McpJsonServer }
 
 /**
  * Generates non-empty instruction documents in their normalized form.
@@ -522,4 +524,4 @@ export { ClaudeMcpJson, ClaudeSettings, CodexConfig, CodexMcpServer, CodexSkillE
 export const NormalizedAgentInstructionDocumentArbitrary = Arbitrary.schema(AgentInstructionDocument).pipe(
   Arbitrary.map(normalizeInstructionText),
   Arbitrary.filter(S.is(AgentInstructionDocument))
-);
+)

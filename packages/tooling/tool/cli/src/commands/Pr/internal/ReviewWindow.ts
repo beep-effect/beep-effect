@@ -20,27 +20,29 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Config from "effect/Config";
-import * as DateTime from "effect/DateTime";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import { GithubPullRequestRecord, GithubRest } from "../../../internal/github/GithubRest.ts";
-import { YeetHeadMoveRequest } from "./HeadMove.schemas.ts";
-import { YeetHeadMoveClassifier } from "./HeadMove.ts";
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
 import type {
   GithubForcePushRecord,
   GithubRefActivityRecord,
-  GithubRefActivityType,
-} from "../../../internal/github/GithubRest.ts";
+  GithubRefActivityType
+} from "../../../internal/github/GithubRest.ts"
+import { GithubPullRequestRecord, GithubRest } from "../../../internal/github/GithubRest.ts"
+import { YeetHeadMoveRequest } from "./HeadMove.schemas.ts"
+import { YeetHeadMoveClassifier } from "./HeadMove.ts"
 
-const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow");
+const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow")
 
 /**
  * How long a pull request must stay ready for review on its current head
@@ -57,7 +59,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow");
  * @category constants
  * @since 0.0.0
  */
-export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20);
+export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20)
 
 /**
  * The environment variable that overrides the review window duration.
@@ -73,7 +75,7 @@ export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20
  * @category constants
  * @since 0.0.0
  */
-export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const;
+export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const
 
 /**
  * The configured review window: the environment override, else the default.
@@ -104,7 +106,7 @@ export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const;
  */
 export const YeetReviewWindowDuration: Config.Config<Duration.Duration> = Config.Duration(YEET_REVIEW_WINDOW_ENV).pipe(
   Config.withDefault(YEET_REVIEW_WINDOW_DEFAULT)
-);
+)
 
 /**
  * **Details**
@@ -127,24 +129,24 @@ export const YeetReviewWindowDuration: Config.Config<Duration.Duration> = Config
  */
 export const YeetReviewWindowAnchor = LiteralKit(["ready-for-review", "pr-opened", "head-push"]).pipe(
   $I.annoteSchema("YeetReviewWindowAnchor", {
-    description: "The instant a review window is counted from.",
+    description: "The instant a review window is counted from."
   })
-);
+)
 
 /**
  * @category type-level
  * @since 0.0.0
  */
-export type YeetReviewWindowAnchor = typeof YeetReviewWindowAnchor.Type;
+export type YeetReviewWindowAnchor = typeof YeetReviewWindowAnchor.Type
 
 const CarryStepPresenceCheck = S.makeFilter(
   (carry: { readonly rewrites: number; readonly merges: number }) =>
     carry.rewrites + carry.merges > 0 || { path: ["rewrites"], issue: "A carry links at least one head move." },
   $I.annote("CarryStepPresenceCheck", {
     title: "Carry step presence",
-    description: "A review-window carry links at least one GitHub rewrite or base merge.",
+    description: "A review-window carry links at least one GitHub rewrite or base merge."
   })
-);
+)
 
 /**
  * Evidence that the current head preserves earlier reviewed patches.
@@ -167,25 +169,25 @@ export class YeetReviewWindowCarry extends S.Opaque<YeetReviewWindowCarry, { rea
   S.Struct({
     rewrites: S.Natural,
     merges: S.Natural.pipe(S.withConstructorDefault(Effect.succeed(0)), S.withDecodingDefaultKey(Effect.succeed(0))),
-    rootSha: S.NonEmptyString,
+    rootSha: S.NonEmptyString
   }).pipe(
     S.check(CarryStepPresenceCheck),
     $I.annoteSchema("YeetReviewWindowCarry", {
-      description: "Linked GitHub rewrites or base merges preserving the review window.",
+      description: "Linked GitHub rewrites or base merges preserving the review window."
     })
   )
 ) {}
 
-const carriedField = YeetReviewWindowCarry.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone));
+const carriedField = YeetReviewWindowCarry.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
 
 class WindowCarryTrail extends S.Opaque<WindowCarryTrail, { readonly brand: unique symbol }>()(
   S.Struct({
     carry: YeetReviewWindowCarry,
     carriedAfters: S.HashSet(S.String),
-    rootPushedAt: S.DateTimeUtc,
+    rootPushedAt: S.DateTimeUtc
   }).pipe(
     $I.annoteSchema("WindowCarryTrail", {
-      description: "Linked carried heads and the activity instant of their root.",
+      description: "Linked carried heads and the activity instant of their root."
     })
   )
 ) {}
@@ -195,7 +197,7 @@ class WindowCarryEvidence extends S.Opaque<WindowCarryEvidence, { readonly brand
     carry: YeetReviewWindowCarry,
     carriedAfters: S.HashSet(S.String),
     rootPushedAt: S.DateTimeUtc,
-    rootFirstSuite: S.Option(S.DateTimeUtc),
+    rootFirstSuite: S.Option(S.DateTimeUtc)
   }).pipe($I.annoteSchema("WindowCarryEvidence", { description: "Trusted root suite and linked rewrite evidence." }))
 ) {}
 
@@ -220,10 +222,10 @@ export class YeetReviewWindowOpen extends S.Opaque<YeetReviewWindowOpen, { reado
     anchoredAt: S.String,
     carried: carriedField,
     remainingMs: S.Finite,
-    windowMs: S.Finite,
+    windowMs: S.Finite
   }).pipe(
     $I.annoteSchema("YeetReviewWindowOpen", {
-      description: "The review window is still running on the current head; the merge gate holds.",
+      description: "The review window is still running on the current head; the merge gate holds."
     })
   )
 ) {}
@@ -248,10 +250,10 @@ export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, {
     carried: carriedField,
     anchor: YeetReviewWindowAnchor,
     anchoredAt: S.String,
-    windowMs: S.Finite,
+    windowMs: S.Finite
   }).pipe(
     $I.annoteSchema("YeetReviewWindowElapsed", {
-      description: "The review window has run its full length on the current head.",
+      description: "The review window has run its full length on the current head."
     })
   )
 ) {}
@@ -272,7 +274,7 @@ export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, {
 export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, { readonly brand: unique symbol }>()(
   S.TaggedStruct("unknown", { reason: S.NonEmptyString }).pipe(
     $I.annoteSchema("YeetReviewWindowUnknown", {
-      description: "The review window could not be established; unknown never satisfies the merge gate.",
+      description: "The review window could not be established; unknown never satisfies the merge gate."
     })
   )
 ) {}
@@ -296,9 +298,9 @@ export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, {
 export const YeetReviewWindow = S.Union([YeetReviewWindowOpen, YeetReviewWindowElapsed, YeetReviewWindowUnknown]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("YeetReviewWindow", {
-    description: "Open, elapsed, or unknown state of the merge gate's review window.",
+    description: "Open, elapsed, or unknown state of the merge gate's review window."
   })
-);
+)
 
 /**
  * The state of a pull request's review window at one read.
@@ -306,7 +308,7 @@ export const YeetReviewWindow = S.Union([YeetReviewWindowOpen, YeetReviewWindowE
  * @category type-level
  * @since 0.0.0
  */
-export type YeetReviewWindow = typeof YeetReviewWindow.Type;
+export type YeetReviewWindow = typeof YeetReviewWindow.Type
 
 /**
  * Whether a review window read satisfies the merge gate.
@@ -332,19 +334,19 @@ export type YeetReviewWindow = typeof YeetReviewWindow.Type;
  */
 export const yeetReviewWindowElapsed: (window: O.Option<YeetReviewWindow>) => boolean = O.exists(
   S.is(YeetReviewWindowElapsed)
-);
+)
 
 interface YeetReviewWindowInstants {
   // "Now", read from the Effect clock by the caller.
-  readonly carried?: O.Option<YeetReviewWindowCarry>;
-  readonly now: DateTime.Utc;
+  readonly carried?: O.Option<YeetReviewWindowCarry>
+  readonly now: DateTime.Utc
   // When the current head was pushed.
-  readonly pushedAt: DateTime.Utc;
-  readonly readyAnchor: Exclude<YeetReviewWindowAnchor, "head-push">;
+  readonly pushedAt: DateTime.Utc
+  readonly readyAnchor: Exclude<YeetReviewWindowAnchor, "head-push">
   // When the pull request last became ready for review, and which event says so.
-  readonly readyAt: DateTime.Utc;
+  readonly readyAt: DateTime.Utc
   // How long the window runs.
-  readonly window: Duration.Duration;
+  readonly window: Duration.Duration
 }
 
 /**
@@ -381,38 +383,38 @@ interface YeetReviewWindowInstants {
 export const decideYeetReviewWindow = (
   instants: YeetReviewWindowInstants
 ): YeetReviewWindowOpen | YeetReviewWindowElapsed => {
-  const pushLater = DateTime.isGreaterThan(instants.pushedAt, instants.readyAt);
-  const anchor: YeetReviewWindowAnchor = pushLater ? "head-push" : instants.readyAnchor;
-  const anchored = pushLater ? instants.pushedAt : instants.readyAt;
-  const anchoredAt = DateTime.formatIso(anchored);
-  const carried = instants.carried ?? O.none();
-  const windowMs = Duration.toMillis(instants.window);
-  const remainingMs = windowMs - (DateTime.toEpochMillis(instants.now) - DateTime.toEpochMillis(anchored));
+  const pushLater = DateTime.isGreaterThan(instants.pushedAt, instants.readyAt)
+  const anchor: YeetReviewWindowAnchor = pushLater ? "head-push" : instants.readyAnchor
+  const anchored = pushLater ? instants.pushedAt : instants.readyAt
+  const anchoredAt = DateTime.formatIso(anchored)
+  const carried = instants.carried ?? O.none()
+  const windowMs = Duration.toMillis(instants.window)
+  const remainingMs = windowMs - (DateTime.toEpochMillis(instants.now) - DateTime.toEpochMillis(anchored))
   return remainingMs > 0
     ? YeetReviewWindowOpen.make({ anchor, anchoredAt, remainingMs, windowMs, carried })
-    : YeetReviewWindowElapsed.make({ anchor, anchoredAt, windowMs, carried });
-};
+    : YeetReviewWindowElapsed.make({ anchor, anchoredAt, windowMs, carried })
+}
 
 const anchorLabel = (anchor: YeetReviewWindowAnchor): string =>
   YeetReviewWindowAnchor.match(anchor, {
     "ready-for-review": () => "it was marked ready for review",
     "pr-opened": () => "it was opened ready for review",
-    "head-push": () => "the last push",
-  });
+    "head-push": () => "the last push"
+  })
 
-const wholeMinutes = (millis: number): number => Math.ceil(millis / Duration.toMillis(Duration.minutes(1)));
+const wholeMinutes = (millis: number): number => Math.ceil(millis / Duration.toMillis(Duration.minutes(1)))
 
 const carryPart = (count: number, label: string): O.Option<string> =>
-  O.liftPredicate(`${count} ${label}`, () => count > 0);
+  O.liftPredicate(`${count} ${label}`, () => count > 0)
 
 const renderCarry = (carried: O.Option<YeetReviewWindowCarry>): string =>
   O.getOrElse(
     O.map(carried, ({ rewrites, merges, rootSha }) => {
-      const steps = A.getSomes([carryPart(rewrites, "GitHub rewrite(s)"), carryPart(merges, "base merge(s)")]);
-      return `; carried across ${A.join(steps, " and ")} from ${rootSha}`;
+      const steps = A.getSomes([carryPart(rewrites, "GitHub rewrite(s)"), carryPart(merges, "base merge(s)")])
+      return `; carried across ${A.join(steps, " and ")} from ${rootSha}`
     }),
     () => ""
-  );
+  )
 
 /**
  * Render a review window as the one line status and the monitor print.
@@ -441,14 +443,14 @@ export const renderYeetReviewWindow = (window: YeetReviewWindow): string =>
       `review window open: ${wholeMinutes(remainingMs)} min left (${wholeMinutes(windowMs)} min after ${anchorLabel(anchor)} at ${anchoredAt})${renderCarry(carried)}`,
     elapsed: ({ anchor, anchoredAt, windowMs, carried }) =>
       `review window elapsed (${wholeMinutes(windowMs)} min after ${anchorLabel(anchor)} at ${anchoredAt})${renderCarry(carried)}`,
-    unknown: ({ reason }) => `review window unknown: ${reason}; unknown never counts as elapsed`,
-  });
+    unknown: ({ reason }) => `review window unknown: ${reason}; unknown never counts as elapsed`
+  })
 
 // The pull request and head one review window is read for.
 interface YeetReviewWindowTarget {
-  readonly headSha: string;
-  readonly prNumber: number;
-  readonly pull?: GithubPullRequestRecord;
+  readonly headSha: string
+  readonly prNumber: number
+  readonly pull?: GithubPullRequestRecord
 }
 
 /**
@@ -467,10 +469,10 @@ export class YeetReviewWindowEvidence extends S.Opaque<YeetReviewWindowEvidence,
     result: YeetReviewWindow,
     pushedAt: S.Option(S.DateTimeUtc),
     readyAt: S.Option(S.DateTimeUtc),
-    window: S.Duration,
+    window: S.Duration
   }).pipe(
     $I.annoteSchema("YeetReviewWindowEvidence", {
-      description: "Shared reader instants, configured duration and carry decision.",
+      description: "Shared reader instants, configured duration and carry decision."
     })
   )
 ) {}
@@ -480,12 +482,12 @@ const unknownWindow = (reason: string): YeetReviewWindowEvidence =>
     result: YeetReviewWindowUnknown.make({ reason }),
     pushedAt: O.none(),
     readyAt: O.none(),
-    window: YEET_REVIEW_WINDOW_DEFAULT,
-  });
+    window: YEET_REVIEW_WINDOW_DEFAULT
+  })
 
 const matchesRewriteTime = (at: DateTime.Utc, row: GithubRefActivityRecord): boolean =>
   DateTime.toEpochMillis(at) >= DateTime.toEpochMillis(DateTime.subtract(row.timestamp, { seconds: 60 })) &&
-  DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(DateTime.add(row.timestamp, { seconds: 5 }));
+  DateTime.toEpochMillis(at) <= DateTime.toEpochMillis(DateTime.add(row.timestamp, { seconds: 5 }))
 
 const carriesWindowRow = Effect.fn("Yeet.carriesWindowRow")(function* (
   activity: GithubRefActivityRecord,
@@ -493,11 +495,11 @@ const carriesWindowRow = Effect.fn("Yeet.carriesWindowRow")(function* (
   base: string,
   classifier: YeetHeadMoveClassifier["Service"]
 ) {
-  const move = yield* classifier.classify(YeetHeadMoveRequest.make({ before: activity.before, after: headSha, base }));
-  if (move._tag !== "unchanged") return false;
-  const committedAt = yield* classifier.committerInstant(activity.after);
-  return O.exists(committedAt, (at) => matchesRewriteTime(at, activity));
-});
+  const move = yield* classifier.classify(YeetHeadMoveRequest.make({ before: activity.before, after: headSha, base }))
+  if (move._tag !== "unchanged") return false
+  const committedAt = yield* classifier.committerInstant(activity.after)
+  return O.exists(committedAt, (at) => matchesRewriteTime(at, activity))
+})
 
 // A base merge carries when its push row moved the branch from the old head and the classifier
 // proves the merge left the pull request's own patch unchanged; an unknown verdict never does.
@@ -509,16 +511,16 @@ const carriesBaseMergeRow = Effect.fn("Yeet.carriesBaseMergeRow")(function* (
 ) {
   const move = yield* classifier.classifyBaseMerge(
     YeetHeadMoveRequest.make({ before: activity.before, after: current, base })
-  );
-  return move._tag === "unchanged";
-});
+  )
+  return move._tag === "unchanged"
+})
 
 // One kind of carried head move: the activity rows it follows, the proof each row needs, and
 // how the linked steps are counted.
 interface WindowCarryWalk {
-  readonly activityType: GithubRefActivityType;
-  readonly carries: (activity: GithubRefActivityRecord, current: string) => Effect.Effect<boolean>;
-  readonly carryOf: (steps: number, rootSha: string) => YeetReviewWindowCarry;
+  readonly activityType: GithubRefActivityType
+  readonly carries: (activity: GithubRefActivityRecord, current: string) => Effect.Effect<boolean>
+  readonly carryOf: (steps: number, rootSha: string) => YeetReviewWindowCarry
 }
 
 const rewriteWalk = (
@@ -528,38 +530,38 @@ const rewriteWalk = (
 ): WindowCarryWalk => ({
   activityType: "force_push",
   carries: (activity) => carriesWindowRow(activity, headSha, base, classifier),
-  carryOf: (rewrites, rootSha) => YeetReviewWindowCarry.make({ rewrites, rootSha }),
-});
+  carryOf: (rewrites, rootSha) => YeetReviewWindowCarry.make({ rewrites, rootSha })
+})
 
 const baseMergeWalk = (base: string, classifier: YeetHeadMoveClassifier["Service"]): WindowCarryWalk => ({
   activityType: "push",
   carries: (activity, current) => carriesBaseMergeRow(activity, current, base, classifier),
-  carryOf: (merges, rootSha) => YeetReviewWindowCarry.make({ rewrites: 0, merges, rootSha }),
-});
+  carryOf: (merges, rootSha) => YeetReviewWindowCarry.make({ rewrites: 0, merges, rootSha })
+})
 
 const walkWindowCarry = Effect.fn("Yeet.walkWindowRewrites")(function* (
   rows: ReadonlyArray<GithubRefActivityRecord>,
   headSha: string,
   walk: WindowCarryWalk
 ) {
-  let current = headSha;
-  let carriedAfters = HashSet.empty<string>();
-  let row = A.findFirst(rows, (value) => value.after === current);
+  let current = headSha
+  let carriedAfters = HashSet.empty<string>()
+  let row = A.findFirst(rows, (value) => value.after === current)
   while (O.isSome(row) && row.value.activityType === walk.activityType) {
-    if (HashSet.has(carriedAfters, current)) return O.none();
-    const carries = yield* walk.carries(row.value, current);
-    if (!carries) break;
-    carriedAfters = HashSet.add(carriedAfters, current);
-    current = row.value.before;
-    row = A.findFirst(rows, (value) => value.after === current);
+    if (HashSet.has(carriedAfters, current)) return O.none()
+    const carries = yield* walk.carries(row.value, current)
+    if (!carries) break
+    carriedAfters = HashSet.add(carriedAfters, current)
+    current = row.value.before
+    row = A.findFirst(rows, (value) => value.after === current)
   }
-  if (HashSet.size(carriedAfters) === 0 || O.isNone(row)) return O.none();
+  if (HashSet.size(carriedAfters) === 0 || O.isNone(row)) return O.none()
   return WindowCarryTrail.makeOption({
     carry: walk.carryOf(HashSet.size(carriedAfters), current),
     carriedAfters,
-    rootPushedAt: row.value.timestamp,
-  });
-});
+    rootPushedAt: row.value.timestamp
+  })
+})
 
 const readYeetReviewWindowCarry = Effect.fn("Yeet.readYeetReviewWindowCarry")(function* (
   target: YeetReviewWindowTarget,
@@ -567,18 +569,18 @@ const readYeetReviewWindowCarry = Effect.fn("Yeet.readYeetReviewWindowCarry")(fu
   classifier: YeetHeadMoveClassifier["Service"],
   baseMerged: boolean
 ) {
-  if (O.isNone(pull) || pull.value.headSha !== target.headSha) return O.none();
-  const rest = yield* GithubRest;
+  if (O.isNone(pull) || pull.value.headSha !== target.headSha) return O.none()
+  const rest = yield* GithubRest
   // base.sha is the base at the head's last synchronization, not the local main ref.
-  const rows = yield* rest.refActivity(pull.value.headRef).pipe(Effect.option);
-  if (O.isNone(rows)) return O.none();
-  const base = pull.value.baseSha;
-  const walk = baseMerged ? baseMergeWalk(base, classifier) : rewriteWalk(target.headSha, base, classifier);
-  const walked = yield* walkWindowCarry(rows.value, target.headSha, walk);
-  if (O.isNone(walked)) return O.none();
-  const suite = yield* rest.headFirstReceivedAt(walked.value.carry.rootSha).pipe(Effect.option, Effect.map(O.flatten));
-  return WindowCarryEvidence.makeOption({ ...walked.value, rootFirstSuite: suite });
-});
+  const rows = yield* rest.refActivity(pull.value.headRef).pipe(Effect.option)
+  if (O.isNone(rows)) return O.none()
+  const base = pull.value.baseSha
+  const walk = baseMerged ? baseMergeWalk(base, classifier) : rewriteWalk(target.headSha, base, classifier)
+  const walked = yield* walkWindowCarry(rows.value, target.headSha, walk)
+  if (O.isNone(walked)) return O.none()
+  const suite = yield* rest.headFirstReceivedAt(walked.value.carry.rootSha).pipe(Effect.option, Effect.map(O.flatten))
+  return WindowCarryEvidence.makeOption({ ...walked.value, rootFirstSuite: suite })
+})
 
 class WindowCarryRead extends S.Opaque<WindowCarryRead, { readonly brand: unique symbol }>()(
   S.Struct({ pull: S.Option(GithubPullRequestRecord), carry: S.Option(WindowCarryEvidence) }).pipe(
@@ -593,11 +595,11 @@ class WindowCarryNeeds extends S.Opaque<WindowCarryNeeds, { readonly brand: uniq
     openedAt: S.Boolean,
     forcePushes: S.Boolean,
     pushHolds: S.Boolean,
-    headParents: S.String.pipe(S.Array, S.Option),
+    headParents: S.String.pipe(S.Array, S.Option)
   }).pipe(
     $I.annoteSchema("WindowCarryNeeds", {
       description:
-        "Whether the read needs the creation time, saw force pushes and is still held by the push, and the head's parents.",
+        "Whether the read needs the creation time, saw force pushes and is still held by the push, and the head's parents."
     })
   )
 ) {}
@@ -615,48 +617,48 @@ const probeBaseMerge = (
   needs.pushHolds && O.isSome(classifier)
     ? O.match(needs.headParents, {
         onSome: (parents) => Effect.succeed(A.length(parents) === 2),
-        onNone: () => classifier.value.isLocalMergeCommit(headSha),
+        onNone: () => classifier.value.isLocalMergeCommit(headSha)
       })
-    : Effect.succeed(false);
+    : Effect.succeed(false)
 
 const readWindowPull = (target: YeetReviewWindowTarget, wanted: boolean) =>
   target.pull !== undefined
     ? Effect.succeedSome(target.pull)
     : wanted
       ? GithubRest.use((rest) => rest.pullRequest(target.prNumber)).pipe(Effect.option)
-      : Effect.succeedNone;
+      : Effect.succeedNone
 
 const readWindowCarry = Effect.fn("Yeet.readWindowCarry")(function* (
   target: YeetReviewWindowTarget,
   needs: WindowCarryNeeds
 ) {
-  const classifier = yield* Effect.serviceOption(YeetHeadMoveClassifier);
-  const baseMerged = yield* probeBaseMerge(target.headSha, classifier, needs);
-  const carrier = O.filter(classifier, () => needs.forcePushes || baseMerged);
-  const pull = yield* readWindowPull(target, O.isSome(carrier) || needs.openedAt);
+  const classifier = yield* Effect.serviceOption(YeetHeadMoveClassifier)
+  const baseMerged = yield* probeBaseMerge(target.headSha, classifier, needs)
+  const carrier = O.filter(classifier, () => needs.forcePushes || baseMerged)
+  const pull = yield* readWindowPull(target, O.isSome(carrier) || needs.openedAt)
   const carry = O.isSome(carrier)
     ? yield* readYeetReviewWindowCarry(target, pull, carrier.value, baseMerged)
-    : O.none<WindowCarryEvidence>();
-  return WindowCarryRead.make({ pull, carry });
-});
+    : O.none<WindowCarryEvidence>()
+  return WindowCarryRead.make({ pull, carry })
+})
 
 const reviewWindowPushedAt = (
   forcePushes: ReadonlyArray<GithubForcePushRecord>,
   carry: O.Option<WindowCarryEvidence>,
   firstSuite: DateTime.Utc
 ): DateTime.Utc => {
-  if (O.isNone(carry)) return A.reduce(forcePushes, firstSuite, (at, event) => DateTime.max(at, event.at));
-  const evidence = carry.value;
+  if (O.isNone(carry)) return A.reduce(forcePushes, firstSuite, (at, event) => DateTime.max(at, event.at))
+  const evidence = carry.value
   const root = O.getOrElse(
     O.map(evidence.rootFirstSuite, (at) => DateTime.max(at, evidence.rootPushedAt)),
     () => evidence.rootPushedAt
-  );
+  )
   return A.reduce(
     A.filter(forcePushes, (event) => !O.exists(event.commitId, (sha) => HashSet.has(evidence.carriedAfters, sha))),
     root,
     (at, event) => DateTime.max(at, event.at)
-  );
-};
+  )
+}
 
 /**
  * Read a pull request's review window from GitHub REST and the Effect clock.
@@ -706,28 +708,28 @@ const reviewWindowPushedAt = (
 export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindowEvidence")(function* (
   target: YeetReviewWindowTarget
 ): Effect.fn.Return<YeetReviewWindowEvidence, never, GithubRest> {
-  const window = yield* YeetReviewWindowDuration.pipe(Effect.option);
+  const window = yield* YeetReviewWindowDuration.pipe(Effect.option)
   if (O.isNone(window)) {
-    return unknownWindow(`${YEET_REVIEW_WINDOW_ENV} is not a duration such as "20 minutes"`);
+    return unknownWindow(`${YEET_REVIEW_WINDOW_ENV} is not a duration such as "20 minutes"`)
   }
-  const rest = yield* GithubRest;
+  const rest = yield* GithubRest
   const [timeline, suites] = yield* Effect.all(
     [Effect.option(rest.reviewTimeline(target.prNumber)), Effect.option(rest.headFirstReceivedAt(target.headSha))],
     { concurrency: "unbounded" }
-  );
+  )
   if (O.isNone(timeline)) {
-    return unknownWindow(`the timeline of pull request #${target.prNumber} could not be read`);
+    return unknownWindow(`the timeline of pull request #${target.prNumber} could not be read`)
   }
   if (O.isNone(suites)) {
-    return unknownWindow(`the check suites of head ${target.headSha} could not be read`);
+    return unknownWindow(`the check suites of head ${target.headSha} could not be read`)
   }
-  const firstReceivedAt = suites.value;
+  const firstReceivedAt = suites.value
   if (O.isNone(firstReceivedAt)) {
-    return unknownWindow(`head ${target.headSha} has no check suite yet, so its push time is not known`);
+    return unknownWindow(`head ${target.headSha} has no check suite yet, so its push time is not known`)
   }
-  const flippedAt = timeline.value.readyAt;
-  const uncarriedPushedAt = reviewWindowPushedAt(timeline.value.forcePushes, O.none(), firstReceivedAt.value);
-  const probedAt = yield* DateTime.now;
+  const flippedAt = timeline.value.readyAt
+  const uncarriedPushedAt = reviewWindowPushedAt(timeline.value.forcePushes, O.none(), firstReceivedAt.value)
+  const probedAt = yield* DateTime.now
   const needs = WindowCarryNeeds.make({
     openedAt: O.isNone(flippedAt),
     forcePushes: A.isReadonlyArrayNonEmpty(timeline.value.forcePushes),
@@ -735,17 +737,17 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
     headParents: O.map(
       A.findFirst(timeline.value.commits, (commit) => commit.sha === target.headSha),
       (commit) => commit.parents
-    ),
-  });
-  const { pull, carry } = yield* readWindowCarry(target, needs);
-  const pushedAt = reviewWindowPushedAt(timeline.value.forcePushes, carry, firstReceivedAt.value);
-  const openedAt = O.map(pull, (value) => value.createdAt);
+    )
+  })
+  const { pull, carry } = yield* readWindowCarry(target, needs)
+  const pushedAt = reviewWindowPushedAt(timeline.value.forcePushes, carry, firstReceivedAt.value)
+  const openedAt = O.map(pull, (value) => value.createdAt)
   const ready = pipe(
     O.map(flippedAt, (at) => ({ at, anchor: YeetReviewWindowAnchor.Enum["ready-for-review"] })),
     O.orElse(() => O.map(openedAt, (at) => ({ at, anchor: YeetReviewWindowAnchor.Enum["pr-opened"] })))
-  );
+  )
   if (O.isNone(ready)) {
-    return unknownWindow(`the creation time of pull request #${target.prNumber} could not be read`);
+    return unknownWindow(`the creation time of pull request #${target.prNumber} could not be read`)
   }
   const result = decideYeetReviewWindow({
     carried: O.filter(carry, () => DateTime.isLessThan(pushedAt, uncarriedPushedAt)).pipe(
@@ -755,15 +757,15 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
     pushedAt,
     readyAt: ready.value.at,
     readyAnchor: ready.value.anchor,
-    window: window.value,
-  });
+    window: window.value
+  })
   return YeetReviewWindowEvidence.make({
     result,
     pushedAt: O.some(pushedAt),
     readyAt: O.some(ready.value.at),
-    window: window.value,
-  });
-});
+    window: window.value
+  })
+})
 
 /**
  * Read the shared review-window decision, including proven rewrite carry.
@@ -780,4 +782,4 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
  */
 export const readYeetReviewWindow = Effect.fn("Yeet.readYeetReviewWindow")((target: YeetReviewWindowTarget) =>
   readYeetReviewWindowEvidence(target).pipe(Effect.map((evidence) => evidence.result))
-);
+)

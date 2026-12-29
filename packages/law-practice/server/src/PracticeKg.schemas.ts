@@ -5,31 +5,32 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeServerId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Order from "effect/Order"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
+
+import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   KgAttributionSource,
   KgEdgePredicate,
   KgNodeKind,
   PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind,
-} from "@beep/law-practice-domain/values";
-import { LiteralKit, SchemaUtils } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual } from "effect/Function";
-import * as Order from "effect/Order";
-import * as S from "effect/Schema";
-import type * as Path from "effect/Path";
-import type * as AST from "effect/SchemaAST";
+  PracticeKgProvenanceKind
+} from "@beep/law-practice-domain/values"
+import { LiteralKit, SchemaUtils } from "@beep/schema"
 
-const UnknownRecord = S.Record(S.String, S.Unknown);
+const UnknownRecord = S.Record(S.String, S.Unknown)
 
-const $I = $LawPracticeServerId.create("PracticeKg.schemas");
-const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }));
+const $I = $LawPracticeServerId.create("PracticeKg.schemas")
+const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
 const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicStatus.pipe(
   S.withConstructorDefault(Effect.succeed<PracticeKgEpistemicStatus>("derived-from-official-records"))
-);
+)
 
 /**
  * Practice knowledge-graph literal domains, re-exported from the domain tier
@@ -41,10 +42,10 @@ const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicS
 export {
   KgAttributionSource,
   PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind,
-} from "@beep/law-practice-domain/values";
+  PracticeKgProvenanceKind
+} from "@beep/law-practice-domain/values"
 
-const practiceKgOptionsMaxTextBytesDefault = PosInt.make(2_097_152);
+const practiceKgOptionsMaxTextBytesDefault = PosInt.make(2_097_152)
 
 /**
  * Label of one corpus source run, as written in the catalog's `run_label`.
@@ -69,13 +70,13 @@ const practiceKgOptionsMaxTextBytesDefault = PosInt.make(2_097_152);
  */
 export const PracticeKgRunLabel = S.String.check(
   S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/u, {
-    message: "Expected a run label of letters, digits, dots, underscores, or hyphens",
+    message: "Expected a run label of letters, digits, dots, underscores, or hyphens"
   })
 ).pipe(
   $I.annoteSchema("PracticeKgRunLabel", {
-    description: "Corpus source-run label that also names the run's extraction tree.",
+    description: "Corpus source-run label that also names the run's extraction tree."
   })
-);
+)
 
 /**
  * **Example** (Type a run label)
@@ -90,7 +91,7 @@ export const PracticeKgRunLabel = S.String.check(
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgRunLabel = typeof PracticeKgRunLabel.Type;
+export type PracticeKgRunLabel = typeof PracticeKgRunLabel.Type
 
 /**
  * Run label that `includeRefresh` stands for.
@@ -106,9 +107,9 @@ export type PracticeKgRunLabel = typeof PracticeKgRunLabel.Type;
  * @category constants
  * @since 0.0.0
  */
-export const PRACTICE_KG_REFRESH_RUN = "2026-07-refresh";
+export const PRACTICE_KG_REFRESH_RUN = "2026-07-refresh"
 
-const emptyStringList = Effect.succeed(A.empty<string>());
+const emptyStringList = Effect.succeed(A.empty<string>())
 
 /**
  * **Gotchas**
@@ -174,10 +175,10 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
       S.withConstructorDefault(emptyStringList),
       S.withDecodingDefaultTypeKey(emptyStringList)
     ),
-    skipEmails: S.Boolean,
+    skipEmails: S.Boolean
   }).pipe(
     $I.annoteSchema("PracticeKgOptions", {
-      description: "Validated options used to build a deterministic practice knowledge-graph bundle.",
+      description: "Validated options used to build a deterministic practice knowledge-graph bundle."
     })
   )
 ) {
@@ -203,13 +204,13 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
    * @since 0.0.0
    */
   static readonly resolveBundleOut: {
-    (path: Path.Path): (options: PracticeKgBundleOutInput) => string;
-    (options: PracticeKgBundleOutInput, path: Path.Path): string;
+    (path: Path.Path): (options: PracticeKgBundleOutInput) => string
+    (options: PracticeKgBundleOutInput, path: Path.Path): string
   } = dual(
     2,
     (options: PracticeKgBundleOutInput, path: Path.Path): string =>
       options.bundleOut ?? path.join(options.corpusRoot, "staging", "practice-kg-bundle")
-  );
+  )
 
   /**
    * Source runs a build folds in, sorted and without repeats: `includeRuns`
@@ -238,7 +239,7 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
     A.sort(
       A.dedupe(options.includeRefresh ? A.append(options.includeRuns, PRACTICE_KG_REFRESH_RUN) : options.includeRuns),
       Order.String
-    );
+    )
 }
 
 /**
@@ -256,7 +257,7 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgIncludedRunsInput = Pick<PracticeKgOptions, "includeRefresh" | "includeRuns">;
+export type PracticeKgIncludedRunsInput = Pick<PracticeKgOptions, "includeRefresh" | "includeRuns">
 
 /**
  * Corpus-root and optional bundle destination accepted by
@@ -275,7 +276,7 @@ export type PracticeKgIncludedRunsInput = Pick<PracticeKgOptions, "includeRefres
  * @category models
  * @since 0.0.0
  */
-export type PracticeKgBundleOutInput = Pick<PracticeKgOptions, "bundleOut" | "corpusRoot">;
+export type PracticeKgBundleOutInput = Pick<PracticeKgOptions, "bundleOut" | "corpusRoot">
 
 /**
  * **Details**
@@ -326,10 +327,10 @@ export class PracticeKgNodeRow extends S.Opaque<PracticeKgNodeRow, { readonly br
     naturalKey: S.NonEmptyString,
     payload: UnknownRecord,
     provenanceKind: PracticeKgProvenanceKind,
-    provenanceRef: S.NonEmptyString,
+    provenanceRef: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgNodeRow", {
-      description: "Schema-first row persisted in the packet-owned PGlite kg_node projection.",
+      description: "Schema-first row persisted in the packet-owned PGlite kg_node projection."
     })
   )
 ) {}
@@ -369,10 +370,10 @@ export class PracticeKgEdgeRow extends S.Opaque<PracticeKgEdgeRow, { readonly br
     predicate: KgEdgePredicate,
     provenanceKind: PracticeKgProvenanceKind,
     provenanceRef: S.NonEmptyString,
-    subjectIri: S.NonEmptyString,
+    subjectIri: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgEdgeRow", {
-      description: "Schema-first row persisted in the packet-owned PGlite kg_edge projection.",
+      description: "Schema-first row persisted in the packet-owned PGlite kg_edge projection."
     })
   )
 ) {}
@@ -421,10 +422,10 @@ export class PracticeKgEmailHeaderRow extends S.Opaque<PracticeKgEmailHeaderRow,
     senderEmail: S.optionalKey(S.String),
     senderName: S.optionalKey(S.String),
     subject: S.String,
-    submitIso: S.optionalKey(S.String),
+    submitIso: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("PracticeKgEmailHeaderRow", {
-      description: "Headers-only DuckDB row parsed from one pffexport message directory.",
+      description: "Headers-only DuckDB row parsed from one pffexport message directory."
     })
   )
 ) {}
@@ -454,10 +455,10 @@ export class PracticeKgEmailHeaderRow extends S.Opaque<PracticeKgEmailHeaderRow,
 export class PracticeKgSchemaVersions extends S.Opaque<PracticeKgSchemaVersions, { readonly brand: unique symbol }>()(
   S.Struct({
     duckdb: S.tag("5"),
-    pglite: S.tag("5"),
+    pglite: S.tag("5")
   }).pipe(
     $I.annoteSchema("PracticeKgSchemaVersions", {
-      description: "Independent schema versions for the two embedded graph stores.",
+      description: "Independent schema versions for the two embedded graph stores."
     })
   )
 ) {}
@@ -490,10 +491,10 @@ export class PracticeKgSourceRuns extends S.Opaque<PracticeKgSourceRuns, { reado
   S.Struct({
     base: S.tag("included"),
     includedRuns: S.Array(S.String).pipe(S.withConstructorDefault(emptyStringList)),
-    refresh202607: LiteralKit(["included", "excluded"]),
+    refresh202607: LiteralKit(["included", "excluded"])
   }).pipe(
     $I.annoteSchema("PracticeKgSourceRuns", {
-      description: "Base run, the folded-in source runs by label, and the July 2026 refresh inclusion state.",
+      description: "Base run, the folded-in source runs by label, and the July 2026 refresh inclusion state."
     })
   )
 ) {}
@@ -531,10 +532,10 @@ export class PracticeKgCounts extends S.Opaque<PracticeKgCounts, { readonly bran
     documents: S.Natural,
     edges: S.Natural,
     emails: S.Natural,
-    nodes: S.Natural,
+    nodes: S.Natural
   }).pipe(
     $I.annoteSchema("PracticeKgCounts", {
-      description: "Deterministic node, edge, document, and email counts for one graph build.",
+      description: "Deterministic node, edge, document, and email counts for one graph build."
     })
   )
 ) {}
@@ -586,10 +587,10 @@ export class PracticeKgBundleManifest extends S.Opaque<PracticeKgBundleManifest,
     corpusSnapshotAt: S.String,
     counts: PracticeKgCounts,
     schemaVersion: PracticeKgSchemaVersions,
-    sourceRuns: PracticeKgSourceRuns,
+    sourceRuns: PracticeKgSourceRuns
   }).pipe(
     $I.annoteSchema("PracticeKgBundleManifest", {
-      description: "Portable manifest describing one read-only practice knowledge-graph bundle.",
+      description: "Portable manifest describing one read-only practice knowledge-graph bundle."
     })
   )
 ) {}
@@ -642,10 +643,10 @@ export class PracticeKgSummary extends S.Opaque<PracticeKgSummary, { readonly br
     familyAnchors: S.Natural,
     includeRefresh: S.Boolean,
     includedRuns: S.Array(S.String).pipe(S.withConstructorDefault(emptyStringList)),
-    sourceRows: S.Natural,
+    sourceRows: S.Natural
   }).pipe(
     $I.annoteSchema("PracticeKgSummary", {
-      description: "Build result and reconciliation counts returned by corpus graph.",
+      description: "Build result and reconciliation counts returned by corpus graph."
     })
   )
 ) {}
@@ -688,9 +689,9 @@ export class PracticeKgSummary extends S.Opaque<PracticeKgSummary, { readonly br
  * @since 0.0.0
  */
 export const encodePracticeKgBundleManifestJson: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgBundleManifest)))
 
 /**
  * Encode reconciliation counts as their JSON string form.
@@ -716,9 +717,9 @@ export const encodePracticeKgBundleManifestJson: {
  * @since 0.0.0
  */
 export const encodePracticeKgCountsJson: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgCounts)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgCounts)))
 
 /**
  * Encode a kg_node payload record as its JSON string form.
@@ -744,9 +745,9 @@ export const encodePracticeKgCountsJson: {
  * @since 0.0.0
  */
 export const encodePracticeKgNodePayloadJson: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(UnknownRecord)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(UnknownRecord)))
 
 /**
  * Encode a build summary as its JSON string form.
@@ -785,6 +786,6 @@ export const encodePracticeKgNodePayloadJson: {
  * @since 0.0.0
  */
 export const encodePracticeKgSummaryJson: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgSummary)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<string, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.encodeUnknownEffect(S.fromJsonString(PracticeKgSummary)))

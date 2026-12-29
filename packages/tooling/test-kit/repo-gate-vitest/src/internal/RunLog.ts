@@ -7,25 +7,28 @@
  *
  * @since 0.0.0
  */
-import { plural } from "@beep/gate-report/Format";
-import { ItemOutcome } from "@beep/gate-report/Vocabulary";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
-import type { GateReport } from "@beep/gate-report/GateReport";
-import type { Item } from "@beep/gate-report/Item";
-import type { VitestConsoleLog } from "./VitestShapes.ts";
+
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import { plural } from "@beep/gate-report/Format"
+import type { GateReport } from "@beep/gate-report/GateReport"
+import type { Item } from "@beep/gate-report/Item"
+import { ItemOutcome } from "@beep/gate-report/Vocabulary"
+
+import type { VitestConsoleLog } from "./VitestShapes.ts"
 
 const consoleLine = (log: VitestConsoleLog): string =>
-  `[${log.type}] ${Str.endsWith("\n")(log.content) ? log.content : `${log.content}\n`}`;
+  `[${log.type}] ${Str.endsWith("\n")(log.content) ? log.content : `${log.content}\n`}`
 
 /**
  * How many characters of console lines one run's log keeps: 1 MiB of text.
  *
  * @since 0.0.0
  */
-export const MAX_CONSOLE_CHARS = 1_048_576;
+export const MAX_CONSOLE_CHARS = 1_048_576
 
 /**
  * The console lines of the current run, held in bounded memory.
@@ -34,12 +37,12 @@ export const MAX_CONSOLE_CHARS = 1_048_576;
  */
 export type ConsoleLogBuffer = {
   /** Keep one console line, or count it once the bound is reached. */
-  readonly add: (log: VitestConsoleLog) => void;
+  readonly add: (log: VitestConsoleLog) => void
   /** The kept lines, then one line naming what was dropped, if anything was. */
-  readonly text: () => string;
+  readonly text: () => string
   /** Forget everything: a new run starts. */
-  readonly reset: () => void;
-};
+  readonly reset: () => void
+}
 
 /**
  * Make a {@link ConsoleLogBuffer} holding at most `maxChars` characters.
@@ -54,33 +57,33 @@ export type ConsoleLogBuffer = {
  * @since 0.0.0
  */
 export const makeConsoleLogBuffer = (maxChars: number = MAX_CONSOLE_CHARS): ConsoleLogBuffer => {
-  const state = { lines: A.empty<string>(), chars: 0, droppedLines: 0, droppedChars: 0 };
+  const state = { lines: A.empty<string>(), chars: 0, droppedLines: 0, droppedChars: 0 }
   const droppedNote = (): string =>
     state.droppedLines === 0
       ? ""
-      : `[gate] not recorded past the ${maxChars}-character bound: ${plural({ count: state.droppedLines, one: "console line", other: "console lines" })}, ${plural({ count: state.droppedChars, one: "character", other: "characters" })}\n`;
+      : `[gate] not recorded past the ${maxChars}-character bound: ${plural({ count: state.droppedLines, one: "console line", other: "console lines" })}, ${plural({ count: state.droppedChars, one: "character", other: "characters" })}\n`
   return {
     add: (log) => {
-      const line = consoleLine(log);
+      const line = consoleLine(log)
       if (state.droppedLines === 0 && state.chars + line.length <= maxChars) {
-        state.lines.push(line);
-        state.chars += line.length;
-        return;
+        state.lines.push(line)
+        state.chars += line.length
+        return
       }
-      state.droppedLines += 1;
-      state.droppedChars += line.length;
+      state.droppedLines += 1
+      state.droppedChars += line.length
     },
     text: () => `${A.join(state.lines, "")}${droppedNote()}`,
     reset: () => {
-      state.lines = [];
-      state.chars = 0;
-      state.droppedLines = 0;
-      state.droppedChars = 0;
-    },
-  };
-};
+      state.lines = []
+      state.chars = 0
+      state.droppedLines = 0
+      state.droppedChars = 0
+    }
+  }
+}
 
-const itemTitle = (item: Item): string => A.join([item.unit, ...item.path, item.name], " > ");
+const itemTitle = (item: Item): string => A.join([item.unit, ...item.path, item.name], " > ")
 
 const itemBlock = (item: Item): string =>
   A.join(
@@ -91,10 +94,10 @@ const itemBlock = (item: Item): string =>
         O.toArray,
         A.flatMap((detail) => [detail.message, ...O.toArray(detail.diff), ...O.toArray(detail.stack)])
       ),
-      "",
+      ""
     ],
     "\n"
-  );
+  )
 
 /**
  * The log text of one run: its console text, then its failed items in
@@ -103,8 +106,8 @@ const itemBlock = (item: Item): string =>
  * @since 0.0.0
  */
 export const runLogText: {
-  (consoleText: string): (report: GateReport) => string;
-  (report: GateReport, consoleText: string): string;
+  (consoleText: string): (report: GateReport) => string
+  (report: GateReport, consoleText: string): string
 } = dual(
   2,
   (report: GateReport, consoleText: string): string =>
@@ -115,4 +118,4 @@ export const runLogText: {
       ),
       ""
     )}`
-);
+)

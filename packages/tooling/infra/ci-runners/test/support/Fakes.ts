@@ -5,42 +5,44 @@
  * reconciles, deletes and the sweep in the order they happened.
  */
 
-import * as AWS from "@alchemy.run/aws";
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import * as Test from "@alchemy.run/test/Vitest";
-import { RunnerLaunchTemplate } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate";
-import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service";
-import { GitHubAppAuth, GitHubRunners } from "@beep/alchemy-github-runners/GitHubApp.service";
-import { RunnerSweepProvider } from "@beep/alchemy-github-runners/RunnerSweep";
-import { SsmStore } from "@beep/alchemy-github-runners/SsmStore.service";
-import * as Provider from "alchemy/Provider";
-import { inMemoryState } from "alchemy/State/InMemoryState";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Redacted from "effect/Redacted";
-import * as Str from "effect/String";
-import type { RunnerLaunchTemplate as RunnerLaunchTemplateResource } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate";
-import type { Input } from "alchemy/Input";
-import type { Plan } from "alchemy/Plan";
-import type { ResourceClass } from "alchemy/Resource";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as Str from "effect/String"
+
+import * as AWS from "@alchemy.run/aws"
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+import * as Test from "@alchemy.run/test/Vitest"
+import type { Input } from "alchemy/Input"
+import type { Plan } from "alchemy/Plan"
+import * as Provider from "alchemy/Provider"
+import type { ResourceClass } from "alchemy/Resource"
+import { inMemoryState } from "alchemy/State/InMemoryState"
+
+import type { RunnerLaunchTemplate as RunnerLaunchTemplateResource } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate"
+import { RunnerLaunchTemplate } from "@beep/alchemy-aws-extras/RunnerLaunchTemplate"
+import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service"
+import { GitHubAppAuth, GitHubRunners } from "@beep/alchemy-github-runners/GitHubApp.service"
+import { RunnerSweepProvider } from "@beep/alchemy-github-runners/RunnerSweep"
+import { SsmStore } from "@beep/alchemy-github-runners/SsmStore.service"
 
 export interface Reconciled {
-  readonly bindings: ReadonlyArray<{ readonly sid: string; readonly data: Readonly<Record<string, unknown>> }>;
-  readonly fqn: string;
-  readonly news: Readonly<Record<string, unknown>>;
-  readonly type: string;
+  readonly bindings: ReadonlyArray<{ readonly sid: string; readonly data: Readonly<Record<string, unknown>> }>
+  readonly fqn: string
+  readonly news: Readonly<Record<string, unknown>>
+  readonly type: string
 }
 
 /** What the fakes saw, in order. */
 export class Recorder {
-  reconciled: Array<Reconciled> = [];
-  events: Array<string> = [];
+  reconciled: Array<Reconciled> = []
+  events: Array<string> = []
 
   at(fqn: string): O.Option<Reconciled> {
-    return A.findFirst(this.reconciled, (entry) => entry.fqn === fqn);
+    return A.findFirst(this.reconciled, (entry) => entry.fqn === fqn)
   }
 }
 
@@ -48,15 +50,15 @@ export class Recorder {
 export const eventIndex =
   (recorder: Recorder) =>
   (prefix: string): number =>
-    O.getOrElse(A.findFirstIndex(recorder.events, Str.startsWith(prefix)), () => -1);
+    O.getOrElse(A.findFirstIndex(recorder.events, Str.startsWith(prefix)), () => -1)
 
-type News = Readonly<Record<string, unknown>>;
-type Attributes = (fqn: string, news: News) => Readonly<Record<string, unknown>>;
+type News = Readonly<Record<string, unknown>>
+type Attributes = (fqn: string, news: News) => Readonly<Record<string, unknown>>
 
-const slug = Str.replaceAll("/", "-");
-const arn = (service: string, fqn: string) => `arn:aws:${service}:us-east-1:832907639880:${slug(fqn)}`;
+const slug = Str.replaceAll("/", "-")
+const arn = (service: string, fqn: string) => `arn:aws:${service}:us-east-1:832907639880:${slug(fqn)}`
 
-const launchTemplateAsProviderClass = RunnerLaunchTemplate as unknown as ResourceClass<RunnerLaunchTemplateResource>;
+const launchTemplateAsProviderClass = RunnerLaunchTemplate as unknown as ResourceClass<RunnerLaunchTemplateResource>
 
 const table: ReadonlyArray<readonly [ResourceClass<never>, string, Attributes]> = [
   [AWS.EC2.Vpc as never, "EC2.Vpc", (fqn) => ({ vpcId: `vpc-${slug(fqn)}` })],
@@ -71,41 +73,41 @@ const table: ReadonlyArray<readonly [ResourceClass<never>, string, Attributes]> 
   [
     AWS.Logs.LogGroup as never,
     "Logs.LogGroup",
-    (fqn, news) => ({ logGroupName: news.logGroupName, logGroupArn: arn("logs", `log-group/${fqn}`) }),
+    (fqn, news) => ({ logGroupName: news.logGroupName, logGroupArn: arn("logs", `log-group/${fqn}`) })
   ],
   [
     AWS.IAM.Role as never,
     "IAM.Role",
     (fqn, news) => {
-      const roleName = P.isString(news.roleName) ? news.roleName : slug(fqn);
-      return { roleArn: `arn:aws:iam::832907639880:role/${roleName}`, roleName };
-    },
+      const roleName = P.isString(news.roleName) ? news.roleName : slug(fqn)
+      return { roleArn: `arn:aws:iam::832907639880:role/${roleName}`, roleName }
+    }
   ],
   [AWS.IAM.Policy as never, "IAM.Policy", (fqn) => ({ policyArn: arn("iam", `policy/${fqn}`) })],
   [
     AWS.IAM.InstanceProfile as never,
     "IAM.InstanceProfile",
-    (fqn) => ({ instanceProfileArn: arn("iam", `instance-profile/${fqn}`) }),
+    (fqn) => ({ instanceProfileArn: arn("iam", `instance-profile/${fqn}`) })
   ],
   [AWS.KMS.Key as never, "KMS.Key", (fqn) => ({ keyId: slug(fqn), keyArn: arn("kms", `key/${fqn}`) })],
   [AWS.KMS.Alias as never, "KMS.Alias", (_fqn, news) => ({ aliasName: news.aliasName })],
   [
     AWS.SSM.Parameter as never,
     "SSM.Parameter",
-    (_fqn, news) => ({ parameterArn: `arn:aws:ssm:us-east-1:832907639880:parameter${String(news.name)}` }),
+    (_fqn, news) => ({ parameterArn: `arn:aws:ssm:us-east-1:832907639880:parameter${String(news.name)}` })
   ],
   [
     AWS.S3.Bucket as never,
     "S3.Bucket",
     (fqn, news) => {
-      const bucketName = P.isString(news.bucketName) ? news.bucketName : Str.toLowerCase(slug(fqn));
-      return { bucketName, bucketArn: `arn:aws:s3:::${bucketName}` };
-    },
+      const bucketName = P.isString(news.bucketName) ? news.bucketName : Str.toLowerCase(slug(fqn))
+      return { bucketName, bucketArn: `arn:aws:s3:::${bucketName}` }
+    }
   ],
   [
     AWS.SQS.Queue as never,
     "SQS.Queue",
-    (fqn) => ({ queueUrl: `https://sqs.us-east-1.amazonaws.com/832907639880/${slug(fqn)}`, queueArn: arn("sqs", fqn) }),
+    (fqn) => ({ queueUrl: `https://sqs.us-east-1.amazonaws.com/832907639880/${slug(fqn)}`, queueArn: arn("sqs", fqn) })
   ],
   [
     AWS.Lambda.Function as never,
@@ -113,8 +115,8 @@ const table: ReadonlyArray<readonly [ResourceClass<never>, string, Attributes]> 
     (fqn, news) => ({
       functionArn: arn("lambda", `function/${fqn}`),
       functionName: news.functionName ?? slug(fqn),
-      functionUrl: news.functionUrl === true ? `https://${Str.toLowerCase(slug(fqn))}.lambda-url.on.aws/` : undefined,
-    }),
+      functionUrl: news.functionUrl === true ? `https://${Str.toLowerCase(slug(fqn))}.lambda-url.on.aws/` : undefined
+    })
   ],
   [AWS.Lambda.EventSourceMapping as never, "Lambda.EventSourceMapping", (fqn) => ({ uuid: fqn })],
   [AWS.Lambda.Permission as never, "Lambda.Permission", (fqn) => ({ statementId: slug(fqn) })],
@@ -122,16 +124,16 @@ const table: ReadonlyArray<readonly [ResourceClass<never>, string, Attributes]> 
   [
     launchTemplateAsProviderClass as never,
     "RunnerLaunchTemplate",
-    (fqn) => ({ launchTemplateId: `lt-${slug(fqn)}`, defaultVersionNumber: 1, latestVersionNumber: 1 }),
-  ],
-];
+    (fqn) => ({ launchTemplateId: `lt-${slug(fqn)}`, defaultVersionNumber: 1, latestVersionNumber: 1 })
+  ]
+]
 
 const readsAwsMadeDefaultGroup = {
   read: Effect.fn("Fake.readDefaultGroup")(function* (input: { readonly olds?: News }) {
-    const vpcId = input.olds?.vpcId;
-    return P.isString(vpcId) ? { vpcId, groupId: `sg-default-${vpcId}`, ingress: [], egress: [] } : undefined;
-  }),
-};
+    const vpcId = input.olds?.vpcId
+    return P.isString(vpcId) ? { vpcId, groupId: `sg-default-${vpcId}`, ingress: [], egress: [] } : undefined
+  })
+}
 
 const fakeProvider = (
   recorder: Recorder,
@@ -141,26 +143,26 @@ const fakeProvider = (
   Provider.succeed(resource, {
     ...(adoptDefaultGroup && type === "EC2.DefaultSecurityGroup" ? readsAwsMadeDefaultGroup : {}),
     reconcile: Effect.fn("Fake.reconcile")(function* (input: {
-      readonly fqn: string;
-      readonly news: News;
-      readonly bindings?: Reconciled["bindings"];
+      readonly fqn: string
+      readonly news: News
+      readonly bindings?: Reconciled["bindings"]
     }) {
       recorder.reconciled = A.append(
         A.filter(recorder.reconciled, (entry) => entry.fqn !== input.fqn),
         { type, fqn: input.fqn, news: input.news, bindings: input.bindings ?? [] }
-      );
-      recorder.events.push(`reconcile:${type}:${input.fqn}`);
-      return { ...input.news, ...attributes(input.fqn, input.news) };
+      )
+      recorder.events.push(`reconcile:${type}:${input.fqn}`)
+      return { ...input.news, ...attributes(input.fqn, input.news) }
     }),
     delete: Effect.fn("Fake.delete")(function* (input: { readonly fqn: string }) {
-      recorder.events.push(`delete:${type}:${input.fqn}`);
+      recorder.events.push(`delete:${type}:${input.fqn}`)
     }),
     list: Effect.fn("Fake.list")(function* () {
-      return [];
-    }),
-  } as never);
+      return []
+    })
+  } as never)
 
-const unused = (operation: string) => () => Effect.die(`unexpected ${operation} in the stack tests`);
+const unused = (operation: string) => () => Effect.die(`unexpected ${operation} in the stack tests`)
 
 const listOnlySweepServices = (recorder: Recorder) =>
   Layer.mergeAll(
@@ -169,13 +171,13 @@ const listOnlySweepServices = (recorder: Recorder) =>
       Ec2Fleet.of({
         createFleet: unused("createFleet"),
         listRunners: Effect.fn("FakeEc2Fleet.listRunners")(function* () {
-          recorder.events.push("sweep:listRunners");
-          return [];
+          recorder.events.push("sweep:listRunners")
+          return []
         }),
         describeInstances: unused("describeInstances"),
         terminate: unused("terminate"),
         tag: unused("tag"),
-        untag: unused("untag"),
+        untag: unused("untag")
       })
     ),
     Layer.succeed(
@@ -185,22 +187,22 @@ const listOnlySweepServices = (recorder: Recorder) =>
         put: unused("put"),
         delete: unused("delete"),
         listByPath: Effect.fn("FakeSsmStore.listByPath")(function* () {
-          return [];
-        }),
+          return []
+        })
       })
     ),
     Layer.succeed(
       GitHubAppAuth,
       GitHubAppAuth.of({
         installationFor: unused("installationFor"),
-        installationToken: unused("installationToken"),
+        installationToken: unused("installationToken")
       } as never)
     ),
     Layer.succeed(GitHubRunners, {} as never)
-  );
+  )
 
 /** The account the guard expects, and one it refuses. */
-export const accounts = { expected: "832907639880", other: "111111111111" } as const;
+export const accounts = { expected: "832907639880", other: "111111111111" } as const
 
 const environment = (accountId: string, region: string) =>
   Layer.succeed(
@@ -212,41 +214,41 @@ const environment = (accountId: string, region: string) =>
         accessKeyId: Redacted.make("test"),
         secretAccessKey: Redacted.make("test"),
         sessionToken: undefined,
-        region,
-      }),
+        region
+      })
     }) as never
-  );
+  )
 
 const providers = (recorder: Recorder, accountId: string, region: string, adoptDefaultGroup: boolean) =>
   A.reduce(
     table,
     RunnerSweepProvider.pipe(Layer.provide(listOnlySweepServices(recorder))) as Layer.Layer<never>,
     (layer, row) => Layer.merge(layer, fakeProvider(recorder, row, adoptDefaultGroup) as Layer.Layer<never>)
-  ).pipe(Layer.provideMerge(environment(accountId, region)));
+  ).pipe(Layer.provideMerge(environment(accountId, region)))
 
 /** A failure surfaced by a scratch deploy or destroy. */
 export interface StackFailure {
-  readonly _tag: string;
+  readonly _tag: string
 }
 
 /** Typed view of the scratch stack: the harness provides every requirement. */
 export interface TypedStack {
-  readonly deploy: <A, E, R>(definition: Effect.Effect<A, E, R>) => Effect.Effect<Input.Resolve<A>, StackFailure>;
+  readonly deploy: <A, E, R>(definition: Effect.Effect<A, E, R>) => Effect.Effect<Input.Resolve<A>, StackFailure>
   readonly destroy: (options?: {
-    readonly include?: never;
-    readonly exclude?: never;
-  }) => Effect.Effect<void, StackFailure>;
-  readonly plan: <A, E, R>(definition: Effect.Effect<A, E, R>) => Effect.Effect<Plan, StackFailure>;
+    readonly include?: never
+    readonly exclude?: never
+  }) => Effect.Effect<void, StackFailure>
+  readonly plan: <A, E, R>(definition: Effect.Effect<A, E, R>) => Effect.Effect<Plan, StackFailure>
 }
 
 /** One isolated recorder plus the `@alchemy.run/test` API at `stage`. */
 export const harness = (options: {
-  readonly stage: string;
-  readonly accountId?: string | undefined;
-  readonly region?: string | undefined;
-  readonly adoptDefaultGroup?: boolean | undefined;
+  readonly stage: string
+  readonly accountId?: string | undefined
+  readonly region?: string | undefined
+  readonly adoptDefaultGroup?: boolean | undefined
 }) => {
-  const recorder = new Recorder();
+  const recorder = new Recorder()
   const { test } = Test.make({
     providers: providers(
       recorder,
@@ -255,14 +257,14 @@ export const harness = (options: {
       options.adoptDefaultGroup ?? false
     ),
     state: inMemoryState(),
-    stage: options.stage,
-  });
+    stage: options.stage
+  })
   return {
     recorder,
     provider: (name: string, body: (stack: TypedStack) => Effect.Effect<void, StackFailure>) =>
-      test.provider(name, (stack: Test.ScratchStack) => body(stack as unknown as TypedStack)),
-  };
-};
+      test.provider(name, (stack: Test.ScratchStack) => body(stack as unknown as TypedStack))
+  }
+}
 
 /** Deploy a program that must be refused; a deploy that succeeds fails the test. */
 export const refusal =
@@ -273,14 +275,14 @@ export const refusal =
       Effect.flip,
       Effect.mapError(() => "the deploy was not refused"),
       Effect.orDie
-    );
+    )
 
 const nested = (failure: unknown): O.Option<unknown> =>
-  P.hasProperty(failure, "cause") ? O.some(failure.cause) : O.none();
+  P.hasProperty(failure, "cause") ? O.some(failure.cause) : O.none()
 
 /** Every `_tag` along a failure's `cause` chain, outermost first. */
 export const tagChain = (failure: unknown): ReadonlyArray<string> =>
   A.appendAll(
     P.hasProperty(failure, "_tag") && P.isString(failure._tag) ? [failure._tag] : [],
     O.match(nested(failure), { onNone: () => [], onSome: tagChain })
-  );
+  )

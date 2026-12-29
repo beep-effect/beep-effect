@@ -14,27 +14,27 @@
  * @since 0.0.0
  */
 
-import * as Effect from "effect/Effect";
-import * as Jsonc from "effect/encoding/Jsonc";
-import * as Toml from "effect/encoding/Toml";
-import * as Yaml from "effect/encoding/Yaml";
-import * as S from "effect/Schema";
-import * as SchemaIssue from "effect/SchemaIssue";
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+import * as Jsonc from "effect/encoding/Jsonc"
+import * as Toml from "effect/encoding/Toml"
+import * as Yaml from "effect/encoding/Yaml"
 
 const invalidInput =
   (format: string) =>
   (cause: { readonly message: string }): S.SchemaError =>
     new S.SchemaError(
       new SchemaIssue.InvalidValue({
-        message: `Invalid ${format} input (${cause.message}).`,
+        message: `Invalid ${format} input (${cause.message}).`
       })
-    );
+    )
 
 const parseYamlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Effect.fromResult(Yaml.parse(text)).pipe(Effect.mapError(invalidInput("YAML")));
+  Effect.fromResult(Yaml.parse(text)).pipe(Effect.mapError(invalidInput("YAML")))
 
 const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Effect.fromResult(Toml.parse(text)).pipe(Effect.mapError(invalidInput("TOML")));
+  Effect.fromResult(Toml.parse(text)).pipe(Effect.mapError(invalidInput("TOML")))
 
 /**
  * Build a decoder from YAML text through a target decoder.
@@ -64,7 +64,7 @@ const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
 export const decodeYamlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
   (text: string): Effect.Effect<A, E | S.SchemaError, R> =>
-    Effect.flatMap(parseYamlText(text), decode);
+    Effect.flatMap(parseYamlText(text), decode)
 
 /**
  * Build a decoder from TOML text through a target decoder.
@@ -94,7 +94,7 @@ export const decodeYamlTextWith =
 export const decodeTomlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
   (text: string): Effect.Effect<A, E | S.SchemaError, R> =>
-    Effect.flatMap(parseTomlText(text), decode);
+    Effect.flatMap(parseTomlText(text), decode)
 
 /**
  * Decode a JSONC document with comments and trailing commas. Syntax errors
@@ -117,10 +117,10 @@ export const decodeTomlTextWith =
  * @since 0.0.0
  */
 export const decodeJsoncText = <Schema extends S.Top>(schema: Schema) => {
-  const decode = S.decodeUnknownEffect(schema);
+  const decode = S.decodeUnknownEffect(schema)
   return (text: string) =>
     Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
       Effect.mapError(invalidInput("JSONC")),
       Effect.flatMap(decode)
-    );
-};
+    )
+}

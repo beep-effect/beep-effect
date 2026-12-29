@@ -14,10 +14,10 @@
  * @since 0.0.0
  */
 interface VitestFrame {
-  readonly column?: number | undefined;
-  readonly file?: string | undefined;
-  readonly line?: number | undefined;
-  readonly method?: string | undefined;
+  readonly column?: number | undefined
+  readonly file?: string | undefined
+  readonly line?: number | undefined
+  readonly method?: string | undefined
 }
 
 /**
@@ -28,11 +28,11 @@ interface VitestFrame {
  * @since 0.0.0
  */
 export interface VitestError {
-  readonly diff?: unknown;
-  readonly message?: unknown;
-  readonly name?: unknown;
-  readonly stack?: unknown;
-  readonly stacks?: ReadonlyArray<string | VitestFrame> | undefined;
+  readonly diff?: unknown
+  readonly message?: unknown
+  readonly name?: unknown
+  readonly stack?: unknown
+  readonly stacks?: ReadonlyArray<string | VitestFrame> | undefined
 }
 
 /**
@@ -41,7 +41,7 @@ export interface VitestError {
  * @since 0.0.0
  */
 interface VitestAttempt {
-  readonly state: string;
+  readonly state: string
 }
 
 /**
@@ -50,8 +50,8 @@ interface VitestAttempt {
  * @since 0.0.0
  */
 interface VitestResult {
-  readonly errors?: ReadonlyArray<VitestError> | undefined;
-  readonly state: string;
+  readonly errors?: ReadonlyArray<VitestError> | undefined
+  readonly state: string
 }
 
 /**
@@ -60,7 +60,7 @@ interface VitestResult {
  * @since 0.0.0
  */
 interface VitestTestDiagnostic {
-  readonly duration: number;
+  readonly duration: number
 }
 
 /**
@@ -69,11 +69,11 @@ interface VitestTestDiagnostic {
  * @since 0.0.0
  */
 export interface VitestSuite {
-  errors?(): ReadonlyArray<VitestError>;
-  readonly name: string;
-  readonly parent?: VitestSuite | VitestParent | undefined;
-  state(): string;
-  readonly type: "suite";
+  errors?(): ReadonlyArray<VitestError>
+  readonly name: string
+  readonly parent?: VitestSuite | VitestParent | undefined
+  state(): string
+  readonly type: "suite"
 }
 
 /**
@@ -82,7 +82,7 @@ export interface VitestSuite {
  * @since 0.0.0
  */
 interface VitestParent {
-  readonly type: "module";
+  readonly type: "module"
 }
 
 /**
@@ -91,13 +91,13 @@ interface VitestParent {
  * @since 0.0.0
  */
 export interface VitestTestCase {
-  attempts?(): ReadonlyArray<VitestAttempt>;
-  diagnostic(): VitestTestDiagnostic | undefined;
-  readonly fullName: string;
-  readonly name: string;
-  readonly parent?: VitestSuite | VitestParent | undefined;
-  result(): VitestResult | undefined;
-  readonly type: "test";
+  attempts?(): ReadonlyArray<VitestAttempt>
+  diagnostic(): VitestTestDiagnostic | undefined
+  readonly fullName: string
+  readonly name: string
+  readonly parent?: VitestSuite | VitestParent | undefined
+  result(): VitestResult | undefined
+  readonly type: "test"
 }
 
 /**
@@ -107,14 +107,14 @@ export interface VitestTestCase {
  */
 export interface VitestModule {
   readonly children: {
-    allTests(): Iterable<VitestTestCase>;
-    allSuites(): Iterable<VitestSuite>;
-  };
-  diagnostic(): { readonly duration: number } | undefined;
-  errors(): ReadonlyArray<VitestError>;
-  readonly relativeModuleId: string;
-  state(): string;
-  readonly type: "module";
+    allTests(): Iterable<VitestTestCase>
+    allSuites(): Iterable<VitestSuite>
+  }
+  diagnostic(): { readonly duration: number } | undefined
+  errors(): ReadonlyArray<VitestError>
+  readonly relativeModuleId: string
+  state(): string
+  readonly type: "module"
 }
 
 /**
@@ -123,6 +123,6 @@ export interface VitestModule {
  * @since 0.0.0
  */
 export interface VitestConsoleLog {
-  readonly content: string;
-  readonly type: "stdout" | "stderr";
+  readonly content: string
+  readonly type: "stdout" | "stderr"
 }

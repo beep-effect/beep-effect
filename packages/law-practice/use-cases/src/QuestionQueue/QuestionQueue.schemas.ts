@@ -6,13 +6,14 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { AnswerRow, AnswerState, ReviewItem } from "@beep/law-practice-domain";
-import { LocalDateFromString } from "@beep/schema/LocalDate";
-import * as S from "effect/Schema";
-import * as Struct from "effect/Struct";
+import * as S from "effect/Schema"
+import * as Struct from "effect/Struct"
 
-const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.schemas");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { AnswerRow, AnswerState, ReviewItem } from "@beep/law-practice-domain"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.schemas")
 
 /**
  * The `question` member of `ReviewItem`, the only kind the question queue answers.
@@ -20,11 +21,11 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.schemas");
  * @category models
  * @since 0.0.0
  */
-export type QuestionReviewItem = (typeof ReviewItem.cases)["question"]["Type"];
+export type QuestionReviewItem = (typeof ReviewItem.cases)["question"]["Type"]
 
 const submittedFields = <Fields extends Readonly<Record<"state" | "revision" | "recordedAt", unknown>>>(
   fields: Fields
-) => Struct.omit(fields, ["state", "revision", "recordedAt"]);
+) => Struct.omit(fields, ["state", "revision", "recordedAt"])
 
 /**
  * The attorney's answer to one question, as submitted to the queue, discriminated on `state`.
@@ -57,20 +58,20 @@ export const RecordAnswerInput = AnswerState.toTaggedUnion("state")({
   decided: submittedFields(AnswerRow.cases.decided.fields),
   "pending-on-client": submittedFields(AnswerRow.cases["pending-on-client"].fields),
   "keep-reminding": submittedFields(AnswerRow.cases["keep-reminding"].fields),
-  withdrawn: submittedFields(AnswerRow.cases.withdrawn.fields),
+  withdrawn: submittedFields(AnswerRow.cases.withdrawn.fields)
 }).pipe(
   $I.annoteSchema("RecordAnswerInput", {
-    description: "The attorney's answer to one question, before the queue assigns its revision and timestamp.",
+    description: "The attorney's answer to one question, before the queue assigns its revision and timestamp."
   }),
   S.toTaggedUnion("state")
-);
+)
 
 /**
  * @see {@link RecordAnswerInput} for the tagged-union schema.
  * @category models
  * @since 0.0.0
  */
-export type RecordAnswerInput = typeof RecordAnswerInput.Type;
+export type RecordAnswerInput = typeof RecordAnswerInput.Type
 
 /**
  * **Example** (Type an encoded answer state)
@@ -100,7 +101,7 @@ export declare namespace RecordAnswerInput {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof RecordAnswerInput.Encoded;
+  export type Encoded = typeof RecordAnswerInput.Encoded
 }
 
 /**
@@ -121,14 +122,14 @@ export declare namespace RecordAnswerInput {
 export class DigestSelection extends S.Opaque<DigestSelection, { readonly brand: unique symbol }>()(
   S.Struct({
     today: LocalDateFromString.annotateKey({
-      description: "Day the digest is drawn for; a pending-on-client answer resurfaces on or after it.",
+      description: "Day the digest is drawn for; a pending-on-client answer resurfaces on or after it."
     }),
     items: S.Array(ReviewItem.cases.question).annotateKey({
-      description: "Question items to select from, in the order the digest keeps.",
-    }),
+      description: "Question items to select from, in the order the digest keeps."
+    })
   }).pipe(
     $I.annoteSchema("DigestSelection", {
-      description: "The question items the daily digest is drawn from, and the day it is drawn for.",
+      description: "The question items the daily digest is drawn from, and the day it is drawn for."
     })
   )
 ) {}
@@ -161,5 +162,5 @@ export declare namespace DigestSelection {
    * @category models
    * @since 0.0.0
    */
-  export type Encoded = typeof DigestSelection.Encoded;
+  export type Encoded = typeof DigestSelection.Encoded
 }

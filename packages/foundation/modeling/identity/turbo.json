@@ -7,7 +7,7 @@
       "dependsOn": ["^lint"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/biome.jsonc",
+        "$TURBO_ROOT$/.oxfmtrc.json",
         "$TURBO_ROOT$/.gitignore",
         "$TURBO_ROOT$/packages/.gitignore",
         "$TURBO_ROOT$/packages/foundation/.gitignore",
@@ -18,7 +18,6 @@
         "$TURBO_ROOT$/**/tsconfig*.json",
         "$TURBO_ROOT$/**/turbo.json*",
         "$TURBO_ROOT$/**/.gitignore",
-        "$TURBO_ROOT$/**/biome*.json*",
         "$TURBO_ROOT$/packages/foundation/modeling/utils/**",
         "$TURBO_ROOT$/vitest*.ts",
         "$TURBO_ROOT$/vitest*.json",
@@ -29,8 +28,7 @@
         "!$TURBO_ROOT$/.repos/**",
         "!$TURBO_ROOT$/.claude/worktrees/**"
       ],
-      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"],
-      "passThroughEnv": ["BIOME_CONFIG_PATH"]
+      "env": ["BEEP_CACHE_TOOLCHAIN_DIGEST"]
     }
   }
 }

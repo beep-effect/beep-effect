@@ -5,17 +5,19 @@
  * @since 0.0.0
  */
 
-import { $PracticeServiceId } from "@beep/identity/packages";
-import { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox";
-import { Port } from "@beep/schema/Port";
-import { splitCommaSeparatedTrimmed } from "@beep/utils/Text";
-import * as Config from "effect/Config";
-import * as Flag from "effect/cli/Flag";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
-import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts";
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Flag from "effect/cli/Flag"
 
-const $I = $PracticeServiceId.create("hub/Config");
+import { $PracticeServiceId } from "@beep/identity/packages"
+import { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox"
+import { Port } from "@beep/schema/Port"
+import { splitCommaSeparatedTrimmed } from "@beep/utils/Text"
+
+import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts"
+
+const $I = $PracticeServiceId.create("hub/Config")
 
 /**
  * **Example** (Decode the settings)
@@ -41,23 +43,23 @@ const $I = $PracticeServiceId.create("hub/Config");
 export class ReviewHubConfig extends S.Opaque<ReviewHubConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     apiToken: S.Redacted(S.String.check(S.isMinLength(32), S.isMaxLength(256)), {
-      disallowJsonEncode: true,
+      disallowJsonEncode: true
     }).annotateKey({
-      description: "Independent application credential required in addition to the proxy login header.",
+      description: "Independent application credential required in addition to the proxy login header."
     }),
     allowedLogins: S.NonEmptyArray(S.NonEmptyString).annotateKey({
-      description: "Tailscale logins (the Tailscale-User-Login header) allowed to call the hub; any other gets 403.",
+      description: "Tailscale logins (the Tailscale-User-Login header) allowed to call the hub; any other gets 403."
     }),
     dataDirectory: S.NonEmptyString.annotateKey({
-      description: "Directory of the hub's verdict, answer and item files.",
+      description: "Directory of the hub's verdict, answer and item files."
     }),
     port: Port.annotateKey({
-      description: "Loopback port the hub listens on; tailscale serve exposes it on the tailnet.",
-    }),
+      description: "Loopback port the hub listens on; tailscale serve exposes it on the tailnet."
+    })
   }).pipe($I.annoteSchema("ReviewHubConfig", { description: "Resolved settings of the review hub." }))
 ) {}
 
-const DEFAULT_PORT = 8787;
+const DEFAULT_PORT = 8787
 
 /**
  * The hub's settings, read from the environment.
@@ -92,8 +94,8 @@ export const ReviewHubConfigFromEnv: Effect.Effect<ReviewHubConfig, Config.Confi
   allowedLogins: Config.String("PRACTICE_REVIEW_HUB_ALLOWED_LOGINS").pipe(Config.map(splitCommaSeparatedTrimmed)),
   apiToken: Config.Redacted("PRACTICE_REVIEW_HUB_API_TOKEN"),
   dataDirectory: ReviewHubDataDirectoryFromEnv,
-  port: Config.Int("PORT").pipe(Config.withDefault(DEFAULT_PORT)),
-}).pipe(Effect.flatMap(S.decodeUnknownEffect(ReviewHubConfig)));
+  port: Config.Int("PORT").pipe(Config.withDefault(DEFAULT_PORT))
+}).pipe(Effect.flatMap(S.decodeUnknownEffect(ReviewHubConfig)))
 
 /**
  * **Details**
@@ -123,14 +125,14 @@ export const ReviewHubConfigFromEnv: Effect.Effect<ReviewHubConfig, Config.Confi
 export class ReviewNoticeConfig extends S.Opaque<ReviewNoticeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     claudeFolder: S.Option(NoticeClaudeFolder).annotateKey({
-      description: "Absolute Windows folder the notice's Claude Code link opens; none sends the plain notice.",
+      description: "Absolute Windows folder the notice's Claude Code link opens; none sends the plain notice."
     }),
     dataDirectory: S.NonEmptyString.annotateKey({
-      description: "Directory of the hub's item and answer files, and of the notice's last-sent day.",
+      description: "Directory of the hub's item and answer files, and of the notice's last-sent day."
     }),
     timeZone: S.TimeZoneNamedFromString.annotateKey({
-      description: "IANA time zone the notice's day is counted in.",
-    }),
+      description: "IANA time zone the notice's day is counted in."
+    })
   }).pipe($I.annoteSchema("ReviewNoticeConfig", { description: "Resolved settings of the daily notice." }))
 ) {}
 
@@ -165,8 +167,8 @@ export const ReviewNoticeConfigFromEnv: Effect.Effect<ReviewNoticeConfig, Config
   Config.all({
     claudeFolder: Config.option(Config.String("PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER")),
     dataDirectory: ReviewHubDataDirectoryFromEnv,
-    timeZone: Config.String("PRACTICE_REVIEW_HUB_TIME_ZONE"),
-  }).pipe(Effect.flatMap(S.decodeEffect(ReviewNoticeConfig)));
+    timeZone: Config.String("PRACTICE_REVIEW_HUB_TIME_ZONE")
+  }).pipe(Effect.flatMap(S.decodeEffect(ReviewNoticeConfig)))
 
 /**
  * Command-line flags of `notice`: `--data-dir` and `--time-zone`, falling
@@ -207,5 +209,5 @@ export const reviewNoticeFlags = {
   timeZone: Flag.String("time-zone").pipe(
     Flag.withFallbackConfig(Config.String("PRACTICE_REVIEW_HUB_TIME_ZONE")),
     Flag.withDescription("IANA time zone the notice's day is counted in, such as America/Chicago.")
-  ),
-};
+  )
+}

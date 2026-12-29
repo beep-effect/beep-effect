@@ -11,86 +11,88 @@
  * moved onto `@beep/repo-workspaces` `WorkspacePatterns` in 4-A2; their pins
  * live in that package's `WorkspacePatterns.test.ts`.
  */
-import { readTestTypecheckManifest } from "@beep/repo-cli/commands/Lint";
+
+import { describe } from "@effect/vitest"
+import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import { readTestTypecheckManifest } from "@beep/repo-cli/commands/Lint"
 import {
   readCatalogUsageManifest,
   readPackageVerifyWorkspace,
   readQualityTaskManifest,
   readRootCatalogs,
-  readWorkspacePackageText,
-} from "@beep/repo-cli/test/Quality";
-import { it } from "@beep/test-runner";
-import { describe } from "@effect/vitest";
-import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
-import * as Effect from "effect/Effect";
-import * as O from "effect/Option";
-import * as Str from "effect/String";
+  readWorkspacePackageText
+} from "@beep/repo-cli/test/Quality"
+import { it } from "@beep/test-runner"
 
 const jsonc =
-  '{\n  // a comment\n  "name": "@beep/demo",\n  "packageManager": "bun@1.3.0",\n  "catalog": { "effect": "4.0.0" },\n  "dependencies": { "effect": "catalog:" },\n}\n';
+  '{\n  // a comment\n  "name": "@beep/demo",\n  "packageManager": "bun@1.3.0",\n  "catalog": { "effect": "4.0.0" },\n  "dependencies": { "effect": "catalog:" },\n}\n'
 const json =
-  '{"name":"@beep/demo","packageManager":"bun@1.3.0","catalog":{"effect":"4.0.0"},"dependencies":{"effect":"catalog:"}}';
-const path = "packages/demo/package.json";
+  '{"name":"@beep/demo","packageManager":"bun@1.3.0","catalog":{"effect":"4.0.0"},"dependencies":{"effect":"catalog:"}}'
+const path = "packages/demo/package.json"
 
 describe("package.json site readers reject JSONC", () => {
   it.effect("QualityArtifactSupport", () =>
     Effect.gen(function* () {
-      const error = yield* Effect.flip(readWorkspacePackageText(jsonc, path, "/repo/packages/demo", "packages/demo"));
-      assertTrue(Str.includes(`Failed to decode package manifest ${path}.`)(error.message));
-      const info = yield* readWorkspacePackageText(json, path, "/repo/packages/demo", "packages/demo");
-      strictEqual(info.name, "@beep/demo");
-      deepStrictEqual(info.packageJson.dependencies, { effect: "catalog:" });
+      const error = yield* Effect.flip(readWorkspacePackageText(jsonc, path, "/repo/packages/demo", "packages/demo"))
+      assertTrue(Str.includes(`Failed to decode package manifest ${path}.`)(error.message))
+      const info = yield* readWorkspacePackageText(json, path, "/repo/packages/demo", "packages/demo")
+      strictEqual(info.name, "@beep/demo")
+      deepStrictEqual(info.packageJson.dependencies, { effect: "catalog:" })
     })
-  );
+  )
 
   it.effect("CatalogUsage manifests", () =>
     Effect.gen(function* () {
-      const error = yield* Effect.flip(readCatalogUsageManifest(jsonc, path));
-      strictEqual(error._tag, "CatalogUsageError");
-      const manifest = yield* readCatalogUsageManifest(json, path);
-      deepStrictEqual(manifest.dependencies, { effect: "catalog:" });
-      deepStrictEqual(manifest.devDependencies, {});
+      const error = yield* Effect.flip(readCatalogUsageManifest(jsonc, path))
+      strictEqual(error._tag, "CatalogUsageError")
+      const manifest = yield* readCatalogUsageManifest(json, path)
+      deepStrictEqual(manifest.dependencies, { effect: "catalog:" })
+      deepStrictEqual(manifest.devDependencies, {})
     })
-  );
+  )
 
   it.effect("CatalogUsage root", () =>
     Effect.gen(function* () {
-      const error = yield* Effect.flip(readRootCatalogs(jsonc));
-      strictEqual(error._tag, "CatalogUsageError");
-      const root = yield* readRootCatalogs(json);
-      deepStrictEqual(root.catalog, { effect: "4.0.0" });
-      deepStrictEqual(root.catalogs, {});
+      const error = yield* Effect.flip(readRootCatalogs(jsonc))
+      strictEqual(error._tag, "CatalogUsageError")
+      const root = yield* readRootCatalogs(json)
+      deepStrictEqual(root.catalog, { effect: "4.0.0" })
+      deepStrictEqual(root.catalogs, {})
     })
-  );
+  )
 
   it.effect("PackageTestTypecheck reads JSONC as no package", () =>
     Effect.gen(function* () {
-      const readTestTypecheckManifest3 = yield* readTestTypecheckManifest(jsonc);
-      assertNone(readTestTypecheckManifest3);
-      const manifest = yield* readTestTypecheckManifest(json);
+      const readTestTypecheckManifest3 = yield* readTestTypecheckManifest(jsonc)
+      assertNone(readTestTypecheckManifest3)
+      const manifest = yield* readTestTypecheckManifest(json)
       assertSome(
         O.flatMapNullishOr(manifest, (document) => document.name),
         "@beep/demo"
-      );
+      )
     })
-  );
-});
+  )
+})
 
 describe("package.json site readers on strict JSON", () => {
   it.effect("PackageVerify defaults absent scripts", () =>
     Effect.gen(function* () {
-      const workspace = yield* readPackageVerifyWorkspace('{"name":"@beep/demo"}', path, "@beep/demo", "packages/demo");
-      deepStrictEqual(workspace.scripts, {});
+      const workspace = yield* readPackageVerifyWorkspace('{"name":"@beep/demo"}', path, "@beep/demo", "packages/demo")
+      deepStrictEqual(workspace.scripts, {})
     })
-  );
+  )
 
   it.effect("Tasks reads a member's name and scripts and rejects JSONC", () =>
     Effect.gen(function* () {
-      const manifest = yield* readQualityTaskManifest('{"name":"@beep/demo","scripts":{"check":"tsc"}}', path);
-      strictEqual(manifest.name, "@beep/demo");
-      deepStrictEqual(manifest.scripts, { check: "tsc" });
-      const error = yield* Effect.flip(readQualityTaskManifest(jsonc, "package.json"));
-      strictEqual(error._tag, "QualityTaskConfigurationError");
+      const manifest = yield* readQualityTaskManifest('{"name":"@beep/demo","scripts":{"check":"tsc"}}', path)
+      strictEqual(manifest.name, "@beep/demo")
+      deepStrictEqual(manifest.scripts, { check: "tsc" })
+      const error = yield* Effect.flip(readQualityTaskManifest(jsonc, "package.json"))
+      strictEqual(error._tag, "QualityTaskConfigurationError")
     })
-  );
-});
+  )
+})

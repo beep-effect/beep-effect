@@ -6,12 +6,13 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import { LocalDateFromString } from "@beep/schema/LocalDate";
-import * as S from "effect/Schema";
+import * as S from "effect/Schema"
 
-const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.schemas");
+import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.schemas")
 
 /**
  * **Details**
@@ -36,19 +37,19 @@ const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.schemas");
 export class NoticeMessage extends S.Opaque<NoticeMessage, { readonly brand: unique symbol }>()(
   S.Struct({
     subject: S.NonEmptyString.annotateKey({ description: "Subject line; the count only." }),
-    body: S.NonEmptyString.annotateKey({ description: "Plain-text body; the count only, never question text." }),
+    body: S.NonEmptyString.annotateKey({ description: "Plain-text body; the count only, never question text." })
   }).pipe(
     $I.annoteSchema("NoticeMessage", {
-      description: "The notice email: a subject and plain body that give only the number of waiting questions.",
+      description: "The notice email: a subject and plain body that give only the number of waiting questions."
     })
   )
 ) {}
 
 const DailyNoticeStatus = LiteralKit(["sent", "nothing-waiting", "already-sent"]).pipe(
   $I.annoteSchema("DailyNoticeStatus", {
-    description: "What one daily notice run did: sent the notice, found nothing waiting, or found it already sent.",
+    description: "What one daily notice run did: sent the notice, found nothing waiting, or found it already sent."
   })
-);
+)
 
 /**
  * **Details**
@@ -72,22 +73,22 @@ const DailyNoticeStatus = LiteralKit(["sent", "nothing-waiting", "already-sent"]
 export const DailyNoticeOutcome = DailyNoticeStatus.toTaggedUnion("status")({
   sent: {
     message: NoticeMessage.annotateKey({ description: "The notice that was sent." }),
-    sentOn: LocalDateFromString.annotateKey({ description: "Day the notice was sent." }),
+    sentOn: LocalDateFromString.annotateKey({ description: "Day the notice was sent." })
   },
   "nothing-waiting": {},
   "already-sent": {
-    sentOn: LocalDateFromString.annotateKey({ description: "Day another run already claimed for its notice." }),
-  },
+    sentOn: LocalDateFromString.annotateKey({ description: "Day another run already claimed for its notice." })
+  }
 }).pipe(
   $I.annoteSchema("DailyNoticeOutcome", {
-    description: "What one daily notice run did, discriminated on its status.",
+    description: "What one daily notice run did, discriminated on its status."
   }),
   S.toTaggedUnion("status")
-);
+)
 
 /**
  * @see {@link DailyNoticeOutcome} for the statuses.
  * @category models
  * @since 0.0.0
  */
-export type DailyNoticeOutcome = typeof DailyNoticeOutcome.Type;
+export type DailyNoticeOutcome = typeof DailyNoticeOutcome.Type

@@ -5,14 +5,16 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoCliId } from "@beep/identity/packages";
-import { turboCachePullRequestPosture } from "@beep/repo-cli-kit/cli/TurboCache";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
 
-const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment");
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { $RepoCliId } from "@beep/identity/packages"
+import { turboCachePullRequestPosture } from "@beep/repo-cli-kit/cli/TurboCache"
+
+const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment")
 
 /**
  * Exact Node version used for V8 coverage.
@@ -27,7 +29,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment");
  * @category constants
  * @since 0.0.0
  */
-export const coverageNodeVersion = "22.23.4";
+export const coverageNodeVersion = "22.23.4"
 
 /**
  * **Details**
@@ -51,19 +53,19 @@ export const coverageNodeVersion = "22.23.4";
  */
 export const CoverageEnvironment = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("CoverageEnvironment", {
-    description: "Environment overrides for a coverage child process; an undefined value clears an inherited variable.",
+    description: "Environment overrides for a coverage child process; an undefined value clears an inherited variable."
   })
-);
+)
 
 /**
  * @internal
  * @category type-level
  * @since 0.0.0
  */
-export type CoverageEnvironment = typeof CoverageEnvironment.Type;
+export type CoverageEnvironment = typeof CoverageEnvironment.Type
 
-const DEFAULT_COVERAGE_FAST_CHECK_SEED = "20260708";
-const COVERAGE_NODE_OPTIONS_ARG = "--no-experimental-webstorage";
+const DEFAULT_COVERAGE_FAST_CHECK_SEED = "20260708"
+const COVERAGE_NODE_OPTIONS_ARG = "--no-experimental-webstorage"
 
 const coverageNodeOptions = (): string =>
   pipe(
@@ -74,7 +76,7 @@ const coverageNodeOptions = (): string =>
       Str.includes(COVERAGE_NODE_OPTIONS_ARG)(nodeOptions) ? nodeOptions : `${nodeOptions} ${COVERAGE_NODE_OPTIONS_ARG}`
     ),
     O.getOrElse(() => COVERAGE_NODE_OPTIONS_ARG)
-  );
+  )
 
 const coverageFastCheckSeed = (): string =>
   pipe(
@@ -82,7 +84,7 @@ const coverageFastCheckSeed = (): string =>
     O.map(Str.trim),
     O.filter(Str.isNonEmpty),
     O.getOrElse(() => DEFAULT_COVERAGE_FAST_CHECK_SEED)
-  );
+  )
 
 /**
  * Preserve the deterministic environment of the standalone coverage ratchet.
@@ -122,8 +124,8 @@ export const coverageEnvironment = (): CoverageEnvironment => ({
   TERM_PROGRAM: undefined,
   TERM_PROGRAM_VERSION: undefined,
   ...turboCachePullRequestPosture,
-  VITEST_COVERAGE_RATCHET: "1",
-});
+  VITEST_COVERAGE_RATCHET: "1"
+})
 
 /**
  * Deterministic environment for tests that also produce CI coverage evidence.
@@ -145,5 +147,5 @@ export const coverageEnvironment = (): CoverageEnvironment => ({
  */
 export const coverageProducerEnvironment = (): CoverageEnvironment => ({
   ...coverageEnvironment(),
-  VITEST_COVERAGE_RATCHET: undefined,
-});
+  VITEST_COVERAGE_RATCHET: undefined
+})

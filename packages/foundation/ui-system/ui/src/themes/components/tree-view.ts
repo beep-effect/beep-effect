@@ -4,8 +4,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import type {} from "@mui/x-tree-view/themeAugmentation";
-import type { ThemeComponents } from "../types.ts";
+import type {} from "@mui/x-tree-view/themeAugmentation"
+
+import type { ThemeComponents } from "../types.ts"
 
 /**
  * Tree view theme theme value.
@@ -29,13 +30,13 @@ export const treeViewTheme: ThemeComponents = {
           "--Icon-color": "currentColor",
           backgroundColor: "transparent",
           "&[data-focused]": {
-            backgroundColor: (theme.vars || theme).palette.action.hover,
+            backgroundColor: (theme.vars || theme).palette.action.hover
           },
           "& .MuiTreeItem-label": {
-            fontWeight: "bold",
-          },
-        },
-      }),
-    },
-  },
-};
+            fontWeight: "bold"
+          }
+        }
+      })
+    }
+  }
+}

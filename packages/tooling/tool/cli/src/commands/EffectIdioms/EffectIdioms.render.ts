@@ -6,16 +6,17 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import { flow } from "effect/Function";
-import * as O from "effect/Option";
-import * as SemVer from "effect/SemVer";
-import * as Str from "effect/String";
-import { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts";
-import { EFFECT_NEED_TITLES, EffectNeed } from "./EffectIdioms.model.ts";
-import { EFFECT_MODULE_NEEDS } from "./EffectModuleNeeds.model.ts";
-import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts";
-import type { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from "./EffectIdioms.model.ts";
+import * as A from "effect/Array"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as SemVer from "effect/SemVer"
+import * as Str from "effect/String"
+
+import { IdiomIndexFile } from "../IdiomIndex/IdiomIndex.model.ts"
+import type { EffectIdiomHint } from "./EffectIdiomHints.model.ts"
+import type { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from "./EffectIdioms.model.ts"
+import { EFFECT_NEED_TITLES, EffectNeed } from "./EffectIdioms.model.ts"
+import { EFFECT_MODULE_NEEDS } from "./EffectModuleNeeds.model.ts"
 
 /**
  * Directory, relative to the repository root, that holds the generated
@@ -32,7 +33,7 @@ import type { EffectModuleEntry, EffectModuleExclusion, EffectModuleIndex } from
  * @category configuration
  * @since 0.0.0
  */
-export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-development/references/module-index";
+export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-development/references/module-index"
 
 /**
  * Text a row shows when the module ships no summary sentence.
@@ -48,7 +49,7 @@ export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-develo
  * @category configuration
  * @since 0.0.0
  */
-export const NO_SUMMARY = "(no summary shipped)";
+export const NO_SUMMARY = "(no summary shipped)"
 
 /**
  * Escape a value for one Markdown table cell: pipes are backslashed and
@@ -67,7 +68,7 @@ export const NO_SUMMARY = "(no summary shipped)";
  * @category formatting
  * @since 0.0.0
  */
-export const tableCell: (text: string) => string = flow(Str.replaceAll("|", "\\|"), Str.replace(/\s*\n\s*/g, " "));
+export const tableCell: (text: string) => string = flow(Str.replaceAll("|", "\\|"), Str.replace(/\s*\n\s*/g, " "))
 
 /**
  * The slice file a need renders into.
@@ -85,49 +86,49 @@ export const tableCell: (text: string) => string = flow(Str.replaceAll("|", "\\|
  * @category formatting
  * @since 0.0.0
  */
-export const needSliceFile = (need: EffectNeed): string => `${need}.md`;
+export const needSliceFile = (need: EffectNeed): string => `${need}.md`
 
 const generatedNotice = (index: EffectModuleIndex): string =>
-  `Generated from effect ${SemVer.format(index.effectVersion)} by \`bun run beep effect-idioms index --write\`. Do not edit by hand.`;
+  `Generated from effect ${SemVer.format(index.effectVersion)} by \`bun run beep effect-idioms index --write\`. Do not edit by hand.`
 
 const moduleRow = (entry: EffectModuleEntry): string => {
-  const summary = tableCell(O.getOrElse(entry.summary, () => NO_SUMMARY));
-  const overlay = O.match(entry.overlay, { onNone: () => "", onSome: (name) => `\`${name}\`` });
-  return `| \`${entry.specifier}\` | ${summary} | ${overlay} |`;
-};
+  const summary = tableCell(O.getOrElse(entry.summary, () => NO_SUMMARY))
+  const overlay = O.match(entry.overlay, { onNone: () => "", onSome: (name) => `\`${name}\`` })
+  return `| \`${entry.specifier}\` | ${summary} | ${overlay} |`
+}
 
 const sliceLines = (rows: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.match(rows, {
     onEmpty: () => ["No installed module answers this need."],
-    onNonEmpty: (nonEmpty) => ["| Module | Summary | Repo home |", "| --- | --- | --- |", ...nonEmpty],
-  });
+    onNonEmpty: (nonEmpty) => ["| Module | Summary | Repo home |", "| --- | --- | --- |", ...nonEmpty]
+  })
 
 const sliceFile = (index: EffectModuleIndex, need: EffectNeed): IdiomIndexFile => {
   const rows = A.map(
     A.filter(index.modules, (entry) => A.contains(entry.needs, need)),
     moduleRow
-  );
+  )
   return IdiomIndexFile.make({
     file: needSliceFile(need),
     entries: A.length(rows),
     content: A.join(
       [`# Effect module index: ${EFFECT_NEED_TITLES[need]}`, "", generatedNotice(index), "", ...sliceLines(rows), ""],
       "\n"
-    ),
-  });
-};
+    )
+  })
+}
 
 const exclusionRow = (excluded: EffectModuleExclusion): string =>
-  `| \`${excluded.specifier}\` | ${tableCell(excluded.reason)} |`;
+  `| \`${excluded.specifier}\` | ${tableCell(excluded.reason)} |`
 
 const exclusionLines = (index: EffectModuleIndex): ReadonlyArray<string> =>
   A.match(index.excluded, {
     onEmpty: () => ["No installed module is excluded."],
-    onNonEmpty: (excluded) => ["| Module | Reason |", "| --- | --- |", ...A.map(excluded, exclusionRow)],
-  });
+    onNonEmpty: (excluded) => ["| Module | Reason |", "| --- | --- |", ...A.map(excluded, exclusionRow)]
+  })
 
 const sliceRow = ([need, file]: readonly [EffectNeed, IdiomIndexFile]): string =>
-  `| ${tableCell(EFFECT_NEED_TITLES[need])} | [${file.file}](${file.file}) | ${file.entries} |`;
+  `| ${tableCell(EFFECT_NEED_TITLES[need])} | [${file.file}](${file.file}) | ${file.entries} |`
 
 const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFile>): IdiomIndexFile =>
   IdiomIndexFile.make({
@@ -152,11 +153,11 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
         "## Excluded modules",
         "",
         ...exclusionLines(index),
-        "",
+        ""
       ],
       "\n"
-    ),
-  });
+    )
+  })
 
 /**
  * Render the module index into one slice per need, in need order, then the
@@ -180,9 +181,9 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
  * @since 0.0.0
  */
 export const renderEffectModuleIndexFiles = (index: EffectModuleIndex): ReadonlyArray<IdiomIndexFile> => {
-  const slices = A.map(EffectNeed.literals, (need) => sliceFile(index, need));
-  return A.append(slices, readmeFile(index, slices));
-};
+  const slices = A.map(EffectNeed.literals, (need) => sliceFile(index, need))
+  return A.append(slices, readmeFile(index, slices))
+}
 
 /**
  * The most effect idiom hints one advisory message lists before it folds the
@@ -199,10 +200,10 @@ export const renderEffectModuleIndexFiles = (index: EffectModuleIndex): Readonly
  * @category configuration
  * @since 0.0.0
  */
-export const EFFECT_IDIOM_HINT_LIMIT = 8;
+export const EFFECT_IDIOM_HINT_LIMIT = 8
 
 const effectHintLine = (hint: EffectIdiomHint): string =>
-  `L${hint.line} ${hint.name}: ${hint.module} ships ${A.join(hint.exports, " · ")}`;
+  `L${hint.line} ${hint.name}: ${hint.module} ships ${A.join(hint.exports, " · ")}`
 
 /**
  * Render effect idiom hints as one advisory message: a header, one line per
@@ -231,11 +232,11 @@ const effectHintLine = (hint: EffectIdiomHint): string =>
  * @since 0.0.0
  */
 export const renderEffectIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<EffectIdiomHint>): string => {
-  const shown = A.take(hints, EFFECT_IDIOM_HINT_LIMIT);
-  const hidden = A.length(hints) - A.length(shown);
+  const shown = A.take(hints, EFFECT_IDIOM_HINT_LIMIT)
+  const hidden = A.length(hints) - A.length(shown)
   const needs = A.dedupe(
     A.flatMap(hints, (hint) => O.getOrElse(O.fromUndefinedOr(EFFECT_MODULE_NEEDS[hint.module]), A.empty<EffectNeed>))
-  );
+  )
   return A.join(
     [
       "[effect-idiom] Advisory: the installed effect package may already ship these. Skip any line that does not fit the domain.",
@@ -247,10 +248,10 @@ export const renderEffectIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<Effe
           `More by need: ${A.join(
             A.map(named, (need) => `bun run beep effect-idioms lookup ${need}`),
             " · "
-          )}`,
-        ],
-      }),
+          )}`
+        ]
+      })
     ],
     "\n"
-  );
-};
+  )
+}

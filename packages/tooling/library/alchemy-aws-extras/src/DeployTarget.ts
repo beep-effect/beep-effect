@@ -7,14 +7,16 @@
  * @since 0.0.0
  */
 
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages";
-import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as S from "effect/Schema";
+import * as Config from "effect/Config"
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
-const $I = $AlchemyAwsExtrasId.create("DeployTarget");
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+
+import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+
+const $I = $AlchemyAwsExtrasId.create("DeployTarget")
 
 /**
  * **Example** (Decode an account id)
@@ -32,9 +34,9 @@ const $I = $AlchemyAwsExtrasId.create("DeployTarget");
 export const AwsAccountId = S.String.check(S.isPattern(/^\d{12}$/u)).pipe(
   $I.annoteSchema("AwsAccountId", {
     description: "A twelve-digit AWS account id.",
-    message: "Expected a twelve-digit AWS account ID",
+    message: "Expected a twelve-digit AWS account ID"
   })
-);
+)
 
 /**
  * The account and region one stack is allowed to touch.
@@ -55,7 +57,7 @@ export class DeployTarget extends S.Opaque<DeployTarget, { readonly brand: uniqu
   S.Struct({
     stack: S.NonEmptyString,
     accountId: AwsAccountId,
-    region: S.NonEmptyString,
+    region: S.NonEmptyString
   }).pipe($I.annoteSchema("DeployTarget", { description: "The stack name, account and region it may touch." }))
 ) {}
 
@@ -88,15 +90,15 @@ export class DeployTarget extends S.Opaque<DeployTarget, { readonly brand: uniqu
  * @since 0.0.0
  */
 export const requireDeployTarget = Effect.fn("DeployTarget.require")(function* (target: DeployTarget) {
-  const { accountId, region } = yield* AWSEnvironment.current;
+  const { accountId, region } = yield* AWSEnvironment.current
   if (accountId === target.accountId && region === target.region) {
-    return accountId;
+    return accountId
   }
   return yield* Effect.fail(
     new Config.ConfigError(
       new ConfigProvider.SourceError({
-        message: `${target.stack} deploys only to AWS account ${target.accountId} in ${target.region}`,
+        message: `${target.stack} deploys only to AWS account ${target.accountId} in ${target.region}`
       })
     )
-  );
-});
+  )
+})

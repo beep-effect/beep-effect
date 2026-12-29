@@ -7,63 +7,65 @@
  * network.
  */
 
-import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import * as Test from "@alchemy.run/test/Vitest";
-import * as AwsExtras from "@beep/alchemy-aws-extras";
-import { inMemoryState } from "alchemy/State";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as Layer from "effect/Layer";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Redacted from "effect/Redacted";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { Input } from "alchemy/Input";
-import type * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as HttpClient from "effect/http/HttpClient"
+import type * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-export const accountId = "123456789012";
-export const region = "us-east-1";
+import { AWSEnvironment } from "@alchemy.run/aws/Environment"
+import * as Test from "@alchemy.run/test/Vitest"
+import type { Input } from "alchemy/Input"
+import { inMemoryState } from "alchemy/State"
 
-type Status = string;
+import * as AwsExtras from "@beep/alchemy-aws-extras"
+
+export const accountId = "123456789012"
+export const region = "us-east-1"
+
+type Status = string
 
 interface LaunchTemplateRecord {
-  defaultVersion: number;
-  readonly id: string;
-  readonly name: string;
-  tags: Record<string, string>;
-  readonly versions: Array<Record<string, string>>;
+  defaultVersion: number
+  readonly id: string
+  readonly name: string
+  tags: Record<string, string>
+  readonly versions: Array<Record<string, string>>
 }
 
 /** Mutable in-memory account the fake HTTP client serves. */
 export interface FakeAccount {
   /** Every operation called, in order, as `<service>:<Operation>`. */
-  readonly calls: Array<string>;
-  computeOptimizer: { status: Status; memberAccountsEnrolled: boolean };
+  readonly calls: Array<string>
+  computeOptimizer: { status: Status; memberAccountsEnrolled: boolean }
   /** Tag keys billing has ingested (only these may change status). */
-  readonly costAllocationTags: MutableHashMap.MutableHashMap<string, Status>;
-  costOptimizationHub: { status: Status; includeMemberAccounts: boolean };
-  readonly launchTemplates: MutableHashMap.MutableHashMap<string, LaunchTemplateRecord>;
-  nextLaunchTemplate: number;
+  readonly costAllocationTags: MutableHashMap.MutableHashMap<string, Status>
+  costOptimizationHub: { status: Status; includeMemberAccounts: boolean }
+  readonly launchTemplates: MutableHashMap.MutableHashMap<string, LaunchTemplateRecord>
+  nextLaunchTemplate: number
 }
 
 const makeAccount = (seed?: {
-  readonly costAllocationTags?: Record<string, Status>;
-  readonly computeOptimizer?: Status;
-  readonly costOptimizationHub?: Status;
+  readonly costAllocationTags?: Record<string, Status>
+  readonly computeOptimizer?: Status
+  readonly costOptimizationHub?: Status
 }): FakeAccount => ({
   calls: [],
   costAllocationTags: MutableHashMap.fromIterable(R.toEntries(seed?.costAllocationTags ?? {})),
   computeOptimizer: { status: seed?.computeOptimizer ?? "Inactive", memberAccountsEnrolled: false },
   costOptimizationHub: { status: seed?.costOptimizationHub ?? "Inactive", includeMemberAccounts: false },
   launchTemplates: MutableHashMap.empty(),
-  nextLaunchTemplate: 1,
-});
+  nextLaunchTemplate: 1
+})
 
 /** Operation names the account served, without the service prefix. */
 export const operations = (account: FakeAccount): Array<string> =>
@@ -74,7 +76,7 @@ export const operations = (account: FakeAccount): Array<string> =>
       A.last,
       O.getOrElse(() => call)
     )
-  );
+  )
 
 const findLaunchTemplate = (account: FakeAccount, name: string): LaunchTemplateRecord | undefined =>
   pipe(
@@ -82,29 +84,29 @@ const findLaunchTemplate = (account: FakeAccount, name: string): LaunchTemplateR
     A.fromIterable,
     A.findFirst((template) => template.name === name),
     O.getOrUndefined
-  );
+  )
 
 const seedLaunchTemplate = (account: FakeAccount, name: string, tags: Record<string, string> = {}) => {
-  const id = `lt-${Str.padStart(17, "0")(`${account.nextLaunchTemplate++}`)}`;
-  MutableHashMap.set(account.launchTemplates, id, { id, name, defaultVersion: 1, tags, versions: [{}] });
-  return id;
-};
+  const id = `lt-${Str.padStart(17, "0")(`${account.nextLaunchTemplate++}`)}`
+  MutableHashMap.set(account.launchTemplates, id, { id, name, defaultVersion: 1, tags, versions: [{}] })
+  return id
+}
 
 interface FakeResponse {
-  readonly body: string;
-  readonly contentType: string;
-  readonly json?: unknown;
-  readonly status: number;
+  readonly body: string
+  readonly contentType: string
+  readonly json?: unknown
+  readonly status: number
 }
 
 const json = (body: unknown, status = 200): FakeResponse => ({
   status,
   body: "",
   json: body,
-  contentType: "application/x-amz-json-1.1",
-});
+  contentType: "application/x-amz-json-1.1"
+})
 
-const jsonError = (type: string, message: string): FakeResponse => json({ __type: type, message }, 400);
+const jsonError = (type: string, message: string): FakeResponse => json({ __type: type, message }, 400)
 
 const escapeXml = (value: string) =>
   pipe(
@@ -113,19 +115,19 @@ const escapeXml = (value: string) =>
     Str.replaceAll("<", "&lt;"),
     Str.replaceAll(">", "&gt;"),
     Str.replaceAll('"', "&quot;")
-  );
+  )
 
 const xml = (operation: string, inner: string): FakeResponse => ({
   status: 200,
   body: `<?xml version="1.0" encoding="UTF-8"?><${operation}Response xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><requestId>fake</requestId>${inner}</${operation}Response>`,
-  contentType: "text/xml;charset=UTF-8",
-});
+  contentType: "text/xml;charset=UTF-8"
+})
 
 const ec2Error = (code: string, message: string): FakeResponse => ({
   status: 400,
   body: `<?xml version="1.0" encoding="UTF-8"?><Response><Errors><Error><Code>${code}</Code><Message>${escapeXml(message)}</Message></Error></Errors><RequestID>fake</RequestID></Response>`,
-  contentType: "text/xml;charset=UTF-8",
-});
+  contentType: "text/xml;charset=UTF-8"
+})
 
 const tagSetXml = (tags: Record<string, string>) =>
   `<tagSet>${A.join(
@@ -134,22 +136,22 @@ const tagSetXml = (tags: Record<string, string>) =>
       ([key, value]) => `<item><key>${escapeXml(key)}</key><value>${escapeXml(value)}</value></item>`
     ),
     ""
-  )}</tagSet>`;
+  )}</tagSet>`
 
 const launchTemplateXml = (template: LaunchTemplateRecord) =>
-  `<launchTemplateId>${template.id}</launchTemplateId><launchTemplateName>${escapeXml(template.name)}</launchTemplateName><defaultVersionNumber>${template.defaultVersion}</defaultVersionNumber><latestVersionNumber>${template.versions.length}</latestVersionNumber>${tagSetXml(template.tags)}`;
+  `<launchTemplateId>${template.id}</launchTemplateId><launchTemplateName>${escapeXml(template.name)}</launchTemplateName><defaultVersionNumber>${template.defaultVersion}</defaultVersionNumber><latestVersionNumber>${template.versions.length}</latestVersionNumber>${tagSetXml(template.tags)}`
 
 const JsonInput = S.Struct({
   TagKeys: S.String.pipe(S.Array, S.optionalKey),
   CostAllocationTagsStatus: S.Struct({ TagKey: S.String, Status: S.String }).pipe(S.Array, S.optionalKey),
   status: S.optionalKey(S.String),
-  includeMemberAccounts: S.optionalKey(S.Boolean),
-});
-type JsonInput = typeof JsonInput.Type;
-const decodeJsonInput = S.decodeUnknownEffect(S.fromJsonString(JsonInput));
-const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));
+  includeMemberAccounts: S.optionalKey(S.Boolean)
+})
+type JsonInput = typeof JsonInput.Type
+const decodeJsonInput = S.decodeUnknownEffect(S.fromJsonString(JsonInput))
+const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 
-type JsonHandler = (account: FakeAccount, input: JsonInput) => FakeResponse;
+type JsonHandler = (account: FakeAccount, input: JsonInput) => FakeResponse
 
 const listCostAllocationTags: JsonHandler = (account, input) =>
   json({
@@ -157,91 +159,91 @@ const listCostAllocationTags: JsonHandler = (account, input) =>
       A.fromIterable(account.costAllocationTags),
       A.filter(([key]) => input.TagKeys === undefined || A.contains(input.TagKeys, key)),
       A.map(([TagKey, Status]) => ({ TagKey, Status, Type: "UserDefined" }))
-    ),
-  });
+    )
+  })
 
 const updateCostAllocationTagsStatus: JsonHandler = (account, input) => {
-  const entries = input.CostAllocationTagsStatus ?? [];
-  const isKnown = (entry: { readonly TagKey: string }) => MutableHashMap.has(account.costAllocationTags, entry.TagKey);
-  const known = A.filter(entries, isKnown);
-  const unknown = A.filter(entries, (entry) => !isKnown(entry));
-  for (const entry of known) MutableHashMap.set(account.costAllocationTags, entry.TagKey, entry.Status);
+  const entries = input.CostAllocationTagsStatus ?? []
+  const isKnown = (entry: { readonly TagKey: string }) => MutableHashMap.has(account.costAllocationTags, entry.TagKey)
+  const known = A.filter(entries, isKnown)
+  const unknown = A.filter(entries, (entry) => !isKnown(entry))
+  for (const entry of known) MutableHashMap.set(account.costAllocationTags, entry.TagKey, entry.Status)
   const errors = A.map(unknown, (entry) => ({
     TagKey: entry.TagKey,
     Code: "TagKeysNotFoundException",
-    Message: "Tag key not found",
-  }));
-  return json(A.isArrayNonEmpty(errors) ? { Errors: errors } : {});
-};
+    Message: "Tag key not found"
+  }))
+  return json(A.isArrayNonEmpty(errors) ? { Errors: errors } : {})
+}
 
-const getComputeOptimizerEnrollment: JsonHandler = (account) => json(account.computeOptimizer);
+const getComputeOptimizerEnrollment: JsonHandler = (account) => json(account.computeOptimizer)
 
 const updateComputeOptimizerEnrollment: JsonHandler = (account, input) => {
   account.computeOptimizer = {
     status: input.status ?? "Inactive",
-    memberAccountsEnrolled: input.includeMemberAccounts ?? false,
-  };
-  return json({ status: input.status });
-};
+    memberAccountsEnrolled: input.includeMemberAccounts ?? false
+  }
+  return json({ status: input.status })
+}
 
 const listHubEnrollments: JsonHandler = (account) =>
   json({
     items: [{ accountId, status: account.costOptimizationHub.status }],
-    includeMemberAccounts: account.costOptimizationHub.includeMemberAccounts,
-  });
+    includeMemberAccounts: account.costOptimizationHub.includeMemberAccounts
+  })
 
 const updateHubEnrollment: JsonHandler = (account, input) => {
   account.costOptimizationHub = {
     status: input.status ?? "Inactive",
-    includeMemberAccounts: input.includeMemberAccounts ?? false,
-  };
-  return json({ status: input.status });
-};
+    includeMemberAccounts: input.includeMemberAccounts ?? false
+  }
+  return json({ status: input.status })
+}
 
 const awsJsonServicesByHostPrefix: ReadonlyArray<{
-  readonly prefix: string;
-  readonly service: string;
-  readonly operations: Readonly<Record<string, JsonHandler>>;
+  readonly prefix: string
+  readonly service: string
+  readonly operations: Readonly<Record<string, JsonHandler>>
 }> = [
   {
     prefix: "ce.",
     service: "ce",
     operations: {
       ListCostAllocationTags: listCostAllocationTags,
-      UpdateCostAllocationTagsStatus: updateCostAllocationTagsStatus,
-    },
+      UpdateCostAllocationTagsStatus: updateCostAllocationTagsStatus
+    }
   },
   {
     prefix: "compute-optimizer.",
     service: "compute-optimizer",
     operations: {
       GetEnrollmentStatus: getComputeOptimizerEnrollment,
-      UpdateEnrollmentStatus: updateComputeOptimizerEnrollment,
-    },
+      UpdateEnrollmentStatus: updateComputeOptimizerEnrollment
+    }
   },
   {
     prefix: "cost-optimization-hub.",
     service: "cost-optimization-hub",
-    operations: { ListEnrollmentStatuses: listHubEnrollments, UpdateEnrollmentStatus: updateHubEnrollment },
-  },
-];
+    operations: { ListEnrollmentStatuses: listHubEnrollments, UpdateEnrollmentStatus: updateHubEnrollment }
+  }
+]
 
 const numberedParamValues = (params: Record<string, string>, prefix: string): Array<string> =>
   pipe(
     R.toEntries(params),
     A.filter(([key]) => new RegExp(`^${prefix}\\.\\d+$`).test(key)),
     A.map(([, value]) => value)
-  );
+  )
 
 const numberedKeyValueParams = (params: Record<string, string>, prefix: string): Record<string, string> =>
   pipe(
     R.toEntries(params),
     A.flatMap(([key, value]) => {
-      const match = new RegExp(`^${prefix}\\.(\\d+)\\.Key$`).exec(key);
-      return match === null ? [] : [[value, params[`${prefix}.${match[1]}.Value`] ?? ""] as const];
+      const match = new RegExp(`^${prefix}\\.(\\d+)\\.Key$`).exec(key)
+      return match === null ? [] : [[value, params[`${prefix}.${match[1]}.Value`] ?? ""] as const]
     }),
     R.fromEntries
-  );
+  )
 
 const launchTemplateDataUnprefixed = (params: Record<string, string>): Record<string, string> =>
   pipe(
@@ -249,92 +251,92 @@ const launchTemplateDataUnprefixed = (params: Record<string, string>): Record<st
     A.filter(([key]) => Str.startsWith("LaunchTemplateData.")(key)),
     A.map(([key, value]) => [Str.slice("LaunchTemplateData.".length)(key), value] as const),
     R.fromEntries
-  );
+  )
 
 const templateById = (account: FakeAccount, id: string | undefined): LaunchTemplateRecord | undefined =>
-  id === undefined ? undefined : pipe(account.launchTemplates, MutableHashMap.get(id), O.getOrUndefined);
+  id === undefined ? undefined : pipe(account.launchTemplates, MutableHashMap.get(id), O.getOrUndefined)
 
 const templateNotFound = () =>
-  ec2Error("InvalidLaunchTemplateId.NotFound", "The specified launch template does not exist.");
+  ec2Error("InvalidLaunchTemplateId.NotFound", "The specified launch template does not exist.")
 
 const templateResponse = (operation: string, template: LaunchTemplateRecord) =>
-  xml(operation, `<launchTemplate>${launchTemplateXml(template)}</launchTemplate>`);
+  xml(operation, `<launchTemplate>${launchTemplateXml(template)}</launchTemplate>`)
 
-type Ec2Handler = (account: FakeAccount, operation: string, params: Record<string, string>) => FakeResponse;
+type Ec2Handler = (account: FakeAccount, operation: string, params: Record<string, string>) => FakeResponse
 
 const matchesFilter = (filter: ReadonlyArray<string>, value: string) =>
-  A.isReadonlyArrayEmpty(filter) || A.contains(filter, value);
+  A.isReadonlyArrayEmpty(filter) || A.contains(filter, value)
 
 const describeLaunchTemplates: Ec2Handler = (account, operation, params) => {
-  const ids = numberedParamValues(params, "LaunchTemplateId");
-  const names = numberedParamValues(params, "LaunchTemplateName");
+  const ids = numberedParamValues(params, "LaunchTemplateId")
+  const names = numberedParamValues(params, "LaunchTemplateName")
   const found = pipe(
     account.launchTemplates,
     MutableHashMap.values,
     A.fromIterable,
     A.filter((template) => matchesFilter(ids, template.id) && matchesFilter(names, template.name))
-  );
+  )
   if (A.isArrayEmpty(found) && A.isArrayNonEmpty(names)) {
     return ec2Error(
       "InvalidLaunchTemplateName.NotFoundException",
       "At least one of the launch templates specified in the request does not exist."
-    );
+    )
   }
-  if (A.isArrayEmpty(found) && A.isArrayNonEmpty(ids)) return templateNotFound();
+  if (A.isArrayEmpty(found) && A.isArrayNonEmpty(ids)) return templateNotFound()
   const items = A.join(
     A.map(found, (template) => `<item>${launchTemplateXml(template)}</item>`),
     ""
-  );
-  return xml(operation, `<launchTemplates>${items}</launchTemplates>`);
-};
+  )
+  return xml(operation, `<launchTemplates>${items}</launchTemplates>`)
+}
 
 const createLaunchTemplate: Ec2Handler = (account, operation, params) => {
-  const name = params.LaunchTemplateName ?? "";
+  const name = params.LaunchTemplateName ?? ""
   if (findLaunchTemplate(account, name) !== undefined) {
-    return ec2Error("InvalidLaunchTemplateName.AlreadyExistsException", `Launch template name already in use: ${name}`);
+    return ec2Error("InvalidLaunchTemplateName.AlreadyExistsException", `Launch template name already in use: ${name}`)
   }
-  const id = seedLaunchTemplate(account, name, numberedKeyValueParams(params, "TagSpecification.1.Tag"));
-  const template = templateById(account, id);
-  if (template === undefined) return templateNotFound();
-  template.versions[0] = launchTemplateDataUnprefixed(params);
-  return templateResponse(operation, template);
-};
+  const id = seedLaunchTemplate(account, name, numberedKeyValueParams(params, "TagSpecification.1.Tag"))
+  const template = templateById(account, id)
+  if (template === undefined) return templateNotFound()
+  template.versions[0] = launchTemplateDataUnprefixed(params)
+  return templateResponse(operation, template)
+}
 
 const createLaunchTemplateVersion: Ec2Handler = (account, operation, params) => {
-  const template = templateById(account, params.LaunchTemplateId);
-  if (template === undefined) return templateNotFound();
-  template.versions.push(launchTemplateDataUnprefixed(params));
+  const template = templateById(account, params.LaunchTemplateId)
+  if (template === undefined) return templateNotFound()
+  template.versions.push(launchTemplateDataUnprefixed(params))
   return xml(
     operation,
     `<launchTemplateVersion><launchTemplateId>${template.id}</launchTemplateId><versionNumber>${template.versions.length}</versionNumber></launchTemplateVersion>`
-  );
-};
+  )
+}
 
 const modifyLaunchTemplate: Ec2Handler = (account, operation, params) => {
-  const template = templateById(account, params.LaunchTemplateId);
-  if (template === undefined) return templateNotFound();
-  template.defaultVersion = Number(params.SetDefaultVersion ?? template.defaultVersion);
-  return templateResponse(operation, template);
-};
+  const template = templateById(account, params.LaunchTemplateId)
+  if (template === undefined) return templateNotFound()
+  template.defaultVersion = Number(params.SetDefaultVersion ?? template.defaultVersion)
+  return templateResponse(operation, template)
+}
 
 const deleteLaunchTemplate: Ec2Handler = (account, operation, params) => {
-  const template = templateById(account, params.LaunchTemplateId);
-  if (template === undefined) return templateNotFound();
-  MutableHashMap.remove(account.launchTemplates, template.id);
-  return templateResponse(operation, template);
-};
+  const template = templateById(account, params.LaunchTemplateId)
+  if (template === undefined) return templateNotFound()
+  MutableHashMap.remove(account.launchTemplates, template.id)
+  return templateResponse(operation, template)
+}
 
 const retag =
   (apply: (current: Record<string, string>, tags: Record<string, string>) => Record<string, string>): Ec2Handler =>
   (account, operation, params) => {
-    const tags = numberedKeyValueParams(params, "Tag");
+    const tags = numberedKeyValueParams(params, "Tag")
     const templates = A.flatMap(numberedParamValues(params, "ResourceId"), (id) => {
-      const template = templateById(account, id);
-      return template === undefined ? [] : [template];
-    });
-    for (const template of templates) template.tags = apply(template.tags, tags);
-    return xml(operation, "<return>true</return>");
-  };
+      const template = templateById(account, id)
+      return template === undefined ? [] : [template]
+    })
+    for (const template of templates) template.tags = apply(template.tags, tags)
+    return xml(operation, "<return>true</return>")
+  }
 
 const ec2Operations: Readonly<Record<string, Ec2Handler>> = {
   DescribeLaunchTemplates: describeLaunchTemplates,
@@ -343,13 +345,13 @@ const ec2Operations: Readonly<Record<string, Ec2Handler>> = {
   ModifyLaunchTemplate: modifyLaunchTemplate,
   DeleteLaunchTemplate: deleteLaunchTemplate,
   CreateTags: retag((current, tags) => ({ ...current, ...tags })),
-  DeleteTags: retag((current, tags) => R.filter(current, (_, key) => !(key in tags))),
-};
+  DeleteTags: retag((current, tags) => R.filter(current, (_, key) => !(key in tags)))
+}
 
-const decoder = new TextDecoder();
+const decoder = new TextDecoder()
 
 const bodyText = (request: HttpClientRequest.HttpClientRequest): string =>
-  request.body._tag === "Uint8Array" ? decoder.decode(request.body.body) : "";
+  request.body._tag === "Uint8Array" ? decoder.decode(request.body.body) : ""
 
 const lastSegment = (target: string) =>
   pipe(
@@ -357,7 +359,7 @@ const lastSegment = (target: string) =>
     Str.split("."),
     A.last,
     O.getOrElse(() => target)
-  );
+  )
 
 const routeJson = Effect.fn("FakeAws.routeJson")(function* (
   account: FakeAccount,
@@ -365,46 +367,46 @@ const routeJson = Effect.fn("FakeAws.routeJson")(function* (
   text: string,
   host: string
 ) {
-  const operation = lastSegment(target);
-  const input = yield* decodeJsonInput(text === "" ? "{}" : text);
-  const service = A.findFirst(awsJsonServicesByHostPrefix, (candidate) => Str.startsWith(candidate.prefix)(host));
-  if (O.isNone(service)) return jsonError("UnknownServiceException", host);
-  account.calls.push(`${service.value.service}:${operation}`);
-  const handler = service.value.operations[operation];
-  return handler === undefined ? jsonError("UnknownOperationException", operation) : handler(account, input);
-});
+  const operation = lastSegment(target)
+  const input = yield* decodeJsonInput(text === "" ? "{}" : text)
+  const service = A.findFirst(awsJsonServicesByHostPrefix, (candidate) => Str.startsWith(candidate.prefix)(host))
+  if (O.isNone(service)) return jsonError("UnknownServiceException", host)
+  account.calls.push(`${service.value.service}:${operation}`)
+  const handler = service.value.operations[operation]
+  return handler === undefined ? jsonError("UnknownOperationException", operation) : handler(account, input)
+})
 
 const routeEc2 = (account: FakeAccount, text: string): FakeResponse => {
-  const params = R.fromEntries(new URLSearchParams(text).entries());
-  const operation = params.Action ?? "";
-  account.calls.push(`ec2:${operation}`);
-  const handler = ec2Operations[operation];
+  const params = R.fromEntries(new URLSearchParams(text).entries())
+  const operation = params.Action ?? ""
+  account.calls.push(`ec2:${operation}`)
+  const handler = ec2Operations[operation]
   return handler === undefined
     ? ec2Error("InvalidAction", `unsupported operation ${operation}`)
-    : handler(account, operation, params);
-};
+    : handler(account, operation, params)
+}
 
 const route = Effect.fn("FakeAws.route")(function* (
   account: FakeAccount,
   request: HttpClientRequest.HttpClientRequest,
   url: URL
 ) {
-  const target = request.headers["x-amz-target"];
-  const text = bodyText(request);
-  return target === undefined ? routeEc2(account, text) : yield* routeJson(account, target, text, url.hostname);
-});
+  const target = request.headers["x-amz-target"]
+  const text = bodyText(request)
+  return target === undefined ? routeEc2(account, text) : yield* routeJson(account, target, text, url.hostname)
+})
 
 const fakeAccountHttpClient = (account: FakeAccount): HttpClient.HttpClient =>
   HttpClient.make(
     Effect.fn("FakeAws.send")(function* (request, url) {
-      const response = yield* route(account, request, url);
-      const body = response.json === undefined ? response.body : yield* encodeJson(response.json);
+      const response = yield* route(account, request, url)
+      const body = response.json === undefined ? response.body : yield* encodeJson(response.json)
       return HttpClientResponse.fromWeb(
         request,
         new Response(body, { status: response.status, headers: { "content-type": response.contentType } })
-      );
+      )
     }, Effect.orDie)
-  );
+  )
 
 const environment = Layer.succeed(
   AWSEnvironment,
@@ -415,16 +417,16 @@ const environment = Layer.succeed(
       accessKeyId: Redacted.make("test"),
       secretAccessKey: Redacted.make("test"),
       sessionToken: undefined,
-      region,
-    }),
+      region
+    })
   })
-);
+)
 
 const providersOnFakeEnvironment = (account: FakeAccount) =>
   AwsExtras.providers.pipe(
     Layer.provide(environment),
     Layer.provideMerge(Layer.succeed(HttpClient.HttpClient, fakeAccountHttpClient(account)))
-  );
+  )
 
 /**
  * One isolated fake account plus the `@alchemy.run/test` API bound to it.
@@ -432,7 +434,7 @@ const providersOnFakeEnvironment = (account: FakeAccount) =>
  */
 /** Failure surfaced by a scratch deploy or destroy (engine and provider errors are tagged). */
 export interface StackFailure {
-  readonly _tag: string;
+  readonly _tag: string
 }
 
 /**
@@ -441,25 +443,25 @@ export interface StackFailure {
  * diagnostics.
  */
 export interface TypedStack {
-  deploy<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<Input.Resolve<A>, StackFailure>;
-  destroy(options?: { readonly include?: never; readonly exclude?: never }): Effect.Effect<void, StackFailure>;
+  deploy<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<Input.Resolve<A>, StackFailure>
+  destroy(options?: { readonly include?: never; readonly exclude?: never }): Effect.Effect<void, StackFailure>
 }
 
 export const harness = (seed?: Parameters<typeof makeAccount>[0]) => {
-  const account = makeAccount(seed);
-  const { test } = Test.make({ providers: providersOnFakeEnvironment(account), state: inMemoryState() });
+  const account = makeAccount(seed)
+  const { test } = Test.make({ providers: providersOnFakeEnvironment(account), state: inMemoryState() })
   const provider = (name: string, body: (stack: TypedStack) => Effect.Effect<void, StackFailure>) =>
     test.provider(name, (stack) => {
-      const typed: TypedStack = stack;
-      return body(typed);
-    });
+      const typed: TypedStack = stack
+      return body(typed)
+    })
   return {
     account,
     provider,
     findLaunchTemplate: (name: string) => findLaunchTemplate(account, name),
-    seedLaunchTemplate: (name: string, tags?: Record<string, string>) => seedLaunchTemplate(account, name, tags),
-  };
-};
+    seedLaunchTemplate: (name: string, tags?: Record<string, string>) => seedLaunchTemplate(account, name, tags)
+  }
+}
 
 /**
  * Run a deploy expected to fail and return its failure; a success fails the
@@ -471,15 +473,15 @@ export const deployFailure =
     stack.deploy(effect).pipe(
       Effect.flip,
       Effect.mapError((): StackFailure => ({ _tag: "UnexpectedDeploySuccess" }))
-    );
+    )
 
 /** Every `_tag` in a failure and its nested causes, outermost first. */
 export const failureTags = (failure: unknown): Array<string> => {
-  const tags: Array<string> = [];
-  let current: unknown = failure;
+  const tags: Array<string> = []
+  let current: unknown = failure
   while (P.hasProperty(current, "_tag") && P.isString(current._tag)) {
-    tags.push(current._tag);
-    current = P.hasProperty(current, "cause") ? current.cause : undefined;
+    tags.push(current._tag)
+    current = P.hasProperty(current, "cause") ? current.cause : undefined
   }
-  return tags;
-};
+  return tags
+}

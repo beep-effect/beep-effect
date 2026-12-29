@@ -20,7 +20,7 @@
  * @since 0.0.0
  */
 
-import { LabelFace } from "./LabelOutline.ts";
+import { LabelFace } from "./LabelOutline.ts"
 
 /**
  * Sans label face, metric-compatible with Arial.
@@ -63,8 +63,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 569, 127],
         ["Q", 728, 127, 802, 269],
         ["Q", 876, 411, 876, 705],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "1": {
       advance: 1139,
@@ -82,8 +82,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 696, 153],
         ["L", 1039, 153],
         ["L", 1039, 0],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "2": {
       advance: 1139,
@@ -121,8 +121,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 301, 153],
         ["L", 1036, 153],
         ["L", 1036, 0],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "3": {
       advance: 1139,
@@ -170,8 +170,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 715, 719],
         ["Q", 873, 702, 961, 613],
         ["Q", 1049, 524, 1049, 389],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "4": {
       advance: 1139,
@@ -199,8 +199,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 229, 481],
         ["L", 213, 461],
         ["L", 711, 461],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "5": {
       advance: 1139,
@@ -236,8 +236,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 598, 899],
         ["Q", 806, 899, 929.5, 777],
         ["Q", 1053, 655, 1053, 459],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "6": {
       advance: 1139,
@@ -281,8 +281,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 588, 125],
         ["Q", 718, 125, 792, 212.5],
         ["Q", 866, 300, 866, 453],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "7": {
       advance: 1139,
@@ -301,8 +301,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 105, 1256],
         ["L", 105, 1409],
         ["L", 1036, 1409],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "8": {
       advance: 1139,
@@ -361,8 +361,8 @@ export const SANS_FACE = LabelFace.make({
         ["L", 572, 115],
         ["Q", 719, 115, 791, 185.5],
         ["Q", 863, 256, 863, 410],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "9": {
       advance: 1139,
@@ -408,8 +408,8 @@ export const SANS_FACE = LabelFace.make({
         ["Q", 635, 623, 702, 658.5],
         ["Q", 769, 694, 807.5, 759],
         ["Q", 846, 824, 846, 907],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     F: {
       advance: 1251,
@@ -426,13 +426,13 @@ export const SANS_FACE = LabelFace.make({
         ["L", 168, 1409],
         ["L", 1169, 1409],
         ["L", 1169, 1253],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     I: {
       advance: 569,
       ink: [189, 0, 380, 1409],
-      commands: [["M", 380, 0], ["L", 189, 0], ["L", 189, 1409], ["L", 380, 1409], ["L", 380, 0], ["Z"]],
+      commands: [["M", 380, 0], ["L", 189, 0], ["L", 189, 1409], ["L", 380, 1409], ["L", 380, 0], ["Z"]]
     },
     G: {
       advance: 1593,
@@ -470,26 +470,26 @@ export const SANS_FACE = LabelFace.make({
         ["Q", 592, -20, 432, 68],
         ["Q", 272, 156, 187.5, 321.5],
         ["Q", 103, 487, 103, 711],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     ".": {
       advance: 569,
       ink: [187, 0, 382, 219],
-      commands: [["M", 382, 0], ["L", 187, 0], ["L", 187, 219], ["L", 382, 219], ["L", 382, 0], ["Z"]],
+      commands: [["M", 382, 0], ["L", 187, 0], ["L", 187, 219], ["L", 382, 219], ["L", 382, 0], ["Z"]]
     },
     "/": {
       advance: 569,
       ink: [0, -20, 569, 1484],
-      commands: [["M", 162, -20], ["L", 0, -20], ["L", 411, 1484], ["L", 569, 1484], ["L", 162, -20], ["Z"]],
+      commands: [["M", 162, -20], ["L", 0, -20], ["L", 411, 1484], ["L", 569, 1484], ["L", 162, -20], ["Z"]]
     },
     " ": {
       advance: 569,
       ink: [0, 0, 0, 0],
-      commands: [],
-    },
-  },
-});
+      commands: []
+    }
+  }
+})
 
 /**
  * Serif label face, metric-compatible with Times New Roman.
@@ -531,8 +531,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 506, 59],
         ["Q", 638, 59, 700, 204.5],
         ["Q", 762, 350, 762, 676],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "1": {
       advance: 1024,
@@ -550,8 +550,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 184, 1130],
         ["L", 575, 1352],
         ["L", 627, 1352],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "2": {
       advance: 1024,
@@ -587,8 +587,8 @@ export const SERIF_FACE = LabelFace.make({
         ["Q", 321, 245, 221, 154],
         ["L", 221, 154],
         ["L", 911, 154],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "3": {
       advance: 1024,
@@ -638,8 +638,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 590, 702],
         ["Q", 772, 681, 858, 597.5],
         ["Q", 944, 514, 944, 365],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "4": {
       advance: 1024,
@@ -663,8 +663,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 633, 1113],
         ["L", 153, 438],
         ["L", 638, 438],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "5": {
       advance: 1024,
@@ -702,8 +702,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 254, 1188],
         ["L", 254, 760],
         ["Q", 362, 784, 485, 784],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "6": {
       advance: 1024,
@@ -749,8 +749,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 272, 657],
         ["Q", 272, 352, 341, 205.5],
         ["Q", 410, 59, 549, 59],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "7": {
       advance: 1024,
@@ -766,8 +766,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 238, 0],
         ["L", 825, 1188],
         ["L", 236, 1188],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "8": {
       advance: 1024,
@@ -825,8 +825,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 508, 754],
         ["Q", 620, 754, 672.5, 815.5],
         ["Q", 725, 877, 725, 1014],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "9": {
       advance: 1024,
@@ -870,8 +870,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 756, 682],
         ["Q", 756, 989, 695.5, 1132.5],
         ["Q", 635, 1276, 500, 1276],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     F: {
       advance: 1139,
@@ -902,8 +902,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 911, 440],
         ["L", 850, 440],
         ["L", 819, 602],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     I: {
       advance: 682,
@@ -922,8 +922,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 610, 1341],
         ["L", 610, 1288],
         ["L", 438, 1262],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     G: {
       advance: 1479,
@@ -963,8 +963,8 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 1415, 586],
         ["L", 1415, 532],
         ["L", 1284, 506],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     ".": {
       advance: 512,
@@ -983,18 +983,18 @@ export const SERIF_FACE = LabelFace.make({
         ["L", 256, 213],
         ["Q", 307, 213, 342, 178],
         ["Q", 377, 143, 377, 92],
-        ["Z"],
-      ],
+        ["Z"]
+      ]
     },
     "/": {
       advance: 569,
       ink: [0, -20, 569, 1350],
-      commands: [["M", 569, 1350], ["L", 100, -20], ["L", 0, -20], ["L", 471, 1350], ["L", 569, 1350], ["Z"]],
+      commands: [["M", 569, 1350], ["L", 100, -20], ["L", 0, -20], ["L", 471, 1350], ["L", 569, 1350], ["Z"]]
     },
     " ": {
       advance: 512,
       ink: [0, 0, 0, 0],
-      commands: [],
-    },
-  },
-});
+      commands: []
+    }
+  }
+})

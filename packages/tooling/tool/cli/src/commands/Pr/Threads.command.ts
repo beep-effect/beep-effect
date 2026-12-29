@@ -5,18 +5,19 @@
  * @since 0.0.0
  */
 
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Effect from "effect/Effect";
-import { pipe } from "effect/Function";
-import * as O from "effect/Option";
-import { numberArgument } from "./internal/PullRequest.ts";
-import { readReviewThreads } from "./internal/ReviewThreads.ts";
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Command from "effect/cli/Command"
+
+import { numberArgument } from "./internal/PullRequest.ts"
+import { readReviewThreads } from "./internal/ReviewThreads.ts"
 
 const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number: number) {
-  const threads = yield* readReviewThreads(cwd, number);
-  const waiting = A.filter(threads, (thread) => thread.waiting);
+  const threads = yield* readReviewThreads(cwd, number)
+  const waiting = A.filter(threads, (thread) => thread.waiting)
   yield* Effect.forEach(
     waiting,
     ({ comments, id, place }) => {
@@ -25,15 +26,15 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
           author,
           O.map((actor) => actor.login),
           O.getOrElse(() => "ghost")
-        );
-        return `@${login}:\n${body}\n`;
-      });
-      return Console.log(A.join([`${id} ${place}`, ...spoken], "\n"));
+        )
+        return `@${login}:\n${body}\n`
+      })
+      return Console.log(A.join([`${id} ${place}`, ...spoken], "\n"))
     },
     { concurrency: 1, discard: true }
-  );
-  return yield* Console.log(`${waiting.length} review thread(s) of #${number} wait for an answer.`);
-});
+  )
+  return yield* Console.log(`${waiting.length} review thread(s) of #${number} wait for an answer.`)
+})
 
 /**
  * Prints each review thread that waits for an answer, with its comments.
@@ -58,4 +59,4 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
  */
 export const threadsCommand = Command.make("threads", { number: numberArgument }, ({ number }) =>
   printThreads(process.cwd(), number)
-).pipe(Command.withDescription("List the review threads of a pull request that wait for an answer."));
+).pipe(Command.withDescription("List the review threads of a pull request that wait for an answer."))

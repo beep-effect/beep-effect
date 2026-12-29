@@ -5,27 +5,28 @@
  * @since 0.0.0
  */
 
-import { DuckDb } from "@beep/duckdb";
-import { $LawPracticeServerId } from "@beep/identity/packages";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, flow } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import type * as AST from "effect/SchemaAST"
+import * as Str from "effect/String"
+
+import type { DuckDbConnectionOptions } from "@beep/duckdb"
+import { DuckDb } from "@beep/duckdb"
+import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   PracticeKgDocumentToolRow,
   PracticeKgEmailToolRow,
   PracticeKgFamilyToolRow,
-  PracticeKgGraphToolRow,
-} from "@beep/law-practice-use-cases/server";
-import { SchemaUtils } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { dual, flow } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import type { DuckDbConnectionOptions } from "@beep/duckdb";
-import type * as Path from "effect/Path";
-import type * as AST from "effect/SchemaAST";
+  PracticeKgGraphToolRow
+} from "@beep/law-practice-use-cases/server"
+import { SchemaUtils } from "@beep/schema"
 
-const $I = $LawPracticeServerId.create("PracticeKg.rows");
+const $I = $LawPracticeServerId.create("PracticeKg.rows")
 
 /**
  * Catalog row decoded from the corpus DuckDB `corpus_organized` join.
@@ -95,10 +96,10 @@ export class PracticeKgCatalogRow extends S.Opaque<PracticeKgCatalogRow, { reado
     runLabel: S.String,
     sizeBytes: S.Finite,
     sourceLabel: S.String,
-    sourceRelativePath: S.String,
+    sourceRelativePath: S.String
   }).pipe(
     $I.annoteSchema("PracticeKgCatalogRow", {
-      description: "One digest-identified corpus document as joined from the catalog DuckDB organize view.",
+      description: "One digest-identified corpus document as joined from the catalog DuckDB organize view."
     })
   )
 ) {}
@@ -146,10 +147,10 @@ export class PracticeKgEnrichmentRow extends S.Opaque<PracticeKgEnrichmentRow, {
     inventionTitle: S.NullOr(S.String),
     parentApplicationNumbers: S.String,
     patentNumber: S.NullOr(S.String),
-    status: S.String,
+    status: S.String
   }).pipe(
     $I.annoteSchema("PracticeKgEnrichmentRow", {
-      description: "One USPTO enrichment candidate joined to a docket family from the catalog DuckDB.",
+      description: "One USPTO enrichment candidate joined to a docket family from the catalog DuckDB."
     })
   )
 ) {}
@@ -193,10 +194,10 @@ export class PracticeKgDocketReferenceRow extends S.Opaque<
     client: S.NonEmptyString,
     digest: S.NonEmptyString,
     docket: S.NonEmptyString,
-    family: S.NonEmptyString,
+    family: S.NonEmptyString
   }).pipe(
     $I.annoteSchema("PracticeKgDocketReferenceRow", {
-      description: "One client-prefixed docket-family reference found in a docket document's text.",
+      description: "One client-prefixed docket-family reference found in a docket document's text."
     })
   )
 ) {}
@@ -236,10 +237,10 @@ export class PracticeKgNumberMentionRow extends S.Opaque<
   S.Struct({
     digest: S.NonEmptyString,
     number: S.NonEmptyString,
-    source: S.Literals(["filename", "text"]),
+    source: S.Literals(["filename", "text"])
   }).pipe(
     $I.annoteSchema("PracticeKgNumberMentionRow", {
-      description: "One USPTO number mentioned by a docket document, with where it was found.",
+      description: "One USPTO number mentioned by a docket document, with where it was found."
     })
   )
 ) {}
@@ -252,7 +253,7 @@ const provideScopedLayer =
       Layer.build,
       Effect.flatMap((context) => effect.pipe(Effect.provide(context))),
       Effect.scoped
-    );
+    )
 
 /**
  * Run an effect against a node-backed DuckDB connection for the given options.
@@ -283,7 +284,7 @@ const provideScopedLayer =
  * @category layers
  * @since 0.0.0
  */
-export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLayer(DuckDb.makeNodeLayer(options));
+export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLayer(DuckDb.makeNodeLayer(options))
 
 /**
  * Strip a required prefix, returning `None` when the prefix is absent.
@@ -311,7 +312,7 @@ export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLay
  * @since 0.0.0
  */
 export const stripPrefix = (prefix: string) =>
-  flow(O.liftPredicate(Str.startsWith(prefix)), O.map(Str.slice(Str.length(prefix))));
+  flow(O.liftPredicate(Str.startsWith(prefix)), O.map(Str.slice(Str.length(prefix))))
 
 /**
  * Decode graph-tool query rows.
@@ -328,9 +329,9 @@ export const stripPrefix = (prefix: string) =>
  * @since 0.0.0
  */
 export const decodePracticeKgGraphRows: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgGraphToolRow>, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgGraphToolRow>, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgGraphToolRow)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgGraphToolRow>, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgGraphToolRow>, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgGraphToolRow)))
 /**
  * Decode docket-family query rows.
  *
@@ -346,11 +347,9 @@ export const decodePracticeKgGraphRows: {
  * @since 0.0.0
  */
 export const decodePracticeKgFamilyRows: {
-  (
-    options?: AST.ParseOptions
-  ): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgFamilyToolRow>, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgFamilyToolRow>, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgFamilyToolRow)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgFamilyToolRow>, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgFamilyToolRow>, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgFamilyToolRow)))
 /**
  * Decode corpus-document query rows.
  *
@@ -368,9 +367,9 @@ export const decodePracticeKgFamilyRows: {
 export const decodePracticeKgDocumentRows: {
   (
     options?: AST.ParseOptions
-  ): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgDocumentToolRow>, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgDocumentToolRow>, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgDocumentToolRow)));
+  ): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgDocumentToolRow>, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgDocumentToolRow>, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgDocumentToolRow)))
 /**
  * Decode email-header query rows.
  *
@@ -386,9 +385,9 @@ export const decodePracticeKgDocumentRows: {
  * @since 0.0.0
  */
 export const decodePracticeKgEmailRows: {
-  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>;
-  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>;
-} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgEmailToolRow)));
+  (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>
+  (input: unknown, options?: AST.ParseOptions): Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>
+} = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(S.Array(PracticeKgEmailToolRow)))
 
 /**
  * Convert any decoded tool row to the generic record accepted by the
@@ -405,7 +404,7 @@ export const decodePracticeKgEmailRows: {
  * @category mappers
  * @since 0.0.0
  */
-export const toToolRecord = <Row extends object>(row: Row): { [K in keyof Row]: Row[K] } => ({ ...row });
+export const toToolRecord = <Row extends object>(row: Row): { [K in keyof Row]: Row[K] } => ({ ...row })
 
 /**
  * Resolve optional external-corpus pointers with the platform path service.
@@ -425,12 +424,12 @@ export const addPracticeKgCorpusPointers: {
   (
     corpusRoot: string | undefined,
     path: Path.Path
-  ): (rows: ReadonlyArray<PracticeKgDocumentToolRow>) => ReadonlyArray<PracticeKgDocumentToolRow>;
+  ): (rows: ReadonlyArray<PracticeKgDocumentToolRow>) => ReadonlyArray<PracticeKgDocumentToolRow>
   (
     rows: ReadonlyArray<PracticeKgDocumentToolRow>,
     corpusRoot: string | undefined,
     path: Path.Path
-  ): ReadonlyArray<PracticeKgDocumentToolRow>;
+  ): ReadonlyArray<PracticeKgDocumentToolRow>
 } = dual(
   3,
   (
@@ -441,11 +440,11 @@ export const addPracticeKgCorpusPointers: {
     A.map(rows, (row) => {
       const pointer = O.all({
         relative: O.fromNullOr(row.sourceRelativePath),
-        root: O.fromUndefinedOr(corpusRoot),
+        root: O.fromUndefinedOr(corpusRoot)
       }).pipe(
         O.map(({ relative, root }) => path.join(root, relative)),
         O.getOrNull
-      );
-      return PracticeKgDocumentToolRow.make({ ...row, pointer });
+      )
+      return PracticeKgDocumentToolRow.make({ ...row, pointer })
     })
-);
+)

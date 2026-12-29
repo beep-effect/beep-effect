@@ -15,11 +15,12 @@
  * @packageDocumentation
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
-import { Sha256PrefixedDigest } from "./Sha256.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("ContentHash");
+import { Sha256PrefixedDigest } from "./Sha256.ts"
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("ContentHash")
 
 /**
  * A content-addressed identifier: the SHA-256 digest of a versioned,
@@ -49,15 +50,15 @@ const $I = $SchemaId.create("ContentHash");
 export const ContentHash = Sha256PrefixedDigest.pipe(
   S.brand("ContentHash"),
   $I.annoteSchema("ContentHash", {
-    description: "A content-addressed identifier: the SHA-256 digest of a versioned, domain-tagged canonical preimage.",
+    description: "A content-addressed identifier: the SHA-256 digest of a versioned, domain-tagged canonical preimage."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ContentHash = typeof ContentHash.Type;
+export type ContentHash = typeof ContentHash.Type
 
 /**
  * A versioned domain tag such as `activity/v1`: the first element of every
@@ -92,21 +93,21 @@ export const DomainTag = S.String.check(
     $I.annote("DomainTagPattern", {
       title: "Domain Tag",
       description: "A lowercase domain name, a slash and a positive version number.",
-      message: "Expected a domain tag of the form <domain>/v<n>.",
+      message: "Expected a domain tag of the form <domain>/v<n>."
     })
   )
 ).pipe(
   S.brand("DomainTag"),
   $I.annoteSchema("DomainTag", {
-    description: "The versioned domain separator hashed as the head of every content-hash preimage.",
+    description: "The versioned domain separator hashed as the head of every content-hash preimage."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type DomainTag = typeof DomainTag.Type;
+export type DomainTag = typeof DomainTag.Type
 
 /**
  * The id of one `prov:Activity` run: a {@link ContentHash} minted from the
@@ -135,12 +136,12 @@ export type DomainTag = typeof DomainTag.Type;
 export const ActivityId = ContentHash.pipe(
   S.brand("ActivityId"),
   $I.annoteSchema("ActivityId", {
-    description: "Content hash identifying one prov:Activity run, minted from its start-time facts.",
+    description: "Content hash identifying one prov:Activity run, minted from its start-time facts."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type ActivityId = typeof ActivityId.Type;
+export type ActivityId = typeof ActivityId.Type

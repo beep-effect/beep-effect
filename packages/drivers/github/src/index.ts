@@ -43,18 +43,18 @@ export {
   InstallationToken,
   PermissionName,
   RepositoryName,
-  TokenRequest,
-} from "./GitHubApp.ts";
+  TokenRequest
+} from "./GitHubApp.ts"
 export {
   GitHubClient,
   GitHubClientOptions,
   type GitHubClientShape,
   GitHubFixtures,
-  RecordedCall,
-} from "./GitHubClient.ts";
-export { CommitFile, FileStatus } from "./GitHubCommit.ts";
-export { GitHubContent, type GitHubContentShape } from "./GitHubContent.ts";
-export { GitHubError, GitHubErrorKind, GitHubValidationCode, GitHubValidationEntry } from "./GitHubError.ts";
+  RecordedCall
+} from "./GitHubClient.ts"
+export { CommitFile, FileStatus } from "./GitHubCommit.ts"
+export { GitHubContent, type GitHubContentShape } from "./GitHubContent.ts"
+export { GitHubError, GitHubErrorKind, GitHubValidationCode, GitHubValidationEntry } from "./GitHubError.ts"
 export {
   AppliedSettings,
   GitHubRepository,
@@ -64,9 +64,9 @@ export {
   type RepositoryPatch,
   type RepositorySettings,
   SECURITY_ANALYSIS_STATUS_FIELDS,
-  transformSecurityAndAnalysis,
-} from "./GitHubRepository.ts";
-export { GitHubGraphQLError, GraphQLDocument, GraphQLErrorEntry } from "./GraphQL.ts";
+  transformSecurityAndAnalysis
+} from "./GitHubRepository.ts"
+export { GitHubGraphQLError, GraphQLDocument, GraphQLErrorEntry } from "./GraphQL.ts"
 export {
   MergeMethod,
   MergeQueueEntry,
@@ -74,17 +74,12 @@ export {
   PullRequest,
   PullRequestInfo,
   type PullRequestShape,
-  UpsertedPullRequest,
-} from "./PullRequest.ts";
-export {
-  CommentMarker,
-  CommentRecord,
-  PullRequestComment,
-  type PullRequestCommentShape,
-} from "./PullRequestComment.ts";
-export { InvalidRepoRefError, Repo, RepoRef } from "./Repo.ts";
-export { RateLimitSnapshot, RetryableFailure, RetryPolicy } from "./Resilience.ts";
-export { PageOptions, RequestExtras as RestExtras } from "./Rest.ts";
+  UpsertedPullRequest
+} from "./PullRequest.ts"
+export { CommentMarker, CommentRecord, PullRequestComment, type PullRequestCommentShape } from "./PullRequestComment.ts"
+export { InvalidRepoRefError, Repo, RepoRef } from "./Repo.ts"
+export { RateLimitSnapshot, RetryableFailure, RetryPolicy } from "./Resilience.ts"
+export { PageOptions, RequestExtras as RestExtras } from "./Rest.ts"
 export {
   DiffSide,
   isOutstanding,
@@ -96,20 +91,20 @@ export {
   ReviewThreadPage,
   ReviewThreadPageInfo,
   type ReviewThreadShape,
-  ReviewThreads,
-} from "./ReviewThread.ts";
+  ReviewThreads
+} from "./ReviewThread.ts"
 export {
   ExtraPermission,
   PermissionGap,
   PermissionLevel,
   PermissionResult,
   TokenPermissionError,
-  TokenPermissions,
-} from "./TokenPermissions.ts";
+  TokenPermissions
+} from "./TokenPermissions.ts"
 export type {
   Data as RestData,
   Item as RestItem,
   PaginatingRoute as RestPaginatingRoute,
   Params as RestParams,
-  Route as RestRoute,
-} from "./Rest.ts";
+  Route as RestRoute
+} from "./Rest.ts"

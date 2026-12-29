@@ -1,48 +1,50 @@
-import { IRI } from "@beep/identity/Iri";
-import { $I as $BeepId } from "@beep/identity/packages";
-import { iri, mint, namespace } from "@beep/identity/Registry";
-import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-runner/FastCheckRuns";
-import { describe, expect, expectTypeOf } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import snapshot from "../registry/term-snapshot.json" with { type: "json" };
+import { describe, expect, expectTypeOf } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const runs = { arbitrary: fcRuns(100) };
-const isIri = S.is(IRI);
+import { IRI } from "@beep/identity/Iri"
+import { iri, mint, namespace } from "@beep/identity/Registry"
+import { $I as $BeepId } from "@beep/identity/packages"
+import { it } from "@beep/test-runner"
+import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+
+import snapshot from "../registry/term-snapshot.json" with { type: "json" }
+
+const runs = { arbitrary: fcRuns(100) }
+const isIri = S.is(IRI)
 
 const Segment = S.String.check(
   S.isNonEmpty(),
   S.makeFilter((segment: string) => !Str.startsWith("/")(segment) && !Str.endsWith("/")(segment))
-);
+)
 
-const $SemanticFoundation = $BeepId.create("ontology").create("semantic-foundation");
-const graphIdentity = $BeepId.create("practice-kg");
+const $SemanticFoundation = $BeepId.create("ontology").create("semantic-foundation")
+const graphIdentity = $BeepId.create("practice-kg")
 
 describe("kept internal values preserve stored composer bytes and stable instance namespaces", () => {
   it("declares the XMP namespace recorded media carry", () => {
-    expect(namespace("beepQA").iri).toBe(`${$BeepId.create("qa").create("1.0").iri}/`);
-    expectTypeOf(namespace("beepQA").iri).toEqualTypeOf<"https://beep-effect.com/ns/qa/1.0/">();
-  });
+    expect(namespace("beepQA").iri).toBe(`${$BeepId.create("qa").create("1.0").iri}/`)
+    expectTypeOf(namespace("beepQA").iri).toEqualTypeOf<"https://beep-effect.com/ns/qa/1.0/">()
+  })
 
   it("declares the practice KG graph bases, one per node kind", () => {
-    const kinds = ["client", "docket_family", "docket", "application", "patent", "document", "email_archive"] as const;
+    const kinds = ["client", "docket_family", "docket", "application", "patent", "document", "email_archive"] as const
     for (const kind of kinds) {
       expect(iri(`practice-kg:${kind}`), "packages/law-practice/server/src/PracticeKg.projections.ts: graphIri").toBe(
         graphIdentity.create(kind).iri
-      );
+      )
     }
-  });
+  })
 
   it("declares the published ontology and vocabulary namespaces", () => {
-    expect(namespace("semantic-foundation").iri).toBe(`${$SemanticFoundation.iri}/`);
+    expect(namespace("semantic-foundation").iri).toBe(`${$SemanticFoundation.iri}/`)
     expect(mint("semantic-foundation", "taxonomy", "legal-intake")).toBe(
       $SemanticFoundation.create("taxonomy/legal-intake").iri
-    );
-    expect(namespace("semantica").iri).toBe(`${$BeepId.create("semantica").iri}/`);
-    expect(namespace("lejeune").iri).toBe(`${$BeepId.create("lejeune").create("ontology").iri}/`);
-  });
+    )
+    expect(namespace("semantica").iri).toBe(`${$BeepId.create("semantica").iri}/`)
+    expect(namespace("lejeune").iri).toBe(`${$BeepId.create("lejeune").create("ontology").iri}/`)
+  })
 
   it("publishes every kept namespace IRI in the term snapshot", () => {
     const prefixes = [
@@ -58,25 +60,25 @@ describe("kept internal values preserve stored composer bytes and stable instanc
       "schemas",
       "semantic-foundation",
       "semantica",
-      "skill-contract",
-    ] as const;
+      "skill-contract"
+    ] as const
     for (const prefix of prefixes) {
-      expect(snapshot.terms).toContain(namespace(prefix).iri);
+      expect(snapshot.terms).toContain(namespace(prefix).iri)
       expect(A.some(snapshot.namespaces, (row) => row.prefix === prefix && row.iri === namespace(prefix).iri)).toBe(
         true
-      );
+      )
     }
-  });
+  })
 
   it.prop(
     "mints composer bytes under a kept instance base and refuses bytes invalid in an IRI",
     [Segment, Segment],
     ([kind, key]) => {
       const sameBytes = (minted: () => string, composed: string) =>
-        isIri(composed) ? expect(minted()).toBe(composed) : expect(minted).toThrow();
-      sameBytes(() => mint("practice-kg:client", key), graphIdentity.create("client").create(key).iri);
-      sameBytes(() => mint("semantic-foundation", kind, key), $SemanticFoundation.create(kind).create(key).iri);
+        isIri(composed) ? expect(minted()).toBe(composed) : expect(minted).toThrow()
+      sameBytes(() => mint("practice-kg:client", key), graphIdentity.create("client").create(key).iri)
+      sameBytes(() => mint("semantic-foundation", kind, key), $SemanticFoundation.create(kind).create(key).iri)
     },
     runs
-  );
-});
+  )
+})

@@ -103,11 +103,11 @@ inside `@beep/repo-cli`, not in repository-level scripts.
 Root quality scripts such as `lint`, `lint:fix`, `check`, `test`, `build`, and
 `audit` are thin aliases into `beep-cli`. The `lint:fix` alias uses
 `beep-cli lint --fix`; for an unscoped clean working tree it exits before the
-full command tree loads, and for changed files it applies Biome only to the
+full command tree loads, and for changed files it applies Oxfmt only to the
 changed file set. Use `bun run lint:fix --full` or `bun run lint:fix --repo`
 when the aggregate Turbo `lint:fix` lane is required. Root lint Turbo lanes add
 `--concurrency=3` by default to avoid saturating local machines with many
-parallel package-level Biome workers; pass an explicit `--concurrency` value
+parallel package-level Oxfmt workers; pass an explicit `--concurrency` value
 when a different bound is needed.
 
 Use `bun run beep lint policy` for the repo-wide policy gates without the

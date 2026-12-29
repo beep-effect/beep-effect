@@ -1,13 +1,14 @@
+import { describe, expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Order from "effect/Order"
+import * as Str from "effect/String"
+
 import {
   CI_LANE_DESCRIPTORS,
   CI_LANE_ID_VALUES,
-  ciLaneDescriptor,
   HEAVY_CONTEXT_PREFIX,
-} from "@beep/repo-cli/commands/Ci";
-import { describe, expect, it } from "@effect/vitest";
-import * as A from "effect/Array";
-import * as Order from "effect/Order";
-import * as Str from "effect/String";
+  ciLaneDescriptor
+} from "@beep/repo-cli/commands/Ci"
 
 const LANES = [
   { lane: "build", contextName: "Heavy / Build", workflow: "heavy", required: true },
@@ -18,7 +19,7 @@ const LANES = [
     lane: "coverage",
     contextName: "Heavy / Coverage Regression",
     workflow: "check",
-    required: true,
+    required: true
   },
   { lane: "docs-policy", contextName: "Docs Policy", workflow: "check", required: true },
   { lane: "doctest", contextName: "Heavy / Doctest", workflow: "heavy", required: true },
@@ -34,39 +35,39 @@ const LANES = [
     lane: "test-integration",
     contextName: "Heavy / Test Integration",
     workflow: "check",
-    required: true,
+    required: true
   },
-  { lane: "test-unit", contextName: "Test Unit", workflow: "check", required: true },
-] as const;
+  { lane: "test-unit", contextName: "Test Unit", workflow: "check", required: true }
+] as const
 
-const sorted = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(names, Order.String);
+const sorted = (names: ReadonlyArray<string>): ReadonlyArray<string> => A.sort(names, Order.String)
 
 describe("CI lane map", () => {
   it("names each lane id in exactly one descriptor", () => {
     const laneDescriptorIds = A.filter(
       A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id),
       (id) => A.contains(CI_LANE_ID_VALUES, id)
-    );
-    expect(sorted(laneDescriptorIds)).toEqual(sorted(CI_LANE_ID_VALUES));
-  });
+    )
+    expect(sorted(laneDescriptorIds)).toEqual(sorted(CI_LANE_ID_VALUES))
+  })
 
   it("gives every reporting job to one lane only", () => {
-    const names = A.map(CI_LANE_ID_VALUES, (lane) => ciLaneDescriptor(lane).contextName);
-    expect(A.dedupe(names)).toEqual(names);
-  });
+    const names = A.map(CI_LANE_ID_VALUES, (lane) => ciLaneDescriptor(lane).contextName)
+    expect(A.dedupe(names)).toEqual(names)
+  })
 
   it("keeps each lane's reporting job, workflow, required flag and heavy routing", () => {
-    expect(A.length(LANES)).toBe(A.length(CI_LANE_ID_VALUES));
+    expect(A.length(LANES)).toBe(A.length(CI_LANE_ID_VALUES))
     expect(
       A.map(LANES, ({ lane }) => {
-        const { contextName, required, workflow } = ciLaneDescriptor(lane);
-        return { lane, contextName, workflow, required };
+        const { contextName, required, workflow } = ciLaneDescriptor(lane)
+        return { lane, contextName, workflow, required }
       })
-    ).toEqual(LANES);
-  });
+    ).toEqual(LANES)
+  })
 
   it("reports every lane of the heavy workflow under the heavy prefix", () => {
-    const heavy = A.filter(LANES, ({ workflow }) => workflow === "heavy");
-    expect(A.every(heavy, ({ contextName }) => Str.startsWith(HEAVY_CONTEXT_PREFIX)(contextName))).toBe(true);
-  });
-});
+    const heavy = A.filter(LANES, ({ workflow }) => workflow === "heavy")
+    expect(A.every(heavy, ({ contextName }) => Str.startsWith(HEAVY_CONTEXT_PREFIX)(contextName))).toBe(true)
+  })
+})

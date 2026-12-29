@@ -5,14 +5,15 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as A from "effect/Array";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import { flow } from "effect/Function";
-import * as Order from "effect/Order";
-import * as Random from "effect/Random";
-import * as Str from "effect/String";
-import type { RunId } from "./GatePaths.ts";
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { flow } from "effect/Function"
+import * as Order from "effect/Order"
+import * as Random from "effect/Random"
+import * as Str from "effect/String"
+
+import type { RunId } from "./GatePaths.ts"
 
 /**
  * How many root runs of one gate the repository root keeps.
@@ -28,9 +29,9 @@ import type { RunId } from "./GatePaths.ts";
  * @category constants
  * @since 0.0.0
  */
-export const ROOT_RUNS_KEPT = 20;
+export const ROOT_RUNS_KEPT = 20
 
-const compactInstant: (instant: DateTime.Utc) => string = flow(DateTime.formatIso, Str.replace(/[-:.]/gu, ""));
+const compactInstant: (instant: DateTime.Utc) => string = flow(DateTime.formatIso, Str.replace(/[-:.]/gu, ""))
 
 /**
  * Mint a run id that sorts by time: the UTC instant to the millisecond and
@@ -54,10 +55,10 @@ const compactInstant: (instant: DateTime.Utc) => string = flow(DateTime.formatIs
  * @since 0.0.0
  */
 export const makeRunId: Effect.Effect<RunId> = Effect.gen(function* () {
-  const now = yield* DateTime.now;
-  const suffix = yield* Random.nextIntBetween(0, 0xffff);
-  return `${compactInstant(now)}-${Str.padStart(4, "0")(suffix.toString(16))}`;
-}).pipe(Effect.withSpan("RunId.makeRunId"));
+  const now = yield* DateTime.now
+  const suffix = yield* Random.nextIntBetween(0, 0xffff)
+  return `${compactInstant(now)}-${Str.padStart(4, "0")(suffix.toString(16))}`
+}).pipe(Effect.withSpan("RunId.makeRunId"))
 
 /**
  * Sort run ids newest first.
@@ -77,7 +78,7 @@ export const makeRunId: Effect.Effect<RunId> = Effect.gen(function* () {
  * @since 0.0.0
  */
 export const newestFirst = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> =>
-  A.sort(runIds, Order.flip(Order.String));
+  A.sort(runIds, Order.flip(Order.String))
 
 /**
  * The run ids retention removes: every run past the newest
@@ -99,4 +100,4 @@ export const newestFirst = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> 
  * @since 0.0.0
  */
 export const expiredRuns = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> =>
-  A.drop(newestFirst(runIds), ROOT_RUNS_KEPT);
+  A.drop(newestFirst(runIds), ROOT_RUNS_KEPT)

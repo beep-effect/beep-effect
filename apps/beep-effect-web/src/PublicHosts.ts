@@ -5,7 +5,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { PublicOrigin } from "./PublicOrigin.schema.ts";
+import { PublicOrigin } from "./PublicOrigin.schema.ts"
 
 /**
  * Hostname that serves this app in the `prod` stage.
@@ -21,7 +21,7 @@ import { PublicOrigin } from "./PublicOrigin.schema.ts";
  * @category constants
  * @since 0.0.0
  */
-export const apexHost = new URL(PublicOrigin.literal).hostname;
+export const apexHost = new URL(PublicOrigin.literal).hostname
 
 /**
  * Hostname that 301-redirects to {@link apexHost} before the Worker runs.
@@ -37,4 +37,4 @@ export const apexHost = new URL(PublicOrigin.literal).hostname;
  * @category constants
  * @since 0.0.0
  */
-export const wwwHost = `www.${apexHost}`;
+export const wwwHost = `www.${apexHost}`

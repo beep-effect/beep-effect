@@ -6,15 +6,16 @@
  * @packageDocumentation
  */
 
-import * as S from "effect/Schema";
-import { $SchemaId } from "./internal/SchemaId.ts";
+import * as S from "effect/Schema"
 
-const $I = $SchemaId.create("WellFormedText");
+import { $SchemaId } from "./internal/SchemaId.ts"
+
+const $I = $SchemaId.create("WellFormedText")
 
 // Each code unit is a BMP scalar or a high surrogate directly followed by a
 // low surrogate. The pattern form, not a predicate, is deliberate: the derived
 // arbitrary then generates well-formed text, astral characters included.
-const wellFormedUtf16 = /^(?:[\u0000-퟿-￿]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/;
+const wellFormedUtf16 = /^(?:[\u0000-퟿-￿]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/
 
 /**
  * Non-empty text made only of complete UTF-16 scalar sequences, so a value
@@ -47,17 +48,17 @@ export const WellFormedText = S.NonEmptyString.check(
     $I.annote("WellFormedTextPattern", {
       title: "Well-Formed Text",
       description: "Text made of complete UTF-16 scalar sequences.",
-      message: "Expected text without lone UTF-16 surrogates.",
+      message: "Expected text without lone UTF-16 surrogates."
     })
   )
 ).pipe(
   $I.annoteSchema("WellFormedText", {
-    description: "Non-empty text with no lone UTF-16 surrogate.",
+    description: "Non-empty text with no lone UTF-16 surrogate."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type WellFormedText = typeof WellFormedText.Type;
+export type WellFormedText = typeof WellFormedText.Type

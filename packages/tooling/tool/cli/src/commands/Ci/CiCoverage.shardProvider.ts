@@ -6,12 +6,13 @@
  * @since 0.0.0
  */
 
-import v8CoverageModule from "@vitest/coverage-v8";
-import { V8CoverageProvider } from "@vitest/coverage-v8/dist/provider.js";
-import * as A from "effect/Array";
-import * as Hash from "effect/Hash";
-import * as Str from "effect/String";
-import type { CoverageProviderModule } from "vitest/node";
+import * as A from "effect/Array"
+import * as Hash from "effect/Hash"
+import * as Str from "effect/String"
+
+import v8CoverageModule from "@vitest/coverage-v8"
+import { V8CoverageProvider } from "@vitest/coverage-v8/dist/provider.js"
+import type { CoverageProviderModule } from "vitest/node"
 
 /**
  * V8 provider that reports every source its shard loaded and only its share of the others.
@@ -54,7 +55,7 @@ export class ShardCoverageProvider extends V8CoverageProvider {
    * @since 0.0.0
    */
   override getUntestedFiles(testedFiles: Array<string>): Promise<Array<string>> {
-    const { root, shard } = this.ctx.config;
+    const { root, shard } = this.ctx.config
     return super
       .getUntestedFiles(testedFiles)
       .then((files) =>
@@ -64,7 +65,7 @@ export class ShardCoverageProvider extends V8CoverageProvider {
               files,
               (file) => Math.abs(Hash.string(Str.replace(root, "")(file))) % shard.count === shard.index - 1
             )
-      );
+      )
   }
 }
 
@@ -95,7 +96,7 @@ const shardCoverageModule: CoverageProviderModule = {
   startCoverage: (options) => v8CoverageModule.startCoverage?.(options),
   takeCoverage: (options) => v8CoverageModule.takeCoverage?.(options),
   stopCoverage: (options) => v8CoverageModule.stopCoverage?.(options),
-  getProvider: () => new ShardCoverageProvider(),
-};
+  getProvider: () => new ShardCoverageProvider()
+}
 
-export default shardCoverageModule;
+export default shardCoverageModule

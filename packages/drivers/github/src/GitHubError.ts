@@ -13,21 +13,23 @@
  * @since 0.0.0
  */
 
-import { $GithubId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema/LiteralKit";
-import * as O from "@beep/utils/Option";
-import * as A from "effect/Array";
-import { dual, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as Match from "effect/Match";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { headerNumber, headerString, retryAfterMillisFrom } from "./internal/headers.ts";
-import { GitHubRateLimitResource } from "./Resilience.ts";
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $GithubId.create("GitHubError");
+import { $GithubId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema/LiteralKit"
+import * as O from "@beep/utils/Option"
+
+import { GitHubRateLimitResource } from "./Resilience.ts"
+import { headerNumber, headerString, retryAfterMillisFrom } from "./internal/headers.ts"
+
+const $I = $GithubId.create("GitHubError")
 
 /**
  * **Details**
@@ -68,15 +70,15 @@ export const GitHubErrorKind = LiteralKit([
   "unauthorized",
   "rateLimited",
   "transport",
-  "decode",
-]).pipe($I.annoteSchema("GitHubErrorKind", { description: "Why a GitHub call failed, as a value you can branch on." }));
+  "decode"
+]).pipe($I.annoteSchema("GitHubErrorKind", { description: "Why a GitHub call failed, as a value you can branch on." }))
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type GitHubErrorKind = typeof GitHubErrorKind.Type;
+export type GitHubErrorKind = typeof GitHubErrorKind.Type
 
 /**
  * **Details**
@@ -117,19 +119,19 @@ export const GitHubValidationCode = LiteralKit([
   "invalid",
   "already_exists",
   "unprocessable",
-  "custom",
+  "custom"
 ]).pipe(
   $I.annoteSchema("GitHubValidationCode", {
-    description: "The validation codes GitHub documents for a 422's `errors[].code`.",
+    description: "The validation codes GitHub documents for a 422's `errors[].code`."
   })
-);
+)
 
 /**
  * @public
  * @category type-level
  * @since 0.0.0
  */
-export type GitHubValidationCode = typeof GitHubValidationCode.Type;
+export type GitHubValidationCode = typeof GitHubValidationCode.Type
 
 /**
  * **Details**
@@ -159,7 +161,7 @@ export class GitHubValidationEntry extends S.Opaque<GitHubValidationEntry, { rea
     /** The resource type GitHub validated, e.g. `"Release"`. */
     resource: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitHubValidationEntry.resource", {
-        description: 'The resource type GitHub validated, e.g. `"Release"`.',
+        description: 'The resource type GitHub validated, e.g. `"Release"`.'
       })
     ),
     /** The parameter at fault, e.g. `"tag_name"`. */
@@ -169,16 +171,16 @@ export class GitHubValidationEntry extends S.Opaque<GitHubValidationEntry, { rea
     /** GitHub's validation code — one of {@link GitHubValidationCode} when documented. */
     code: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitHubValidationEntry.code", {
-        description: "GitHub's validation code — one of GitHubValidationCode when documented.",
+        description: "GitHub's validation code — one of GitHubValidationCode when documented."
       })
     ),
     /** GitHub's prose, when it sent any. */
     message: S.optionalKey(S.String).pipe(
       $I.annoteKey("GitHubValidationEntry.message", { description: "GitHub's prose, when it sent any." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("GitHubValidationEntry", {
-      description: "One entry from a failed response's `data.errors` array, as GitHub sent it.",
+      description: "One entry from a failed response's `data.errors` array, as GitHub sent it."
     })
   )
 ) {}
@@ -209,25 +211,25 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
     /** Structural routing. Branch on this, never on the rendered message. */
     kind: GitHubErrorKind.pipe(
       $I.annoteKey("GitHubError.kind", {
-        description: "Structural routing. Branch on this, never on the rendered message.",
+        description: "Structural routing. Branch on this, never on the rendered message."
       })
     ),
     /** What was attempted: a resource method (`"PullRequest.upsert"`) or a raw route. */
     operation: S.String.pipe(
       $I.annoteKey("GitHubError.operation", {
-        description: 'What was attempted: a resource method (`"PullRequest.upsert"`) or a raw route.',
+        description: 'What was attempted: a resource method (`"PullRequest.upsert"`) or a raw route.'
       })
     ),
     /** Human-readable cause, for logs and messages. Never a routing surface. */
     reason: S.String.pipe(
       $I.annoteKey("GitHubError.reason", {
-        description: "Human-readable cause, for logs and messages. Never a routing surface.",
+        description: "Human-readable cause, for logs and messages. Never a routing surface."
       })
     ),
     /** GitHub's HTTP status, when the request reached GitHub at all. */
     status: S.optionalKey(S.Int).pipe(
       $I.annoteKey("GitHubError.status", {
-        description: "GitHub's HTTP status, when the request reached GitHub at all.",
+        description: "GitHub's HTTP status, when the request reached GitHub at all."
       })
     ),
     /**
@@ -242,7 +244,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
      */
     retryAfterMillis: S.optionalKey(S.Int).pipe(
       $I.annoteKey("GitHubError.retryAfterMillis", {
-        description: "A server-advised delay before retrying, in milliseconds.",
+        description: "A server-advised delay before retrying, in milliseconds."
       })
     ),
     /**
@@ -258,16 +260,16 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
       S.Array,
       S.optionalKey,
       $I.annoteKey("GitHubError.validation", {
-        description: "GitHub's validation entries, when the failed response carried any.",
+        description: "GitHub's validation entries, when the failed response carried any."
       })
     ),
     /** The underlying throwable, when one exists. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("GitHubError.cause", { description: "The underlying throwable, when one exists." })
-    ),
+    )
   },
   $I.annoteError<GitHubError>("GitHubError", {
-    description: "Every REST failure this package produces, from every resource.",
+    description: "Every REST failure this package produces, from every resource."
   })
 ) {
   /**
@@ -292,7 +294,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
   override get message(): string {
     return this.status === undefined
       ? `${this.operation} failed: ${this.reason}`
-      : `${this.operation} failed (${this.status}): ${this.reason}`;
+      : `${this.operation} failed (${this.status}): ${this.reason}`
   }
 
   /**
@@ -318,7 +320,7 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   get retryable(): boolean {
-    return this.kind === "transport" || this.kind === "rateLimited";
+    return this.kind === "transport" || this.kind === "rateLimited"
   }
 
   /**
@@ -336,13 +338,11 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly notFound: {
-    (operation: string, subject: string): GitHubError;
-    (subject: string): (operation: string) => GitHubError;
-  } = dual(
-    2,
-    (operation: string, subject: string): GitHubError =>
-      GitHubError.make({ kind: "notFound", operation, reason: `${subject} not found`, status: 404 })
-  );
+    (operation: string, subject: string): GitHubError
+    (subject: string): (operation: string) => GitHubError
+  } = dual(2, (operation: string, subject: string): GitHubError =>
+    GitHubError.make({ kind: "notFound", operation, reason: `${subject} not found`, status: 404 })
+  )
 
   /**
    * The thing you asked to create is already there.
@@ -359,18 +359,16 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly alreadyExists: {
-    (operation: string, subject: string): GitHubError;
-    (subject: string): (operation: string) => GitHubError;
-  } = dual(
-    2,
-    (operation: string, subject: string): GitHubError =>
-      GitHubError.make({
-        kind: "alreadyExists",
-        operation,
-        reason: `${subject} already exists`,
-        status: 422,
-      })
-  );
+    (operation: string, subject: string): GitHubError
+    (subject: string): (operation: string) => GitHubError
+  } = dual(2, (operation: string, subject: string): GitHubError =>
+    GitHubError.make({
+      kind: "alreadyExists",
+      operation,
+      reason: `${subject} already exists`,
+      status: 422
+    })
+  )
 
   /**
    * GitHub understood the request and refused it.
@@ -387,13 +385,11 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly rejected: {
-    (operation: string, status: number, reason: string): GitHubError;
-    (status: number, reason: string): (operation: string) => GitHubError;
-  } = dual(
-    3,
-    (operation: string, status: number, reason: string): GitHubError =>
-      GitHubError.make({ kind: "rejected", operation, reason, status })
-  );
+    (operation: string, status: number, reason: string): GitHubError
+    (status: number, reason: string): (operation: string) => GitHubError
+  } = dual(3, (operation: string, status: number, reason: string): GitHubError =>
+    GitHubError.make({ kind: "rejected", operation, reason, status })
+  )
 
   /**
    * A response did not match the schema it was decoded against.
@@ -414,8 +410,8 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
       kind: "decode",
       operation,
       reason,
-      ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }),
-    });
+      ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) })
+    })
   }
 
   /**
@@ -457,12 +453,12 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   static readonly fromOctokit: {
-    (operation: string, error: unknown, nowMillis: number): GitHubError;
-    (error: unknown, nowMillis: number): (operation: string) => GitHubError;
+    (operation: string, error: unknown, nowMillis: number): GitHubError
+    (error: unknown, nowMillis: number): (operation: string) => GitHubError
   } = dual(3, (operation: string, error: unknown, nowMillis: number): GitHubError => {
-    const facts = readThrowable(error);
-    const retryAfterMillis = retryAfterMillisFrom(facts.headers, nowMillis);
-    const kind = classify(facts, retryAfterMillis);
+    const facts = readThrowable(error)
+    const retryAfterMillis = retryAfterMillisFrom(facts.headers, nowMillis)
+    const kind = classify(facts, retryAfterMillis)
     return GitHubError.make({
       kind,
       operation,
@@ -470,9 +466,9 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
       ...O.getSomesStruct({ status: O.fromUndefinedOr(facts.status) }),
       ...O.getSomesStruct({ retryAfterMillis: O.fromUndefinedOr(retryAfterMillis) }),
       ...(facts.validation.length > 0 ? { validation: facts.validation } : {}),
-      cause: error,
-    });
-  });
+      cause: error
+    })
+  })
 
   /**
    * A predicate over one or more kinds, for `Effect.catchIf`.
@@ -494,8 +490,8 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * @since 0.0.0
    */
   static hasKind(...kinds: ReadonlyArray<(typeof GitHubErrorKind.literals)[number]>): (error: GitHubError) => boolean {
-    const set = HashSet.fromIterable<string>(kinds);
-    return (error) => HashSet.has(set, error.kind);
+    const set = HashSet.fromIterable<string>(kinds)
+    return (error) => HashSet.has(set, error.kind)
   }
 
   /**
@@ -530,121 +526,117 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
   static hasValidationCode(
     ...codes: ReadonlyArray<(typeof GitHubValidationCode.literals)[number]>
   ): (error: GitHubError) => boolean {
-    const set = HashSet.fromIterable<string>(codes);
+    const set = HashSet.fromIterable<string>(codes)
     return (error) =>
       error.validation !== undefined &&
-      A.some(error.validation, (entry) => entry.code !== undefined && HashSet.has(set, entry.code));
+      A.some(error.validation, (entry) => entry.code !== undefined && HashSet.has(set, entry.code))
   }
 }
 
 interface Throwable {
-  readonly headers: Readonly<Record<string, unknown>> | undefined;
-  readonly reason: string;
-  readonly status: number | undefined;
-  readonly validation: ReadonlyArray<GitHubValidationEntry>;
+  readonly headers: Readonly<Record<string, unknown>> | undefined
+  readonly reason: string
+  readonly status: number | undefined
+  readonly validation: ReadonlyArray<GitHubValidationEntry>
 }
 
 const describeThrowable = (value: unknown): string =>
   Result.getOrElse(
     Result.try(() => String(value)),
     () => "Unable to describe GitHub REST failure"
-  );
+  )
 
 const readThrowable = (error: unknown): Throwable => {
   // decision: structural-octokit-error-read
   if (!P.isObject(error)) {
-    return { status: undefined, headers: undefined, reason: describeThrowable(error), validation: [] };
+    return { status: undefined, headers: undefined, reason: describeThrowable(error), validation: [] }
   }
-  const record = error;
-  const response = asRecord(record.response);
-  const headers = asRecord(response?.headers);
-  const data = asRecord(response?.data);
+  const record = error
+  const response = asRecord(record.response)
+  const headers = asRecord(response?.headers)
+  const data = asRecord(response?.data)
   return {
     status: isStatus(record.status) ? record.status : undefined,
     headers,
     reason: P.isString(record.message) ? record.message : describeThrowable(error),
-    validation: readValidation(data),
-  };
-};
+    validation: readValidation(data)
+  }
+}
 
-const isStatus = S.is(S.Int);
+const isStatus = S.is(S.Int)
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined => (P.isObject(value) ? value : undefined);
+const asRecord = (value: unknown): Record<string, unknown> | undefined => (P.isObject(value) ? value : undefined)
 
 const sanitizeReason = (message: string): string => {
-  const trimmed = Str.trim(message);
+  const trimmed = Str.trim(message)
   if (Str.startsWith("<")(trimmed) || trimmed.length > MAX_REASON_LENGTH) {
     return Str.startsWith("<")(trimmed)
       ? "GitHub returned an HTML error page instead of a JSON response"
-      : `${Str.slice(0, MAX_REASON_LENGTH)(trimmed)}…`;
+      : `${Str.slice(0, MAX_REASON_LENGTH)(trimmed)}…`
   }
-  return trimmed;
-};
+  return trimmed
+}
 
-const MAX_REASON_LENGTH = 500;
+const MAX_REASON_LENGTH = 500
 
 const readValidation = (data: Record<string, unknown> | undefined): ReadonlyArray<GitHubValidationEntry> => {
-  const errors = data?.errors;
-  if (!A.isArray(errors)) return [];
-  const entries: Array<GitHubValidationEntry> = [];
+  const errors = data?.errors
+  if (!A.isArray(errors)) return []
+  const entries: Array<GitHubValidationEntry> = []
   for (const raw of errors) {
-    const record = asRecord(raw);
-    if (record === undefined) continue;
-    const resource = stringField(record, "resource");
-    const field = stringField(record, "field");
-    const code = stringField(record, "code");
-    const message = stringField(record, "message");
-    if (resource === undefined && field === undefined && code === undefined && message === undefined) continue;
+    const record = asRecord(raw)
+    if (record === undefined) continue
+    const resource = stringField(record, "resource")
+    const field = stringField(record, "field")
+    const code = stringField(record, "code")
+    const message = stringField(record, "message")
+    if (resource === undefined && field === undefined && code === undefined && message === undefined) continue
     entries.push(
       GitHubValidationEntry.make({
         ...O.getSomesStruct({ resource: O.fromUndefinedOr(resource) }),
         ...O.getSomesStruct({ field: O.fromUndefinedOr(field) }),
         ...O.getSomesStruct({ code: O.fromUndefinedOr(code) }),
-        ...O.getSomesStruct({ message: O.fromUndefinedOr(message) }),
+        ...O.getSomesStruct({ message: O.fromUndefinedOr(message) })
       })
-    );
+    )
   }
-  return entries;
-};
+  return entries
+}
 
 const stringField: {
-  (record: Record<string, unknown>, key: string): string | undefined;
-  (key: string): (record: Record<string, unknown>) => string | undefined;
+  (record: Record<string, unknown>, key: string): string | undefined
+  (key: string): (record: Record<string, unknown>) => string | undefined
 } = dual(2, (record: Record<string, unknown>, key: string): string | undefined =>
   P.isString(record[key]) ? record[key] : undefined
-);
+)
 
-const ALREADY_EXISTS = "already exists";
+const ALREADY_EXISTS = "already exists"
 
-const ALREADY_EXISTS_CODE = "already_exists";
+const ALREADY_EXISTS_CODE = "already_exists"
 
 const statusKind: {
-  (facts: Throwable, status: number, retryAfterMillis: number | undefined): GitHubErrorKind;
-  (status: number, retryAfterMillis: number | undefined): (facts: Throwable) => GitHubErrorKind;
-} = dual(
-  3,
-  (facts: Throwable, status: number, retryAfterMillis: number | undefined): GitHubErrorKind =>
-    Match.value(status).pipe(
-      Match.when(404, (): GitHubErrorKind => "notFound"),
-      Match.when(429, (): GitHubErrorKind => "rateLimited"),
-      Match.when(403, (): GitHubErrorKind => (retryAfterMillis === undefined ? "unauthorized" : "rateLimited")),
-      Match.when(401, (): GitHubErrorKind => "unauthorized"),
-      Match.when(Match.is(422, 409), (): GitHubErrorKind => (saysAlreadyExists(facts) ? "alreadyExists" : "rejected")),
-      Match.when(isServerFailure, (): GitHubErrorKind => "transport"),
-      Match.orElse((): GitHubErrorKind => "rejected")
-    )
-);
+  (facts: Throwable, status: number, retryAfterMillis: number | undefined): GitHubErrorKind
+  (status: number, retryAfterMillis: number | undefined): (facts: Throwable) => GitHubErrorKind
+} = dual(3, (facts: Throwable, status: number, retryAfterMillis: number | undefined): GitHubErrorKind =>
+  Match.value(status).pipe(
+    Match.when(404, (): GitHubErrorKind => "notFound"),
+    Match.when(429, (): GitHubErrorKind => "rateLimited"),
+    Match.when(403, (): GitHubErrorKind => (retryAfterMillis === undefined ? "unauthorized" : "rateLimited")),
+    Match.when(401, (): GitHubErrorKind => "unauthorized"),
+    Match.when(Match.is(422, 409), (): GitHubErrorKind => (saysAlreadyExists(facts) ? "alreadyExists" : "rejected")),
+    Match.when(isServerFailure, (): GitHubErrorKind => "transport"),
+    Match.orElse((): GitHubErrorKind => "rejected")
+  )
+)
 
-const isServerFailure = (status: number): boolean => status >= 500;
+const isServerFailure = (status: number): boolean => status >= 500
 
 const classify: {
-  (facts: Throwable, retryAfterMillis: number | undefined): GitHubErrorKind;
-  (retryAfterMillis: number | undefined): (facts: Throwable) => GitHubErrorKind;
-} = dual(
-  2,
-  (facts: Throwable, retryAfterMillis: number | undefined): GitHubErrorKind =>
-    facts.status === undefined ? "transport" : statusKind(facts, facts.status, retryAfterMillis)
-);
+  (facts: Throwable, retryAfterMillis: number | undefined): GitHubErrorKind
+  (retryAfterMillis: number | undefined): (facts: Throwable) => GitHubErrorKind
+} = dual(2, (facts: Throwable, retryAfterMillis: number | undefined): GitHubErrorKind =>
+  facts.status === undefined ? "transport" : statusKind(facts, facts.status, retryAfterMillis)
+)
 
 /**
  * Recognizes duplicate-resource failures from structured validation codes or prose.
@@ -659,14 +651,14 @@ const classify: {
  * @since 0.0.0
  */
 const saysAlreadyExists = (facts: Throwable): boolean => {
-  if (A.some(facts.validation, (entry) => entry.code === ALREADY_EXISTS_CODE)) return true;
-  const reason = Str.toLowerCase(facts.reason);
-  if (Str.includes(ALREADY_EXISTS)(reason)) return true;
+  if (A.some(facts.validation, (entry) => entry.code === ALREADY_EXISTS_CODE)) return true
+  const reason = Str.toLowerCase(facts.reason)
+  if (Str.includes(ALREADY_EXISTS)(reason)) return true
   return A.some(
     facts.validation,
     (entry) => entry.message !== undefined && pipe(entry.message, Str.toLowerCase, Str.includes(ALREADY_EXISTS))
-  );
-};
+  )
+}
 
 /**
  * Re-exported for the client, which reads the same headers on the **success**
@@ -700,17 +692,17 @@ const saysAlreadyExists = (facts: Throwable): boolean => {
 export const readRateLimitHeaders = (
   headers: Readonly<Record<string, unknown>> | undefined
 ): O.Option<{
-  readonly remaining: number;
-  readonly limit: number;
-  readonly resetEpochSeconds: number;
-  readonly used?: number;
-  readonly resource?: GitHubRateLimitResource;
+  readonly remaining: number
+  readonly limit: number
+  readonly resetEpochSeconds: number
+  readonly used?: number
+  readonly resource?: GitHubRateLimitResource
 }> =>
   O.map(
     O.all({
       remaining: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-remaining")),
       limit: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-limit")),
-      resetEpochSeconds: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-reset")),
+      resetEpochSeconds: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-reset"))
     }),
     (required) => ({
       ...required,
@@ -719,7 +711,7 @@ export const readRateLimitHeaders = (
         resource: O.filter(
           O.fromUndefinedOr(headerString(headers, "x-ratelimit-resource")),
           S.is(GitHubRateLimitResource)
-        ),
-      }),
+        )
+      })
     })
-  );
+  )

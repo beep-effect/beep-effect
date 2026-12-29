@@ -5,33 +5,34 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as Command from "effect/cli/Command";
-import { cacheCommand } from "./Cache/index.ts";
-import { ciCommand } from "./Ci/index.ts";
-import { createPackageCommand } from "./CreatePackage/index.ts";
-import { decisionsCommand } from "./Decisions/index.ts";
-import { docgenCommand } from "./Docgen/index.ts";
-import { docsCommand } from "./Docs/index.ts";
-import { drawingsCommand } from "./Drawings/index.ts";
-import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
-import { fallowCommand } from "./Fallow/index.ts";
-import { gateCommand } from "./Gate/index.ts";
-import { goalsCommand } from "./Goals/index.ts";
-import { holdsCommand } from "./Holds/index.ts";
-import { identityCommand } from "./Identity/index.ts";
-import { lawsCommand } from "./Laws/index.ts";
-import { lintCommand } from "./Lint/index.ts";
-import { orchestratorCommand } from "./Orchestrator/index.ts";
-import { prCommand, pushCommand } from "./Pr/index.ts";
-import { purgeCommand } from "./Purge/index.ts";
-import { qualityCommand } from "./Quality/index.ts";
-import { runnersCommand } from "./Runners/index.ts";
-import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
-import { skillsCommand } from "./Skills/index.ts";
-import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
-import { versionSyncCommand } from "./VersionSync/index.ts";
-import { worktreeCommand } from "./Worktree/index.ts";
-import { yeetCommand } from "./Yeet/index.ts";
+import * as Command from "effect/cli/Command"
+
+import { cacheCommand } from "./Cache/index.ts"
+import { ciCommand } from "./Ci/index.ts"
+import { createPackageCommand } from "./CreatePackage/index.ts"
+import { decisionsCommand } from "./Decisions/index.ts"
+import { docgenCommand } from "./Docgen/index.ts"
+import { docsCommand } from "./Docs/index.ts"
+import { drawingsCommand } from "./Drawings/index.ts"
+import { effectIdiomsCommand } from "./EffectIdioms/index.ts"
+import { fallowCommand } from "./Fallow/index.ts"
+import { gateCommand } from "./Gate/index.ts"
+import { goalsCommand } from "./Goals/index.ts"
+import { holdsCommand } from "./Holds/index.ts"
+import { identityCommand } from "./Identity/index.ts"
+import { lawsCommand } from "./Laws/index.ts"
+import { lintCommand } from "./Lint/index.ts"
+import { orchestratorCommand } from "./Orchestrator/index.ts"
+import { prCommand, pushCommand } from "./Pr/index.ts"
+import { purgeCommand } from "./Purge/index.ts"
+import { qualityCommand } from "./Quality/index.ts"
+import { runnersCommand } from "./Runners/index.ts"
+import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts"
+import { skillsCommand } from "./Skills/index.ts"
+import { tsconfigSyncCommand } from "./TsconfigSync/index.ts"
+import { versionSyncCommand } from "./VersionSync/index.ts"
+import { worktreeCommand } from "./Worktree/index.ts"
+import { yeetCommand } from "./Yeet/index.ts"
 
 /**
  * Top-level CLI command that registers every subcommand.
@@ -88,6 +89,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     tsconfigSyncCommand,
     versionSyncCommand,
     worktreeCommand as Command.Command<"worktree", {}, {}, never, never>,
-    yeetCommand,
+    yeetCommand
   ])
-) as Command.Command<"beep-cli", {}, {}, never, never>;
+) as Command.Command<"beep-cli", {}, {}, never, never>

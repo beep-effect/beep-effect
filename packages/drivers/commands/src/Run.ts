@@ -6,26 +6,28 @@
  * @since 0.0.0
  */
 
-import { $CommandsId } from "@beep/identity/packages";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
-import * as O from "effect/Option";
-import * as PlatformError from "effect/PlatformError";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Stdio from "effect/Stdio";
-import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
-import { collectBounded, OutputTooLarge } from "./internal/capture.ts";
-import { REDACTED, Redaction } from "./Redaction.ts";
-import type * as Duration from "effect/Duration";
-import type * as Redacted from "effect/Redacted";
+import * as A from "effect/Array"
+import type * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as Fn from "effect/Function"
+import * as O from "effect/Option"
+import * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import type * as Redacted from "effect/Redacted"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $CommandsId.create("Run");
+import { $CommandsId } from "@beep/identity/packages"
+
+import { REDACTED, Redaction } from "./Redaction.ts"
+import { OutputTooLarge, collectBounded } from "./internal/capture.ts"
+
+const $I = $CommandsId.create("Run")
 
 class EmptyJsonLineError extends S.TaggedError<EmptyJsonLineError, { readonly brand: unique symbol }>(
   $I`EmptyJsonLineError`
@@ -33,7 +35,7 @@ class EmptyJsonLineError extends S.TaggedError<EmptyJsonLineError, { readonly br
   "EmptyJsonLineError",
   { message: S.String },
   $I.annoteError<EmptyJsonLineError>("EmptyJsonLineError", {
-    description: "Captured stdout contained no non-empty line to decode as JSON.",
+    description: "Captured stdout contained no non-empty line to decode as JSON."
   })
 ) {}
 
@@ -58,17 +60,17 @@ class EmptyJsonLineError extends S.TaggedError<EmptyJsonLineError, { readonly br
  * @category constants
  * @since 0.0.0
  */
-export const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+export const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
-const MAX_MESSAGE_CHARS = 2000;
+const MAX_MESSAGE_CHARS = 2000
 
-const JsonOutput = S.fromJsonString(S.Unknown);
+const JsonOutput = S.fromJsonString(S.Unknown)
 
 const PolicyNumber = S.declare(P.isNumber).pipe(
   $I.annoteSchema("PolicyNumber", {
-    description: "An upstream numeric policy value without additional refinement, infinity included.",
+    description: "An upstream numeric policy value without additional refinement, infinity included."
   })
-);
+)
 
 const DurationNumberText = S.String.check(
   S.isPattern(/^[+-]?\d*\.?\d+(?:[Ee][+-]?\d+)?\s*$/),
@@ -76,14 +78,14 @@ const DurationNumberText = S.String.check(
     Fn.flow(Str.trim, S.decodeOption(S.FiniteFromString), O.isSome),
     $I.annote("FiniteDurationNumberText", {
       message: "Finite duration number",
-      description: "The duration numeric component retains the finite-number constraint after trimming whitespace.",
+      description: "The duration numeric component retains the finite-number constraint after trimming whitespace."
     })
   )
 ).pipe(
   $I.annoteSchema("DurationNumberText", {
-    description: "A duration number with optional whitespace before the unit separator.",
+    description: "A duration number with optional whitespace before the unit separator."
   })
-);
+)
 
 const DurationInput = S.Union([
   S.Duration,
@@ -109,8 +111,8 @@ const DurationInput = S.Union([
       "day",
       "days",
       "week",
-      "weeks",
-    ]),
+      "weeks"
+    ])
   ]),
   S.Literals(["Infinity", "-Infinity"]),
   S.Struct({
@@ -121,14 +123,14 @@ const DurationInput = S.Union([
     seconds: S.optionalKey(PolicyNumber),
     milliseconds: S.optionalKey(PolicyNumber),
     microseconds: S.optionalKey(PolicyNumber),
-    nanoseconds: S.optionalKey(PolicyNumber),
-  }),
+    nanoseconds: S.optionalKey(PolicyNumber)
+  })
 ]).pipe(
   (schema) => S.declare<Duration.Input>((input): input is Duration.Input => S.is(schema)(input)),
   $I.annoteSchema("DurationInput", {
-    description: "Opaque Effect duration input preserving its original representation.",
+    description: "Opaque Effect duration input preserving its original representation."
   })
-);
+)
 
 /**
  * Integer process status shared by scripted outcomes, output and command errors.
@@ -146,14 +148,14 @@ const DurationInput = S.Union([
  * @category schemas
  * @since 0.0.0
  */
-export const ExitCode = S.Int.pipe($I.annoteSchema("ExitCode", { description: "An integer process exit code." }));
+export const ExitCode = S.Int.pipe($I.annoteSchema("ExitCode", { description: "An integer process exit code." }))
 /**
  * Decoded integer process exit status.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type ExitCode = typeof ExitCode.Type;
+export type ExitCode = typeof ExitCode.Type
 
 /**
  * **Details**
@@ -215,7 +217,7 @@ export class RunOptions extends S.Opaque<RunOptions, { readonly brand: unique sy
     /** Per-stream captured-byte ceiling. Defaults to {@link DEFAULT_MAX_OUTPUT_BYTES}. */
     maxOutputBytes: S.optionalKey(PolicyNumber).pipe(
       $I.annoteKey("RunOptions.maxOutputBytes", { description: "Optional per-stream byte ceiling." })
-    ),
+    )
   }).pipe($I.annoteSchema("RunOptions", { description: "Timeout, redaction and byte-budget policy for a run." }))
 ) {}
 
@@ -255,7 +257,7 @@ export declare namespace RunOptions {
    * @category type-level
    * @since 0.0.0
    */
-  export type Encoded = typeof RunOptions.Encoded;
+  export type Encoded = typeof RunOptions.Encoded
 }
 
 /**
@@ -281,9 +283,9 @@ export class CommandOutput extends S.Class<CommandOutput, { readonly brand: uniq
     /** The process exit code. A non-zero value is NOT an error at this level. */
     exitCode: ExitCode.pipe(
       $I.annoteKey("CommandOutput.exitCode", {
-        description: "The process exit code. A non-zero value is NOT an error at this level.",
+        description: "The process exit code. A non-zero value is NOT an error at this level."
       })
-    ),
+    )
   },
   $I.annote("CommandOutput", { description: "What one completed run produced." })
 ) {
@@ -303,50 +305,50 @@ export class CommandOutput extends S.Class<CommandOutput, { readonly brand: uniq
    * @since 0.0.0
    */
   get succeeded(): boolean {
-    return this.exitCode === 0;
+    return this.exitCode === 0
   }
 }
 
-const labelRedactedWords = String;
+const labelRedactedWords = String
 const describeCommand = (command: ChildProcess.Command): { command: string; args: ReadonlyArray<string> } => {
   if (ChildProcess.isStandardCommand(command)) {
-    return { command: command.command, args: A.map(command.args, labelRedactedWords) };
+    return { command: command.command, args: A.map(command.args, labelRedactedWords) }
   }
-  const left = describeCommand(command.left);
-  const right = describeCommand(command.right);
-  return { command: `${left.command} | ${right.command}`, args: [] };
-};
+  const left = describeCommand(command.left)
+  const right = describeCommand(command.right)
+  return { command: `${left.command} | ${right.command}`, args: [] }
+}
 
 const safeArgs: {
-  (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): ReadonlyArray<string>;
+  (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): ReadonlyArray<string>
   (
     secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined
-  ): (args: ReadonlyArray<string>) => ReadonlyArray<string>;
+  ): (args: ReadonlyArray<string>) => ReadonlyArray<string>
 } = Fn.dual(
   2,
   (args: ReadonlyArray<string>, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): ReadonlyArray<string> =>
     Redaction.scrubArgs(Redaction.applyArgs(args, secrets ?? []))
-);
+)
 
 const safeText: {
-  (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): string;
-  (secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): (text: string) => string;
+  (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): string
+  (secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): (text: string) => string
 } = Fn.dual(2, (text: string, secrets: ReadonlyArray<Redacted.Redacted<string>> | undefined): string =>
   Redaction.apply(text, secrets ?? [])
-);
+)
 
-const hasText = (text: string | undefined): text is string => text !== undefined && Str.trim(text) !== "";
+const hasText = (text: string | undefined): text is string => text !== undefined && Str.trim(text) !== ""
 
 const stderrElseStdout = (stderr: string | undefined, stdout: string | undefined): string | undefined => {
-  if (hasText(stderr)) return stderr;
-  return hasText(stdout) ? stdout : undefined;
-};
+  if (hasText(stderr)) return stderr
+  return hasText(stdout) ? stdout : undefined
+}
 
 const tail = (text: string): string => {
-  const trimmed = Str.trim(text);
-  if (trimmed.length <= MAX_MESSAGE_CHARS) return trimmed;
-  return `...[${trimmed.length - MAX_MESSAGE_CHARS} chars truncated from head]...\n${Str.slice(-MAX_MESSAGE_CHARS)(trimmed)}`;
-};
+  const trimmed = Str.trim(text)
+  if (trimmed.length <= MAX_MESSAGE_CHARS) return trimmed
+  return `...[${trimmed.length - MAX_MESSAGE_CHARS} chars truncated from head]...\n${Str.slice(-MAX_MESSAGE_CHARS)(trimmed)}`
+}
 
 /**
  * **Details**
@@ -397,22 +399,22 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
     /** Captured standard error, redacted, when the process ran. */
     stderr: S.optionalKey(S.String).pipe(
       $I.annoteKey("CommandFailedError.stderr", {
-        description: "Captured standard error, redacted, when the process ran.",
+        description: "Captured standard error, redacted, when the process ran."
       })
     ),
     /** Captured standard output, redacted, when the process ran. */
     stdout: S.optionalKey(S.String).pipe(
       $I.annoteKey("CommandFailedError.stdout", {
-        description: "Captured standard output, redacted, when the process ran.",
+        description: "Captured standard output, redacted, when the process ran."
       })
     ),
     /** The absorbed platform failure, for `"spawn"`. */
     cause: S.optionalKey(S.Defect()).pipe(
       $I.annoteKey("CommandFailedError.cause", { description: 'The absorbed platform failure, for `"spawn"`.' })
-    ),
+    )
   },
   $I.annoteError<CommandFailedError>("CommandFailedError", {
-    description: "A command that could not be run, or that ran and failed.",
+    description: "A command that could not be run, or that ran and failed."
   })
 ) {
   /**
@@ -438,11 +440,11 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
       command: ChildProcess.Command,
       output: CommandOutput,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
-    ): CommandFailedError;
+    ): CommandFailedError
     (
       output: CommandOutput,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
-    ): (command: ChildProcess.Command) => CommandFailedError;
+    ): (command: ChildProcess.Command) => CommandFailedError
   } = Fn.dual(
     (args) => ChildProcess.isCommand(args[0]),
     (
@@ -450,17 +452,17 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
       output: CommandOutput,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
     ): CommandFailedError => {
-      const described = describeCommand(command);
+      const described = describeCommand(command)
       return CommandFailedError.make({
         kind: "nonZero",
         command: described.command,
         args: safeArgs(described.args, secrets),
         exitCode: output.exitCode,
         stderr: output.stderr,
-        stdout: output.stdout,
-      });
+        stdout: output.stdout
+      })
     }
-  );
+  )
 
   /**
    * The process never started.
@@ -484,11 +486,11 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
       command: ChildProcess.Command,
       cause: PlatformError.PlatformError,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
-    ): CommandFailedError;
+    ): CommandFailedError
     (
       cause: PlatformError.PlatformError,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
-    ): (command: ChildProcess.Command) => CommandFailedError;
+    ): (command: ChildProcess.Command) => CommandFailedError
   } = Fn.dual(
     (args) => ChildProcess.isCommand(args[0]),
     (
@@ -496,15 +498,15 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
       cause: PlatformError.PlatformError,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
     ): CommandFailedError => {
-      const described = describeCommand(command);
+      const described = describeCommand(command)
       return CommandFailedError.make({
         kind: "spawn",
         command: described.command,
         args: safeArgs(described.args, secrets),
-        cause,
-      });
+        cause
+      })
     }
-  );
+  )
 
   /**
    * A caller-supplied ceiling elapsed; the child was killed with its scope.
@@ -523,24 +525,24 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * @since 0.0.0
    */
   static readonly timedOut: {
-    (command: ChildProcess.Command, secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined): CommandFailedError;
+    (command: ChildProcess.Command, secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined): CommandFailedError
     (
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
-    ): (command: ChildProcess.Command) => CommandFailedError;
+    ): (command: ChildProcess.Command) => CommandFailedError
   } = Fn.dual(
     (args) => ChildProcess.isCommand(args[0]),
     (
       command: ChildProcess.Command,
       secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined
     ): CommandFailedError => {
-      const described = describeCommand(command);
+      const described = describeCommand(command)
       return CommandFailedError.make({
         kind: "timeout",
         command: described.command,
-        args: safeArgs(described.args, secrets),
-      });
+        args: safeArgs(described.args, secrets)
+      })
     }
-  );
+  )
 
   /**
    * Whether this is a spawn failure caused by the executable not existing —
@@ -565,7 +567,7 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
       this.kind === "spawn" &&
       this.cause instanceof PlatformError.PlatformError &&
       this.cause.reason._tag === "NotFound"
-    );
+    )
   }
 
   /**
@@ -587,13 +589,13 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * @since 0.0.0
    */
   override get message(): string {
-    const rendered = this.args.length > 0 ? `${this.command} ${A.join(this.args, " ")}` : this.command;
-    const parts = [`Command "${rendered}" failed`];
-    if (this.kind === "timeout") parts.push("(timed out)");
-    if (this.exitCode !== undefined) parts.push(`(exit ${this.exitCode})`);
-    const stream = stderrElseStdout(this.stderr, this.stdout);
-    if (stream !== undefined) parts.push(`:\n${tail(stream)}`);
-    return A.join(parts, " ");
+    const rendered = this.args.length > 0 ? `${this.command} ${A.join(this.args, " ")}` : this.command
+    const parts = [`Command "${rendered}" failed`]
+    if (this.kind === "timeout") parts.push("(timed out)")
+    if (this.exitCode !== undefined) parts.push(`(exit ${this.exitCode})`)
+    const stream = stderrElseStdout(this.stderr, this.stdout)
+    if (stream !== undefined) parts.push(`:\n${tail(stream)}`)
+    return A.join(parts, " ")
   }
 }
 
@@ -645,24 +647,24 @@ export class CommandOutputError extends S.TaggedError<CommandOutputError, { read
     /** The exit code, when the combinator parses independently of it. */
     exitCode: S.optionalKey(ExitCode).pipe(
       $I.annoteKey("CommandOutputError.exitCode", {
-        description: "The exit code, when the combinator parses independently of it.",
+        description: "The exit code, when the combinator parses independently of it."
       })
     ),
     /** Captured standard error, redacted, when the process ran. */
     stderr: S.optionalKey(S.String).pipe(
       $I.annoteKey("CommandOutputError.stderr", {
-        description: "Captured standard error, redacted, when the process ran.",
+        description: "Captured standard error, redacted, when the process ran."
       })
     ),
     /** Captured standard output, redacted, when the process ran. */
     stdout: S.optionalKey(S.String).pipe(
       $I.annoteKey("CommandOutputError.stdout", {
-        description: "Captured standard output, redacted, when the process ran.",
+        description: "Captured standard output, redacted, when the process ran."
       })
-    ),
+    )
   },
   $I.annoteError<CommandOutputError>("CommandOutputError", {
-    description: "A command ran, but its output could not be used.",
+    description: "A command ran, but its output could not be used."
   })
 ) {
   /**
@@ -681,17 +683,17 @@ export class CommandOutputError extends S.TaggedError<CommandOutputError, { read
    * @since 0.0.0
    */
   override get message(): string {
-    const parts: Array<string> = [];
+    const parts: Array<string> = []
     if (this.kind === "notJson") {
-      parts.push(`Command "${this.command}" did not produce JSON`);
+      parts.push(`Command "${this.command}" did not produce JSON`)
     } else if (this.kind === "schema") {
-      parts.push(`Command "${this.command}" produced JSON that did not match the expected schema`);
+      parts.push(`Command "${this.command}" produced JSON that did not match the expected schema`)
     } else {
-      parts.push(`Command "${this.command}" produced more output than the configured limit`);
+      parts.push(`Command "${this.command}" produced more output than the configured limit`)
     }
-    if (this.exitCode !== undefined) parts.push(`(exit ${this.exitCode})`);
-    if (this.stderr !== undefined && Str.trim(this.stderr).length > 0) parts.push(`:\n${tail(this.stderr)}`);
-    return A.join(parts, " ");
+    if (this.exitCode !== undefined) parts.push(`(exit ${this.exitCode})`)
+    if (this.stderr !== undefined && Str.trim(this.stderr).length > 0) parts.push(`:\n${tail(this.stderr)}`)
+    return A.join(parts, " ")
   }
 }
 
@@ -700,11 +702,7 @@ const collectRaw: {
     command: ChildProcess.Command,
     options: RunOptions.Encoded | undefined,
     tee: Stdio.Stdio | undefined
-  ): Effect.Effect<
-    CommandOutput,
-    PlatformError.PlatformError | OutputTooLarge,
-    ChildProcessSpawner.ChildProcessSpawner
-  >;
+  ): Effect.Effect<CommandOutput, PlatformError.PlatformError | OutputTooLarge, ChildProcessSpawner.ChildProcessSpawner>
   (
     options: RunOptions.Encoded | undefined,
     tee: Stdio.Stdio | undefined
@@ -714,7 +712,7 @@ const collectRaw: {
     CommandOutput,
     PlatformError.PlatformError | OutputTooLarge,
     ChildProcessSpawner.ChildProcessSpawner
-  >;
+  >
 } = Fn.dual(
   3,
   (
@@ -728,38 +726,38 @@ const collectRaw: {
   > =>
     Effect.scoped(
       Effect.gen(function* () {
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const handle = yield* spawner.spawn(command);
-        const limit = options?.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
-        const out = tee === undefined ? handle.stdout : Stream.tapSink(handle.stdout, tee.stdout());
-        const err = tee === undefined ? handle.stderr : Stream.tapSink(handle.stderr, tee.stderr());
-        const drainBothPipesAtOnce = { concurrency: "unbounded" } as const;
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+        const handle = yield* spawner.spawn(command)
+        const limit = options?.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES
+        const out = tee === undefined ? handle.stdout : Stream.tapSink(handle.stdout, tee.stdout())
+        const err = tee === undefined ? handle.stderr : Stream.tapSink(handle.stderr, tee.stderr())
+        const drainBothPipesAtOnce = { concurrency: "unbounded" } as const
         const [stdout, stderr, exitCode] = yield* Effect.all(
           [collectBounded(out, limit), collectBounded(err, limit), handle.exitCode],
           drainBothPipesAtOnce
-        );
-        const secrets = options?.redact;
+        )
+        const secrets = options?.redact
         return CommandOutput.make({
           stdout: safeText(stdout, secrets),
           stderr: safeText(stderr, secrets),
-          exitCode: Number(exitCode),
-        });
+          exitCode: Number(exitCode)
+        })
       })
     )
-);
+)
 
 const collectClassified: {
   (
     command: ChildProcess.Command,
     options: RunOptions.Encoded | undefined,
     tee: Stdio.Stdio | undefined
-  ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options: RunOptions.Encoded | undefined,
     tee: Stdio.Stdio | undefined
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   3,
   (
@@ -767,33 +765,33 @@ const collectClassified: {
     options: RunOptions.Encoded | undefined,
     tee: Stdio.Stdio | undefined
   ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner> => {
-    const described = describeCommand(command);
+    const described = describeCommand(command)
     const classified = collectRaw(command, options, tee).pipe(
       Effect.mapError((error) =>
         S.is(OutputTooLarge)(error)
           ? CommandOutputError.make({ kind: "tooLarge", command: described.command, cause: error })
           : CommandFailedError.spawn(command, error, options?.redact)
       )
-    );
+    )
     return options?.timeout === undefined
       ? classified
       : Effect.timeoutOrElse(classified, {
           duration: options.timeout,
-          orElse: () => Effect.fail(CommandFailedError.timedOut(command, options.redact)),
-        });
+          orElse: () => Effect.fail(CommandFailedError.timedOut(command, options.redact))
+        })
   }
-);
+)
 
 const requireZero: {
   (
     command: ChildProcess.Command,
     output: CommandOutput,
     options: RunOptions.Encoded | undefined
-  ): Effect.Effect<CommandOutput, CommandFailedError>;
+  ): Effect.Effect<CommandOutput, CommandFailedError>
   (
     output: CommandOutput,
     options: RunOptions.Encoded | undefined
-  ): (command: ChildProcess.Command) => Effect.Effect<CommandOutput, CommandFailedError>;
+  ): (command: ChildProcess.Command) => Effect.Effect<CommandOutput, CommandFailedError>
 } = Fn.dual(
   3,
   (
@@ -804,12 +802,12 @@ const requireZero: {
     output.succeeded
       ? Effect.succeed(output)
       : Effect.fail(CommandFailedError.nonZero(command, output, options?.redact))
-);
+)
 
 const annotateWithoutArgs = (command: ChildProcess.Command): Effect.Effect<void> => {
-  const described = describeCommand(command);
-  return Effect.annotateCurrentSpan({ command: described.command, argc: described.args.length });
-};
+  const described = describeCommand(command)
+  return Effect.annotateCurrentSpan({ command: described.command, argc: described.args.length })
+}
 
 const annotatedRun = (
   command: ChildProcess.Command,
@@ -818,31 +816,31 @@ const annotatedRun = (
   Effect.andThen(
     annotateWithoutArgs(command),
     Effect.suspend(() => collectClassified(command, options, undefined))
-  );
+  )
 
 const checkedRun = (
   command: ChildProcess.Command,
   options: RunOptions.Encoded | undefined
 ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner> =>
-  Effect.flatMap(annotatedRun(command, options), (output) => requireZero(command, output, options));
+  Effect.flatMap(annotatedRun(command, options), (output) => requireZero(command, output, options))
 
 const collect: {
   (
     command: ChildProcess.Command,
     options?: RunOptions.Encoded
-  ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<CommandOutput, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.collect")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    yield* annotateWithoutArgs(command);
-    return yield* collectClassified(command, options, undefined);
+    yield* annotateWithoutArgs(command)
+    return yield* collectClassified(command, options, undefined)
   })
-);
+)
 
 const collectTee: {
   (
@@ -852,7 +850,7 @@ const collectTee: {
     CommandOutput,
     CommandFailedError | CommandOutputError,
     Stdio.Stdio | ChildProcessSpawner.ChildProcessSpawner
-  >;
+  >
   (
     options?: RunOptions.Encoded
   ): (
@@ -861,68 +859,68 @@ const collectTee: {
     CommandOutput,
     CommandFailedError | CommandOutputError,
     Stdio.Stdio | ChildProcessSpawner.ChildProcessSpawner
-  >;
+  >
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.collectTee")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    yield* annotateWithoutArgs(command);
-    const stdio = yield* Stdio.Stdio;
-    return yield* collectClassified(command, options, stdio);
+    yield* annotateWithoutArgs(command)
+    const stdio = yield* Stdio.Stdio
+    return yield* collectClassified(command, options, stdio)
   })
-);
+)
 
 const text: {
   (
     command: ChildProcess.Command,
     options?: RunOptions.Encoded
-  ): Effect.Effect<string, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<string, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<string, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<string, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.text")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    const checked = yield* checkedRun(command, options);
-    return Str.trim(checked.stdout);
+    const checked = yield* checkedRun(command, options)
+    return Str.trim(checked.stdout)
   })
-);
+)
 
 const lines: {
   (
     command: ChildProcess.Command,
     options?: RunOptions.Encoded
-  ): Effect.Effect<Array<string>, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<Array<string>, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<Array<string>, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<Array<string>, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.lines")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    const checked = yield* checkedRun(command, options);
+    const checked = yield* checkedRun(command, options)
     return Fn.pipe(
       Str.split(/\r?\n/)(checked.stdout),
       A.map(Str.trim),
       A.filter((line) => line.length > 0)
-    );
+    )
   })
-);
+)
 
 const json: {
   <A, I>(
     command: ChildProcess.Command,
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
-  ): Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   <A, I>(
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.json")(function* <A, I>(
@@ -930,29 +928,29 @@ const json: {
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
   ) {
-    const checked = yield* checkedRun(command, options);
-    const described = describeCommand(command);
+    const checked = yield* checkedRun(command, options)
+    const described = describeCommand(command)
     const parsed = yield* S.decodeEffect(JsonOutput)(checked.stdout).pipe(
       Effect.mapError((cause) => CommandOutputError.make({ kind: "notJson", command: described.command, cause }))
-    );
+    )
     return yield* S.decodeUnknownEffect(schema)(parsed).pipe(
       Effect.mapError((cause) => CommandOutputError.make({ kind: "schema", command: described.command, cause }))
-    );
+    )
   })
-);
+)
 
 const jsonLine: {
   <A, I>(
     command: ChildProcess.Command,
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
-  ): Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   <A, I>(
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<A, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.jsonLine")(function* <A, I>(
@@ -960,107 +958,107 @@ const jsonLine: {
     schema: S.Codec<A, I>,
     options?: RunOptions.Encoded
   ) {
-    const output = yield* annotatedRun(command, options);
-    const described = describeCommand(command);
-    const redactedRunEvidence = { exitCode: output.exitCode, stderr: output.stderr, stdout: output.stdout };
-    const candidates = A.filter(Str.split(/\r?\n/)(output.stdout), (candidate) => Str.trim(candidate).length > 0);
+    const output = yield* annotatedRun(command, options)
+    const described = describeCommand(command)
+    const redactedRunEvidence = { exitCode: output.exitCode, stderr: output.stderr, stdout: output.stdout }
+    const candidates = A.filter(Str.split(/\r?\n/)(output.stdout), (candidate) => Str.trim(candidate).length > 0)
     if (candidates.length === 0) {
       return yield* CommandOutputError.make({
         kind: "notJson",
         command: described.command,
         cause: EmptyJsonLineError.make({ message: "stdout carried no non-empty line" }),
-        ...redactedRunEvidence,
-      });
+        ...redactedRunEvidence
+      })
     }
-    let notJsonCause: unknown;
-    let schemaCause: unknown;
+    let notJsonCause: unknown
+    let schemaCause: unknown
     for (let index = candidates.length - 1; index >= 0; index--) {
-      const candidate = A.getUnsafe(candidates, index);
-      const parsed = yield* Effect.result(S.decodeEffect(JsonOutput)(candidate));
+      const candidate = A.getUnsafe(candidates, index)
+      const parsed = yield* Effect.result(S.decodeEffect(JsonOutput)(candidate))
       if (Result.isFailure(parsed)) {
-        notJsonCause ??= parsed.failure;
-        continue;
+        notJsonCause ??= parsed.failure
+        continue
       }
-      const decoded = yield* Effect.result(S.decodeUnknownEffect(schema)(parsed.success));
-      if (Result.isSuccess(decoded)) return decoded.success;
-      schemaCause ??= decoded.failure;
+      const decoded = yield* Effect.result(S.decodeUnknownEffect(schema)(parsed.success))
+      if (Result.isSuccess(decoded)) return decoded.success
+      schemaCause ??= decoded.failure
     }
     return yield* schemaCause !== undefined
       ? CommandOutputError.make({
           kind: "schema",
           command: described.command,
           cause: schemaCause,
-          ...redactedRunEvidence,
+          ...redactedRunEvidence
         })
       : CommandOutputError.make({
           kind: "notJson",
           command: described.command,
           cause: notJsonCause,
-          ...redactedRunEvidence,
-        });
+          ...redactedRunEvidence
+        })
   })
-);
+)
 
 const exitCode: {
   (
     command: ChildProcess.Command,
     options?: RunOptions.Encoded
-  ): Effect.Effect<number, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<number, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: RunOptions.Encoded
   ): (
     command: ChildProcess.Command
-  ) => Effect.Effect<number, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Effect.Effect<number, CommandFailedError | CommandOutputError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.exitCode")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    yield* annotateWithoutArgs(command);
-    const output = yield* collectClassified(command, options, undefined);
-    return output.exitCode;
+    yield* annotateWithoutArgs(command)
+    const output = yield* collectClassified(command, options, undefined)
+    return output.exitCode
   })
-);
+)
 
 const succeeds: {
   (
     command: ChildProcess.Command,
     options?: RunOptions.Encoded
-  ): Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: RunOptions.Encoded
-  ): (command: ChildProcess.Command) => Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner>;
+  ): (command: ChildProcess.Command) => Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   Effect.fn("Run.succeeds")(function* (command: ChildProcess.Command, options?: RunOptions.Encoded) {
-    yield* annotateWithoutArgs(command);
+    yield* annotateWithoutArgs(command)
     return yield* collectClassified(command, options, undefined).pipe(
       Effect.map((output) => output.succeeded),
       Effect.orElseSucceed(() => false)
-    );
+    )
   })
-);
+)
 
 const detach = Effect.fn("Run.detach")(function* (command: ChildProcess.Command) {
-  yield* annotateWithoutArgs(command);
+  yield* annotateWithoutArgs(command)
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const handle = yield* spawner.spawn(command);
-      yield* Effect.asVoid(handle.unref);
-      return handle.pid;
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+      const handle = yield* spawner.spawn(command)
+      yield* Effect.asVoid(handle.unref)
+      return handle.pid
     })
-  ).pipe(Effect.mapError((error) => CommandFailedError.spawn(command, error)));
-});
+  ).pipe(Effect.mapError((error) => CommandFailedError.spawn(command, error)))
+})
 
 const stream: {
   (
     command: ChildProcess.Command,
     options?: { readonly includeStderr?: boolean | undefined }
-  ): Stream.Stream<string, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Stream.Stream<string, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner>
   (options?: {
-    readonly includeStderr?: boolean | undefined;
+    readonly includeStderr?: boolean | undefined
   }): (
     command: ChildProcess.Command
-  ) => Stream.Stream<string, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Stream.Stream<string, CommandFailedError, ChildProcessSpawner.ChildProcessSpawner>
 } = Fn.dual(
   (args) => ChildProcess.isCommand(args[0]),
   (
@@ -1072,18 +1070,18 @@ const stream: {
         spawner.streamLines(command, { includeStderr: options?.includeStderr ?? false })
       )
     ).pipe(Stream.mapError((error) => CommandFailedError.spawn(command, error)))
-);
+)
 
 const extendEnv: {
-  (env: Record<string, string>): (self: ChildProcess.Command) => ChildProcess.Command;
-  (self: ChildProcess.Command, env: Record<string, string>): ChildProcess.Command;
+  (env: Record<string, string>): (self: ChildProcess.Command) => ChildProcess.Command
+  (self: ChildProcess.Command, env: Record<string, string>): ChildProcess.Command
 } = Fn.dual(2, (self: ChildProcess.Command, env: Record<string, string>): ChildProcess.Command => {
   if (ChildProcess.isStandardCommand(self)) {
-    const merged = self.options.env === undefined ? env : { ...self.options.env, ...env };
-    return ChildProcess.make(self.command, self.args, { ...self.options, env: merged, extendEnv: true });
+    const merged = self.options.env === undefined ? env : { ...self.options.env, ...env }
+    return ChildProcess.make(self.command, self.args, { ...self.options, env: merged, extendEnv: true })
   }
-  return ChildProcess.pipeTo(extendEnv(self.left, env), extendEnv(self.right, env), self.options);
-});
+  return ChildProcess.pipeTo(extendEnv(self.left, env), extendEnv(self.right, env), self.options)
+})
 
 /**
  * Structured running of core `ChildProcess.Command` values.
@@ -1184,7 +1182,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly collect = collect;
+  static readonly collect = collect
 
   /**
    * Like {@link Run.collect}, but also tees each stream to the `Stdio` in `R`
@@ -1212,7 +1210,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly collectTee = collectTee;
+  static readonly collectTee = collectTee
 
   /**
    * Runs `command` and resolves with trimmed stdout on a zero exit.
@@ -1247,7 +1245,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly text = text;
+  static readonly text = text
 
   /**
    * Runs `command` and resolves with stdout split into trimmed, non-empty
@@ -1276,7 +1274,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly lines = lines;
+  static readonly lines = lines
 
   /**
    * Runs `command`, parses stdout as JSON and decodes it against `schema` on
@@ -1311,7 +1309,7 @@ export class Run {
    * @category parsing
    * @since 0.0.0
    */
-  static readonly json = json;
+  static readonly json = json
 
   /**
    * Runs `command` and, **scanning stdout lines from the end**, resolves with
@@ -1374,7 +1372,7 @@ export class Run {
    * @category parsing
    * @since 0.0.0
    */
-  static readonly jsonLine = jsonLine;
+  static readonly jsonLine = jsonLine
 
   /**
    * Runs `command` and resolves with its exit code alone.
@@ -1403,7 +1401,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly exitCode = exitCode;
+  static readonly exitCode = exitCode
 
   /**
    * Runs `command` and resolves with whether it exited zero, collapsing a
@@ -1427,7 +1425,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly succeeds = succeeds;
+  static readonly succeeds = succeeds
 
   /**
    * Decoded stdout lines as they arrive, for output too large or too long-lived to collect.
@@ -1446,7 +1444,7 @@ export class Run {
    * @category streams
    * @since 0.0.0
    */
-  static readonly stream = stream;
+  static readonly stream = stream
 
   /**
    * Spawns `command` and resolves with its pid without waiting for exit.
@@ -1476,7 +1474,7 @@ export class Run {
    * @category processes
    * @since 0.0.0
    */
-  static readonly detach = detach;
+  static readonly detach = detach
 
   /**
    * Adds environment variables to a command WITHOUT losing the parent
@@ -1516,7 +1514,7 @@ export class Run {
    * @category combinators
    * @since 0.0.0
    */
-  static readonly extendEnv = extendEnv;
+  static readonly extendEnv = extendEnv
 
   /**
    * Default ceiling on captured bytes per stream. See {@link DEFAULT_MAX_OUTPUT_BYTES}.
@@ -1532,7 +1530,7 @@ export class Run {
    * @category constants
    * @since 0.0.0
    */
-  static readonly DEFAULT_MAX_OUTPUT_BYTES = DEFAULT_MAX_OUTPUT_BYTES;
+  static readonly DEFAULT_MAX_OUTPUT_BYTES = DEFAULT_MAX_OUTPUT_BYTES
 
   /**
    * The placeholder written in place of a redacted secret. See {@link REDACTED}.
@@ -1548,5 +1546,5 @@ export class Run {
    * @category constants
    * @since 0.0.0
    */
-  static readonly REDACTED = REDACTED;
+  static readonly REDACTED = REDACTED
 }

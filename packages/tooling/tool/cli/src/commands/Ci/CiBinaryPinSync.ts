@@ -18,27 +18,30 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Git, GitOptions, MergeConflictError } from "@beep/git/Git";
-import { $RepoCliId } from "@beep/identity/packages";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
-import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as O from "effect/Option";
-import * as Path from "effect/Path";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as Ref from "effect/Ref";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
-import { CI_BINARY_PIN_FILE, CiBinaryPin, decodeCiBinaryPinFlags, rewriteCiBinaryPin } from "./CiBinaryPin.ts";
 
-const $I = $RepoCliId.create("commands/Ci/CiBinaryPinSync");
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
+import { Git, GitOptions, MergeConflictError } from "@beep/git/Git"
+import { $RepoCliId } from "@beep/identity/packages"
+import { LiteralKit } from "@beep/schema"
+
+import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
+import { CI_BINARY_PIN_FILE, CiBinaryPin, decodeCiBinaryPinFlags, rewriteCiBinaryPin } from "./CiBinaryPin.ts"
+
+const $I = $RepoCliId.create("commands/Ci/CiBinaryPinSync")
 
 /**
  * **Details**
@@ -83,15 +86,15 @@ export const CiBinaryPinSyncOutcome = LiteralKit(["stale", "current", "merged", 
   $I.annoteSchema("CiBinaryPinSyncOutcome", {
     title: "CI Binary Pin Sync Outcome",
     description:
-      "What the pin-bump branch sync decided: nothing, a merge of main, a superseding pull request, or a block.",
+      "What the pin-bump branch sync decided: nothing, a merge of main, a superseding pull request, or a block."
   })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type CiBinaryPinSyncOutcome = typeof CiBinaryPinSyncOutcome.Type;
+export type CiBinaryPinSyncOutcome = typeof CiBinaryPinSyncOutcome.Type
 
 /**
  * The decision of one pin-bump branch sync: the outcome, the pin the branch keeps, and why it is blocked.
@@ -114,7 +117,7 @@ export class CiBinaryPinSyncResult extends S.Opaque<CiBinaryPinSyncResult, { rea
     outcome: CiBinaryPinSyncOutcome,
     pin: S.Option(CiBinaryPin).pipe(
       $I.annoteKey("CiBinaryPinSyncResult.pin", {
-        description: "The pin the branch keeps: the resolved release, or a newer one the branch already held.",
+        description: "The pin the branch keeps: the resolved release, or a newer one the branch already held."
       })
     ),
     reason: S.Option(S.String).pipe(
@@ -123,9 +126,9 @@ export class CiBinaryPinSyncResult extends S.Opaque<CiBinaryPinSyncResult, { rea
     pinOnly: S.Boolean.pipe(
       $I.annoteKey("CiBinaryPinSyncResult.pinOnly", {
         description:
-          "Whether the branch holds nothing beyond the pin, so a create-pull-request rebuild from main loses nothing.",
+          "Whether the branch holds nothing beyond the pin, so a create-pull-request rebuild from main loses nothing."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("CiBinaryPinSyncResult", { description: "The decision of one pin-bump branch sync." }))
 ) {}
 
@@ -134,9 +137,9 @@ const syncResult = (
   pin: O.Option<CiBinaryPin>,
   reason = O.none<string>(),
   pinOnly = false
-) => CiBinaryPinSyncResult.make({ outcome, pin, reason, pinOnly });
+) => CiBinaryPinSyncResult.make({ outcome, pin, reason, pinOnly })
 
-const WORKFLOWS_PATH = ".github/workflows";
+const WORKFLOWS_PATH = ".github/workflows"
 
 /**
  * One row of `gh release list --json tagName,createdAt`.
@@ -162,48 +165,48 @@ export class BeepCiRelease extends S.Opaque<BeepCiRelease, { readonly brand: uni
     tagName: S.String.pipe($I.annoteKey("BeepCiRelease.tagName", { description: "The release tag." })),
     createdAt: S.DateTimeUtcFromString.pipe(
       $I.annoteKey("BeepCiRelease.createdAt", { description: "When the release was created." })
-    ),
+    )
   }).pipe(
     $I.annoteSchema("BeepCiRelease", {
-      description: "A published release's tag and creation time, the order that decides which release is newer.",
+      description: "A published release's tag and creation time, the order that decides which release is newer."
     })
   )
 ) {}
 
-const decodeReleases = S.decodeUnknownEffect(S.fromJsonString(S.Array(BeepCiRelease)));
-const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin);
+const decodeReleases = S.decodeUnknownEffect(S.fromJsonString(S.Array(BeepCiRelease)))
+const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin)
 
 const createdAt = (releases: ReadonlyArray<BeepCiRelease>, tag: string) =>
   O.map(
     A.findFirst(releases, (release) => release.tagName === tag),
     (release) => release.createdAt
-  );
+  )
 
 const orderedAt = Effect.fnUntraced(function* (releases: ReadonlyArray<BeepCiRelease>, tag: string) {
-  const at = createdAt(releases, tag);
+  const at = createdAt(releases, tag)
   if (O.isNone(at)) {
     return yield* CiCommandError.make({
-      message: `${tag} is not in the release list, so whether it is newer cannot be decided; nothing was changed.`,
-    });
+      message: `${tag} is not in the release list, so whether it is newer cannot be decided; nothing was changed.`
+    })
   }
   const ties = A.filter(
     releases,
     (release) => release.tagName !== tag && DateTime.Equivalence(release.createdAt, at.value)
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(ties)) {
     return yield* CiCommandError.make({
       message: `${tag} shares its creation time with ${A.join(
         A.map(ties, (release) => release.tagName),
         ", "
-      )}, so the release order is ambiguous; nothing was changed.`,
-    });
+      )}, so the release order is ambiguous; nothing was changed.`
+    })
   }
-  return at.value;
-});
+  return at.value
+})
 
-const isUnmergedCode = S.is(S.Literals(["DD", "AU", "UD", "UA", "DU", "AA", "UU"]));
+const isUnmergedCode = S.is(S.Literals(["DD", "AU", "UD", "UA", "DU", "AA", "UU"]))
 const isUnmerged = (entry: { readonly x: string; readonly y: string }): boolean =>
-  isUnmergedCode(`${entry.x}${entry.y}`);
+  isUnmergedCode(`${entry.x}${entry.y}`)
 
 /**
  * **Example** (Describe a sync request)
@@ -221,7 +224,7 @@ export class CiBinaryPinSyncRequest extends S.Opaque<CiBinaryPinSyncRequest, { r
   S.Struct({
     cwd: S.String.pipe(
       $I.annoteKey("CiBinaryPinSyncRequest.cwd", {
-        description: "A checkout of the pin-bump branch head (a detached worktree in the workflow).",
+        description: "A checkout of the pin-bump branch head (a detached worktree in the workflow)."
       })
     ),
     base: S.String.pipe(
@@ -230,132 +233,132 @@ export class CiBinaryPinSyncRequest extends S.Opaque<CiBinaryPinSyncRequest, { r
     pin: CiBinaryPin,
     releases: S.Array(BeepCiRelease).pipe(
       $I.annoteKey("CiBinaryPinSyncRequest.releases", {
-        description: "Every beep-ci-* release with its creation time.",
+        description: "Every beep-ci-* release with its creation time."
       })
     ),
     file: S.String.pipe($I.annoteKey("CiBinaryPinSyncRequest.file", { description: "The pin file, relative to cwd." })),
     output: S.Option(S.String).pipe(
       $I.annoteKey("CiBinaryPinSyncRequest.output", {
-        description: "A file to append the decision to, written inside the rollback scope of a merge.",
+        description: "A file to append the decision to, written inside the rollback scope of a merge."
       })
-    ),
+    )
   }).pipe($I.annoteSchema("CiBinaryPinSyncRequest", { description: "The inputs of one pin-bump branch sync." }))
 ) {}
 
 const gitFailure =
   (request: CiBinaryPinSyncRequest) =>
   (cause: { readonly message: string }): CiCommandError =>
-    CiCommandError.make({ cause, message: `git failed in ${request.cwd}: ${cause.message}` });
+    CiCommandError.make({ cause, message: `git failed in ${request.cwd}: ${cause.message}` })
 
 const readPinFile = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const file = path.resolve(request.cwd, request.file);
-  const present = yield* fs.exists(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)));
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.resolve(request.cwd, request.file)
+  const present = yield* fs.exists(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)))
   if (!present) {
-    return O.none<string>();
+    return O.none<string>()
   }
-  const text = yield* fs.readFileString(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)));
-  return O.some(text);
-});
+  const text = yield* fs.readFileString(file).pipe(Effect.mapError(CiCommandError.new(`Failed to read ${file}.`)))
+  return O.some(text)
+})
 
 const resolveSyncTarget = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const newestAt = yield* orderedAt(request.releases, request.pin.tag);
-  const branchText = yield* readPinFile(request);
+  const newestAt = yield* orderedAt(request.releases, request.pin.tag)
+  const branchText = yield* readPinFile(request)
   if (O.isNone(branchText)) {
-    return O.none<CiBinaryPin>();
+    return O.none<CiBinaryPin>()
   }
-  const branch = yield* rewriteCiBinaryPin(branchText.value, request.pin).pipe(Effect.option);
+  const branch = yield* rewriteCiBinaryPin(branchText.value, request.pin).pipe(Effect.option)
   if (O.isNone(branch)) {
-    return O.none<CiBinaryPin>();
+    return O.none<CiBinaryPin>()
   }
-  const { previousTag, previousSha256 } = branch.value;
+  const { previousTag, previousSha256 } = branch.value
   if (previousTag === request.pin.tag && previousSha256 === request.pin.sha256) {
-    return O.some(request.pin);
+    return O.some(request.pin)
   }
-  const branchPin = yield* decodeCiBinaryPin({ tag: previousTag, sha256: previousSha256 }).pipe(Effect.option);
+  const branchPin = yield* decodeCiBinaryPin({ tag: previousTag, sha256: previousSha256 }).pipe(Effect.option)
   if (O.isNone(branchPin) || branchPin.value.tag === request.pin.tag) {
-    return O.none<CiBinaryPin>();
+    return O.none<CiBinaryPin>()
   }
-  const branchAt = yield* orderedAt(request.releases, branchPin.value.tag);
-  return DateTime.isGreaterThan(branchAt, newestAt) ? branchPin : O.none<CiBinaryPin>();
-});
+  const branchAt = yield* orderedAt(request.releases, branchPin.value.tag)
+  return DateTime.isGreaterThan(branchAt, newestAt) ? branchPin : O.none<CiBinaryPin>()
+})
 
 const mergeBase = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const git = yield* Git;
-  const path = yield* Path.Path;
+  const git = yield* Git
+  const path = yield* Path.Path
   const conflicted = yield* git.pull(request.cwd, { remote: ".", ref: request.base }).pipe(
     Effect.as(false),
     Effect.catchIf(S.is(MergeConflictError), () => Effect.succeed(true)),
     Effect.mapError(gitFailure(request))
-  );
-  const status = conflicted ? yield* git.status(request.cwd).pipe(Effect.mapError(gitFailure(request))) : [];
-  const pinFile = path.resolve(request.cwd, request.file);
-  const outside = A.filter(status, (entry) => isUnmerged(entry) && path.resolve(request.cwd, entry.path) !== pinFile);
-  return { conflicted, outside: A.map(outside, (entry) => entry.path) };
-});
+  )
+  const status = conflicted ? yield* git.status(request.cwd).pipe(Effect.mapError(gitFailure(request))) : []
+  const pinFile = path.resolve(request.cwd, request.file)
+  const outside = A.filter(status, (entry) => isUnmerged(entry) && path.resolve(request.cwd, entry.path) !== pinFile)
+  return { conflicted, outside: A.map(outside, (entry) => entry.path) }
+})
 
 const commitResolvedPin = Effect.fnUntraced(function* (
   request: CiBinaryPinSyncRequest,
   target: CiBinaryPin,
   conflicted: boolean
 ) {
-  const git = yield* Git;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const baseFile = yield* git.show(request.cwd, request.base, request.file).pipe(Effect.mapError(gitFailure(request)));
+  const git = yield* Git
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const baseFile = yield* git.show(request.cwd, request.base, request.file).pipe(Effect.mapError(gitFailure(request)))
   if (O.isNone(baseFile)) {
-    return yield* CiCommandError.make({ message: `${request.base} has no ${request.file}.` });
+    return yield* CiCommandError.make({ message: `${request.base} has no ${request.file}.` })
   }
-  const resolved = yield* rewriteCiBinaryPin(baseFile.value, target);
-  const merged = yield* readPinFile(request);
+  const resolved = yield* rewriteCiBinaryPin(baseFile.value, target)
+  const merged = yield* readPinFile(request)
   if (!conflicted && O.exists(merged, (text) => text === resolved.text)) {
-    return;
+    return
   }
-  const file = path.resolve(request.cwd, request.file);
-  yield* fs.writeFileString(file, resolved.text).pipe(Effect.mapError(CiCommandError.new(`Failed to write ${file}.`)));
-  yield* git.add(request.cwd, [request.file]).pipe(Effect.mapError(gitFailure(request)));
+  const file = path.resolve(request.cwd, request.file)
+  yield* fs.writeFileString(file, resolved.text).pipe(Effect.mapError(CiCommandError.new(`Failed to write ${file}.`)))
+  yield* git.add(request.cwd, [request.file]).pipe(Effect.mapError(gitFailure(request)))
   const message = conflicted
     ? `Merge ${request.base} into the pin-bump branch, keeping the pin at ${target.tag}`
-    : `ci: keep the beep CI binary pin at ${target.tag}`;
-  yield* git.commit(request.cwd, message, { noVerify: true }).pipe(Effect.mapError(gitFailure(request)));
-});
+    : `ci: keep the beep CI binary pin at ${target.tag}`
+  yield* git.commit(request.cwd, message, { noVerify: true }).pipe(Effect.mapError(gitFailure(request)))
+})
 
 const pinFileBeyondPinLines = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const git = yield* Git;
-  const forkPoint = yield* git.mergeBase(request.cwd, request.base, "HEAD").pipe(Effect.mapError(gitFailure(request)));
-  const forkText = yield* git.show(request.cwd, forkPoint, request.file).pipe(Effect.mapError(gitFailure(request)));
-  const branchFile = yield* readPinFile(request);
-  const branchText = O.filter(branchFile, (text) => Str.isNonEmpty(Str.trim(text)));
+  const git = yield* Git
+  const forkPoint = yield* git.mergeBase(request.cwd, request.base, "HEAD").pipe(Effect.mapError(gitFailure(request)))
+  const forkText = yield* git.show(request.cwd, forkPoint, request.file).pipe(Effect.mapError(gitFailure(request)))
+  const branchFile = yield* readPinFile(request)
+  const branchText = O.filter(branchFile, (text) => Str.isNonEmpty(Str.trim(text)))
   if (O.isNone(branchText)) {
-    return false;
+    return false
   }
   const pinned = (text: string) =>
     rewriteCiBinaryPin(text, request.pin).pipe(
       Effect.map((rewritten) => rewritten.text),
       Effect.option
-    );
-  const branchPinned = yield* pinned(branchText.value);
-  const forkPinned = yield* O.match(forkText, { onNone: () => Effect.succeedNone, onSome: pinned });
-  return !O.exists(O.all([forkPinned, branchPinned]), ([fork, branch]) => fork === branch);
-});
+    )
+  const branchPinned = yield* pinned(branchText.value)
+  const forkPinned = yield* O.match(forkText, { onNone: () => Effect.succeedNone, onSome: pinned })
+  return !O.exists(O.all([forkPinned, branchPinned]), ([fork, branch]) => fork === branch)
+})
 
 const beyondPinLinesReason = (request: CiBinaryPinSyncRequest) =>
-  `${request.file} differs from its merge-base version outside the two pinned lines`;
+  `${request.file} differs from its merge-base version outside the two pinned lines`
 
 const branchExtras = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const git = yield* Git;
+  const git = yield* Git
   const changed = yield* git
     .changedFiles(request.cwd, { base: request.base, head: "HEAD" })
-    .pipe(Effect.mapError(gitFailure(request)));
-  const others = A.filter(changed, (file) => file !== request.file);
-  const beyond = yield* pinFileBeyondPinLines(request);
-  return beyond ? A.append(others, beyondPinLinesReason(request)) : others;
-});
+    .pipe(Effect.mapError(gitFailure(request)))
+  const others = A.filter(changed, (file) => file !== request.file)
+  const beyond = yield* pinFileBeyondPinLines(request)
+  return beyond ? A.append(others, beyondPinLinesReason(request)) : others
+})
 
 const classifyStale = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest) {
-  const git = yield* Git;
-  const extras = yield* branchExtras(request);
+  const git = yield* Git
+  const extras = yield* branchExtras(request)
   if (A.isReadonlyArrayNonEmpty(extras)) {
     return syncResult(
       "blocked",
@@ -363,28 +366,28 @@ const classifyStale = Effect.fnUntraced(function* (request: CiBinaryPinSyncReque
       O.some(
         `a newer release ${request.pin.tag} is waiting, but the branch holds changes besides the pin (${A.join(extras, ", ")}), which bumping it would discard`
       )
-    );
+    )
   }
   const workflows = yield* git
     .changedFiles(request.cwd, { base: "HEAD", head: request.base, twoDot: true, pathspec: [WORKFLOWS_PATH] })
-    .pipe(Effect.mapError(gitFailure(request)));
+    .pipe(Effect.mapError(gitFailure(request)))
   return A.isReadonlyArrayEmpty(workflows)
     ? syncResult("stale", O.none(), O.none(), true)
-    : syncResult("supersede", O.some(request.pin), O.none(), true);
-});
+    : syncResult("supersede", O.some(request.pin), O.none(), true)
+})
 
 const classifyMerge = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest, before: string, pin: CiBinaryPin) {
-  const git = yield* Git;
+  const git = yield* Git
   const workflows = yield* git
     .changedFiles(request.cwd, { base: before, head: "HEAD", twoDot: true, pathspec: [WORKFLOWS_PATH] })
-    .pipe(Effect.mapError(gitFailure(request)));
+    .pipe(Effect.mapError(gitFailure(request)))
   if (A.isReadonlyArrayEmpty(workflows)) {
-    return syncResult("merged", O.some(pin));
+    return syncResult("merged", O.some(pin))
   }
   const changed = yield* git
     .changedFiles(request.cwd, { base: request.base, head: "HEAD", twoDot: true })
-    .pipe(Effect.mapError(gitFailure(request)));
-  const extra = A.filter(changed, (file) => file !== request.file);
+    .pipe(Effect.mapError(gitFailure(request)))
+  const extra = A.filter(changed, (file) => file !== request.file)
   return A.isReadonlyArrayEmpty(extra)
     ? syncResult("supersede", O.some(pin))
     : syncResult(
@@ -393,8 +396,8 @@ const classifyMerge = Effect.fnUntraced(function* (request: CiBinaryPinSyncReque
         O.some(
           `merging ${request.base} carries workflow changes (${A.join(workflows, ", ")}), which the pin-bump App cannot push, and the branch holds changes besides the pin (${A.join(extra, ", ")}), so it cannot be superseded`
         )
-      );
-});
+      )
+})
 
 const renderSyncOutput = (result: CiBinaryPinSyncResult): string =>
   A.join(
@@ -403,44 +406,44 @@ const renderSyncOutput = (result: CiBinaryPinSyncResult): string =>
       ...O.match(result.pin, { onNone: () => [], onSome: (pin) => [`tag=${pin.tag}`, `sha256=${pin.sha256}`] }),
       ...O.match(result.reason, {
         onNone: () => [],
-        onSome: (reason) => [`reason=${Str.replace(/[\r\n]+/gu, " ")(reason)}`],
+        onSome: (reason) => [`reason=${Str.replace(/[\r\n]+/gu, " ")(reason)}`]
       }),
       `pin_only=${result.pinOnly}`,
-      "",
+      ""
     ],
     "\n"
-  );
+  )
 
 const publish = Effect.fnUntraced(function* (request: CiBinaryPinSyncRequest, result: CiBinaryPinSyncResult) {
   if (O.isNone(request.output)) {
-    return;
+    return
   }
-  const output = request.output.value;
-  const fs = yield* FileSystem.FileSystem;
+  const output = request.output.value
+  const fs = yield* FileSystem.FileSystem
   yield* fs
     .writeFileString(output, renderSyncOutput(result), { flag: "a" })
-    .pipe(Effect.mapError(CiCommandError.new(`Failed to write ${output}.`)));
-});
+    .pipe(Effect.mapError(CiCommandError.new(`Failed to write ${output}.`)))
+})
 
 const finish = (request: CiBinaryPinSyncRequest, result: CiBinaryPinSyncResult) =>
-  Effect.as(publish(request, result), result);
+  Effect.as(publish(request, result), result)
 
 const mergeAndClassify = Effect.fnUntraced(function* (
   request: CiBinaryPinSyncRequest,
   before: string,
   target: CiBinaryPin
 ) {
-  const merge = yield* mergeBase(request);
+  const merge = yield* mergeBase(request)
   if (A.isReadonlyArrayNonEmpty(merge.outside)) {
     return syncResult(
       "blocked",
       O.some(target),
       O.some(`merging ${request.base} conflicts outside ${request.file}: ${A.join(merge.outside, ", ")}`)
-    );
+    )
   }
-  yield* commitResolvedPin(request, target, merge.conflicted);
-  return yield* classifyMerge(request, before, target);
-});
+  yield* commitResolvedPin(request, target, merge.conflicted)
+  return yield* classifyMerge(request, before, target)
+})
 
 /**
  * Rewrite a `git <args>` command to `git -c core.hooksPath=<hooks> <args>`, leaving any other command as it is.
@@ -479,23 +482,23 @@ export const withHooksPath =
   (command: ChildProcess.Command): ChildProcess.Command =>
     ChildProcess.isStandardCommand(command) && command.command === "git"
       ? ChildProcess.make("git", ["-c", `core.hooksPath=${hooks}`, ...command.args], command.options)
-      : command;
+      : command
 
 const withoutRepoHooks = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
+      const fs = yield* FileSystem.FileSystem
       const hooks = yield* fs
         .makeTempDirectoryScoped({ prefix: "beep-pin-sync-hooks-" })
-        .pipe(Effect.mapError(CiCommandError.new("Failed to create the empty hooks directory.")));
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const hookless = ChildProcessSpawner.make((command) => spawner.spawn(withHooksPath(hooks)(command)));
+        .pipe(Effect.mapError(CiCommandError.new("Failed to create the empty hooks directory.")))
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+      const hookless = ChildProcessSpawner.make((command) => spawner.spawn(withHooksPath(hooks)(command)))
       const git = yield* Git.makeWith(GitOptions.make({})).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hookless)
-      );
-      return yield* Effect.provideService(effect, Git, git);
+      )
+      return yield* Effect.provideService(effect, Git, git)
     })
-  );
+  )
 
 /**
  * Merge `base` into a pin-bump branch checkout when it is behind or in conflict, never moving the pin backwards.
@@ -558,62 +561,62 @@ const withoutRepoHooks = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
  * @since 0.0.0
  */
 export const syncCiBinaryPinBranch = Effect.fn("Ci.syncCiBinaryPinBranch")(function* (input: CiBinaryPinSyncRequest) {
-  return yield* withoutRepoHooks(syncBranch(input));
-});
+  return yield* withoutRepoHooks(syncBranch(input))
+})
 
 const syncBranch = Effect.fnUntraced(function* (input: CiBinaryPinSyncRequest) {
-  const git = yield* Git;
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const git = yield* Git
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
   const request = CiBinaryPinSyncRequest.make({
     cwd: input.cwd,
     base: input.base,
     pin: input.pin,
     releases: input.releases,
     file: path.relative(input.cwd, path.resolve(input.cwd, input.file)),
-    output: input.output,
-  });
-  const dirty = yield* git.status(request.cwd).pipe(Effect.mapError(gitFailure(request)));
+    output: input.output
+  })
+  const dirty = yield* git.status(request.cwd).pipe(Effect.mapError(gitFailure(request)))
   if (A.isReadonlyArrayNonEmpty(dirty)) {
     return yield* CiCommandError.make({
       message: `${request.cwd} has local changes (${A.join(
         A.map(dirty, (entry) => entry.path),
         ", "
-      )}); the sync needs a clean checkout of the pin-bump branch, so nothing was changed.`,
-    });
+      )}); the sync needs a clean checkout of the pin-bump branch, so nothing was changed.`
+    })
   }
-  const target = yield* resolveSyncTarget(request);
+  const target = yield* resolveSyncTarget(request)
   if (O.isNone(target)) {
-    const stale = yield* classifyStale(request);
-    return yield* finish(request, stale);
+    const stale = yield* classifyStale(request)
+    return yield* finish(request, stale)
   }
   const containsBase = yield* git
     .isAncestor(request.cwd, request.base, "HEAD")
-    .pipe(Effect.mapError(gitFailure(request)));
-  const extras = yield* branchExtras(request);
-  const pinOnly = A.isReadonlyArrayEmpty(extras);
+    .pipe(Effect.mapError(gitFailure(request)))
+  const extras = yield* branchExtras(request)
+  const pinOnly = A.isReadonlyArrayEmpty(extras)
   if (containsBase) {
-    return yield* finish(request, syncResult("current", target, O.none(), pinOnly));
+    return yield* finish(request, syncResult("current", target, O.none(), pinOnly))
   }
-  const beyond = yield* pinFileBeyondPinLines(request);
+  const beyond = yield* pinFileBeyondPinLines(request)
   if (beyond) {
-    return yield* finish(request, syncResult("blocked", target, O.some(beyondPinLinesReason(request))));
+    return yield* finish(request, syncResult("blocked", target, O.some(beyondPinLinesReason(request))))
   }
   const incoming = yield* git
     .changedFiles(request.cwd, { base: "HEAD", head: request.base, twoDot: true, diffFilter: "A", noRenames: true })
-    .pipe(Effect.mapError(gitFailure(request)));
+    .pipe(Effect.mapError(gitFailure(request)))
   const occupied = yield* Effect.filter(incoming, (file) =>
     fs.exists(path.join(request.cwd, file)).pipe(Effect.mapError(gitFailure(request)))
-  );
+  )
   if (A.isReadonlyArrayNonEmpty(occupied)) {
     return yield* CiCommandError.make({
-      message: `${request.cwd} has untracked or ignored files at paths the merge would add (${A.join(occupied, ", ")}); nothing was changed.`,
-    });
+      message: `${request.cwd} has untracked or ignored files at paths the merge would add (${A.join(occupied, ", ")}); nothing was changed.`
+    })
   }
-  const before = yield* git.revParse(request.cwd, "HEAD").pipe(Effect.mapError(gitFailure(request)));
-  const restore = git.reset(request.cwd, { mode: "hard", ref: before }).pipe(Effect.mapError(gitFailure(request)));
-  const restoreFailure = yield* Ref.make(O.none<CiCommandError>());
-  const restoreOnExit = restore.pipe(Effect.catch((resetError) => Ref.set(restoreFailure, O.some(resetError))));
+  const before = yield* git.revParse(request.cwd, "HEAD").pipe(Effect.mapError(gitFailure(request)))
+  const restore = git.reset(request.cwd, { mode: "hard", ref: before }).pipe(Effect.mapError(gitFailure(request)))
+  const restoreFailure = yield* Ref.make(O.none<CiCommandError>())
+  const restoreOnExit = restore.pipe(Effect.catch((resetError) => Ref.set(restoreFailure, O.some(resetError))))
   const withRestoreReport = (error: CiCommandError) =>
     Effect.flatMap(Ref.get(restoreFailure), (failed) =>
       Effect.fail(
@@ -621,42 +624,42 @@ const syncBranch = Effect.fnUntraced(function* (input: CiBinaryPinSyncRequest) {
           onNone: () => error,
           onSome: (resetError) =>
             CiCommandError.make({
-              message: `${error.message} Restoring ${before} also failed (${resetError.message}); the checkout may be mid-merge.`,
-            }),
+              message: `${error.message} Restoring ${before} also failed (${resetError.message}); the checkout may be mid-merge.`
+            })
         })
       )
-    );
+    )
   const result = yield* mergeAndClassify(request, before, target.value).pipe(
     Effect.map((merged) => syncResult(merged.outcome, merged.pin, merged.reason, pinOnly)),
     Effect.tap((merged) => (merged.outcome === "merged" ? publish(request, merged) : Effect.void)),
     Effect.onError(() => restoreOnExit),
     Effect.catch(withRestoreReport)
-  );
+  )
   if (result.outcome !== "merged") {
-    yield* restore;
-    yield* publish(request, result);
+    yield* restore
+    yield* publish(request, result)
   }
-  return result;
-});
+  return result
+})
 
 const runBinaryPinSync = Effect.fn("Ci.binaryPinSync")(function* (options: {
-  readonly tag: string;
-  readonly sha256: string;
-  readonly releases: string;
-  readonly cwd: string;
-  readonly base: string;
-  readonly file: string;
-  readonly output: O.Option<string>;
+  readonly tag: string
+  readonly sha256: string
+  readonly releases: string
+  readonly cwd: string
+  readonly base: string
+  readonly file: string
+  readonly output: O.Option<string>
 }) {
-  const pin = yield* decodeCiBinaryPinFlags(options);
-  const fs = yield* FileSystem.FileSystem;
+  const pin = yield* decodeCiBinaryPinFlags(options)
+  const fs = yield* FileSystem.FileSystem
   const releases = yield* fs.readFileString(options.releases).pipe(
     Effect.mapError(CiCommandError.new(`Failed to read ${options.releases}.`)),
     Effect.flatMap(decodeReleases),
     Effect.mapError((error) =>
       S.is(CiCommandError)(error) ? error : CiCommandError.make({ message: `Invalid release list: ${error.message}` })
     )
-  );
+  )
   const result = yield* syncCiBinaryPinBranch(
     CiBinaryPinSyncRequest.make({
       cwd: options.cwd,
@@ -664,11 +667,11 @@ const runBinaryPinSync = Effect.fn("Ci.binaryPinSync")(function* (options: {
       pin,
       releases,
       file: options.file,
-      output: options.output,
+      output: options.output
     })
-  );
-  yield* Console.log(`${options.cwd}: pin-bump branch sync against ${options.base}: ${result.outcome}.`);
-});
+  )
+  yield* Console.log(`${options.cwd}: pin-bump branch sync against ${options.base}: ${result.outcome}.`)
+})
 
 /**
  * `beep ci binary-pin-sync --cwd <checkout> --tag <beep-ci-...> --sha256 <hex> --releases <json> [--base <ref>] [--output <file>]`.
@@ -712,7 +715,7 @@ export const ciBinaryPinSyncCommand = Command.make(
     output: Flag.String("output").pipe(
       Flag.optional,
       Flag.withDescription("File to append outcome=, tag=, sha256= and reason= lines to")
-    ),
+    )
   },
   (options) => runBinaryPinSync(options).pipe(Effect.catchTag("CiCommandError", reportCiCommandError))
-).pipe(Command.withDescription("Merge main into the pin-bump branch checkout without moving its pin backwards"));
+).pipe(Command.withDescription("Merge main into the pin-bump branch checkout without moving its pin backwards"))

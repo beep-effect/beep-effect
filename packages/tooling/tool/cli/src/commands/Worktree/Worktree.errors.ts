@@ -5,24 +5,26 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
-import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
-import { O } from "@beep/utils";
-import { dual } from "effect/Function";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import { WorktreePreservationStep } from "./Worktree.schemas.ts";
-import type { WorktreePreservationStep as WorktreePreservationStepType } from "./Worktree.schemas.ts";
+import { dual } from "effect/Function"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
 
-const $I = $RepoCliId.create("commands/Worktree/Worktree.errors");
+import { $RepoCliId } from "@beep/identity/packages"
+import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
+import { O } from "@beep/utils"
+
+import type { WorktreePreservationStep as WorktreePreservationStepType } from "./Worktree.schemas.ts"
+import { WorktreePreservationStep } from "./Worktree.schemas.ts"
+
+const $I = $RepoCliId.create("commands/Worktree/Worktree.errors")
 
 type WorktreeCommandErrorOptions =
   | undefined
   | {
-      readonly command?: string;
-      readonly exitCode?: number;
-      readonly path?: string;
-    };
+      readonly command?: string
+      readonly exitCode?: number
+      readonly path?: string
+    }
 
 /**
  * Operational failure raised while planning or running a worktree operation.
@@ -48,14 +50,14 @@ export class WorktreeCommandError extends S.TaggedError<WorktreeCommandError, { 
     command: S.optionalKey(S.String),
     exitCode: S.optionalKey(S.Finite),
     path: S.optionalKey(S.String),
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<WorktreeCommandError>("WorktreeCommandError", {
-    description: "Failure raised while planning or executing a git worktree operation.",
+    description: "Failure raised while planning or executing a git worktree operation."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = this.exitCode ?? 1;
+  override readonly [Runtime.errorExitCode] = this.exitCode ?? 1
 
   /**
    * Construct a worktree command error from a cause and optional command context.
@@ -63,8 +65,8 @@ export class WorktreeCommandError extends S.TaggedError<WorktreeCommandError, { 
    * @category constructors
    */
   static readonly new: {
-    (cause: unknown, message: string, opts?: WorktreeCommandErrorOptions): WorktreeCommandError;
-    (message: string, opts?: WorktreeCommandErrorOptions): (cause: unknown) => WorktreeCommandError;
+    (cause: unknown, message: string, opts?: WorktreeCommandErrorOptions): WorktreeCommandError
+    (message: string, opts?: WorktreeCommandErrorOptions): (cause: unknown) => WorktreeCommandError
   } = dual(
     3,
     (
@@ -78,10 +80,10 @@ export class WorktreeCommandError extends S.TaggedError<WorktreeCommandError, { 
         ...O.getSomesStruct({
           command: O.fromUndefinedOr(command),
           exitCode: O.fromUndefinedOr(exitCode),
-          path: O.fromUndefinedOr(path),
-        }),
+          path: O.fromUndefinedOr(path)
+        })
       })
-  );
+  )
 }
 
 /**
@@ -104,14 +106,14 @@ export class WorktreeDirtyError extends S.TaggedError<WorktreeDirtyError, { read
   {
     message: S.String,
     path: S.String,
-    changeCount: S.Finite,
+    changeCount: S.Finite
   },
   $I.annoteError<WorktreeDirtyError>("WorktreeDirtyError", {
-    description: "Worktree removal was refused because the target has uncommitted changes.",
+    description: "Worktree removal was refused because the target has uncommitted changes."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = 1;
+  override readonly [Runtime.errorExitCode] = 1
 
   /**
    * Construct a dirty-worktree error from the target path and pending change count.
@@ -125,16 +127,16 @@ export class WorktreeDirtyError extends S.TaggedError<WorktreeDirtyError, { read
     WorktreeDirtyError.make({
       path,
       changeCount,
-      message: `Worktree ${path} has ${changeCount} uncommitted change(s); pass --archive to preserve and remove it.`,
-    });
+      message: `Worktree ${path} has ${changeCount} uncommitted change(s); pass --archive to preserve and remove it.`
+    })
 }
 
 type WorktreePreservationErrorOptions =
   | undefined
   | {
-      readonly cause?: unknown;
-      readonly path?: string;
-    };
+      readonly cause?: unknown
+      readonly path?: string
+    }
 
 /**
  * Archive retirement failure that occurred before worktree removal.
@@ -165,14 +167,14 @@ export class WorktreePreservationError extends S.TaggedError<
     message: S.String,
     step: WorktreePreservationStep,
     path: S.optionalKey(S.String),
-    cause: S.optionalKey(OpaqueDefect),
+    cause: S.optionalKey(OpaqueDefect)
   },
   $I.annoteError<WorktreePreservationError>("WorktreePreservationError", {
-    description: "A named worktree-residue preservation step failed before removal began.",
+    description: "A named worktree-residue preservation step failed before removal began."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = 1;
+  override readonly [Runtime.errorExitCode] = 1
 
   /**
    * Construct a preservation error with the step that failed.
@@ -205,9 +207,9 @@ export class WorktreePreservationError extends S.TaggedError<
       message: `Preservation step ${step} failed: ${message}`,
       ...O.getSomesStruct({
         cause: O.fromUndefinedOr(options?.cause),
-        path: O.fromUndefinedOr(options?.path),
-      }),
-    });
+        path: O.fromUndefinedOr(options?.path)
+      })
+    })
 }
 
 /**
@@ -229,14 +231,14 @@ export class WorktreeExistsError extends S.TaggedError<WorktreeExistsError, { re
   "WorktreeExistsError",
   {
     message: S.String,
-    path: S.String,
+    path: S.String
   },
   $I.annoteError<WorktreeExistsError>("WorktreeExistsError", {
-    description: "Worktree creation was refused because a directory already exists at the target path.",
+    description: "Worktree creation was refused because a directory already exists at the target path."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = 1;
+  override readonly [Runtime.errorExitCode] = 1
 
   /**
    * Construct a worktree-exists error from the occupied target path.
@@ -248,6 +250,6 @@ export class WorktreeExistsError extends S.TaggedError<WorktreeExistsError, { re
   static readonly new = (path: string): WorktreeExistsError =>
     WorktreeExistsError.make({
       path,
-      message: `A worktree already exists at ${path}.`,
-    });
+      message: `A worktree already exists at ${path}.`
+    })
 }

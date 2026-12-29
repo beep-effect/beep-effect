@@ -26,7 +26,7 @@
  * @since 0.0.0
  */
 
-export { CyclicDependencyError, DependencyGraph } from "./DependencyGraph.ts";
+export { CyclicDependencyError, DependencyGraph } from "./DependencyGraph.ts"
 export {
   PackageNotFoundError,
   WorkspaceDiscovery,
@@ -36,18 +36,14 @@ export {
   type WorkspaceDiscoveryShape,
   WorkspaceInfo,
   type WorkspaceLookupFailure,
-  WorkspacePatternError,
-} from "./WorkspaceDiscovery.ts";
-export { PublishConfig, WorkspacePackage } from "./WorkspacePackage.ts";
-export {
-  WorkspacePatternReadError,
-  WorkspacePatternReadFailureKind,
-  WorkspacePatterns,
-} from "./WorkspacePatterns.ts";
+  WorkspacePatternError
+} from "./WorkspaceDiscovery.ts"
+export { PublishConfig, WorkspacePackage } from "./WorkspacePackage.ts"
+export { WorkspacePatternReadError, WorkspacePatternReadFailureKind, WorkspacePatterns } from "./WorkspacePatterns.ts"
 export {
   type FindWorkspaceRootOptions,
   WORKSPACE_MARKERS,
   WorkspaceRoot,
   WorkspaceRootNotFoundError,
-  type WorkspaceRootShape,
-} from "./WorkspaceRoot.ts";
+  type WorkspaceRootShape
+} from "./WorkspaceRoot.ts"

@@ -1,12 +1,13 @@
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import { dual } from "effect/Function";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
-import { fallbackErrnoForTag, nodeErrno } from "./errno.ts";
-import type * as PlatformError from "effect/PlatformError";
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import type * as PlatformError from "effect/PlatformError"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import { fallbackErrnoForTag, nodeErrno } from "./errno.ts"
 /**
  * Recognizes the literal entry kinds reported by the volume inspection view.
  *
@@ -23,14 +24,14 @@ import type * as PlatformError from "effect/PlatformError";
  */
 export const StatKind = S.Literals(["file", "directory", "symlink"]).pipe(
   S.annotate({ description: "The literal volume entry kinds." })
-);
+)
 /**
  * The literal kind of a file, directory, or symbolic link in the volume.
  *
  * @category type-level
  * @since 0.0.0
  */
-export type StatKind = typeof StatKind.Type;
+export type StatKind = typeof StatKind.Type
 
 /**
  * The answer of `MemoryFileSystemVolume.lstat`: the literal kind, modification
@@ -59,14 +60,14 @@ export class MemoryFileSystemVolumeStat extends S.Opaque<
     /** The entry's modification time as epoch milliseconds. */
     mtimeMs: S.Finite.pipe(
       S.annotateKey({
-        description: "The epoch-millisecond modification time.",
+        description: "The epoch-millisecond modification time."
       })
     ),
     /** File byte length, symlink target UTF-8 byte length, or `0` for a directory. */
-    size: S.Finite.pipe(S.annotateKey({ description: "The entry byte length." })),
+    size: S.Finite.pipe(S.annotateKey({ description: "The entry byte length." }))
   }).pipe(
     S.annotate({
-      description: "The upstream MemoryFileSystemVolumeStat plain-object payload.",
+      description: "The upstream MemoryFileSystemVolumeStat plain-object payload."
     })
   )
 ) {}
@@ -76,8 +77,8 @@ const methodSyscall: { readonly [method: string]: string | undefined } = {
   symlink: "symlink",
   chmod: "chmod",
   utimes: "utime",
-  remove: "lstat",
-};
+  remove: "lstat"
+}
 
 /**
  * Returns node's syscall for a `FileSystem` method; a method with no node twin (the seed's own `root` check) keeps its name.
@@ -97,7 +98,7 @@ const methodSyscall: { readonly [method: string]: string | undefined } = {
  * @category utilities
  * @since 0.0.0
  */
-export const syscallForMethod = (method: string): string => methodSyscall[method] ?? method;
+export const syscallForMethod = (method: string): string => methodSyscall[method] ?? method
 
 /**
  * Runs an effect synchronously and translates typed `PlatformError` failures into node-shaped errors.
@@ -126,29 +127,29 @@ export const syscallForMethod = (method: string): string => methodSyscall[method
 export const runNode: {
   (
     describe: (error: PlatformError.PlatformError) => { readonly syscall: string; readonly path: string }
-  ): <A>(effect: Effect.Effect<A, PlatformError.PlatformError>) => A;
+  ): <A>(effect: Effect.Effect<A, PlatformError.PlatformError>) => A
   <A>(
     effect: Effect.Effect<A, PlatformError.PlatformError>,
     describe: (error: PlatformError.PlatformError) => { readonly syscall: string; readonly path: string }
-  ): A;
+  ): A
 } = dual(
   2,
   <A>(
     effect: Effect.Effect<A, PlatformError.PlatformError>,
     describe: (error: PlatformError.PlatformError) => { readonly syscall: string; readonly path: string }
   ): A => {
-    const exit = Effect.runSyncExit(effect);
-    if (Exit.isSuccess(exit)) return exit.value;
-    const error = Cause.findErrorOption(exit.cause);
-    if (O.isNone(error)) throw Cause.squash(exit.cause);
-    const reason = error.value.reason;
+    const exit = Effect.runSyncExit(effect)
+    if (Exit.isSuccess(exit)) return exit.value
+    const error = Cause.findErrorOption(exit.cause)
+    if (O.isNone(error)) throw Cause.squash(exit.cause)
+    const reason = error.value.reason
     const code =
       reason._tag === "BadArgument"
         ? "EINVAL"
         : P.hasProperty(reason.cause, "code") && P.isString(reason.cause.code)
           ? reason.cause.code
-          : fallbackErrnoForTag(reason._tag);
-    const { syscall, path } = describe(error.value);
-    throw nodeErrno(code, syscall, path);
+          : fallbackErrnoForTag(reason._tag)
+    const { syscall, path } = describe(error.value)
+    throw nodeErrno(code, syscall, path)
   }
-);
+)

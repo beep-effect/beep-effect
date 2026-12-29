@@ -8,19 +8,21 @@
  * @since 0.0.0
  */
 
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Effect from "effect/Effect";
-import { flow, pipe } from "effect/Function";
-import * as HashSet from "effect/HashSet";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as Result from "effect/Result";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts";
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
-const $I = $InfraCiRunnersId.create("PlanCheck");
+import { LiteralKit } from "@beep/schema"
+
+import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"
+
+const $I = $InfraCiRunnersId.create("PlanCheck")
 
 /**
  * Every resource action Alchemy's plan printer emits, in alphabetical order.
@@ -38,13 +40,13 @@ const $I = $InfraCiRunnersId.create("PlanCheck");
  */
 export const PlanAction = LiteralKit(["adopted", "create", "delete", "noop", "orphaned", "replace", "update"]).pipe(
   $I.annoteSchema("PlanAction", { description: "A resource action of an alchemy plan." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PlanAction = typeof PlanAction.Type;
+export type PlanAction = typeof PlanAction.Type
 
 /**
  * One planned resource: its FQN, action, binding lines and the names (never
@@ -67,7 +69,7 @@ export class PlannedResource extends S.Opaque<PlannedResource, { readonly brand:
     fqn: S.String,
     action: PlanAction,
     bindings: S.Array(S.String),
-    changedProperties: S.Array(S.String),
+    changedProperties: S.Array(S.String)
   }).pipe($I.annoteSchema("PlannedResource", { description: "One resource of a plan, as the gate read it." }))
 ) {}
 
@@ -112,14 +114,14 @@ export const PlanViolation = S.TaggedUnion({
   ActionTask: { fqn: S.String, verb: S.String },
   PendingReplacement: { fqn: S.String },
   IncompletePlan: { change: S.String, summary: S.Int, read: S.Int },
-  UnexpectedChange: { fqn: S.String, change: S.String, expectation: S.String },
-}).pipe($I.annoteSchema("PlanViolation", { description: "One reason the pre-deploy gate refuses a plan." }));
+  UnexpectedChange: { fqn: S.String, change: S.String, expectation: S.String }
+}).pipe($I.annoteSchema("PlanViolation", { description: "One reason the pre-deploy gate refuses a plan." }))
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type PlanViolation = typeof PlanViolation.Type;
+export type PlanViolation = typeof PlanViolation.Type
 
 /**
  * A plan log read into resources plus the violations found while reading.
@@ -138,7 +140,7 @@ export type PlanViolation = typeof PlanViolation.Type;
 export class PlanReading extends S.Opaque<PlanReading, { readonly brand: unique symbol }>()(
   S.Struct({
     resources: S.Array(PlannedResource),
-    violations: S.Array(PlanViolation),
+    violations: S.Array(PlanViolation)
   }).pipe($I.annoteSchema("PlanReading", { description: "The resources of a plan and what failed to read." }))
 ) {}
 
@@ -159,7 +161,7 @@ export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: un
   { violations: S.Array(PlanViolation) },
   $I.annoteError<PlanRefused>("PlanRefused", {
     title: "Plan refused",
-    description: "The CiRunners pre-deploy gate refused the plan.",
+    description: "The CiRunners pre-deploy gate refused the plan."
   })
 ) {}
 
@@ -181,7 +183,7 @@ export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: un
  * @since 0.0.0
  */
 export const mustEscalate = (violations: ReadonlyArray<PlanViolation>): boolean =>
-  A.some(violations, (violation) => !PlanViolation.guards.ActionTask(violation));
+  A.some(violations, (violation) => !PlanViolation.guards.ActionTask(violation))
 
 /**
  * Root logical ids the stack declares. The fleet composite's resources all
@@ -214,11 +216,11 @@ export const StackRoots: ReadonlyArray<string> = [
   "Reaper",
   "ReaperSchedule",
   "ReaperInvoke",
-  "Runners",
-];
+  "Runners"
+]
 
-const subnetRoot = /^PublicSubnet-[a-z]{2}(?:-[a-z]+)+-\d[a-z](?:Route)?$/u;
-const roots = HashSet.fromIterable(StackRoots);
+const subnetRoot = /^PublicSubnet-[a-z]{2}(?:-[a-z]+)+-\d[a-z](?:Route)?$/u
+const roots = HashSet.fromIterable(StackRoots)
 
 /**
  * Whether a resource FQN belongs to the stack.
@@ -238,33 +240,33 @@ const roots = HashSet.fromIterable(StackRoots);
  * @since 0.0.0
  */
 export const isStackResource = (fqn: string): boolean => {
-  const root = pipe(fqn, Str.split("/"), A.headNonEmpty);
-  return HashSet.has(roots, root) || subnetRoot.test(root);
-};
+  const root = pipe(fqn, Str.split("/"), A.headNonEmpty)
+  return HashSet.has(roots, root) || subnetRoot.test(root)
+}
 
-const escapeSequence = /\u001b\[[0-9;]*m/gu;
-const timestampPrefix = /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] [A-Z]+(?: \(#\d+\))?(?: [^:]+)?: ?/u;
-const headerPattern = /^Plan: /u;
-const resourcePattern = /^\[([^\]]+)\] ([a-z]+)(?: \([^)]*\))*$/u;
-const bindingPattern = /^\[([^\]]+)\] (create|update|adopted|replace|unbind|delete|noop)$/u;
-const taskPattern = /^\[([^\]]+)\] (run|drop) \[action\]$/u;
-const indentedPattern = /^ {2,}\S/u;
-const propertyNamePattern = /^ {2}[+~-]? ?([A-Za-z_$][\w$.-]*):/u;
+const escapeSequence = /\u001b\[[0-9;]*m/gu
+const timestampPrefix = /^\[\d{2}:\d{2}:\d{2}\.\d{3}\] [A-Z]+(?: \(#\d+\))?(?: [^:]+)?: ?/u
+const headerPattern = /^Plan: /u
+const resourcePattern = /^\[([^\]]+)\] ([a-z]+)(?: \([^)]*\))*$/u
+const bindingPattern = /^\[([^\]]+)\] (create|update|adopted|replace|unbind|delete|noop)$/u
+const taskPattern = /^\[([^\]]+)\] (run|drop) \[action\]$/u
+const indentedPattern = /^ {2,}\S/u
+const propertyNamePattern = /^ {2}[+~-]? ?([A-Za-z_$][\w$.-]*):/u
 
 const stripDecoration: (line: string) => string = flow(
   Str.replace(escapeSequence, ""),
   Str.replace(timestampPrefix, ""),
   Str.trimEnd
-);
+)
 
-const isPlanAction = S.is(PlanAction);
+const isPlanAction = S.is(PlanAction)
 
 // Replaces the reading's last resource; callers only pass a reading that has one.
 const withLast = (reading: PlanReading, last: PlannedResource): PlanReading =>
-  PlanReading.make({ ...reading, resources: A.append(A.dropRight(reading.resources, 1), last) });
+  PlanReading.make({ ...reading, resources: A.append(A.dropRight(reading.resources, 1), last) })
 
 const flag = (reading: PlanReading, violation: PlanViolation): PlanReading =>
-  PlanReading.make({ ...reading, violations: A.append(reading.violations, violation) });
+  PlanReading.make({ ...reading, violations: A.append(reading.violations, violation) })
 
 // A binding line names its resource's FQN plus `/<sid>`, right after that resource.
 const readBinding = (reading: PlanReading, line: string): O.Option<PlanReading> =>
@@ -282,7 +284,7 @@ const readBinding = (reading: PlanReading, line: string): O.Option<PlanReading> 
         )
       )
     )
-  );
+  )
 
 const readResource = (reading: PlanReading, line: string): O.Option<PlanReading> =>
   pipe(
@@ -293,7 +295,7 @@ const readResource = (reading: PlanReading, line: string): O.Option<PlanReading>
         : O.none()
     ),
     O.map((resource) => PlanReading.make({ ...reading, resources: A.append(reading.resources, resource) }))
-  );
+  )
 
 const readTask = (reading: PlanReading, line: string): O.Option<PlanReading> =>
   pipe(
@@ -301,11 +303,11 @@ const readTask = (reading: PlanReading, line: string): O.Option<PlanReading> =>
     O.map((match) =>
       flag(reading, PlanViolation.cases.ActionTask.make({ fqn: String(match[1]), verb: String(match[2]) }))
     )
-  );
+  )
 
 // An indented line belongs to the resource above it; before any resource it is unreadable.
-const noPropertyChanges = /^ {2}no declared property changes$/u;
-const continuationPattern = /^ {4,}\S/u;
+const noPropertyChanges = /^ {2}no declared property changes$/u
+const continuationPattern = /^ {4,}\S/u
 
 // A property line names a property; a continuation (4+ spaces) is readable only inside a property block.
 const readProperty = (reading: PlanReading, line: string): O.Option<PlanReading> =>
@@ -325,21 +327,21 @@ const readProperty = (reading: PlanReading, line: string): O.Option<PlanReading>
               reading,
               PlannedResource.make({ ...last, changedProperties: A.dedupe(A.append(last.changedProperties, name)) })
             )
-          ),
+          )
       })
     )
-  );
+  )
 
 // Alchemy's summary (beta.87 `formatPlanLines`): `no resources`, `no changes`, or `, `-joined parts, each
 // `N to <action>`, `N binding changes` or `N tasks`. Anything else, such as a log cut mid-header, is unreadable.
-const summaryPartPattern = /^(\d+) (?:to (create|update|adopted|replace|delete|orphaned)|(binding) changes|(tasks))$/u;
+const summaryPartPattern = /^(\d+) (?:to (create|update|adopted|replace|delete|orphaned)|(binding) changes|(tasks))$/u
 
 // The summary's counts against the rows read: per resource action, non-noop bindings and stack action tasks.
 const countViolations = (header: string, reading: PlanReading): ReadonlyArray<PlanViolation> => {
-  const summaryText = Str.replace(headerPattern, "")(header);
-  if (summaryText === "no resources" || summaryText === "no changes") return [];
-  const parts = A.map(Str.split(", ")(summaryText), (part) => summaryPartPattern.exec(part));
-  if (!A.every(parts, P.isNotNull)) return [PlanViolation.cases.UnreadableLine.make({ line: header })];
+  const summaryText = Str.replace(headerPattern, "")(header)
+  if (summaryText === "no resources" || summaryText === "no changes") return []
+  const parts = A.map(Str.split(", ")(summaryText), (part) => summaryPartPattern.exec(part))
+  if (!A.every(parts, P.isNotNull)) return [PlanViolation.cases.UnreadableLine.make({ line: header })]
   const read = (change: string): number =>
     change === "binding"
       ? A.filter(
@@ -348,17 +350,17 @@ const countViolations = (header: string, reading: PlanReading): ReadonlyArray<Pl
         ).length
       : change === "tasks"
         ? A.filter(reading.violations, PlanViolation.guards.ActionTask).length
-        : A.filter(reading.resources, (resource) => resource.action === change).length;
+        : A.filter(reading.resources, (resource) => resource.action === change).length
   return A.filterMap(A.filter(parts, P.isNotNull), (match) => {
-    const change = String(match[2] ?? match[3] ?? match[4]);
-    const summary = Number(match[1]);
+    const change = String(match[2] ?? match[3] ?? match[4])
+    const summary = Number(match[1])
     return summary === read(change)
       ? Result.failVoid
-      : Result.succeed(PlanViolation.cases.IncompletePlan.make({ change, summary, read: read(change) }));
-  });
-};
+      : Result.succeed(PlanViolation.cases.IncompletePlan.make({ change, summary, read: read(change) }))
+  })
+}
 
-const lineReaders = [readBinding, readResource, readTask, readProperty];
+const lineReaders = [readBinding, readResource, readTask, readProperty]
 
 const readLine = (reading: PlanReading, line: string): PlanReading =>
   Str.isEmpty(line)
@@ -366,7 +368,7 @@ const readLine = (reading: PlanReading, line: string): PlanReading =>
     : pipe(
         A.findFirst(lineReaders, (reader) => reader(reading, line)),
         O.getOrElse(() => flag(reading, PlanViolation.cases.UnreadableLine.make({ line })))
-      );
+      )
 
 /**
  * Read a plan log: progress lines before the `Plan:` header are skipped;
@@ -389,26 +391,26 @@ const readLine = (reading: PlanReading, line: string): PlanReading =>
  * @since 0.0.0
  */
 export const readPlanLog = (log: string): PlanReading => {
-  const lines = pipe(log, Str.split("\n"), A.map(stripDecoration));
-  const headerLines = A.filter(lines, (line) => headerPattern.test(line));
-  const headers = headerLines.length;
-  const empty = PlanReading.make({ resources: [], violations: [] });
-  if (headers !== 1) return flag(empty, PlanViolation.cases.MissingPlan.make({ headers }));
-  const fromHeader = A.dropWhile(lines, (line) => !headerPattern.test(line));
-  const reading = A.reduce(A.drop(fromHeader, 1), empty, readLine);
+  const lines = pipe(log, Str.split("\n"), A.map(stripDecoration))
+  const headerLines = A.filter(lines, (line) => headerPattern.test(line))
+  const headers = headerLines.length
+  const empty = PlanReading.make({ resources: [], violations: [] })
+  if (headers !== 1) return flag(empty, PlanViolation.cases.MissingPlan.make({ headers }))
+  const fromHeader = A.dropWhile(lines, (line) => !headerPattern.test(line))
+  const reading = A.reduce(A.drop(fromHeader, 1), empty, readLine)
   return PlanReading.make({
     ...reading,
-    violations: [...reading.violations, ...countViolations(A.join(headerLines, ""), reading)],
-  });
-};
+    violations: [...reading.violations, ...countViolations(A.join(headerLines, ""), reading)]
+  })
+}
 
 const isDestructive = (action: PlanAction): boolean =>
-  PlanAction.is.replace(action) || PlanAction.is.delete(action) || PlanAction.is.orphaned(action);
+  PlanAction.is.replace(action) || PlanAction.is.delete(action) || PlanAction.is.orphaned(action)
 
 // A binding reads `<fqn>/<sid> <action>`; replace, unbind and delete drop what it grants.
-const destructiveBindingActions = HashSet.make("replace", "unbind", "delete");
+const destructiveBindingActions = HashSet.make("replace", "unbind", "delete")
 const isDestructiveBinding = (binding: string): boolean =>
-  O.exists(A.last(Str.split(" ")(binding)), (action) => HashSet.has(destructiveBindingActions, action));
+  O.exists(A.last(Str.split(" ")(binding)), (action) => HashSet.has(destructiveBindingActions, action))
 
 const resourceViolations = (resource: PlannedResource): ReadonlyArray<PlanViolation> => [
   ...A.map(A.filter(resource.bindings, isDestructiveBinding), (binding) =>
@@ -419,8 +421,8 @@ const resourceViolations = (resource: PlannedResource): ReadonlyArray<PlanViolat
     : [PlanViolation.cases.ForeignResource.make({ fqn: resource.fqn, action: resource.action })]),
   ...(isDestructive(resource.action)
     ? [PlanViolation.cases.DestructiveAction.make({ fqn: resource.fqn, action: resource.action })]
-    : []),
-];
+    : [])
+]
 
 /**
  * Every reason a reading may not deploy; empty when it may.
@@ -440,8 +442,8 @@ const resourceViolations = (resource: PlannedResource): ReadonlyArray<PlanViolat
  */
 export const planViolations = (reading: PlanReading): ReadonlyArray<PlanViolation> => [
   ...reading.violations,
-  ...A.flatMap(reading.resources, resourceViolations),
-];
+  ...A.flatMap(reading.resources, resourceViolations)
+]
 
 /**
  * Pass a plan that only creates, updates, adopts or leaves resources alone,
@@ -472,9 +474,9 @@ export const planViolations = (reading: PlanReading): ReadonlyArray<PlanViolatio
  * @since 0.0.0
  */
 export const checkPlan = Effect.fn("CiRunners.checkPlan")(function* (reading: PlanReading) {
-  const violations = planViolations(reading);
+  const violations = planViolations(reading)
   if (A.isReadonlyArrayNonEmpty(violations)) {
-    return yield* PlanRefused.make({ violations });
+    return yield* PlanRefused.make({ violations })
   }
-  return reading.resources;
-});
+  return reading.resources
+})

@@ -13,7 +13,7 @@
  * @param values - The subcommand names.
  * @returns The same names, typed as a readonly literal tuple.
  */
-const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => values;
+const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => values
 
 /**
  * Lint subcommand names routed through the shared policy domain.
@@ -38,6 +38,6 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "policy",
   "schema-topology",
   "tsconfig-overlay"
-);
+)
 
-export { LINT_POLICY_SUBCOMMANDS };
+export { LINT_POLICY_SUBCOMMANDS }

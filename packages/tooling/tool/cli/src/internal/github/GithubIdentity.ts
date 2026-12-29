@@ -17,40 +17,42 @@
  * @since 0.0.0
  */
 
-import { Run } from "@beep/commands/Run";
-import { Git } from "@beep/git/Git";
-import { GitHubApp } from "@beep/github/GitHubApp";
-import { GitHubClient } from "@beep/github/GitHubClient";
-import { Repo, RepoRef } from "@beep/github/Repo";
-import { $RepoCliId } from "@beep/identity/packages";
-import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
-import { LiteralKit } from "@beep/schema";
-import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import { dual, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as O from "effect/Option";
-import * as P from "effect/Predicate";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as Redacted from "effect/Redacted";
-import * as Runtime from "effect/Runtime";
-import * as S from "effect/Schema";
-import * as Str from "effect/String";
-import { GithubAppId, GithubInstallationId, GithubPrivateKeyRef, GithubTokenRef } from "./GithubIdentity.fields.ts";
-import type { CommandFailedError, CommandOutputError } from "@beep/commands/Run";
-import type { GitHubClientOptions } from "@beep/github/GitHubClient";
-import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as ChildProcess from "effect/process/ChildProcess"
+import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-const $I = $RepoCliId.create("internal/github/GithubIdentity");
+import type { CommandFailedError, CommandOutputError } from "@beep/commands/Run"
+import { Run } from "@beep/commands/Run"
+import { Git } from "@beep/git/Git"
+import { GitHubApp } from "@beep/github/GitHubApp"
+import type { GitHubClientOptions } from "@beep/github/GitHubClient"
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { Repo, RepoRef } from "@beep/github/Repo"
+import { $RepoCliId } from "@beep/identity/packages"
+import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
+import { LiteralKit } from "@beep/schema"
 
-const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF";
+import { GithubAppId, GithubInstallationId, GithubPrivateKeyRef, GithubTokenRef } from "./GithubIdentity.fields.ts"
+
+const $I = $RepoCliId.create("internal/github/GithubIdentity")
+
+const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF"
 
 const GITHUB_APP_ENV = {
   appId: "BEEP_GH_APP_ID",
   installationId: "BEEP_GH_APP_INSTALLATION_ID",
-  privateKeyRef: "BEEP_GH_APP_KEY_REF",
-} as const;
+  privateKeyRef: "BEEP_GH_APP_KEY_REF"
+} as const
 
 /**
  * **Example** (List the identity kinds)
@@ -66,13 +68,13 @@ const GITHUB_APP_ENV = {
  */
 export const GithubIdentityKind = LiteralKit(["gh-cli", "op-ref", "github-app"]).pipe(
   $I.annoteSchema("GithubIdentityKind", { description: "Which GitHub identity the in-process client uses." })
-);
+)
 
 /**
  * @category models
  * @since 0.0.0
  */
-export type GithubIdentityKind = typeof GithubIdentityKind.Type;
+export type GithubIdentityKind = typeof GithubIdentityKind.Type
 
 /**
  * A selected GitHub identity, holding references only, never a token.
@@ -108,7 +110,7 @@ export class GithubIdentity extends S.Opaque<GithubIdentity, { readonly brand: u
     tokenRef: S.Option(GithubTokenRef),
     appId: S.Option(GithubAppId),
     installationId: S.Option(GithubInstallationId),
-    privateKeyRef: S.Option(GithubPrivateKeyRef),
+    privateKeyRef: S.Option(GithubPrivateKeyRef)
   }).pipe($I.annoteSchema("GithubIdentity", { description: "A selected GitHub identity, as references only." }))
 ) {}
 
@@ -131,8 +133,8 @@ export const GH_LOGIN_IDENTITY = GithubIdentity.make({
   tokenRef: O.none(),
   appId: O.none(),
   installationId: O.none(),
-  privateKeyRef: O.none(),
-});
+  privateKeyRef: O.none()
+})
 
 /**
  * Why a GitHub identity, token, or repository could not be resolved.
@@ -145,8 +147,8 @@ export const GithubIdentityErrorReason = LiteralKit([
   "op-read-failed",
   "app-config",
   "app-token-failed",
-  "repo-unknown",
-]).pipe($I.annoteSchema("GithubIdentityErrorReason", { description: "Why a GitHub identity did not resolve." }));
+  "repo-unknown"
+]).pipe($I.annoteSchema("GithubIdentityErrorReason", { description: "Why a GitHub identity did not resolve." }))
 
 /**
  * A GitHub identity, token, or repository failed to resolve. The message never
@@ -170,15 +172,15 @@ export class GithubIdentityError extends S.TaggedError<GithubIdentityError, { re
   "GithubIdentityError",
   { reason: GithubIdentityErrorReason, message: S.String },
   $I.annoteError<GithubIdentityError>("GithubIdentityError", {
-    description: "A GitHub identity, token, or repository failed to resolve.",
+    description: "A GitHub identity, token, or repository failed to resolve."
   })
 ) {
   /** Process exit code reported when this error reaches the runtime boundary. */
-  override readonly [Runtime.errorExitCode] = 1;
+  override readonly [Runtime.errorExitCode] = 1
 }
 
 const identityError = (reason: typeof GithubIdentityErrorReason.Type, message: string) =>
-  GithubIdentityError.make({ reason, message });
+  GithubIdentityError.make({ reason, message })
 
 /**
  * Choose the identity: an explicit token reference wins, then
@@ -202,55 +204,55 @@ const identityError = (reason: typeof GithubIdentityErrorReason.Type, message: s
  * @since 0.0.0
  */
 export const selectGithubIdentity = Effect.fn("GithubIdentity.select")(function* (explicitTokenRef: O.Option<string>) {
-  const envTokenRef = yield* configStringOption(GITHUB_TOKEN_REF_ENV);
+  const envTokenRef = yield* configStringOption(GITHUB_TOKEN_REF_ENV)
   const tokenRef = pipe(
     explicitTokenRef,
     O.orElse(() => envTokenRef),
     O.map(Str.trim),
     O.filter(Str.isNonEmpty)
-  );
+  )
   if (O.isSome(tokenRef)) {
     if (!S.is(GithubTokenRef)(tokenRef.value)) {
       return yield* identityError(
         "op-read-failed",
         `the GitHub token reference (--token-ref or ${GITHUB_TOKEN_REF_ENV}) must be an op://vault/item/[section/]field reference; a name with characters other than letters, digits, -, _, . and spaces goes by its 1Password ID`
-      );
+      )
     }
     return GithubIdentity.make({
       kind: "op-ref",
       tokenRef,
       appId: O.none(),
       installationId: O.none(),
-      privateKeyRef: O.none(),
-    });
+      privateKeyRef: O.none()
+    })
   }
-  const appId = yield* configStringOption(GITHUB_APP_ENV.appId);
-  const installationRaw = yield* configStringOption(GITHUB_APP_ENV.installationId);
-  const privateKeyRef = yield* configStringOption(GITHUB_APP_ENV.privateKeyRef);
-  const present = A.filter([appId, installationRaw, privateKeyRef], O.isSome).length;
+  const appId = yield* configStringOption(GITHUB_APP_ENV.appId)
+  const installationRaw = yield* configStringOption(GITHUB_APP_ENV.installationId)
+  const privateKeyRef = yield* configStringOption(GITHUB_APP_ENV.privateKeyRef)
+  const present = A.filter([appId, installationRaw, privateKeyRef], O.isSome).length
   if (present === 0) {
-    return GH_LOGIN_IDENTITY;
+    return GH_LOGIN_IDENTITY
   }
   const installationId = O.flatMap(installationRaw, (raw) => {
-    const parsed = Number(Str.trim(raw));
-    return Number.isSafeInteger(parsed) && parsed > 0 ? O.some(parsed) : O.none();
-  });
-  const validKeyRef = O.exists(privateKeyRef, S.is(GithubPrivateKeyRef));
-  const validAppId = O.exists(appId, S.is(GithubAppId));
+    const parsed = Number(Str.trim(raw))
+    return Number.isSafeInteger(parsed) && parsed > 0 ? O.some(parsed) : O.none()
+  })
+  const validKeyRef = O.exists(privateKeyRef, S.is(GithubPrivateKeyRef))
+  const validAppId = O.exists(appId, S.is(GithubAppId))
   if (present < 3 || O.isNone(installationId) || !validKeyRef || !validAppId) {
     return yield* identityError(
       "app-config",
       `a GitHub App identity needs ${GITHUB_APP_ENV.appId}, a numeric ${GITHUB_APP_ENV.installationId}, and ${GITHUB_APP_ENV.privateKeyRef} (an op:// reference to the PEM key)`
-    );
+    )
   }
-  return GithubIdentity.make({ kind: "github-app", tokenRef: O.none(), appId, installationId, privateKeyRef });
-});
+  return GithubIdentity.make({ kind: "github-app", tokenRef: O.none(), appId, installationId, privateKeyRef })
+})
 
 // What a failed secret read reports: the command and how it ended, never its output.
 const secretReadFailure = (command: string, what: string, error: CommandFailedError | CommandOutputError): string =>
   error._tag === "CommandFailedError" && error.kind === "spawn"
     ? `could not run ${command} to read ${what}`
-    : `${command} did not return ${what} (exit ${error.exitCode ?? "none"})`;
+    : `${command} did not return ${what} (exit ${error.exitCode ?? "none"})`
 
 const readSecretOutput = Effect.fn("GithubIdentity.readSecretOutput")(function* (
   command: string,
@@ -265,15 +267,15 @@ const readSecretOutput = Effect.fn("GithubIdentity.readSecretOutput")(function* 
   // names the command and its exit, never the captured streams.
   const value = yield* Run.text(ChildProcess.make(command, args, { cwd })).pipe(
     Effect.mapError((error) => identityError(reason, secretReadFailure(command, what, error)))
-  );
+  )
   if (Str.isEmpty(value)) {
-    return yield* identityError(reason, `${command} did not return ${what} (exit 0)`);
+    return yield* identityError(reason, `${command} did not return ${what} (exit 0)`)
   }
-  return Redacted.make(value);
-});
+  return Redacted.make(value)
+})
 
 const readOpReference = (reference: string, cwd: string, what: string) =>
-  readSecretOutput("op", ["read", "--no-newline", reference], cwd, "op-read-failed", what);
+  readSecretOutput("op", ["read", "--no-newline", reference], cwd, "op-read-failed", what)
 
 /**
  * The `fetch` every client {@link layerGithubClientFor} builds sends its requests through.
@@ -301,7 +303,7 @@ const readOpReference = (reference: string, cwd: string, what: string) =>
 export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.fetch>> = Context.Reference(
   $I`GithubTransportFetch`,
   { defaultValue: O.none<typeof globalThis.fetch> }
-);
+)
 
 /**
  * The identity to speak as and the working directory for its `gh`/`op` child processes.
@@ -312,7 +314,7 @@ export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.
 export class GithubClientRequest extends S.Opaque<GithubClientRequest, { readonly brand: unique symbol }>()(
   S.Struct({ identity: GithubIdentity, cwd: S.String }).pipe(
     $I.annoteSchema("GithubClientRequest", {
-      description: "An identity and the working directory to resolve its token in.",
+      description: "An identity and the working directory to resolve its token in."
     })
   )
 ) {}
@@ -355,12 +357,12 @@ export const layerGithubClientFor: {
   (
     request: GithubClientRequest,
     options?: Omit<GitHubClientOptions.Encoded, "token">
-  ): Layer.Layer<GitHubClient, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner>;
+  ): Layer.Layer<GitHubClient, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner>
   (
     options?: Omit<GitHubClientOptions.Encoded, "token">
   ): (
     request: GithubClientRequest
-  ) => Layer.Layer<GitHubClient, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner>;
+  ) => Layer.Layer<GitHubClient, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner>
 } = dual(
   (args) => P.hasProperty(args[0], "identity"),
   (
@@ -369,20 +371,20 @@ export const layerGithubClientFor: {
   ): Layer.Layer<GitHubClient, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner> =>
     Layer.unwrap(
       Effect.gen(function* () {
-        const GithubTransportFetch1 = yield* GithubTransportFetch;
+        const GithubTransportFetch1 = yield* GithubTransportFetch
         const base = O.match(GithubTransportFetch1, {
           onNone: () => options,
-          onSome: (fetch) => ({ fetch, ...options }),
-        });
+          onSome: (fetch) => ({ fetch, ...options })
+        })
         if (identity.kind === "github-app") {
-          const appId = yield* Effect.fromOption(identity.appId, () => identityError("app-config", "missing app id"));
+          const appId = yield* Effect.fromOption(identity.appId, () => identityError("app-config", "missing app id"))
           const installationId = yield* Effect.fromOption(identity.installationId, () =>
             identityError("app-config", "missing installation id")
-          );
+          )
           const keyRef = yield* Effect.fromOption(identity.privateKeyRef, () =>
             identityError("app-config", "missing private key reference")
-          );
-          const privateKey = yield* readOpReference(keyRef, cwd, "the GitHub App private key");
+          )
+          const privateKey = yield* readOpReference(keyRef, cwd, "the GitHub App private key")
           return GitHubApp.clientLayer({ appId, privateKey, installationId }, base).pipe(
             Layer.catchTag("GitHubAppError", (error) =>
               Layer.effect(
@@ -392,7 +394,7 @@ export const layerGithubClientFor: {
                 )
               )
             )
-          );
+          )
         }
         const token =
           identity.kind === "op-ref"
@@ -403,14 +405,14 @@ export const layerGithubClientFor: {
               )
             : // KEEP (D-05): the gh login token is repo-cli identity policy, read on `@beep/commands`
               // `Run.text` through `readSecretOutput`; `@beep/github` takes only a token.
-              yield* readSecretOutput("gh", ["auth", "token"], cwd, "token-unavailable", "a gh login token");
-        return GitHubClient.layerFromToken({ ...base, token });
+              yield* readSecretOutput("gh", ["auth", "token"], cwd, "token-unavailable", "a gh login token")
+        return GitHubClient.layerFromToken({ ...base, token })
       })
     )
-);
+)
 
 const remotePattern =
-  /^(?:[^@/\s]+@[^:/\s]+:|ssh:\/\/[^/]+\/|https?:\/\/[^/]+\/)([^/?#\s]+)\/([^/?#\s]+?)(?:\.git)?\/?$/;
+  /^(?:[^@/\s]+@[^:/\s]+:|ssh:\/\/[^/]+\/|https?:\/\/[^/]+\/)([^/?#\s]+)\/([^/?#\s]+?)(?:\.git)?\/?$/
 
 /**
  * Parse an `owner/repo` slug from a git remote URL.
@@ -435,7 +437,7 @@ export const repoSlugFromRemote = (remote: string): O.Option<string> =>
     O.flatMap((parts) =>
       O.zipWith(O.fromNullishOr(parts[1]), O.fromNullishOr(parts[2]), (owner, name) => `${owner}/${name}`)
     )
-  );
+  )
 
 /**
  * Resolve the repository the client acts on: `GH_REPO` when set, else the
@@ -459,7 +461,7 @@ export const layerGithubRepoFor = (
 ): Layer.Layer<Repo, GithubIdentityError, ChildProcessSpawner.ChildProcessSpawner> =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const override = yield* configStringOption("GH_REPO");
+      const override = yield* configStringOption("GH_REPO")
       // Any git failure (no origin, not a repository, spawn failure) reads as
       // "no remote", the same answer the old capture's non-zero exit gave. The
       // leaf `Git.make` keeps `Git` out of the Yeet GitHub layer unions (W4 lifts them).
@@ -469,13 +471,13 @@ export const layerGithubRepoFor = (
             Effect.provideServiceEffect(Git, Git.make),
             Effect.map(O.flatMap(repoSlugFromRemote)),
             Effect.orElseSucceed(O.none<string>)
-          );
+          )
       const value = yield* Effect.fromOption(slug, () =>
         identityError("repo-unknown", "could not resolve the GitHub repository (set GH_REPO or an origin remote)")
-      );
+      )
       const ref = yield* RepoRef.parse(value).pipe(
         Effect.mapError(() => identityError("repo-unknown", `"${value}" is not an owner/repo slug`))
-      );
-      return Repo.layer(ref);
+      )
+      return Repo.layer(ref)
     })
-  );
+  )
