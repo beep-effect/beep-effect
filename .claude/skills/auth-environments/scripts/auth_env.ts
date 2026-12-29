@@ -39,7 +39,7 @@ export const CodexAuthFile = S.fromJsonString(S.Struct({ tokens: S.Struct({ acco
 export type HostAuth = typeof HostAuth.Type;
 export const URL_RE = /https:\/\/(?:[a-z0-9.-]+\.)?(?:claude\.(?:ai|com)|anthropic\.com)\/\S*oauth\/authorize\S+/;
 export const OK_RE = /[Ll]ogin successful|[Ll]ogged in as|[Ss]uccessfully (?:logged|authenticated|signed)/;
-export const BAD_RE = /[Ii]nvalid (?:code|grant)|[Aa]uthentication failed|OAuth error|[Ee]rror:/;
+export const BAD_RE = /[Ii]nvalid (?:code|grant)|[Aa]uthentication failed|OAuth error|Error:|error:/;
 export const PROMPT_RE = /[Pp]aste code/;
 export const CODEX_URL_RE = /https:\/\/(?:[a-z0-9-]+\.)*openai\.com\/[^\s'"<>]+/;
 export const CODEX_CODE_RE = /one-time code[^\n]*\n\s*([A-Za-z0-9]{4,}(?:-[A-Za-z0-9]{3,})*)(?=[ \t]*\n)/;
