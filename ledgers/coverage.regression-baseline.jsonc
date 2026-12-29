@@ -10862,20 +10862,6 @@
         }
       }
     },
-    "@beep/repo-tsconfig": {
-      "path": "packages/tooling/library/repo-tsconfig",
-      "lines": 100,
-      "statements": 100,
-      "branches": 100,
-      "functions": 100,
-      "uncovered": {
-        "lines": 0,
-        "statements": 0,
-        "branches": 0,
-        "functions": 0
-      },
-      "files": {}
-    },
     "@beep/repo-utils": {
       "path": "packages/tooling/library/repo-utils",
       "lines": 79.83,
@@ -13575,20 +13561,6 @@
           }
         }
       }
-    },
-    "@beep/tsconfig": {
-      "path": "packages/foundation/modeling/tsconfig",
-      "lines": 99.55,
-      "statements": 99.6,
-      "branches": 97.7,
-      "functions": 97.87,
-      "uncovered": {
-        "lines": 1,
-        "statements": 1,
-        "branches": 2,
-        "functions": 1
-      },
-      "files": {}
     },
     "@beep/types": {
       "path": "packages/foundation/primitive/types",
