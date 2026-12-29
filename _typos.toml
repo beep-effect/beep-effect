@@ -121,3 +121,6 @@ extend-exclude = [
   # which is not prose and trips the dictionary on context hunk headers.
   "patches/**",
 ]
+
+[default]
+extend-ignore-re = ['`alchemy[.a-z0-9-]+\.tgz` \| `[0-9a-f]{16}`']
