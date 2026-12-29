@@ -69,7 +69,6 @@
     "@beep/repo-workspaces": "workspace:^",
     "@beep/runtime-env": "workspace:^",
     "@beep/schema": "workspace:^",
-    "@beep/toml": "workspace:^",
     "@beep/utils": "workspace:^",
     "@beep/walker": "workspace:^",
     "@beep/yaml": "workspace:^",

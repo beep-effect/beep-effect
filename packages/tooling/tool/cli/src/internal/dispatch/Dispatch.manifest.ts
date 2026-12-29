@@ -236,7 +236,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     []
   )(() => import("../../commands/Worktree/index.ts").then((module) => module.worktreeCommand)),
   groupRoute(
-    { name: "yeet", description: "Use beep push and beep pr." },
+    { name: "yeet", description: "The old pull request commands. `beep push` and `beep pr` replace them" },
     []
   )(() => import("../../commands/Yeet/index.ts").then((module) => module.yeetCommand)),
 ];

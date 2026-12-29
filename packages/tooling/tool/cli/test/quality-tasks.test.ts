@@ -6611,8 +6611,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           false
         );
 
-        expect(coverageScopedBaselineWriteCommand(["@beep/md", "@beep/oip-web"])).toBe(
-          "bun run coverage -- --filter=@beep/md --filter=@beep/oip-web --write-baseline"
+        expect(coverageScopedBaselineWriteCommand(["@beep/identity", "@beep/oip-web"])).toBe(
+          "bun run coverage -- --filter=@beep/identity --filter=@beep/oip-web --write-baseline"
         );
         const lines = renderCoverageRemediation(result);
         // The writer cannot move a floor the run is judged against, so a drop on
@@ -6856,7 +6856,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/law-practice-server",
           "@beep/lint-rules",
           "@beep/markdown",
-          "@beep/md",
+          "@beep/identity",
           "@beep/observability",
           "@beep/practice-kg-mcp",
           "@beep/repo-cli",
@@ -8685,7 +8685,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
       assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
-      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/toml"]];
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/yaml"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",
         "lint",

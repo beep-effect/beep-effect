@@ -30,7 +30,7 @@ Why it matters:
 
 File:
 
-- `packages/foundation/modeling/md/src/Md.model.ts`
+- `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
 
 Use this file when you need:
 
@@ -46,9 +46,6 @@ What to copy:
 - `S.withConstructorDefault` plus `S.withDecodingDefaultTypeKey` with the same
   value when a missing key should also default on decode (bind a constructed
   value to one const first)
-- the `Ol.start` field in `Md.model.ts`: `olStartDefault = PosInt.make(1)` is
-  bound once and passed to both the constructor and the decoding default of the
-  branded `OrderedListStart`
 
 Why it matters:
 
@@ -132,7 +129,6 @@ Why it matters:
 
 Files:
 
-- `packages/foundation/modeling/md/test/Md.test.ts`
 - `packages/foundation/modeling/schema/test/LiteralKit.test.ts`
 - `packages/foundation/modeling/schema/test/MappedLiteralKit.test.ts`
 
@@ -152,7 +148,7 @@ Why it matters:
 - Need a plain-data domain payload (branded `S.Opaque`):
   Start with `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
 - Need schema-driven defaults and transforms:
-  Start with the field usage in `packages/foundation/modeling/md/src/Md.model.ts`
+  Start with the field usage in `packages/tooling/tool/cli/src/commands/CreatePackage/FileGenerationPlanService.ts`
   (upstream `S.withConstructorDefault` / `S.withDecodingDefaultTypeKey`)
 - Need exact optional config fields or package-metadata schemas:
   Start with `packages/tooling/tool/cli/src/commands/Docgen/Doctest.schemas.ts`
@@ -161,4 +157,4 @@ Why it matters:
 - Need a static API refresher:
   Start with `packages/foundation/modeling/schema/test/LiteralKit.test.ts`
 - Need schema-derived property test scaffolding:
-  Start with `packages/foundation/modeling/md/test/Md.test.ts`
+  Start with `packages/foundation/modeling/schema/test/LiteralKit.test.ts`

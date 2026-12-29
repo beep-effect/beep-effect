@@ -138,8 +138,7 @@
         "**/*.{test,spec}.{ts,tsx}",
         "**/*.stories.tsx",
         "**/*.d.ts",
-        "**/*.generated.{ts,tsx}",
-        "**/packages/foundation/modeling/html/src/Html.meta.ts"
+        "**/*.generated.{ts,tsx}"
       ],
       "rules": {
         "beep/no-direct-effect-gen-return": "error",
@@ -296,14 +295,10 @@
         "packages/foundation/capability/technical-drawing/**",
         "packages/foundation/capability/walker/**",
         "packages/foundation/modeling/github-commands/**",
-        "packages/foundation/modeling/github-reporting/**",
         "packages/foundation/modeling/glob/**",
-        "packages/foundation/modeling/html/**",
         "packages/foundation/modeling/identity/**",
         "packages/foundation/modeling/lockfiles/**",
-        "packages/foundation/modeling/managed-section/**",
         "packages/foundation/modeling/markdown/**",
-        "packages/foundation/modeling/md/**",
         "packages/foundation/modeling/package-json/**",
         "packages/foundation/modeling/rdf/**",
         "packages/foundation/modeling/sbom/**",

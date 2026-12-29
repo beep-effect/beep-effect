@@ -288,6 +288,20 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     })
   );
 
+  it.effect("does not record when the origin names no repository", () =>
+    Effect.gen(function* () {
+      const { root, advice } = yield* fixture;
+      const service = yield* EffectReview;
+      yield* runFixtureGit(root, ["remote", "set-url", "origin", "nowhere"]);
+      const earlier = yield* TestConsole.warnLines;
+      yield* service.answer(root, "00000000", "left").pipe(withAdviceRecord({ advice }));
+      const warnings = yield* TestConsole.warnLines;
+      expect(A.map(A.drop(warnings, A.length(earlier)), String)).toEqual([
+        expect.stringContaining("Expected the origin URL to name host/owner/name."),
+      ]);
+    })
+  );
+
   it.effect("records without a home directory", () =>
     Effect.gen(function* () {
       const { root, advice, recordLines } = yield* fixture;

@@ -19,7 +19,6 @@
  */
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
-import { SpdxExpression } from "@beep/spdx/SpdxExpression";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -32,6 +31,7 @@ import * as O from "effect/Option";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import parseSpdx from "spdx-expression-parse";
 import { GithubPolicyClient } from "./CiGovernance.ts";
 import {
   DependencyGraphComparePage,
@@ -147,23 +147,18 @@ const leafOf = (id: string, plus: boolean, exception: O.Option<string>): License
   return LicenseLeaf.make({ key, license, plus: normalizedPlus, exception });
 };
 
-const simpleLeaf = (node: SpdxExpression, exception: O.Option<string>): LicenseLeaf =>
-  node._tag === "License" ? leafOf(node.id, node.plus, exception) : leafOf(node.toString(), false, exception);
+const parseLicense = (text: string) => Result.try(() => parseSpdx(text));
 
 const sameLeaf = (self: LicenseLeaf, that: LicenseLeaf): boolean => self.key === that.key;
 const mergeGroups = (left: ReadonlyArray<LicenseLeaf>, right: ReadonlyArray<LicenseLeaf>) =>
   A.dedupeWith(A.appendAll(left, right), sameLeaf);
 
-const expand: (expression: SpdxExpression) => ReadonlyArray<ReadonlyArray<LicenseLeaf>> =
-  Match.type<SpdxExpression>().pipe(
-    Match.tagsExhaustive({
-      License: (node) => [[simpleLeaf(node, O.none())]],
-      LicenseRef: (node) => [[simpleLeaf(node, O.none())]],
-      WithException: (node) => [[simpleLeaf(node.license, O.some(node.exception))]],
-      Or: (node) => A.appendAll(expand(node.left), expand(node.right)),
-      And: (node) => pipe(expand(node.left), A.cartesianWith(expand(node.right), mergeGroups)),
-    })
-  );
+const expand = (node: parseSpdx.Info): ReadonlyArray<ReadonlyArray<LicenseLeaf>> => {
+  if ("license" in node) return [[leafOf(node.license, node.plus ?? false, O.fromUndefinedOr(node.exception))]];
+  const left = expand(node.left);
+  const right = expand(node.right);
+  return node.conjunction === "or" ? A.appendAll(left, right) : A.cartesianWith(left, right, mergeGroups);
+};
 
 const rangeIndex = (range: ReadonlyArray<string>, license: string) =>
   A.findFirstIndex(range, (entry) => entry === license);
@@ -223,20 +218,17 @@ export const decideLicense: {
   (license: string | null, denied: ReadonlyArray<DeniedLicense>): LicenseDecision =>
     license === null || license === "NOASSERTION"
       ? "unlicensed"
-      : Result.match(
-          SpdxExpression.parseResult(Str.replaceAll(OTHER_TOKEN, "LicenseRef-clearlydefined-OTHER")(license)),
-          {
-            onFailure: () => "unresolved",
-            onSuccess: (expression) =>
-              A.some(
-                expand(expression),
-                (group) =>
-                  A.length(group) === 1 && A.some(group, (leaf) => A.some(denied, (entry) => leafDenied(leaf, entry)))
-              )
-                ? "denied"
-                : "allowed",
-          }
-        )
+      : Result.match(parseLicense(Str.replaceAll(OTHER_TOKEN, "LicenseRef-clearlydefined-OTHER")(license)), {
+          onFailure: () => "unresolved",
+          onSuccess: (expression) =>
+            A.some(
+              expand(expression),
+              (group) =>
+                A.length(group) === 1 && A.some(group, (leaf) => A.some(denied, (entry) => leafDenied(leaf, entry)))
+            )
+              ? "denied"
+              : "allowed",
+        })
 );
 
 const GITHUB_FAILURE_MARKERS: ReadonlyArray<readonly [DependencyReviewUnknownReason, ReadonlyArray<string>]> = [
@@ -383,8 +375,7 @@ const githubRepository = (url: string | null): O.Option<string> =>
 
 const needsRepositoryLicense = (change: DependencyChange): boolean =>
   change.license === null ||
-  (Str.length(change.license) === TRUNCATED_LICENSE_LENGTH &&
-    !Result.isSuccess(SpdxExpression.parseResult(change.license)));
+  (Str.length(change.license) === TRUNCATED_LICENSE_LENGTH && !Result.isSuccess(parseLicense(change.license)));
 
 const severityRank = (severity: AdvisorySeverity): number =>
   Match.value(severity).pipe(

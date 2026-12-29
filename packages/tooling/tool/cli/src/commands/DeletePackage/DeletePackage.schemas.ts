@@ -167,17 +167,12 @@ export class DeletePackageAcknowledgements extends S.Opaque<
  * const policy = DeletePackagePolicy.make({
  *   allowPublished: false,
  *   allowStalePackets: false,
- *   cascade: false,
- *   pruneCatalog: false,
- *   rewritePackets: false,
  *   skipBaselines: false,
  *   inCi: false,
  *   retiredNameCollision: false,
  *   livePromotionRecord: false,
- *   cascadeClosureAllowed: false,
- *   catalogUniquenessProven: false,
  * })
- * console.log(policy.cascade) // false
+ * console.log(policy.allowPublished) // false
  * ```
  *
  * @category models
@@ -187,15 +182,10 @@ export class DeletePackagePolicy extends S.Opaque<DeletePackagePolicy, { readonl
   S.Struct({
     allowPublished: S.Boolean,
     allowStalePackets: S.Boolean,
-    cascade: S.Boolean,
-    pruneCatalog: S.Boolean,
-    rewritePackets: S.Boolean,
     skipBaselines: S.Boolean,
     inCi: S.Boolean,
     retiredNameCollision: S.Boolean,
     livePromotionRecord: S.Boolean,
-    cascadeClosureAllowed: S.Boolean,
-    catalogUniquenessProven: S.Boolean,
     acknowledgements: S.OptionFromOptionalKey(DeletePackageAcknowledgements).pipe(
       S.withConstructorDefault(Effect.succeedNone)
     ),
@@ -225,9 +215,7 @@ export const DeletePackageRefusalKind = LiteralKit([
   "promotion-record",
   "protected-slug",
   "retired-name-collision",
-  "cascade-boundary",
   "ci-skip-baselines",
-  "catalog-uniqueness",
   "packet-claim",
   "acknowledgement",
 ]).pipe(

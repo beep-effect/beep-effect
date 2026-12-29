@@ -1686,13 +1686,13 @@ describe("ciLaneStepsForTesting", () => {
     expect([...coverage.args]).toEqual(["run", "coverage", "--", "--concurrency=3", "--affected", "--summarize"]);
   });
 
-  it("builds the codegen drift lane from the pinned HTML generator check", () => {
+  it("builds the codegen drift lane from the generated CI patterns check", () => {
     const steps = ciLaneStepsForTesting(REPO_ROOT, "codegen", baseOptions);
     expect(A.map(steps, (step) => ({ label: step.label, command: step.command, args: [...step.args] }))).toEqual([
       {
-        label: "ci:codegen:html",
+        label: "ci:codegen:patterns",
         command: "bun",
-        args: ["run", "--cwd", "packages/foundation/modeling/html", "generate:check"],
+        args: ["run", "beep", "ci", "patterns"],
       },
     ]);
   });

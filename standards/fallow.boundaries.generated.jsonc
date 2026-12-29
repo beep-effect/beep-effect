@@ -66,12 +66,6 @@
         ]
       },
       {
-        "name": "@beep/config-file",
-        "patterns": [
-          "packages/foundation/capability/config-file/src/**"
-        ]
-      },
-      {
         "name": "@beep/corpus-restore",
         "patterns": [
           "packages/tooling/tool/corpus-restore/src/**"
@@ -126,21 +120,9 @@
         ]
       },
       {
-        "name": "@beep/github-reporting",
-        "patterns": [
-          "packages/foundation/modeling/github-reporting/src/**"
-        ]
-      },
-      {
         "name": "@beep/glob",
         "patterns": [
           "packages/foundation/modeling/glob/src/**"
-        ]
-      },
-      {
-        "name": "@beep/html",
-        "patterns": [
-          "packages/foundation/modeling/html/src/**"
         ]
       },
       {
@@ -240,12 +222,6 @@
         ]
       },
       {
-        "name": "@beep/managed-section",
-        "patterns": [
-          "packages/foundation/modeling/managed-section/src/**"
-        ]
-      },
-      {
         "name": "@beep/markdown",
         "patterns": [
           "packages/foundation/modeling/markdown/src/**"
@@ -261,12 +237,6 @@
         "name": "@beep/mcpb-kit",
         "patterns": [
           "packages/tooling/library/mcpb-kit/src/**"
-        ]
-      },
-      {
-        "name": "@beep/md",
-        "patterns": [
-          "packages/foundation/modeling/md/src/**"
         ]
       },
       {
@@ -468,12 +438,6 @@
         ]
       },
       {
-        "name": "@beep/toml",
-        "patterns": [
-          "packages/foundation/modeling/toml/src/**"
-        ]
-      },
-      {
         "name": "@beep/tsconfig",
         "patterns": [
           "packages/foundation/modeling/tsconfig/src/**"
@@ -538,7 +502,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils"
         ],
         "allowTypeOnly": [
@@ -548,7 +511,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils"
         ]
       },
@@ -703,29 +665,6 @@
           "@beep/fc-runs",
           "@beep/identity",
           "@beep/schema"
-        ]
-      },
-      {
-        "from": "@beep/config-file",
-        "allow": [
-          "@beep/config-file",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
-        ],
-        "allowTypeOnly": [
-          "@beep/config-file",
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/memfs",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
         ]
       },
       {
@@ -888,27 +827,6 @@
         ]
       },
       {
-        "from": "@beep/github-reporting",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/github-reporting",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/github-reporting",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/schema",
-          "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/glob",
         "allow": [
           "@beep/fc-runs",
@@ -922,27 +840,6 @@
           "@beep/glob",
           "@beep/identity",
           "@beep/schema",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/html",
-        "allow": [
-          "@beep/codegen-kit",
-          "@beep/html",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/codegen-kit",
-          "@beep/html",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
           "@beep/utils"
         ]
       },
@@ -1273,23 +1170,6 @@
         ]
       },
       {
-        "from": "@beep/managed-section",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/managed-section",
-          "@beep/schema",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/managed-section",
-          "@beep/schema",
-          "@beep/utils"
-        ]
-      },
-      {
         "from": "@beep/markdown",
         "allow": [
           "@beep/fc-runs",
@@ -1344,29 +1224,6 @@
           "@beep/schema",
           "@beep/utils",
           "@beep/xdg"
-        ]
-      },
-      {
-        "from": "@beep/md",
-        "allow": [
-          "@beep/html",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/html",
-          "@beep/identity",
-          "@beep/jsonc",
-          "@beep/md",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/utils"
         ]
       },
       {
@@ -1633,7 +1490,6 @@
           "@beep/github",
           "@beep/github-actions",
           "@beep/github-commands",
-          "@beep/github-reporting",
           "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
@@ -1641,7 +1497,6 @@
           "@beep/lockfiles",
           "@beep/m365",
           "@beep/markdown",
-          "@beep/md",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",
@@ -1658,7 +1513,6 @@
           "@beep/schema",
           "@beep/semver",
           "@beep/skill-contract",
-          "@beep/spdx",
           "@beep/technical-drawing",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1679,7 +1533,6 @@
           "@beep/github",
           "@beep/github-actions",
           "@beep/github-commands",
-          "@beep/github-reporting",
           "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
@@ -1687,7 +1540,6 @@
           "@beep/lockfiles",
           "@beep/m365",
           "@beep/markdown",
-          "@beep/md",
           "@beep/memfs",
           "@beep/occt",
           "@beep/package-json",
@@ -1704,7 +1556,6 @@
           "@beep/schema",
           "@beep/semver",
           "@beep/skill-contract",
-          "@beep/spdx",
           "@beep/technical-drawing",
           "@beep/test-runner",
           "@beep/test-utils",
@@ -1734,7 +1585,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
@@ -1756,7 +1606,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/toml",
           "@beep/utils",
           "@beep/walker",
           "@beep/yaml"
@@ -2122,23 +1971,6 @@
           "@beep/test-runner",
           "@beep/test-utils",
           "@beep/text"
-        ]
-      },
-      {
-        "from": "@beep/toml",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/toml",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/schema",
-          "@beep/toml",
-          "@beep/utils"
         ]
       },
       {

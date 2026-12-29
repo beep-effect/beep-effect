@@ -105,7 +105,7 @@ const LANE_EXECUTED_WORKSPACES: ReadonlyArray<
 > = [
   ["security", ["@beep/repo-cli"]],
   ["sast", ["@beep/repo-cli"]],
-  ["codegen", ["@beep/repo-cli", "@beep/html"]],
+  ["codegen", ["@beep/repo-cli"]],
 ];
 
 const laneRow = (lane: (typeof CI_RELEVANCE_LANE_VALUES)[number]): string =>
@@ -381,9 +381,8 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   // Outside the @beep/repo-cli closure: only the source scan applies.
   ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
   ["packages/law-practice/server/src/Citation.ts", ["sast"]],
-  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
-  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/identity/test/shape-stable.test.ts", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/identity/package.json", ["codegen", "sast", "security"]],
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
   [".gitattributes", []],
   ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],

@@ -12,7 +12,7 @@ The engine is a vendored, hardened port of commonmark.js, the reference parser m
 
 Nodes use mdast's type names and field shapes, plus optional fidelity fields that record the author's spelling. Frontmatter, which mdast cannot parse, is captured behind a parse option and decoded through a codec on its own subpath, so a bundle that needs no frontmatter never pulls in the yaml engine.
 
-Rendering markdown to HTML is out of scope. `@beep/md` holds the repo's semantic Markdown model and renders it to Markdown or safe HTML.
+Rendering markdown to HTML is out of scope.
 
 The package is ESM-only. Its runtime dependencies are `effect` v4 and the workspace packages `@beep/identity`, `@beep/schema` and `@beep/utils`; the frontmatter codec adds `@beep/yaml`, and only when you import it. Import from the leaf modules (`@beep/markdown/MarkdownDocument`, `@beep/markdown/Markdown`, and so on). The root barrel re-exports the core leaves only.
 

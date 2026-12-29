@@ -108,7 +108,6 @@ extend-exclude = [
   # Vendored conformance suites promoted from the effected kit: byte-faithful
   # upstream text (yaml-test-suite, toml-test).
   "packages/foundation/modeling/yaml/test/fixtures/yaml-test-suite/**",
-  "packages/foundation/modeling/toml/test/fixtures/toml-test/**",
   # Vendored data lists promoted from the effected kit: byte-faithful upstream
   # text (the SPDX license and exception lists).
   "packages/foundation/modeling/spdx/src/internal/licenseIds.ts",
@@ -144,10 +143,6 @@ extend-exclude = [
   # lengths, so truncated identifiers are machine output, not authored prose.
   "packages/tooling/tool/cli/test/fixtures/effect-schema-rc118/inventory/*.jsonl",
   "**/internal/data/**",
-  # Vendored, version-pinned WHATWG/webref spec data for @beep/html (see data/SOURCES.md).
-  "packages/foundation/modeling/html/data/**",
-  # Generated registered BCP 47 subtags are machine-owned identifiers, not prose.
-  "packages/foundation/modeling/html/src/internal/Html.language-tag-registry.generated.ts",
   # Bun patch files truncate identifiers at line-wrap boundaries (`effect_Schem`),
   # which is not prose and trips the dictionary on context hunk headers.
   "patches/**",

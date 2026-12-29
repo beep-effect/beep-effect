@@ -55,7 +55,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   // Foundation Packages
   "chalk",
   "identity",
-  "md",
   "observability",
   "schema",
   "types",
@@ -85,7 +84,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "file-processing",
   "libpff",
   "uspto",
-  "html",
   "pglite",
   "m365",
   "m365-mcp",
@@ -110,9 +108,7 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "public-site",
   "git",
   "glob",
-  "managed-section",
   "memfs",
-  "toml",
   "yaml",
   "npm-spec",
   "tsconfig",
@@ -120,10 +116,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "github",
   "runtime-env",
   "markdown",
-  "github-reporting",
   "repo-tsconfig",
   "package-json",
-  "config-file",
   "lockfiles",
   "xdg",
   "cli-kit",
@@ -459,22 +453,6 @@ export const $LawPracticeServerId: Identity.IdentityComposer<"@beep/law-practice
 export const RepoPkgs: RegisteredComposers = /*#__PURE__*/ registeredComposers();
 
 /**
- * $md id export.
- *
- * **Example** (Log markdown package ID)
- *
- * ```ts
- * import { $MdId } from "@beep/identity/packages"
- *
- * console.log($MdId)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $MdId: Identity.IdentityComposer<"@beep/md"> = /*#__PURE__*/ $I.create("md");
-
-/**
  * $oip web id export.
  *
  * **Example** (Log OIP web package ID)
@@ -626,23 +604,6 @@ export const $LibpffId: Identity.IdentityComposer<"@beep/libpff"> = /*#__PURE__*
  * @since 0.0.0
  */
 export const $UsptoId: Identity.IdentityComposer<"@beep/uspto"> = /*#__PURE__*/ $I.create("uspto");
-
-/**
- * Identity composer for `@beep/html`.
- *
- * **Example** (Make HTML package ID)
- *
- * ```ts import.meta.vitest name="Make HTML package ID"
- * import { $HtmlId } from "@beep/identity/packages"
- *
- * const id = $HtmlId.make("Html")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $HtmlId: Identity.IdentityComposer<"@beep/html"> = /*#__PURE__*/ $I.create("html");
 
 /**
  * Identity composer for `@beep/pglite`.
@@ -1060,25 +1021,6 @@ export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.c
 export const $GlobId: Identity.IdentityComposer<"@beep/glob"> = /*#__PURE__*/ $I.create("glob");
 
 /**
- * Identity composer for `@beep/managed-section`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $ManagedSectionId } from "@beep/identity/packages"
- *
- * const id = $ManagedSectionId.make("SectionDocument")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ManagedSectionId: Identity.IdentityComposer<"@beep/managed-section"> = /*#__PURE__*/ $I.create(
-  "managed-section"
-);
-
-/**
  * Identity composer for `@beep/memfs`.
  *
  * **Example** (Make package ID)
@@ -1094,23 +1036,6 @@ export const $ManagedSectionId: Identity.IdentityComposer<"@beep/managed-section
  * @since 0.0.0
  */
 export const $MemfsId: Identity.IdentityComposer<"@beep/memfs"> = /*#__PURE__*/ $I.create("memfs");
-
-/**
- * Identity composer for `@beep/toml`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TomlId } from "@beep/identity/packages"
- *
- * const id = $TomlId.make("Toml")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TomlId: Identity.IdentityComposer<"@beep/toml"> = /*#__PURE__*/ $I.create("toml");
 
 /**
  * Identity composer for `@beep/yaml`.
@@ -1232,25 +1157,6 @@ export const $RuntimeEnvId: Identity.IdentityComposer<"@beep/runtime-env"> = /*#
 export const $MarkdownId: Identity.IdentityComposer<"@beep/markdown"> = /*#__PURE__*/ $I.create("markdown");
 
 /**
- * Identity composer for `@beep/github-reporting`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $GithubReportingId } from "@beep/identity/packages"
- *
- * const id = $GithubReportingId.make("GithubReporting")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $GithubReportingId: Identity.IdentityComposer<"@beep/github-reporting"> = /*#__PURE__*/ $I.create(
-  "github-reporting"
-);
-
-/**
  * Identity composer for `@beep/repo-tsconfig`.
  *
  * **Example** (Make package ID)
@@ -1285,23 +1191,6 @@ export const $RepoTsconfigId: Identity.IdentityComposer<"@beep/repo-tsconfig"> =
  * @since 0.0.0
  */
 export const $PackageJsonId: Identity.IdentityComposer<"@beep/package-json"> = /*#__PURE__*/ $I.create("package-json");
-
-/**
- * Identity composer for `@beep/config-file`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $ConfigFileId } from "@beep/identity/packages"
- *
- * const id = $ConfigFileId.make("ConfigFile")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $ConfigFileId: Identity.IdentityComposer<"@beep/config-file"> = /*#__PURE__*/ $I.create("config-file");
 
 /**
  * Identity composer for `@beep/lockfiles`.

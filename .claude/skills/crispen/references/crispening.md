@@ -2,9 +2,9 @@
 
 Two parts: **A. the toolkit** (what to reach for, with real signatures + the noise it
 kills + a live usage site), and **B. the moves** (before→after transforms distilled from
-the `@beep/md` crispening). Import combinators as a namespace:
-`import { LiteralKit, MappedLiteralKit, SchemaUtils } from "@beep/schema"`. Live sites
-name a file and a symbol; `rg` the symbol to find it.
+a Markdown refactor). Import combinators as a namespace:
+`import { LiteralKit, MappedLiteralKit, SchemaUtils } from "@beep/schema"`. Markdown
+examples illustrate the original refactor.
 
 ---
 
@@ -116,7 +116,6 @@ Never pass a bare identifier equal to the tag.
 
 ## Part B — before → after moves
 
-Distilled from `packages/foundation/modeling/md/src/`.
 
 **1. Six heading nodes → one `Heading{ level }`.** Kills ~20 repeated match arms + the
 `headingConstructors`/`headingMarkerCount` lookup tables.

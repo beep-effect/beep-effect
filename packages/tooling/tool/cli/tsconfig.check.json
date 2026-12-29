@@ -48,9 +48,6 @@
       "path": "../../../foundation/modeling/github-commands/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/github-reporting/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/glob/tsconfig.json"
     },
     {
@@ -69,9 +66,6 @@
       "path": "../../../foundation/modeling/markdown/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/md/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/package-json/tsconfig.json"
     },
     {
@@ -82,9 +76,6 @@
     },
     {
       "path": "../../../foundation/modeling/skill-contract/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/spdx/tsconfig.json"
     },
     {
       "path": "../../../foundation/modeling/tsconfig/tsconfig.json"
