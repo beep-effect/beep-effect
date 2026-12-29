@@ -71,6 +71,7 @@ const isolatedSuites = [
   "test/decisions-command.test.ts",
   "test/delete-package.test.ts",
   "test/docgen.test.ts",
+  "test/doctest-types.test.ts",
   "test/effect-idioms-command.test.ts",
   "test/gate-query.test.ts",
   "test/gate-task-path.test.ts",
