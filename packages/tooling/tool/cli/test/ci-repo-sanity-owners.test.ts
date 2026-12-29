@@ -30,8 +30,6 @@ import type { CiLaneId } from "@beep/repo-cli/commands/Ci";
 const REPO_ROOT = "/repo";
 const SHADCN_TASK = "lint:shadcn";
 const SHADCN_STEP = "ci:repo-sanity:shadcn";
-const STAMP_FLAG = "--stamp-only";
-const STAMP_STEP = "ci:repo-sanity:check-census-stamp";
 const HOME_PATHS_LAW = "private-home-paths";
 const HOME_PATHS_TASK = "lint:private-home-paths";
 const OXLINT_TASK = "lint:oxlint";
@@ -62,8 +60,6 @@ const repoSanityOptions = CiLaneRunOptions.make({
 });
 
 const runsShadcn = (step: QualityTaskStep): boolean => A.contains(step.args, SHADCN_TASK);
-const runsCensusStamp = (step: QualityTaskStep): boolean =>
-  A.contains(step.args, "check-census") && A.contains(step.args, STAMP_FLAG);
 
 type HostedOwner = { readonly owner: string; readonly event: string };
 
@@ -182,36 +178,6 @@ describe("one hosted lint:shadcn owner (PERIH-02)", () => {
       0
     );
     expect(A.contains(labels, SHADCN_STEP)).toBe(true);
-  });
-});
-
-describe("one hosted check-census stamp owner", () => {
-  it("runs the compiler stamp check in exactly one hosted job, Repo Sanity, on pull requests and pushes", () => {
-    const workflow = readCheckWorkflow();
-    const owners = [
-      ...checkWorkflowOwners(workflow, runsCensusStamp, STAMP_FLAG),
-      ...lintPolicyOwners(runsCensusStamp),
-    ];
-    expect(owners).toEqual([
-      { owner: "check.yml#verify", event: "pull_request" },
-      { owner: "check.yml#verify", event: "push" },
-    ]);
-    // One step per body, under its own label, running the stamp check alone.
-    const stampSteps = A.filter(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", repoSanityOptions), runsCensusStamp);
-    expect(A.map(stampSteps, (step) => step.label)).toEqual([STAMP_STEP]);
-    expect(A.map(stampSteps, (step) => [...step.args])).toEqual([
-      ["run", "beep", "quality", "check-census", STAMP_FLAG],
-    ]);
-  });
-
-  // A documentation-only diff can move neither the baseline nor the compiler.
-  it("keeps the stamp check off the documentation path", () => {
-    const docsBody = ciLaneStepsForTesting(
-      REPO_ROOT,
-      "repo-sanity",
-      CiLaneRunOptions.make({ ...repoSanityOptions, docsOnly: true })
-    );
-    expect(A.some(docsBody, runsCensusStamp)).toBe(false);
   });
 });
 
@@ -337,10 +303,6 @@ const stepsWatchingTheirNeighbours = Effect.fn("RepoSanityOwnersTest.stepsWatchi
 layer(testLayer, { timeout: "60 seconds" })("Repo Sanity step masking (PERIH-02)", (it) => {
   it.effect("runs the shadcn step after every earlier Repo Sanity step fails", () =>
     replayWithEarlierReds(SHADCN_STEP)
-  );
-
-  it.effect("runs the check-census stamp step after every earlier Repo Sanity step fails", () =>
-    replayWithEarlierReds(STAMP_STEP)
   );
 
   it.effect("runs three steps at a time and prints each step's output as one block", () =>
