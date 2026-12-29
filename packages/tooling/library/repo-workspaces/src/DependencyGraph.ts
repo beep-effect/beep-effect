@@ -1,3 +1,16 @@
+/**
+ * The inter-workspace dependency graph — a pure VALUE, not a service. Sorting
+ * is a pure function of the graph, so it lives here as a method.
+ *
+ * **Details**
+ *
+ * Cycle detection is ITERATIVE, so a long dependency chain cannot overflow the
+ * stack.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import { pipe } from "effect/Function"
@@ -11,18 +24,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * The inter-workspace dependency graph — a pure VALUE, not a service. Sorting
- * is a pure function of the graph, so it lives here as a method.
- *
- * **Details**
- *
- * Cycle detection is ITERATIVE, so a long dependency chain cannot overflow the
- * stack.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoWorkspacesId } from "@beep/identity/packages"
 
 import { PackageNotFoundError } from "./WorkspaceDiscovery.ts"

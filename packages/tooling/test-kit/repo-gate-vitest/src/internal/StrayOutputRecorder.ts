@@ -1,9 +1,3 @@
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-
 /**
  * Reads the stray output of a run: what it wrote around the runner's console
  * capture. This adapter patches no stream, so it captures nothing itself. A
@@ -12,6 +6,13 @@ import * as S from "effect/Schema"
  *
  * @since 0.0.0
  */
+
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 import { StrayOutput } from "@beep/gate-report/StrayOutput"
 
 /**

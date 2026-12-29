@@ -1,3 +1,7 @@
+/**
+ * Proofs of which day the service owes a digest for.
+ */
+
 import { describe } from "@effect/vitest"
 import { assertNone, assertSome, deepStrictEqual } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
@@ -5,9 +9,6 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-/**
- * Proofs of which day the service owes a digest for.
- */
 import { LocalDate, addDays, isBefore } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

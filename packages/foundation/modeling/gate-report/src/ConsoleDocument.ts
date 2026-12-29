@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * The neutral console document a dispatch cell produces, and the data a
  * caller supplies to render it: the budget, the pointer table, the record
@@ -9,6 +6,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Location } from "./Item.ts"

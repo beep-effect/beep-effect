@@ -1,3 +1,11 @@
+/**
+ * The dispatch table: one cell for every run shape and run outcome, each
+ * producing the neutral console document of a report.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import { pipe } from "effect/Function"
@@ -6,13 +14,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * The dispatch table: one cell for every run shape and run outcome, each
- * producing the neutral console document of a report.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $GateReportId } from "@beep/identity/packages"
 
 import { CauseFoldRule, FoldFixes, FoldInput, FoldResult, defaultCauseFolds, foldCauses } from "./CauseFold.ts"

@@ -90,7 +90,7 @@ const censusInputs = Effect.fn("VitestIsolationCensus.inputs")(function* (packag
   const config = yield* fs.readFileString(path.join(packageRoot, "vitest.config.ts"))
   const listed = Str.split(config, "const isolatedSuites = [")[1] ?? ""
   const declared = A.map(
-    A.fromIterable(Str.matchAll(/"([^"]+)"/g)(Str.split(listed, "];")[0] ?? "")),
+    A.fromIterable(Str.matchAll(/"([^"]+)"/g)(Str.split(listed, "\n]")[0] ?? "")),
     (match) => match[1] ?? ""
   )
   return {

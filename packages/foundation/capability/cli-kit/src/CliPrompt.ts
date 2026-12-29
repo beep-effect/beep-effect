@@ -1,3 +1,11 @@
+/**
+ * Prompts that know when there is nobody to ask: a fallback answer, a clean `NotInteractive` failure, and the
+ * gates that keep core prompts off a non-interactive run.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import type * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
@@ -13,13 +21,6 @@ import type * as Param from "effect/cli/Param"
 import * as Prompt from "effect/cli/Prompt"
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities"
 
-/**
- * Prompts that know when there is nobody to ask: a fallback answer, a clean `NotInteractive` failure, and the
- * gates that keep core prompts off a non-interactive run.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 
 import { Cancelled } from "./Cancelled.ts"

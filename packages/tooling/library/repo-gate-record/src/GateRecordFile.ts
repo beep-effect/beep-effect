@@ -1,6 +1,3 @@
-import { dual } from "effect/Function"
-import * as S from "effect/Schema"
-
 /**
  * The record file codec over the model's `gate-report/v1` envelope, the
  * errors of writing and reading records, and how a reader tells a replayed
@@ -9,6 +6,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 import { GateRecord } from "@beep/gate-report/GateRecord"
 import { $RepoGateRecordId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"

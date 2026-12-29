@@ -1,3 +1,11 @@
+/**
+ * An in-memory GitHub REST API for one repository, served through an
+ * `HttpClient` layer, and the `GitHub.Providers` collection wired to it. It
+ * models just the endpoints the stack's resource providers call, records every
+ * request, and never reaches the network: hosted CI runs these tests without a
+ * token.
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as HashSet from "effect/HashSet"
@@ -10,13 +18,6 @@ import * as HttpClient from "effect/http/HttpClient"
 import type * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-/**
- * An in-memory GitHub REST API for one repository, served through an
- * `HttpClient` layer, and the `GitHub.Providers` collection wired to it. It
- * models just the endpoints the stack's resource providers call, records every
- * request, and never reaches the network: hosted CI runs these tests without a
- * token.
- */
 import * as GitHub from "@alchemy.run/github"
 import * as Provider from "alchemy/Provider"
 

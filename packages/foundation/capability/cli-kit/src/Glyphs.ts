@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * The glyph sets a theme draws with, Unicode and ASCII, and the selection between them from `TERM`.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 const $I = $CliKitId.create("Glyphs")

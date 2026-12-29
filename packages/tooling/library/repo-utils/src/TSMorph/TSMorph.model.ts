@@ -1,3 +1,10 @@
+/**
+ * TSMorph request, result, and branded identifier models.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import * as F from "effect/Function"
 import * as Match from "effect/Match"
@@ -7,12 +14,6 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as Tuple from "effect/Tuple"
 import type * as Digest from "effect/crypto/Digest"
 
-/**
- * TSMorph request, result, and branded identifier models.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoUtilsId } from "@beep/identity/packages"
 import { FilePath, LiteralKit, SchemaUtils, Sha256Hex, Sha256HexFromBytes } from "@beep/schema"
 import { Str } from "@beep/utils"

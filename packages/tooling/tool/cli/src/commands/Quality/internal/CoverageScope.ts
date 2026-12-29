@@ -101,7 +101,10 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
     (owner) => [".claude", ".claude/skills/**", owner] as const
   ),
   ["skills-lock.json", "skills-lock.json", "@beep/repo-cli"],
-  [".oxfmtrc.json", ".oxfmtrc.json", "@beep/repo-cli"]
+  ...A.map(
+    ["@beep/codegen-kit", "@beep/occt", "@beep/repo-cli", "@beep/technical-drawing"],
+    (owner) => [".oxfmtrc.json", ".oxfmtrc.json", owner] as const
+  )
 ]
 
 /**

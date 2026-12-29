@@ -1,3 +1,9 @@
+/**
+ * Shared discovery and materialization for package-owned tsgo test programs.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -9,11 +15,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Shared discovery and materialization for package-owned tsgo test programs.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliId } from "@beep/identity/packages"
 import { jsonStringifyPretty } from "@beep/repo-utils"
 import { thunkFalse } from "@beep/utils"

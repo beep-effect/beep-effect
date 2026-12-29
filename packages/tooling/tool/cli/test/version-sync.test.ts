@@ -189,12 +189,12 @@ const PLANTED = [
   {
     place: "an Effect package",
     files: manifestWith('platform-bun": "4.2.2', 'platform-bun": "4.2.1'),
-    says: "package.json:8 an Effect package of the catalog, from its effect: found 4.2.1, expected 4.2.2"
+    says: "package.json:7 an Effect package of the catalog, from its effect: found 4.2.1, expected 4.2.2"
   },
   {
     place: "a tsrs the installed @effect/tsgo cannot patch",
     files: manifestWith("^7.1.0", "^7.2.0"),
-    says: "package.json:11 tsrs, from the versions the catalog's @effect/tsgo patches: found ^7.2.0, expected ^7.1.0"
+    says: "package.json:10 tsrs, from the versions the catalog's @effect/tsgo patches: found ^7.2.0, expected ^7.1.0"
   }
 ] as const
 
@@ -294,7 +294,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       Effect.fnUntraced(function* () {
         yield* repository()
         const offline = yield* expectPass(["--skip-network"])
-        expect(offline).toBe("[version-sync] ok: 15 places agree with their source")
+        expect(offline).toBe("[version-sync] ok: 14 places agree with their source")
         const online = yield* expectPass([], RELEASES)
         expect(online).toBe(offline)
       })
@@ -398,7 +398,7 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
           ...manifestWith('"effect": "4.2.2"', '"@effect/tsgo-linux-x64": "0.80.0",\n    "effect": "4.2.2"')
         })
         const output = yield* expectPass(["--skip-network"])
-        expect(output).toBe("[version-sync] ok: 15 places agree with their source")
+        expect(output).toBe("[version-sync] ok: 14 places agree with their source")
       })
     )
 

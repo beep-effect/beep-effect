@@ -1,3 +1,10 @@
+/**
+ * Fixture proof: a `hard`-gated fixture toolkit vanishes from composition
+ * when its env key is absent, and mounts when present.
+ *
+ * @since 0.0.0
+ */
+
 import { assert, describe } from "@effect/vitest"
 import { assertFailure, assertSuccess } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -12,12 +19,6 @@ import * as McpServer from "effect/ai/McpServer"
 import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 
-/**
- * Fixture proof: a `hard`-gated fixture toolkit vanishes from composition
- * when its env key is absent, and mounts when present.
- *
- * @since 0.0.0
- */
 import { SourceAuthRegistration, composeGatedLayers, gatedLayer } from "@beep/mcp-kit"
 import { it } from "@beep/test-runner"
 

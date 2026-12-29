@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Schemas for the Test Unit timing projection (`beep ci unit-timings`, MEAS-06).
  *
@@ -18,6 +16,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

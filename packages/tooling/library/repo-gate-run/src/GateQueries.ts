@@ -1,3 +1,12 @@
+/**
+ * The query services behind the planned `gate` command family: show a run's
+ * record, and show one item of it in full. Services only; the command tree
+ * lives in the repo CLI.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -7,14 +16,6 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * The query services behind the planned `gate` command family: show a run's
- * record, and show one item of it in full. Services only; the command tree
- * lives in the repo CLI.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { formatDuration } from "@beep/gate-report/Format"
 import { GateRecord } from "@beep/gate-report/GateRecord"
 import { Item } from "@beep/gate-report/Item"

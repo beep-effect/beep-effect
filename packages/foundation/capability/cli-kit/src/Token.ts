@@ -1,7 +1,3 @@
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * Semantic colour tokens (`success`, `failure`, `warning`, `info`, `error`, `muted`, `accent`, `emphasis`), their
  * default styles and the styles a theme can override them with.
@@ -9,6 +5,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

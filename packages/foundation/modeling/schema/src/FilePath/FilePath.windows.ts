@@ -1,13 +1,14 @@
-import { flow, pipe } from "effect/Function"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Internal schema module support.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { flow, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { Str } from "@beep/utils"
 
 import { SupportedWindowsNamespace, UsesPosixSeparator, UsesWindowsSeparator } from "./FilePath.guards.ts"

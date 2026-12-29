@@ -1,10 +1,11 @@
-import type { IconProps } from "@phosphor-icons/react"
 /**
  * Spinner primitive: an indeterminate loading indicator.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type { IconProps } from "@phosphor-icons/react"
 import { SpinnerGapIcon } from "@phosphor-icons/react"
 
 import { cn } from "../lib/index.ts"

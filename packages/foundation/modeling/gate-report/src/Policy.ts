@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { flow } from "effect/Function"
-import * as Num from "effect/Number"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * The policy slot of a report: coverage thresholds, an error budget and a
  * maximum warning count, each recorded as a breach when it is not met.
@@ -11,6 +5,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { flow } from "effect/Function"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Count, Text } from "./Scalars.ts"

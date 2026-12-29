@@ -1,5 +1,3 @@
-import * as Order from "effect/Order"
-
 /**
  * Closed literal domains of the instrumentation catalog.
  *
@@ -12,6 +10,9 @@ import * as Order from "effect/Order"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Order from "effect/Order"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

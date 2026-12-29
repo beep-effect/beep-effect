@@ -1,3 +1,10 @@
+/**
+ * Builders for feed artifacts: a red gate record, a `task-outcomes/v2` record
+ * indexing it, and the zip a hosted job uploads.
+ *
+ * @packageDocumentation
+ */
+
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
 import * as O from "effect/Option"
@@ -7,12 +14,6 @@ import * as S from "effect/Schema"
 
 import { zipSync } from "fflate"
 
-/**
- * Builders for feed artifacts: a red gate record, a `task-outcomes/v2` record
- * indexing it, and the zip a hosted job uploads.
- *
- * @packageDocumentation
- */
 import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord"
 import { GateReport, Totals } from "@beep/gate-report/GateReport"
 import { Item, ItemDetail } from "@beep/gate-report/Item"

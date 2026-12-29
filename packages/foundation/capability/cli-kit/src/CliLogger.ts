@@ -1,3 +1,11 @@
+/**
+ * A logger that writes plain lines, with no timestamp, level or fiber id, to stderr by default, so stdout carries
+ * only the program's output.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import type * as Fiber from "effect/Fiber"
@@ -9,13 +17,6 @@ import * as P from "effect/Predicate"
 import * as References from "effect/References"
 import * as S from "effect/Schema"
 
-/**
- * A logger that writes plain lines, with no timestamp, level or fiber id, to stderr by default, so stdout carries
- * only the program's output.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { CommandNeutralizer } from "@beep/github-commands"
 import { $CliKitId } from "@beep/identity/packages"
 

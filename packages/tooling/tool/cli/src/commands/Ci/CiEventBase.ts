@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The base a check.yml coverage lane diffs against, resolved from the workflow
  * event and the checkout.
@@ -34,6 +26,15 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { Git } from "@beep/git/Git"
 import { $RepoCliId } from "@beep/identity/packages"
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"

@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Where a gate run's record and raw log live: one overwritten pair per
  * package gate, and a run-keyed pair per gate at the repository root.
@@ -9,6 +5,11 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RepoGateRecordId } from "@beep/identity/packages"
 
 const $I = $RepoGateRecordId.create("GatePaths")

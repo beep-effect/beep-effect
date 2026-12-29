@@ -1,11 +1,12 @@
-import type React from "react"
-
 /**
  * Kbd primitive: renders a keyboard-shortcut key or key group.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type React from "react"
+
 import { cn } from "../lib/index.ts"
 
 /**

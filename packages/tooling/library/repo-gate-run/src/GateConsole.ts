@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The console service: one renderer for every gate. It dispatches a report
  * to the model's console document, fits it to the budget, maps its lines
@@ -17,6 +8,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { Doc } from "@beep/cli-kit/Doc"
 import { Render } from "@beep/cli-kit/Render"
 import type { TokenName } from "@beep/cli-kit/Token"

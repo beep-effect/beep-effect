@@ -1,3 +1,10 @@
+/**
+ * Server-side Effect devtools span publishing layers and filters.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
@@ -8,12 +15,6 @@ import * as DevToolsClient from "effect/devtools/DevToolsClient"
 import type * as DevToolsSchema from "effect/devtools/DevToolsSchema"
 import * as Socket from "effect/socket/Socket"
 
-/**
- * Server-side Effect devtools span publishing layers and filters.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $ObservabilityId } from "@beep/identity/packages"
 import { Fn } from "@beep/schema"
 

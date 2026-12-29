@@ -1,3 +1,9 @@
+/**
+ * Streaming, byte-exact patch identities shared by refresh and rewrite proof.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Match from "effect/Match"
@@ -8,11 +14,6 @@ import * as Stream from "effect/Stream"
 import { sha256 } from "@noble/hashes/sha2.js"
 import { bytesToHex } from "@noble/hashes/utils.js"
 
-/**
- * Streaming, byte-exact patch identities shared by refresh and rewrite proof.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity")

@@ -1,3 +1,10 @@
+/**
+ * Shape-only stderr logging for the stdio host.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import { dual, pipe } from "effect/Function"
@@ -9,12 +16,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Tracer from "effect/Tracer"
 
-/**
- * Shape-only stderr logging for the stdio host.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { PracticeKgToolkit } from "@beep/law-practice-server"
 
 const PracticeKgToolSpanPrefixes = ["mcp.tool.call.", "PracticeKgTools."] as const

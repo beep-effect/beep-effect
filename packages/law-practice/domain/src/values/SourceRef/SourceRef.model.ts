@@ -1,9 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as Eq from "effect/Equal"
-import { constTrue } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * Review source-reference value objects: where in a Box document a review
  * item's evidence lives, with an optional pre-rendered crop of the passage.
@@ -11,6 +5,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as Eq from "effect/Equal"
+import { constTrue } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { QuoteSelector } from "@beep/text/Selector"

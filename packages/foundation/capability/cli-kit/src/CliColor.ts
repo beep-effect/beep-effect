@@ -1,15 +1,16 @@
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as R from "effect/Record"
-import type * as Stdio from "effect/Stdio"
-import * as CliOutput from "effect/cli/CliOutput"
-
 /**
  * Whether output carries ANSI colour, decided once from the audience and the stream and shared by every writer.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as R from "effect/Record"
+import type * as Stdio from "effect/Stdio"
+import * as CliOutput from "effect/cli/CliOutput"
+
 import { TerminalEnv } from "@beep/runtime-env"
 
 /**

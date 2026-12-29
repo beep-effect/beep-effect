@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * GitHub Actions annotations: the severities and the optional file, position and title properties.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

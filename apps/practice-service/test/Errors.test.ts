@@ -1,10 +1,11 @@
+/**
+ * Exit code proofs of the command failures. Every value is synthetic.
+ */
+
 import { describe, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Runtime from "effect/Runtime"
 
-/**
- * Exit code proofs of the command failures. Every value is synthetic.
- */
 import { DocketIntakeError, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 
 import { PracticeServiceCommandError, practiceServiceExitCode } from "@/Errors"

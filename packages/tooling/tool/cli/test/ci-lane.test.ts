@@ -1200,18 +1200,17 @@ describe("partitioned CI lane execution", () => {
 
   it.layer(PartitionLaneLayer, { timeout: "10 seconds" })((it) => {
     it.effect("runs one repository check across both lint shards even when no package changed", () =>
-      Effect.gen(function* () {
-        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, ({ commandLogPath }) =>
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem
-            for (const partition of ["lint-a", "lint-b"] as const) {
-              yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, affected: true, partition }))
-            }
-            const commands = Str.split(yield* fs.readFileString(commandLogPath), "\n")
-            expect(A.filter(commands, Str.includes("format:check"))).toEqual(["run format:check"])
-          })
-        )
-      })
+      withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, ({ commandLogPath }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          for (const partition of ["lint-a", "lint-b"] as const) {
+            yield* runCiLane("lint", CiLaneRunOptions.make({ ...baseOptions, affected: true, partition }))
+          }
+          const log = yield* fs.readFileString(commandLogPath)
+          const commands = Str.split(log, "\n")
+          expect(A.filter(commands, Str.includes("format:check"))).toEqual(["run format:check"])
+        })
+      )
     )
 
     it.effect("rejects partial unscoped selections but allows affected selections", () =>

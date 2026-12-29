@@ -1,12 +1,13 @@
-import * as Runtime from "effect/Runtime"
-import * as S from "effect/Schema"
-
 /**
  * The failure a person causes by backing out of a prompt: it exits 130 with one fixed line, never a stack.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 const $I = $CliKitId.create("Cancelled")

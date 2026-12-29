@@ -1,3 +1,10 @@
+/**
+ * Hosted ruleset and workflow policy checks.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Context from "effect/Context"
@@ -18,12 +25,6 @@ import * as Flag from "effect/cli/Flag"
 import type * as SecureRandom from "effect/crypto/SecureRandom"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * Hosted ruleset and workflow policy checks.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { Git } from "@beep/git/Git"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import type { GitHubError } from "@beep/github/GitHubError"

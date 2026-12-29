@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import * as Effect from "effect/Effect"
-import * as HashMap from "effect/HashMap"
-import * as O from "effect/Option"
-import type * as Redacted from "effect/Redacted"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The `InfraGithubSecrets` stack: GitHub Actions environment secrets whose
  * values live in 1Password. It deploys from a workstation only, under
@@ -16,6 +7,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import type * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import * as GitHub from "@alchemy.run/github"
 import { adopt } from "alchemy/AdoptPolicy"
 import { retain } from "alchemy/RemovalPolicy"

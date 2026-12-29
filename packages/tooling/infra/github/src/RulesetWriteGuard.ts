@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * The last-moment check on ruleset 10240248: the stack builds the body it
  * writes from a capture of the live ruleset (it carries the live
@@ -18,6 +12,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import * as GitHub from "@alchemy.run/github"
 import * as Repos from "@distilled.cloud/github/repos"
 import * as ProviderModule from "alchemy/Provider"

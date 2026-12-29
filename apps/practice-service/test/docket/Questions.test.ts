@@ -1,3 +1,11 @@
+/**
+ * The review hub's questions from the poll cycle: with the hub configured,
+ * every needs-review message in the ledger becomes one stored question that
+ * says which email it is about, and a repeated cycle stores nothing new. The
+ * data directory is a temporary directory on the tests' in-memory file
+ * system; every message is synthetic.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -9,13 +17,6 @@ import * as O from "effect/Option"
 import * as Ref from "effect/Ref"
 import * as Str from "effect/String"
 
-/**
- * The review hub's questions from the poll cycle: with the hub configured,
- * every needs-review message in the ledger becomes one stored question that
- * says which email it is about, and a repeated cycle stores nothing new. The
- * data directory is a temporary directory on the tests' in-memory file
- * system; every message is synthetic.
- */
 import { ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import {

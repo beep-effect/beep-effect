@@ -27,12 +27,12 @@ it.layer(GeneratorTestLayer, { timeout: "30 seconds" })("emitLabelGlyphs", (it) 
       const path = yield* Path.Path
       const directory = yield* fs.makeTempDirectoryScoped({ prefix: "label-glyphs-check-" })
       const target = path.join(directory, "LabelGlyphs.ts")
-      const committed = "export const retained = true;\n"
+      const committed = "export const retained = true\n"
       yield* fs.writeFileString(target, committed)
       const failure = yield* emitLabelGlyphs({
         check: true,
         target,
-        content: "export const generated = true;\n"
+        content: "export const generated = true\n"
       }).pipe(Effect.flip)
       expect(failure._tag).toBe("CodegenDriftError")
       const actual = yield* fs.readFileString(target)
@@ -46,7 +46,7 @@ it.layer(GeneratorTestLayer, { timeout: "30 seconds" })("emitLabelGlyphs", (it) 
       const path = yield* Path.Path
       const directory = yield* fs.makeTempDirectoryScoped({ prefix: "label-glyphs-write-" })
       const target = path.join(directory, "LabelGlyphs.ts")
-      const content = "export const generated = true;\n"
+      const content = "export const generated = true\n"
       yield* emitLabelGlyphs({ check: false, target, content })
       const written = yield* fs.readFileString(target)
       expect(written).toBe(content)

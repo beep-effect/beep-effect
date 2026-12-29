@@ -1,21 +1,3 @@
-import * as A from "effect/Array"
-import * as Console from "effect/Console"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import type * as FileSystem from "effect/FileSystem"
-import { dual, identity, pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import type * as Path from "effect/Path"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-
-import type { AnnotationOptions, Block } from "@beep/cli-kit/Doc"
 /**
  * The CI projection of gate reports (`beep ci append-gate-reports`): a GitHub
  * job summary, a grouped log and annotations, rendered from the gate records a
@@ -35,6 +17,25 @@ import type { AnnotationOptions, Block } from "@beep/cli-kit/Doc"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import { dual, identity, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import type * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
+import type { AnnotationOptions, Block } from "@beep/cli-kit/Doc"
 import { Doc } from "@beep/cli-kit/Doc"
 import type { AnnotationLevel } from "@beep/cli-kit/GithubAnnotation"
 import { Render } from "@beep/cli-kit/Render"

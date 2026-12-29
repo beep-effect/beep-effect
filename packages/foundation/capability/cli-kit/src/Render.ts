@@ -1,8 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Pure renderers from a document to text (`plain`, `ansi`, `markdown`, `githubLog`) and the rendering context they
  * share: width, audience, colour, glyphs, links and path display.
@@ -10,6 +5,12 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { CommandNeutralizer } from "@beep/github-commands"
 import { $CliKitId } from "@beep/identity/packages"
 import { Audience, TerminalEnv } from "@beep/runtime-env"

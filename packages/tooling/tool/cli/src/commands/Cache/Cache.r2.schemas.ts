@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Request and receipt schemas for R2 fleet enrollment.
  *
@@ -10,6 +8,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

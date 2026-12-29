@@ -1,10 +1,3 @@
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as Runtime from "effect/Runtime"
-import * as Command from "effect/cli/Command"
-
 /**
  * The slim CI binary's program: a `beep` root holding only the pre-toolchain `ci` commands.
  *
@@ -20,6 +13,14 @@ import * as Command from "effect/cli/Command"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Runtime from "effect/Runtime"
+import * as Command from "effect/cli/Command"
+
 import { CliRuntime } from "@beep/cli-kit/CliRuntime"
 import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain"
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering"

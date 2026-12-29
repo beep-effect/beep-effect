@@ -1,3 +1,10 @@
+/**
+ * Legacy names for the pull request commands.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
@@ -8,12 +15,6 @@ import * as Argument from "effect/cli/Argument"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-/**
- * Legacy names for the pull request commands.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { Git } from "@beep/git/Git"
 
 import { GithubRest } from "../../internal/github/GithubRest.ts"

@@ -1,3 +1,11 @@
+/**
+ * App-namespaced XDG directories: the five-rung precedence per kind, the
+ * runtime directory, the config and data search paths, and on-demand creation.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Bool from "effect/Boolean"
 import * as Context from "effect/Context"
@@ -10,13 +18,6 @@ import * as Path from "effect/Path"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-/**
- * App-namespaced XDG directories: the five-rung precedence per kind, the
- * runtime directory, the config and data search paths, and on-demand creation.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { getSomesStruct } from "@beep/utils/Option"

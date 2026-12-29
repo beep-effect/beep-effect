@@ -1,12 +1,13 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Shared schemas for primitive Next.js configuration helper types.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { Str } from "@beep/utils"

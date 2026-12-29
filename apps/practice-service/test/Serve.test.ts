@@ -1,3 +1,10 @@
+/**
+ * Proofs of the always-on program: the three loops side by side, over the
+ * real pipeline with in-memory ports, a scripted `M365` service, and the real
+ * hub behind an HTTP server on an ephemeral loopback port. Every value is
+ * synthetic.
+ */
+
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
@@ -17,12 +24,6 @@ import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServer from "effect/http/HttpServer"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * Proofs of the always-on program: the three loops side by side, over the
- * real pipeline with in-memory ports, a scripted `M365` service, and the real
- * hub behind an HTTP server on an ephemeral loopback port. Every value is
- * synthetic.
- */
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import {
   DocketIntakeState,

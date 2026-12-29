@@ -1,3 +1,16 @@
+/**
+ * Workspace discovery: read the `packages:` patterns, enumerate them, decode a
+ * WorkspacePackage per directory.
+ *
+ * **Details**
+ *
+ * It also owns file → owning-package resolution (longest-prefix), which is a
+ * lookup over discovery output rather than a concern of its own.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Duration from "effect/Duration"
@@ -14,18 +27,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Workspace discovery: read the `packages:` patterns, enumerate them, decode a
- * WorkspacePackage per directory.
- *
- * **Details**
- *
- * It also owns file → owning-package resolution (longest-prefix), which is a
- * lookup over discovery output rather than a concern of its own.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoWorkspacesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"

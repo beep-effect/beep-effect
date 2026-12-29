@@ -1,3 +1,10 @@
+/**
+ * The client half of this suite is Bun-only: `@effect/sql-sqlite-bun` imports
+ * `bun:sqlite`, so the driver module is loaded with a dynamic import inside a
+ * block that is skipped under Node. The error schema half runs on both
+ * runtimes because `@beep/sqlite/Sqlite.errors` has no Bun dependency.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
@@ -7,12 +14,6 @@ import * as S from "effect/Schema"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlSchema from "effect/sql/SqlSchema"
 
-/**
- * The client half of this suite is Bun-only: `@effect/sql-sqlite-bun` imports
- * `bun:sqlite`, so the driver module is loaded with a dynamic import inside a
- * block that is skipped under Node. The error schema half runs on both
- * runtimes because `@beep/sqlite/Sqlite.errors` has no Bun dependency.
- */
 import { SqliteError } from "@beep/sqlite/Sqlite.errors"
 import { it } from "@beep/test-runner"
 

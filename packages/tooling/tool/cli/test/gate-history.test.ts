@@ -1,3 +1,12 @@
+/**
+ * Gate run history on the repo CLI's task path: labels and the delta in the
+ * console, ingest after the console (AC-H10 replay), the degrade causes
+ * (AC-H8), the flake-quarantine reconciliation
+ * (AC-H11) and resolving where the store lives. The main suites run under
+ * Node and Bun on an in-memory store provided through `HistoryStoreBackend`;
+ * only a locked and an unreadable SQLite file need Bun (`bun:sqlite`).
+ */
+
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
@@ -19,14 +28,6 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import * as TestClock from "effect/testing/TestClock"
 import * as TestConsole from "effect/testing/TestConsole"
 
-/**
- * Gate run history on the repo CLI's task path: labels and the delta in the
- * console, ingest after the console (AC-H10 replay), the degrade causes
- * (AC-H8), the flake-quarantine reconciliation
- * (AC-H11) and resolving where the store lives. The main suites run under
- * Node and Bun on an in-memory store provided through `HistoryStoreBackend`;
- * only a locked and an unreadable SQLite file need Bun (`bun:sqlite`).
- */
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { GateHistoryError, HistoryConfig } from "@beep/gate-report/History"
 import { Item } from "@beep/gate-report/Item"

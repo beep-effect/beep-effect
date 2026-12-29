@@ -1,3 +1,10 @@
+/**
+ * Scripted stand-ins for the services the outbox handlers use: a recording
+ * `M365` stub that stores attachment bytes the way Graph does, an in-memory
+ * audit log, a synthetic attachment source and the real basis reader over
+ * the stub.
+ */
+
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
@@ -13,12 +20,6 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-/**
- * Scripted stand-ins for the services the outbox handlers use: a recording
- * `M365` stub that stores attachment bytes the way Graph does, an in-memory
- * audit log, a synthetic attachment source and the real basis reader over
- * the stub.
- */
 import {
   GraphAttachment,
   GraphEmailAddress,

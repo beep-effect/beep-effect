@@ -1,12 +1,13 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Cache runtime, signing and remote-read schemas.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
@@ -365,7 +366,7 @@ export type CacheLinkerResolution = typeof CacheLinkerResolution.Type
  *
  * ```ts
  * import { CacheRuntimeExecutable } from "@beep/repo-cli/commands/Cache"
- * console.assert(CacheRuntimeExecutable.literals.length === 6)
+ * console.assert(CacheRuntimeExecutable.literals.length === 5)
  * ```
  *
  * @category schemas

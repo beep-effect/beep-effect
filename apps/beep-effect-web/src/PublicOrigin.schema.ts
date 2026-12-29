@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * The single public origin that hosts ring-0 projections of the repository.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $BeepEffectWebId } from "@beep/identity/packages"
 
 const $I = $BeepEffectWebId.create("PublicOrigin")

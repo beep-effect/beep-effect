@@ -1,18 +1,3 @@
-import * as A from "effect/Array"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as HashMap from "effect/HashMap"
-import * as Layer from "effect/Layer"
-import * as Match from "effect/Match"
-import * as Num from "effect/Number"
-import * as O from "effect/Option"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
-import parseSpdx from "spdx-expression-parse"
-
 /**
  * Manifest-aware dependency review over the GitHub dependency-graph compare API.
  *
@@ -32,6 +17,22 @@ import parseSpdx from "spdx-expression-parse"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import parseSpdx from "spdx-expression-parse"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

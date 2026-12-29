@@ -1,8 +1,3 @@
-import { pipe } from "effect/Function"
-import * as N from "effect/Number"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * Compiler diagnostic lines: the forms the TypeScript compiler prints a
  * diagnostic in, parsed into one typed diagnostic. This module has no
@@ -11,6 +6,12 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { pipe } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RepoGateRunId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

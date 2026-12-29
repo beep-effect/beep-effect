@@ -1,3 +1,9 @@
+/**
+ * Synchronous JSON line parsing with UTF-8 byte offsets.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import { flow, pipe } from "effect/Function"
 import * as O from "effect/Option"
@@ -6,11 +12,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Synchronous JSON line parsing with UTF-8 byte offsets.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $JsonlId } from "@beep/identity/packages"
 import { thunk0 } from "@beep/utils/thunk"
 

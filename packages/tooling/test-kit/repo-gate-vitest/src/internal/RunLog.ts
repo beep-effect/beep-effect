@@ -1,8 +1,3 @@
-import * as A from "effect/Array"
-import { dual, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Str from "effect/String"
-
 /**
  * The raw log a test run writes beside its record. A reporter never sees
  * the process streams, so the log holds what Vitest handed the reporter:
@@ -12,6 +7,12 @@ import * as Str from "effect/String"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 import { plural } from "@beep/gate-report/Format"
 import type { GateReport } from "@beep/gate-report/GateReport"
 import type { Item } from "@beep/gate-report/Item"

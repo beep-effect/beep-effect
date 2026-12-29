@@ -1,3 +1,9 @@
+/**
+ * Canonical task bindings and lossless package scripts codecs.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import { dual, flow, pipe } from "effect/Function"
@@ -10,11 +16,6 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-/**
- * Canonical task bindings and lossless package scripts codecs.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

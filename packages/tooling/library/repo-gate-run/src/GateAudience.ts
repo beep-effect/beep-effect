@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { identity } from "effect/Function"
-import * as S from "effect/Schema"
-
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * Who a gate's console is for, and which projection that audience gets:
  * an agent and a CI job get the plain agent projection, a person the
@@ -12,6 +6,13 @@ import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as S from "effect/Schema"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 import { $RepoGateRunId } from "@beep/identity/packages"
 import { Audience, AudienceKind } from "@beep/runtime-env/Audience"
 import { LiteralKit } from "@beep/schema/LiteralKit"

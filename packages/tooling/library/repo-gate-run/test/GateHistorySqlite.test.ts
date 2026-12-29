@@ -1,3 +1,9 @@
+/**
+ * The SQLite history store: the shared store contract, migrations, error
+ * translation and degrade causes, and the AC-H9 twelve-writer test. The suite
+ * runs under Bun only (the driver imports `bun:sqlite`).
+ */
+
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
 import { assertSome } from "@effect/vitest/utils"
@@ -16,11 +22,6 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import * as SqlError from "effect/sql/SqlError"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * The SQLite history store: the shared store contract, migrations, error
- * translation and degrade causes, and the AC-H9 twelve-writer test. The suite
- * runs under Bun only (the driver imports `bun:sqlite`).
- */
 import { HistoryConfig } from "@beep/gate-report/History"
 import { BaselineCoordinates, HistoryRunsQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord"
 import {

@@ -1,18 +1,3 @@
-import * as A from "effect/Array"
-import * as Console from "effect/Console"
-import * as DateTime from "effect/DateTime"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as Ref from "effect/Ref"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-import * as ChildProcess from "effect/process/ChildProcess"
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
-
 /**
  * `beep ci binary-pin-sync`: keep the open pin-bump branch mergeable with main.
  *
@@ -33,6 +18,22 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 import { Git, GitOptions, MergeConflictError } from "@beep/git/Git"
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"

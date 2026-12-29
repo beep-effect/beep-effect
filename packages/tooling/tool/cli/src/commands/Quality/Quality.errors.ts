@@ -1,14 +1,15 @@
-import { dual } from "effect/Function"
-import * as P from "effect/Predicate"
-import * as Runtime from "effect/Runtime"
-import * as S from "effect/Schema"
-
 /**
  * Tagged errors for the Quality command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as Runtime from "effect/Runtime"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { commandErrorFields, messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"

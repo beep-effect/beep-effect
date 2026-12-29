@@ -1,3 +1,8 @@
+/**
+ * Dry-run port proofs: the recording calendar and mailbox write nothing and
+ * answer for what they recorded. Every value is synthetic.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertSome } from "@effect/vitest/utils"
 import * as Cause from "effect/Cause"
@@ -10,10 +15,6 @@ import * as Path from "effect/Path"
 import * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 
-/**
- * Dry-run port proofs: the recording calendar and mailbox write nothing and
- * answer for what they recorded. Every value is synthetic.
- */
 import {
   DocketCalendar,
   DocketCalendarEntry,

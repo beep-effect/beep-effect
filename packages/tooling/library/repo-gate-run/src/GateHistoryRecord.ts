@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import type * as HashMap from "effect/HashMap"
-import * as HashSet from "effect/HashSet"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * What the history store records and answers, as schemas: the scope a
  * report is recorded under, one run with its observations, the queries and
@@ -14,6 +6,15 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import type * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { GateReport } from "@beep/gate-report/GateReport"
 import type { DeltaRun, GateHistoryError } from "@beep/gate-report/History"
 import {

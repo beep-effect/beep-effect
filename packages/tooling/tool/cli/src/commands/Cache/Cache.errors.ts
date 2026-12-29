@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Cache command error shared by the cache tool and the task runners that
  * route ordinary Turbo steps through the cache runtime.
@@ -13,6 +10,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Cache/Cache.errors")

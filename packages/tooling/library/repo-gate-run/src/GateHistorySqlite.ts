@@ -1,3 +1,27 @@
+/**
+ * The SQLite history store: one database file per repository, shared by
+ * every clone and worktree, partitioned by branch.
+ *
+ * **Details**
+ *
+ * The driver is `@beep/sqlite`, loaded with a dynamic import the first time
+ * the store is used, so importing this module never loads `bun:sqlite`; the
+ * rest of the library, the Vitest adapter included, never imports it. Every
+ * connection runs in write-ahead-log mode with a busy timeout (the driver's
+ * defaults). Migrations are versioned by `PRAGMA user_version` and idempotent,
+ * and run in one write transaction, so two first openers converge on one
+ * schema. A run, its observations and the retention prune commit in one
+ * transaction whose body never yields to the scheduler, the invariant
+ * upstream holds with `References.PreventSchedulerYield`
+ * (`packages/engine/src/utils/persist-transaction.ts`). A busy open or a
+ * contended migration retries on a jittered exponential schedule. The
+ * driver's errors never cross the store's port: each is translated into a
+ * `GateHistoryError`.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
@@ -22,29 +46,6 @@ import type * as SqlClient from "effect/sql/SqlClient"
 import * as SqlError from "effect/sql/SqlError"
 
 import type { GateHistoryErrorReason } from "@beep/gate-report/History"
-/**
- * The SQLite history store: one database file per repository, shared by
- * every clone and worktree, partitioned by branch.
- *
- * **Details**
- *
- * The driver is `@beep/sqlite`, loaded with a dynamic import the first time
- * the store is used, so importing this module never loads `bun:sqlite`; the
- * rest of the library, the Vitest adapter included, never imports it. Every
- * connection runs in write-ahead-log mode with a busy timeout (the driver's
- * defaults). Migrations are versioned by `PRAGMA user_version` and idempotent,
- * and run in one write transaction, so two first openers converge on one
- * schema. A run, its observations and the retention prune commit in one
- * transaction whose body never yields to the scheduler, the invariant
- * upstream holds with `References.PreventSchedulerYield`
- * (`packages/engine/src/utils/persist-transaction.ts`). A busy open or a
- * contended migration retries on a jittered exponential schedule. The
- * driver's errors never cross the store's port: each is translated into a
- * `GateHistoryError`.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import {
   DeltaFailure,
   DeltaRun,

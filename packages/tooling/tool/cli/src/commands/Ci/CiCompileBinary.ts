@@ -1,3 +1,10 @@
+/**
+ * `beep ci compile-binary`: compile the slim CI entry into a standalone executable.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -10,12 +17,6 @@ import * as Hex from "effect/encoding/Hex"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * `beep ci compile-binary`: compile the slim CI entry into a standalone executable.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 

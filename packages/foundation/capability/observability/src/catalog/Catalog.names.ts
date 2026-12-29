@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Branded, regex-checked names for catalog instruments, attribute keys and
  * owners.
@@ -12,6 +10,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 
 const $I = $ObservabilityId.create("catalog/Catalog.names")

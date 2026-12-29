@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * The cause-folding table: diagnostic codes whose items are one cascade with
  * one cause, folded to a single console line with the count, the cause and
@@ -12,6 +6,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { FoldLine } from "./ConsoleDocument.ts"

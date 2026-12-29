@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Review-item value objects: the cross-producer envelope for every piece of
  * agent work that needs the attorney's judgement.
@@ -8,6 +5,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic"

@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Schemas for the manifest-aware dependency review: the GitHub dependency-graph
  * compare response, the declared fixture-path policy, the review thresholds and
@@ -9,6 +6,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

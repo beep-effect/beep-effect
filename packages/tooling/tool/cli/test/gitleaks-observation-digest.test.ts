@@ -1,3 +1,12 @@
+/**
+ * Boundary contract for the immutable observation-proof digest exception in `.gitleaks.toml`.
+ *
+ * Every scan uses a disposable directory with synthetic inputs, the repository's actual scanner
+ * configuration, and redacted JSON findings. No Git history, ignore fingerprints, or operator
+ * credentials participate. The scan cases need the CI-pinned Gitleaks (8.30.1) on PATH and skip
+ * without it; the configuration case always runs.
+ */
+
 import { NodeCrypto, NodeServices } from "@effect/platform-node"
 import { expect } from "@effect/vitest"
 import * as A from "effect/Array"
@@ -14,14 +23,6 @@ import * as Base64 from "effect/encoding/Base64"
 import * as Toml from "effect/encoding/Toml"
 import * as ChildProcess from "effect/process/ChildProcess"
 
-/**
- * Boundary contract for the immutable observation-proof digest exception in `.gitleaks.toml`.
- *
- * Every scan uses a disposable directory with synthetic inputs, the repository's actual scanner
- * configuration, and redacted JSON findings. No Git history, ignore fingerprints, or operator
- * credentials participate. The scan cases need the CI-pinned Gitleaks (8.30.1) on PATH and skip
- * without it; the configuration case always runs.
- */
 import { it } from "@beep/test-runner"
 import { atRegistrationAsync } from "@beep/test-runner/Registration"
 

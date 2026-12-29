@@ -1,19 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { dual, pipe } from "effect/Function"
-import * as HashMap from "effect/HashMap"
-import * as Match from "effect/Match"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-
 /**
  * Per-task outcome records of a hosted lane job (`beep ci task-outcomes`, ROUT-05 slice 2b).
  *
@@ -31,6 +15,23 @@ import * as Flag from "effect/cli/Flag"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
 import { GateReport } from "@beep/gate-report/GateReport"
 import { Text } from "@beep/gate-report/Scalars"
 import { $RepoCliId } from "@beep/identity/packages"

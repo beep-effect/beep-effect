@@ -1,14 +1,3 @@
-import * as A from "effect/Array"
-import * as Cause from "effect/Cause"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Redacted from "effect/Redacted"
-import * as S from "effect/Schema"
-import * as Stream from "effect/Stream"
-import * as ChildProcess from "effect/process/ChildProcess"
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
-
 /**
  * Hand one deployed cache token to a receiving command without printing it.
  * The token is read from the stack's state (the `Random` record Alchemy keeps)
@@ -20,6 +9,18 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Redacted from "effect/Redacted"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 import { $InfraTurboCacheId } from "@beep/identity/packages"
 
 import { CachePolicy, PrincipalName, TeamSlug, tokenHolders } from "./CachePolicy.ts"

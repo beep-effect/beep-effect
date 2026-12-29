@@ -1,14 +1,15 @@
-import * as ConfigProvider from "effect/ConfigProvider"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-
 /**
  * Read a deployed cache's state without ever creating or upgrading the store.
  *
  * @internal
  * @since 0.0.0
  */
+
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
 import { AlchemyContext } from "alchemy/AlchemyContext"
 import { AuthProvidersLive } from "alchemy/Auth/Registry"
 import * as State from "alchemy/State"

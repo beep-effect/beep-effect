@@ -1,13 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Yaml from "effect/encoding/Yaml"
-
 /**
  * The workspace `packages:` pattern list, read from a workspace root or taken
  * from an already-parsed configuration document.
@@ -33,6 +23,17 @@ import * as Yaml from "effect/encoding/Yaml"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Yaml from "effect/encoding/Yaml"
+
 import { $RepoWorkspacesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

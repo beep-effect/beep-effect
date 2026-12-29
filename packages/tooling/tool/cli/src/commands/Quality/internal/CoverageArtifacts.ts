@@ -1,3 +1,10 @@
+/**
+ * Sealed coverage artifacts shared by CI test producers and the report-only gate.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
@@ -19,12 +26,6 @@ import { Node, Project, ts } from "ts-morph"
 import type { Vitest } from "vitest/node"
 import { createVitest } from "vitest/node"
 
-/**
- * Sealed coverage artifacts shared by CI test producers and the report-only gate.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { Git } from "@beep/git/Git"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"

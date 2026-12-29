@@ -1,3 +1,9 @@
+/**
+ * `exports` resolution against tsc's verdicts. Every row was measured with tsgo 7.0.2
+ * (`tsc --showConfig` plus `--listFilesOnly`) on real temp packages. `expected` is the file tsc
+ * picked, or `Option.none()` where tsc reports TS6053.
+ */
+
 import { describe, it } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -5,11 +11,6 @@ import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as R from "effect/Record"
 
-/**
- * `exports` resolution against tsc's verdicts. Every row was measured with tsgo 7.0.2
- * (`tsc --showConfig` plus `--listFilesOnly`) on real temp packages. `expected` is the file tsc
- * picked, or `Option.none()` where tsc reports TS6053.
- */
 import { resolveExtendsTarget } from "@beep/repo-cli/commands/Gate/extendsTarget"
 
 import type { FixtureTree } from "./fixtures.ts"

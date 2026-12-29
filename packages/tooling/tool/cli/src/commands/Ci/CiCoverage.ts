@@ -1,3 +1,11 @@
+/**
+ * Coverage artifacts produced by the hosted unit test executions.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Duration from "effect/Duration"
@@ -15,13 +23,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Coverage artifacts produced by the hosted unit test executions.
- *
- * @internal
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"

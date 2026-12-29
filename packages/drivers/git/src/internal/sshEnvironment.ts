@@ -1,6 +1,3 @@
-import * as HashSet from "effect/HashSet"
-import * as Str from "effect/String"
-
 /**
  * Pure prompt-suppression and conservative SSH command policy for Git spawns.
  * Repository config acquisition and precedence resolution belong to
@@ -9,6 +6,10 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as HashSet from "effect/HashSet"
+import * as Str from "effect/String"
+
 import * as O from "@beep/utils/Option"
 
 /**

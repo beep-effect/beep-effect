@@ -1,12 +1,13 @@
-import * as LogLevel from "effect/LogLevel"
-import * as S from "effect/Schema"
-
 /**
  * Server observability configuration and resource conversion helpers.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as LogLevel from "effect/LogLevel"
+import * as S from "effect/Schema"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 
 const $I = $ObservabilityId.create("server/Config")

@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * The record file a gate writes beside its raw log: one versioned envelope
  * around one report.
@@ -7,6 +5,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { GateReport } from "./GateReport.ts"

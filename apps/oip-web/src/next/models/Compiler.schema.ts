@@ -1,14 +1,15 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
-import type { NextConfig as NextConfigFromNext } from "next"
-
 /**
  * Schemas for Next.js compiler and React compiler configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { NextConfig as NextConfigFromNext } from "next"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

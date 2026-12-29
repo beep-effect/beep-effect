@@ -88,10 +88,9 @@ const groupRoute =
  * @since 0.0.0
  */
 export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
-  groupRoute(
-    { name: "cache", description: "Turbo cache task execution, lint profile, remote-read and R2 operations" },
-    ["fs-utils"]
-  )(() => import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)),
+  groupRoute({ name: "cache", description: "Turbo cache task execution, remote-read and R2 operations" }, ["fs-utils"])(
+    () => import("../../commands/Cache/index.ts").then((module) => module.cacheCommand)
+  ),
   groupRoute({ name: "ci", description: "Continuous integration helper commands" }, ["fs-utils"])(() =>
     import("../../commands/Ci/index.ts").then((module) => module.ciCommand)
   ),

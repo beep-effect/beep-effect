@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Answer-row value objects: one append-only entry in the attorney's answer
  * log for a `question` review item.
@@ -8,6 +5,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

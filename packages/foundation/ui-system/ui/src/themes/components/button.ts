@@ -1,11 +1,12 @@
-import type { Theme } from "@mui/material/styles"
-
 /**
  * MUI `Button` component theme overrides.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type { Theme } from "@mui/material/styles"
+
 import { A } from "@beep/utils"
 
 import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"

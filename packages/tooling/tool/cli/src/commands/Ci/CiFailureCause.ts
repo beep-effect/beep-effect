@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { flow, pipe } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The causes a failing job's log names: what each failing Turbo task, repo CLI
  * step and ratchet printed about its own red.
@@ -29,6 +21,15 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "./FlakeClass.ts"

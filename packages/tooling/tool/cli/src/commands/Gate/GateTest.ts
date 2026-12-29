@@ -1,9 +1,3 @@
-import * as DateTime from "effect/DateTime"
-import * as Duration from "effect/Duration"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * The `test` gate of one package on the repo CLI task path: run the
  * package's test script with its output captured, then print the console
@@ -16,6 +10,13 @@ import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"

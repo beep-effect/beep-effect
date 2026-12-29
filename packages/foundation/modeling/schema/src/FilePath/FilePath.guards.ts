@@ -1,12 +1,13 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Internal schema module support.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { Str } from "@beep/utils"
 
 import { $I, usesUnsupportedWindowsNamespacePrefix } from "./FilePath.shared.ts"

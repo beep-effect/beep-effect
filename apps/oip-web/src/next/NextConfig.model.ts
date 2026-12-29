@@ -1,15 +1,16 @@
-import type * as Effect from "effect/Effect"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-
-import type { NextConfig as NextConfigFromNext } from "next"
-
 /**
  * Schema-backed model for public Next.js configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
+import type { NextConfig as NextConfigFromNext } from "next"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

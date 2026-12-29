@@ -1,17 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as Match from "effect/Match"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import type * as Redacted from "effect/Redacted"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Stream from "effect/Stream"
-
 /**
  * The typed GitHub transport service: one route-keyed request, paginated
  * reads, owned GraphQL documents and rate-limit observation, plus the layers
@@ -28,6 +14,21 @@ import * as Stream from "effect/Stream"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import type * as Redacted from "effect/Redacted"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
+
 import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { getSomesStruct } from "@beep/utils/Option"

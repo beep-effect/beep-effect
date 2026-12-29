@@ -1,7 +1,3 @@
-import * as O from "effect/Option"
-import type * as Path from "effect/Path"
-import * as S from "effect/Schema"
-
 /**
  * The OS-native application directories for macOS and Windows, resolved purely
  * from a platform, a namespace and an environment.
@@ -9,6 +5,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "effect/Option"
+import type * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
 import { $XdgId } from "@beep/identity/packages"
 
 import type { XdgPaths, XdgPlatform } from "./Xdg.ts"

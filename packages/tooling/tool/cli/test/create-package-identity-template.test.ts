@@ -26,9 +26,9 @@ it.layer(NodeServices.layer)("create-package identity template", (it) => {
       const identityRegistrationSource = yield* fs.readFileString(identityRegistrationPath)
       const identityExportBlockSource = yield* fs.readFileString(identityExportBlockPath)
 
-      expect(identityRegistrationSource).toContain('const IDENTITY_PACKAGE_NAME = "@beep/identity" as const;')
+      expect(identityRegistrationSource).toContain('const IDENTITY_PACKAGE_NAME = "@beep/identity" as const')
       expect(identityExportBlockSource).toContain(
-        "const toIdentityAccessorName = (packageName: string): string => `$${Str.pascalCase(packageName)}Id`;"
+        "const toIdentityAccessorName = (packageName: string): string => `$${Str.pascalCase(packageName)}Id`"
       )
       expect(identityExportBlockSource).toContain('` * import { ${accessorName} } from "@beep/identity/packages"`')
       expect(identityRegistrationSource).toContain(

@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * How the nightly property sweep is split over hosted jobs: which packages a
  * slice runs, at how many runs and from which seed.
@@ -11,6 +5,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

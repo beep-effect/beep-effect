@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Wire contract between the coverage comparator and its warm census processes.
  *
@@ -7,6 +5,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas")

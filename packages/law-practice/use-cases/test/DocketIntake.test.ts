@@ -1,3 +1,10 @@
+/**
+ * Docket intake pipeline proofs over in-memory ports.
+ *
+ * Every fixture is synthetic: invented ids, invented reference numbers and
+ * placeholder text. No real mail, sender, matter or client appears here.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
@@ -16,12 +23,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
-/**
- * Docket intake pipeline proofs over in-memory ports.
- *
- * Every fixture is synthetic: invented ids, invented reference numbers and
- * placeholder text. No real mail, sender, matter or client appears here.
- */
 import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
 import type {
   DocketCalendarEntry,

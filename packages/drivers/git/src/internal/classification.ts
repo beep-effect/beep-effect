@@ -1,3 +1,10 @@
+/**
+ * Ordered Git exit, stderr, spawn-failure and timeout classification.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
@@ -9,12 +16,6 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * Ordered Git exit, stderr, spawn-failure and timeout classification.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $GitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

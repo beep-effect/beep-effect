@@ -1,7 +1,3 @@
-import { dual } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as Str from "effect/String"
-
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/env.ts. Pure: no process reads.
 /**
  * Truthiness of hyperlink and colour environment variables.
@@ -14,6 +10,11 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as Str from "effect/String"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

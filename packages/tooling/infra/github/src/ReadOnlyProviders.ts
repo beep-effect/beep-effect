@@ -1,7 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as S from "effect/Schema"
-
 /**
  * Read-only GitHub providers for every stage other than `prod`. Every stage
  * targets the live repository (its objects are singletons), so a preview
@@ -14,6 +10,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+
 import * as GitHub from "@alchemy.run/github"
 import * as ProviderModule from "alchemy/Provider"
 import type { ResourceClass, ResourceLike } from "alchemy/Resource"

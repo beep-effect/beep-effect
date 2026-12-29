@@ -1,6 +1,3 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Declared schemas for the values an option record carries that no data schema describes: a number that may be
  * non-finite, a path-display callback and the links service.
@@ -9,6 +6,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 import type { CliLinksShape } from "../CliLinks.ts"

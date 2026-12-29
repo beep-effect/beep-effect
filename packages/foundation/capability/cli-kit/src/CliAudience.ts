@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * The parsed values of the four audience flags (`--audience`, `--human`, `--agent`, `--ci`).
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 import { AudienceFlagValues } from "./internal/scanAudience.ts"

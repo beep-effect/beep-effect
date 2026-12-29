@@ -1,9 +1,3 @@
-import { describe, expect } from "@effect/vitest"
-import * as Config from "effect/Config"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as Redacted from "effect/Redacted"
-
 /**
  * Opt-in, read-only live check of the account singletons.
  *
@@ -13,6 +7,13 @@ import * as Redacted from "effect/Redacted"
  * reconciles or deletes, so it cannot change the live account settings.
  * `beep:test` excludes `test/integration`, so hosted CI never runs it.
  */
+
+import { describe, expect } from "@effect/vitest"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Redacted from "effect/Redacted"
+
 import { AWSEnvironment } from "@alchemy.run/aws/Environment"
 import * as Test from "@alchemy.run/test/Vitest"
 import { inMemoryState } from "alchemy/State"

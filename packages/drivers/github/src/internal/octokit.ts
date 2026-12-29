@@ -1,18 +1,3 @@
-import * as A from "effect/Array"
-import * as Clock from "effect/Clock"
-import * as Effect from "effect/Effect"
-import { constVoid, dual } from "effect/Function"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
-import * as Redacted from "effect/Redacted"
-import * as Ref from "effect/Ref"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
-import { Octokit } from "@octokit/core"
-import { composePaginateRest } from "@octokit/plugin-paginate-rest"
-import type { OctokitResponse } from "@octokit/types"
-
 /**
  * The one place `@octokit/core` is constructed, and the one place its
  * throwables become typed errors.
@@ -29,6 +14,22 @@ import type { OctokitResponse } from "@octokit/types"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import { constVoid, dual } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
+import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import { Octokit } from "@octokit/core"
+import { composePaginateRest } from "@octokit/plugin-paginate-rest"
+import type { OctokitResponse } from "@octokit/types"
+
 import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"

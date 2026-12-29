@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as DateTime from "effect/DateTime"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-
 /**
  * Flake-quarantine incidents in gate run history. A quarantined no-location
  * TS2589 failure whose standalone rerun passed is one input with two
@@ -15,6 +8,14 @@ import * as O from "effect/Option"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+
 import { GateReport, Totals, Unit } from "@beep/gate-report/GateReport"
 import { Item } from "@beep/gate-report/Item"
 import { ItemKey } from "@beep/gate-report/ItemKey"

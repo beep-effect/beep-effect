@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as HashMap from "effect/HashMap"
-import * as HashSet from "effect/HashSet"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * Gate run history as pure data: one observation of an item in one run, the
  * evidence a label is decided from, the history configuration, the one flaky
@@ -23,6 +15,15 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

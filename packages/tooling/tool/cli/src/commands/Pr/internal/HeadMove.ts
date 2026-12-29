@@ -1,3 +1,9 @@
+/**
+ * Conservative, metadata-bound proof of a GitHub replay onto the synchronized base.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
 import * as Config from "effect/Config"
@@ -13,11 +19,6 @@ import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
-/**
- * Conservative, metadata-bound proof of a GitHub replay onto the synchronized base.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { Git } from "@beep/git/Git"
 import { $RepoCliId } from "@beep/identity/packages"
 import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec"

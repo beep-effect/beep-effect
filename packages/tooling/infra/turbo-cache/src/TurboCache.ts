@@ -1,10 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual, identity } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as HttpServerRequest from "effect/http/HttpServerRequest"
-import * as HttpServerResponse from "effect/http/HttpServerResponse"
-
 /**
  * The cache as Alchemy resources: an R2 bucket that expires artifacts, one
  * generated token per policy principal, and the Worker that serves the
@@ -13,6 +6,14 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual, identity } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as HttpServerRequest from "effect/http/HttpServerRequest"
+import * as HttpServerResponse from "effect/http/HttpServerResponse"
+
 import * as Cloudflare from "@alchemy.run/cloudflare"
 import { Random } from "alchemy"
 import * as Namespace from "alchemy/Namespace"

@@ -1,3 +1,10 @@
+/**
+ * Graph mailbox and calendar adapter proofs over a fake HTTP transport.
+ *
+ * Every fixture is synthetic: invented ids, `*.invalid` hosts and placeholder
+ * text. No real mail, sender, tenant, matter or client appears here.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
@@ -19,12 +26,6 @@ import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-/**
- * Graph mailbox and calendar adapter proofs over a fake HTTP transport.
- *
- * Every fixture is synthetic: invented ids, `*.invalid` hosts and placeholder
- * text. No real mail, sender, tenant, matter or client appears here.
- */
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import {
   DocketGraphConfig,

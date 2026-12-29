@@ -1,3 +1,11 @@
+/**
+ * The in-memory history backend: the store's runs and observations held in
+ * a `Ref` for the life of a layer, with the same idempotence, absent-key and
+ * retention rules as the SQLite backend.
+ *
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -11,13 +19,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import type { HistoryConfig } from "@beep/gate-report/History"
-/**
- * The in-memory history backend: the store's runs and observations held in
- * a `Ref` for the life of a layer, with the same idempotence, absent-key and
- * retention rules as the SQLite backend.
- *
- * @since 0.0.0
- */
 import { DeltaRun, Observation, isFlaky } from "@beep/gate-report/History"
 import { Text } from "@beep/gate-report/Scalars"
 import { $RepoGateRunId } from "@beep/identity/packages"

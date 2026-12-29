@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Pull request review threads through GitHub's GraphQL API: every thread with
  * its comments, resolution state and a truncation flag, plus the reply,
@@ -23,6 +15,15 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"

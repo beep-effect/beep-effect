@@ -1,6 +1,3 @@
-import * as A from "effect/Array"
-import * as S from "effect/Schema"
-
 /**
  * The Docs Policy lane's task set: the root Turbo tasks a documentation-only diff can fail.
  *
@@ -20,6 +17,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Ci/DocsPolicy")

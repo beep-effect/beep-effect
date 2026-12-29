@@ -1,12 +1,13 @@
-import { dual } from "effect/Function"
-import * as S from "effect/Schema"
-
 /**
  * Tagged errors for the TsconfigSync command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { Err } from "@beep/utils"
 

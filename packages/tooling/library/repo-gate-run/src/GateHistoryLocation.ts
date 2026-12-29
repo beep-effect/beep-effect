@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { flow, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import type * as Digest from "effect/crypto/Digest"
-
 /**
  * Where the history store lives: the repository key that names its file, and
  * the file's path under the beep state directory.
@@ -23,6 +15,15 @@ import type * as Digest from "effect/crypto/Digest"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import type * as Digest from "effect/crypto/Digest"
+
 import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 
 const SCHEMES = ["git+ssh://", "git+https://", "ssh://", "https://", "http://"]

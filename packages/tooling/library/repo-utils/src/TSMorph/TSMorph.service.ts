@@ -1,3 +1,10 @@
+/**
+ * TSMorph project loading and source-inspection service.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -15,12 +22,6 @@ import type * as Digest from "effect/crypto/Digest"
 import type { ClassDeclaration, SourceFile, Statement } from "ts-morph"
 import { Node, Project } from "ts-morph"
 
-/**
- * TSMorph project loading and source-inspection service.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoUtilsId } from "@beep/identity/packages"
 import { A, Str, thunkFalse } from "@beep/utils"
 

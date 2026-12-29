@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * Schema-backed documentation lint policy.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $LintRulesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

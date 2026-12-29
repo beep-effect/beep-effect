@@ -1,5 +1,3 @@
-import * as O from "effect/Option"
-
 /**
  * Instrument declarations owned by `@beep/observability`: the generic
  * attribute keys every package's telemetry may carry.
@@ -13,6 +11,9 @@ import * as O from "effect/Option"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "effect/Option"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

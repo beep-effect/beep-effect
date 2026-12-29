@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * A module containing the AllowedDevOrigin schema for Next.js configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $OipWebId } from "@beep/identity/packages"
 
 const $I = $OipWebId.create("next/models/AllowedDevOrigin.schema")

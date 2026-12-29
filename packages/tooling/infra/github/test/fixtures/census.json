@@ -16,7 +16,6 @@
     "delete_branch_on_merge": true,
     "topics": [
       "base-ui",
-      "biomejs",
       "docker-compose",
       "domain-driven-design",
       "drizzle-orm",

@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { constTrue, constant, dual } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/detect.ts. Pure: no process reads.
 /**
  * The OSC 8 hyperlink verdict for stdout and stderr, with the reason and the identified terminal.
@@ -16,6 +10,13 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { constTrue, constant, dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

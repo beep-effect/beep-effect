@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Read-side records for review items stored before the shared quote selector:
  * an unresolved legacy quote, the imported item that carries it, and the
@@ -8,6 +6,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

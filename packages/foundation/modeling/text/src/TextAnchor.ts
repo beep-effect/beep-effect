@@ -1,11 +1,3 @@
-import { dual, identity } from "effect/Function"
-import * as N from "effect/Number"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import type * as SchemaAST from "effect/SchemaAST"
-import * as SchemaTransformation from "effect/SchemaTransformation"
-import * as Str from "effect/String"
-
 /**
  * TextAnchor - the canonical, domain-agnostic "where in the source text" value.
  *
@@ -20,6 +12,15 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual, identity } from "effect/Function"
+import * as N from "effect/Number"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import type * as SchemaAST from "effect/SchemaAST"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
 import { $TextId } from "@beep/identity/packages"
 
 const $I = $TextId.create("TextAnchor")

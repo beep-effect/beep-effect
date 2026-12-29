@@ -1,12 +1,13 @@
-import { describe, expect } from "@effect/vitest"
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * `VERSION` mirrors the package.json `version` field.
  *
  * @since 0.0.0
  */
+
+import { describe, expect } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { VERSION } from "@beep/mcp-kit/Version"
 import { it } from "@beep/test-runner"
 

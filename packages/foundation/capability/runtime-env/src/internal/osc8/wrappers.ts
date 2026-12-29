@@ -1,6 +1,3 @@
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/wrappers.ts. Pure: no process reads.
 /**
  * Terminal multiplexer detection for the OSC 8 hyperlink decision.
@@ -13,6 +10,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 
 import type { Env } from "../types.ts"

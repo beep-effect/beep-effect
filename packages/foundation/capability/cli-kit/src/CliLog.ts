@@ -1,3 +1,11 @@
+/**
+ * Diagnostics with their own level: pretty lines for a person, NDJSON for an agent or CI, an optional NDJSON log
+ * file, and component tags.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
 import * as Config from "effect/Config"
@@ -17,13 +25,6 @@ import * as References from "effect/References"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Diagnostics with their own level: pretty lines for a person, NDJSON for an agent or CI, an optional NDJSON log
- * file, and component tags.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { CommandNeutralizer } from "@beep/github-commands"
 import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"

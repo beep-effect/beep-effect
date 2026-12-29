@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * One gate run as a typed report: the gate, the subject, the units it was
  * asked to cover, the items it produced, the totals, the run reason and the
@@ -9,6 +6,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Item } from "./Item.ts"

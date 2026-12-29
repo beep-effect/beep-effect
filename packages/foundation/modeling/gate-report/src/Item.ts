@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * One result with an outcome: a test case, a diagnostic or a step, with its
  * location, its detail, and the slots a history service fills.
@@ -7,6 +5,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Position, Text } from "./Scalars.ts"

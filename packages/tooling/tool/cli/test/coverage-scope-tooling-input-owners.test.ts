@@ -76,7 +76,7 @@ describe("coverage owners for root tooling inputs", () => {
       [".claude/skills/orchestrate/HANDOFF.template.md", CLAUDE_READERS],
       [".claude/skills/effect-first-development/SKILL.md", CLAUDE_READERS],
       ["skills-lock.json", REPO_CLI],
-      [".oxfmtrc.json", REPO_CLI]
+      [".oxfmtrc.json", ["@beep/codegen-kit", "@beep/occt", "@beep/repo-cli", "@beep/technical-drawing"]]
     ] as const)("selects exactly the scanned readers for %s", (file, readers) => {
       expect(planCoverageAffectedScope(owners, [file])).toEqual(selected(readers))
     })

@@ -1,12 +1,13 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Shared check-run schema for merge gating and post-merge completion observations.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas")

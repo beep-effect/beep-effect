@@ -1,3 +1,10 @@
+/**
+ * Shared scaffolding of the docket intake journal and undo proofs: an
+ * in-memory file system that looks like Linux to the file store, and an
+ * in-memory mailbox and calendar behind the `M365` service. Every id,
+ * category and timestamp is synthetic.
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -8,12 +15,6 @@ import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 
-/**
- * Shared scaffolding of the docket intake journal and undo proofs: an
- * in-memory file system that looks like Linux to the file store, and an
- * in-memory mailbox and calendar behind the `M365` service. Every id,
- * category and timestamp is synthetic.
- */
 import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake"
 import { GraphEvent, GraphMessage, M365Error } from "@beep/m365"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"

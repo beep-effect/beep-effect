@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as MutableHashSet from "effect/MutableHashSet"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as Str from "effect/String"
-import * as SecureRandom from "effect/crypto/SecureRandom"
-
 /**
  * Recorded git answers for base-merge proofs, replayed without a checkout.
  *
@@ -25,6 +16,16 @@ import * as SecureRandom from "effect/crypto/SecureRandom"
  * lack commits until a `git fetch`, which it answers by bringing them all,
  * failing, or hanging, and its spawner records every process it was asked to run.
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+import * as SecureRandom from "effect/crypto/SecureRandom"
+
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 import { Git, GitCommandError, MergeTreeResult } from "@beep/git/Git"
 import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"

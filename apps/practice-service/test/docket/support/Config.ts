@@ -1,11 +1,12 @@
+/**
+ * A synthetic service configuration for the app's proofs.
+ */
+
 import * as DateTime from "effect/DateTime"
 import * as O from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as Str from "effect/String"
 
-/**
- * A synthetic service configuration for the app's proofs.
- */
 import { M365AppOnlyConfigInput, M365CertificateCredential } from "@beep/m365"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 

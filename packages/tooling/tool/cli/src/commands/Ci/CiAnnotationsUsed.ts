@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { dual, flow, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * How many annotations a job's earlier steps already wrote, counted from the
  * workflow commands `beep ci lane` streamed and read by
@@ -24,6 +15,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { Count } from "@beep/gate-report/Scalars"
 import { $RepoCliId } from "@beep/identity/packages"
 import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"

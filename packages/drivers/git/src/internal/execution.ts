@@ -1,11 +1,3 @@
-import * as Config from "effect/Config"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
-
 /**
  * Bound local and network Git execution with explicit environment lifetimes.
  *
@@ -18,6 +10,15 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
+
 import { $GitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 

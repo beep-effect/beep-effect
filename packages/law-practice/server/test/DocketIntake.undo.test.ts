@@ -1,3 +1,10 @@
+/**
+ * Undo proofs: a run's journal is planned against an in-memory mailbox and
+ * calendar, reported as a dry run, and applied under the file store.
+ *
+ * Every fixture is synthetic: invented ids, categories and timestamps.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -12,12 +19,6 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as Str from "effect/String"
 
-/**
- * Undo proofs: a run's journal is planned against an in-memory mailbox and
- * calendar, reported as a dry run, and applied under the file store.
- *
- * Every fixture is synthetic: invented ids, categories and timestamps.
- */
 import { DocketDueDate } from "@beep/law-practice-domain/values/DocketDeadline"
 import {
   DocketFileStoreOptions,

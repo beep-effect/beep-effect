@@ -1,3 +1,10 @@
+/**
+ * Repo-owned JSDoc content and public declaration rules for oxlint.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
@@ -13,12 +20,6 @@ import { areDocsInformative } from "are-docs-informative"
 import type { Block, Spec } from "comment-parser"
 import { parse, tokenizers } from "comment-parser"
 
-/**
- * Repo-owned JSDoc content and public declaration rules for oxlint.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $LintRulesId } from "@beep/identity/packages"
 
 import type { DocsRuleId } from "./docs.model.ts"

@@ -1,3 +1,9 @@
+/**
+ * Reason map for the PDF tools process boundary: every failure the driver
+ * could report before it moved onto `@beep/commands` `Run.collect` still maps
+ * to the same reason, message and cause.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertInstanceOf, assertNone, assertSome } from "@effect/vitest/utils"
 import * as Effect from "effect/Effect"
@@ -11,11 +17,6 @@ import * as Stream from "effect/Stream"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * Reason map for the PDF tools process boundary: every failure the driver
- * could report before it moved onto `@beep/commands` `Run.collect` still maps
- * to the same reason, message and cause.
- */
 import { DEFAULT_MAX_OUTPUT_BYTES } from "@beep/commands/Run"
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 import { PageTextRequest, PdfTools, PdfToolsConfig, PdfToolsError } from "@beep/pdf-tools"

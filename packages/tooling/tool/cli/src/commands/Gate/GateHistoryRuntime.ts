@@ -1,19 +1,3 @@
-import * as A from "effect/Array"
-import * as Cause from "effect/Cause"
-import * as Config from "effect/Config"
-import * as Console from "effect/Console"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { constant, flow, pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Digest from "effect/crypto/Digest"
-
-import type { GateReport } from "@beep/gate-report/GateReport"
 /**
  * Gate run history on the repo CLI's task path: where the store is, which
  * branch a run is recorded under, the history slot a gate run reads under
@@ -32,6 +16,23 @@ import type { GateReport } from "@beep/gate-report/GateReport"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constant, flow, pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
+
+import type { GateReport } from "@beep/gate-report/GateReport"
 import { GateHistoryError, HistoryConfig } from "@beep/gate-report/History"
 import { Git } from "@beep/git/Git"
 import { $RepoCliId } from "@beep/identity/packages"

@@ -1,3 +1,14 @@
+/**
+ * The gate run entry: the whole flow for one finished tool run. Events
+ * become a report, the record and raw log are written, history's labels and
+ * delta are read under their deadline, and the console is rendered and
+ * printed. Persistence and history never block or change the console's
+ * verdict, and the exit code stays the tool's.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
@@ -13,16 +24,6 @@ import * as S from "effect/Schema"
 import type * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
-/**
- * The gate run entry: the whole flow for one finished tool run. Events
- * become a report, the record and raw log are written, history's labels and
- * delta are read under their deadline, and the console is rendered and
- * printed. Persistence and history never block or change the console's
- * verdict, and the exit code stays the tool's.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { PointerTable } from "@beep/gate-report/ConsoleDocument"
 import { formatDuration } from "@beep/gate-report/Format"
 import { GateEvent } from "@beep/gate-report/GateEvent"

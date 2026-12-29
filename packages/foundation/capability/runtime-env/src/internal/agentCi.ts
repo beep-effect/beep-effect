@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import { dual } from "effect/Function"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 // Agent and CI detection from a pure env record. The agent table is transcribed, in order, from std-env 4.3.0
 // (dist/index.mjs); CI detection is deliberately narrower than std-env's provider table.
 /**
@@ -18,6 +11,14 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

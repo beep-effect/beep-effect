@@ -1,3 +1,8 @@
+/**
+ * The real docket intake pipeline over in-memory ports, for the app's cycle
+ * and command proofs. Every fixture is synthetic.
+ */
+
 import * as BunCrypto from "@effect/platform-bun/BunCrypto"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
@@ -11,10 +16,6 @@ import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
-/**
- * The real docket intake pipeline over in-memory ports, for the app's cycle
- * and command proofs. Every fixture is synthetic.
- */
 import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
 import {
   DocketFileStoreOptions,

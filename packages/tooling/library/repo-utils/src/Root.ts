@@ -1,10 +1,3 @@
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-
 /**
  * Repository root discovery.
  *
@@ -14,6 +7,14 @@ import * as Path from "effect/Path"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+
 import { A } from "@beep/utils"
 
 import { NoSuchFileError } from "./errors/index.ts"

@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as MutableHashMap from "effect/MutableHashMap"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The `InfraGithub` resources: the repository settings and the main ruleset,
  * adopted in place, plus the environments, variables and labels the
@@ -14,6 +7,14 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import * as GitHub from "@alchemy.run/github"
 import { adopt } from "alchemy/AdoptPolicy"
 import { protect, retain } from "alchemy/RemovalPolicy"

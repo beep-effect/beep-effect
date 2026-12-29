@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import { constant, flow, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Str from "effect/String"
-
 /**
  * The XDG Base Directory variables with their spec defaults: a pure resolver
  * plus `Config` wrappers that read one base directory from the ambient
@@ -12,6 +6,13 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import { constant, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

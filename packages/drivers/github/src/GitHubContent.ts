@@ -1,13 +1,3 @@
-import * as A from "effect/Array"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Base64 from "effect/encoding/Base64"
-
 /**
  * Text-file reads out of a repository at a ref, through the contents API.
  *
@@ -21,6 +11,17 @@ import * as Base64 from "effect/encoding/Base64"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Base64 from "effect/encoding/Base64"
+
 import { $GithubId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 import { unstubbedFor } from "@beep/utils/TestDouble"

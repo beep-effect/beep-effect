@@ -1,3 +1,9 @@
+/**
+ * Workspace scripts policy with lossless free-tier repairs.
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -13,11 +19,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Workspace scripts policy with lossless free-tier repairs.
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliKitId } from "@beep/identity/packages"
 import { FsUtils, GlobOptions, jsonStringifyPretty } from "@beep/repo-utils"
 import { doctestSourceMarker, isDoctestSourcePath } from "@beep/repo-utils/JSDoc/DoctestSource"

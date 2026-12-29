@@ -2043,6 +2043,16 @@ const resolvePartitionedLaneRequest = Effect.fn("CiLane.resolvePartitionedLaneRe
   return O.none()
 })
 
+const runFormatPartition = Effect.fn("CiLane.runFormatPartition")(function* (
+  repoRoot: string,
+  partition: CiLanePartitionId,
+  options: CiLaneRunOptions
+) {
+  const format = partition === "lint-a" ? O.some(bunRunStep(repoRoot, "format:check", ["format:check"])) : O.none()
+  if (options.dryRun) return yield* logPartitionDryRun("lint", partition, format)
+  if (O.isSome(format)) yield* runQualityTaskStreamingStepGroup("ci:lint", [format.value])
+})
+
 // decision: integration-rest-partition
 const runCiPartitionExecution = Effect.fn("CiLane.runCiPartitionExecution")(function* (
   repoRoot: string,
@@ -2053,12 +2063,7 @@ const runCiPartitionExecution = Effect.fn("CiLane.runCiPartitionExecution")(func
 ) {
   const { laneId, partition } = request
   const shard = O.fromUndefinedOr(proof.shard)
-  if (laneId === "lint") {
-    const format = partition === "lint-a" ? O.some(bunRunStep(repoRoot, "format:check", ["format:check"])) : O.none()
-    if (options.dryRun) return yield* logPartitionDryRun(laneId, partition, format)
-    if (O.isSome(format)) yield* runQualityTaskStreamingStepGroup("ci:lint", [format.value])
-    return
-  }
+  if (laneId === "lint") return yield* runFormatPartition(repoRoot, partition, options)
   const runnable = isIntegrationRestPartition(laneId, shard) || A.isReadonlyArrayNonEmpty(proof.packages)
   const step = runnable
     ? O.some(partitionExecutionStep(repoRoot, laneId, partition, proof.packages, options, shard))

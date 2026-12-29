@@ -1,8 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as S from "effect/Schema"
-
 /**
  * The `prod` stage's create guard: every GitHub provider on `prod` is wrapped
  * so that only the logical ids on an explicit allow-list (`CreateAllowList` in
@@ -31,6 +26,12 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as S from "effect/Schema"
+
 import * as GitHub from "@alchemy.run/github"
 import * as ProviderModule from "alchemy/Provider"
 import type { ResourceClass, ResourceLike } from "alchemy/Resource"

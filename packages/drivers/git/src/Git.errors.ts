@@ -1,6 +1,3 @@
-import * as A from "effect/Array"
-import * as S from "effect/Schema"
-
 /**
  * Git failure contracts shared by process classification and service callers.
  *
@@ -13,6 +10,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
 import { $GitId } from "@beep/identity/packages"
 
 const $I = $GitId.create("Git")

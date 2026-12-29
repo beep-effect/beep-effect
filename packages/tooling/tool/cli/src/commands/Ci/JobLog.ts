@@ -1,3 +1,11 @@
+/**
+ * One hosted job's log over REST, bounded while the body arrives.
+ *
+ * @internal
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
@@ -7,13 +15,6 @@ import * as Str from "effect/String"
 import type * as SecureRandom from "effect/crypto/SecureRandom"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * One hosted job's log over REST, bounded while the body arrives.
- *
- * @internal
- * @packageDocumentation
- * @since 0.0.0
- */
 import { GitHubClient } from "@beep/github/GitHubClient"
 import type { GitHubError } from "@beep/github/GitHubError"
 import { Repo } from "@beep/github/Repo"

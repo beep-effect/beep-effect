@@ -1,10 +1,11 @@
-import type * as Arr from "effect/Array"
 /**
  * MCP protocol versions the Microsoft 365 outbox host answers.
  *
  * @internal
  * @since 0.0.0
  */
+
+import type * as Arr from "effect/Array"
 import * as McpProtocol from "effect/ai/McpProtocol"
 
 /**

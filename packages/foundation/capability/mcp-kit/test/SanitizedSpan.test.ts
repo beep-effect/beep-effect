@@ -1,3 +1,11 @@
+/**
+ * Proof: with the sanitized-span wrapper, raw tool `parameters` do not
+ * appear in span attributes, even though upstream `Toolkit.ts:263-265`
+ * annotates the current span with them unconditionally.
+ *
+ * @since 0.0.0
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -9,13 +17,6 @@ import * as Tracer from "effect/Tracer"
 import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 
-/**
- * Proof: with the sanitized-span wrapper, raw tool `parameters` do not
- * appear in span attributes, even though upstream `Toolkit.ts:263-265`
- * annotates the current span with them unconditionally.
- *
- * @since 0.0.0
- */
 import { sanitizeTracerAttributes, withSanitizedToolSpan } from "@beep/mcp-kit"
 import { withTopLevelObjectInputSchemaForTesting } from "@beep/mcp-kit/SanitizedSpan"
 import { it } from "@beep/test-runner"

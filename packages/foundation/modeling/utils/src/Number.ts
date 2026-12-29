@@ -1,11 +1,12 @@
-import { dual } from "effect/Function"
-
 /**
  * Cap assertions and `effect/Number` re-exports.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+
 import { defect } from "@beep/identity/Defect"
 
 /**

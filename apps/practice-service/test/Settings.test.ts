@@ -1,11 +1,12 @@
+/**
+ * The switches of `serve` and the setting two loops share.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 
-/**
- * The switches of `serve` and the setting two loops share.
- */
 import { it } from "@beep/test-runner"
 
 import { PracticeServiceSwitchesFromEnv, ReviewHubDataDirectoryFromEnv } from "@/Settings"

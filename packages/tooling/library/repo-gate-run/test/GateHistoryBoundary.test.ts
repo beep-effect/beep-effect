@@ -14,7 +14,7 @@ import * as Str from "effect/String"
 const Manifest = S.Struct({ dependencies: S.Record(S.String, S.String) })
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(Manifest))
 
-const STATIC_IMPORT = /^\s*(?:import|export)\s+(?:(type)\s)?(?:[^;"]*?from\s+)?"([^"]+)";/gmu
+const STATIC_IMPORT = /^\s*(?:import|export)\s+(?:(type)\s)?(?:[^;"]*?from\s+)?"([^"]+)";?\s*$/gmu
 
 const runtimeSpecifiers = (source: string): ReadonlyArray<string> =>
   pipe(

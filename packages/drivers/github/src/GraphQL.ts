@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import type * as Effect from "effect/Effect"
-import { dual, identity, pipe } from "effect/Function"
-import * as Match from "effect/Match"
-import * as P from "effect/Predicate"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Typed GitHub GraphQL: named documents whose response schema decides the
  * decoded type, and the error a failed GraphQL call raises.
@@ -21,6 +12,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import type * as Effect from "effect/Effect"
+import { dual, identity, pipe } from "effect/Function"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GithubId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 

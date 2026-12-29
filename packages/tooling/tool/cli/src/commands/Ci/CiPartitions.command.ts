@@ -1,3 +1,21 @@
+/**
+ * `beep ci partitions rebalance`: keep the hosted Test Unit partitions honest against measured timings.
+ *
+ * **Details**
+ *
+ * `--check` (the default) reads the saved `vitest.timings.json` files and the partition table
+ * offline and fails when a shard's measured file time or a bin's serial weight exceeds its budget.
+ * It divides the timed files as a shard job does ({@link divideTestFiles}). A test file without a
+ * timing is not judged, so adding, moving or deleting a test never fails the check.
+ * `--write --run <id>` reads the Test Unit job logs of green `main` runs, saves the file timings and
+ * prints the bin repack the table should adopt. The table itself stays hand-curated: ids and the
+ * `check.yml` matrix change together, so the command reports what to paste rather than editing
+ * TypeScript.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
@@ -16,23 +34,6 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
-/**
- * `beep ci partitions rebalance`: keep the hosted Test Unit partitions honest against measured timings.
- *
- * **Details**
- *
- * `--check` (the default) reads the saved `vitest.timings.json` files and the partition table
- * offline and fails when a shard's measured file time or a bin's serial weight exceeds its budget.
- * It divides the timed files as a shard job does ({@link divideTestFiles}). A test file without a
- * timing is not judged, so adding, moving or deleting a test never fails the check.
- * `--write --run <id>` reads the Test Unit job logs of green `main` runs, saves the file timings and
- * prints the bin repack the table should adopt. The table itself stays hand-curated: ids and the
- * `check.yml` matrix change together, so the command reports what to paste rather than editing
- * TypeScript.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { printLines } from "@beep/repo-cli-kit/cli/Printer"
 import { findRepoRoot } from "@beep/repo-utils"
 

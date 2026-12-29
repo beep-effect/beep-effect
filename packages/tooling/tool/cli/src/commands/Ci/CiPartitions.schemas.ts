@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Schemas for rebalancing the hosted Test Unit partitions from measured green-main timings.
  *
@@ -15,6 +13,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

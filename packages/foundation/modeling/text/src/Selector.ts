@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * The quote selector: words that locate a passage in a text by what they say.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $TextId } from "@beep/identity/packages"
 
 const $I = $TextId.create("Selector")

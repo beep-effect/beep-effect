@@ -1,8 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-import * as SchemaGetter from "effect/SchemaGetter"
-import type * as Digest from "effect/crypto/Digest"
-
 /**
  * Occurrence identity: the one identifier of a passage at one place in one
  * text capture.
@@ -19,6 +14,12 @@ import type * as Digest from "effect/crypto/Digest"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as SchemaGetter from "effect/SchemaGetter"
+import type * as Digest from "effect/crypto/Digest"
+
 import { $TextId } from "@beep/identity/packages"
 import type { PreimageMintError } from "@beep/jsonc/Mint"
 import { definePreimage } from "@beep/jsonc/Mint"

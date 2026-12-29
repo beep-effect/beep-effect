@@ -1,10 +1,11 @@
-import type { VariantProps } from "class-variance-authority"
 /**
  * Textarea primitive: a styled multi-line text input.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type { VariantProps } from "class-variance-authority"
 import { cva } from "class-variance-authority"
 import type * as React from "react"
 

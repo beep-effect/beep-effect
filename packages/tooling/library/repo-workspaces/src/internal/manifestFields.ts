@@ -1,9 +1,3 @@
-import * as Effect from "effect/Effect"
-import * as P from "effect/Predicate"
-import * as R from "effect/Record"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-
 /**
  * The tolerant reads every manifest projection shares: the `version` rule
  * and the dependency blocks carried only when they have the expected shape.
@@ -11,6 +5,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as P from "effect/Predicate"
+import * as R from "effect/Record"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 import { $RepoWorkspacesId } from "@beep/identity/packages"
 
 const $I = $RepoWorkspacesId.create("internal/manifestFields")

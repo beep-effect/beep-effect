@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * The pre-write guard for the default-branch ruleset (10240248), which defines
  * every required merge check. The deploy writes the ruleset as a whole body;
@@ -22,6 +16,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $InfraGithubId } from "@beep/identity/packages"
 
 import type { MainRuleset } from "./Config.ts"

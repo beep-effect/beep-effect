@@ -1,3 +1,9 @@
+/**
+ * Poll cycle proofs: the real pipeline over in-memory ports and an in-memory
+ * file system. The test clock stands at the Unix epoch, so in the fixture time
+ * zone today is 1969-12-31 and yesterday is 1969-12-30.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -11,11 +17,6 @@ import * as Ref from "effect/Ref"
 import * as Schedule from "effect/Schedule"
 import * as Str from "effect/String"
 
-/**
- * Poll cycle proofs: the real pipeline over in-memory ports and an in-memory
- * file system. The test clock stands at the Unix epoch, so in the fixture time
- * zone today is 1969-12-31 and yesterday is 1969-12-30.
- */
 import {
   DocketIntake,
   DocketIntakeError,

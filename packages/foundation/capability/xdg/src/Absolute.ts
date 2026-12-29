@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * The absolute-path predicates and schemas the XDG reads share, public so
  * callers that keep a Windows rung beside `XdgBase` test roots the same way.
@@ -18,6 +16,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $XdgId } from "@beep/identity/packages"
 
 const $I = $XdgId.create("Absolute")

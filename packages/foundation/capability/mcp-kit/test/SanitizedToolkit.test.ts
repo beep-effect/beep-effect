@@ -1,3 +1,14 @@
+/**
+ * Proof: `sanitizedToolkit` suppresses raw tool `parameters` from reaching
+ * span attributes end-to-end through the real `McpServer.callTool` dispatch
+ * surface — not just the low-level `withSanitizedToolSpan` primitive tested
+ * in `SanitizedSpan.test.ts` — including when dispatch happens later, outside
+ * the effect that registered the toolkit (mirrors how a real stdio transport
+ * loop invokes `callTool` from its own, separately-scoped request handling).
+ *
+ * @since 0.0.0
+ */
+
 import { assert, describe } from "@effect/vitest"
 import { assertExitFailure, assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -17,16 +28,6 @@ import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 import * as HttpServerRequest from "effect/http/HttpServerRequest"
 
-/**
- * Proof: `sanitizedToolkit` suppresses raw tool `parameters` from reaching
- * span attributes end-to-end through the real `McpServer.callTool` dispatch
- * surface — not just the low-level `withSanitizedToolSpan` primitive tested
- * in `SanitizedSpan.test.ts` — including when dispatch happens later, outside
- * the effect that registered the toolkit (mirrors how a real stdio transport
- * loop invokes `callTool` from its own, separately-scoped request handling).
- *
- * @since 0.0.0
- */
 import { CurrentMcpCaller, sanitizedToolkit } from "@beep/mcp-kit"
 import { connectHttp, layerConformanceHttp } from "@beep/mcp-kit/test/Conformance"
 import { it } from "@beep/test-runner"

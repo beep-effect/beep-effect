@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as Num from "effect/Number"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-
 /**
  * The gate query commands: `beep gate show <gate>` prints a run's record
  * (its verdict, totals, units, listed items and the record and log paths)
@@ -24,6 +15,16 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
 import { VerdictLine } from "@beep/gate-report/ConsoleDocument"
 import { formatCounts } from "@beep/gate-report/Format"
 import type { Unit } from "@beep/gate-report/GateReport"

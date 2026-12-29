@@ -1,3 +1,7 @@
+/**
+ * Smoke check proofs over a scripted `M365` service. Every value is synthetic.
+ */
+
 import * as BunCrypto from "@effect/platform-bun/BunCrypto"
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
@@ -13,9 +17,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as TestConsole from "effect/testing/TestConsole"
 
-/**
- * Smoke check proofs over a scripted `M365` service. Every value is synthetic.
- */
 import { it } from "@beep/test-runner"
 
 import { DocketIntakeSmokeFailed, smoke } from "@/docket/Smoke"

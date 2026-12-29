@@ -1,3 +1,8 @@
+/**
+ * Docket sheet CSV proofs over an in-memory file system. The sheet text is
+ * synthetic: invented dockets, names and dates under the sheet's real header.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertInstanceOf } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -5,10 +10,6 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 
-/**
- * Docket sheet CSV proofs over an in-memory file system. The sheet text is
- * synthetic: invented dockets, names and dates under the sheet's real header.
- */
 import { DocketTrackedDatesCsvOptions, makeDocketTrackedDatesCsvLayer } from "@beep/law-practice-server/DocketIntake"
 import type { TrackedDate } from "@beep/law-practice-use-cases/DocketIntake"
 import { DocketIntakeError, DocketTrackedDates } from "@beep/law-practice-use-cases/DocketIntake"

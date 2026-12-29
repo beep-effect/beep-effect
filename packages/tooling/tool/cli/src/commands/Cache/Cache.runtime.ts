@@ -1,3 +1,10 @@
+/**
+ * Runtime identity input checks for ordinary task execution.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import { flow, pipe } from "effect/Function"
@@ -8,12 +15,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Tuple from "effect/Tuple"
 
-/**
- * Runtime identity input checks for ordinary task execution.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $RepoCliId } from "@beep/identity/packages"
 import { isUnresolvedSecretReference } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { hashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards"

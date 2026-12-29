@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import type * as DateTime from "effect/DateTime"
-import { pipe } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Result from "effect/Result"
-
 /**
  * Turn a finished Vitest run into gate events, ported from upstream
  * `packages/ui/src/synthesize.ts` with the module and suite failure rules of
@@ -17,6 +9,15 @@ import * as Result from "effect/Result"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import type * as DateTime from "effect/DateTime"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+
 import { plural } from "@beep/gate-report/Format"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { Unit } from "@beep/gate-report/GateReport"

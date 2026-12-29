@@ -1,3 +1,14 @@
+/**
+ * The recorder: persists one finished gate run. It writes the raw tool
+ * stream to the log in full while keeping a bounded excerpt, settles the
+ * report (the excerpt feeds the errored fallback item), writes the record,
+ * and returns the record paths with the log's size. A write that fails is
+ * returned as an omission, never as a failure, so the console still renders.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
@@ -12,16 +23,6 @@ import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
-/**
- * The recorder: persists one finished gate run. It writes the raw tool
- * stream to the log in full while keeping a bounded excerpt, settles the
- * report (the excerpt feeds the errored fallback item), writes the record,
- * and returns the record paths with the log's size. A write that fails is
- * returned as an omission, never as a failure, so the console still renders.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { RecordPaths } from "@beep/gate-report/ConsoleDocument"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { GateRecord } from "@beep/gate-report/GateRecord"

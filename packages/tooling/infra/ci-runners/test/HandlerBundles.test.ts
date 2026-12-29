@@ -94,7 +94,7 @@ const bundleLikeAlchemyFunctionBundle = Effect.fn("bundleLikeAlchemyFunctionBund
   return sources
 })
 
-const LAMBDA_DIR_DECLARATION = "const lambdaDir = `${import.meta.dirname}/internal/lambda`;"
+const LAMBDA_DIR_DECLARATION = "const lambdaDir = `${import.meta.dirname}/internal/lambda`"
 const LAMBDA_DIR_MAIN_PREFIX = "main: `${lambdaDir}/"
 const DIRNAME_MAIN_PREFIX = "main: `${import.meta.dirname}/internal/lambda/"
 

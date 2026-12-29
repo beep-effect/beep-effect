@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * Token permission levels and the comparison between what a token holds and
  * what a caller requires.
@@ -19,6 +12,14 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

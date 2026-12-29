@@ -1,14 +1,15 @@
-import * as F from "effect/Function"
-import * as Match from "effect/Match"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Internal schema module support.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as F from "effect/Function"
+import * as Match from "effect/Match"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { Str, thunkTrue } from "@beep/utils"
 
 import { LiteralKit } from "../LiteralKit/index.ts"

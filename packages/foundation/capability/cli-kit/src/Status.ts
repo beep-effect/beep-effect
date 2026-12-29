@@ -1,8 +1,3 @@
-import * as Arr from "effect/Array"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * Status vocabularies: each status has a Unicode glyph, an ASCII fallback, a token and a rank, and the core
  * vocabulary covers success, failure, warning, info, skip and pending.
@@ -10,6 +5,12 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Arr from "effect/Array"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

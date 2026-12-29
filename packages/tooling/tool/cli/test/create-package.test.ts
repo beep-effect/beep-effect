@@ -1502,7 +1502,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const argument = Str.split("\n")
             const readFileString3 = yield* fs.readFileString(path.join(libraryDir, "src", "index.ts"))
             const libraryIndex = argument(readFileString3)
-            expect(A.filter(libraryIndex, Str.startsWith("export "))).toStrictEqual(["export {};"])
+            expect(A.filter(libraryIndex, Str.startsWith("export "))).toStrictEqual(["export {}"])
             expect(libraryIndex).toContain(" * Package entry point for `@beep/fresh-lib`.")
             expect(A.some(libraryIndex, Str.startsWith(" * @packageDocumentation"))).toBe(true)
 
@@ -1549,7 +1549,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ] as const) {
               const source = yield* fs.readFileString(path.join(serviceDir, filePath))
               expect(source).not.toMatch(/from\s+["']effect(?:\/http(?:-api)?)?["']/u)
-              expect(source).toContain(`import * as ${module} from "effect/${family}/${module}";`)
+              expect(source).toContain(`import * as ${module} from "effect/${family}/${module}"`)
             }
             const serviceTest = yield* fs.readFileString(path.join(serviceDir, "test", "health.test.ts"))
             expect(serviceTest).toContain(`Match.tag("InetAddressV4", "InetAddressV6"`)

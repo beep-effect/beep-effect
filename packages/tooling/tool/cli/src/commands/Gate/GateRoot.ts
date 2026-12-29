@@ -1,14 +1,3 @@
-import * as A from "effect/Array"
-import * as DateTime from "effect/DateTime"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * A gate at the repository root: Turbo ran the gate's task for many
  * packages, each of which wrote (or, on a cache hit, had restored) its own
@@ -28,6 +17,18 @@ import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { GateReport, Unit } from "@beep/gate-report/GateReport"
 import { Item, ItemDetail, Location } from "@beep/gate-report/Item"

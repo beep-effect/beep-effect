@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { flow } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The stable identity of an item across runs: file plus full name for a test,
  * file plus code or rule plus message shape for a diagnostic, and the unit
@@ -12,6 +6,13 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { flow } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Text } from "./Scalars.ts"

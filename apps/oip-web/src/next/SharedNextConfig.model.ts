@@ -1,3 +1,10 @@
+/**
+ * Shared repo-owned Next.js configuration preset.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import * as Eq from "effect/Equal"
 import { dual, flow, pipe } from "effect/Function"
@@ -10,12 +17,6 @@ import createMDX from "@next/mdx"
 import withSerwistInit from "@serwist/next"
 import type { NextConfig as NextConfigFromNext } from "next"
 
-/**
- * Shared repo-owned Next.js configuration preset.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O } from "@beep/utils"

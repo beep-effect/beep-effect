@@ -1,6 +1,3 @@
-import * as O from "effect/Option"
-import * as Str from "effect/String"
-
 /**
  * The bound every log excerpt a gate run carries is kept under: the
  * recorder's excerpt of the raw stream, and an adapter's excerpt of the
@@ -9,6 +6,10 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 import { OutputBound, boundedChunkReducer, emptyBoundedOutput } from "@beep/repo-cli-kit/process/OutputBound"
 
 /**

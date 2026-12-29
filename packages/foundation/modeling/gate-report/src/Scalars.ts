@@ -1,6 +1,3 @@
-import * as DateTime from "effect/DateTime"
-import * as S from "effect/Schema"
-
 /**
  * Named scalar building blocks shared by the gate report schemas: counts,
  * durations, source positions and the opaque identifiers a report carries.
@@ -8,6 +5,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as DateTime from "effect/DateTime"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 const $I = $GateReportId.create("Scalars")

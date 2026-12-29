@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The failure signature: a short stable hash over the error name, the
  * assertion shape, the top frame's function and a location bucket, so the
@@ -12,6 +6,13 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Count, Position } from "./Scalars.ts"

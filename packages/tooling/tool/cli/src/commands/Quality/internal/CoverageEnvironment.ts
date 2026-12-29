@@ -1,8 +1,3 @@
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Shared deterministic environments for coverage execution and source discovery.
  *
@@ -10,6 +5,12 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { turboCachePullRequestPosture } from "@beep/repo-cli-kit/cli/TurboCache"
 

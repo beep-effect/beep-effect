@@ -1,12 +1,13 @@
-import { dual } from "effect/Function"
-import * as S from "effect/Schema"
-
 /**
  * Tagged errors for the VersionSync command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"

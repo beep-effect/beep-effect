@@ -1,7 +1,3 @@
-import * as Context from "effect/Context"
-import type * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Service contracts of the verification route: the change classifier.
  * Its implementation lives in `RouteClassify.ts` and is provided as a layer;
@@ -9,6 +5,11 @@ import * as S from "effect/Schema"
  *
  * @since 0.0.0
  */
+
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 import type { ChangeSet, RouteError } from "./Route.schemas.ts"

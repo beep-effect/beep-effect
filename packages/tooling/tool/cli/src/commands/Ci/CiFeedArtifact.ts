@@ -1,14 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as MutableHashMap from "effect/MutableHashMap"
-import * as Num from "effect/Number"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The reader of one hosted job's feed artifact: the `task-outcomes-*` zip
  * holding its `task-outcomes/v1` or `v2` record and, for v2, the gate records
@@ -27,6 +16,18 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { GateRecord, GateRecordFromJson } from "@beep/gate-report/GateRecord"
 import { Count, Text } from "@beep/gate-report/Scalars"
 import { GitHubClient } from "@beep/github/GitHubClient"

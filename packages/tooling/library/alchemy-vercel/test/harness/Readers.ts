@@ -1,10 +1,11 @@
+/**
+ * Typed access to the registered Vercel providers' read lifecycles.
+ */
+
 import * as Effect from "effect/Effect"
 
 import * as Provider from "alchemy/Provider"
 
-/**
- * Typed access to the registered Vercel providers' read lifecycles.
- */
 import * as Vercel from "@beep/alchemy-vercel"
 
 import type { TypedRead } from "./Harness.ts"

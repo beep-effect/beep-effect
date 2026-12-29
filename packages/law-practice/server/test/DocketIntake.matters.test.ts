@@ -1,3 +1,10 @@
+/**
+ * Docket intake matter lookup proofs: the combining rules over a fake practice
+ * KG lookup, and the live layer over a synthetic bundle written with the
+ * bundle's own matter-table writer. Every client, matter, docket and number is
+ * synthetic.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertInstanceOf } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -11,12 +18,6 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Docket intake matter lookup proofs: the combining rules over a fake practice
- * KG lookup, and the live layer over a synthetic bundle written with the
- * bundle's own matter-table writer. Every client, matter, docket and number is
- * synthetic.
- */
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
 import type { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import {

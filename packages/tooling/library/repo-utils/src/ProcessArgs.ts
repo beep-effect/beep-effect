@@ -1,6 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-
 /**
  * CLI option-injection guard for child-process argument vectors.
  *
@@ -29,6 +26,10 @@ import { dual, pipe } from "effect/Function"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+
 import { A, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 

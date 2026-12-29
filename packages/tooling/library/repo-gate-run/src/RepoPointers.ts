@@ -1,3 +1,11 @@
+/**
+ * The repo's pointer table: the repo CLI commands a console's pointer line
+ * names, as data, and the check that a pointer line names only those.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import { dual, pipe } from "effect/Function"
 import * as Match from "effect/Match"
@@ -8,13 +16,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import type { PointerTable } from "@beep/gate-report/ConsoleDocument"
-/**
- * The repo's pointer table: the repo CLI commands a console's pointer line
- * names, as data, and the check that a pointer line names only those.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { GatePointers } from "@beep/gate-report/ConsoleDocument"
 import { $RepoGateRunId } from "@beep/identity/packages"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"

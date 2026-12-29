@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * Portable identity for one exact extracted source-text manifestation.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $TextId } from "@beep/identity/packages"
 import { PosixPath, Sha256PrefixedDigest } from "@beep/schema"
 import { WellFormedText } from "@beep/schema/WellFormedText"

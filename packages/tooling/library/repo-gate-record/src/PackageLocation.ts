@@ -1,11 +1,3 @@
-import * as Config from "effect/Config"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { constFalse, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-
 /**
  * Where a package gate's record goes: the repository root (the nearest
  * ancestor holding `turbo.json`), the package directory relative to it and
@@ -15,6 +7,15 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { constFalse, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+
 import { $RepoGateRecordId } from "@beep/identity/packages"
 
 import { RepoRelativeDir } from "./GatePaths.ts"

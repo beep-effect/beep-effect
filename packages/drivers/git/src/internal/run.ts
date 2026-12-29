@@ -1,3 +1,10 @@
+/**
+ * Scoped, concurrent, byte-bounded collection of one child process's output.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import type * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
@@ -6,12 +13,6 @@ import * as Stream from "effect/Stream"
 import type * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * Scoped, concurrent, byte-bounded collection of one child process's output.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $GitId } from "@beep/identity/packages"
 
 const $I = $GitId.create("internal/run")

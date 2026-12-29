@@ -1,3 +1,22 @@
+/**
+ * The gate record of a hosted `beep ci lane` step, and the annotations its
+ * output wrote.
+ *
+ * **Details**
+ *
+ * On a GitHub runner, `beep ci lane <id>` runs the lane as its own child
+ * process and streams the child's output through to the job log. While it
+ * streams, it saves the output to a scratch log and counts the annotation
+ * workflow commands. When the child exits, the step adds its shown
+ * annotations to `.beep/ci/annotations-used.json`; then, if the step wrote
+ * no gate record of its own, it records the lane's verdict as a root run of
+ * the `lane` gate, `.beep/gates/lane/<run-id>.{json,log}`, through the
+ * gate-run services. The step exits with the child's exit code.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Bool from "effect/Boolean"
 import * as Config from "effect/Config"
@@ -21,24 +40,6 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-/**
- * The gate record of a hosted `beep ci lane` step, and the annotations its
- * output wrote.
- *
- * **Details**
- *
- * On a GitHub runner, `beep ci lane <id>` runs the lane as its own child
- * process and streams the child's output through to the job log. While it
- * streams, it saves the output to a scratch log and counts the annotation
- * workflow commands. When the child exits, the step adds its shown
- * annotations to `.beep/ci/annotations-used.json`; then, if the step wrote
- * no gate record of its own, it records the lane's verdict as a root run of
- * the `lane` gate, `.beep/gates/lane/<run-id>.{json,log}`, through the
- * gate-run services. The step exits with the child's exit code.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { Item } from "@beep/gate-report/Item"
 import { ItemKey } from "@beep/gate-report/ItemKey"

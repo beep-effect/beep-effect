@@ -1,3 +1,9 @@
+/**
+ * A scripted `M365` service for the smoke and undo proofs. Only the verbs
+ * those commands call are scripted; every other verb is a defect if it is
+ * reached.
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -5,11 +11,6 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Ref from "effect/Ref"
 
-/**
- * A scripted `M365` service for the smoke and undo proofs. Only the verbs
- * those commands call are scripted; every other verb is a defect if it is
- * reached.
- */
 import {
   GraphEvent,
   GraphMessage,

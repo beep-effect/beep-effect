@@ -1,3 +1,10 @@
+/**
+ * The theme service: per-stream colour level, glyph set and the paint, SGR and status functions built from them.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Config from "effect/Config"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -7,12 +14,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Prompt from "effect/cli/Prompt"
 
-/**
- * The theme service: per-stream colour level, glyph set and the paint, SGR and status functions built from them.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"
 import { TerminalEnv } from "@beep/runtime-env"

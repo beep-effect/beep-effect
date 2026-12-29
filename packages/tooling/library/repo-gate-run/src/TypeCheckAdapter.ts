@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import { flow, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The type checker's adapter: compiler output and the unbuilt-reference
  * probe become the gate events of a `check` run, one diagnostic item per
@@ -13,6 +6,14 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import { flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { Unit } from "@beep/gate-report/GateReport"
 import { Item, Location } from "@beep/gate-report/Item"

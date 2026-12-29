@@ -1,10 +1,3 @@
-import * as ConfigProvider from "effect/ConfigProvider"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * Who is running the program: the AI agent, the CI and the terminal program, as a persistable snapshot and a service.
  *
@@ -16,6 +9,14 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as ConfigProvider from "effect/ConfigProvider"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 
 import { CiName, detectAgent, detectCi } from "./internal/agentCi.ts"

@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as S from "effect/Schema"
-
 /**
  * The summary of output a run wrote around its runner's console capture, and
  * the note a console prints for it.
@@ -9,6 +5,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Count } from "./Scalars.ts"

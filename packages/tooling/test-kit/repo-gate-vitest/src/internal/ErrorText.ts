@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import type { LazyArg } from "effect/Function"
-import { pipe } from "effect/Function"
-import * as Inspectable from "effect/Inspectable"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Result from "effect/Result"
-
 /**
  * Read the fields of a serialized Vitest error without trusting them: a
  * value a test threw may be any object, and a live getter (Effect's
@@ -15,6 +7,15 @@ import * as Result from "effect/Result"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import type { LazyArg } from "effect/Function"
+import { pipe } from "effect/Function"
+import * as Inspectable from "effect/Inspectable"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+
 import { ItemDetail } from "@beep/gate-report/Item"
 
 import type { VitestError } from "./VitestShapes.ts"

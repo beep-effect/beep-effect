@@ -1,9 +1,3 @@
-import { describe } from "@effect/vitest"
-import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-import * as Str from "effect/String"
-
 /**
  * The per-site package.json text readers adopted in 3-A4.
  *
@@ -17,6 +11,13 @@ import * as Str from "effect/String"
  * moved onto `@beep/repo-workspaces` `WorkspacePatterns` in 4-A2; their pins
  * live in that package's `WorkspacePatterns.test.ts`.
  */
+
+import { describe } from "@effect/vitest"
+import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 import { readTestTypecheckManifest } from "@beep/repo-cli/commands/Lint"
 import {
   readCatalogUsageManifest,

@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as HashMap from "effect/HashMap"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * Schemas for instrument declarations, the merged instrument catalog, and the
  * emitter context a telemetry record ran in.
@@ -18,6 +11,14 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 
 import type { CatalogConflict } from "./Catalog.errors.ts"

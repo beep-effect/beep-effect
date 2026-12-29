@@ -1,3 +1,7 @@
+/**
+ * Configuration decoding proofs. Every value is synthetic.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -8,9 +12,6 @@ import * as O from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as Str from "effect/String"
 
-/**
- * Configuration decoding proofs. Every value is synthetic.
- */
 import { M365AppOnlyCredential } from "@beep/m365"
 import { it } from "@beep/test-runner"
 

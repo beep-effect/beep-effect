@@ -1,9 +1,3 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
-import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest"
-import type { Endpoints, RequestHeaders } from "@octokit/types"
-
 /**
  * The route-keyed REST vocabulary: route literals, their parameter and
  * response types, and the options a paginated read accepts.
@@ -18,6 +12,13 @@ import type { Endpoints, RequestHeaders } from "@octokit/types"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest"
+import type { Endpoints, RequestHeaders } from "@octokit/types"
+
 import { $GithubId } from "@beep/identity/packages"
 
 const $I = $GithubId.create("Rest")

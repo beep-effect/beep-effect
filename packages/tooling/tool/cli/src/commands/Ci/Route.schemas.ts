@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Schemas for the verification route: the change taxonomy, the per-lane
  * footprint with its refinements, the per-lane route decision and the task
@@ -17,6 +13,11 @@ import * as S from "effect/Schema"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
 import { LiteralKit } from "@beep/schema"

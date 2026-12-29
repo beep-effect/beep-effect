@@ -1,12 +1,13 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
 /**
  * Where a document link points: a URL, or a file with an optional line and column.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 const $I = $CliKitId.create("LinkTarget")

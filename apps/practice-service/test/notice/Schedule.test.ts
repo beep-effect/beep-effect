@@ -1,3 +1,9 @@
+/**
+ * The daily notice's schedule on the test clock, in a time zone with daylight
+ * saving time. In 2030 America/Chicago moves its clocks on March 10 and on
+ * November 3, so 08:30 is 14:30 UTC in winter and 13:30 UTC in summer.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
@@ -6,11 +12,6 @@ import * as Effect from "effect/Effect"
 import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * The daily notice's schedule on the test clock, in a time zone with daylight
- * saving time. In 2030 America/Chicago moves its clocks on March 10 and on
- * November 3, so 08:30 is 14:30 UTC in winter and 13:30 UTC in summer.
- */
 import { it } from "@beep/test-runner"
 
 import { attemptDaily } from "@/notice/Schedule"

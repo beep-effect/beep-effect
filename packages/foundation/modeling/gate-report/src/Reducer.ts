@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as HashMap from "effect/HashMap"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-
 /**
  * Reduce one gate run to a report with the observed counts and tool status.
  * An empty run can pass when the tool reports success and exit zero. An
@@ -16,6 +8,15 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { classifyOutcome, tally } from "./Classify.ts"

@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 // Ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs), src/terminals.ts. Pure: no process reads.
 /**
  * The OSC 8 terminal allowlist: which terminal programs render hyperlinks, from which version, and with which
@@ -15,6 +11,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

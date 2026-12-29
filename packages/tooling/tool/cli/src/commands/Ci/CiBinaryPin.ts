@@ -1,13 +1,3 @@
-import * as A from "effect/Array"
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-
 /**
  * `beep ci binary-pin`: check or rewrite the CI binary pin in
  * `.github/actions/fetch-beep-ci/action.yml`.
@@ -26,6 +16,17 @@ import * as Flag from "effect/cli/Flag"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { Sha256Hex } from "@beep/schema/Sha256"

@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as DateTime from "effect/DateTime"
-import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
-import * as HashMap from "effect/HashMap"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * The CI-job adapter: a workflow run read as a gate report, from
  * `GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs` alone.
@@ -28,6 +19,16 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import { pipe } from "effect/Function"
+import * as HashMap from "effect/HashMap"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { classifyOutcome, failureCount, tally } from "@beep/gate-report/Classify"
 import { GateReport, Unit } from "@beep/gate-report/GateReport"
 import { Item, ItemDetail } from "@beep/gate-report/Item"

@@ -1,13 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import type * as FileSystem from "effect/FileSystem"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as Str from "effect/String"
-
 /**
  * The runner files the `ci` commands publish to, through `@beep/github-actions`.
  *
@@ -24,6 +14,17 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import type * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as Str from "effect/String"
+
 import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment"
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
 

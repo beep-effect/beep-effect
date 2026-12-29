@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import { constant, dual, flow, pipe } from "effect/Function"
-import * as Num from "effect/Number"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-import * as Str from "effect/String"
-
 /**
  * Top-frame selection for a failed test, ported from upstream
  * `packages/plugin/src/utils/process-failure.ts`: the first frame outside
@@ -12,6 +5,14 @@ import * as Str from "effect/String"
  *
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { constant, dual, flow, pipe } from "effect/Function"
+import * as Num from "effect/Number"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+import * as Str from "effect/String"
+
 import { FailureSignatureInput, failureSignature } from "@beep/gate-report/FailureSignature"
 import { Location } from "@beep/gate-report/Item"
 

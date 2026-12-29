@@ -57,7 +57,7 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
       })
       const target = path.join(directory, "Current.ts")
       const fits120ColumnsNot80 =
-        'export const palette = { alpha: "aaaaaaaaaaaa", beta: "bbbbbbbbbbbb", gamma: "cccccccccccc" };\n'
+        'export const palette = { alpha: "aaaaaaaaaaaa", beta: "bbbbbbbbbbbb", gamma: "cccccccccccc" }\n'
       yield* fs.writeFileString(target, fits120ColumnsNot80)
       const reports = yield* kit.checkModules([GeneratedModule.make({ path: target, content: fits120ColumnsNot80 })])
       expect(A.map(reports, (report) => report.status)).toEqual(["clean"])
@@ -82,8 +82,8 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
       yield* fs.writeFileString(target, dirty)
       const failure = yield* kit
         .checkModules([
-          GeneratedModule.make({ path: target, content: "export const answer = 42;\n" }),
-          GeneratedModule.make({ path: missing, content: "export const missing = true;\n" })
+          GeneratedModule.make({ path: target, content: "export const answer = 42\n" }),
+          GeneratedModule.make({ path: missing, content: "export const missing = true\n" })
         ])
         .pipe(Effect.flip)
       expect(failure._tag).toBe("CodegenDriftError")
@@ -98,7 +98,7 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
       expect(printed).toContain(`--- ${missing}`)
       expect(printed).toContain("+++ generated")
       expect(printed).toContain("-unfinished user edits that are not valid TypeScript")
-      expect(printed).toContain("+export const answer = 42;")
+      expect(printed).toContain("+export const answer = 42")
       const actual = yield* fs.readFileString(target)
       expect(actual).toBe(dirty)
       const present = yield* fs.exists(missingDirectory)
@@ -115,7 +115,7 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
         prefix: "codegen-kit-test-"
       })
       const target = path.join(directory, "Invalid.ts")
-      const current = "export const retained = true;\n"
+      const current = "export const retained = true\n"
       yield* fs.writeFileString(target, current)
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
       const exitSevenFormatter = ChildProcessSpawner.make(() =>
@@ -131,7 +131,7 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitSevenFormatter)
       )
       const failure = yield* Context.get(context, CodegenKit)
-        .checkModules([GeneratedModule.make({ path: target, content: "export const generated = true;\n" })])
+        .checkModules([GeneratedModule.make({ path: target, content: "export const generated = true\n" })])
         .pipe(Effect.flip)
       expect(failure._tag).toBe("CodegenFormatError")
       expect(failure.message, "a nonzero exit with nonempty stdout is rejected on its status alone").toContain(
@@ -151,8 +151,8 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
         directory: import.meta.dirname,
         prefix: "codegen-kit-test-"
       })
-      const oneLine = "export const value = 1;\n"
-      const twoLines = `${oneLine}export const extra = 2;\n`
+      const oneLine = "export const value = 1\n"
+      const twoLines = `${oneLine}export const extra = 2\n`
       const clean = path.join(directory, "Clean.ts")
       const longer = path.join(directory, "Longer.ts")
       const shorter = path.join(directory, "Shorter.ts")
@@ -194,7 +194,7 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
       const target = path.join(directory, "Folder.ts")
       yield* fs.makeDirectory(target)
       const failure = yield* kit
-        .checkModules([GeneratedModule.make({ path: target, content: "export const generated = true;\n" })])
+        .checkModules([GeneratedModule.make({ path: target, content: "export const generated = true\n" })])
         .pipe(Effect.flip)
       expect(failure._tag).toBe("CodegenReadError")
       expect(failure.message).toContain(target)

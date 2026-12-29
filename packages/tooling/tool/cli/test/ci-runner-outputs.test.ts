@@ -1,3 +1,10 @@
+// Parity for the runner-file writes that moved from repo-cli's own appends to
+// `@beep/github-actions` (W5, reuse-ledger #87, #93, #271, #312): the
+// `::warning::` line `ci runner-resources` prints, the `GITHUB_ENV` heredoc
+// blocks `ci job-env` writes, and the `CiRunnerOutputsLive` seeding that lets
+// a `ConfigProvider` name the runner files. The runner files live on an
+// in-memory volume: what is under test is what lands in them.
+
 import { describe, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -5,12 +12,6 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 
-// Parity for the runner-file writes that moved from repo-cli's own appends to
-// `@beep/github-actions` (W5, reuse-ledger #87, #93, #271, #312): the
-// `::warning::` line `ci runner-resources` prints, the `GITHUB_ENV` heredoc
-// blocks `ci job-env` writes, and the `CiRunnerOutputsLive` seeding that lets
-// a `ConfigProvider` name the runner files. The runner files live on an
-// in-memory volume: what is under test is what lands in them.
 import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment"
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
 import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand"

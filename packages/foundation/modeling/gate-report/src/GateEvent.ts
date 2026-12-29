@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * The events an adapter emits while a gate runs; they reduce to one
  * {@link GateReport}.
@@ -7,6 +5,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $GateReportId } from "@beep/identity/packages"
 
 import { Unit } from "./GateReport.ts"

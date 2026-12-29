@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Error raised when a cyclic dependency is detected in the workspace
  * dependency graph.
@@ -10,6 +8,9 @@ import * as S from "effect/Schema"
  * @category error-handling
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoUtilsId } from "@beep/identity/packages"
 
 const $I = $RepoUtilsId.create("errors/CyclicDependencyError")

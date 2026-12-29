@@ -1,3 +1,11 @@
+/**
+ * File links that open in an editor (`vscode://file/…`) or as `file://` URLs, drawn as OSC 8 hyperlinks where the
+ * terminal renders them and never for an agent.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Config from "effect/Config"
 import * as Context from "effect/Context"
@@ -11,13 +19,6 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * File links that open in an editor (`vscode://file/…`) or as `file://` URLs, drawn as OSC 8 hyperlinks where the
- * terminal renders them and never for an agent.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 import { AudienceKind } from "@beep/runtime-env/Audience"

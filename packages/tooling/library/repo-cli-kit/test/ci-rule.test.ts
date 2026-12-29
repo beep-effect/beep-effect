@@ -1,3 +1,13 @@
+/**
+ * The repo CLI's one CI rule: `RuntimeEnv.ci` is `Some`.
+ *
+ * The table pins every row on which the rule differs from one of the three
+ * predicates it replaced, and the rows on which all of them agree, the hosted
+ * GitHub Actions runner among them. The retired predicates are kept here as
+ * oracles, transcribed from their last bodies, so each divergence is a stated
+ * expectation rather than an accident.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertFalse, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -8,15 +18,6 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as Str from "effect/String"
 
-/**
- * The repo CLI's one CI rule: `RuntimeEnv.ci` is `Some`.
- *
- * The table pins every row on which the rule differs from one of the three
- * predicates it replaced, and the rows on which all of them agree, the hosted
- * GitHub Actions runner among them. The retired predicates are kept here as
- * oracles, transcribed from their last bodies, so each divergence is a stated
- * expectation rather than an accident.
- */
 import { isCi, isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { CurrentRuntimeEnv, RuntimeEnv } from "@beep/runtime-env/RuntimeEnv"
 import { it } from "@beep/test-runner"

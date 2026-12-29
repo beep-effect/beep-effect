@@ -1,13 +1,14 @@
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * Which CiRunners deploy role policy version a generator run writes, stated
  * explicitly so a run can never silently write the step-0 document.
  *
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { Fn, LiteralKit } from "@beep/schema"
 
 import { $InfraCiRunnersId } from "./internal/InfraCiRunnersId.ts"

@@ -1,3 +1,14 @@
+/**
+ * The adapter's implementation, loaded by the registered reporter when
+ * Vitest starts: it keeps the run's start time and console lines, under a
+ * bound, and at the end of the run synthesizes the gate events, reduces them
+ * with the model, and writes the package's test record and raw log through the
+ * record library. It never prints on success and never fails the run: a
+ * failure becomes one line on stderr.
+ *
+ * @since 0.0.0
+ */
+
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
@@ -14,16 +25,6 @@ import * as Path from "effect/Path"
 import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
-/**
- * The adapter's implementation, loaded by the registered reporter when
- * Vitest starts: it keeps the run's start time and console lines, under a
- * bound, and at the end of the run synthesizes the gate events, reduces them
- * with the model, and writes the package's test record and raw log through the
- * record library. It never prints on success and never fails the run: a
- * failure becomes one line on stderr.
- *
- * @since 0.0.0
- */
 import { GateRecord } from "@beep/gate-report/GateRecord"
 import type { GateReport } from "@beep/gate-report/GateReport"
 import { reduceEvents } from "@beep/gate-report/Reducer"

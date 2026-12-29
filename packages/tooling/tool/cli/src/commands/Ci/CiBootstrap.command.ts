@@ -1,11 +1,3 @@
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Argument from "effect/cli/Argument"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-
 /**
  * The pre-toolchain `ci` commands: the ones a hosted job runs before `bun install`.
  *
@@ -20,6 +12,15 @@ import * as Flag from "effect/cli/Flag"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Argument from "effect/cli/Argument"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+
 import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 
 import { CiCommandError } from "./Ci.errors.ts"

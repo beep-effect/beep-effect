@@ -1,11 +1,3 @@
-import * as A from "effect/Array"
-import * as DateTime from "effect/DateTime"
-import { constant, dual, pipe } from "effect/Function"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as SchemaTransformation from "effect/SchemaTransformation"
-import * as Str from "effect/String"
-
 /**
  * Git command output parsers, preserving each command's framing and path rules.
  *
@@ -26,6 +18,15 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import { constant, dual, pipe } from "effect/Function"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
 import * as O from "@beep/utils/Option"
 
 import {

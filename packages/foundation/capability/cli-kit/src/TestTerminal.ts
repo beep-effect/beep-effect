@@ -1,3 +1,11 @@
+/**
+ * A scripted `effect/Terminal` for driving core prompts in tests: queue keys and lines, end input, and read what
+ * the prompt displayed.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import type * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
@@ -7,13 +15,6 @@ import * as Queue from "effect/Queue"
 import * as S from "effect/Schema"
 import * as Terminal from "effect/Terminal"
 
-/**
- * A scripted `effect/Terminal` for driving core prompts in tests: queue keys and lines, end input, and read what
- * the prompt displayed.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 
 const $I = $CliKitId.create("TestTerminal")

@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { dual, pipe } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-
 /**
  * Who may read and who may write the Turborepo remote cache.
  * The policy carries the signed-policy semantics of the AWS cache and the R2
@@ -16,6 +10,13 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { dual, pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+
 import { $InfraTurboCacheId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

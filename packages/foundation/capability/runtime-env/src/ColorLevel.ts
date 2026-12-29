@@ -1,5 +1,3 @@
-import { dual } from "effect/Function"
-
 /**
  * The colour level of one output stream, and the one pure decision that computes it from an environment record.
  *
@@ -12,6 +10,9 @@ import { dual } from "effect/Function"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual } from "effect/Function"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

@@ -1,16 +1,3 @@
-import * as A from "effect/Array"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { dual, identity } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as Path from "effect/Path"
-import * as P from "effect/Predicate"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as SchemaTransformation from "effect/SchemaTransformation"
-import * as Str from "effect/String"
-
 /**
  * Workspace-root discovery over filesystem markers.
  *
@@ -24,6 +11,20 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { dual, identity } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Str from "effect/String"
+
 import { $RepoWorkspacesId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 

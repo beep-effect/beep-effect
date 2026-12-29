@@ -1,3 +1,11 @@
+/**
+ * The XDG Base Directory environment, read once at layer construction, and the
+ * platform the native-directory decisions are taken against.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Config from "effect/Config"
 import * as Context from "effect/Context"
@@ -8,13 +16,6 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * The XDG Base Directory environment, read once at layer construction, and the
- * platform the native-directory decisions are taken against.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { HostProcessPlatform } from "@beep/utils/HostProcess"

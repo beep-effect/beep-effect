@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import { dual, flow, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Where the findings of a raw Fallow report are: the lines a failed Fallow
  * lane prints, since its envelope only counts findings by rule.
@@ -13,6 +6,14 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { dual, flow, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as R from "effect/Record"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RepoCliId } from "@beep/identity/packages"
 
 import type { FallowFeature } from "./FallowEnvelope.schema.ts"

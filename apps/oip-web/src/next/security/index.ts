@@ -1,3 +1,10 @@
+/**
+ * Secure header helpers for shared Next.js configuration.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import * as Eq from "effect/Equal"
 import { pipe } from "effect/Function"
@@ -7,12 +14,6 @@ import * as S from "effect/Schema"
 
 import type { NextConfig } from "next"
 
-/**
- * Secure header helpers for shared Next.js configuration.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $OipWebId } from "@beep/identity/packages"
 import { A } from "@beep/utils"
 

@@ -1,12 +1,3 @@
-import * as Config from "effect/Config"
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import { identity } from "effect/Function"
-import * as Layer from "effect/Layer"
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The repository a program acts on: the `owner/repo` coordinate value and the
  * `Repo` service every resource service reads it from.
@@ -21,6 +12,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Config from "effect/Config"
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import { identity } from "effect/Function"
+import * as Layer from "effect/Layer"
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GithubId } from "@beep/identity/packages"
 
 const UnknownJson = S.fromJsonString(S.Unknown)

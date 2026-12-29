@@ -1,8 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-
 /**
  * What a gate run could not persist or read, and the one console line that
  * says so. Persistence and history are each bounded by a deadline: a failure
@@ -12,6 +7,12 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+
 import { $RepoGateRunId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

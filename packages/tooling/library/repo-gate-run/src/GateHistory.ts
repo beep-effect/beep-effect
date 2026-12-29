@@ -1,3 +1,13 @@
+/**
+ * The history slot: the contract a history service fills with a label per
+ * failing item and a delta since the previous run, read under a deadline so
+ * slow history never hides the verdict. This package ships the no-op layer and
+ * the test layers.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import type * as Duration from "effect/Duration"
@@ -8,15 +18,6 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-/**
- * The history slot: the contract a history service fills with a label per
- * failing item and a delta since the previous run, read under a deadline so
- * slow history never hides the verdict. This package ships the no-op layer and
- * the test layers.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { RunDelta } from "@beep/gate-report/ConsoleDocument"
 import { GateReport } from "@beep/gate-report/GateReport"
 import { Item } from "@beep/gate-report/Item"

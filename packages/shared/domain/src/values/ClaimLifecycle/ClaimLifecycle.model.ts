@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Claim lifecycle value schemas.
  *
@@ -11,6 +9,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $SharedDomainId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 

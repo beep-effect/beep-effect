@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Config from "effect/Config"
-import * as Effect from "effect/Effect"
-import { identity, pipe } from "effect/Function"
-import * as O from "effect/Option"
-import type * as PlatformError from "effect/PlatformError"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Where workstation-scoped, repository-partitioned agent state lives: one
  * directory under the beep state root per store, one JSON Lines file per
@@ -16,6 +7,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import { identity, pipe } from "effect/Function"
+import * as O from "effect/Option"
+import type * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { XdgBase } from "@beep/xdg/XdgBase"

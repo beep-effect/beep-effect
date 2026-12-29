@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as Duration from "effect/Duration"
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Parsed Git repository models and their pure presentation helpers.
  *
@@ -16,6 +9,14 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $GitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

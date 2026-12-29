@@ -1,3 +1,10 @@
+/**
+ * A recorded REST transport for `GitHubClient.layerFromToken`: each request is
+ * answered by URL with JSON, a zip, or plain text, and recorded.
+ *
+ * @packageDocumentation
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -7,12 +14,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import type * as Scope from "effect/Scope"
 
-/**
- * A recorded REST transport for `GitHubClient.layerFromToken`: each request is
- * answered by URL with JSON, a zip, or plain text, and recorded.
- *
- * @packageDocumentation
- */
 import { GitHubClient } from "@beep/github/GitHubClient"
 import { Repo } from "@beep/github/Repo"
 import { RetryPolicy } from "@beep/github/Resilience"

@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as S from "effect/Schema"
-
 /**
  * Question value objects: the facts an agent already checked and the answer
  * options it offers when it asks the attorney through the review queue.
@@ -9,6 +5,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

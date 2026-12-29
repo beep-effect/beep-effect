@@ -1,7 +1,3 @@
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-
 /**
  * Whether this run may prompt a person: a human audience with a terminal on stdin and stdout, and `TERM` not
  * `dumb`.
@@ -9,6 +5,11 @@ import * as Layer from "effect/Layer"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+
 import { $CliKitId } from "@beep/identity/packages"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 

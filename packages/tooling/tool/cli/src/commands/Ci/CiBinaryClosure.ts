@@ -1,14 +1,3 @@
-import * as Console from "effect/Console"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import * as HashSet from "effect/HashSet"
-import * as Order from "effect/Order"
-import * as Path from "effect/Path"
-import * as S from "effect/Schema"
-import * as Command from "effect/cli/Command"
-import * as Flag from "effect/cli/Flag"
-import type * as Digest from "effect/crypto/Digest"
-
 /**
  * `beep ci binary-closure`: the content digest of everything that shapes the
  * compiled pre-toolchain CI binary.
@@ -39,6 +28,18 @@ import type * as Digest from "effect/crypto/Digest"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as Path from "effect/Path"
+import * as S from "effect/Schema"
+import * as Command from "effect/cli/Command"
+import * as Flag from "effect/cli/Flag"
+import type * as Digest from "effect/crypto/Digest"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import { findRepoRoot } from "@beep/repo-utils/Root"

@@ -1,10 +1,11 @@
-import * as S from "effect/Schema"
-
 /**
  * Schema for candidate lines and their source byte ranges.
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $JsonlId } from "@beep/identity/packages"
 
 const $I = $JsonlId.create("LineSlice")

@@ -1,12 +1,3 @@
-import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
-import { pipe } from "effect/Function"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * The search for the gate records a job's checkout holds.
  *
@@ -20,6 +11,16 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { pipe } from "effect/Function"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import {
   GATES_DIR,
   GateName,

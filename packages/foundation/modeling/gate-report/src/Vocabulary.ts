@@ -1,7 +1,3 @@
-import * as A from "effect/Array"
-import * as O from "effect/Option"
-import * as Order from "effect/Order"
-
 /**
  * The closed sets of the gate report model: item outcomes, run reasons, run
  * outcomes and shapes, failure kinds, history labels, and the kinds of items
@@ -10,6 +6,11 @@ import * as Order from "effect/Order"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as Order from "effect/Order"
+
 import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

@@ -1,14 +1,15 @@
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-
-import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js"
-
 /**
  * Schema for the public Next.js experimental configuration surface.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+
+import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

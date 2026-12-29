@@ -1,3 +1,11 @@
+/**
+ * Dispatch anchor semantics: absent by default, carried unchanged when host
+ * composition provides it for a dispatch, never captured from the layer-build
+ * context.
+ *
+ * @since 0.0.0
+ */
+
 import { assert, describe } from "@effect/vitest"
 import { assertNone } from "@effect/vitest/utils"
 import * as Effect from "effect/Effect"
@@ -8,13 +16,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as McpServer from "effect/ai/McpServer"
 
-/**
- * Dispatch anchor semantics: absent by default, carried unchanged when host
- * composition provides it for a dispatch, never captured from the layer-build
- * context.
- *
- * @since 0.0.0
- */
 import { CurrentMcpDispatchAnchor, McpCallerIdentity, McpDispatchAnchor } from "@beep/mcp-kit"
 import { it } from "@beep/test-runner"
 

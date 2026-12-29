@@ -1,11 +1,12 @@
-import type * as Effect from "effect/Effect"
-
 /**
  * A typed view of the harness's scratch stack. `ScratchStack` erases its
  * error channel to `any`; this restates the failures Alchemy declares for a
  * deployment plus the definition's own `E`, so no erased channel reaches a
  * test.
  */
+
+import type * as Effect from "effect/Effect"
+
 import type * as GitHub from "@alchemy.run/github"
 import type * as Core from "@alchemy.run/test/Core"
 import type * as Test from "@alchemy.run/test/Vitest"

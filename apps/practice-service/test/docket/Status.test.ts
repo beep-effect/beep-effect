@@ -1,3 +1,8 @@
+/**
+ * The docket loop's status file and the six-hour watch, over an in-memory
+ * file system and the test clock.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
@@ -10,10 +15,6 @@ import * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * The docket loop's status file and the six-hour watch, over an in-memory
- * file system and the test clock.
- */
 import { it } from "@beep/test-runner"
 
 import { DocketLoopMonitor, makeDocketLoopMonitorLayer, watchDocketLoop } from "@/docket/Status"

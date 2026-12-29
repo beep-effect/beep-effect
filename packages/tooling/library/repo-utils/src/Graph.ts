@@ -1,13 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual, pipe } from "effect/Function"
-import * as G from "effect/Graph"
-import * as HashMap from "effect/HashMap"
-import * as HashSet from "effect/HashSet"
-import * as MutableHashMap from "effect/MutableHashMap"
-import * as MutableHashSet from "effect/MutableHashSet"
-import * as O from "effect/Option"
-import * as P from "effect/Predicate"
-
 /**
  * Graph algorithms for dependency analysis in monorepo workspaces.
  *
@@ -19,6 +9,17 @@ import * as P from "effect/Predicate"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual, pipe } from "effect/Function"
+import * as G from "effect/Graph"
+import * as HashMap from "effect/HashMap"
+import * as HashSet from "effect/HashSet"
+import * as MutableHashMap from "effect/MutableHashMap"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+
 import { A } from "@beep/utils"
 
 import { CyclicDependencyError } from "./errors/index.ts"

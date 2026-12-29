@@ -1,9 +1,3 @@
-import * as A from "effect/Array"
-import { pipe } from "effect/Function"
-import * as HashSet from "effect/HashSet"
-import * as O from "effect/Option"
-import * as Str from "effect/String"
-
 /**
  * The pure classifiers of a report: which total an item counts toward, the
  * run outcome with its extended precedence, the run shape, and the verdict
@@ -12,6 +6,13 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import { pipe } from "effect/Function"
+import * as HashSet from "effect/HashSet"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
 import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 

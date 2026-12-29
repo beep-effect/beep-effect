@@ -1,8 +1,3 @@
-import { dual, pipe } from "effect/Function"
-import * as P from "effect/Predicate"
-import * as S from "effect/Schema"
-import * as Str from "effect/String"
-
 /**
  * Text formatting for terminal output: sanitising untrusted text (`sanitize`, `stripControls`), display width,
  * grapheme-safe truncation, durations, percentages and plurals.
@@ -10,6 +5,12 @@ import * as Str from "effect/String"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { dual, pipe } from "effect/Function"
+import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
+
 import { $CliKitId } from "@beep/identity/packages"
 
 import { AnyNumber } from "./internal/declared.ts"

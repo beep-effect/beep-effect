@@ -1,12 +1,13 @@
-import * as Result from "effect/Result"
-import * as S from "effect/Schema"
-
 /**
  * Schemas for Next.js image configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Result from "effect/Result"
+import * as S from "effect/Schema"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { Struct } from "@beep/utils"

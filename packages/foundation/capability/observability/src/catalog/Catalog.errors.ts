@@ -1,6 +1,3 @@
-import * as A from "effect/Array"
-import * as S from "effect/Schema"
-
 /**
  * Typed conflicts raised when instrument declarations do not merge into a
  * valid catalog.
@@ -8,6 +5,10 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as S from "effect/Schema"
+
 import { $ObservabilityId } from "@beep/identity/packages"
 
 import { SignalKind, TelemetryTier } from "./Catalog.literals.ts"

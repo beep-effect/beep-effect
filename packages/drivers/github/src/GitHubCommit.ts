@@ -1,7 +1,3 @@
-import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
-import * as S from "effect/Schema"
-
 /**
  * The changed-file record GitHub's diff entries project to.
  *
@@ -13,6 +9,11 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Effect from "effect/Effect"
+import { dual } from "effect/Function"
+import * as S from "effect/Schema"
+
 import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"

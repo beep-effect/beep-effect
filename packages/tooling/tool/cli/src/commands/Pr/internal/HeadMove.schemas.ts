@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * Evidence models for conservative GitHub head-rewrite classification.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

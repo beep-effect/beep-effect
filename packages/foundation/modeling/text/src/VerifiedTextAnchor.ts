@@ -1,3 +1,10 @@
+/**
+ * Fail-closed construction of source-identity-bound text anchors.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Effect from "effect/Effect"
 import * as Eq from "effect/Equal"
 import * as P from "effect/Predicate"
@@ -5,12 +12,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
 
-/**
- * Fail-closed construction of source-identity-bound text anchors.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $TextId } from "@beep/identity/packages"
 import { LiteralKit, Sha256HexFromBytes } from "@beep/schema"
 

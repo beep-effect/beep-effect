@@ -1,3 +1,11 @@
+/**
+ * The document IR (headings, paragraphs, lists, tables, trees, counts, callouts, code, diffs, annotations), its
+ * builders, and `Doc.print`, which renders a document for the audience on the right stream.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
@@ -8,13 +16,6 @@ import * as SchemaAST from "effect/SchemaAST"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-/**
- * The document IR (headings, paragraphs, lists, tables, trees, counts, callouts, code, diffs, annotations), its
- * builders, and `Doc.print`, which renders a document for the audience on the right stream.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 import type { Audience, TerminalEnv } from "@beep/runtime-env"
 import * as O from "@beep/utils/Option"

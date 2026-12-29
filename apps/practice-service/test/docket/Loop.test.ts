@@ -1,3 +1,9 @@
+/**
+ * Docket loop proofs: the real pipeline over in-memory ports, driven by the
+ * test clock. They show what the loop writes, and what its status file says,
+ * when the model, the mailbox, the store or a setting is wrong.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertSome, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -13,11 +19,6 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
 
-/**
- * Docket loop proofs: the real pipeline over in-memory ports, driven by the
- * test clock. They show what the loop writes, and what its status file says,
- * when the model, the mailbox, the store or a setting is wrong.
- */
 import { readDocketJournal } from "@beep/law-practice-server/DocketIntake"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { DocketIntakeError, DocketIntakeStore, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"

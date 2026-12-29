@@ -1,10 +1,3 @@
-import * as A from "effect/Array"
-import * as DateTime from "effect/DateTime"
-import * as Duration from "effect/Duration"
-import * as Effect from "effect/Effect"
-import * as O from "effect/Option"
-
-import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 /**
  * The `check` gate of one package, the program behind every generated
  * package `check` script (`beep-cli gate run check`) and behind
@@ -27,6 +20,14 @@ import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
+import * as Duration from "effect/Duration"
+import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+
+import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { Item, ItemDetail } from "@beep/gate-report/Item"
 import { ItemKey } from "@beep/gate-report/ItemKey"

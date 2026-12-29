@@ -1,3 +1,9 @@
+/**
+ * Live wiring proofs. Building these layer values touches no service: nothing
+ * connects until a layer is launched, so this only proves the wiring composes
+ * from a configuration.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -8,11 +14,6 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Redacted from "effect/Redacted"
 
-/**
- * Live wiring proofs. Building these layer values touches no service: nothing
- * connects until a layer is launched, so this only proves the wiring composes
- * from a configuration.
- */
 import { readDocketStateFile } from "@beep/law-practice-server/DocketIntake"
 import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
 import { M365AppOnlyConfigInput } from "@beep/m365"

@@ -1,12 +1,13 @@
-import type {} from "@mui/x-date-pickers-pro/themeAugmentation"
-import type {} from "@mui/x-date-pickers/themeAugmentation"
-
 /**
  * MUI X date/time picker component theme overrides.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import type {} from "@mui/x-date-pickers-pro/themeAugmentation"
+import type {} from "@mui/x-date-pickers/themeAugmentation"
+
 import { CONTROL_HEIGHTS, CONTROL_TOUCH_HEIGHTS, TOUCH_MEDIA_QUERY } from "../scales.ts"
 import type { ThemeComponents } from "../types.ts"
 

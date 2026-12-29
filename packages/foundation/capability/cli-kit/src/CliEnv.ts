@@ -1,3 +1,11 @@
+/**
+ * The environment layer a program runs under: audience, terminal facts, theme, links, logging and the help
+ * formatter, assembled once from options and the process environment.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import type * as Layer from "effect/Layer"
@@ -9,13 +17,6 @@ import type * as Stdio from "effect/Stdio"
 import type * as Terminal from "effect/Terminal"
 import type * as CliOutput from "effect/cli/CliOutput"
 
-/**
- * The environment layer a program runs under: audience, terminal facts, theme, links, logging and the help
- * formatter, assembled once from options and the process environment.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
 import { $CliKitId } from "@beep/identity/packages"
 import type { StreamEnv } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"

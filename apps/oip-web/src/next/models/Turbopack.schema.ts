@@ -1,11 +1,12 @@
-import * as S from "effect/Schema"
-
 /**
  * Schemas for Next.js Turbopack configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 

@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * Error raised when a data-derived child-process argument is shaped like a
  * command-line option/flag and would otherwise be reinterpreted by the spawned
@@ -13,6 +11,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RepoUtilsId } from "@beep/identity/packages"
 
 const $I = $RepoUtilsId.create("errors/OptionInjectionError")

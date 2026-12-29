@@ -1,5 +1,3 @@
-import * as S from "effect/Schema"
-
 /**
  * The plain environment record every detector reads.
  *
@@ -10,6 +8,9 @@ import * as S from "effect/Schema"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as S from "effect/Schema"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 
 const $I = $RuntimeEnvId.create("internal/types")

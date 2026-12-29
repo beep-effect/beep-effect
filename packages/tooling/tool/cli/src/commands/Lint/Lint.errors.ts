@@ -1,12 +1,13 @@
-import * as Inspectable from "effect/Inspectable"
-import * as S from "effect/Schema"
-
 /**
  * Tagged errors for the Lint command suite.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Inspectable from "effect/Inspectable"
+import * as S from "effect/Schema"
+
 import { $RepoCliId } from "@beep/identity/packages"
 import { Err } from "@beep/utils"
 

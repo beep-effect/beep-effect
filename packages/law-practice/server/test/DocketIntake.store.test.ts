@@ -1,3 +1,9 @@
+/**
+ * File-backed docket intake store proofs over an in-memory file system.
+ *
+ * Every fixture is synthetic: invented ids and placeholder text.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
@@ -17,11 +23,6 @@ import * as S from "effect/Schema"
 import * as Scope from "effect/Scope"
 import * as Str from "effect/String"
 
-/**
- * File-backed docket intake store proofs over an in-memory file system.
- *
- * Every fixture is synthetic: invented ids and placeholder text.
- */
 import {
   DocketFileStoreOptions,
   DocketMatterLookupUnavailableLive,

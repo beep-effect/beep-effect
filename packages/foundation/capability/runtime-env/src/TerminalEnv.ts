@@ -1,12 +1,3 @@
-import * as Context from "effect/Context"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as S from "effect/Schema"
-import * as Stdio from "effect/Stdio"
-import * as Struct from "effect/Struct"
-import * as Terminal from "effect/Terminal"
-
 /**
  * What the terminal can do: per-stream colour level, OSC 8 hyperlink support and columns, and the width to lay out at.
  *
@@ -18,6 +9,16 @@ import * as Terminal from "effect/Terminal"
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Stdio from "effect/Stdio"
+import * as Struct from "effect/Struct"
+import * as Terminal from "effect/Terminal"
+
 import { $RuntimeEnvId } from "@beep/identity/packages"
 
 import { ColorLevel } from "./ColorLevel.ts"

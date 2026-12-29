@@ -1,3 +1,11 @@
+/**
+ * Write journal proofs over an in-memory file system: the line format, the
+ * append-only file, run ids, run summaries, and the port decorators that
+ * record exactly the writes that succeeded.
+ *
+ * Every fixture is synthetic: invented ids and placeholder text.
+ */
+
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
@@ -13,13 +21,6 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-/**
- * Write journal proofs over an in-memory file system: the line format, the
- * append-only file, run ids, run summaries, and the port decorators that
- * record exactly the writes that succeeded.
- *
- * Every fixture is synthetic: invented ids and placeholder text.
- */
 import {
   DocketFileStoreOptions,
   DocketIntakeJournal,
