@@ -49,6 +49,7 @@ export const OXLINT_SOURCES: {
 } = {
   "model-role-imports": {
     valid: [
+      { filename: batchFile, source: 'import * as LockBatch from "./lock-batch.command.ts"', count: 0 },
       {
         filename: batchFile,
         source: lines(
@@ -85,6 +86,12 @@ export const OXLINT_SOURCES: {
       )
     ],
     invalid: [
+      { filename: batchFile, source: 'import * as Verdict from "./RecordVerdict.command.ts"', count: 1 },
+      {
+        filename: "packages/review/domain/test/Batch.test.ts",
+        source: 'import type * as Recorded from "@beep/review-domain/Batch/VerdictRecorded.event"',
+        count: 1
+      },
       { filename: batchFile, source: 'import { Command as Lock, decide } from "./Lock.command.ts"', count: 1 },
       {
         filename: "packages/review/contract/src/Batch.ts",
