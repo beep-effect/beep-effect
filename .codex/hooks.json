@@ -1,18 +1,6 @@
 {
   "description": "Packet projections, session routes, law hints and permission notices.",
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.claude/hooks/session-ledger.sh\" codex",
-            "timeout": 5,
-            "statusMessage": "Recording session routes"
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "hooks": [

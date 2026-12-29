@@ -12,7 +12,7 @@ binary; the Effect-patched tsrs is the build/check gate.
 | `typescript` | `7.1.2` | Native TypeScript 7 package; no classic `lib/typescript.js` API. |
 | `@typescript/native` | `npm:typescript@7.1.2` | The same TypeScript 7 package under the retained alias, used by patching and by two package tests. Alias consolidation is a separate follow-up. |
 | `@effect/tsgo` (pins its seven `@effect/tsgo-<platform>` packages exactly) | `0.80.0` | The Effect language service build of TypeScript 7. Editors and the tsgo-only quality lanes use this reviewed pin. Since 0.59.0 the platform packages also ship Effect builds for specific `tsrs` versions, so the `tsrs` pin moves with this one. |
-| `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and docgen's example compile. Framework apps retain their own build commands. |
+| `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and the type check of documentation examples. Framework apps retain their own build commands. |
 
 The root `prepare` script runs `effect-tsgo unpatch --tsrs`, then
 `bun run beep toolchain prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
@@ -45,8 +45,8 @@ node_modules/.bin/tsrs     -> tsrs/bin/tsrs  (tsrs's JS launcher; execs the patc
 (led by that build command in a declaration-only package, by
 `tsrs -p tsconfig.check.json` elsewhere; see [Check once](#check-once-the-check-leads-with-the-build)),
 `beep:check:tests` (`tsrs -p tsconfig.test.json --noEmit`), the root
-`check:configs`, infra's `tsrs -b tsconfig.json` and, since 2026-12-24, docgen's
-example compile (`tscExecutable` in `packages/tooling/tool/docgen/src/Configuration.ts`)
+`check:configs`, infra's `tsrs -b tsconfig.json` and, since 2026-12-28, the
+type check of documentation examples (`bun run beep docgen doctest types`)
 all run the Rust compiler. Measured on 2026-10-26 against tsc-rs 0.8.0 ([goals/tsrs-gates/research/measurements-2026-10-26.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/goals/tsrs-gates/research/measurements-2026-10-26.md)):
 identical diagnostics on all 181 check projects and infra's `-b` build, serial
 wall 21.3 s against 26.4 s at a higher peak RSS per project, and every rule of

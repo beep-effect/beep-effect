@@ -24,7 +24,6 @@ const HOST_OPERATIONS: ReadonlyArray<readonly [path: string, operation: string]>
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.stdout.write"],
   ["packages/tooling/tool/cli/src/bin-main.ts", "process.exit"],
   ["packages/tooling/tool/cli/src/commands/Ci/CiBinary.ts", "process.exit"],
-  ["packages/tooling/tool/docgen/src/bin.ts", "process.exit"],
 ];
 
 const productionTypeScript = (path: string): boolean =>
@@ -40,9 +39,8 @@ const productionTypeScript = (path: string): boolean =>
  * A few synchronous host boundaries keep one named direct call each, exempt
  * by file and operation together, so a new direct write in either is still
  * flagged: the server error reporter writes to stderr because it cannot yield
- * an Effect, the full and slim CI CLI entrypoints write and exit after their
- * streams drain, and docgen forces a successful exit once its runtime has
- * completed.
+ * an Effect, and the full and slim CI CLI entrypoints write and exit after their
+ * streams drain.
  *
  * **Example** (Find the runtime boundary rule)
  *

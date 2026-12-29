@@ -25,6 +25,7 @@ const COMPILER_OUTPUT_BOUND = OutputBound.make({
 
 const exampleCompilerOptions = (sourceRoot: string) => ({
   rootDirs: [sourceRoot, "./src"],
+  paths: { "@/*": [`${sourceRoot}/*`] },
   types: ["node", "bun"],
   lib: ["ESNext", "DOM", "DOM.Iterable"],
   target: "es2022",
@@ -136,7 +137,7 @@ export const exampleTypeFaults: {
 
 const hasCheckedExamples: (file: string) => boolean = P.every([
   isDoctestSourcePath,
-  Str.startsWith("packages/"),
+  P.some([Str.startsWith("packages/"), Str.startsWith("apps/")]),
   P.not(Str.includes("/src/internal/")),
   P.not((file: string) => Str.startsWith("packages/tooling/tool/cli/")(file) && Str.includes("/internal/")(file)),
 ]);

@@ -34,7 +34,6 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "test",
   "test:property",
   "package-test-typecheck",
-  "docgen",
   "doctest",
   "lint:deprecated-apis",
   "//#lint:package-scripts",
@@ -69,7 +68,7 @@ const TURBO_CONFIG_PROOF_TASK_VALUES = [
   "//#fallow:boundaries:config-check",
 ] as const;
 const TURBO_CONFIG_PROOF_SELECTOR_VALUES = ["affected", "filter-range"] as const;
-const defaultProofTasks: ReadonlyArray<TurboConfigProofTaskName> = ["lint", "check", "test", "docgen", "doctest"];
+const defaultProofTasks: ReadonlyArray<TurboConfigProofTaskName> = ["lint", "check", "test", "doctest"];
 
 /**
  * Turbo task names supported by the scoped-config proof harness.

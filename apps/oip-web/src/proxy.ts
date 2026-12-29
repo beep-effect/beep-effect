@@ -98,7 +98,7 @@ const respondWithNonce = (request: NextRequest, nonce: string): NextResponse => 
  *
  * ```ts
  * import type { NextRequest, NextResponse } from "next/server"
- * import { proxy } from "@beep/oip-web/proxy"
+ * import { proxy } from "@/proxy"
  *
  * const handler: (request: NextRequest) => Promise<NextResponse> = proxy
  * console.log(typeof handler)
@@ -116,7 +116,7 @@ export const proxy = (request: NextRequest): Promise<NextResponse> =>
  * **Example** (Logging matcher source)
  *
  * ```ts
- * import { config } from "@beep/oip-web/proxy"
+ * import { config } from "@/proxy"
  *
  * console.log(config.matcher[0]?.source)
  * ```

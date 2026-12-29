@@ -21,7 +21,7 @@ const oipAtomRuntimeFactory = Atom.context({
  * **Example** (Logging browser runtime)
  *
  * ```ts
- * import { oipBrowserRuntime } from "@beep/oip-web/runtime/OipAtomRuntime"
+ * import { oipBrowserRuntime } from "@/runtime/OipAtomRuntime"
  *
  * console.log(oipBrowserRuntime)
  * ```

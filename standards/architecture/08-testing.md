@@ -11,15 +11,13 @@ lane. Never `bun test` — Bun's runner breaks `@effect/vitest`.
 `@effect/doctest` runs marked JSDoc TypeScript fences as isolated Vitest modules.
 Use `ts import.meta.vitest name="<Example title>"` on a runnable fence and place
 `// => expected` after an expression statement or one initialized `const`
-identifier. The lane checks runtime behavior and Effect equality only. Docgen's
-TypeScript example gate remains authoritative for imports and types, including
-type-only examples.
+identifier. The lane checks runtime behavior and Effect equality only. Its
+first step, `bun run beep docgen doctest types`, checks the imports and types of
+every example, type-only ones included.
 
 Run all marked examples with `bunx turbo run doctest`. Run the hosted-lane shape
 with `bun run beep ci lane doctest`. Both pull requests and pushes execute the
-full Turbo doctest fleet. The doctest lane descriptor lists no `--mode` flag
-(`bun run beep ci lane --list`); the shared `ci lane` command still parses
-`--mode` for the docgen lane, and the doctest lane ignores the value.
+full Turbo doctest fleet.
 
 ## Domain In Isolation
 

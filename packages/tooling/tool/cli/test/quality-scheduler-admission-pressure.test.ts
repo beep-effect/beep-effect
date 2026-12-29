@@ -18,6 +18,7 @@ import {
   decodeAdmissionJournalEvent,
   MemoryStats,
   noAdmissionOriginGate,
+  parsePressureFile,
   provideRuntimeRootForTesting,
   QualityScheduler,
   QualitySchedulerLive,
@@ -32,7 +33,7 @@ import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
-import { assertNone, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { assertNone, assertSome, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -268,6 +269,43 @@ const stampOf = (fields: Partial<Parameters<typeof AdmissionPressureStamp.make>[
 
 const pressureOf = (row: AdmissionJournalEvent): O.Option<AdmissionPressureStamp> =>
   "pressure" in row ? row.pressure : O.none();
+
+describe("parsePressureFile", () => {
+  it("reads both scopes and counts malformed lines", () => {
+    const reading = parsePressureFile(
+      `full avg10=1.20 avg60=1.00 avg300=0.70 total=33221100\nsome avg10=4.30 avg60=3.90 avg300=2.10 total=55443322\ngarbage line\nsome avg10=x avg60=0 avg300=0 total=0\n\n`
+    );
+    assertSome(
+      O.map(reading.some, (stats) => stats.avg10),
+      4.3
+    );
+    assertSome(
+      O.map(reading.full, (stats) => stats.avg300),
+      0.7
+    );
+    expect(reading.malformedLines).toBe(2);
+  });
+
+  it("reads a kernel that only reports some", () => {
+    const reading = parsePressureFile("some avg10=0.50 avg60=0.40 avg300=0.30 total=10\n");
+    assertNone(reading.full);
+    expect(reading.malformedLines).toBe(0);
+  });
+  it("skips invalid scopes, percentages and totals", () => {
+    const reading = parsePressureFile(
+      A.join(
+        [
+          "partial avg10=1 avg60=1 avg300=1 total=1",
+          "some avg10=101 avg60=1 avg300=1 total=1",
+          "some avg10=1 avg60=1 avg300=1 total=-1",
+        ],
+        "\n"
+      )
+    );
+    assertNone(reading.some);
+    expect(reading.malformedLines).toBe(3);
+  });
+});
 
 describe("admission pressure stamp schema (SCHE-09 slice 2)", () => {
   const nonce = "0b6f6f3e-7f1a-4c55-9d1e-5a0c8e2f7a11";

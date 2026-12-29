@@ -1496,7 +1496,7 @@ const yeetFinalCheckCommand = Command.make(
   (options) => runYeetFinalCheck(YeetFinalCheckOptions.make(options)).pipe(Effect.asVoid)
 ).pipe(
   Command.withDescription(
-    "Replay, scoped to the diff, every hosted gate the cheap tier skips (Lint Policy, Lint, Check, Docgen, Repo Sanity, Fallow, Coverage, rewritten test expectations) and write the head-pinned receipt that opening a ready pull request (yeet publish, yeet open) and yeet ready require"
+    "Replay, scoped to the diff, every hosted gate the cheap tier skips (Lint Policy, Lint, Check, Repo Sanity, Fallow, Coverage, rewritten test expectations) and write the head-pinned receipt that opening a ready pull request (yeet publish, yeet open) and yeet ready require"
   )
 );
 

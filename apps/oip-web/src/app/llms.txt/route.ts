@@ -13,7 +13,7 @@ import { getOipSiteContent, makeLlmsText } from "../../content";
  * **Example** (Fetching llms.txt content type)
  *
  * ```ts
- * import { GET } from "@beep/oip-web/app/llms.txt/route"
+ * import { GET } from "@/app/llms.txt/route"
  *
  * const response = await GET()
  * console.log(response.headers.get("content-type"))

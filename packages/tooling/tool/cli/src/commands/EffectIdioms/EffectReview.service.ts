@@ -37,7 +37,6 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts";
 import { repositoryJsonLinesFileName, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts";
-import { sessionHarness } from "../Session/SessionLedger.service.ts";
 import { detectCheckoutRepository } from "../Yeet/internal/ProvenanceFooter.ts";
 import { EFFECT_CHANGES_FILE } from "./EffectChanges.extract.ts";
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts";
@@ -48,6 +47,15 @@ import type { Git } from "@beep/git/Git";
 import type * as Digest from "effect/crypto/Digest";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { EffectAnswer, EffectSuggestion } from "./EffectReview.model.ts";
+
+const reviewHarness = Effect.gen(function* () {
+  const configured = (name: string) => Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none));
+  const claude = yield* configured("CLAUDE_CODE_SESSION_ID");
+  if (O.isSome(claude)) return "claude-code" as const;
+  const codex = yield* configured("CODEX_THREAD_ID");
+  if (O.isSome(codex)) return "codex" as const;
+  return "unknown" as const;
+});
 
 const $I = $RepoCliId.create("commands/EffectIdioms/EffectReview.service");
 
@@ -391,7 +399,7 @@ export class EffectReview extends Context.Service<
           const { text, files, addedLines } = renderEffectReview(change, { page, changes });
           if (files > 0) {
             const at = yield* DateTime.now;
-            const { harness } = yield* sessionHarness;
+            const harness = yield* reviewHarness;
             const run = EffectAdviceLine.cases.run.make({ at, harness, source: change.source, files, addedLines });
             yield* record(repoRoot, run);
           }

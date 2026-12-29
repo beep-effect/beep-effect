@@ -3,7 +3,7 @@
  *
  * The command groups each grew their own `git` wrappers: a bounded merged
  * capture (yeet, worktree), an unbounded stdout-only line reader (package
- * verify, docgen), NUL-delimited path parsing, changed-files collectors, branch
+ * verify), NUL-delimited path parsing, changed-files collectors, branch
  * reads, and origin-branch refname validation. This module hosts them once.
  *
  * Because every group keeps its own tagged error type — and its own exit /

@@ -1,5 +1,5 @@
 /**
- * Source-only test kit for docgen command internals.
+ * Source-only test kit for the commands that work on JSDoc examples.
  *
  * @internal
  * @since 0.0.0
@@ -47,8 +47,4 @@ export {
   validateDoctestAssertions,
 } from "../commands/Docgen/internal/Doctest.ts";
 export { checkExampleTypes, exampleTypeFaults } from "../commands/Docgen/internal/DoctestTypes.ts";
-export { getDeclaredJsDocs } from "../commands/Docgen/internal/JsDocNodes.ts";
-export * from "../commands/Docgen/internal/Local.ts";
-export * from "../commands/Docgen/internal/Operations.ts";
-export * from "../commands/Docgen/internal/Quality.ts";
-export * from "../commands/Docgen/internal/Shard.ts";
+export * from "../commands/Docgen/internal/ExampleFences.ts";

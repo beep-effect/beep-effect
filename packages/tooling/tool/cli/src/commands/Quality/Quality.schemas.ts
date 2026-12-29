@@ -438,7 +438,6 @@ export type QualityHardwareProfile = typeof QualityHardwareProfile.Type;
  *   cheapGateConcurrency: 4,
  *   prePushLaneConcurrency: 1,
  *   oxlintThreads: 4,
- *   docgenParallel: 3,
  *   fullProofSlots: 1,
  *   reviewFixSlots: 1,
  *   notes: []
@@ -457,7 +456,6 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
     cheapGateConcurrency: S.Finite,
     prePushLaneConcurrency: S.Finite,
     oxlintThreads: S.Finite,
-    docgenParallel: S.Finite,
     fullProofSlots: S.Finite,
     reviewFixSlots: S.Finite,
     notes: S.Array(S.String),
@@ -667,7 +665,6 @@ export class QualityHostRunAdmission extends S.Opaque<QualityHostRunAdmission, {
  *     cheapGateConcurrency: 4,
  *     prePushLaneConcurrency: 1,
  *     oxlintThreads: 4,
- *     docgenParallel: 3,
  *     fullProofSlots: 1,
  *     reviewFixSlots: 1,
  *     notes: []
@@ -919,7 +916,7 @@ export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type;
  * @category models
  * @since 0.0.0
  */
-export const GithubCheckLaneWave = LiteralKit(["preflight", "heavy", "test", "documentation"]).pipe(
+export const GithubCheckLaneWave = LiteralKit(["preflight", "heavy", "test"]).pipe(
   $I.annoteSchema("GithubCheckLaneWave", {
     description: "Static cost-ordered execution wave for local GitHub-check lanes.",
   })
@@ -1041,12 +1038,12 @@ export class GithubCheckLaneSpec extends S.Opaque<GithubCheckLaneSpec, { readonl
 ) {}
 
 /**
- * **Example** (Build a documentation wave)
+ * **Example** (Build a test wave)
  *
  * ```ts
  * import { GithubCheckLaneWaveSpec } from "@beep/repo-cli/commands/Quality"
  *
- * const wave = GithubCheckLaneWaveSpec.make({ lanes: [], wave: "documentation" })
+ * const wave = GithubCheckLaneWaveSpec.make({ lanes: [], wave: "test" })
  * console.log(wave.wave)
  * ```
  *
@@ -1196,10 +1193,10 @@ export class QualityTaskLaneRunReport extends S.Opaque<QualityTaskLaneRunReport,
  * import { GithubCheckLaneRun } from "@beep/repo-cli/commands/Quality"
  *
  * const lane = GithubCheckLaneRun.make({
- *   id: "quality:docgen",
+ *   id: "quality:doctest",
  *   stage: "repo-quality",
  *   status: "not-run-early-stop",
- *   wave: "documentation"
+ *   wave: "test"
  * })
  * console.log(lane.status)
  * ```

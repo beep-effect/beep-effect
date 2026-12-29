@@ -70,7 +70,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   // Repository Tooling Packages
   "repo-cli",
   "repo-configs",
-  "repo-docgen",
   "repo-utils",
   "test-utils",
 
@@ -102,7 +101,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "pdf-tools",
   "technical-drawing",
   "mcpb-kit",
-  "palantiri",
   "jsonc",
   "jsonl",
   "semver",
@@ -380,22 +378,6 @@ export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> 
  * @since 0.0.0
  */
 export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ $I.create("chalk");
-
-/**
- * Identity composer for the `@beep/repo-docgen` package.
- *
- * **Example** (Make repo docgen package ID)
- *
- * ```ts import.meta.vitest name="Make repo docgen package ID"
- * import { $RepoDocgenId } from "@beep/identity/packages"
- *
- * const id = $RepoDocgenId.make("Generator")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $RepoDocgenId: Identity.IdentityComposer<"@beep/repo-docgen"> = /*#__PURE__*/ $I.create("repo-docgen");
 
 // --- p3 professional runtime proof ---
 
@@ -905,23 +887,6 @@ export const $PdfToolsId: Identity.IdentityComposer<"@beep/pdf-tools"> = /*#__PU
 export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-drawing"> = /*#__PURE__*/ $I.create(
   "technical-drawing"
 );
-
-/**
- * Identity composer for `@beep/palantiri`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PalantiriId } from "@beep/identity/packages"
- *
- * const id = $PalantiriId.make("Palantiri")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PalantiriId: Identity.IdentityComposer<"@beep/palantiri"> = /*#__PURE__*/ $I.create("palantiri");
 
 /**
  * Identity composer for `@beep/mcpb-kit`.

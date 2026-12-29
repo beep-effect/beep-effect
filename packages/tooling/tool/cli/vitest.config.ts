@@ -52,7 +52,6 @@ class SweepSequencer extends BaseSequencer {
  * - env writes: `process.env.<NAME> =`, `delete process.env.<NAME>`
  */
 const isolatedSuites = [
-  "test/accounts-pool.test.ts",
   "test/bin-ci-entry.test.ts",
   "test/bun-runtime-version.test.ts",
   "test/cache-runtime.test.ts",
@@ -68,7 +67,7 @@ const isolatedSuites = [
   "test/create-package.test.ts",
   "test/decisions-command.test.ts",
   "test/delete-package.test.ts",
-  "test/docgen.test.ts",
+  "test/doctest-command.test.ts",
   "test/doctest-types.test.ts",
   "test/effect-idioms-command.test.ts",
   "test/gate-query.test.ts",
@@ -94,7 +93,6 @@ const isolatedSuites = [
   "test/quality-tasks.test.ts",
   "test/schema-idioms-command.test.ts",
   "test/schema-topology.test.ts",
-  "test/session-ledger.test.ts",
   "test/skills-command.test.ts",
   "test/tsconfig-sync.test.ts",
   "test/version-sync.test.ts",

@@ -10,16 +10,12 @@
 import { Line } from "@beep/jsonl/Line";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as MutableHashMap from "effect/MutableHashMap";
-import * as O from "effect/Option";
-import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 import { emptyWhenNotFound } from "./WorkstationState.ts";
+import type * as O from "effect/Option";
 import type * as PlatformError from "effect/PlatformError";
 
 /**
@@ -70,75 +66,6 @@ export const partitionJsonLines =
   };
 
 /**
- * How an append-only log is reduced to its current state.
- *
- * **Example** (Key rows by name)
- *
- * ```ts
- * import { type NewestPerKeyOptions } from "@beep/repo-cli/test/SharedInternals"
- * import * as DateTime from "effect/DateTime";
- * const options: NewestPerKeyOptions<{ name: string; at: number }> = {
- *   key: (row) => row.name,
- *   at: (row) => DateTime.makeUnsafe(row.at),
- * }
- * console.log(options.key({ name: "a", at: 0 })) // "a"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export interface NewestPerKeyOptions<Row> {
-  /** When the row was recorded. */
-  readonly at: (row: Row) => DateTime.DateTime;
-  /** What the row is about; the newest row per key wins. */
-  readonly key: (row: Row) => string;
-}
-
-/**
- * Reduce append-only rows to the newest row per key, newest first.
- *
- * **Details**
- *
- * A later row with the same instant replaces an earlier one, so two appends
- * in the same millisecond resolve in file order.
- *
- * **Example** (Keep the newest row per key)
- *
- * ```ts
- * import { newestPerKey } from "@beep/repo-cli/test/SharedInternals"
- * import * as DateTime from "effect/DateTime";
- * const current = newestPerKey<{ k: string; t: number }>({
- *   key: (row) => row.k,
- *   at: (row) => DateTime.makeUnsafe(row.t),
- * })([{ k: "a", t: 1 }, { k: "a", t: 2 }])
- * console.log(current) // [{ k: "a", t: 2 }]
- * ```
- *
- * @param options - The key and the instant of a row.
- * @returns A reducer from the log to its current rows, newest first.
- * @category utilities
- * @since 0.0.0
- */
-export const newestPerKey =
-  <Row>(options: NewestPerKeyOptions<Row>) =>
-  (rows: ReadonlyArray<Row>): ReadonlyArray<Row> => {
-    const epoch = (row: Row): number => DateTime.toEpochMillis(options.at(row));
-    const newest = MutableHashMap.empty<string, Row>();
-    for (const row of rows) {
-      const current = MutableHashMap.get(newest, options.key(row));
-      if (O.isNone(current) || epoch(row) >= epoch(current.value)) {
-        MutableHashMap.set(newest, options.key(row), row);
-      }
-    }
-    // Negate the epoch so the plain Number order sorts newest first.
-    return newest.pipe(
-      MutableHashMap.values,
-      A.fromIterable,
-      A.sort(Order.mapInput(Order.Number, (row: Row) => -epoch(row)))
-    );
-  };
-
-/**
  * What a JSON Lines store needs to know about its rows and its files.
  *
  * **Example** (Name the label)
@@ -146,8 +73,8 @@ export const newestPerKey =
  * ```ts
  * import { type JsonLinesStoreOptions } from "@beep/repo-cli/test/SharedInternals"
  *
- * const label: JsonLinesStoreOptions<string, string, never>["label"] = { scope: "session", noun: "ledger" }
- * console.log(label.noun) // "ledger"
+ * const label: JsonLinesStoreOptions<string, string, never>["label"] = { scope: "effect-idioms", noun: "advice" }
+ * console.log(label.noun) // "advice"
  * ```
  *
  * @category models
@@ -162,7 +89,7 @@ export interface JsonLinesStoreOptions<Row, Partition, E> {
   readonly encode: (row: Row) => Effect.Effect<string, E>;
   /** The file name for a partition. */
   readonly fileName: (partition: Partition) => string;
-  /** The store's label in the corrupt-line warning, e.g. `[session] ... ledger line(s)`. */
+  /** The store's label in the corrupt-line warning, e.g. `[effect-idioms] ... advice line(s)`. */
   readonly label: { readonly scope: string; readonly noun: string };
   /** Maps a filesystem failure other than a missing file to the store's error. */
   readonly onPlatformError: (error: PlatformError.PlatformError) => E;
@@ -250,46 +177,3 @@ export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Ro
   };
   return store;
 });
-
-/**
- * An in-memory append-only store with the same two operations, for test
- * layers: rows are kept in order and `list` returns those of one partition.
- *
- * **Example** (Append and list)
- *
- * ```ts
- * import { makeMemoryJsonLinesStore } from "@beep/repo-cli/test/SharedInternals"
- * import * as Effect from "effect/Effect"
- *
- * const rows = Effect.runSync(
- *   Effect.gen(function* () {
- *     const store = yield* makeMemoryJsonLinesStore<{ readonly repo: string }, string>({
- *       partitionOf: (row) => row.repo,
- *       samePartition: (a, b) => a === b,
- *     })
- *     yield* store.append({ repo: "a" })
- *     yield* store.append({ repo: "b" })
- *     return yield* store.list("a")
- *   })
- * )
- * console.log(rows.length) // 1
- * ```
- *
- * @param options - How a row maps to its partition and when two partitions are the same.
- * @returns A store that never fails.
- * @category testing
- * @since 0.0.0
- */
-export const makeMemoryJsonLinesStore = <Row, Partition>(options: {
-  readonly partitionOf: (row: Row) => Partition;
-  readonly samePartition: (self: Partition, that: Partition) => boolean;
-}): Effect.Effect<JsonLinesStore<Row, Partition, never>> =>
-  Ref.make(A.empty<Row>()).pipe(
-    Effect.map(
-      (rows): JsonLinesStore<Row, Partition, never> => ({
-        append: (row) => Ref.update(rows, A.append(row)),
-        list: (partition) =>
-          Ref.get(rows).pipe(Effect.map(A.filter((row) => options.samePartition(options.partitionOf(row), partition)))),
-      })
-    )
-  );

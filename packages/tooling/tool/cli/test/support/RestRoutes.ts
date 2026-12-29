@@ -7,6 +7,7 @@
 import { GitHubClient } from "@beep/github/GitHubClient";
 import { Repo } from "@beep/github/Repo";
 import { RetryPolicy } from "@beep/github/Resilience";
+import { asArrayBufferView } from "@beep/repo-cli-kit/cli/Bytes";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -28,7 +29,7 @@ export type RestReply =
 
 const responseOf = (url: URL, reply: RestReply): Response => {
   if ("zip" in reply) {
-    return new Response(reply.zip, { status: 200, headers: { "content-type": "application/zip" } });
+    return new Response(asArrayBufferView(reply.zip), { status: 200, headers: { "content-type": "application/zip" } });
   }
   if ("text" in reply) {
     return new Response(reply.text, { status: 200, headers: { "content-type": "text/plain" } });

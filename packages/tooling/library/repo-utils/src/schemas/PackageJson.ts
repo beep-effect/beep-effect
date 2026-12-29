@@ -75,7 +75,7 @@ export const RepoPackageName = S.String.check(S.isMinLength(1))
     $I.annoteSchema("RepoPackageName", {
       title: "Repo Package Name",
       description:
-        "A package name used as a dependency or catalog key and in DocgenConfig references; it admits mixed case, while a manifest's own name follows the npm PackageName rules.",
+        "A package name used as a dependency or catalog key; it admits mixed case, while a manifest's own name follows the npm PackageName rules.",
     })
   );
 

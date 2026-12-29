@@ -306,12 +306,6 @@
         ]
       },
       {
-        "name": "@beep/palantiri",
-        "patterns": [
-          "packages/tooling/library/palantiri/src/**"
-        ]
-      },
-      {
         "name": "@beep/pdf-tools",
         "patterns": [
           "packages/drivers/pdf-tools/src/**"
@@ -357,12 +351,6 @@
         "name": "@beep/repo-configs",
         "patterns": [
           "packages/tooling/policy-pack/repo-configs/src/**"
-        ]
-      },
-      {
-        "name": "@beep/repo-docgen",
-        "patterns": [
-          "packages/tooling/tool/docgen/src/**"
         ]
       },
       {
@@ -1514,23 +1502,6 @@
         ]
       },
       {
-        "from": "@beep/palantiri",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/palantiri",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/palantiri",
-          "@beep/schema"
-        ]
-      },
-      {
         "from": "@beep/pdf-tools",
         "allow": [
           "@beep/commands",
@@ -1653,10 +1624,8 @@
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
-          "@beep/chalk",
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/config-file",
           "@beep/fc-runs",
           "@beep/file-processing",
           "@beep/gate-report",
@@ -1671,20 +1640,15 @@
           "@beep/jsonl",
           "@beep/lockfiles",
           "@beep/m365",
-          "@beep/managed-section",
           "@beep/markdown",
-          "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/observability",
           "@beep/occt",
           "@beep/package-json",
-          "@beep/palantiri",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
-          "@beep/repo-docgen",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
           "@beep/repo-tsconfig",
@@ -1706,10 +1670,8 @@
         ],
         "allowTypeOnly": [
           "@beep/ai-sync",
-          "@beep/chalk",
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/config-file",
           "@beep/fc-runs",
           "@beep/file-processing",
           "@beep/gate-report",
@@ -1724,20 +1686,15 @@
           "@beep/jsonl",
           "@beep/lockfiles",
           "@beep/m365",
-          "@beep/managed-section",
           "@beep/markdown",
-          "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/observability",
           "@beep/occt",
           "@beep/package-json",
-          "@beep/palantiri",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
-          "@beep/repo-docgen",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
           "@beep/repo-tsconfig",
@@ -1823,43 +1780,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/repo-docgen",
-        "allow": [
-          "@beep/chalk",
-          "@beep/config-file",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/memfs",
-          "@beep/package-json",
-          "@beep/repo-docgen",
-          "@beep/repo-tsconfig",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tsconfig",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/chalk",
-          "@beep/config-file",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/memfs",
-          "@beep/package-json",
-          "@beep/repo-docgen",
-          "@beep/repo-tsconfig",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tsconfig",
           "@beep/utils"
         ]
       },

@@ -67,7 +67,6 @@ Private workspace package:
 bun run check     # Type check
 npx vitest run    # Run tests (NOT bun test)
 bun run build     # Compile + pure annotations
-bun run docgen    # Generate API docs
 ```
 
 ## License

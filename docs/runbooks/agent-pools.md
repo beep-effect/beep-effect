@@ -12,7 +12,7 @@ The D-numbers in the Cursor sections are the decisions in
 
 [R16](../../goals/agent-pool-doctrine/history/2026-12-16-neon-astra.md) governs every orchestrator, with the Opus pins
 from [R17](../../goals/agent-pool-doctrine/history/2026-12-21-opus-5-6.md).
-Check `bun run beep accounts status --json` before selection. `availability: "unknown"` means the usage is stale or
+Check `machine-tools accounts status --json` before selection. `availability: "unknown"` means the usage is stale or
 could not be read (`reading` says which, and why), never that the plan is used up: retest it before declaring exhaustion.
 
 | Order | Orchestrator | Launch |
@@ -28,7 +28,7 @@ The assigned review panel runs independent `gpt-6.3-astra`, `claude-fable-5-2` a
 Never substitute aliases or retired models. Cursor and Grok retain their worker roles.
 
 **Junie volume pool (2026-10-14).** JetBrains AI Pro credits are a separate, chronically
-unspent pool. While `bun run beep accounts` shows JetBrains credits left in the cycle, route
+unspent pool. While `machine-tools accounts status` shows JetBrains credits left in the cycle, route
 bounded implementation, exploration and second-opinion review lanes to Junie first (recipe
 below). Junie is not a chain step: a quota failure elsewhere still steps the originating chain
 down, and a Junie worker never delegates onward.
@@ -52,9 +52,8 @@ and acceptance gates.
 
 ### T3 Code HTTP usage limits
 
-Run the server on the same host as the T3 **server**. Keep the accounts screen
-running in a separate terminal, or refresh with `bun run beep accounts status`.
-The endpoint rereads the Palantiri snapshot on each request and never polls a provider.
+Run the server on the T3 server host. Refresh its snapshot with
+`machine-tools accounts status --json`. The endpoint rereads it on each request.
 
 Generate a dedicated random token of at least 32 printable ASCII characters without
 spaces in 1Password. The server rejects unresolved `op://` references. Replace the example with
@@ -62,7 +61,7 @@ the field that holds it. Keep only the reference in the shell.
 
 ```sh
 BEEP_ACCOUNTS_T3_KEY='op://Agent/Account quotas/token' \
-  op run -- bun run beep accounts serve --t3 --port 18518 --max-age 420
+  op run -- machine-tools accounts serve --t3 --port 18518 --max-age 420
 ```
 
 In T3, find **Usage providers** and choose **Add HTTP source**.
@@ -86,32 +85,11 @@ HTTP 504. T3 shows a source error on failure. Missing or incorrect credentials r
 
 ### Opus
 
-`bun run beep accounts` opens a live screen of every Claude, Codex, Muse Code, Grok Build, and Kimi
-Code account the local proxy holds a login for: one table per provider, each ranked on its own, re-polled every
-60 seconds (`--every <seconds>`, at least 15; `r` polls now, `q` quits). Each account updates when it
-answers, and the title line names the providers still waited for. Inside the Claude and Codex
-panels the account to use next carries `▶`, and the panel title says whether to stay on the account
-the CLI is signed in to (`●`, read from the Claude and Codex CLIs' own config files) or switch.
-Ranking: ready accounts first, then those of unknown quota, then the used-up ones; a week already running down before an untouched one, whose quota
-cannot expire while it waits (an unused Claude week counts as running down, because it resets at a
-fixed time); then weekly percent left per hour until reset, times the size of the plan, so 30% of a
-Pro 500 week outranks 91% of a Plus week. The sizes are in `AccountsPlan.logic.ts`; update them when a
-provider changes a plan. Every percentage means
-quota left. Each account has one line: the week or billing cycle, the session, each model limit, when
-that week or cycle resets, and when the figures were read. A second line marked `!` appears only for something to act on: a
-full session, a limit reset expiring within 48 hours, credits expiring within a week, no credits left, or,
-once a reading is too old to rank, why: a limit has reset since, the last read failed, or the account has
-no live source. A used-up account also shows its spare limit resets and credits (Claude
-cloud session credits, metered under Cloud below; ChatGPT credits). `--json` has the plan and every balance.
-A poll that fails keeps the account's last good reading, marked with its age. A reading over seven
-minutes old, or from before one of its windows reset, ranks as `unknown`; the board keeps its figures in
-place, dimmed, with the age in amber. Its unused limit
-resets are unknown once a window has reset since they were counted, or when T3 Code could not check
-them. A reading over a week old shows its age, its plan and any such reason, but no figures. A plan T3 Code runs on a
-sign-in that reports no usage, such as a Claude setup token or a ChatGPT connection, shows as
-`unreadable`, as does an Antigravity login T3 Code has not read; all can still take work. `bun run beep accounts
-status` prints the same board once; `--json` emits the `accounts-status/v3` report (one group per
-provider). Muse reports no windows while its five-hour window is idle. Kimi Code shows its
+Run `machine-tools accounts status --json` to read usage by provider.
+Check freshness before using the ranking. Treat a stale reading or a reset since
+the last observation as unknown. A provider that reports no usage can still
+accept work. Confirm availability with a short probe.
+Muse reports no windows while its five-hour window is idle. Kimi Code shows its
 five-hour window as the session, the monthly total as the cycle, the monthly coding limit as a
 cycle scoped to `coding`, the legacy seven-day limit as the week when a plan has one, the Extra
 Usage wallet as a credit balance, and the membership tier (Pro, Plus, ...) as the plan; the CLI,
@@ -133,8 +111,8 @@ running and report exhausted routes to the orchestrator.
 Claude, Codex, Cursor and Antigravity usage also comes from T3's `t3-usage-snapshot/v1` files in
 `usage/instances` under T3's userdata directory (override with `BEEP_T3_USAGE_DIR`). T3 rewrites them
 about every five minutes, but only while one of its windows is in use. When one of its readings is over
-five minutes old, the board, `accounts status` and a live Palantiri headroom read therefore run
-`t3 usage limits --refresh` on the default directory. They ask again after five minutes, or at once when another reading has come due since.
+five minutes old, `machine-tools accounts status` can request a refresh with
+`t3 usage limits --refresh` on the default directory.
 A T3 build without that flag, or a server that is not running, leaves the readings as they are, and the board says so
 and names the accounts once one is too old to rank. Set each
 `claudePlans[].email` to match the statusline label when T3 omits the email. A Claude instance on a
@@ -232,7 +210,7 @@ below; the article wins on conflict.
 | Expiry | November 4, 2026, 11:59 PM PT, which is `2026-11-05T07:59Z` (PST, after daylight time ended November 1). Unused credit is not stated to carry over; plan for none. |
 
 **Reading the meter.** The balance and expiry are account state, never repo state. The
-operator reads them from the account's usage settings; `bun run beep accounts status --json` has the
+operator reads them from the account's usage settings; `machine-tools accounts status --json` has the
 cloud-credit balance and expiry when the proxy login reports them. The board shows them only within a
 week of the expiry or on a used-up account.
 Never record per-account balances, account emails, session ids or private handoff contents in
@@ -382,7 +360,6 @@ is the truth; this copy is rendered by hand from it.
 | `lint` | local | local | — |
 | `repo-sanity` | local | hosted-only | `Repo Sanity` |
 | `check` | local | hosted-only | `Heavy / Check` |
-| `docgen` | local | hosted-only | `Heavy / Docgen` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
 | `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
 
@@ -407,7 +384,6 @@ runs on dankserver on 2026-11-13; a new figure needs a new measured run on that 
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above) |
 | `cheap-gates` | refused | No measured worker budget |
 | `repo-sanity` | refused | No measured worker budget |
-| `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget
 throttles the scope instead of the slice that hosts `t3 serve`:
@@ -675,7 +651,7 @@ Do not set `CLAUDE_CODE_SUBAGENT_MODEL` in proxy wrappers.
 ## Junie lane recipe
 
 Junie (`junie` CLI, JetBrains AI Pro) is the spend-down volume pool. Check the meter first:
-`bun run beep accounts status` shows the JetBrains row with the percent of the cycle left and when it
+`machine-tools accounts status` shows the JetBrains row with the percent of the cycle left and when it
 resets when detailed quota is available; the credit balances are in `--json`. Its cycle window uses the existing
 ranking: a large unused balance near reset makes this pool urgent to spend. Detailed-quota
 failures preserve the balance-only row. Stored access tokens without a cached ID token skip
@@ -778,102 +754,10 @@ and relaunch. Never clear it by approving command by command.
 ## Desktop permission continuity
 
 Use the [permission continuity runbook](./agent-permission-continuity.md) for
-effective-policy readers, disposable Desktop route fixtures, and the rule to
+disposable Desktop route fixtures, and the rule to
 stop on a mismatch. A visible composer label is not runtime policy evidence.
 
-## Native model configuration writes and recovery
+## Model pins
 
-`bun run beep models apply` validates owned spans and native syntax before writing.
-`bun run beep models restore --journal <id>` uses the same publication protocol.
-Both require Linux `renameat2(RENAME_EXCHANGE)`: GNU `mv --exchange --no-copy
---no-target-directory`, or, when the host `mv` predates `--exchange` (GNU
-coreutils before 9.5, such as Ubuntu 24.04 and Amazon Linux 2023), the glibc
-`renameat2` wrapper through `python3`. The service probes support once using
-disposable files. For `beep models`, unsupported exchange fails closed with a
-typed `ModelsLocatorError` (`exchange-unsupported` or `exchange-probe-failed`);
-there is no unverified-concurrency fallback for home or repository files.
-
-Publication atomically exchanges the staged file and live path, then checks the
-actual displaced entry kind, inode and hash against the planned pre-image. A
-displaced symlink is refused even when its target has the planned inode/hash. A mismatch is a
-concurrent-write failure, even if recovery succeeds. Recovery exchanges files
-again and verifies what it displaced; a newer writer encountered during recovery
-is returned through a further exchange. Recovery is bounded to eight exchanges;
-continuing contention fails and retains both path occupants rather than deleting
-recovery state. Errors name the journal id. The `.concurrent` event records the
-retained and displaced artifact paths; inspect these and the current native file
-before manual recovery. Never blindly copy a stale backup over a newer file.
-
-Native clients that hold an already displaced inode may still write after its
-last observation. Use a maintenance boundary excluding those clients when strict
-mutual exclusion is required. The writer detects observed races and preserves
-recovery artifacts; it does not lock native clients out.
-
-ModelsApply `apply --write` and `restore` support TOML and JSON locators,
-whose parsed non-owned fields are independently compared, and the owned
-[Asking Benjamin block](../../goals/agent-pool-doctrine/asking-benjamin.block.md)
-under R14. The block projector compares the complete marked range and
-preserves all surrounding bytes. `models apply --target asking-benjamin`
-selects the repo and workstation projections together, including the Claude
-and Junie copies. Under
-RSC-F-WRITE-SCOPE-TOML-JSON, YAML, XML and shell targets are check-only.
-`models check` and `models apply --check` detect drift; default apply and
-`--dry-run` preview the expected value without creating backups or stages.
-Write and restore requests return a typed `<format> targets are check-only;
-edit by hand.` refusal. This includes equal values, YAML manifest targets,
-XML escaped-JSON attributes and historical recovery journals. Repository
-Markdown model tables and TypeScript projection owners retain their separate
-generation commands.
-
-Shell, YAML and XML readers return extracted values only as hints. Both
-`models check` and `models apply --check` always report `manual verification
-required` for these targets; equality of a hint never certifies clean. The JSON
-report carries a separate `manual` array with that status and the extracted
-`current` hint. The summary counts distinct manual targets separately from drift
-findings. Manual status alone exits zero; recognized drift and unsupported forms
-exit non-zero. TOML, JSON, and the R14 marked range can be certified clean.
-Re-enabling a native configuration format requires a full-fidelity parser,
-parsed non-owned-field equality and its own independent panel
-(RSC-F-NO-CLEAN-WITHOUT-FULL-PARSER).
-
-YAML reads simple block-mapping scalars and accounts for plain keys; anchors,
-aliases, tags, flow collections, complex keys, multiline scalars and multiple
-documents fail closed. XML reads exact elements and attributes with single or
-double quotes; prefix and qualified element names cannot stand in for the owned
-element. Occurrences inside comments, CDATA and processing instructions fail
-closed. Re-enabling any removed writer requires a full ownership model and its
-own independent panel.
-
-New journals record locator ownership, the canonical regular file, and the
-requested path plus link spelling when present. Restore re-resolves both paths
-and verifies entry kind and target before staging, then checks again before
-publication. A symlink introduced at the canonical path, a moved target, a
-changed parent link or changed requested link refuses with a typed error naming
-the journal. Existing symlinks survive normal apply/restore. Check-only-format journals and
-older journals lacking ownership or destination identity refuse safely; retain
-their backups for manual recovery after inspecting current state.
-
-A TOML/JSON refusal before publication can retain a backup and journal pair
-without changing the native file. These are diagnostic recovery artifacts;
-restore is an idempotent no-op when the live hash already equals `beforeHash`.
-Keep the pair until the refusal has been investigated, then remove the pair
-through the normal backup-retention process. Never treat an unsuccessful apply
-as evidence that publication occurred.
-
-Skill projection and lockfile writes resolve existing symlinks before backup,
-staging and publication; remote skill directories follow the same rule. Stages
-live beside the canonical target and backups hold its prior bytes. The visible
-link remains a link. All destinations and existing parents must resolve within
-the repository root; dangling and out-of-root links refuse before the update
-creates backups or stages. ModelsApply already resolves the native target;
-its command boundary validates the canonical target against the selected home
-or repository root, and explicitly refuses dangling optional destinations.
-
-
-Write eligibility also requires the matching `.toml` or `.json` extension on the
-canonical target path, successful parsing of current bytes and an existing owned
-path (except an already absent removal). A locator tag cannot authorize a shell
-or YAML destination even if its bytes parse as TOML or JSON. The CLI preflights
-format, locator and extension before any target access or optional-file skip;
-the service repeats the guard on canonical paths. Historical restore journals
-receive the same checks before target publication or new backup artifacts.
+Use `machine-tools models check` to compare the pins and shared blocks.
+Consult `machine-tools models --help` for publication and recovery commands.

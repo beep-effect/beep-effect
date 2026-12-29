@@ -98,21 +98,17 @@ describe("package scripts policy", () => {
 
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "retains app docgen, optional parallel tasks, implementation values and extras",
+      "retains optional parallel tasks, implementation values and extras",
       Effect.fnUntraced(function* () {
         const policy = yield* PackageScriptsPolicy.make("/repo");
         for (const kind of ["app", "library"] as const) {
           const codec = O.getOrThrow(R.get(codecs, kind));
           const actual = yield* codec.decode({
             ...base,
-            docgen: "legacy docgen",
-            "beep:docgen": "custom docgen",
             "test:integration:parallel": "legacy parallel",
           });
           const expected = policy.expected(kind, actual, noEvidence);
           const record = yield* codec.encode(expected);
-          expect(record.docgen).toBe("bun run beep:docgen");
-          expect(record["beep:docgen"]).toBe("custom docgen");
           expect(record["beep:build"]).toBe("owned build");
           expect(record["beep:custom"]).toBe("owned extra");
           expect(record.dev).toBe("owned dev");
@@ -170,10 +166,10 @@ describe("package scripts policy", () => {
           "packages/b/vitest.config.ts": "import shared from '../../../vitest.shared.ts'",
           "packages/c/package.json": { name: "@beep/c", scripts: base },
           "packages/c/turbo.json": checkOffOwnBuild,
-          "packages/c/lambda/x/package.json": { scripts: { docgen: "out of domain" } },
+          "packages/c/lambda/x/package.json": { scripts: { lint: "out of domain" } },
           "tools/demo/package.json": {
             name: "tools/demo",
-            scripts: { docgen: "exempt", "lint:deprecated-apis": "owned" },
+            scripts: { lint: "exempt", "lint:deprecated-apis": "owned" },
           },
         });
         const fs = yield* FileSystem.FileSystem;
@@ -500,32 +496,32 @@ describe("package scripts policy", () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "seeds the docgen tool implementation from its direct script and preserves it on repeat writes",
+      "seeds a tool implementation from its direct script and preserves it on repeat writes",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
           "package.json": { name: "root", workspaces: ["packages/tooling/tool/*"] },
-          "packages/tooling/tool/docgen/package.json": {
-            name: "@beep/docgen",
-            scripts: { coverage: "owned coverage", docgen: "bun run src/bin.ts" },
+          "packages/tooling/tool/demo/package.json": {
+            name: "@beep/demo",
+            scripts: { coverage: "owned coverage", lint: "bun run src/bin.ts" },
           },
         });
         const fs = yield* FileSystem.FileSystem;
         const policy = yield* PackageScriptsPolicy.make(root);
         const report = yield* policy.write(root);
         expect(HashMap.size(report.drift)).toBe(0);
-        const file = `${root}/packages/tooling/tool/docgen/package.json`;
+        const file = `${root}/packages/tooling/tool/demo/package.json`;
         const first = yield* fs.readFileString(file);
         const manifest = yield* decodeManifest(first);
-        expect(manifest.scripts.docgen).toBe("bun run beep:docgen");
-        expect(manifest.scripts["beep:docgen"]).toBe("bun run src/bin.ts");
+        expect(manifest.scripts.lint).toBe("bun run beep:lint");
+        expect(manifest.scripts["beep:lint"]).toBe("bun run src/bin.ts");
         expect(HashSet.size((yield* policy.write(root)).written)).toBe(0);
         const readFileString9 = yield* fs.readFileString(file);
         expect(readFileString9).toBe(first);
-        for (const scripts of [{}, { docgen: "bun run beep:docgen" }]) {
+        for (const scripts of [{}, { lint: "bun run beep:lint" }]) {
           const codec = O.getOrThrow(R.get(codecs, "tool"));
           const actual = yield* codec.decode(scripts);
           const expected = yield* codec.encode(policy.expected("tool", actual, noEvidence));
-          expect(expected["beep:docgen"]).toBe("bunx --bun --no-install docgen");
+          expect(expected["beep:lint"]).toBe("biome check .");
         }
       })
     );

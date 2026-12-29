@@ -325,10 +325,8 @@ Codex session lists `mcp__t3_code` plus `mcp__t3_code_direct`, which is T3's own
 
 ## Where to launch (spill routing)
 
-The advisory rule and its threshold table are in `.claude/skills/orchestrate/SKILL.md`,
-"Where to launch". Read the signal with
-`bun run beep palantiri parcel host-pressure --json`, which reads `/proc` live and does
-not depend on the recorder below.
+Check `machine-load <machine>` and follow "Where to launch" in
+`.claude/skills/orchestrate/SKILL.md`.
 
 The baseline came from the contained PSI sampler: `beep-psi-sample.timer` (30 s) runs
 `$HOME/.local/share/beep-psi/sample-safe.py` through the drop-in

@@ -217,9 +217,6 @@
       "path": "packages/tooling/library/mcpb-kit"
     },
     {
-      "path": "packages/tooling/library/palantiri"
-    },
-    {
       "path": "packages/tooling/library/repo-cli-kit"
     },
     {
@@ -266,9 +263,6 @@
     },
     {
       "path": "packages/tooling/tool/corpus-restore"
-    },
-    {
-      "path": "packages/tooling/tool/docgen"
     }
   ]
 }

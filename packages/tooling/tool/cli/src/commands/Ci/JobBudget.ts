@@ -351,7 +351,7 @@ const durationOf = (seconds: number): string => formatDuration(seconds * 1000);
  * import { CiJobBudgetRow, renderCiJobOverBudget } from "@beep/repo-cli/commands/Ci"
  *
  * const row = CiJobBudgetRow.make({
- *   job: "Docgen",
+ *   job: "Doctest",
  *   medianSeconds: 260,
  *   population: "main",
  *   samples: 9,
@@ -359,7 +359,7 @@ const durationOf = (seconds: number): string => formatDuration(seconds * 1000);
  *   verdict: "over-budget",
  *   workflow: "Check",
  * })
- * console.log(renderCiJobOverBudget(row)) // "Check / Docgen (main) 4m 20s"
+ * console.log(renderCiJobOverBudget(row)) // "Check / Doctest (main) 4m 20s"
  * ```
  *
  * @param row - The job to name.

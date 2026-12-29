@@ -224,8 +224,7 @@ describe("rule registry", () => {
           replaces: null,
           summary:
             "Disallow `fflate`, `saxes` and `fast-xml-validator` imports in production source; read and write Zip and XML with `effect/encoding/Zip` and `effect/encoding/Xml`, and keep those libraries as test fixture builders and oracles.",
-          scope:
-            "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests and the one repo-cli file that keeps fast-xml-validator",
+          scope: "packages/**/src/**, apps/**/src/**, apps/**/server/** except tests",
         },
       });
     })

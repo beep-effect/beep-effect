@@ -19,7 +19,7 @@
  * **Example** (Read the extension version)
  *
  * ```ts
- * import { PRACTICE_KG_EXTENSION_VERSION } from "../../src/Version.ts"
+ * import { PRACTICE_KG_EXTENSION_VERSION } from "./Version.ts"
  *
  * console.log(PRACTICE_KG_EXTENSION_VERSION.split(".").length) // 3
  * ```

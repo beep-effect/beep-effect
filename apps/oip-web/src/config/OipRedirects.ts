@@ -13,7 +13,7 @@ import type { Redirect } from "next/dist/lib/load-custom-routes";
  * **Example** (Basic function invocation)
  *
  * ```ts
- * import { oipRedirects } from "@beep/oip-web/config/OipRedirects"
+ * import { oipRedirects } from "@/config/OipRedirects"
  *
  * const redirects = oipRedirects()
  * console.log(redirects.length)

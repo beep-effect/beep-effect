@@ -50,7 +50,7 @@ slices needed to validate a claim. Do not feed entire histories or all goal pack
 into each reviewer. Keep private paths, machine/session identifiers, credentials
 and raw transcripts out of public reports.
 
-Useful existing entrypoints include `beep session open --json`, Yeet job/status
+Useful existing entrypoints include T3 thread history, Yeet job/status
 artifacts, hosted logs and direct command receipts.
 
 ## Validation principles

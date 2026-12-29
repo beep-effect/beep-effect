@@ -45,7 +45,6 @@ const Configuration = S.Struct({
     transit: S.Unknown,
     test: S.Unknown,
     "test:property": S.Unknown,
-    docgen: S.Unknown,
   }),
 });
 const TransitTask = S.Struct({ dependsOn: S.Array(S.String) });
@@ -223,18 +222,18 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
   );
 });
 
-it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache boundaries", (it) => {
+it.layer(PlatformLayer, { timeout: "30 seconds" })("test Turbo cache boundaries", (it) => {
   it.effect(
-    "ignores local and upstream artifacts but hashes aliases, source and generator dependencies",
+    "ignores local and upstream artifacts but hashes aliases and source, not an unrelated package",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const readFileString4 = yield* fs.readFileString(`${repoRoot}/turbo.json`);
       const config = yield* decodeConfiguration(readFileString4);
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "test-docgen-turbo-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "test-boundary-turbo-" });
       yield* writeJson(root, "package.json", {
-        name: "test-docgen-fixture",
+        name: "test-boundary-fixture",
         private: true,
         packageManager: "bun@1.4.2",
         workspaces: ["packages/*"],
@@ -242,13 +241,9 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
       yield* writeJson(root, "packages/consumer/package.json", {
         name: "@fixture/consumer",
         dependencies: { "@fixture/upstream": "workspace:*" },
-        scripts: { test: "echo test", "test:property": "echo property", docgen: "echo docgen" },
+        scripts: { test: "echo test", "test:property": "echo property" },
       });
       yield* writeJson(root, "packages/upstream/package.json", { name: "@fixture/upstream" });
-      yield* writeJson(root, "packages/docgen/package.json", {
-        name: "@beep/repo-docgen",
-        dependencies: { "@fixture/helper": "workspace:*" },
-      });
       yield* writeJson(root, "packages/helper/package.json", { name: "@fixture/helper" });
       yield* writeJson(root, "packages/utils/package.json", { name: "@beep/utils" });
       yield* writeJson(root, "packages/glob/package.json", { name: "@beep/glob" });
@@ -263,7 +258,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         "packages/consumer/src/index.ts",
         "packages/consumer/.env",
         "packages/upstream/src/index.ts",
-        "packages/docgen/src/index.ts",
         "packages/helper/src/index.ts",
         "packages/utils/src/index.ts",
         "packages/glob/src/GlobPattern.ts",
@@ -275,15 +269,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
       const hashes = Effect.fnUntraced(function* (regeneration = "0") {
         const run = yield* StepExec.runCaptured({
           command: path.join(repoRoot, "node_modules/.bin/turbo"),
-          args: [
-            "run",
-            "test",
-            "test:property",
-            "docgen",
-            "--filter=@fixture/consumer",
-            "--dry-run=json",
-            "--cache=local:rw",
-          ],
+          args: ["run", "test", "test:property", "--filter=@fixture/consumer", "--dry-run=json", "--cache=local:rw"],
           cwd: root,
           source: "stdout",
           timeout: "20 seconds",
@@ -293,7 +279,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         expect(run.exitCode, run.output).toBe(0);
         const summary = yield* decodeSummary(run.output);
         return A.map(
-          ["test", "test:property", "docgen"],
+          ["test", "test:property"],
           (task) => O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === `@fixture/consumer#${task}`)).hash
         );
       });
@@ -341,7 +327,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
       });
       const hashes6 = yield* hashes("0");
       expect(hashes6, "normal hashes restored after regeneration").toEqual(baseline);
-      for (const owner of ["consumer", "upstream", "docgen", "helper"]) {
+      for (const owner of ["consumer", "upstream", "helper"]) {
         for (const directory of ["docs", "dist", ".beep", "coverage"]) {
           const file = `packages/${owner}/${directory}/generated.ts`;
           yield* writeFile(root, file, "export const generated = 1;\n");
@@ -353,20 +339,9 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("test and docgen Turbo cache 
         const original = yield* fs.readFileString(path.join(root, file));
         yield* writeFile(root, file, `${original}\n`);
         const mutated = yield* hashes();
-        const generator = A.contains(["packages/docgen/src/index.ts", "packages/helper/src/index.ts"], file);
-        const sharedTestConfig = A.contains(
-          [
-            "vitest.shared.ts",
-            "vitest.setup.ts",
-            "vitest.aliases.generated.json",
-            "packages/utils/src/index.ts",
-            "packages/glob/src/GlobPattern.ts",
-          ],
-          file
-        );
-        expect(mutated[0] === baseline[0], `${file}: test`).toBe(generator);
-        expect(mutated[1] === baseline[1], `${file}: property`).toBe(generator);
-        expect(mutated[2] === baseline[2], `${file}: docgen`).toBe(sharedTestConfig);
+        const unrelated = file === "packages/helper/src/index.ts";
+        expect(mutated[0] === baseline[0], `${file}: test`).toBe(unrelated);
+        expect(mutated[1] === baseline[1], `${file}: property`).toBe(unrelated);
         yield* writeFile(root, file, original);
         const hashes8 = yield* hashes();
         expect(hashes8, `${file}: restored`).toEqual(baseline);

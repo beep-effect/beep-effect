@@ -68,7 +68,7 @@ const PracticeKgToolSpanPrefixes = ["mcp.tool.call.", "PracticeKgTools."] as con
  * **Example** (Count the catalogued keys)
  *
  * ```ts
- * import { PracticeKgTelemetryCatalog } from "../../src/runtime/Telemetry.ts"
+ * import { PracticeKgTelemetryCatalog } from "./Telemetry.ts"
  *
  * console.log(PracticeKgTelemetryCatalog.attributes.length > 0) // true
  * ```
@@ -104,7 +104,7 @@ const makePracticeKgStrictGateConfig = (keyEpoch: string): StrictGateConfig =>
  * **Example** (Read the exported service name)
  *
  * ```ts
- * import { PracticeKgStrictGateConfig } from "../../src/runtime/Telemetry.ts"
+ * import { PracticeKgStrictGateConfig } from "./Telemetry.ts"
  *
  * console.log(PracticeKgStrictGateConfig.serviceName) // "practice-kg-mcp"
  * ```
@@ -124,7 +124,7 @@ const bunHmacSha256Hex = (key: Uint8Array, value: string): string =>
  * **Example** (Provide the in-memory salt)
  *
  * ```ts
- * import { layerInMemoryStrictSalt } from "../../src/runtime/Telemetry.ts"
+ * import { layerInMemoryStrictSalt } from "./Telemetry.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerInMemoryStrictSalt)) // true
@@ -156,7 +156,7 @@ const toolIdOfSpan = (span: Tracer.AnySpan): O.Option<PracticeKgToolId> =>
  * **Example** (Render a line outside any span)
  *
  * ```ts
- * import { shapeOnlyLogLine } from "../../src/runtime/Telemetry.ts"
+ * import { shapeOnlyLogLine } from "./Telemetry.ts"
  * import * as O from "effect/Option"
  *
  * console.log(shapeOnlyLogLine("Error", O.none()))
@@ -192,7 +192,7 @@ const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleEr
  * **Example** (Pin stderr for a program)
  *
  * ```ts
- * import { layerShapeOnlyStderr } from "../../src/runtime/Telemetry.ts"
+ * import { layerShapeOnlyStderr } from "./Telemetry.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerShapeOnlyStderr)) // true
@@ -226,7 +226,7 @@ export const layerShapeOnlyStderr: Layer.Layer<never> = Layer.mergeAll(
  * **Example** (Build the telemetry for the default configuration)
  *
  * ```ts
- * import { layerPracticeKgTelemetryFor, PracticeKgStrictGateConfig } from "../../src/runtime/Telemetry.ts"
+ * import { layerPracticeKgTelemetryFor, PracticeKgStrictGateConfig } from "./Telemetry.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerPracticeKgTelemetryFor(PracticeKgStrictGateConfig))) // true
@@ -257,7 +257,7 @@ const layerPracticeKgTelemetryInMemory: Layer.Layer<StrictGate | OtlpExporter.Fl
  * **Example** (Resolve the tier)
  *
  * ```ts
- * import { resolvePracticeKgTelemetryTier } from "../../src/runtime/Telemetry.ts"
+ * import { resolvePracticeKgTelemetryTier } from "./Telemetry.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(resolvePracticeKgTelemetryTier)) // true
@@ -279,7 +279,7 @@ export const resolvePracticeKgTelemetryTier: Effect.Effect<StrictTierResolution>
  * **Example** (Build the spooled telemetry)
  *
  * ```ts
- * import { layerPracticeKgTelemetrySpooled } from "../../src/runtime/Telemetry.ts"
+ * import { layerPracticeKgTelemetrySpooled } from "./Telemetry.ts"
  * import { StrictSpoolOptions } from "@beep/observability/strict"
  * import * as Layer from "effect/Layer"
  *
@@ -330,7 +330,7 @@ export const layerPracticeKgTelemetrySpooled = (
  * **Example** (Reference the production telemetry)
  *
  * ```ts
- * import { layerPracticeKgTelemetryProduction } from "../../src/runtime/Telemetry.ts"
+ * import { layerPracticeKgTelemetryProduction } from "./Telemetry.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerPracticeKgTelemetryProduction)) // true

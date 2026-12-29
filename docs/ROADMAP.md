@@ -65,7 +65,7 @@ A finished goal's folder is deleted, and git history keeps it
 
 | Goal | What reads it |
 | --- | --- |
-| [`agent-pool-doctrine`](../goals/agent-pool-doctrine/README.md) | `bun run beep models` projects its "Asking Benjamin" block into the agent guides, and `AGENTS.md` links its rulings. |
+| [`agent-pool-doctrine`](../goals/agent-pool-doctrine/README.md) | `machine-tools` projects the "Asking Benjamin" block into the agent guides, and `AGENTS.md` links its rulings. |
 | [`m365-agent-outbox`](../goals/m365-agent-outbox/README.md) | The outbox server's package names its `SPEC.md` as the contract for what the server may do. The great deletion follows its ruling on which parts of that package go. |
 
 ## Explorations

@@ -32,7 +32,6 @@ import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { patientGit } from "../../internal/repo-run/PatientGit.ts";
 import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
 import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
-import { recordSweepDone } from "../Session/SessionLedger.service.ts";
 import { renderAttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
 import { WORKTREES_ROOT_SUFFIX } from "./Worktree.constants.ts";
@@ -825,15 +824,6 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
     })
   );
   yield* renderWorktreeRemovalReceipt(receipt, options.archive);
-  // A removed checkout can never be resumed, so any live session-ledger row
-  // for it is stale. Close it the way `yeet sweep --retire` does; best effort,
-  // like the sweep, so a ledger failure never fails a removal that happened.
-  yield* recordSweepDone({
-    gitCwd: context.mainCheckout,
-    checkout: receipt.targetPath,
-    branch: O.getOrElse(branch, () => "HEAD"),
-    next: options.archive ? `removed worktree ${name} (archived)` : `removed worktree ${name}`,
-  });
 });
 
 const worktreeNewCommand = Command.make(

@@ -1,12 +1,19 @@
-import { CheckoutRepository, checkoutRepositoryFromRemoteUrl } from "@beep/repo-cli/test/SharedInternals";
+import {
+  CheckoutRepository,
+  checkoutRepositoryFromRemoteUrl,
+  checkoutRepositoryStateKey,
+  repositoryJsonLinesFileName,
+} from "@beep/repo-cli/test/SharedInternals";
 import {
   canonicalFleetOrigin,
   FleetRootEntry,
+  fleetRepositoryKey,
   originUrlFromGitConfig,
   parseFleetRootsPathList,
   readConfiguredFleetRoots,
 } from "@beep/repo-cli/test/Worktree";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { A, O } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
@@ -119,4 +126,40 @@ describe("fleet roots documents", () => {
     const gitlab = O.getOrThrow(checkoutRepositoryFromRemoteUrl("git@gitlab.example.com:Team/App.git"));
     expect([gitlab.host, gitlab.owner, gitlab.name]).toEqual(["gitlab.example.com", "team", "app"]);
   });
+});
+
+describe("checkout repository partitions", () => {
+  it("keeps every GitHub store file name byte-identical", () => {
+    const repository = CheckoutRepository.make({ host: "github.com", owner: "beep-effect", name: "beep-effect" });
+    expect(repositoryJsonLinesFileName(repository)).toBe("github.com__beep-effect__beep-effect.jsonl");
+  });
+
+  it("keys repositories apart where an underscore could blur the __ delimiter", () => {
+    const key = (owner: string, name: string) =>
+      checkoutRepositoryStateKey({ host: "gitlab.example.com", owner, name });
+    expect(key("team__app", "repo")).toBe("gitlab.example.com__team%5F%5Fapp__repo");
+    expect(key("team", "app__repo")).toBe("gitlab.example.com__team__app%5F%5Frepo");
+    expect(key("team_", "_api")).toBe("gitlab.example.com__team%5F__%5Fapi");
+    expect(key("team", "__api")).toBe("gitlab.example.com__team__%5F%5Fapi");
+    expect(key("beep-effect", "beep_effect")).toBe("gitlab.example.com__beep-effect__beep_effect");
+    const split = CheckoutRepository.make({ host: "gitlab.example.com", owner: "team__app", name: "repo" });
+    expect(fleetRepositoryKey(split)).toBe(checkoutRepositoryStateKey(split));
+  });
+  it("keeps a repository named like a store suffix out of its sibling's variant file", () => {
+    const presenceNamed = CheckoutRepository.make({ host: "gitlab.example.com", owner: "team", name: "repo.presence" });
+    expect(repositoryJsonLinesFileName(presenceNamed)).toBe("gitlab.example.com__team__repo%2Epresence.jsonl");
+    expect(checkoutRepositoryStateKey({ host: "gitlab.example.com", owner: "team", name: "repo.presenced" })).toBe(
+      "gitlab.example.com__team__repo.presenced"
+    );
+  });
+  it.effect.prop(
+    "gives two repositories one state key only when they are the same repository",
+    [CheckoutRepository, CheckoutRepository],
+    ([left, right]) =>
+      Effect.sync(() => {
+        const sameRepository = left.host === right.host && left.owner === right.owner && left.name === right.name;
+        expect(checkoutRepositoryStateKey(left) === checkoutRepositoryStateKey(right)).toBe(sameRepository);
+      }),
+    { arbitrary: fcRuns(200) }
+  );
 });

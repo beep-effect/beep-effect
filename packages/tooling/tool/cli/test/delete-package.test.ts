@@ -526,7 +526,6 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             "compose.override.yaml",
             "compose.yaml",
             "deno.json",
-            "docgen.json",
             "docker-compose.prod.yml",
             "docker-compose.yml",
             "jsconfig.json",

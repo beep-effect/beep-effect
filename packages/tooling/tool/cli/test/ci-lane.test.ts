@@ -1,6 +1,6 @@
 import * as NodeOS from "node:os";
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { Git, GitCommandError } from "@beep/git/Git";
+import { Git } from "@beep/git/Git";
 import {
   CI_LANE_DESCRIPTORS,
   CI_LANE_ID_VALUES,
@@ -22,7 +22,6 @@ import {
   ciLocalStepsForTesting,
   ciOperationalPatterns,
   DOCS_POLICY_ROOT_TASKS,
-  docgenLaneModeForChangedPaths,
   isFullPropertySweep,
   PROPERTY_SWEEP_RECEIPTS,
   planCiLanePartitions,
@@ -171,7 +170,6 @@ const baseOptions = CiLaneRunOptions.make({
   base: "origin/main",
   head: "HEAD",
   summarize: false,
-  mode: "affected",
   to: "HEAD",
   last: false,
   validateEnvelopes: false,
@@ -358,7 +356,7 @@ describe("CI lane descriptors", () => {
   it("enumerates every check.yml lane exactly once", () => {
     const ids = A.map(CI_LANE_DESCRIPTORS, (descriptor) => descriptor.id);
     expect(A.length(A.dedupe(ids))).toBe(A.length(ids));
-    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(20);
+    expect(A.length(CI_LANE_DESCRIPTORS)).toBe(19);
   });
 
   it("retires the standalone Effect diagnostics lane", () => {
@@ -1718,43 +1716,9 @@ describe("ciLaneStepsForTesting", () => {
     expect([...defaulted.args]).toEqual(["commitlint", "--from", "origin/main", "--to", "HEAD", "--verbose"]);
   });
 
-  it("builds docgen lanes per workflow lane-gate mode", () => {
-    const auto = firstOf(
-      ciLaneStepsForTesting(REPO_ROOT, "docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "auto" }))
-    );
-    expect([...auto.args]).toEqual(["run", "docgen:local", "--", "--base", "origin/main", "--head", "HEAD"]);
-
-    expect(ciLaneStepsForTesting(REPO_ROOT, "docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "none" }))).toEqual(
-      []
-    );
-
-    const affected = firstOf(
-      ciLaneStepsForTesting(REPO_ROOT, "docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "affected" }))
-    );
-    expect([...affected.args]).toEqual(["run", "docgen:local", "--", "--base", "origin/main", "--head", "HEAD"]);
-
-    const full = firstOf(
-      ciLaneStepsForTesting(REPO_ROOT, "docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "full" }))
-    );
-    expect([...full.args]).toEqual(["run", "docgen"]);
-  });
-
-  it("selects Docgen none, affected, and full modes from one CLI predicate", () => {
-    expect(docgenLaneModeForChangedPaths([])).toBe("none");
-    expect(docgenLaneModeForChangedPaths(["goals/ship-velocity/PLAN.md"])).toBe("affected");
-    expect(docgenLaneModeForChangedPaths(["standards/architecture/DECISIONS.md"])).toBe("affected");
-    expect(docgenLaneModeForChangedPaths(["scripts/release.sh"])).toBe("none");
-    expect(docgenLaneModeForChangedPaths(["packages/example/src/index.ts"])).toBe("affected");
-    expect(docgenLaneModeForChangedPaths(["packages/tooling/tool/docgen/src/index.ts"])).toBe("full");
-    expect(docgenLaneModeForChangedPaths(["tsconfig.base.json"])).toBe("full");
-  });
-
-  it("lists mode only for Docgen, not Doctest", () => {
+  it("lists no flag for Doctest", () => {
     const doctest = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "doctest"));
-    const docgen = O.getOrThrow(A.findFirst(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "docgen"));
     expect([...doctest.flags]).toEqual([]);
-    expect(doctest.flags).not.toContain("--mode");
-    expect(docgen.flags).toContain("--mode");
   });
 
   it("plans the example type check and the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag", () => {
@@ -2319,19 +2283,6 @@ describe("ciLocalStepsForTesting", () => {
       "origin/main",
       "--summarize",
     ]);
-
-    const docgen = firstOf(ciLocalStepsForTesting(REPO_ROOT, ["docgen"], affectedPlan));
-    expect([...docgen.args]).toEqual([
-      "run",
-      "beep",
-      "ci",
-      "lane",
-      "docgen",
-      "--mode",
-      "auto",
-      "--base",
-      "origin/main",
-    ]);
   });
 
   it("replays fallow with envelope validation locally", () => {
@@ -2347,64 +2298,6 @@ describe("ciLocalStepsForTesting", () => {
       "--validate-envelopes",
     ]);
   });
-});
-
-const autoDocgen = ciSpawner(["packages/a/src/index.ts"]);
-it.layer(ciExecutionLayer(autoDocgen), { timeout: "10 seconds" })("automatic Docgen CI lane", (it) => {
-  it.effect("derives the affected mode from the base-to-head diff and executes it", () =>
-    Effect.gen(function* () {
-      yield* runCiLane("docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "auto" }));
-
-      const commands = spawnLines(autoDocgen);
-      expect(commands[0]).toBe("git diff --name-only -z --no-relative origin/main...HEAD");
-      expect(commands[1]).toContain("bun run docgen:local -- --base origin/main --head HEAD");
-    })
-  );
-});
-
-// The automatic Docgen scope diff fails before git answers (no exit code) or after git refuses.
-const docgenScopeFailures = [
-  {
-    label: "an unspawnable",
-    failure: GitCommandError.make({ kind: "failed", args: ["diff"], cwd: "/repo", stderr: "", detail: "spawn ENOENT" }),
-    message: "Failed to resolve automatic Docgen scope.",
-  },
-  {
-    label: "a refused",
-    failure: GitCommandError.make({ kind: "failed", args: ["diff"], cwd: "/repo", exitCode: 128, stderr: "fatal" }),
-    message: "git diff for automatic Docgen scope failed with exit code 128.",
-  },
-] as const;
-
-const failedScope = ciSpawner([]);
-it.layer(ciExecutionLayer(failedScope), { timeout: "10 seconds" })(
-  "automatic Docgen CI lane over a failing diff",
-  (it) => {
-    for (const { label, failure, message } of docgenScopeFailures) {
-      it.effect(`reports ${label} scope diff without running Docgen`, () =>
-        Effect.gen(function* () {
-          const error = yield* runCiLane("docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "auto" })).pipe(
-            Effect.provideService(Git, Git.makeTest({ changedFiles: () => Effect.fail(failure) })),
-            Effect.flip
-          );
-
-          expect(error.message).toBe(message);
-          expect(failedScope.spawns).toEqual([]);
-        })
-      );
-    }
-  }
-);
-
-const inertDocgen = ciSpawner(["scripts/release.sh"]);
-it.layer(ciExecutionLayer(inertDocgen), { timeout: "10 seconds" })("automatic inert Docgen CI lane", (it) => {
-  it.effect("skips execution when the diff has no Docgen inputs", () =>
-    Effect.gen(function* () {
-      yield* runCiLane("docgen", CiLaneRunOptions.make({ ...baseOptions, mode: "auto" }));
-
-      expect(spawnLines(inertDocgen)).toEqual(["git diff --name-only -z --no-relative origin/main...HEAD"]);
-    })
-  );
 });
 
 const fullDoctest = ciSpawner([]);

@@ -29,12 +29,6 @@ import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts";
 import { adaptGitKitError } from "../../../internal/repo-run/GitExec.ts";
-import { renderDocgenIssueText } from "../../Docgen/internal/Local.ts";
-import {
-  analyzePackageDocumentation,
-  ResolveDocgenWorkspacePackageOptions,
-  resolveDocgenWorkspacePackage,
-} from "../../Docgen/internal/Operations.ts";
 import { requirePinnedCompiler } from "../../Gate/Toolchain.identity.ts";
 import { recordYeetLocalShardOutcome, YeetLocalShardOutcome } from "../../Yeet/internal/LocalShardPoison.ts";
 import { QualityScriptCommandError, qualityGitErrorAdapter } from "../Quality.errors.ts";
@@ -47,7 +41,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/PackageVerify");
 
 const PACKAGE_TARGET_DIFF_FILTER = A.join(["A", "C", "D", "M", "R", "T", "U", "X", "B"], "");
 const PACKAGE_VERIFY_STEP_CONCURRENCY = 3;
-const VERIFY_STEP_NAMES = ["audit", "docgen", "lint", "check"] as const;
+const VERIFY_STEP_NAMES = ["audit", "examples", "lint", "check"] as const;
 
 /**
  * **Example** (Check lint step name)
@@ -326,7 +320,7 @@ const packageVerifyStepSpecs = (quick: boolean): ReadonlyArray<PackageVerifyStep
     : [
         PackageVerifyStepSpec.make({ step: "lint", script: "beep:lint" }),
         PackageVerifyStepSpec.make({ step: "audit", script: "audit" }),
-        PackageVerifyStepSpec.make({ step: "docgen", script: "docgen" }),
+        PackageVerifyStepSpec.make({ step: "examples", script: "beep" }),
       ];
 
 /**
@@ -511,6 +505,8 @@ const collectStepOutput = Effect.fn("PackageVerify.collectStepOutput")(function*
   );
 });
 
+const isPackageScriptStep = P.or(PackageVerifyStepName.is.lint, PackageVerifyStepName.is.check);
+
 const packageVerifyStepPlan = (
   repoRoot: string,
   workspace: PackageVerifyWorkspace,
@@ -522,6 +518,16 @@ const packageVerifyStepPlan = (
         label: spec.step,
         command: "bun",
         args: ["run", spec.script, `--filter=${workspace.name}`],
+        cwd: repoRoot,
+      }),
+    ];
+  }
+  if (PackageVerifyStepName.is.examples(spec.step)) {
+    return [
+      QualityTaskStep.make({
+        label: spec.step,
+        command: "bun",
+        args: ["run", spec.script, "docgen", "doctest", "types", `--filter=${workspace.name}`],
         cwd: repoRoot,
       }),
     ];
@@ -580,7 +586,7 @@ const runPackageVerifyStep = Effect.fn("PackageVerify.runPackageVerifyStep")(fun
   QualityScriptCommandError,
   FsUtils | FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  if (!PackageVerifyStepName.is.audit(spec.step) && O.isNone(R.get(workspace.scripts, spec.script))) {
+  if (isPackageScriptStep(spec.step) && O.isNone(R.get(workspace.scripts, spec.script))) {
     return PackageVerifyStepResult.make({
       step: spec.step,
       script: spec.script,
@@ -593,29 +599,7 @@ const runPackageVerifyStep = Effect.fn("PackageVerify.runPackageVerifyStep")(fun
   }
 
   const startedAt = yield* Clock.currentTimeMillis;
-  const metadata = PackageVerifyStepName.is.docgen(spec.step)
-    ? yield* resolveDocgenWorkspacePackage(
-        workspace.name,
-        ResolveDocgenWorkspacePackageOptions.make({ rootDir: repoRoot })
-      ).pipe(
-        Effect.flatMap(analyzePackageDocumentation),
-        Effect.asSome,
-        QualityScriptCommandError.mapError("Failed to check package JSDoc metadata.")
-      )
-    : O.none();
-  const result =
-    O.isSome(metadata) && metadata.value.summary.missingDocumentation > 0
-      ? {
-          exitCode: 1,
-          output: A.join(
-            A.flatMap(metadata.value.exports, (issue) => {
-              const text = renderDocgenIssueText(issue.missingTags, issue.categoryIssues);
-              return Str.isNonEmpty(text) ? [`${issue.filePath}:${issue.line} ${issue.name} ${text}`] : [];
-            }),
-            "\n"
-          ),
-        }
-      : yield* runPackageVerifyStepPlan(packageVerifyStepPlan(repoRoot, workspace, spec));
+  const result = yield* runPackageVerifyStepPlan(packageVerifyStepPlan(repoRoot, workspace, spec));
   const completedAt = yield* Clock.currentTimeMillis;
 
   return PackageVerifyStepResult.make({
@@ -698,8 +682,9 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  * **Details**
  *
  * Full verification first runs the package's existing `beep:lint` when available.
- * A failed preflight skips audit and docgen; a passing or unavailable preflight
- * retains the complete audit, including its final lint, followed by docgen.
+ * A failed preflight skips the audit and the examples; a passing or unavailable
+ * preflight retains the complete audit, including its final lint, followed by the
+ * type check of the package's documentation examples.
  * Quick mode keeps its concurrent lint and check plan.
  *
  * **Example** (Run quick package verify)
@@ -943,7 +928,8 @@ export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs;
  * Audit invokes the repository's composed audit command with the selected
  * workspace filter. That command owns build, check, test and lint ordering.
  * Check refreshes the upstream Turbo build closure before the package script.
- * Lint and docgen remain direct package script invocations.
+ * The examples step type-checks the package's documentation examples. Lint remains a direct package
+ * script invocation.
  *
  * **Example** (Inspect an audit plan)
  *

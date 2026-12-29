@@ -11,11 +11,6 @@ import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
 import { collectTsConfigPaths, DomainError, decodePackageJsonEffect, topologicalSort } from "@beep/repo-utils";
 import { renderBiomeJson } from "@beep/repo-utils/schemas/BiomeJson";
 import {
-  CanonicalDocgenConfigInput,
-  createCanonicalDocgenConfig,
-  mergeManagedDocgenConfig,
-} from "@beep/repo-utils/schemas/DocgenConfig";
-import {
   buildCanonicalAliasTargets,
   deriveWildcardAliasTargetFromExport,
   isFileStemWildcardExportTarget,
@@ -46,7 +41,6 @@ import {
   byStringAscending,
   byWorkspaceRelativeDirAscending,
   CHECK_TSCONFIG_FILENAME,
-  DOCGEN_CONFIG_FILENAME,
   isBeepScopedPackageName,
   isCanonicalAliasKey,
   JsonObject,
@@ -86,10 +80,6 @@ const parseJsonObject = Effect.fn(function* (content: string, filePath: string) 
   return yield* decodeJsonObjectJson(content).pipe(
     Effect.mapError(DomainError.newCause(`Failed to parse JSON in "${filePath}"`))
   );
-});
-
-const renderDocgenJson = Effect.fn(function* (filePath: string, value: unknown) {
-  return yield* renderBiomeJson(filePath, value);
 });
 
 const readWorkspacePatterns = Effect.fn(function* (rootDir: string) {
@@ -201,9 +191,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
     const hasCheckTsconfig = yield* fs
       .exists(path.join(absoluteDir, CHECK_TSCONFIG_FILENAME))
       .pipe(Effect.orElseSucceed(thunkFalse));
-    const hasDocgenConfig = yield* fs
-      .exists(path.join(absoluteDir, DOCGEN_CONFIG_FILENAME))
-      .pipe(Effect.orElseSucceed(thunkFalse));
     // The package.json decoder accepts any string export, but a root alias
     // cannot be a wildcard; reject it here as a typed error instead of letting
     // the canonical alias constructor throw.
@@ -256,7 +243,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
         ownerTsconfigPath,
         hasProjectTsconfig,
         hasCheckTsconfig,
-        hasDocgenConfig,
         ...aliasTargetFields,
       })
     );
@@ -944,51 +930,6 @@ const planPackageCheckReferenceSync = Effect.fn(function* (
   return plannedChanges;
 });
 
-const planPackageDocgenSync = Effect.fn(function* (
-  rootDir: string,
-  workspaces: ReadonlyArray<WorkspaceDescriptor>,
-  filter: string | undefined
-) {
-  const path = yield* Path.Path;
-  const targetWorkspaces = yield* resolveTargetWorkspacesForPackageSync(workspaces, filter);
-  const plannedChanges = A.empty<PlannedFileChange>();
-
-  for (const workspace of targetWorkspaces) {
-    if (!workspace.hasDocgenConfig) {
-      continue;
-    }
-
-    const filePath = path.join(workspace.absoluteDir, DOCGEN_CONFIG_FILENAME);
-    const original = yield* readFileString(filePath);
-    const parsed = yield* parseJsonObject(original, filePath);
-    const canonicalConfig = yield* createCanonicalDocgenConfig(
-      CanonicalDocgenConfigInput.make({
-        rootDir,
-        packageAbsolutePath: workspace.absoluteDir,
-        packageRelativePath: workspace.relativeDir,
-        packageName: workspace.packageName,
-      })
-    );
-    const nextDocument = mergeManagedDocgenConfig(parsed, canonicalConfig);
-    const nextContent = yield* renderDocgenJson(filePath, nextDocument);
-
-    if (Str.equivalence(nextContent, original)) {
-      continue;
-    }
-
-    A.appendInPlace(
-      plannedChanges,
-      PlannedFileChange.cases["package-docgen"].make({
-        filePath,
-        summary: "managed docgen fields synchronized",
-        content: nextContent,
-      })
-    );
-  }
-
-  return plannedChanges;
-});
-
 const sortChanges = (changes: ReadonlyArray<PlannedFileChange>): ReadonlyArray<PlannedFileChange> =>
   A.sort(changes, byPlannedChangeAscending);
 
@@ -1004,8 +945,6 @@ const toReportedChange = (change: PlannedFileChange): TsconfigSyncChange =>
       TsconfigSyncChange.cases["package-references"].make({ filePath, summary }),
     "package-check-references": ({ filePath, summary }): TsconfigSyncChange =>
       TsconfigSyncChange.cases["package-check-references"].make({ filePath, summary }),
-    "package-docgen": ({ filePath, summary }): TsconfigSyncChange =>
-      TsconfigSyncChange.cases["package-docgen"].make({ filePath, summary }),
     "root-vitest-aliases": ({ filePath, summary }): TsconfigSyncChange =>
       TsconfigSyncChange.cases["root-vitest-aliases"].make({ filePath, summary }),
     "root-package-projection": ({ filePath, summary }): TsconfigSyncChange =>
@@ -1031,7 +970,6 @@ const toReportedChange = (change: PlannedFileChange): TsconfigSyncChange =>
 export const TsconfigSyncPlan = {
   buildWorkspaceDescriptors,
   planPackageCheckReferenceSync,
-  planPackageDocgenSync,
   planPackageReferenceSync,
   planRootAliasSync,
   planRootFallowBoundarySync,

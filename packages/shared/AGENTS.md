@@ -39,7 +39,7 @@ real exported behavior meets the promotion bar in `README.md`.
 - Do not add persistence here: no tables, queries, migrations or repositories.
 - Keep new domain payloads, wire payloads, stored shapes, and config payloads
   schema-first when Effect Schema can represent them.
-- Add tests and JSDoc/docgen metadata when new exported behavior appears.
+- Add tests and JSDoc when new exported behavior appears.
 
 ## Verification
 
@@ -48,7 +48,6 @@ Run the package checks from `packages/shared/domain`:
 ```bash
 bun run check
 bun run test
-bun run docgen
 bun run lint
 ```
 
@@ -57,6 +56,5 @@ Or use Turbo filters from the repo root:
 ```bash
 bunx turbo run check --filter=@beep/shared-domain
 bunx turbo run test --filter=@beep/shared-domain
-bunx turbo run docgen --filter=@beep/shared-domain
 bunx turbo run lint --filter=@beep/shared-domain
 ```

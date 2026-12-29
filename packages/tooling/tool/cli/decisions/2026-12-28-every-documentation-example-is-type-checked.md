@@ -10,8 +10,8 @@ enforcedBy:
   - test/ci-lane.test.ts#plans the example type check and the full Turbo Doctest fleet as repo-cli and every other package, without a mode flag
 ---
 
-Doctest runs only the fences marked `import.meta.vitest`. Only Docgen compiled any of the others, on the way to its interface pages, and it skipped `@internal` exports and some class members without a word. Those pages end by Benjamin's ruling of 2026-12-25, which keeps the examples compiled, so `beep docgen doctest types` takes that work over before Docgen goes.
+Doctest runs only the fences marked `import.meta.vitest`. Only the generator of interface pages (Docgen) compiled any of the others, and it skipped `@internal` exports and some class members without a word. Those pages ended by Benjamin's ruling of 2026-12-25, which keeps the examples compiled, so `beep docgen doctest types` does that work.
 
-It writes each TypeScript fence to a scratch folder, except a fence marked `skip-type-checking`, runs the compiler once per package with one shared setting, and reports each fault at its line in the source. It reads what Docgen read, and also the packages, files and test kits that Docgen left out. An example resolves `./Module.ts` as the module it documents does.
+It writes each TypeScript fence to a scratch folder, except a fence marked `skip-type-checking`, runs the compiler once per package with one shared setting, and reports each fault at its line in the source. It reads what the generator read, and also the packages, files and test kits that the generator left out. An example resolves `./Module.ts` as the module it documents does.
 
-It leaves out the apps, each `src/internal` folder and the `internal` folders of this package, as Docgen did: nobody outside can import that code. An unused name in an example is no fault.
+It leaves out the apps, each `src/internal` folder and the `internal` folders of this package, as the generator did: nobody outside can import that code. An unused name in an example is no fault.

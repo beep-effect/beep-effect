@@ -167,7 +167,7 @@ const loadOipSiteContent = Effect.gen(function* () {
  * **Example** (Logging site metadata)
  *
  * ```ts
- * import { getOipSiteContent } from "@beep/oip-web/content"
+ * import { getOipSiteContent } from "@/content"
  *
  * getOipSiteContent().then((content) => console.log(content.metadata.siteName))
  * ```

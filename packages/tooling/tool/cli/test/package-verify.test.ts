@@ -100,16 +100,6 @@ const seedWorkspaceRepository = Effect.fn("seedWorkspaceRepository")(function* (
   const argument2 = path.join(packageDir, "package.json");
   const encodedJson1 = yield* encodeJson({ name: "@beep/demo", private: true, scripts });
   yield* fs.writeFileString(argument2, encodedJson1);
-  if ("docgen" in scripts) {
-    yield* fs.makeDirectory(path.join(packageDir, "src"), { recursive: true });
-    const argument3 = path.join(packageDir, "docgen.json");
-    const encodedJson2 = yield* encodeJson({ srcDir: "src" });
-    yield* fs.writeFileString(argument3, encodedJson2);
-    yield* fs.writeFileString(
-      path.join(packageDir, "src/index.ts"),
-      "/**\n * Fixture module.\n * @packageDocumentation\n * @since 0.0.0\n */\n/**\n * Fixture constant.\n * @category constants\n * @since 0.0.0\n */\nexport const demo = 1;\n"
-    );
-  }
   yield* runGit(repoRoot, ["init", "--quiet"]);
   yield* runGit(repoRoot, ["config", "user.email", "codex@example.invalid"]);
   yield* runGit(repoRoot, ["config", "user.name", "Codex"]);
@@ -137,7 +127,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
   describe("package verify", () => {
     it("builds quick and default step specs", () => {
       expect(A.map(packageVerifyStepSpecsForTesting(true), (spec) => spec.step)).toEqual(["lint", "check"]);
-      expect(A.map(packageVerifyStepSpecsForTesting(false), (spec) => spec.step)).toEqual(["lint", "audit", "docgen"]);
+      expect(A.map(packageVerifyStepSpecsForTesting(false), (spec) => spec.step)).toEqual([
+        "lint",
+        "audit",
+        "examples",
+      ]);
     });
 
     it("delegates the audit to the root command with the selected workspace filter", () => {
@@ -346,20 +340,19 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
-    it.effect("stops before audit and docgen when the package lint preflight fails", () =>
+    it.effect("stops before audit and examples when the package lint preflight fails", () =>
       Effect.flatMap(temporaryDirectory, (tmpDir) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const packageDir = yield* seedWorkspaceRepository(tmpDir, {
+          yield* seedWorkspaceRepository(tmpDir, {
             "beep:lint": "sh -c 'printf lint-failed; exit 7'",
-            docgen: "touch docgen-ran",
           });
           const rootManifest = yield* encodeJson({
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "touch audit-ran" },
+            scripts: { audit: "touch audit-ran", beep: "touch examples-ran" },
           });
           yield* fs.writeFileString(path.join(tmpDir, "package.json"), rootManifest);
           const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
@@ -369,12 +362,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           expect(A.map(report.results, ({ step, skipped, ok }) => ({ step, skipped, ok }))).toEqual([
             { step: "lint", skipped: false, ok: false },
             { step: "audit", skipped: true, ok: true },
-            { step: "docgen", skipped: true, ok: true },
+            { step: "examples", skipped: true, ok: true },
           ]);
           expect(report.results[0]?.output).toContain("lint-failed");
           const auditRan = yield* fs.exists(path.join(tmpDir, "audit-ran"));
-          const docgenRan = yield* fs.exists(path.join(packageDir, "docgen-ran"));
-          expect([auditRan, docgenRan]).toEqual([false, false]);
+          const examplesRan = yield* fs.exists(path.join(tmpDir, "examples-ran"));
+          expect([auditRan, examplesRan]).toEqual([false, false]);
           yield* recordPackageVerifyInboxForTesting(report);
           const inbox = yield* loadYeetInboxView(tmpDir);
           expect(inbox.entries).toHaveLength(1);
@@ -391,26 +384,28 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           );
           expect(cliFailure.exitCode).toBe(1);
           const auditRanAfterCli = yield* fs.exists(path.join(tmpDir, "audit-ran"));
-          const docgenRanAfterCli = yield* fs.exists(path.join(packageDir, "docgen-ran"));
-          expect([auditRanAfterCli, docgenRanAfterCli]).toEqual([false, false]);
+          const examplesRanAfterCli = yield* fs.exists(path.join(tmpDir, "examples-ran"));
+          expect([auditRanAfterCli, examplesRanAfterCli]).toEqual([false, false]);
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
 
-    it.effect("retains the full audit, its final lint and docgen after a green preflight", () =>
+    it.effect("retains the full audit, its final lint and the examples after a green preflight", () =>
       Effect.flatMap(temporaryDirectory, (tmpDir) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
           const packageDir = yield* seedWorkspaceRepository(tmpDir, {
             "beep:lint": "printf l >> lint-ran",
-            docgen: "printf d >> docgen-ran",
           });
           const rootManifest = yield* encodeJson({
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "printf a >> audit-ran; bun run --cwd packages/demo beep:lint" },
+            scripts: {
+              audit: "printf a >> audit-ran; bun run --cwd packages/demo beep:lint",
+              beep: "printf e >> examples-ran",
+            },
           });
           yield* fs.writeFileString(path.join(tmpDir, "package.json"), rootManifest);
           const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
@@ -420,53 +415,18 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           expect(A.map(report.results, ({ step, skipped, ok }) => ({ step, skipped, ok }))).toEqual([
             { step: "lint", skipped: false, ok: true },
             { step: "audit", skipped: false, ok: true },
-            { step: "docgen", skipped: false, ok: true },
+            { step: "examples", skipped: false, ok: true },
           ]);
           const lintMarkers = yield* fs.readFileString(path.join(packageDir, "lint-ran"));
           const auditMarkers = yield* fs.readFileString(path.join(tmpDir, "audit-ran"));
-          const docgenMarkers = yield* fs.readFileString(path.join(packageDir, "docgen-ran"));
-          expect({ lintMarkers, auditMarkers, docgenMarkers }).toEqual({
+          const examplesMarkers = yield* fs.readFileString(path.join(tmpDir, "examples-ran"));
+          expect({ lintMarkers, auditMarkers, examplesMarkers }).toEqual({
             lintMarkers: "ll",
             auditMarkers: "a",
-            docgenMarkers: "d",
+            examplesMarkers: "e",
           });
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
-    );
-
-    it.effect("rejects an invalid category before running the package docgen script", () =>
-      Effect.flatMap(temporaryDirectory, (tmpDir) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const packageDir = yield* seedWorkspaceRepository(tmpDir, { docgen: "touch docgen-ran" });
-          yield* fs.writeFileString(
-            path.join(packageDir, "src/index.ts"),
-            `/**
- * A fully documented export with a category outside the vocabulary.
- *
- * **Example** (Read the fixture)
- *
- * \`\`\`ts
- * console.log(1)
- * \`\`\`
- *
- * @category claim
- * @since 0.0.0
- */
-export const invalidCategory = 1;
-`
-          );
-          const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
-            packageName: O.some("@beep/demo"),
-            quick: false,
-          });
-          expect(report.results[2]).toMatchObject({ step: "docgen", skipped: false, ok: false });
-          expect(report.results[2]?.output).toContain("invalid category");
-          const exists4 = yield* fs.exists(path.join(packageDir, "docgen-ran"));
-          expect(exists4).toBe(false);
-        })
-      ).pipe(TestClock.withLive)
     );
 
     it.effect("runs the root audit for the selected package without a package audit wrapper", () =>
@@ -474,13 +434,16 @@ export const invalidCategory = 1;
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          yield* seedWorkspaceRepository(tmpDir, { docgen: "true" });
+          yield* seedWorkspaceRepository(tmpDir, {});
           const argument4 = path.join(tmpDir, "package.json");
           const encodedJson3 = yield* encodeJson({
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "printf '%s' \"$PWD\" > audit-cwd; printf '%s' > audit-args" },
+            scripts: {
+              audit: "printf '%s' \"$PWD\" > audit-cwd; printf '%s' > audit-args",
+              beep: "printf '%s ' > examples-args",
+            },
           });
           yield* fs.writeFileString(argument4, encodedJson3);
 
@@ -500,7 +463,7 @@ export const invalidCategory = 1;
           expect(readFileString5).toBe(tmpDir);
           const readFileString6 = yield* fs.readFileString(path.join(tmpDir, "audit-args"));
           expect(readFileString6).toBe("--filter=@beep/demo");
-          expect(report.results[2]).toMatchObject({ step: "docgen", skipped: false, ok: true });
+          expect(report.results[2]).toMatchObject({ step: "examples", skipped: false, ok: true });
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     );
@@ -510,16 +473,15 @@ export const invalidCategory = 1;
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const packageDir = yield* seedWorkspaceRepository(tmpDir, {
+          yield* seedWorkspaceRepository(tmpDir, {
             "beep:lint": "true",
-            docgen: "printf d >> docgen-ran",
           });
           const argument5 = path.join(tmpDir, "package.json");
           const encodedJson4 = yield* encodeJson({
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "sh -c 'printf audit-failed; exit 7' --" },
+            scripts: { audit: "sh -c 'printf audit-failed; exit 7' --", beep: "printf e >> examples-ran" },
           });
           yield* fs.writeFileString(argument5, encodedJson4);
           const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
@@ -528,9 +490,9 @@ export const invalidCategory = 1;
           });
           expect(report.results[0]).toMatchObject({ step: "lint", skipped: false, ok: true });
           expect(report.results[1]).toMatchObject({ step: "audit", skipped: false, ok: false });
-          expect(report.results[2]).toMatchObject({ step: "docgen", skipped: false, ok: true });
-          const docgenMarker = yield* fs.readFileString(path.join(packageDir, "docgen-ran"));
-          expect(docgenMarker).toBe("d");
+          expect(report.results[2]).toMatchObject({ step: "examples", skipped: false, ok: true });
+          const examplesMarker = yield* fs.readFileString(path.join(tmpDir, "examples-ran"));
+          expect(examplesMarker).toBe("e");
           assertSome(
             O.flatMap(
               A.findFirst(report.results, (result) => result.step === "audit"),

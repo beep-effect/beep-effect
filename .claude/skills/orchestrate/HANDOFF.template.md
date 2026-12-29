@@ -5,13 +5,8 @@ Holder thread: <the holder's T3 thread link; a successor asks it here for an exp
 Successor: <session id, or "unassigned">. Ack: <pending | took over at instant>.
 
 Rule: this file is rewritten at every stopping point, never only at hand-off. A successor reads
-this file, `tail -40 STATE.md`, and `bun run beep session register list`; nothing else is assumed.
-
-`bun run beep session handoff --write` renders this file: it regenerates the holder line, "Rulings
-in force" (from `session ruling list`), "Gate snapshot" (with `--gate-snapshot <file>`),
-"Register" and "Journal pointer", and keeps every other section exactly as written. Hand-typed
-rows in "Register" or "Rulings in force" that are not in their store yet are kept under a "Carried
-over" heading until they are recorded.
+this file and `tail -40 STATE.md`. The holder updates all sections by hand.
+Verify the holder with `bun run beep orchestrator who`.
 
 ## Rulings in force
 
@@ -27,7 +22,7 @@ Dated, verbatim operator wording, newest first. Paraphrases are not rulings.
 
 ## Gate snapshot
 
-Rendered from `bun run beep yeet gate-table` output (`session handoff --gate-snapshot <file>`). A
+Copy the current `bun run beep yeet gate-table` output here. A
 PR whose row changed since this snapshot is where the predecessor stopped.
 
 ```text
@@ -74,7 +69,7 @@ Keep private paths and IDs out of git.
 
 ## Register
 
-Rendered from `bun run beep session register list --markdown` at write time.
+Maintain one row per coordinated unit, including its orphan plan.
 
 | kind | address | name | owns | state | waiting on orchestrator | last contact | orphan plan |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -38,7 +38,7 @@ const owner = PackageName.make("@beep/practice-kg-mcp");
  * **Example** (Check a tool id)
  *
  * ```ts
- * import { PracticeKgToolId } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgToolId } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgToolId.is.kg_find("kg_find")) // true
  * console.log(PracticeKgToolId.literals.length) // 10
@@ -76,7 +76,7 @@ export type PracticeKgToolId = typeof PracticeKgToolId.Type;
  * **Example** (Read the tool key)
  *
  * ```ts
- * import { PracticeKgToolKey } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgToolKey } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgToolKey) // "beep.practice_kg.tool"
  * ```
@@ -93,7 +93,7 @@ export const PracticeKgToolKey = AttributeKeyName.make("beep.practice_kg.tool");
  * **Example** (Read the failure reason key)
  *
  * ```ts
- * import { PracticeKgFailureReasonAttribute } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgFailureReasonAttribute } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgFailureReasonAttribute) // "beep.practice_kg.failure_reason"
  * ```
@@ -116,7 +116,7 @@ export const PracticeKgFailureReasonAttribute = AttributeKeyName.make("beep.prac
  * **Example** (Read the gauge name and unit)
  *
  * ```ts
- * import { PracticeKgProcessCpu } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgProcessCpu } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgProcessCpu.name) // "beep.practice_kg.process.cpu"
  * console.log(PracticeKgProcessCpu.unit) // "%"
@@ -148,7 +148,7 @@ export const PracticeKgProcessCpu = MetricInstrument.make({
  * **Example** (Read the gauge name and unit)
  *
  * ```ts
- * import { PracticeKgProcessRss } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgProcessRss } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgProcessRss.name) // "beep.practice_kg.process.rss"
  * console.log(PracticeKgProcessRss.unit) // "By"
@@ -175,7 +175,7 @@ export const PracticeKgProcessRss = MetricInstrument.make({
  * **Example** (Count the declared keys)
  *
  * ```ts
- * import { PracticeKgTelemetryInstruments } from "../../src/telemetry/PracticeKgTelemetry.instruments.ts"
+ * import { PracticeKgTelemetryInstruments } from "./PracticeKgTelemetry.instruments.ts"
  *
  * console.log(PracticeKgTelemetryInstruments.attributes.length) // 2
  * console.log(PracticeKgTelemetryInstruments.instruments.length) // 2

@@ -79,8 +79,7 @@ export const parseFleetRootsPathList = (
 };
 
 /**
- * The repository key every per-repository state file shares with the
- * session ledger: `host__owner__name`.
+ * The shared repository key is `host__owner__name`.
  *
  * **Example** (Key the main repository)
  *

@@ -1,5 +1,5 @@
 /**
- * Shared alias target helpers for tsconfig and docgen path mappings.
+ * Shared alias target helpers for tsconfig path mappings.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -20,7 +20,7 @@ const wildcardAliasTargetPattern = /^\.\/.*\*.*$/u;
 const wildcardFileStemPattern = /(?:^|\/)\*\.tsx?$/u;
 
 /**
- * Root alias target emitted into tsconfig/docgen path mappings.
+ * Root alias target emitted into tsconfig path mappings.
  *
  * **Example** (Validate root alias target)
  *
@@ -55,7 +55,7 @@ export const RootAliasTarget = S.String.check(S.isPattern(rootAliasTargetPattern
 export type RootAliasTarget = typeof RootAliasTarget.Type;
 
 /**
- * Wildcard alias target emitted into tsconfig/docgen path mappings.
+ * Wildcard alias target emitted into tsconfig path mappings.
  *
  * **Example** (Validate wildcard alias target)
  *
