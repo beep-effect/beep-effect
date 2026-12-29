@@ -16,3 +16,11 @@ for identity declarations and secondary type errors. Building prerequisites
 with `bunx turbo run build --filter='@beep/lint-rules^...'` restored the
 declarations. Include this step in the focused rule test recipe so a missing
 build output is distinguishable from a rule regression.
+
+## 2026-12-29 · Coverage after consolidating components
+
+On #4070 the coverage check reported zero lines for the retired button.tsx
+even though the replacement covered all four metrics fully. Include a scoped
+coverage comparison against the base in the rename checklist. Regenerate the
+affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
+and review the generated diff for unrelated changes before staging it.

@@ -11304,17 +11304,29 @@
     },
     "@beep/ui": {
       "path": "packages/foundation/ui-system/ui",
-      "lines": 17.28,
-      "statements": 17.26,
-      "branches": 11.86,
-      "functions": 10.8,
+      "lines": 55.28,
+      "statements": 55.29,
+      "branches": 33.33,
+      "functions": 22.48,
       "uncovered": {
-        "lines": 2230,
-        "statements": 2381,
-        "branches": 1575,
-        "functions": 1032
+        "lines": 110,
+        "statements": 114,
+        "branches": 216,
+        "functions": 100
       },
       "files": {
+        "packages/foundation/ui-system/ui/src/components/Button.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/foundation/ui-system/ui/src/components/badge.tsx": {
           "lines": 0,
           "statements": 0,
@@ -11324,18 +11336,6 @@
             "lines": 2,
             "statements": 2,
             "branches": 1,
-            "functions": 1
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/button.tsx": {
-          "lines": 66.66,
-          "statements": 66.66,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 3,
             "functions": 1
           }
         },
@@ -11445,18 +11445,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/ui/button.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 3,
-            "statements": 3,
-            "branches": 3,
-            "functions": 1
           }
         },
         "packages/foundation/ui-system/ui/src/index.ts": {
