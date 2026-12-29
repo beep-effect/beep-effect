@@ -1,13 +1,19 @@
 # @beep/review-domain
 
-The [Review model](src/Review.model.ts) hosts one [Batch](src/Batch/Batch.aggregate.ts)
+The [Review model](src/Review.model.ts) hosts one [ReviewBatch](src/ReviewBatch/ReviewBatch.aggregate.ts)
 per sitting. RecordVerdict assigns an item revision. LockBatch copies the most
 recent judgment and adds a lock time. A tie goes to the later append. The
 revision comes from the highest revision for that item in the sitting, even
 when that row has an older timestamp. The host supplies times and must
 validate historical facts before importing them.
 
-[Batch tests](test/Batch.test.ts) exercise these decisions in memory. The
+Use [reconcileBatch](src/ReviewBatch/ReviewBatch.transition.ts) on the complete
+sitting in append order. Preserve duplicate judgments and original revisions.
+Stop on the first inconsistent fact, including a repeated lock. The returned
+ordinal starts at one within that sitting. Keep the original file positions
+for diagnostics and for ordering judgments across sittings.
+
+[Batch tests](test/ReviewBatch.test.ts) exercise these decisions in memory. The
 practice service still owns writes. The proof fixture below tests a smaller
 model and does not establish the full model’s invariants.
 

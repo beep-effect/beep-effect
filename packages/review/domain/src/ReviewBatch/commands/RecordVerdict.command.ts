@@ -1,10 +1,11 @@
+import { dual } from "effect/Function"
 import * as O from "effect/Option"
 
 import * as Domain from "@alchemy.run/domain"
 
-import type { BatchState } from "../Batch.state.ts"
-import { nextRevision } from "../Batch.state.ts"
-import { BatchLocked } from "../BatchLocked.rejection.ts"
+import { BatchAlreadyLocked } from "../BatchAlreadyLocked.rejection.ts"
+import type { State } from "../ReviewBatch.state.ts"
+import { nextRevision } from "../ReviewBatch.state.ts"
 import * as VerdictRecorded from "../events/VerdictRecorded.event.ts"
 import { Judgment } from "../values/Judgment.value.ts"
 
@@ -14,13 +15,17 @@ import { Judgment } from "../values/Judgment.value.ts"
 export class Command extends Domain.Command("RecordVerdict", {
   input: { judgment: Judgment },
   events: [VerdictRecorded.Event],
-  rejects: [BatchLocked]
+  rejects: [BatchAlreadyLocked]
 }) {}
 
 /** Refuse every write to a closed batch, including withdrawals.
  * @category commands
  */
-export const decide = (state: typeof BatchState.Type, { judgment }: Command) =>
+export const decide: {
+  (command: Command): (state: typeof State.Type) => VerdictRecorded.Event[] | BatchAlreadyLocked
+  (state: typeof State.Type, command: Command): VerdictRecorded.Event[] | BatchAlreadyLocked
+} = dual(2, (state: typeof State.Type, { judgment }: Command) =>
   O.isSome(state.lockedAt)
-    ? BatchLocked.make({ batchId: judgment.batchId, lockedAt: state.lockedAt.value })
+    ? BatchAlreadyLocked.make({ batchId: judgment.batchId, lockedAt: state.lockedAt.value })
     : [VerdictRecorded.Event.make({ judgment, revision: nextRevision(state, judgment.itemId) })]
+)

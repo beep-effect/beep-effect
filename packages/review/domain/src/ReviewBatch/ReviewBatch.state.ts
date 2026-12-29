@@ -1,4 +1,5 @@
 import * as A from "effect/Array"
+import { dual } from "effect/Function"
 import * as Num from "effect/Number"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
@@ -10,13 +11,18 @@ const Revision = S.Struct({ itemId: Judgment.fields.itemId, revision: S.Int.chec
 /** Keep one revision maximum per item independently of judgment recency.
  * @category state
  */
-export const BatchState = S.Struct({
+export const State = S.Struct({
   revisions: S.Array(Revision),
   closing: S.OptionFromOptionalKey(Judgment),
   lockedAt: S.OptionFromOptionalKey(S.DateTimeUtcFromMillis)
 })
 
-const highestRevision = (state: typeof BatchState.Type, itemId: string) =>
+/** An empty sitting has no closing judgment or lock.
+ * @category state
+ */
+export const initial = State.make({ revisions: [], closing: O.none(), lockedAt: O.none() })
+
+const highestRevision = (state: typeof State.Type, itemId: string) =>
   O.match(
     A.findFirst(state.revisions, (entry) => entry.itemId === itemId),
     {
@@ -28,13 +34,18 @@ const highestRevision = (state: typeof BatchState.Type, itemId: string) =>
 /** Allocate from the highest stored revision for this item.
  * @category state
  */
-export const nextRevision = (state: typeof BatchState.Type, itemId: string) =>
-  Num.increment(highestRevision(state, itemId))
+export const nextRevision: {
+  (itemId: string): (state: typeof State.Type) => number
+  (state: typeof State.Type, itemId: string): number
+} = dual(2, (state: typeof State.Type, itemId: string) => Num.increment(highestRevision(state, itemId)))
 
 /** Advance the per-item maximum without renumbering imported facts.
  * @category state
  */
-export const advance = (state: typeof BatchState.Type, row: typeof Revision.Type) =>
+export const advance: {
+  (row: typeof Revision.Type): (state: typeof State.Type) => typeof State.Type.revisions
+  (state: typeof State.Type, row: typeof Revision.Type): typeof State.Type.revisions
+} = dual(2, (state: typeof State.Type, row: typeof Revision.Type) =>
   A.append(
     A.filter(state.revisions, (entry) => entry.itemId !== row.itemId),
     {
@@ -42,3 +53,4 @@ export const advance = (state: typeof BatchState.Type, row: typeof Revision.Type
       revision: Num.max(row.revision, highestRevision(state, row.itemId))
     }
   )
+)
