@@ -4,13 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import type { NextConfig as NextConfigFromNext } from "next";
 
-const $I = $RepoConfigsId.create("next/models/Compiler.schema");
+const $I = $OipWebId.create("next/models/Compiler.schema");
 
 const StringArray = S.String.pipe(S.Array, S.mutable);
 const StringTuple = S.mutable(S.Tuple([S.String, S.String]));
@@ -45,19 +45,7 @@ class EmotionImportMapEntry extends S.Opaque<EmotionImportMapEntry, { readonly b
   )
 ) {}
 
-/**
- * **Example** (Make EmotionConfig with sourceMap)
- *
- * ```ts
- * import { EmotionConfig } from "@beep/repo-configs/next/models/Compiler.schema"
- * const config = EmotionConfig.make({ sourceMap: true })
- * console.log(config)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class EmotionConfig extends S.Opaque<EmotionConfig, { readonly brand: unique symbol }>()(
+class EmotionConfig extends S.Opaque<EmotionConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     sourceMap: S.optionalKey(S.Boolean),
     autoLabel: S.optionalKey(LiteralKit(["dev-only", "always", "never"])),
@@ -70,19 +58,7 @@ export class EmotionConfig extends S.Opaque<EmotionConfig, { readonly brand: uni
   )
 ) {}
 
-/**
- * **Example** (Make StyledComponentsConfig with ssr)
- *
- * ```ts
- * import { StyledComponentsConfig } from "@beep/repo-configs/next/models/Compiler.schema"
- * const config = StyledComponentsConfig.make({ ssr: true })
- * console.log(config)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { readonly brand: unique symbol }>()(
+class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     displayName: S.optionalKey(S.Boolean),
     topLevelImportPaths: S.optionalKey(StringArray),
@@ -105,7 +81,7 @@ export class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { r
  * **Example** (Make ReactCompilerOptions with infer)
  *
  * ```ts
- * import { ReactCompilerOptions } from "@beep/repo-configs/next/models/Compiler.schema"
+ * import { ReactCompilerOptions } from "@/next/models/Compiler.schema"
  * const config = ReactCompilerOptions.make({ compilationMode: "infer" })
  * console.log(config)
  * ```
@@ -172,7 +148,7 @@ class StyledJsxConfig extends S.Opaque<StyledJsxConfig, { readonly brand: unique
  * **Example** (Make CompilerConfig removeConsole)
  *
  * ```ts
- * import { CompilerConfig } from "@beep/repo-configs/next/models/Compiler.schema"
+ * import { CompilerConfig } from "@/next/models/Compiler.schema"
  * const config = CompilerConfig.make({ removeConsole: true })
  * console.log(config)
  * ```
@@ -212,7 +188,7 @@ export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: u
  * ```ts
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
- * import { SassOptions } from "@beep/repo-configs/next"
+ * import { SassOptions } from "@/next"
  * const program = S.decodeUnknownEffect(SassOptions)({ implementation: "sass" })
  * console.log(Effect.runPromise(program))
  * ```
@@ -229,16 +205,4 @@ export const SassOptions = S.declare<SassOptionsFromNext>(isSassOptions, {
   })
 );
 
-/**
- * **Example** (Type annotate SassOptions value)
- *
- * ```ts
- * import type { SassOptions } from "@beep/repo-configs/next"
- * const options: SassOptions = { implementation: "sass" }
- * console.log(options)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SassOptions = typeof SassOptions.Type;
+type SassOptions = typeof SassOptions.Type;

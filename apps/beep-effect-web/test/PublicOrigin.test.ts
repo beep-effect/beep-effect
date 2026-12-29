@@ -1,8 +1,8 @@
 import { IdentityAuthority } from "@beep/identity/Authority";
 import { $I } from "@beep/identity/packages";
-import { PublicOrigin } from "@beep/public-site";
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import * as S from "effect/Schema";
+import { PublicOrigin } from "../src/PublicOrigin.schema.ts";
 
 describe("PublicOrigin", () => {
   it("is the apex literal", () => {

@@ -1,11 +1,11 @@
 /**
- * Public hostnames of the `prod` stage, derived from the `@beep/public-site`
+ * Public hostnames of the `prod` stage, derived from the public
  * origin so the deploy cannot drift from it.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
-import { PublicOrigin } from "@beep/public-site";
+import { PublicOrigin } from "./PublicOrigin.schema.ts";
 
 /**
  * Hostname that serves this app in the `prod` stage.

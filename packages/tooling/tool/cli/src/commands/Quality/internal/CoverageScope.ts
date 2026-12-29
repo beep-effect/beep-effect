@@ -194,7 +194,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/pglite": 4.5,
   "@beep/practice-kg-mcp": 19.1,
   "@beep/practice-service": 14.6,
-  "@beep/public-site": 1.2,
   "@beep/repo-cli": 1191.7,
   "@beep/repo-cli-kit": 37.3,
   "@beep/repo-configs": 3.9,

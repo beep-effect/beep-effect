@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { A, O } from "@beep/utils";
 import bundleAnalyzer from "@next/bundle-analyzer";
@@ -25,7 +25,7 @@ import { defineNextConfig, NextConfig, NextConfig as NextConfigModel } from "./N
 import { SecureHeadersConfig, withSecureHeaders } from "./security/index.ts";
 import type { NextConfig as NextConfigFromNext } from "next";
 
-const $I = $RepoConfigsId.create("next/SharedNextConfig.model");
+const $I = $OipWebId.create("next/SharedNextConfig.model");
 const isFalse = (value: unknown): value is false => Eq.equals(false)(value);
 
 const optional = <Schema extends S.Top>(schema: Schema, description: string) =>
@@ -65,28 +65,7 @@ const AnalyzerLogLevel = LiteralKit(["info", "warn", "error", "silent"]).pipe(
   })
 );
 
-/**
- * **Details**
- *
- * The app entrypoint passes environment values into this data contract. The
- * shared helper decodes only the keys it understands and strips everything
- * else, avoiding hidden ambient `process.env` reads inside repo-configs.
- *
- * **Example** (Making env with toggles)
- *
- * ```ts
- * import { BeepNextConfigEnv } from "@beep/repo-configs/next"
- * const env = BeepNextConfigEnv.make({
- *   ANALYZE: "1",
- *   NEXT_DISABLE_PWA: "1"
- * })
- * console.log(env)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class BeepNextConfigEnv extends S.Opaque<BeepNextConfigEnv, { readonly brand: unique symbol }>()(
+class BeepNextConfigEnv extends S.Opaque<BeepNextConfigEnv, { readonly brand: unique symbol }>()(
   S.Struct({
     ANALYZE: optional(S.String, "Enables bundle analyzer output when set to 1."),
     NEXT_DISABLE_PWA: optional(S.String, "Keeps PWA disabled unless set to 0."),
@@ -100,23 +79,7 @@ export class BeepNextConfigEnv extends S.Opaque<BeepNextConfigEnv, { readonly br
   static readonly decodeResult = S.decodeUnknownResult(BeepNextConfigEnv);
 }
 
-/**
- * **Example** (Emit a static analyzer report without opening a browser)
- *
- * ```ts
- * import { BeepNextBundleAnalyzerConfig, BeepNextBundleAnalyzerConfigOptions } from "@beep/repo-configs/next"
- * import * as S from "effect/Schema"
- *
- * const analyzer = BeepNextBundleAnalyzerConfigOptions.make({ enabled: true, openAnalyzer: false, analyzerMode: "static" })
- *
- * console.log(S.is(BeepNextBundleAnalyzerConfig)(analyzer)) // => true
- * console.log(analyzer.analyzerMode) // => "static"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class BeepNextBundleAnalyzerConfigOptions extends S.Opaque<
+class BeepNextBundleAnalyzerConfigOptions extends S.Opaque<
   BeepNextBundleAnalyzerConfigOptions,
   { readonly brand: unique symbol }
 >()(
@@ -132,64 +95,15 @@ export class BeepNextBundleAnalyzerConfigOptions extends S.Opaque<
   )
 ) {}
 
-/**
- * **Example** (Making static analyzer config)
- *
- * ```ts
- * import { BeepNextBundleAnalyzerConfig } from "@beep/repo-configs/next"
- * const config = BeepNextBundleAnalyzerConfig.make({
- *   analyzerMode: "static",
- *   openAnalyzer: false
- * })
- * console.log(config)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const BeepNextBundleAnalyzerConfig = S.Union([S.Literal(false), BeepNextBundleAnalyzerConfigOptions]).pipe(
+const BeepNextBundleAnalyzerConfig = S.Union([S.Literal(false), BeepNextBundleAnalyzerConfigOptions]).pipe(
   $I.annoteSchema("BeepNextBundleAnalyzerConfig", {
     description: "Bundle analyzer feature configuration for the shared Next.js preset.",
   })
 );
 
-/**
- * **Example** (Typing enabled analyzer config)
- *
- * ```ts
- * import type { BeepNextBundleAnalyzerConfig } from "@beep/repo-configs/next"
- * import { BeepNextBundleAnalyzerConfigOptions } from "@beep/repo-configs/next"
- *
- * const disabled: BeepNextBundleAnalyzerConfig = false
- * const enabled: BeepNextBundleAnalyzerConfig = BeepNextBundleAnalyzerConfigOptions.make({ enabled: true })
- * console.log(disabled, enabled)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type BeepNextBundleAnalyzerConfig = typeof BeepNextBundleAnalyzerConfig.Type;
+type BeepNextBundleAnalyzerConfig = typeof BeepNextBundleAnalyzerConfig.Type;
 
-/**
- * **Details**
- *
- * The `extension` webpack rule condition defaults to matching `.md` and `.mdx` files.
- *
- * **Example** (Accept the default Markdown extensions)
- *
- * ```ts
- * import { BeepNextMdxConfigOptions } from "@beep/repo-configs/next"
- *
- * const mdx = BeepNextMdxConfigOptions.make({})
- *
- * console.log(mdx.extension.test("intro.mdx")) // => true
- * console.log(mdx.extension.test("intro.tsx")) // => false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions, { readonly brand: unique symbol }>()(
+class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     extension: S.RegExp.pipe(
       S.withConstructorDefault(Effect.succeed(DEFAULT_MDX_EXTENSION)),
@@ -209,7 +123,7 @@ export class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions,
  * **Example** (Making MDX extension config)
  *
  * ```ts
- * import { BeepNextMdxConfig } from "@beep/repo-configs/next"
+ * import { BeepNextMdxConfig } from "@/next"
  * const config = BeepNextMdxConfig.make({
  *   extension: /\.(md|mdx)$/
  * })
@@ -225,46 +139,9 @@ export const BeepNextMdxConfig = S.Union([S.Literal(false), BeepNextMdxConfigOpt
   })
 );
 
-/**
- * **Example** (Typing MDX extension config)
- *
- * ```ts
- * import { strictEqual } from "node:assert/strict"
- * import type { BeepNextMdxConfig } from "@beep/repo-configs/next"
- * import { BeepNextMdxConfigOptions } from "@beep/repo-configs/next"
- *
- * const options = BeepNextMdxConfigOptions.make({})
- * const disabled: BeepNextMdxConfig = false
- * const enabled: BeepNextMdxConfig = options
- *
- * strictEqual(options.extension.test("page.mdx"), true)
- * console.log(disabled, enabled)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type BeepNextMdxConfig = typeof BeepNextMdxConfig.Type;
+type BeepNextMdxConfig = typeof BeepNextMdxConfig.Type;
 
-/**
- * **Details**
- *
- * `swSrc` defaults to `src/app/sw.ts` and `swDest` to `public/sw.js`.
- *
- * **Example** (Enable the service worker with default paths)
- *
- * ```ts
- * import { BeepNextPwaConfigOptions } from "@beep/repo-configs/next"
- *
- * const pwa = BeepNextPwaConfigOptions.make({ enabled: true, reloadOnOnline: true })
- *
- * console.log([pwa.swSrc, pwa.swDest]) // => ["src/app/sw.ts", "public/sw.js"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { readonly brand: unique symbol }>()(
+class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     enabled: optional(S.Boolean, "Overrides the decoded NEXT_DISABLE_PWA env toggle."),
     swSrc: S.String.pipe(
@@ -300,7 +177,7 @@ export class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions,
  * **Example** (Making PWA service worker config)
  *
  * ```ts
- * import { BeepNextPwaConfig } from "@beep/repo-configs/next"
+ * import { BeepNextPwaConfig } from "@/next"
  * const config = BeepNextPwaConfig.make({
  *   swSrc: "src/app/sw.ts",
  *   swDest: "public/sw.js"
@@ -317,42 +194,9 @@ export const BeepNextPwaConfig = S.Union([S.Literal(false), BeepNextPwaConfigOpt
   })
 );
 
-/**
- * **Example** (Typing disabled PWA config)
- *
- * ```ts
- * import { strictEqual } from "node:assert/strict"
- * import { BeepNextPwaConfigOptions } from "@beep/repo-configs/next"
- *
- * const config = BeepNextPwaConfigOptions.make({ enabled: false })
- *
- * strictEqual(config.swSrc, "src/app/sw.ts")
- * strictEqual(config.swDest, "public/sw.js")
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type BeepNextPwaConfig = typeof BeepNextPwaConfig.Type;
+type BeepNextPwaConfig = typeof BeepNextPwaConfig.Type;
 
-/**
- * **Example** (Decoding options with Effect)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import * as S from "effect/Schema"
- * import { BeepNextConfigOptions } from "@beep/repo-configs/next"
- * const program = S.decodeUnknownEffect(BeepNextConfigOptions)({
- *   repoRoot: "/repo",
- *   allowedDevOrigins: ["oip-web.beep.localhost"]
- * })
- * console.log(Effect.runPromise(program))
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly brand: unique symbol }>()(
+class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     repoRoot: S.String.annotateKey({
       description: "Absolute repository root used for tracing and Turbopack roots.",
@@ -391,7 +235,7 @@ export class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { rea
  * **Example** (Typing options with env)
  *
  * ```ts
- * import type { BeepNextConfigOptionsInput } from "@beep/repo-configs/next"
+ * import type { BeepNextConfigOptionsInput } from "@/next"
  * const options: BeepNextConfigOptionsInput = {
  *   repoRoot: "/repo",
  *   allowedDevOrigins: ["oip-web.beep.localhost"],
@@ -413,7 +257,7 @@ export type BeepNextConfigOptionsInput = Omit<typeof BeepNextConfigOptions.Encod
  * **Example** (Identity plugin function)
  *
  * ```ts
- * import type { NextConfigPlugin } from "@beep/repo-configs/next"
+ * import type { NextConfigPlugin } from "@/next"
  * const plugin: NextConfigPlugin = (config) => config
  * console.log(plugin)
  * ```
@@ -578,7 +422,7 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { decodeBeepNextConfigEnv } from "@beep/repo-configs/next"
+ * import { decodeBeepNextConfigEnv } from "@/next"
  * const program = decodeBeepNextConfigEnv({ ANALYZE: "1" })
  * console.log(Effect.runPromise(program))
  * ```
@@ -595,7 +439,7 @@ export const decodeBeepNextConfigEnv: (input: unknown) => Effect.Effect<BeepNext
  * **Example** (Sync decoding PWA toggle)
  *
  * ```ts
- * import { defineBeepNextConfigEnv } from "@beep/repo-configs/next"
+ * import { defineBeepNextConfigEnv } from "@/next"
  * const env = defineBeepNextConfigEnv({ NEXT_DISABLE_PWA: "0" })
  * console.log(env)
  * ```
@@ -614,7 +458,7 @@ export const defineBeepNextConfigEnv = (env: unknown): BeepNextConfigEnv =>
  * **Example** (Composing plugins left-to-right)
  *
  * ```ts
- * import { composeNextConfig } from "@beep/repo-configs/next"
+ * import { composeNextConfig } from "@/next"
  * const config = composeNextConfig({ reactStrictMode: true }, [
  *   (current) => ({ ...current, poweredByHeader: false })
  * ])
@@ -642,7 +486,7 @@ export const composeNextConfig: {
  * **Example** (Building shared base config)
  *
  * ```ts
- * import { makeBeepNextBaseConfig } from "@beep/repo-configs/next"
+ * import { makeBeepNextBaseConfig } from "@/next"
  * const config = makeBeepNextBaseConfig({
  *   repoRoot: "/repo",
  *   allowedDevOrigins: ["oip-web.beep.localhost"]
@@ -669,7 +513,7 @@ export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): Nex
  * **Example** (Defining full preset config)
  *
  * ```ts
- * import { defineBeepNextConfig } from "@beep/repo-configs/next"
+ * import { defineBeepNextConfig } from "@/next"
  * const config = defineBeepNextConfig({
  *   repoRoot: "/repo",
  *   allowedDevOrigins: ["oip-web.beep.localhost"],

@@ -42,7 +42,7 @@
       "name": "@beep/beep-effect-web",
       "version": "0.0.0",
       "dependencies": {
-        "@beep/public-site": "workspace:^",
+        "@beep/identity": "workspace:^",
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-start": "catalog:",
         "effect": "catalog:",
@@ -73,7 +73,6 @@
       "dependencies": {
         "@beep/hubspot": "workspace:^",
         "@beep/identity": "workspace:^",
-        "@beep/repo-configs": "workspace:^",
         "@beep/sanity": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/ui": "workspace:^",
@@ -756,19 +755,6 @@
         "vitest": "catalog:",
       },
     },
-    "packages/foundation/modeling/public-site": {
-      "name": "@beep/public-site",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
     "packages/foundation/modeling/schema": {
       "name": "@beep/schema",
       "version": "0.1.2",
@@ -1367,27 +1353,15 @@
       "dependencies": {
         "@beep/identity": "workspace:^",
         "@beep/jsonc": "workspace:^",
-        "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "@effect/platform-node": "catalog:",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
-        "@next/bundle-analyzer": "catalog:",
-        "@next/mdx": "catalog:",
-        "@serwist/next": "catalog:",
         "@types/node": "catalog:",
         "@typescript/native": "catalog:",
-        "next": "catalog:",
-      },
-      "peerDependencies": {
-        "@next/bundle-analyzer": "catalog:",
-        "@next/mdx": "catalog:",
-        "@serwist/next": "catalog:",
-        "next": "catalog:",
       },
     },
     "packages/tooling/test-kit/fc-runs": {
@@ -1895,8 +1869,6 @@
     "@beep/practice-kg-mcp": ["@beep/practice-kg-mcp@workspace:apps/practice-kg-mcp"],
 
     "@beep/practice-service": ["@beep/practice-service@workspace:apps/practice-service"],
-
-    "@beep/public-site": ["@beep/public-site@workspace:packages/foundation/modeling/public-site"],
 
     "@beep/repo-cli": ["@beep/repo-cli@workspace:packages/tooling/tool/cli"],
 

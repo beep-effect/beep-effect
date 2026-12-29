@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
@@ -14,7 +14,7 @@ import { SizeLimit } from "./Shared.schema.ts";
 import { SubresourceIntegrityAlgorithm } from "./SubresourceIntegrityPlugin.schema.ts";
 import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js";
 
-const $I = $RepoConfigsId.create("next/models/ExperimentalConfig.schema");
+const $I = $OipWebId.create("next/models/ExperimentalConfig.schema");
 
 const StringArray = S.String.pipe(S.Array, S.mutable);
 const UnknownRecord = S.Record(S.String, S.Unknown);
@@ -87,21 +87,7 @@ const OnBeforeDeferredEntries = S.declare<NonNullable<ExperimentalConfigFromNext
   })
 );
 
-/**
- * **Example** (Define an hourly cache profile)
- *
- * ```ts
- * import { CacheLifeProfile } from "@beep/repo-configs/next"
- *
- * const hourly = CacheLifeProfile.make({ stale: 300, revalidate: 3_600, expire: 86_400 })
- *
- * console.log(hourly.revalidate) // => 3600
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class CacheLifeProfile extends S.Opaque<CacheLifeProfile, { readonly brand: unique symbol }>()(
+class CacheLifeProfile extends S.Opaque<CacheLifeProfile, { readonly brand: unique symbol }>()(
   S.Struct({
     stale: S.optionalKey(S.Finite),
     revalidate: S.optionalKey(S.Finite),
@@ -115,21 +101,7 @@ export class CacheLifeProfile extends S.Opaque<CacheLifeProfile, { readonly bran
 
 const CacheLife = S.Record(S.String, CacheLifeProfile);
 
-/**
- * **Example** (Cap inlined prefetch payloads)
- *
- * ```ts
- * import { PrefetchInliningOptions } from "@beep/repo-configs/next"
- *
- * const inlining = PrefetchInliningOptions.make({ maxSize: 2_048, maxBundleSize: 16_384 })
- *
- * console.log(inlining.maxBundleSize) // => 16384
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class PrefetchInliningOptions extends S.Opaque<PrefetchInliningOptions, { readonly brand: unique symbol }>()(
+class PrefetchInliningOptions extends S.Opaque<PrefetchInliningOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     maxSize: S.optionalKey(S.Finite),
     maxBundleSize: S.optionalKey(S.Finite),
@@ -142,28 +114,7 @@ export class PrefetchInliningOptions extends S.Opaque<PrefetchInliningOptions, {
 
 const PrefetchInlining = S.Union([S.Boolean, PrefetchInliningOptions]);
 
-/**
- * **Details**
- *
- * The static stale time must be at least 30 seconds.
- *
- * **Example** (Reject a static stale time under 30 seconds)
- *
- * ```ts
- * import * as Exit from "effect/Exit"
- * import * as S from "effect/Schema"
- * import { StaleTimes } from "@beep/repo-configs/next"
- *
- * const decode = S.decodeUnknownExit(StaleTimes)
- *
- * console.log(Exit.isSuccess(decode({ dynamic: 0, static: 180 }))) // => true
- * console.log(Exit.isSuccess(decode({ static: 10 }))) // => false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class StaleTimes extends S.Opaque<StaleTimes, { readonly brand: unique symbol }>()(
+class StaleTimes extends S.Opaque<StaleTimes, { readonly brand: unique symbol }>()(
   S.Struct({
     dynamic: S.optionalKey(S.Finite),
     static: S.optionalKey(
@@ -184,21 +135,7 @@ export class StaleTimes extends S.Opaque<StaleTimes, { readonly brand: unique sy
   )
 ) {}
 
-/**
- * **Example** (Polyfill by usage for older browsers)
- *
- * ```ts
- * import { SwcEnvOptions } from "@beep/repo-configs/next"
- *
- * const env = SwcEnvOptions.make({ mode: "usage", coreJs: "3.38", shippedProposals: true })
- *
- * console.log(env.mode) // => "usage"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SwcEnvOptions extends S.Opaque<SwcEnvOptions, { readonly brand: unique symbol }>()(
+class SwcEnvOptions extends S.Opaque<SwcEnvOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     mode: S.optionalKey(SwcEnvMode),
     coreJs: S.optionalKey(S.String),
@@ -216,21 +153,7 @@ export class SwcEnvOptions extends S.Opaque<SwcEnvOptions, { readonly brand: uni
   )
 ) {}
 
-/**
- * **Example** (Emit SHA-384 subresource integrity hashes)
- *
- * ```ts
- * import { SriConfig } from "@beep/repo-configs/next"
- *
- * const sri = SriConfig.make({ algorithm: "sha384" })
- *
- * console.log(sri.algorithm) // => "sha384"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SriConfig extends S.Opaque<SriConfig, { readonly brand: unique symbol }>()(
+class SriConfig extends S.Opaque<SriConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     algorithm: S.optionalKey(SubresourceIntegrityAlgorithm),
   }).pipe(
@@ -240,21 +163,7 @@ export class SriConfig extends S.Opaque<SriConfig, { readonly brand: unique symb
   )
 ) {}
 
-/**
- * **Example** (Compile GitHub-flavored MDX with the Rust compiler)
- *
- * ```ts
- * import { MdxRsConfig } from "@beep/repo-configs/next"
- *
- * const mdxRs = MdxRsConfig.make({ mdxType: "gfm", jsxRuntime: "automatic", providerImportSource: "@mdx-js/react" })
- *
- * console.log(mdxRs.mdxType) // => "gfm"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class MdxRsConfig extends S.Opaque<MdxRsConfig, { readonly brand: unique symbol }>()(
+class MdxRsConfig extends S.Opaque<MdxRsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     development: S.optionalKey(S.Boolean),
     jsx: S.optionalKey(S.Boolean),
@@ -269,22 +178,7 @@ export class MdxRsConfig extends S.Opaque<MdxRsConfig, { readonly brand: unique 
   )
 ) {}
 
-/**
- * **Example** (Allow larger form uploads from one origin)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { ServerActions } from "@beep/repo-configs/next"
- *
- * const actions = S.decodeUnknownSync(ServerActions)({ bodySizeLimit: "4mb", allowedOrigins: ["app.oip.law"] })
- *
- * console.log(actions.bodySizeLimit) // => "4mb"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ServerActions extends S.Opaque<ServerActions, { readonly brand: unique symbol }>()(
+class ServerActions extends S.Opaque<ServerActions, { readonly brand: unique symbol }>()(
   S.Struct({
     bodySizeLimit: S.optionalKey(SizeLimit),
     allowedOrigins: S.optionalKey(StringArray),
@@ -295,24 +189,7 @@ export class ServerActions extends S.Opaque<ServerActions, { readonly brand: uni
   )
 ) {}
 
-/**
- * Slow module detection configuration: modules whose build time exceeds the threshold, in
- * milliseconds, are reported.
- *
- * **Example** (Flag modules that take longer than 500 ms to build)
- *
- * ```ts
- * import { SlowModuleDetection } from "@beep/repo-configs/next"
- *
- * const detection = SlowModuleDetection.make({ buildTimeThresholdMs: 500 })
- *
- * console.log(detection.buildTimeThresholdMs) // => 500
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class SlowModuleDetection extends S.Opaque<SlowModuleDetection, { readonly brand: unique symbol }>()(
+class SlowModuleDetection extends S.Opaque<SlowModuleDetection, { readonly brand: unique symbol }>()(
   S.Struct({
     buildTimeThresholdMs: S.Int.annotateKey({ description: "Build time threshold in milliseconds." }),
   }).pipe(
@@ -322,21 +199,7 @@ export class SlowModuleDetection extends S.Opaque<SlowModuleDetection, { readonl
   )
 ) {}
 
-/**
- * **Example** (Forward browser warnings to the dev terminal)
- *
- * ```ts
- * import { BrowserDebugInfoInTerminalOptions } from "@beep/repo-configs/next"
- *
- * const debug = BrowserDebugInfoInTerminalOptions.make({ level: "warn", depthLimit: 3, showSourceLocation: true })
- *
- * console.log(debug.level) // => "warn"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class BrowserDebugInfoInTerminalOptions extends S.Opaque<
+class BrowserDebugInfoInTerminalOptions extends S.Opaque<
   BrowserDebugInfoInTerminalOptions,
   { readonly brand: unique symbol }
 >()(
@@ -360,7 +223,7 @@ const SwcPlugins = S.Tuple([S.String, UnknownRecord]).pipe(S.mutable, S.Array, S
  * **Example** (Creating ExperimentalConfig with options)
  *
  * ```ts
- * import { ExperimentalConfig } from "@beep/repo-configs/next/models/ExperimentalConfig.schema"
+ * import { ExperimentalConfig } from "@/next/models/ExperimentalConfig.schema"
  * const config = ExperimentalConfig.make({
  *   cssChunking: true,
  *   useNodeStreams: true

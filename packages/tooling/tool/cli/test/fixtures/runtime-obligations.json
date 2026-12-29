@@ -44,7 +44,6 @@
     "@beep/pglite",
     "@beep/practice-kg-mcp",
     "@beep/practice-service",
-    "@beep/public-site",
     "@beep/repo-cli",
     "@beep/repo-cli-kit",
     "@beep/repo-configs",

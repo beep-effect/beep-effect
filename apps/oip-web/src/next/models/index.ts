@@ -9,7 +9,7 @@
  * **Example** (Import AllowedDevOrigin schema)
  *
  * ```ts
- * import { AllowedDevOrigin } from "@beep/repo-configs/next"
+ * import { AllowedDevOrigin } from "@/next"
  * const schema = AllowedDevOrigin
  * console.log(schema)
  * ```
@@ -22,7 +22,7 @@ export * from "./AllowedDevOrigin.schema.ts";
  * **Example** (Import CompilerConfig schema)
  *
  * ```ts
- * import { CompilerConfig } from "@beep/repo-configs/next"
+ * import { CompilerConfig } from "@/next"
  * const schema = CompilerConfig
  * console.log(schema)
  * ```
@@ -37,7 +37,7 @@ export * from "./Compiler.schema.ts";
  * **Example** (Import TypeScriptConfig schema)
  *
  * ```ts
- * import { TypeScriptConfig } from "@beep/repo-configs/next"
+ * import { TypeScriptConfig } from "@/next"
  * const schema = TypeScriptConfig
  * console.log(schema)
  * ```
@@ -52,7 +52,7 @@ export * from "./ConfigPrimitives.schema.ts";
  * **Example** (Import ExperimentalConfig schema)
  *
  * ```ts
- * import { ExperimentalConfig } from "@beep/repo-configs/next"
+ * import { ExperimentalConfig } from "@/next"
  * const schema = ExperimentalConfig
  * console.log(schema)
  * ```
@@ -65,7 +65,7 @@ export * from "./ExperimentalConfig.schema.ts";
  * **Example** (Import ImageConfig schema)
  *
  * ```ts
- * import { ImageConfig } from "@beep/repo-configs/next"
+ * import { ImageConfig } from "@/next"
  * const schema = ImageConfig
  * console.log(schema)
  * ```
@@ -80,7 +80,7 @@ export * from "./ImageConfig.schema.ts";
  * **Example** (Import SizeLimit schema)
  *
  * ```ts
- * import { SizeLimit } from "@beep/repo-configs/next"
+ * import { SizeLimit } from "@/next"
  * const schema = SizeLimit
  * console.log(schema)
  * ```
@@ -93,7 +93,7 @@ export * from "./Shared.schema.ts";
  * **Example** (Import SubresourceIntegrityAlgorithm schema)
  *
  * ```ts
- * import { SubresourceIntegrityAlgorithm } from "@beep/repo-configs/next"
+ * import { SubresourceIntegrityAlgorithm } from "@/next"
  * const schema = SubresourceIntegrityAlgorithm
  * console.log(schema)
  * ```
@@ -106,7 +106,7 @@ export * from "./SubresourceIntegrityPlugin.schema.ts";
  * **Example** (Import TurbopackOptions schema)
  *
  * ```ts
- * import { TurbopackOptions } from "@beep/repo-configs/next"
+ * import { TurbopackOptions } from "@/next"
  * const schema = TurbopackOptions
  * console.log(schema)
  * ```

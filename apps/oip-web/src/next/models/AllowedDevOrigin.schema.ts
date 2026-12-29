@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import * as S from "effect/Schema";
 
-const $I = $RepoConfigsId.create("next/models/AllowedDevOrigin.schema");
+const $I = $OipWebId.create("next/models/AllowedDevOrigin.schema");
 
 const allowedDevOriginPattern =
   /^(?:\*\.)?(?:localhost|[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)$/;
@@ -18,7 +18,7 @@ const allowedDevOriginPattern =
  * ```ts
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
- * import { AllowedDevOrigin } from "@beep/repo-configs/next"
+ * import { AllowedDevOrigin } from "@/next"
  * const program = S.decodeUnknownEffect(AllowedDevOrigin)("*.local-origin.dev")
  * console.log(Effect.runPromise(program))
  * ```
@@ -51,7 +51,7 @@ export const AllowedDevOrigin = S.Trim.check(
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { AllowedDevOrigin } from "@beep/repo-configs/next"
+ * import { AllowedDevOrigin } from "@/next"
  * const origin: AllowedDevOrigin = S.decodeSync(AllowedDevOrigin)("local-origin.dev")
  * console.log(origin)
  * ```
