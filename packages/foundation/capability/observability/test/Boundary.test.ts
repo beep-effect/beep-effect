@@ -93,7 +93,7 @@ describe("Boundary", () => {
         )
 
         expect(browserTsconfig.compilerOptions.types).toStrictEqual([])
-        expect(browserTsconfig.include).toStrictEqual(["./browser-safe.ts", "./browser/optional-node.d.ts"])
+        expect(browserTsconfig.include).toStrictEqual(["./browser/browser-safe.ts", "./browser/optional-node.d.ts"])
       }),
     { timeout: 60_000 }
   )

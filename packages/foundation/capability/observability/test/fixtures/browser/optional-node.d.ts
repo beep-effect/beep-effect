@@ -1,25 +1,17 @@
-// oxlint-disable-next-line typescript/no-explicit-any -- Node's own types must stay out of the browser program. Owner: @beep/observability. Exit: @beep/utils reads Node without naming its types.
-type UntypedNodeValue = any;
-
 declare module "node:fs" {
-  const fs: UntypedNodeValue;
-  namespace fs {
-    type Dirent = UntypedNodeValue;
-    type Stats = UntypedNodeValue;
-  }
-  export = fs;
+  export function existsSync(path: string): boolean;
 }
 
-declare module "node:path";
-
-declare module "node:url";
-
-declare namespace NodeJS {
-  type ErrnoException = Error & { readonly code?: string; readonly syscall?: string };
+declare module "node:url" {
+  export function fileURLToPath(url: URL): string;
+  export function pathToFileURL(path: string): URL;
 }
 
 declare var process: {
   readonly arch?: string;
-  readonly getBuiltinModule?: (id: string) => UntypedNodeValue;
+  readonly getBuiltinModule?: {
+    (id: "node:fs"): typeof import("node:fs");
+    (id: "node:url"): typeof import("node:url");
+  };
   readonly platform?: string;
 };
