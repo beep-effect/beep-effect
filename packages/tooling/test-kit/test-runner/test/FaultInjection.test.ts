@@ -1,3 +1,4 @@
+import { UnknownFaultKeyError } from "@beep/test-runner/internal/faults";
 import { InvalidFaultCountError, MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import { assertExitFailure } from "@effect/vitest/utils";
@@ -542,6 +543,17 @@ describe("MemoryFileSystem fault factories", () => {
       const readTwice23 = yield* readTwice();
       assert.strictEqual(readTwice23, "{}");
       assert.strictEqual(calls, 2);
+    })
+  );
+});
+
+describe("unknown fault keys are a wiring bug", () => {
+  const typo = deliberatelyInvalid<never>({ readFileSting: () => undefined });
+  it.effect("makeFaulty rejects an unknown method name at construction, naming it", () =>
+    Effect.gen(function* () {
+      const fs = yield* MemoryFileSystem.make;
+      assert.throws(() => MemoryFileSystem.makeFaulty(fs, typo), UnknownFaultKeyError, /readFileSting/);
+      assert.throws(() => MemoryFileSystem.makeFaulty(fs, () => typo), UnknownFaultKeyError, /readFileSting/);
     })
   );
 });
