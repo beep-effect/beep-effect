@@ -28,6 +28,5 @@
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export type NonEmpty<T extends string = string> = T extends "" ? never : T

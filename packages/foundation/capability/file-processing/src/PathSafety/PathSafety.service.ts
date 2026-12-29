@@ -26,6 +26,8 @@ import { PathSafetyError } from "./PathSafety.errors.ts"
  * `Path.relative`, so separator, drive, and case behavior comes from the active
  * platform instead of string-style inference.
  *
+ * The candidate matches if it is the root itself or one of its descendants.
+ *
  * **Example** (Check a resolved descendant)
  *
  * ```ts
@@ -44,11 +46,7 @@ import { PathSafetyError } from "./PathSafety.errors.ts"
  * Effect.runPromise(program).then(console.log) // true
  * ```
  *
- * @param path - Platform path service used for the comparison.
- * @param options - Canonical root and candidate paths to compare.
- * @returns `true` when the candidate is the root or one of its descendants.
  * @category predicates
- * @since 0.0.0
  */
 export const isResolvedPathWithinRoot: {
   (options: { readonly root: string; readonly candidate: string }): (path: Path.Path) => boolean
@@ -83,6 +81,8 @@ const canonicalizeRoot = (fs: FileSystem.FileSystem, root: string, candidate: st
  * the actual read or write. Non-regular/device-file rejection is out of scope
  * and left to callers.
  *
+ * The platform `Path` service resolves the candidate. The guard reads canonical paths through `FileSystem.realPath`.
+ *
  * **Example** (Resolve candidate under root)
  *
  * ```ts
@@ -99,9 +99,7 @@ const canonicalizeRoot = (fs: FileSystem.FileSystem, root: string, candidate: st
  * Effect.runPromise(program).then(console.log) // true
  * ```
  *
- * @effects Reads canonical filesystem paths through `FileSystem.realPath` and depends on the platform `Path` service for candidate resolution.
  * @category guards
- * @since 0.0.0
  */
 export const resolvePathWithinRoot: (options: {
   readonly root: string
@@ -186,6 +184,8 @@ const resolveCandidateWithinCanonicalRoot: (
  * `FileSystem.realPath`. Candidate paths and their deepest existing ancestors
  * are still canonicalized on every invocation.
  *
+ * The platform `Path` service resolves the candidate. Only the candidate goes through `FileSystem.realPath`.
+ *
  * **Example** (Resolve under pinned root)
  *
  * ```ts
@@ -204,9 +204,7 @@ const resolveCandidateWithinCanonicalRoot: (
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Canonicalizes the candidate path through `FileSystem.realPath` and depends on the platform `Path` service for candidate resolution; never re-canonicalizes the authority root.
  * @category guards
- * @since 0.0.0
  */
 export const resolvePathWithinCanonicalRoot: (options: {
   readonly canonicalRoot: string

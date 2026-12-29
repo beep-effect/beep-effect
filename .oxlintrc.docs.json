@@ -25,7 +25,8 @@
     "**/*.spec.ts",
     "**/*.spec.tsx",
     "**/*.stories.tsx",
-    "**/test/**",
+    "**/test/**/*",
+    "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
     "**/tests/**",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**"
@@ -33,8 +34,20 @@
   "rules": {},
   "overrides": [
     {
-      "files": ["packages/foundation/ui-system/ui/src/**/*.{ts,tsx}"],
-      "rules": { "beep/declaration-tags": "error" }
+      "files": [
+        "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
+        "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
+        "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/github-commands/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/identity/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
+        "packages/foundation/primitive/types/src/**/*.{ts,tsx}",
+        "packages/foundation/ui-system/ui/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "beep/declaration-tags": "error"
+      }
     },
     {
       "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],

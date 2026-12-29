@@ -73,7 +73,6 @@ const renderLineBreakSliceEnd = (nextIndex: number, gotCR: boolean): number => (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 class StringReplaceAllOptionsModel extends S.Opaque<StringReplaceAllOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -112,7 +111,6 @@ export const stringReplaceAll: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 class StringEncaseCrlfOptionsModel extends S.Opaque<StringEncaseCrlfOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({

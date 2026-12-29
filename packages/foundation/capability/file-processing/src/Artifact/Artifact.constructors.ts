@@ -21,6 +21,10 @@ const artifactIdTextEncoder = new TextEncoder()
 /**
  * Derive a stable artifact identifier from deterministic artifact parts.
  *
+ * **Details**
+ *
+ * The `Digest.Digest` service hashes the joined parts. Decoding the derived identifier can fail with `SchemaError`.
+ *
  * **Example** (Derive id from artifact parts)
  *
  * ```ts
@@ -35,9 +39,7 @@ const artifactIdTextEncoder = new TextEncoder()
  * Effect.runPromise(program.pipe(Effect.provide(BunCrypto.layer))).then((valid) => console.log(valid)) // true
  * ```
  *
- * @effects Requires `Digest.Digest` to hash the joined artifact parts and may fail with `SchemaError` when the derived identifier cannot be decoded.
  * @category constructors
- * @since 0.0.0
  */
 export const deriveArtifactId = Effect.fn("Artifact.deriveArtifactId")(function* (
   parts: ReadonlyArray<string>

@@ -50,7 +50,6 @@ import { LayerFilteredDevToolsOptions, layerFilteredDevTools } from "./DevTools.
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerLocalLgtmServer: {
   (

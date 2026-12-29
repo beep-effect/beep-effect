@@ -34,7 +34,6 @@ const $I = $ObservabilityId.create("server/Config")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ServerObservabilityConfig extends S.Opaque<ServerObservabilityConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +81,6 @@ export class ServerObservabilityConfig extends S.Opaque<ServerObservabilityConfi
  * ```
  *
  * @category observability
- * @since 0.0.0
  */
 export const toOtlpResource = (config: ServerObservabilityConfig) => ({
   serviceName: config.serviceName,

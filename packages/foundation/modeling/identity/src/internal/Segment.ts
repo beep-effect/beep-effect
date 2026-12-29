@@ -39,7 +39,6 @@ const SegmentCheck = S.makeFilterGroup(
  * Schema for one identity segment: non-empty, with no leading or trailing slash.
  *
  * @category validation
- * @since 0.0.0
  */
 export const SegmentSchema = S.String.check(SegmentCheck)
 
@@ -64,7 +63,6 @@ const ModuleSegmentCheck = S.makeFilterGroup(
  * Schema for a module segment: an identity segment safe for a generated accessor name.
  *
  * @category validation
- * @since 0.0.0
  */
 export const ModuleSegmentSchema = SegmentSchema.check(ModuleSegmentCheck)
 
@@ -72,7 +70,6 @@ export const ModuleSegmentSchema = SegmentSchema.check(ModuleSegmentCheck)
  * Schema for a normalized package base segment.
  *
  * @category validation
- * @since 0.0.0
  */
 export const BaseSegmentSchema = S.String.check(
   S.isNonEmpty({
@@ -89,7 +86,6 @@ export const BaseSegmentSchema = S.String.check(
  * Return the segment unchanged, or throw the schema error the segment grammar raises.
  *
  * @category validation
- * @since 0.0.0
  */
 export const validateSegment = <const Segment extends TString.NonEmpty>(segment: Segment): Segment => {
   SegmentSchema.make(segment)
@@ -100,7 +96,6 @@ export const validateSegment = <const Segment extends TString.NonEmpty>(segment:
  * Return the module segment unchanged, or throw the schema error the module grammar raises.
  *
  * @category validation
- * @since 0.0.0
  */
 export const validateModuleSegment = <const Segment extends TString.NonEmpty>(segment: Segment): Segment => {
   ModuleSegmentSchema.make(segment)

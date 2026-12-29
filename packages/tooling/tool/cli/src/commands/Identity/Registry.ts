@@ -519,7 +519,6 @@ ${authority}/**
  * Every registry namespace: its IRI and its live term locals, keyed by prefix.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryVocab = ${recordBody(vocab)} as const satisfies Readonly<
   Record<string, { readonly iri: string; readonly terms: ReadonlyArray<string> }>
@@ -529,7 +528,6 @@ export const RegistryVocab = ${recordBody(vocab)} as const satisfies Readonly<
  * Every bound code identity: the CURIE and IRI of the term it is bound to.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryBindings = ${recordBody(bindings)} as const satisfies Readonly<
   Record<string, { readonly curie: string; readonly iri: string }>
@@ -539,7 +537,6 @@ export const RegistryBindings = ${recordBody(bindings)} as const satisfies Reado
  * Every deprecated term IRI: the release that deprecated it and its replacement, when one exists.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryDeprecations = ${recordBody(deprecations)} as const satisfies Readonly<
   Record<string, { readonly since: string; readonly replacement?: string }>

@@ -36,7 +36,6 @@ const $I = $ObservabilityId.create("catalog/Catalog.literals")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TelemetryTier = LiteralKit(["shape-only", "standard", "dev-verbose"]).pipe(
   $I.annoteSchema("TelemetryTier", {
@@ -46,7 +45,6 @@ export const TelemetryTier = LiteralKit(["shape-only", "standard", "dev-verbose"
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TelemetryTier = typeof TelemetryTier.Type
 
@@ -71,7 +69,6 @@ const TelemetryTierOrder: Order.Order<TelemetryTier> = Order.mapInput(Order.Numb
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const stricterTier: {
   (that: TelemetryTier): (self: TelemetryTier) => TelemetryTier
@@ -91,7 +88,6 @@ export const stricterTier: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isStricterTier: {
   (that: TelemetryTier): (self: TelemetryTier) => boolean
@@ -115,7 +111,6 @@ export const isStricterTier: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PackageFamily = LiteralKit(["slice", "foundation", "driver", "tooling", "ecosystem", "app"]).pipe(
   $I.annoteSchema("PackageFamily", {
@@ -125,7 +120,6 @@ export const PackageFamily = LiteralKit(["slice", "foundation", "driver", "tooli
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PackageFamily = typeof PackageFamily.Type
 
@@ -142,7 +136,6 @@ export type PackageFamily = typeof PackageFamily.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SignalKind = LiteralKit(["span", "metric", "event", "log"]).pipe(
   $I.annoteSchema("SignalKind", {
@@ -152,7 +145,6 @@ export const SignalKind = LiteralKit(["span", "metric", "event", "log"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SignalKind = typeof SignalKind.Type
 
@@ -171,7 +163,6 @@ export type SignalKind = typeof SignalKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CardinalityClass = LiteralKit(["static", "bounded", "unbounded"]).pipe(
   $I.annoteSchema("CardinalityClass", {
@@ -181,7 +172,6 @@ export const CardinalityClass = LiteralKit(["static", "bounded", "unbounded"]).p
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CardinalityClass = typeof CardinalityClass.Type
 
@@ -195,7 +185,6 @@ export type CardinalityClass = typeof CardinalityClass.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AttributeValueType = LiteralKit(["string", "boolean", "int", "double", "string-array"]).pipe(
   $I.annoteSchema("AttributeValueType", {
@@ -205,7 +194,6 @@ export const AttributeValueType = LiteralKit(["string", "boolean", "int", "doubl
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type AttributeValueType = typeof AttributeValueType.Type
 
@@ -219,7 +207,6 @@ export type AttributeValueType = typeof AttributeValueType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MetricKind = LiteralKit(["counter", "up-down-counter", "gauge", "histogram", "summary"]).pipe(
   $I.annoteSchema("MetricKind", {
@@ -229,7 +216,6 @@ export const MetricKind = LiteralKit(["counter", "up-down-counter", "gauge", "hi
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MetricKind = typeof MetricKind.Type
 
@@ -243,7 +229,6 @@ export type MetricKind = typeof MetricKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SpanKind = LiteralKit(["internal", "server", "client", "producer", "consumer"]).pipe(
   $I.annoteSchema("SpanKind", {
@@ -253,7 +238,6 @@ export const SpanKind = LiteralKit(["internal", "server", "client", "producer", 
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SpanKind = typeof SpanKind.Type
 
@@ -274,7 +258,6 @@ export type SpanKind = typeof SpanKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IdentitySource = LiteralKit(["vouched", "self-claimed"]).pipe(
   $I.annoteSchema("IdentitySource", {
@@ -284,7 +267,6 @@ export const IdentitySource = LiteralKit(["vouched", "self-claimed"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IdentitySource = typeof IdentitySource.Type
 
@@ -306,7 +288,6 @@ export type IdentitySource = typeof IdentitySource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const InstrumentOrigin = LiteralKit(["harvested", "declared"]).pipe(
   $I.annoteSchema("InstrumentOrigin", {
@@ -316,6 +297,5 @@ export const InstrumentOrigin = LiteralKit(["harvested", "declared"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type InstrumentOrigin = typeof InstrumentOrigin.Type

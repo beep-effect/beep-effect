@@ -103,7 +103,6 @@ const isStrictlyAscending = (values: ReadonlyArray<number>): boolean =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AttributeKey extends S.Opaque<AttributeKey, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,14 +125,12 @@ export class AttributeKey extends S.Opaque<AttributeKey, { readonly brand: uniqu
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace AttributeKey {
   /**
    * Encoded attribute key as it appears in a declarations file.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof AttributeKey.Encoded
 }
@@ -163,7 +160,6 @@ export declare namespace AttributeKey {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MetricInstrument extends S.Opaque<MetricInstrument, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MetricInstrument", {
@@ -205,14 +201,12 @@ export class MetricInstrument extends S.Opaque<MetricInstrument, { readonly bran
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace MetricInstrument {
   /**
    * Encoded metric declaration as it appears in a declarations file.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof MetricInstrument.Encoded
 }
@@ -246,7 +240,6 @@ export declare namespace MetricInstrument {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SpanInstrument extends S.Opaque<SpanInstrument, { readonly brand: unique symbol }>()(
   S.TaggedStruct("SpanInstrument", {
@@ -298,14 +291,12 @@ export class SpanInstrument extends S.Opaque<SpanInstrument, { readonly brand: u
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace SpanInstrument {
   /**
    * Encoded span entry as it appears in a declarations file.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof SpanInstrument.Encoded
 }
@@ -326,7 +317,6 @@ export declare namespace SpanInstrument {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EventInstrument extends S.Opaque<EventInstrument, { readonly brand: unique symbol }>()(
   S.TaggedStruct("EventInstrument", {
@@ -344,14 +334,12 @@ export class EventInstrument extends S.Opaque<EventInstrument, { readonly brand:
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace EventInstrument {
   /**
    * Encoded event declaration as it appears in a declarations file.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof EventInstrument.Encoded
 }
@@ -372,7 +360,6 @@ export declare namespace EventInstrument {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Instrument = S.Union([MetricInstrument, SpanInstrument, EventInstrument]).pipe(
   S.toTaggedUnion("_tag"),
@@ -383,7 +370,6 @@ export const Instrument = S.Union([MetricInstrument, SpanInstrument, EventInstru
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Instrument = typeof Instrument.Type
 
@@ -405,7 +391,6 @@ export type Instrument = typeof Instrument.Type
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const instrumentSignal: (instrument: Instrument) => SignalKind = Instrument.match({
   MetricInstrument: () => SignalKind.Enum.metric,
@@ -426,7 +411,6 @@ export const instrumentSignal: (instrument: Instrument) => SignalKind = Instrume
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InstrumentDeclarations extends S.Opaque<InstrumentDeclarations, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -461,7 +445,6 @@ export class InstrumentDeclarations extends S.Opaque<InstrumentDeclarations, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InstrumentCatalogContent extends S.Opaque<InstrumentCatalogContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -544,7 +527,6 @@ const attributeConflicts = (
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const catalogConflicts = ({
   attributes,
@@ -589,7 +571,6 @@ export const catalogConflicts = ({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InstrumentCatalog extends S.Opaque<InstrumentCatalog, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -618,14 +599,12 @@ export class InstrumentCatalog extends S.Opaque<InstrumentCatalog, { readonly br
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace InstrumentCatalog {
   /**
    * Encoded catalog as written to the generated catalog file.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof InstrumentCatalog.Encoded
 }
@@ -641,7 +620,6 @@ export declare namespace InstrumentCatalog {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Workstation extends S.Opaque<Workstation, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Workstation", { identitySource: IdentitySource, hostName: HostName }).pipe(
@@ -660,7 +638,6 @@ export class Workstation extends S.Opaque<Workstation, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Server extends S.Opaque<Server, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Server", { identitySource: IdentitySource, hostName: HostName }).pipe(
@@ -679,7 +656,6 @@ export class Server extends S.Opaque<Server, { readonly brand: unique symbol }>(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StrictDesktop extends S.Opaque<StrictDesktop, { readonly brand: unique symbol }>()(
   S.TaggedStruct("StrictDesktop", { identitySource: IdentitySource }).pipe(
@@ -704,7 +680,6 @@ export class StrictDesktop extends S.Opaque<StrictDesktop, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRunner extends S.Opaque<CiRunner, { readonly brand: unique symbol }>()(
   S.TaggedStruct("CiRunner", { identitySource: IdentitySource, pipelineRunId: Token, vcsRevision: VcsRevision }).pipe(
@@ -723,7 +698,6 @@ export class CiRunner extends S.Opaque<CiRunner, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CloudVm extends S.Opaque<CloudVm, { readonly brand: unique symbol }>()(
   S.TaggedStruct("CloudVm", { identitySource: IdentitySource, cloudProvider: CloudProviderName }).pipe(
@@ -747,7 +721,6 @@ export class CloudVm extends S.Opaque<CloudVm, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Serverless extends S.Opaque<Serverless, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Serverless", {
@@ -769,7 +742,6 @@ export class Serverless extends S.Opaque<Serverless, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Browser extends S.Opaque<Browser, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Browser", { identitySource: IdentitySource }).pipe(
@@ -789,7 +761,6 @@ export class Browser extends S.Opaque<Browser, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EmitterContext = S.Union([
   Workstation,
@@ -808,6 +779,5 @@ export const EmitterContext = S.Union([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EmitterContext = typeof EmitterContext.Type
