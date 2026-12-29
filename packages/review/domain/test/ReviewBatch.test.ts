@@ -8,7 +8,6 @@ import * as O from "effect/Option"
 import * as R from "effect/Result"
 import * as S from "effect/Schema"
 
-import * as Domain from "@alchemy.run/domain"
 import * as Explore from "@alchemy.run/domain/Explore"
 import * as Prove from "@alchemy.run/domain/Prove"
 
@@ -17,8 +16,8 @@ import {
   Judgment,
   LockBatch,
   RecordVerdict,
-  Review,
   ReviewBatch,
+  ReviewMemory,
   VerdictRecorded,
   reconcileBatch
 } from "@beep/review-domain"
@@ -26,8 +25,7 @@ import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBat
 
 import { RevisionStep } from "./fixtures/RevisionStep.aggregate.ts"
 
-const host = Review.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))
-const makeClient = Layer.build(host).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
+const makeClient = Layer.build(ReviewMemory).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
 const judgment = (itemId: string, at: number, batchId = "A") =>
   Judgment.make({
     batchId,

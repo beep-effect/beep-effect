@@ -7,6 +7,6 @@ export { Command as RecordVerdict } from "./ReviewBatch/commands/RecordVerdict.c
 export { Event as BatchLocked } from "./ReviewBatch/events/BatchLocked.event.ts"
 export { Event as VerdictRecorded } from "./ReviewBatch/events/VerdictRecorded.event.ts"
 export { Judgment } from "./ReviewBatch/values/Judgment.value.ts"
-export { Review } from "./Review.model.ts"
+export { Review, ReviewMemory } from "./Review.model.ts"
 export { reconcileBatch } from "./ReviewBatch/ReviewBatch.transition.ts"
 export { ReviewBatchEvent } from "./ReviewBatch/events/ReviewBatchEvent.union.ts"

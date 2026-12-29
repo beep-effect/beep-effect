@@ -39,6 +39,20 @@ a matching revision and refuses to increment the largest safe integer. This
 proof covers one step with one prior counter. Longer lists rely on the
 separate history tests.
 
+## Open items
+
+[LatestVerdicts](src/ReviewBatch/LatestVerdicts.projection.ts) routes judgments
+from all batches to one projection key. Its position breaks timestamp ties
+across batches and stays the same on redelivery. Lock copies are excluded.
+The host must submit historical judgments in original append order and wait
+for delivery before serving reads. A projection position is local to that
+log and cannot replace an original file offset for rollback.
+
+[OpenItems](src/ReviewBatch/OpenItems.query.ts) filters candidate IDs and kinds
+in supplied order. Callers supply authorized candidates and can pass a write
+receipt to wait for its projection. The in-memory implementation exercises
+this path without exposing a network endpoint or changing practice storage.
+
 ## Engine qualification
 
 Run `bun run beep:test` here. The [batch fixture](test/fixtures/Batch.aggregate.ts)
