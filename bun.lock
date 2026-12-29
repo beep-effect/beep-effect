@@ -874,6 +874,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "catalog:",
+        "@beep/jsonl": "workspace:*",
         "@beep/review-domain": "workspace:*",
         "effect": "catalog:",
       },

@@ -3,6 +3,12 @@
 The Review host checks one reconciled verdict fact against a frozen import
 plan before sending it to Alchemy. It has no live writer or network endpoint.
 
+[prepareVerdictSegments](src/VerdictPlan.host.ts) takes the trusted decoder’s
+complete blank and verdict frames, with each verdict translated to its Review
+event. It checks the full byte digest, UTF-8, line boundaries and blank lines,
+then reconciles the whole history and computes individual segment digests.
+The decoder remains responsible for mapping each source row to the right event.
+
 Persist the plan before importing. Use a fresh destination per frozen source,
 one writer, and one import ID per global ordinal. Reserve the `review-import:`
 prefix for historical facts. The caller must verify the entire source identity,

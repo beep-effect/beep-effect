@@ -54,7 +54,7 @@ export class VerdictImportMismatch extends S.TaggedError<VerdictImportMismatch, 
   "VerdictImportMismatch",
   {
     ordinal: Ordinal,
-    reason: S.Literals(["PlanChanged", "InvalidRange", "BytesChanged", "ReceiptChanged"])
+    reason: S.Literals(["PlanChanged", "InvalidRange", "InvalidUtf8", "BytesChanged", "ReceiptChanged"])
   }
 ) {}
 
