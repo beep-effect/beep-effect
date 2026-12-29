@@ -25,7 +25,6 @@
     "@effect/platform-browser": "4.2.2",
     "@effect/platform-bun": "4.2.2",
     "@effect/platform-node": "4.2.2",
-    "@effect/platform-node-shared": "4.2.2",
     "@effect/sql-pglite": "4.2.2",
     "@effect/sql-sqlite-bun": "4.2.2",
     "@effect/tsgo": "0.80.0",
