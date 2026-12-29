@@ -137,7 +137,6 @@ extend-exclude = [
   "explorations/**",
   "outputs/agent-reliability/**",
   "goals/**",
-  "standards/repo-exports.catalog.jsonc",
   "standards/repo-exports.catalog.md",
   # schema-inventory/v1 rows cap upstream signatures and summaries at fixed
   # lengths, so truncated identifiers are machine output, not authored prose.

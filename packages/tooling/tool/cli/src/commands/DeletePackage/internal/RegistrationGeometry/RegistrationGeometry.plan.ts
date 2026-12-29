@@ -37,7 +37,7 @@ const HISTORICAL_RECORD_GLOBS = A.map(
     ...recordFilesUnder("explorations/!(_template)"),
     ...recordFilesUnder("docs/reports"),
     "standards/architecture/DECISIONS.md",
-    "standards/changesets.retired-packages.json",
+    "ledgers/retired-packages.json",
   ],
   (value) => GlobString.make(value)
 );
@@ -125,36 +125,44 @@ export const surfacesForTarget = (target: RegistrationTarget): ReadonlyArray<Reg
     DerivedRebuildSurface.make({
       id: "fallow-boundaries",
       writer: "fallow-boundaries",
-      outputs: [PosixPath.make("standards/fallow.boundaries.generated.jsonc")],
+      outputs: [PosixPath.make("ledgers/fallow.boundaries.generated.jsonc")],
     }),
     GeneratedInventorySurface.make({
       id: "coverage-baseline",
       writer: "coverage-baseline-replacement",
-      outputs: [PosixPath.make("standards/coverage.regression-baseline.jsonc")],
+      outputs: [PosixPath.make("ledgers/coverage.regression-baseline.jsonc")],
       membershipKey: target.packageName,
     }),
     GeneratedInventorySurface.make({
       id: "fallow-health-baseline",
       writer: "fallow-boundaries",
-      outputs: [PosixPath.make("standards/fallow.health.regression-baseline.jsonc")],
+      outputs: [PosixPath.make("ledgers/fallow.health.regression-baseline.jsonc")],
       membershipKey: target.packagePath,
     }),
     GeneratedInventorySurface.make({
       id: "fallow-dead-code-baseline",
       writer: "fallow-boundaries",
-      outputs: [PosixPath.make("standards/fallow.dead-code.regression-baseline.jsonc")],
+      outputs: [PosixPath.make("ledgers/fallow.dead-code.regression-baseline.jsonc")],
       membershipKey: target.packagePath,
     }),
     GeneratedInventorySurface.make({
       id: "test-typecheck-baseline",
       writer: "test-typecheck-baseline",
-      outputs: [PosixPath.make("standards/test-typecheck.blindspot-baseline.jsonc")],
+      outputs: [PosixPath.make("ledgers/test-typecheck.blindspot-baseline.jsonc")],
       membershipKey: target.packageName,
     }),
     AuthoredReferenceSurface.make({
       id: "authored-references",
       files: A.map(
-        ["package.json", "turbo.json", "lefthook.yml", "biome.jsonc", ".github/**/*.yml", "standards/**/*.jsonc"],
+        [
+          "package.json",
+          "turbo.json",
+          "lefthook.yml",
+          "biome.jsonc",
+          ".github/**/*.yml",
+          "standards/**/*.jsonc",
+          "ledgers/**/*.jsonc",
+        ],
         (value) => GlobString.make(value)
       ),
       needles: packageNeedles,

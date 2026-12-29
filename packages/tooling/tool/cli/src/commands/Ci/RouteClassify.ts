@@ -296,7 +296,12 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
   ["src:story", (facts) => Str.endsWith(".stories.tsx")(facts.name)],
   ["packet", P.and(isMarkdown, isPacketPath)],
   ["packet:data", isPacketPath],
-  ["cfg:baseline", P.and(isUnder("standards/"), (facts) => A.contains(BASELINE_EXTENSIONS, facts.extension))],
+  [
+    "cfg:baseline",
+    P.and(P.or(isUnder("standards/"), isUnder("ledgers/")), (facts) =>
+      A.contains(BASELINE_EXTENSIONS, facts.extension)
+    ),
+  ],
   ["src:test", isTestPath],
   ["docs:markdown", isMarkdown],
   [
@@ -318,7 +323,7 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
  * toolchain pins, `.env*`, `.github/workflows/**`, `turbo.json`,
  * `tsconfig*.json`, Biome and oxlint configs, the lint-rules package,
  * Vite/Vitest configs, generated files, stories, packet markdown, other packet
- * files, `standards/` JSON baselines, tests, other markdown, sources under the
+ * files, JSON baselines, tests, other markdown, sources under the
  * owner's `src/`, and media.
  * Anything else is `unknown`. A file under a `test` directory inside the
  * owner's `src/` compiles into `dist`, so it is source, not test, unless its

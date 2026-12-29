@@ -314,7 +314,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
       DEPENDENCY_MANIFESTS,
       "^osv-scanner\\.toml$",
       "^\\.github/",
-      "^standards/branch-protection-contexts\\.json$",
+      "^(standards|ledgers)/branch-protection-contexts\\.json$",
       REPO_CLI_RUNTIME_CLOSURE
     ),
   }),

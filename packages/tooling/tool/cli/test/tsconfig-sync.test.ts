@@ -958,7 +958,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const path = yield* Path.Path;
             const rootDir = process.cwd();
             const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json");
-            const boundariesPath = path.join(rootDir, "standards", "fallow.boundaries.generated.jsonc");
+            const boundariesPath = path.join(rootDir, "ledgers", "fallow.boundaries.generated.jsonc");
             const runMode = (mode: "check" | "sync") =>
               syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode }));
             const syncedSections = Effect.map(runMode("sync"), (result) =>
@@ -1091,7 +1091,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect(A.map(result.changes, (change) => change.section)).not.toContain("root-fallow-boundaries");
             const exists28 = yield* fs.exists(path.join(rootDir, "vitest.aliases.generated.json"));
             expect(exists28).toBe(false);
-            const exists29 = yield* fs.exists(path.join(rootDir, "standards", "fallow.boundaries.generated.jsonc"));
+            const exists29 = yield* fs.exists(path.join(rootDir, "ledgers", "fallow.boundaries.generated.jsonc"));
             expect(exists29).toBe(false);
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),

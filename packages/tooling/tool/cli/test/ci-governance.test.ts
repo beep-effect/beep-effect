@@ -6,7 +6,6 @@ import {
   GithubPolicyClientLive,
   HeldRun,
   heldGroupRunIds,
-  prSizeLabelDiff,
   setupActionSavesNoCache,
   workflowPolicyDiagnostics,
 } from "@beep/repo-cli/commands/Ci";
@@ -126,24 +125,6 @@ describe("CI governance policy", () => {
       expect(pipe12).toBe(true);
     })
   );
-  it.effect("keeps exactly one size label and preserves unrelated labels", () =>
-    Effect.sync(() => {
-      expect(prSizeLabelDiff(25, ["size/S", "size/L", "bug"])).toEqual({
-        label: "size/L",
-        remove: ["size/S"],
-        add: false,
-      });
-      expect(prSizeLabelDiff(3, [])).toEqual({ label: "size/S", remove: [], add: true });
-      expect(A.map([10, 11, 20, 21, 50, 51], (count) => prSizeLabelDiff(count, []).label)).toEqual([
-        "size/S",
-        "size/M",
-        "size/M",
-        "size/L",
-        "size/L",
-        "size/XL",
-      ]);
-    })
-  );
   it.effect("detects the old waiting main run and pending successor", () =>
     Effect.sync(() => {
       const old = { id: 1, status: "waiting", created_at: "2026-10-09T12:00:00Z", head_branch: "main" };
@@ -199,7 +180,6 @@ const governanceAnswers = (call: GithubFetchCall): unknown => {
       workflow_runs: [{ id: 5, status: "completed", created_at: "2026-10-01T00:00:00Z", head_branch: "main" }],
     };
   if (key === `GET ${REPO}/pulls/7`) return { changed_files: 3 };
-  if (key === `GET ${REPO}/issues/7/labels?per_page=100`) return [{ name: "size/L" }];
   if (key === `GET ${REPO}/rulesets/10240248`)
     return {
       id: 10240248,
@@ -207,7 +187,6 @@ const governanceAnswers = (call: GithubFetchCall): unknown => {
       enforcement: "active",
       rules: [{ type: "required_status_checks", parameters: { required_status_checks: [{ context: "Drifted" }] } }],
     };
-  if (call.method === "DELETE" || call.method === "POST") return [];
   return reply(404)({ message: "Not Found" });
 };
 const withPrBase = Effect.provideService(
@@ -222,34 +201,37 @@ const governancePlatform = Layer.merge(NodeServices.layer, Git.layerTest());
 it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
   "governance over the live GitHub client",
   (it) => {
-    it.effect("reports the additions and removals when only the PR base matches live", () =>
-      withFakeGithub(governanceAnswers)(() =>
-        Effect.gen(function* () {
-          yield* runGovernance(["ruleset", "--check"]);
-          const lines = yield* TestConsole.logLines;
-          expect(A.map(lines, String)).toContainEqual(
-            expect.stringContaining(
-              "live contexts match the PR base. This PR adds [Gate, Secret Scanning, Security] and removes [Drifted]."
-            )
-          );
-          const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
-          expect(String(capture)).toContain("Ruleset drift");
-        }).pipe(
-          Effect.provideService(
-            Git,
-            Git.makeTest({
-              show: (_cwd, ref, path) => {
-                expect(ref).toBe("base-sha");
-                expect(path).toBe("standards/branch-protection-contexts.json");
-                return Effect.succeedSome('{"requiredStatusChecks":["Drifted"]}');
-              },
-            })
-          ),
-          withPrBase
+    for (const directory of ["ledgers", "standards"]) {
+      it.effect(`reports the additions and removals when only the PR base in ${directory} matches live`, () =>
+        withFakeGithub(governanceAnswers)(() =>
+          Effect.gen(function* () {
+            yield* runGovernance(["ruleset", "--check"]);
+            const lines = yield* TestConsole.logLines;
+            expect(A.map(lines, String)).toContainEqual(
+              expect.stringContaining(
+                "live contexts match the PR base. This PR adds [Gate, Secret Scanning, Security] and removes [Drifted]."
+              )
+            );
+            const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
+            expect(String(capture)).toContain("Ruleset drift");
+          }).pipe(
+            Effect.provideService(
+              Git,
+              Git.makeTest({
+                show: (_cwd, ref, path) => {
+                  expect(ref).toBe("base-sha");
+                  if (directory === "standards" && path === "ledgers/branch-protection-contexts.json")
+                    return Effect.succeedNone;
+                  expect(path).toBe(`${directory}/branch-protection-contexts.json`);
+                  return Effect.succeedSome('{"requiredStatusChecks":["Drifted"]}');
+                },
+              })
+            ),
+            withPrBase
+          )
         )
-      )
-    );
-
+      );
+    }
     for (const [name, snapshot] of [
       ["neither declaration matches", Effect.succeedSome('{"requiredStatusChecks":["Other"]}')],
       ["missing snapshot", Effect.succeedNone],
@@ -266,28 +248,19 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
       );
     }
 
-    it.effect("reads, writes, and reports an unreadable endpoint as unknown state", () =>
+    it.effect("reads and reports an unreadable endpoint as unknown state", () =>
       withFakeGithub(governanceAnswers)((calls) =>
         Effect.gen(function* () {
           const context = yield* Layer.build(GithubPolicyClientLive);
           const client = Context.get(context, GithubPolicyClient);
           const read13 = yield* client.read("repos/{owner}/{repo}/pulls/7");
           expect(read13).toEqual({ changed_files: 3 });
-          yield* client.write("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", {
-            issue_number: 7,
-            labels: ["size/S"],
-          });
           const missing = yield* client.read("repos/{owner}/{repo}/environments/unknown").pipe(
             Effect.as("read"),
             Effect.catchTag("CiCommandError", (error) => Effect.succeed(error.message))
           );
           expect(missing).toBe("GitHub policy request failed (HTTP 404); state is unknown.");
-          expect(A.map(calls, callKey)).toEqual([
-            `GET ${REPO}/pulls/7`,
-            `POST ${REPO}/issues/7/labels`,
-            `GET ${REPO}/environments/unknown`,
-          ]);
-          expect(calls[1]?.body).toEqual({ labels: ["size/S"] });
+          expect(A.map(calls, callKey)).toEqual([`GET ${REPO}/pulls/7`, `GET ${REPO}/environments/unknown`]);
         })
       )
     );
@@ -326,32 +299,13 @@ it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer)
       );
     }
 
-    for (const route of [
-      "POST /repos/{owner}/{repo}/issues/7/labels",
-      "DELETE /repos/{owner}/{repo}/issues/7/labels/size%2FL",
-    ]) {
-      it.effect(`sends a write once when GitHub answers 500: ${route}`, () =>
-        withFakeGithub(() => reply(500)({}))((calls) =>
-          Effect.gen(function* () {
-            const exit = yield* withLiveClient((client) => client.write(route));
-            expect(String(exit)).toContain("GitHub policy request failed (HTTP 500); state is unknown.");
-            expect(A.length(calls)).toBe(1);
-          })
-        )
-      );
-    }
-
-    it.effect("checks the held group and PR size labels through the commands", () =>
-      withFakeGithub(governanceAnswers)((calls) =>
+    it.effect("checks the held group through the command", () =>
+      withFakeGithub(governanceAnswers)(() =>
         Effect.gen(function* () {
           yield* runGovernance(["held-group"]);
-          yield* runGovernance(["pr-size", "7"]);
           const logLines14 = yield* TestConsole.logLines;
           const logs = A.map(logLines14, String);
           expect(logs).toContain("held-group: clean");
-          expect(logs).toContain("Changed files: 3; label: size/S");
-          expect(A.map(calls, callKey)).toContain(`DELETE ${REPO}/issues/7/labels/size%2FL`);
-          expect(A.map(calls, callKey)).toContain(`POST ${REPO}/issues/7/labels`);
         })
       )
     );

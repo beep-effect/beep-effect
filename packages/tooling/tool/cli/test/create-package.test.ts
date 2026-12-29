@@ -1409,7 +1409,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
         withBootstrappedRootConfig(FoundationIdentityRootConfig, ({ fs, path, rootDir }) =>
           Effect.gen(function* () {
             const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json");
-            const boundariesPath = path.join(rootDir, "standards", "fallow.boundaries.generated.jsonc");
+            const boundariesPath = path.join(rootDir, "ledgers", "fallow.boundaries.generated.jsonc");
             const libraryDir = path.join(rootDir, "packages", "foundation", "modeling", "fresh-lib");
             const serviceDir = path.join(rootDir, "apps", "fresh-svc");
             const created = ["@beep/fresh-lib", "@beep/fresh-svc"];

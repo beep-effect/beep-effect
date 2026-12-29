@@ -63,9 +63,8 @@
       "!**/.cache",
       "!**/bun.lock",
       "!**/dist",
-      "!standards/fallow.boundaries.generated.jsonc",
-      "!standards/fallow.dead-code.regression-baseline.jsonc",
-      "!standards/repo-exports.catalog.jsonc",
+      "!ledgers/fallow.boundaries.generated.jsonc",
+      "!ledgers/fallow.dead-code.regression-baseline.jsonc",
       "!**/fixtures/f1/documents"
     ]
   },
@@ -440,7 +439,7 @@
       ]
     },
     {
-      "includes": ["standards/coverage.regression-baseline.jsonc"],
+      "includes": ["ledgers/coverage.regression-baseline.jsonc"],
       "files": { "maxSize": 2097152 }
     },
     {

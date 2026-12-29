@@ -83,7 +83,7 @@ const causeMessage = flow(Cause.squash, (error: unknown) =>
  * **Example** (Prune the current install)
  *
  * ```ts
- * import { pruneTsgoBackups } from "@beep/repo-cli/commands/Toolchain"
+ * import { pruneTsgoBackups } from "@beep/repo-cli/commands/VersionSync"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(pruneTsgoBackups("/checkout"))) // true
@@ -94,7 +94,7 @@ const causeMessage = flow(Cause.squash, (error: unknown) =>
  * @category utilities
  * @since 0.0.0
  */
-export const pruneTsgoBackups = Effect.fn("Toolchain.pruneTsgoBackups")(
+export const pruneTsgoBackups = Effect.fn("VersionSync.pruneTsgoBackups")(
   function* (root: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;

@@ -7,7 +7,7 @@ refreshed **only in dedicated chore PRs**, never on feature branches.
 
 No committed file is in scope today. The rule holds for the next one.
 
-Hand-maintained files (e.g. `standards/fallow.health.regression-baseline.jsonc`) are out of
+Hand-maintained files (e.g. `ledgers/fallow.health.regression-baseline.jsonc`) are out of
 scope — they are edited, not regenerated.
 
 ## The rule

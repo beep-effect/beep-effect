@@ -68,7 +68,7 @@ const baselineFixture = {
 const writeBaselineFixture = Effect.fn("writeBaselineFixture")(function* (repoRoot: string, document: unknown) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* fs.makeDirectory(path.join(repoRoot, "standards"), { recursive: true });
+  yield* fs.makeDirectory(path.join(repoRoot, "ledgers"), { recursive: true });
   yield* fs.writeFileString(path.join(repoRoot, coverageRegressionBaselinePath), `${yield* encodeJson(document)}\n`);
 });
 

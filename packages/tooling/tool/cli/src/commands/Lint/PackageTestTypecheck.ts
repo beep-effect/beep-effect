@@ -28,7 +28,7 @@
  * `test/**\/*.test.ts` that silently skips a helper sitting beside the tests.
  *
  * Enforcement is a fail-on-growth ratchet against
- * `standards/test-typecheck.blindspot-baseline.jsonc`: packages already in the
+ * `ledgers/test-typecheck.blindspot-baseline.jsonc`: packages already in the
  * baseline stay green, newly blind packages fail the gate. Packages scaffolded
  * through `beep create-package` are compliant by construction — the generator
  * wires `beep:check:tests` into `beep:check`.
@@ -64,7 +64,7 @@ import type { LenientManifest } from "@beep/package-json/LenientManifest";
 
 const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck");
 
-const defaultBaselinePath = "standards/test-typecheck.blindspot-baseline.jsonc";
+const defaultBaselinePath = "ledgers/test-typecheck.blindspot-baseline.jsonc";
 const regenerationCommand = "bun run beep lint package-test-typecheck --write-baseline";
 const checkCommand = "bun run beep lint package-test-typecheck";
 const packageSearchRoots = ["apps", "packages"] as const;
@@ -453,7 +453,7 @@ const renderFindingLines = (findings: ReadonlyArray<TestTypecheckBlindSpot>): Re
  * import { PackageTestTypecheckOptions } from "@beep/repo-cli/commands/Lint/PackageTestTypecheck"
  *
  * const options = PackageTestTypecheckOptions.make({
- *   baselinePath: "standards/test-typecheck.blindspot-baseline.jsonc",
+ *   baselinePath: "ledgers/test-typecheck.blindspot-baseline.jsonc",
  *   writeBaseline: false
  * })
  * console.log(options.writeBaseline)
@@ -486,7 +486,7 @@ export class PackageTestTypecheckOptions extends S.Opaque<
  * import * as Effect from "effect/Effect";
  * const program = runPackageTestTypecheckLint(
  *   PackageTestTypecheckOptions.make({
- *     baselinePath: "standards/test-typecheck.blindspot-baseline.jsonc",
+ *     baselinePath: "ledgers/test-typecheck.blindspot-baseline.jsonc",
  *     writeBaseline: false
  *   })
  * )

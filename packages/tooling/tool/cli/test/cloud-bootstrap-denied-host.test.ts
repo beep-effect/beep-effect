@@ -349,7 +349,7 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
   // Stand-ins for the files the install and prepare stamps hash.
   yield* fs.writeFileString(path.join(root, "bun.lock"), "fixture lock\n");
   yield* fs.writeFileString(path.join(root, "package.json"), "{}\n");
-  const pruneSource = path.join(root, "packages/tooling/tool/cli/src/commands/Toolchain/Toolchain.prune.ts");
+  const pruneSource = path.join(root, "packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.prune.ts");
   yield* fs.makeDirectory(path.dirname(pruneSource), { recursive: true });
   yield* fs.writeFileString(pruneSource, "\n");
   const readFileString1 = yield* fs.readFileString(path.join(root, ".nvmrc"));

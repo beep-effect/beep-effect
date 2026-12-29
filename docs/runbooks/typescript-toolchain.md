@@ -15,7 +15,7 @@ binary; the Effect-patched tsrs is the build/check gate.
 | `tsrs` + eight `@tsrs/<platform>` optional packages | `7.1.0` | The Rust port of the TypeScript 7 compiler ([oxc-project/tsrs](https://github.com/oxc-project/tsrs)); 7.1.0 ports TypeScript 7.1.2. `effect-tsgo patch --tsrs` replaces the installed `@tsrs/<platform>` binary with the Effect build of that exact tsrs version, which `@effect/tsgo` 0.79.0 ships for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and win32-x64 (Effect-TS/tsgo #901, the 1:1 Rust port of the language service). Runs generated library `beep:build`, `beep:check` and `beep:check:tests` gates, the root `check:configs`, infra's `-b` check and the type check of documentation examples. Framework apps retain their own build commands. |
 
 The root `prepare` script runs `effect-tsgo unpatch --tsrs`, then
-`bun run beep toolchain prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
+`bun run beep version-sync --prune-tsgo-backups`, then `effect-tsgo patch --tsrs`.
 Only the prune may fail: it prints a warning and the patch still runs. The patch
 copies the Effect binaries over the native package's Go binary and over the
 `@tsrs/<platform>` binary, keeping the stock ones beside them as `tsc.original`

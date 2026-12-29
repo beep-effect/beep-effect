@@ -12,61 +12,16 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
-import { $RepoCliId } from "@beep/identity/packages";
 import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
-import { isOptionLike } from "@beep/repo-utils";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
-import { dual, flow, pipe } from "effect/Function";
+import { dual, flow } from "effect/Function";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as P from "effect/Predicate";
-import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import type { GitCommandError, NameStatusEntry, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
+import type { GitCommandError, NotARepositoryError, UnknownRefError } from "@beep/git/Git";
 import type { GitInvocation } from "@beep/git/GitCommand";
-
-const $I = $RepoCliId.create("internal/repo-run/GitExec");
-
-/** One rename from `git diff --name-status -z --find-renames`. @category models @since 0.0.0 */
-export class GitRenameEntry extends S.Opaque<GitRenameEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    sourcePath: S.String,
-    targetPath: S.String,
-    score: S.Natural,
-  }).pipe(
-    $I.annoteSchema("GitRenameEntry", {
-      description: "Rename source, target, and similarity score parsed from Git's NUL-delimited output.",
-    })
-  )
-) {}
-
-/** Git only reports rename similarity inside `[50, 100]`; the old parser refused anything else, so this does too. */
-const isRenameScore = (score: number): boolean => score >= 50 && score <= 100;
-
-/**
- * The `GitRenameEntry` view of one kit `NameStatusEntry`: `None` for every non-rename row (copies
- * included), `Some(None)` for a rename whose source path or in-band score is missing (the kit
- * carries `score` only when git printed digits), and `Some(Some(entry))` for a well-formed rename.
- */
-const gitRenameEntryFromNameStatus = (entry: NameStatusEntry): O.Option<O.Option<GitRenameEntry>> =>
-  entry.status === "renamed"
-    ? O.some(
-        O.map(
-          O.all({
-            sourcePath: O.fromUndefinedOr(entry.oldPath),
-            score: O.filter(O.fromUndefinedOr(entry.score), isRenameScore),
-          }),
-          ({ sourcePath, score }) =>
-            GitRenameEntry.make({ sourcePath, targetPath: entry.path, score: S.Natural.make(score) })
-        )
-      )
-    : O.none();
-
-/** Rename rows of one kit name-status listing, or `None` when a rename row is malformed. */
-const gitRenameEntriesFromNameStatus = (
-  entries: ReadonlyArray<NameStatusEntry>
-): O.Option<ReadonlyArray<GitRenameEntry>> => O.all(A.getSomes(A.map(entries, gitRenameEntryFromNameStatus)));
 
 /**
  * Maps a git subprocess failure onto a command group's own error type.
@@ -236,31 +191,6 @@ export const sortedUniquePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<
 );
 
 /**
- * Parses NUL-delimited (`-z`) git path output into sorted, unique paths.
- *
- * **Details**
- *
- * NUL delimiting is what makes paths containing spaces or quotes survive intact, so every path
- * reader in this module asks git for `-z` output rather than newline-separated names.
- *
- * **Example** (Read a NUL-delimited path list)
- *
- * ```ts
- * import { gitPathListFromNulOutput } from "@beep/repo-cli/test/RepoRun"
- *
- * console.log(gitPathListFromNulOutput("src/z.ts\0src/a.ts\0src/a.ts\0"))
- * // [ "src/a.ts", "src/z.ts" ]
- * ```
- *
- * @category parsing
- * @since 0.0.0
- */
-export const gitPathListFromNulOutput: (output: string) => ReadonlyArray<string> = flow(
-  Str.split("\0"),
-  sortedUniquePaths
-);
-
-/**
  * Resolve a ref to a verified commit without allowing option reinterpretation.
  *
  * **Details**
@@ -305,121 +235,6 @@ export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(func
   return yield* git
     .mergeBase(cwd, leftRef, rightRef)
     .pipe(Effect.mapError(adaptGitKitError(GitCommand.mergeBase(leftRef, rightRef), adapter)));
-});
-
-/**
- * Read and strictly parse the rename table for one paired diff and path scope.
- *
- * **Details**
- *
- * Runs `Git.nameStatus(cwd, { base, head, findRenames: 50, pathspec })` (`diff --name-status -z
- * --no-relative --find-renames=50% <base>...<head> -- <pathspec>`) and keeps the renamed rows as
- * {@link GitRenameEntry}; copies and every other status are consumed and ignored. A rename row
- * without its source path or an in-band similarity score, like output the kit's parser refuses, is
- * `onMalformed()`.
- *
- * **Gotchas**
- *
- * The kit diffs the merge-base range (`base...head`), where the pre-W1a reader diffed `base head`
- * directly. The two agree whenever `base` is an ancestor of `head`, which holds for every caller that
- * passes a merge base; a `base` on a diverged branch now diffs from the fork point instead.
- *
- * @category execution
- * @since 0.0.0
- */
-export const readGitRenames = Effect.fn("GitExec.readGitRenames")(function* <E>(
-  cwd: string,
-  baseCommit: string,
-  headCommit: string,
-  pathspec: ReadonlyArray<string>,
-  adapter: GitCommandErrorAdapter<E>,
-  onMalformed: () => E
-): Effect.fn.Return<ReadonlyArray<GitRenameEntry>, E, Git> {
-  const git = yield* Git;
-  const entries = yield* git
-    .nameStatus(cwd, { base: baseCommit, head: headCommit, findRenames: 50, pathspec })
-    .pipe(
-      Effect.mapError(
-        adaptGitKitError(
-          GitCommand.nameStatus(baseCommit, headCommit, false, { findRenames: 50, pathspec }),
-          adapter,
-          O.some(onMalformed)
-        )
-      )
-    );
-  return yield* Effect.fromOption(gitRenameEntriesFromNameStatus(entries), () => onMalformed());
-});
-
-/**
- * Collects staged path names via `Git.stagedChanges` (`git diff --name-only -z --no-relative --cached`).
- *
- * **Example** (Read the staged path set)
- *
- * ```ts
- * import { collectStagedPaths } from "@beep/repo-cli/test/RepoRun"
- * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const staged = collectStagedPaths(process.cwd(), {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
- *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
- *   onTruncated: O.none()
- * })
- *
- * console.log(Effect.isEffect(staged)) // true
- * ```
- *
- * @param cwd - Working directory.
- * @param adapter - Error adapter for the calling command group.
- * @returns Sorted, unique staged paths.
- * @category changed-files
- * @since 0.0.0
- */
-export const collectStagedPaths = Effect.fn("GitExec.collectStagedPaths")(function* <E>(
-  cwd: string,
-  adapter: GitCommandErrorAdapter<E>
-): Effect.fn.Return<ReadonlyArray<string>, E, Git> {
-  const git = yield* Git;
-  const paths = yield* git
-    .stagedChanges(cwd)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.stagedChanges(), adapter)));
-  return sortedUniquePaths(paths);
-});
-
-/**
- * Collects unstaged tracked path names via `Git.unstagedChanges` (`git diff --name-only -z --no-relative`).
- *
- * **Example** (Read the unstaged tracked path set)
- *
- * ```ts
- * import { collectUnstagedPaths } from "@beep/repo-cli/test/RepoRun"
- * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const unstaged = collectUnstagedPaths(process.cwd(), {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
- *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
- *   onTruncated: O.none()
- * })
- *
- * console.log(Effect.isEffect(unstaged)) // true
- * ```
- *
- * @param cwd - Working directory.
- * @param adapter - Error adapter for the calling command group.
- * @returns Sorted, unique unstaged tracked paths.
- * @category changed-files
- * @since 0.0.0
- */
-export const collectUnstagedPaths = Effect.fn("GitExec.collectUnstagedPaths")(function* <E>(
-  cwd: string,
-  adapter: GitCommandErrorAdapter<E>
-): Effect.fn.Return<ReadonlyArray<string>, E, Git> {
-  const git = yield* Git;
-  const paths = yield* git
-    .unstagedChanges(cwd)
-    .pipe(Effect.mapError(adaptGitKitError(GitCommand.unstagedChanges(), adapter)));
-  return sortedUniquePaths(paths);
 });
 
 /**
@@ -576,98 +391,3 @@ export const ensureOriginMain = Effect.fn("GitExec.ensureOriginMain")(function* 
     .fetch(cwd, { remote: ORIGIN_REMOTE, ref: ORIGIN_MAIN_REFSPEC })
     .pipe(Effect.mapError(adaptGitKitError(GitCommand.fetch(ORIGIN_REMOTE, ORIGIN_MAIN_REFSPEC), adapter)));
 });
-
-const originRefPrefix = "origin/" as const;
-
-// Reject any character that git refname rules forbid or that lets a branch be
-// reparsed as a fetch option/refspec: control/whitespace, `:` (refspec
-// separator), and the `~^?*[\` revision/glob metacharacters.
-const unsafeRefnameChar = /[\s:~^?*[\]\\]/u;
-
-/**
- * Whether a branch name is a safe plain ref under `origin/`.
- *
- * **Details**
- *
- * Option-like names, git refname metacharacters, `..`, and leading, trailing, or `.lock` violations
- * are all rejected, so a caller-supplied base ref cannot be reparsed as a fetch option or refspec.
- *
- * **Example** (Reject an option-like branch name)
- *
- * ```ts
- * import { isSafeOriginBranch } from "@beep/repo-cli/test/RepoRun"
- *
- * console.log(isSafeOriginBranch("main")) // true
- * console.log(isSafeOriginBranch("--upload-pack=x")) // false
- * ```
- *
- * @param branch - Branch name, without the `origin/` prefix.
- * @returns Whether the branch is safe to interpolate into a git refspec.
- * @category validation
- * @since 0.0.0
- */
-export const isSafeOriginBranch = (branch: string): boolean =>
-  Str.isNonEmpty(branch) &&
-  !isOptionLike(branch) &&
-  O.isNone(Str.match(unsafeRefnameChar)(branch)) &&
-  !Str.includes("..")(branch) &&
-  !Str.startsWith("/")(branch) &&
-  !Str.endsWith("/")(branch) &&
-  !Str.endsWith(".lock")(branch);
-
-/**
- * Extracts the branch name from an `origin/<branch>` base ref.
- *
- * **Gotchas**
- *
- * This performs no safety validation; use {@link safeOriginBranchFromBase} before interpolating the
- * result into a refspec.
- *
- * **Example** (Strip the remote prefix)
- *
- * ```ts
- * import { originBranchFromBase } from "@beep/repo-cli/test/RepoRun"
- * import * as O from "effect/Option"
- *
- * console.log(O.getOrNull(originBranchFromBase("origin/main"))) // "main"
- * console.log(O.isNone(originBranchFromBase("HEAD"))) // true
- * ```
- *
- * @param base - Base ref such as `origin/main`.
- * @returns The branch name when the base is a non-empty `origin/` ref.
- * @category validation
- * @since 0.0.0
- */
-export const originBranchFromBase = (base: string): O.Option<string> =>
-  pipe(
-    O.some(base),
-    O.filter(Str.startsWith(originRefPrefix)),
-    O.map(Str.replace(originRefPrefix, "")),
-    O.filter(Str.isNonEmpty)
-  );
-
-/**
- * Extracts a validated safe branch name from an `origin/<branch>` base ref.
- *
- * **When to use**
- *
- * Use whenever a caller-supplied base ref will be interpolated into a fetch refspec, so an
- * option-like or metacharacter-bearing name is rejected before it reaches git.
- *
- * **Example** (Accept a plain branch and reject an unsafe one)
- *
- * ```ts
- * import { safeOriginBranchFromBase } from "@beep/repo-cli/test/RepoRun"
- * import * as O from "effect/Option"
- *
- * console.log(O.getOrNull(safeOriginBranchFromBase("origin/main"))) // "main"
- * console.log(O.isNone(safeOriginBranchFromBase("origin/--x"))) // true
- * ```
- *
- * @param base - Base ref such as `origin/main`.
- * @returns The branch name when it is an `origin/` ref that passes {@link isSafeOriginBranch}.
- * @category validation
- * @since 0.0.0
- */
-export const safeOriginBranchFromBase = (base: string): O.Option<string> =>
-  pipe(originBranchFromBase(base), O.filter(isSafeOriginBranch));

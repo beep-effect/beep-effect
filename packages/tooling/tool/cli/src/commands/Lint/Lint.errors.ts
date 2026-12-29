@@ -22,7 +22,7 @@ const messageWithCause = (message: string, cause: unknown): string =>
  *
  * const error = TestTypecheckBaselineError.new(
  *   new Error("ENOENT"),
- *   "Failed to read standards/test-typecheck.blindspot-baseline.jsonc."
+ *   "Failed to read ledgers/test-typecheck.blindspot-baseline.jsonc."
  * )
  * console.log(error.message)
  * ```

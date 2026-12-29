@@ -33,7 +33,7 @@ it.each(["origin/main", "refs/heads/parent"])(
       "json",
       "--quiet",
       "--baseline",
-      "standards/fallow.health.regression-baseline.jsonc",
+      "ledgers/fallow.health.regression-baseline.jsonc",
       "--top",
       "50",
     ]);

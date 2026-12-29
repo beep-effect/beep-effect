@@ -76,7 +76,7 @@ const presenceRows: ReadonlyArray<readonly [string, string]> = [
   ["test:integration:parallel", "optional absent optional optional optional"],
   ["coverage", "required required required optional optional"],
   ["package-test-typecheck", "required required required required optional"],
-  ["codegen", "derived derived derived derived optional"],
+  ["codegen", "absent absent absent absent optional"],
   ["lint:deprecated-apis", "required required required required absent"],
   ["doctest", "derived derived derived derived absent"],
 ];

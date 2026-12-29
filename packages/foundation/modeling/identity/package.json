@@ -8,7 +8,6 @@
   "scripts": {
     "build": "bun run beep:build",
     "check": "beep-cli gate run check",
-    "codegen": "beep-cli codegen barrel",
     "coverage": "bunx vitest run --coverage",
     "doctest": "bun run beep:doctest",
     "lint": "bun run beep:lint",
