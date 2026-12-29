@@ -1,3 +1,5 @@
+import { makeMediaQueryList } from "./MediaQueryList.fixture"
+
 // decision: browser-storage-fixtures
 const localStorageIsUsable = (): boolean => {
   try {
@@ -35,19 +37,7 @@ if (typeof window !== "undefined" && !localStorageIsUsable()) {
 }
 
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
-  window.matchMedia = (query: string): MediaQueryList =>
-    ({
-      matches: false,
-      media: query,
-      onchange: null,
-      // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-      addListener: () => {},
-      // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false
-    }) as MediaQueryList
+  window.matchMedia = (query) => makeMediaQueryList({ media: query, matches: false })
 }
 
 if (typeof globalThis.IntersectionObserver === "undefined") {

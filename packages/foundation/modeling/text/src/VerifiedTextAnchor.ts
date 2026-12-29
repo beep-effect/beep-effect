@@ -7,6 +7,8 @@
 
 import * as Effect from "effect/Effect"
 import * as Eq from "effect/Equal"
+import { memoize } from "effect/Function"
+import * as MutableRef from "effect/MutableRef"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
@@ -49,10 +51,17 @@ type VerifiedTextAnchorSnapshot = {
   readonly source: SourceTextIdentity
 }
 
-// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const verifiedSourceTextSnapshots = new WeakMap<object, VerifiedSourceTextSnapshot>()
-// oxlint-disable-next-line no-restricted-globals -- weak keys, so that a dropped object is not retained
-const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>()
+const proofSnapshots = <Snapshot extends object>() => {
+  const cell = memoize((_proof: object) => MutableRef.make<Snapshot | undefined>(undefined))
+  // hazard: A lookup can allocate a cell for a forged proof. Only issuance populates it.
+  return {
+    get: (proof: unknown) => (P.isObject(proof) ? MutableRef.get(cell(proof)) : undefined),
+    set: (proof: object, snapshot: Snapshot) => MutableRef.set(cell(proof), snapshot)
+  }
+}
+
+const verifiedSourceTextSnapshots = proofSnapshots<VerifiedSourceTextSnapshot>()
+const verifiedTextAnchorSnapshots = proofSnapshots<VerifiedTextAnchorSnapshot>()
 
 const copySourceTextIdentity = (source: SourceTextIdentity): SourceTextIdentity =>
   SourceTextIdentity.make({
@@ -206,7 +215,7 @@ class VerifiedSourceTextValue {
   }
 
   static readonly is = (input: unknown): input is VerifiedSourceTextValue =>
-    P.isObject(input) && verifiedSourceTextSnapshots.has(input)
+    P.isNotUndefined(verifiedSourceTextSnapshots.get(input))
 }
 
 globalThis.Object.freeze(VerifiedSourceTextValue.prototype)
@@ -383,7 +392,7 @@ class VerifiedTextAnchorValue {
   }
 
   static readonly is = (input: unknown): input is VerifiedTextAnchorValue =>
-    P.isObject(input) && verifiedTextAnchorSnapshots.has(input)
+    P.isNotUndefined(verifiedTextAnchorSnapshots.get(input))
 }
 
 globalThis.Object.freeze(VerifiedTextAnchorValue.prototype)

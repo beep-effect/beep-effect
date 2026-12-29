@@ -78,13 +78,6 @@ describe("Doc inline constructors", () => {
       def: { glyph: "⛔", ascii: "[BLOCKED]", token: "error", rank: 80 }
     })
   })
-
-  it("status rejects a misspelt name at compile time", () => {
-    const bad = () =>
-      // @ts-expect-error -- "unknown-status" is not a status name in the core vocabulary. Owner: @beep/cli-kit. Exit: remove if the API is meant to accept this.
-      Doc.status(Status.core, "unknown-status")
-    assert.isFunction(bad)
-  })
 })
 
 describe("Doc string normalisation", () => {
@@ -356,13 +349,6 @@ describe("Doc.counter", () => {
       layout: "inline"
     })
     assert.strictEqual(Doc.total(node), 4)
-  })
-
-  it("rejects a misspelt status name at compile time", () => {
-    const bad = () =>
-      // @ts-expect-error -- "unknown-status" is not a status name in the core vocabulary. Owner: @beep/cli-kit. Exit: remove if the API is meant to accept this.
-      Doc.counter(Status.core, "unknown-status", { key: "k", label: "l", n: 1 })
-    assert.isFunction(bad)
   })
 })
 

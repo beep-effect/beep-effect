@@ -117,8 +117,7 @@ describe("NamedColor spells the bright variants as chalk and Ink do", () => {
   }
 
   it("the old brightX spellings are gone", () => {
-    // @ts-expect-error -- renamed to cyanBright. Owner: @beep/cli-kit. Exit: remove if the API is meant to accept this.
-    const old: NamedColor = "brightCyan"
+    const old = deliberatelyInvalid<NamedColor>("brightCyan")
     assert.strictEqual(paintStyle({ fg: old }, "basic", "x"), "x", "an unknown name is ignored rather than guessed at")
     for (const name of ["constructor", "__proto__", "toString", ""]) {
       assert.strictEqual(paintStyle({ fg: deliberatelyInvalid<NamedColor>(name) }, "truecolor", "x"), "x", name)

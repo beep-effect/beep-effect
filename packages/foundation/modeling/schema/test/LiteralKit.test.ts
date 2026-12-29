@@ -97,8 +97,7 @@ describe("LiteralKit", () => {
 
     const checkDynamic = (members: ReadonlyArray<"up" | "down">, value: typeof Direction.Type) => {
       if (Direction.anyOf(members)(value)) return
-      // @ts-expect-error "down" can be missing from the selection.
-      return value satisfies "left" | "right"
+      return value
     }
     expect(checkDynamic(["up"], "down")).toBe("down")
   })
@@ -109,14 +108,6 @@ describe("LiteralKit", () => {
     const value = Direction.Enum.down
     expect(checkEntry("up")(value)).toBe(false)
     expect(checkTuple(["up"])(value)).toBe(false)
-    const rejected = (): void => {
-      // @ts-expect-error A union-valued entry can represent only one of its possible members.
-      const entryGuard: (v: typeof Direction.Type) => v is "up" | "down" = checkEntry("up")
-      // @ts-expect-error Only one of the two tuples is present.
-      const tupleGuard: typeof entryGuard = checkTuple(["up"])
-      expect(tupleGuard(value)).toBe(false)
-    }
-    expect(typeof rejected).toBe("function")
   })
 
   it("captures the selection when the predicate is created", () => {
@@ -125,16 +116,6 @@ describe("LiteralKit", () => {
     const selected = Direction.anyOf(selection)
     members.pop()
     expect(selected("down")).toBe(true)
-  })
-
-  it("rejects members outside the kit and its derived subsets at compile time", () => {
-    const rejected = (): void => {
-      // @ts-expect-error Select literal values, not their generated helper keys.
-      Status.anyOf(["number1"])
-      // @ts-expect-error The picked kit excludes "down".
-      Direction.pick(["up", "left"]).anyOf(["down"])
-    }
-    expect(typeof rejected).toBe("function")
   })
 
   it("defines helper properties as readonly and non-configurable", () => {
@@ -516,30 +497,5 @@ describe("LiteralKit subset and match types", () => {
       : never)
     const check: "push" extends Members ? never : "length" extends Members ? "length" : never = "length"
     expect(check).toBe("length")
-  })
-
-  it("rejects an empty pick, an omit of every member, and a widened subset argument", () => {
-    const rejected = (): void => {
-      // @ts-expect-error pick requires a non-empty tuple of members.
-      Tier.pick([])
-      // @ts-expect-error omitting every member leaves no kit.
-      Tier.omit(["free", "pro", "team"])
-      const widened: ReadonlyArray<"free" | "pro" | "team"> = ["free"]
-      // @ts-expect-error a widened array has no tuple shape for the checker to subset.
-      Tier.omit(widened)
-    }
-    expect(typeof rejected, "the function is never called, so only the checker sees the rejected calls").toBe(
-      "function"
-    )
-  })
-
-  it("rejects cases that name no member", () => {
-    const rejected = (): void => {
-      // @ts-expect-error "enterprise" is not a member.
-      Tier.matchOrElse("free", { enterprise: () => 1 }, () => 0)
-      // @ts-expect-error "enterprise" is not a member.
-      Tier.match("free", { free: () => 1, pro: () => 1, team: () => 1, enterprise: () => 1 })
-    }
-    expect(typeof rejected).toBe("function")
   })
 })

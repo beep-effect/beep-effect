@@ -38,13 +38,17 @@ const makeInstrumentedIt = <R>(methods: Vitest.Methods<R>) => {
     return Reflect.apply(methods, undefined, args)
   }
 
-  // oxlint-disable-next-line no-restricted-properties -- vendor methods are copied onto the callable, which a record cannot be
-  const target = Object.assign(callable, methods)
-  return new Proxy(target, {
-    get(_target, property, receiver) {
-      return Reflect.get(methods, property, receiver)
-    }
-  })
+  function exposeMethods(target: typeof callable): typeof callable & Vitest.Methods<R>
+  function exposeMethods(target: typeof callable) {
+    Object.defineProperties(target, Object.getOwnPropertyDescriptors({ ...methods }))
+    return new Proxy(target, {
+      get(_target, property, receiver) {
+        return Reflect.get(methods, property, receiver)
+      }
+    })
+  }
+
+  return exposeMethods(callable)
 }
 
 /** @internal */

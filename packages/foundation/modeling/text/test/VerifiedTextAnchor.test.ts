@@ -57,6 +57,13 @@ const identity = (overrides: Partial<SourceTextIdentity> = {}): SourceTextIdenti
     ...overrides
   })
 
+it("rejects primitive values as source and anchor proofs without throwing", () => {
+  for (const input of [null, undefined, false, 0, 1n, "fact", Symbol("proof")]) {
+    expect(isVerifiedSourceText(input)).toBe(false)
+    expect(isVerifiedTextAnchor(input)).toBe(false)
+  }
+})
+
 it.layer(BunCrypto.layer, { timeout: "5 seconds" })("@beep/text VerifiedTextAnchor", (it) => {
   it.effect(
     "verifies a source manifestation independently of any anchor",
@@ -172,6 +179,10 @@ it.layer(BunCrypto.layer, { timeout: "5 seconds" })("@beep/text VerifiedTextAnch
       expect(Reflect.set(forgedInput, "verifiedSource", counterfeitSource)).toBe(true)
       const forgedInputFailure = yield* verifyTextAnchorAgainstVerifiedSource(forgedInput).pipe(Effect.flip)
       expect(forgedInputFailure.reason).toBe("stale-source")
+      expect(isVerifiedSourceText(counterfeitSource)).toBe(false)
+      expect(isVerifiedTextAnchor(counterfeitAnchor)).toBe(false)
+      expect(isVerifiedSourceText(new Proxy(verifiedSource, {}))).toBe(false)
+      expect(isVerifiedTextAnchor(new Proxy(verified, {}))).toBe(false)
       expect(() => globalThis.Object.getOwnPropertyDescriptor(verifiedSource, "sourceText")).not.toThrow()
       expect(() => globalThis.Object.defineProperty(verified, "anchor", { value: verified.anchor })).toThrow()
       expect(() =>

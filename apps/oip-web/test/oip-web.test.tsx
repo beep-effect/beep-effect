@@ -16,6 +16,7 @@ import * as TestClock from "effect/testing/TestClock"
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import * as React from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { vi } from "vitest"
 
 import { EmailString } from "@beep/schema"
@@ -27,6 +28,7 @@ import { A } from "@beep/utils"
 import { makeOipContactHttpApiWebHandlerWithSubmit } from "@/app/api/contact/ContactHttpApiRoute"
 import { contactRequestResponseWithSubmit } from "@/app/api/contact/ContactRouteResponse"
 import { POST } from "@/app/api/contact/route"
+import RootLayout from "@/app/layout"
 import { GET as llmsTextRoute } from "@/app/llms.txt/route"
 import oipManifest from "@/app/manifest"
 import Home, { generateMetadata } from "@/app/page"
@@ -57,9 +59,11 @@ import {
   oipSiteContent,
   oipTwitterHandle
 } from "@/content"
+import * as Content from "@/content"
 import { OipAtomProvider } from "@/runtime/OipAtomProvider"
 
 import { HeroClipMedia } from "../src/components/HeroVideo.tsx"
+import { makeMediaQueryList } from "./MediaQueryList.fixture"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -155,21 +159,10 @@ const formContactRequest = (formData = contactFormData()) =>
     method: "POST"
   })
 
-const mockMediaQueryList = (matches: boolean): MediaQueryList => ({
-  addEventListener: vi.fn(),
-  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-  addListener: vi.fn(),
-  dispatchEvent: vi.fn(),
-  matches,
-  media: "(prefers-reduced-motion: reduce)",
-  onchange: null,
-  removeEventListener: vi.fn(),
-  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-  removeListener: vi.fn()
-})
-
 const mockMatchMedia = (matches: boolean) => {
-  const spy = vi.spyOn(window, "matchMedia").mockImplementation(() => mockMediaQueryList(matches))
+  const spy = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => makeMediaQueryList({ media: query, matches }))
   return () => spy.mockRestore()
 }
 
@@ -401,6 +394,31 @@ describe("@beep/oip-web", { concurrent: false }, () => {
         return value
       })
   })
+
+  it.effect("serves the theme controller and escaped JSON-LD with the request nonce", ({ onTestFinished }) =>
+    Effect.gen(function* () {
+      const expected = {
+        ...makeJsonLdGraph(oipSiteContent),
+        description: '</script><script id="injected">alert(1)</script>'
+      }
+      const graphSpy = vi.spyOn(Content, "makeJsonLdGraph").mockReturnValueOnce(expected)
+      onTestFinished(() => {
+        graphSpy.mockRestore()
+      })
+      const page = yield* Effect.promise(() => Home({}))
+      const markup = yield* Effect.promise(() => RootLayout({ children: page }).then(renderToStaticMarkup))
+      const doc = new DOMParser().parseFromString(markup, "text/html")
+      const theme = doc.querySelector<HTMLScriptElement>("head script:not([src])")
+      const graph = doc.querySelector<HTMLScriptElement>('script#oip-json-ld[type="application/ld+json"]')
+      expect(theme?.nonce).toBe("test-nonce")
+      expect(theme?.textContent).toContain('const oipKey = "oip-theme-mode"')
+      expect(graph?.nonce).toBe("test-nonce")
+      expect(graph?.textContent).not.toContain("<")
+      expect(doc.querySelector("#injected")).toBeNull()
+      const decoded = yield* S.decodeUnknownEffect(UnknownJson)(graph?.textContent)
+      expect(decoded).toEqual(expected)
+    })
+  )
 
   it("publishes firm social profiles in JSON-LD, excludes the Discord invite, and keeps the personal LinkedIn on the Person", () => {
     const json = Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(makeJsonLdGraph(oipSiteContent)), identity)
