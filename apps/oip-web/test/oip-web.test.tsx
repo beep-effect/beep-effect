@@ -35,7 +35,7 @@ import Home, { generateMetadata } from "@/app/page"
 import oipRobots from "@/app/robots"
 import oipSitemap from "@/app/sitemap"
 import { BackToTop } from "@/components/BackToTop"
-import { ContactForm } from "@/components/ContactForm"
+import { ContactForm } from "@/components/ContactForm.component"
 import { HERO_ROTATE_MS, HeroVideo } from "@/components/HeroVideo"
 import { oipRedirects } from "@/config/OipRedirects"
 import {

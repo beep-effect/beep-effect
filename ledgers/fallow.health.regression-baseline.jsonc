@@ -1,11 +1,6 @@
 {
   "kind": "health",
   "finding_counts": {
-    "apps/oip-web/src/components/ContactForm.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "apps/oip-web/src/components/HeroVideo.tsx": {
       "complexity_moderate": {
         "count": 1

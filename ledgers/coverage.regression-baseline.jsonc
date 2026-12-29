@@ -5879,16 +5879,16 @@
             "functions": 1
           }
         },
-        "apps/oip-web/src/components/ContactForm.tsx": {
-          "lines": 71.42,
-          "statements": 72,
-          "branches": 50,
-          "functions": 56.25,
+        "apps/oip-web/src/components/ContactForm.component.tsx": {
+          "lines": 96.36,
+          "statements": 96.61,
+          "branches": 82.14,
+          "functions": 88.88,
           "uncovered": {
-            "lines": 14,
-            "statements": 14,
-            "branches": 14,
-            "functions": 7
+            "lines": 2,
+            "statements": 2,
+            "branches": 5,
+            "functions": 2
           }
         },
         "apps/oip-web/src/components/HeroVideo.tsx": {
