@@ -37,7 +37,7 @@ import type {
 
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
 
-const SCAN_ROOTS = ["packages", "apps", "standards", "goals", ".github"];
+const SCAN_ROOTS = ["packages", "apps", "standards", "ledgers", "goals", ".github"];
 const EXCLUDED_DIRECTORIES = HashSet.fromIterable([".git", "node_modules", "dist", "coverage", ".turbo", ".beep"]);
 const SOURCE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 const TEXT_SUFFIXES = [...SOURCE_SUFFIXES, ".json", ".jsonc", ".md", ".yml", ".yaml", ".toml"];
@@ -550,7 +550,9 @@ const BASELINE_REFERENCE_FILES = [
 ];
 
 const isBaselineReferenceFile = (file: string): boolean =>
-  Str.startsWith("standards/")(file) || A.some(BASELINE_REFERENCE_FILES, Str.equivalence(file));
+  Str.startsWith("standards/")(file) ||
+  Str.startsWith("ledgers/")(file) ||
+  A.some(BASELINE_REFERENCE_FILES, Str.equivalence(file));
 
 const isPacketHistoricalRecord = (file: string): boolean =>
   Str.startsWith("goals/")(file) && (Str.includes("/history/")(file) || Str.includes("/research/")(file));

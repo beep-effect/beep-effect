@@ -27,7 +27,7 @@ import type * as HashSet from "effect/HashSet";
 const $I = $RepoCliId.create("commands/Fallow/Fallow.command");
 
 const FALLOW_CONFIG_SCHEMA_URL = "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json";
-const DEFAULT_BOUNDARY_CONFIG_PATH = "standards/fallow.boundaries.generated.jsonc";
+const DEFAULT_BOUNDARY_CONFIG_PATH = "ledgers/fallow.boundaries.generated.jsonc";
 const ROOT_FALLOW_CONFIG_FILENAME = ".fallowrc.jsonc";
 
 type FallowBoundaryZone = {

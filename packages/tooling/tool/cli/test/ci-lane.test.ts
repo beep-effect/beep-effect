@@ -194,7 +194,7 @@ const BranchProtectionContextSnapshot = S.Struct({
 });
 const decodeBranchProtectionContextSnapshot = S.decodeUnknownEffect(S.fromJsonString(BranchProtectionContextSnapshot));
 const branchProtectionContextSnapshotUrl = new URL(
-  "../../../../../standards/branch-protection-contexts.json",
+  "../../../../../ledgers/branch-protection-contexts.json",
   import.meta.url
 );
 const checkWorkflowUrl = new URL("../../../../../.github/workflows/check.yml", import.meta.url);

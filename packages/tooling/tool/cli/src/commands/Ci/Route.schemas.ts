@@ -388,37 +388,6 @@ export class RouteLaneDecision extends S.Opaque<RouteLaneDecision, { readonly br
 ) {}
 
 /**
- * The revocation sentinel: refinements an operator or a shadow miss revoked.
- * A revoked refinement behaves as `shadow` everywhere, whatever its declared
- * mode; revoking is a one-line commit to the tracked sentinel file.
- *
- * **Example** (An empty sentinel)
- *
- * ```ts import.meta.vitest name="An empty sentinel"
- * import { RouteSentinel } from "@beep/repo-cli/commands/Ci"
- *
- * RouteSentinel.make({ revoked: [] }).revoked.length // => 0
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class RouteSentinel extends S.Opaque<RouteSentinel, { readonly brand: unique symbol }>()(
-  S.Struct({
-    revoked: S.Array(
-      S.Struct({
-        id: S.NonEmptyString,
-        reason: S.NonEmptyString,
-      })
-    ),
-  }).pipe(
-    $I.annoteSchema("RouteSentinel", {
-      description: "Refinement ids revoked with a reason; a revoked refinement is treated as shadow.",
-    })
-  )
-) {}
-
-/**
  * How one Turbo task of a hosted job ended.
  *
  * **Details**

@@ -164,9 +164,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     ["fs-utils", "ts-morph"]
   )(() => import("../../commands/DeletePackage/index.ts").then((module) => module.deletePackageCommand)),
-  groupRoute({ name: "codegen", description: "Run a code generator" }, ["fs-utils"])(() =>
-    import("../../commands/Codegen/index.ts").then((module) => module.codegenCommand)
-  ),
   groupRoute(
     { name: "purge", description: "Remove root and workspace build artifacts" },
     []
@@ -202,11 +199,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "skills", description: "Manage repo-local Claude and Codex skill mirrors" },
     []
   )(() => import("../../commands/Skills/index.ts").then((module) => module.skillsCommand)),
-  // Root `prepare` runs this during install: the platform base alone keeps it light.
-  groupRoute(
-    { name: "toolchain", description: "Patched TypeScript toolchain maintenance" },
-    []
-  )(() => import("../../commands/Toolchain/index.ts").then((module) => module.toolchainCommand)),
   groupRoute(
     {
       name: "tsconfig-sync",

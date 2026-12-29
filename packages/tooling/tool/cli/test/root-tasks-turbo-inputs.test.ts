@@ -142,13 +142,13 @@ const directInputs: Readonly<Record<string, string>> = {
   "fallow:security:advisory": ".fallow/plugins/c3-probe.ts",
   "fallow:fix-preview:advisory": ".fallow/plugins/c3-probe.ts",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
-  "lint:package-test-typecheck": "standards/test-typecheck.blindspot-baseline.jsonc",
+  "lint:package-test-typecheck": "ledgers/test-typecheck.blindspot-baseline.jsonc",
   "config-sync:check": "packages/fixture/tsconfig.json",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",
   "repo-sanity:versions": "mise.toml",
   "repo-sanity:bun-audit": "osv-scanner.toml",
-  "fallow:boundaries:config-check": "standards/fallow.boundaries.generated.jsonc",
+  "fallow:boundaries:config-check": "ledgers/fallow.boundaries.generated.jsonc",
 };
 
 const writeFile = Effect.fn("RootTasksFixture.writeFile")(function* (root: string, file: string, text: string) {

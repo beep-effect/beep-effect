@@ -15,6 +15,11 @@ export * from "./VersionSync.command.ts";
  */
 export * from "./VersionSync.errors.ts";
 /**
+ * @category utilities
+ * @since 0.0.0
+ */
+export { pruneTsgoBackups } from "./VersionSync.prune.ts";
+/**
  * @category use-cases
  * @since 0.0.0
  */

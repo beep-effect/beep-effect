@@ -29,7 +29,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageScope");
 const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
 
 /**
- * Owner rows for generated standards files, derived from a reader scan.
+ * Owner rows for generated ledgers, derived from a reader scan.
  *
  * **Details**
  *
@@ -48,17 +48,17 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath;
  * ```ts
  * import { COVERAGE_GENERATED_STANDARDS_OWNER_ROWS } from "@beep/repo-cli/test/Quality"
  *
- * console.log(COVERAGE_GENERATED_STANDARDS_OWNER_ROWS.map(([readerPath]) => readerPath).includes("standards/root-package.projection.generated.json")) // true
+ * console.log(COVERAGE_GENERATED_STANDARDS_OWNER_ROWS.map(([readerPath]) => readerPath).includes("ledgers/root-package.projection.generated.json")) // true
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
-  ["standards/fallow.boundaries.generated.jsonc", "standards/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
+  ["ledgers/fallow.boundaries.generated.jsonc", "ledgers/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
   [
-    "standards/root-package.projection.generated.json",
-    "standards/root-package.projection.generated.json",
+    "ledgers/root-package.projection.generated.json",
+    "ledgers/root-package.projection.generated.json",
     "@beep/repo-cli",
   ],
 ];
@@ -107,7 +107,7 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
 ];
 
 /**
- * Every owner row the reader scan derives: the generated standards rows and
+ * Every owner row the reader scan derives: the generated ledger rows and
  * the tooling input rows. `bun run beep lint coverage-owners` compares each
  * of them with the scan.
  *
@@ -129,7 +129,7 @@ export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string
 );
 
 const COVERAGE_REPOSITORY_FIXTURE_OWNER_FILES: ReadonlyArray<readonly [string, string]> = [
-  ["standards/branch-protection-contexts.json", "@beep/repo-cli"],
+  ["ledgers/branch-protection-contexts.json", "@beep/repo-cli"],
   [".claude/skills/effect-first-development/SKILL.md", "@beep/repo-configs"],
   [".claude/hooks/circuit-breaker.sh", "@beep/repo-cli"],
   [".claude/hooks/permission-notice.sh", "@beep/repo-cli"],
@@ -1133,8 +1133,7 @@ export const coverageSelfJudgeExclusion: {
  * turning `main` red after the merge.
  *
  * A goal or exploration path is coverage-inert: no test reads a packet.
- * Under `standards/` only Markdown is coverage-inert: its JSONC baselines and
- * inventories are inputs tests read.
+ * Markdown under `standards/` is coverage-inert. Tests read the inventories under `ledgers/`.
  *
  * **Gotchas**
  *
@@ -1275,7 +1274,7 @@ const measurableBaselineRowOwners = (
  * })
  * const scope = planCoverageAffectedScopeWithBaseline(
  *   [owner],
- *   ["standards/coverage.regression-baseline.jsonc"],
+ *   ["ledgers/coverage.regression-baseline.jsonc"],
  *   CoverageBaselineRowDelta.makeOption({ present: ["@beep/schema"], removed: [] })
  * )
  * console.log(scope._tag) // "selected"

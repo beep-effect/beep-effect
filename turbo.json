@@ -12,7 +12,7 @@
       ".bun-version",
       ".nvmrc",
       "!package.json",
-      "standards/root-package.projection.generated.json",
+      "ledgers/root-package.projection.generated.json",
       "tsconfig.json",
       "tsconfig.base.json",
       "tsconfig.packages.json"
@@ -322,11 +322,6 @@
       ],
       "outputs": ["coverage/**"]
     },
-    "codegen": {
-      "cache": false,
-      "dependsOn": ["^codegen"],
-      "inputs": ["$TURBO_DEFAULT$", "!.beep/**", "!.fallow/**"]
-    },
     "transit": {
       "dependsOn": ["^transit"],
       "inputs": [
@@ -503,7 +498,6 @@
         "!explorations/**",
         "!outputs/agent-reliability/**",
         "!goals/**",
-        "!standards/repo-exports.catalog.jsonc",
         "!standards/repo-exports.catalog.md",
         "!**/internal/data/**",
         "!patches/**",
@@ -520,7 +514,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -553,7 +547,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -587,7 +581,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -621,7 +615,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -655,7 +649,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -689,7 +683,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -723,7 +717,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -769,7 +763,7 @@
         "{apps,packages}/**/package.json",
         "{apps,packages}/**/tsconfig*.json",
         "{apps,packages}/**/test/**/*.{ts,tsx,mts,cts}",
-        "standards/test-typecheck.blindspot-baseline.jsonc",
+        "ledgers/test-typecheck.blindspot-baseline.jsonc",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",
@@ -858,7 +852,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",
@@ -891,8 +885,8 @@
         "syncpack.config.ts",
         "tsconfig.base.json",
         "vitest.aliases.generated.json",
-        "standards/fallow.boundaries.generated.jsonc",
-        "standards/root-package.projection.generated.json",
+        "ledgers/fallow.boundaries.generated.jsonc",
+        "ledgers/root-package.projection.generated.json",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",
@@ -990,7 +984,7 @@
       "inputs": [
         ".fallowrc.jsonc",
         ".fallow/plugins/**",
-        "standards/fallow.*.jsonc",
+        "ledgers/fallow.*.jsonc",
         "bun.lock",
         "*.{json,jsonc,yml,yaml,toml}",
         ".*.{json,jsonc,toml}",

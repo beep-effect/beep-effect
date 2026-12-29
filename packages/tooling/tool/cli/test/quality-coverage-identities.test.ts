@@ -263,7 +263,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "coverage-additive-writer-" });
         yield* fs.makeDirectory(path.join(root, "packages/existing/coverage"), { recursive: true });
-        yield* fs.makeDirectory(path.join(root, "standards"), { recursive: true });
+        yield* fs.makeDirectory(path.join(root, "ledgers"), { recursive: true });
         const rootManifest = yield* encodeJson({ name: "@beep/root", private: true, workspaces: ["packages/*"] });
         yield* fs.writeFileString(path.join(root, "package.json"), rootManifest);
         const packageManifest = yield* encodeJson({
@@ -282,7 +282,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             }),
           },
         });
-        const baselinePath = path.join(root, "standards/coverage.regression-baseline.jsonc");
+        const baselinePath = path.join(root, "ledgers/coverage.regression-baseline.jsonc");
         const original = yield* encodeCoverageRegressionBaseline(previous).pipe(Effect.flatMap(encodeJson));
         yield* fs.writeFileString(baselinePath, original);
         const measuredSummary = yield* encodeJson({

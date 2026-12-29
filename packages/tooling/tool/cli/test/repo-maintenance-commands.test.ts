@@ -1,6 +1,6 @@
 import { Git } from "@beep/git/Git";
 import { gitCommand } from "@beep/repo-cli/commands/Git";
-import { pruneTsgoBackups, toolchainCommand } from "@beep/repo-cli/commands/Toolchain";
+import { pruneTsgoBackups, versionSyncCommand } from "@beep/repo-cli/commands/VersionSync";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
@@ -9,13 +9,14 @@ import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
 const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
-const runToolchain = Command.runWith(toolchainCommand, { version: "0.0.0" });
+const runVersionSync = Command.runWith(versionSyncCommand, { version: "0.0.0" });
 
 const lines = (logged: ReadonlyArray<unknown>) => A.map(logged, (line) => `${line}`);
 const loggedLines = Effect.map(TestConsole.logLines, lines);
@@ -29,7 +30,7 @@ const warningsAsErrors = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 const prunePrefixed = Effect.map(errorLines, A.filter(Str.startsWith("[prune-tsgo-backups]")));
 
-const platformWithGit = Layer.merge(NodeServices.layer, Git.layerTest());
+const platformWithGit = Layer.mergeAll(NodeServices.layer, Git.layerTest(), FetchHttpClient.layer);
 
 it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands in-process", (it) => {
   it.effect(
@@ -56,14 +57,12 @@ it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands 
         ...path,
         resolve: (...segments) => (A.join(segments, "/") === "." ? root : path.resolve(...segments)),
       });
-      yield* runToolchain([]);
-      yield* runToolchain(["prune-tsgo-backups"]).pipe(Effect.provideService(Path.Path, resolvedHere));
+      yield* runVersionSync(["--prune-tsgo-backups"]).pipe(Effect.provideService(Path.Path, resolvedHere));
       const rotationKept = yield* fs.exists(path.join(binary, "tsrs.original.3"));
       const original = yield* fs.readFileString(path.join(binary, "tsrs.original"));
       const logged = yield* loggedLines;
       expect(rotationKept).toBe(false);
       expect(original).toBe("original");
-      expect(logged).toContain("toolchain commands: prune-tsgo-backups");
       expect(logged).toContain("[prune-tsgo-backups] reclaimed ~0 MB of stale binary backups");
     })
   );

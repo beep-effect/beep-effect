@@ -8,7 +8,6 @@
 import * as Command from "effect/cli/Command";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
-import { codegenCommand } from "./Codegen/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
 import { deletePackageCommand } from "./DeletePackage/index.ts";
@@ -31,7 +30,6 @@ import { qualityCommand } from "./Quality/index.ts";
 import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
-import { toolchainCommand } from "./Toolchain/index.ts";
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
 import { versionSyncCommand } from "./VersionSync/index.ts";
 import { worktreeCommand } from "./Worktree/index.ts";
@@ -85,14 +83,12 @@ export const rootCommand = Command.make("beep-cli").pipe(
     runnersCommand,
     createPackageCommand,
     deletePackageCommand,
-    codegenCommand,
     purgeCommand,
     prCommand,
     pushCommand,
     schemaIdiomsCommand,
     effectIdiomsCommand,
     skillsCommand,
-    toolchainCommand,
     tsconfigSyncCommand,
     versionSyncCommand,
     worktreeCommand as Command.Command<"worktree", {}, {}, never, never>,

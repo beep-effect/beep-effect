@@ -46,7 +46,6 @@ const decodeAppResult = S.decodeResult(scriptsBlockFromRecord("app"));
 const noEvidence = DerivationEvidence.make({
   doctestOwners: HashSet.empty(),
   bypassingConfigs: HashSet.empty(),
-  generators: HashSet.empty(),
   javaScriptBuilds: HashSet.empty(),
   ownSourceChecks: HashSet.empty(),
 });
@@ -463,20 +462,18 @@ describe("package scripts policy", () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "reports bypass conflicts, unowned marked sources and deleted generator scripts",
+      "reports bypass conflicts and unowned marked sources",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
-          "package.json": { name: "root", workspaces: ["apps/*", "packages/foundation/modeling/*"] },
+          "package.json": { name: "root", workspaces: ["apps/*"] },
           "apps/preview/package.json": { name: "@beep/preview", scripts: {} },
           "apps/preview/src/index.ts": "import.meta.vitest",
           "apps/preview/vitest.config.ts": "export default {}",
           "packages/orphan/src/index.ts": "import.meta.vitest",
-          "packages/foundation/modeling/identity/package.json": { name: "@beep/identity", scripts: base },
         });
         const policy = yield* PackageScriptsPolicy.make(root);
         const report = yield* policy.write(root);
         const rows = report.drift.pipe(HashMap.values, A.fromIterable, A.flatten);
-        expect(rows).toContainEqual({ _tag: "missing-task", name: "codegen" });
         expect(rows).toContainEqual({
           _tag: "derivation-conflict",
           name: "doctest",
@@ -528,7 +525,7 @@ describe("package scripts policy", () => {
   });
   it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect(
-      "recognizes identity as a generator independently of script presence",
+      "removes an unexpected codegen task while keeping the package-owned generate script",
       Effect.fnUntraced(function* () {
         const root = yield* fixture({
           "package.json": { name: "root", workspaces: ["packages/foundation/modeling/*"] },
@@ -548,17 +545,10 @@ describe("package scripts policy", () => {
         const file = `${root}/packages/foundation/modeling/identity/package.json`;
         const readFileString10 = yield* fs.readFileString(file);
         const manifest = yield* decodeManifest(readFileString10);
-        expect(manifest.scripts.codegen).toBe("bun run generate");
+        expect(manifest.scripts.codegen).toBeUndefined();
         expect(manifest.scripts.generate).toBe("bun run scripts/generate.ts");
-        const jsonStringifyPretty11 = yield* jsonStringifyPretty({
-          name: "@beep/identity",
-          scripts: R.remove(manifest.scripts, "codegen"),
-        });
-        yield* fs.writeFileString(file, jsonStringifyPretty11);
-        const missing = yield* policy.check(root);
-        assertSome(HashMap.get(missing.drift, "packages/foundation/modeling/identity/package.json"), [
-          { _tag: "missing-task", name: "codegen" },
-        ]);
+        const checked = yield* policy.check(root);
+        expect(HashMap.size(checked.drift)).toBe(0);
       })
     );
   });

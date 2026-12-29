@@ -43,7 +43,7 @@ const Summary = S.Struct({
 const decodeSummary = S.decodeEffect(S.fromJsonString(Summary));
 const decodeProjection = S.decodeEffect(S.fromJsonString(Projection));
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
-const projectionFile = "standards/root-package.projection.generated.json";
+const projectionFile = "ledgers/root-package.projection.generated.json";
 // Catalog maps the property draws: arbitrary dependency names to arbitrary version text.
 const CatalogMap = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("CatalogMap", { description: "A root catalog: dependency name to version text." })
@@ -72,7 +72,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
       const scratch = path.join(repo, ".beep");
       yield* fs.makeDirectory(scratch, { recursive: true });
       const root = yield* fs.makeTempDirectoryScoped({ directory: scratch, prefix: "layer1-projection-" });
-      yield* fs.makeDirectory(path.join(root, "standards"));
+      yield* fs.makeDirectory(path.join(root, "ledgers"));
       const manifest = {
         zFutureField: { enabled: true },
         scripts: { check: "echo check" },
@@ -111,7 +111,7 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         const scratch = path.join(repo, ".beep");
         yield* fs.makeDirectory(scratch, { recursive: true });
         const root = yield* fs.makeTempDirectoryScoped({ directory: scratch, prefix: "layer1-catalog-prop-" });
-        yield* fs.makeDirectory(path.join(root, "standards"));
+        yield* fs.makeDirectory(path.join(root, "ledgers"));
         const manifest = { name: "fixture", scripts: { check: "echo check" } };
         yield* writeJson(root, "package.json", { ...manifest, catalog: before });
         const first = yield* TsconfigSyncPlan.planRootPackageProjectionSync(root);
@@ -169,15 +169,16 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         });
         expect(run.exitCode, run.output).toBe(0);
         const summary = yield* decodeSummary(run.output);
-        expect(summary.turboVersion).toBe("2.11.10");
+        expect(summary.turboVersion).toBe("2.11.17");
         return summary.tasks;
       });
+      const packet = "goals/layer1-proof/SPEC.md";
+      const originalPacket = "# Layer 1 proof";
+      yield* writeFile(root, packet, originalPacket);
       const baseline = yield* dry();
       const hashes = HashMap.fromIterable(A.map(baseline, (task) => [task.taskId, task.hash] as const));
       const changed = (tasks: typeof baseline) =>
         A.filter(tasks, (task) => !O.contains(HashMap.get(hashes, task.taskId), task.hash));
-      const packet = "goals/_template/SPEC.md";
-      const originalPacket = yield* fs.readFileString(path.join(root, packet));
       yield* writeFile(root, packet, `${originalPacket}\nLayer 1 packet mutation.\n`);
       const packetTasks = yield* dry();
       const packetChanges = changed(packetTasks);

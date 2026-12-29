@@ -137,7 +137,7 @@ const compilePathRules = (rules: ReadonlyArray<RoutePathRule>): ((path: string) 
   return (path) => A.some(matches, (matchesPath) => matchesPath(path));
 };
 
-const coverageBaselinePath = "standards/coverage.regression-baseline.jsonc";
+const coverageBaselinePath = "ledgers/coverage.regression-baseline.jsonc";
 const rootWorkspaceInputs = [".bun-version", "bun.lock"] as const;
 
 const rules = RoutePlanRules.make({

@@ -782,7 +782,7 @@ export const createPackageCommand = Command.make(
     ),
     reuseRetiredName: Flag.Boolean("reuse-retired-name").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Allow reusing a package name recorded in standards/changesets.retired-packages.json")
+      Flag.withDescription("Allow reusing a package name recorded in ledgers/retired-packages.json")
     ),
     parentDir: Flag.String("parent-dir").pipe(
       Flag.withDescription("Optional output parent directory relative to repo root (e.g. tooling or packages/shared)"),

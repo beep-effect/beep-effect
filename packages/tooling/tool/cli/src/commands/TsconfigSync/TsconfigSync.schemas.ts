@@ -670,7 +670,7 @@ export class RootFallowBoundariesChange extends S.Opaque<
  * ```ts
  * import { RootPackageProjectionChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
  * const change = RootPackageProjectionChange.make({
- *   filePath: "standards/root-package.projection.generated.json",
+ *   filePath: "ledgers/root-package.projection.generated.json",
  *   summary: "project root manifest",
  * })
  * console.log(change.section) // "root-package-projection"
@@ -997,7 +997,7 @@ export class RootFallowBoundariesPlannedFileChange extends S.Opaque<
  * ```ts
  * import { RootPackageProjectionPlannedFileChange } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
  * const change = RootPackageProjectionPlannedFileChange.make({
- *   filePath: "standards/root-package.projection.generated.json",
+ *   filePath: "ledgers/root-package.projection.generated.json",
  *   summary: "project root manifest",
  *   content: "{}\n",
  * })

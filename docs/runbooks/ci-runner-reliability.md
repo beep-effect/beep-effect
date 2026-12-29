@@ -43,9 +43,8 @@ A PR confined to `docs/`, goal packet folders (`goals/<packet>/`) and
 including `standards/ARCHITECTURE.md`. Goal diagrams,
 attachments, prose and data files belong to that route. Root-level goal doctor
 baselines, leases, promotions and compiler configuration keep verification,
-because they are shared enforcement inputs rather than packet helpers. The
-`standards/` tree is not exempt as a whole: its inventory JSON/JSONC and
-configuration files can change verification.
+because they are shared enforcement inputs. Markdown under `standards/` takes
+the documentation route. JSON and JSONC under `ledgers/` keep verification.
 
 Some files stay on the code route wherever they sit, including inside a docs
 root (`ciCodeShapedPathPatterns`):

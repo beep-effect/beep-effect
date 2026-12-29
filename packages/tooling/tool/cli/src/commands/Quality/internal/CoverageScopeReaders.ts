@@ -5,7 +5,7 @@
  * **Details**
  *
  * A coverage owner row says which workspace packages a repository file feeds
- * when it changes. For generated standards files and root tooling inputs the
+ * when it changes. For generated ledgers and root tooling inputs the
  * row is derived, not asserted: a package reads the file when one of its
  * TypeScript sources holds a string token whose path segments include the
  * file's basename. Comments
@@ -64,7 +64,7 @@ const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SE
  * ```ts
  * import { coverageReaderBasename } from "@beep/repo-cli/test/Quality"
  *
- * console.log(coverageReaderBasename("standards/fallow.boundaries.generated.jsonc")) // "fallow.boundaries.generated.jsonc"
+ * console.log(coverageReaderBasename("ledgers/fallow.boundaries.generated.jsonc")) // "fallow.boundaries.generated.jsonc"
  * ```
  *
  * @param repositoryPath - Repository-relative file or directory path.
@@ -150,9 +150,9 @@ export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSou
  * ```ts
  * import { CoverageReaderSource, coverageSourceReadsPath } from "@beep/repo-cli/test/Quality"
  *
- * const text = 'const p = path.join(root, "standards", "root-package.projection.generated.json")'
+ * const text = 'const p = path.join(root, "ledgers", "root-package.projection.generated.json")'
  * const source = CoverageReaderSource.make({ filePath: "a.ts", text })
- * console.log(coverageSourceReadsPath(source, "standards/root-package.projection.generated.json")) // true
+ * console.log(coverageSourceReadsPath(source, "ledgers/root-package.projection.generated.json")) // true
  * ```
  *
  * @param source - Module whose string tokens are scanned.
@@ -334,7 +334,7 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
  * import { CoverageReaderSource, CoverageScopeOwner, coverageOwnerDriftRows } from "@beep/repo-cli/test/Quality"
  *
  * const owners = [CoverageScopeOwner.make({ packageName: "@beep/a", packagePath: "packages/a", hasCoverage: true })]
- * const sources = [CoverageReaderSource.make({ filePath: "packages/a/test/A.test.ts", text: '"standards/fallow.boundaries.generated.jsonc"' })]
+ * const sources = [CoverageReaderSource.make({ filePath: "packages/a/test/A.test.ts", text: '"ledgers/fallow.boundaries.generated.jsonc"' })]
  * console.log(coverageOwnerDriftRows(owners, sources).length > 0) // true
  * ```
  *

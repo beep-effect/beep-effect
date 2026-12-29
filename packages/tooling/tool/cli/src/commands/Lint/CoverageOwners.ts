@@ -1,11 +1,11 @@
 /**
  * `bun run beep lint coverage-owners`: keep the scanned coverage owner rows
- * (generated standards files and root tooling inputs) equal to the reader scan.
+ * (generated ledgers and root tooling inputs) equal to the reader scan.
  *
  * **Details**
  *
  * The rows in `CoverageScope.ts` decide which package tests a changed
- * standards file or root tooling input selects. A pull request that adds or
+ * ledger or root tooling input selects. A pull request that adds or
  * removes a reader in another package does not select the row's owners, so a
  * repo-cli test alone would go red on a later, unrelated pull request. Repo Sanity runs this lint
  * on every code and docs pull request instead.

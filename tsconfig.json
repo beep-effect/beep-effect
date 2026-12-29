@@ -114,9 +114,6 @@
       "@beep/repo-cli/commands/Ci": [
         "./packages/tooling/tool/cli/src/commands/Ci/index.ts"
       ],
-      "@beep/repo-cli/commands/Codegen": [
-        "./packages/tooling/tool/cli/src/commands/Codegen/index.ts"
-      ],
       "@beep/repo-cli/commands/CreatePackage": [
         "./packages/tooling/tool/cli/src/commands/CreatePackage/index.ts"
       ],
@@ -664,9 +661,6 @@
       "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
       "@beep/repo-cli/commands/Git": [
         "./packages/tooling/tool/cli/src/commands/Git/index.ts"
-      ],
-      "@beep/repo-cli/commands/Toolchain": [
-        "./packages/tooling/tool/cli/src/commands/Toolchain/index.ts"
       ],
       "@beep/sqlite": ["./packages/drivers/sqlite/src/index.ts"],
       "@beep/sqlite/*": ["./packages/drivers/sqlite/src/*"],

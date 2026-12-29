@@ -71,7 +71,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageRegression");
  * @category constants
  * @since 0.0.0
  */
-export const coverageRegressionBaselinePath = "standards/coverage.regression-baseline.jsonc";
+export const coverageRegressionBaselinePath = "ledgers/coverage.regression-baseline.jsonc";
 
 /**
  * Exact baseline regeneration command rendered in the generated baseline.
@@ -1925,9 +1925,14 @@ const showCoverageBaselineAt = Effect.fn("CoverageRegression.showCoverageBaselin
 ) {
   const git = yield* Git;
   const invocation = GitCommand.show(rev, coverageRegressionBaselinePath);
-  const text = yield* git
+  const current = yield* git
     .show(repoRoot, rev, coverageRegressionBaselinePath)
     .pipe(Effect.mapError(adaptGitKitError(invocation, coverageBaselineGitAdapter)));
+  const text = O.isSome(current)
+    ? current
+    : yield* git
+        .show(repoRoot, rev, "standards/coverage.regression-baseline.jsonc")
+        .pipe(Effect.mapError(adaptGitKitError(invocation, coverageBaselineGitAdapter)));
   return yield* Effect.fromOption(text, () =>
     coverageBaselineGitAdapter.onNonZeroExit({
       commandLine: formatCommandLine("git", invocation.redactedArgs),
@@ -2107,7 +2112,7 @@ export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.co
  *
  * console.log(
  *   coverageBaselineWriterChangedFiles([
- *     "standards/coverage.regression-baseline.jsonc",
+ *     "ledgers/coverage.regression-baseline.jsonc",
  *     "packages/example/src/Index.ts"
  *   ])
  * ) // ["packages/example/src/Index.ts"]

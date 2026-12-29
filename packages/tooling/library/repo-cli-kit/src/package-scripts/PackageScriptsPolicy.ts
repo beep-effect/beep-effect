@@ -23,7 +23,6 @@ import * as Str from "effect/String";
 import { workspaceDirectories } from "../RepoWorkspaces.ts";
 import {
   CheckerScriptName,
-  CodegenGeneratorPackage,
   checkerEngineExemptions,
   generatedCheck,
   ImplScriptDrift,
@@ -85,7 +84,6 @@ export class PackageScriptsPolicyError extends S.TaggedError<
  * const evidence = DerivationEvidence.make({
  *   doctestOwners: HashSet.empty(),
  *   bypassingConfigs: HashSet.empty(),
- *   generators: HashSet.empty(),
  *   javaScriptBuilds: HashSet.empty(),
  *   ownSourceChecks: HashSet.empty(),
  * })
@@ -98,7 +96,6 @@ export class DerivationEvidence extends S.Opaque<DerivationEvidence, { readonly 
   S.Struct({
     doctestOwners: S.HashSet(S.String),
     bypassingConfigs: S.HashSet(S.String),
-    generators: S.HashSet(S.String),
     javaScriptBuilds: S.HashSet(S.String).annotateKey({
       description: "Manifests whose reviewed javaScriptBuildOverrides row keeps their beep:build as written.",
     }),
@@ -186,10 +183,9 @@ const ruleEnabled = (rule: TaskScriptRule, actual: ScriptsBlock, evidence: Deriv
     Match.tag("required", () => true),
     Match.tag("optional", () => HashMap.has(actual.tasks, rule.name)),
     Match.tag("absent", () => false),
-    Match.tag("derived", ({ rule }) =>
-      rule === "codegen-generator"
-        ? HashSet.size(evidence.generators) > 0
-        : HashSet.size(evidence.doctestOwners) > 0 && HashSet.size(evidence.bypassingConfigs) === 0
+    Match.tag(
+      "derived",
+      () => HashSet.size(evidence.doctestOwners) > 0 && HashSet.size(evidence.bypassingConfigs) === 0
     ),
     Match.exhaustive
   );
@@ -212,8 +208,6 @@ const expectedBlock: PackageScriptsPolicyShape["expected"] = (kind, actual, evid
     tasks = HashMap.set(tasks, rule.name, value);
     impls = seedImplementation(kind, actual, impls, rule, value);
   }
-  const codegen = HashMap.get(tasks, "codegen");
-  if (O.exists(codegen, isPlaceholder)) tasks = HashMap.remove(tasks, "codegen");
   impls = retireSeededImplementations(kind, impls, HashSet.size(evidence.javaScriptBuilds) > 0);
   impls = serveCheckAfterRetire(impls, HashSet.size(evidence.ownSourceChecks) > 0);
   const extras = HashMap.filter(actual.extras, (_, name) => !isRetiredScriptName(name));
@@ -274,7 +268,7 @@ const ownBuildEdgeConflicts = (expected: ScriptsBlock, turboText: string): Reado
     ? [{ _tag: "derivation-conflict", name: "check", reason: OWN_BUILD_EDGE_REASON }]
     : [];
 
-const derivationConflicts = (evidence: DerivationEvidence, manifestPath: string, expected: ScriptsBlock) => {
+const derivationConflicts = (evidence: DerivationEvidence, manifestPath: string) => {
   const conflicts: Array<PackageScriptsDrift> = [];
   if (HashSet.has(evidence.bypassingConfigs, manifestPath))
     conflicts.push({
@@ -282,8 +276,6 @@ const derivationConflicts = (evidence: DerivationEvidence, manifestPath: string,
       name: "doctest",
       reason: "Marked sources use a vitest config that bypasses vitest.shared.ts",
     });
-  if (HashSet.has(evidence.generators, manifestPath) && !HashMap.has(expected.tasks, "codegen"))
-    conflicts.push({ _tag: "missing-task", name: "codegen" });
   return conflicts;
 };
 
@@ -489,9 +481,6 @@ export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, 
       });
       const collectEvidence = Effect.fnUntraced(function* (repoRoot: string, entries: ReadonlyArray<string>) {
         let owners = HashSet.empty<string>();
-        const generators = HashSet.fromIterable(
-          A.map(CodegenGeneratorPackage.literals, (dir) => `${dir}/package.json`)
-        );
         const sources = yield* fsUtils.globFiles(
           ["packages/**/src/**/*.{ts,tsx}", "apps/**/src/**/*.{ts,tsx}"],
           GlobOptions.make({
@@ -516,7 +505,6 @@ export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, 
           evidence: DerivationEvidence.make({
             doctestOwners: owners,
             bypassingConfigs: bypasses,
-            generators,
             javaScriptBuilds,
             ownSourceChecks,
           }),
@@ -540,7 +528,6 @@ export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, 
         const local = DerivationEvidence.make({
           doctestOwners: HashSet.filter(evidence.doctestOwners, (entry) => entry === manifestPath),
           bypassingConfigs: HashSet.filter(evidence.bypassingConfigs, (entry) => entry === manifestPath),
-          generators: HashSet.filter(evidence.generators, (entry) => entry === manifestPath),
           javaScriptBuilds: HashSet.filter(evidence.javaScriptBuilds, (entry) => entry === manifestPath),
           ownSourceChecks: HashSet.filter(evidence.ownSourceChecks, (entry) => entry === manifestPath),
         });
@@ -548,7 +535,7 @@ export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, 
         const turboFile = path.join(dir, "turbo.json");
         const turboText = (yield* fs.exists(turboFile)) ? yield* fs.readFileString(turboFile) : "";
         const conflicts = [
-          ...derivationConflicts(evidence, manifestPath, expected),
+          ...derivationConflicts(evidence, manifestPath),
           ...noEmitBuildConflicts(actual, turboText),
           ...ownBuildEdgeConflicts(expected, turboText),
           ...checkerEngineDrift(exemptions, manifestPath, actual),

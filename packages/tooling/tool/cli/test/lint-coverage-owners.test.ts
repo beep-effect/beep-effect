@@ -41,8 +41,8 @@ const testLayer = Layer.provideMerge(
 const runLintCommand = Command.runWith(lintCommand, { version: "0.0.0" });
 
 const READER_PATHS = A.dedupe(A.map(COVERAGE_SCANNED_OWNER_ROWS, ([readerPath]) => readerPath));
-const FALLOW_PATH = "standards/fallow.boundaries.generated.jsonc";
-const PROJECTION_PATH = "standards/root-package.projection.generated.json";
+const FALLOW_PATH = "ledgers/fallow.boundaries.generated.jsonc";
+const PROJECTION_PATH = "ledgers/root-package.projection.generated.json";
 const REPO_CLI = "@beep/repo-cli";
 const REPO_CONFIGS = "@beep/repo-configs";
 

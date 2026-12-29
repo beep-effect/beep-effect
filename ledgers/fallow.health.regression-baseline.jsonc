@@ -52,37 +52,6 @@
         "count": 1
       }
     },
-    "packages/tooling/tool/cli/src/commands/Codegen/Codegen.command.ts": {
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/Docgen/internal/JsDocAnalysis.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.render.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.rubric.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "packages/tooling/tool/cli/src/commands/Docgen/internal/quality/Quality.subjects.ts": {
-      "complexity_moderate": {
-        "count": 2
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/tooling/tool/cli/src/commands/Lint/SchemaTopology.ts": {
       "complexity_moderate": {
         "count": 2

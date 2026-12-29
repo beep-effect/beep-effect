@@ -626,7 +626,7 @@ const withClient = Effect.fn("CiGovernance.withClient")(function* <V, E, R>(
   const root = yield* findRepoRoot();
   return yield* Effect.scoped(effect.pipe(Effect.provideServiceEffect(GithubPolicyClient, makeClient(root))));
 });
-const snapshotPath = "standards/branch-protection-contexts.json";
+const snapshotPath = "ledgers/branch-protection-contexts.json";
 const decodeBaseSnapshot = S.decodeUnknownOption(
   S.fromJsonString(S.Struct({ requiredStatusChecks: S.Array(S.NonEmptyString) }))
 );
@@ -637,7 +637,10 @@ const matchesBaseSnapshot = Effect.fn("CiGovernance.matchesBaseSnapshot")(
     if (O.isNone(base)) return false;
     const root = yield* findRepoRoot();
     const git = yield* Git;
-    const text = yield* git.show(root, base.value, snapshotPath);
+    const current = yield* git.show(root, base.value, snapshotPath);
+    const text = O.isSome(current)
+      ? current
+      : yield* git.show(root, base.value, "standards/branch-protection-contexts.json");
     return O.exists(O.flatMap(text, decodeBaseSnapshot), ({ requiredStatusChecks }) =>
       Equal.equals(actual, pipe(requiredStatusChecks, A.dedupe, A.sort(Order.String)))
     );

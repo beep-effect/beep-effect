@@ -2,7 +2,7 @@
  * Register deleted package names and remove them during
  * `create-package --reuse-retired-name`.
  *
- * The retired registry (`standards/changesets.retired-packages.json`) is the
+ * The retired registry (`ledgers/retired-packages.json`) is the
  * name-reuse guard for deleted workspace names, independent of pending notes.
  * Create-package refuses
  * to mint a retired name; when the operator sanctions reuse with

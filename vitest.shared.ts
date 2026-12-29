@@ -380,7 +380,7 @@ const gateReporterActive = !vitestDoctestActive && !fcDeepSweepActive;
  * because Vite reads an explicit suffix as an exact filename. Coverage uses V8 under Node and
  * Istanbul under Bun, where V8 inspector coverage is unsupported and can falsely cover untouched
  * branches. No global coverage thresholds are set: the per-package baseline compare in
- * `standards/coverage.regression-baseline.jsonc` judges coverage, and a package-local floor is a
+ * `ledgers/coverage.regression-baseline.jsonc` judges coverage, and a package-local floor is a
  * package decision. When the run pins a property seed (`BEEP_FC_SEED`, else a fixed seed for a
  * coverage run so instrumentation compares between runs), `test.env` hands it to the workers,
  * whose argv does not carry `--coverage`; vitest.setup.ts applies it.

@@ -96,7 +96,7 @@ describe("documentation paths for the heavy lanes", () => {
     for (const input of [
       "packages/a/src/index.ts",
       ".github/workflows/check.yml",
-      "standards/fallow.boundaries.generated.jsonc",
+      "ledgers/fallow.boundaries.generated.jsonc",
     ]) {
       expect(A.every([...changedPaths, input], isHeavyDocsOnlyPath)).toBe(false);
     }
@@ -158,7 +158,7 @@ describe("documentation paths for the heavy lanes", () => {
       ["README.md", true],
       ["standards/ARCHITECTURE.md", true],
       ["standards/architecture/DECISIONS.md", true],
-      ["standards/fallow.boundaries.generated.jsonc", false],
+      ["ledgers/fallow.boundaries.generated.jsonc", false],
       ["standards/fallow.boundaries.generated.json", false],
       [".github/workflows/check.yml", false],
       ["scripts/cloud/bootstrap.sh", false],

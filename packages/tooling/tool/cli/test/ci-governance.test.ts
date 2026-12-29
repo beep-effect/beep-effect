@@ -222,34 +222,37 @@ const governancePlatform = Layer.merge(NodeServices.layer, Git.layerTest());
 it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
   "governance over the live GitHub client",
   (it) => {
-    it.effect("reports the additions and removals when only the PR base matches live", () =>
-      withFakeGithub(governanceAnswers)(() =>
-        Effect.gen(function* () {
-          yield* runGovernance(["ruleset", "--check"]);
-          const lines = yield* TestConsole.logLines;
-          expect(A.map(lines, String)).toContainEqual(
-            expect.stringContaining(
-              "live contexts match the PR base. This PR adds [Gate, Secret Scanning, Security] and removes [Drifted]."
-            )
-          );
-          const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
-          expect(String(capture)).toContain("Ruleset drift");
-        }).pipe(
-          Effect.provideService(
-            Git,
-            Git.makeTest({
-              show: (_cwd, ref, path) => {
-                expect(ref).toBe("base-sha");
-                expect(path).toBe("standards/branch-protection-contexts.json");
-                return Effect.succeedSome('{"requiredStatusChecks":["Drifted"]}');
-              },
-            })
-          ),
-          withPrBase
+    for (const directory of ["ledgers", "standards"]) {
+      it.effect(`reports the additions and removals when only the PR base in ${directory} matches live`, () =>
+        withFakeGithub(governanceAnswers)(() =>
+          Effect.gen(function* () {
+            yield* runGovernance(["ruleset", "--check"]);
+            const lines = yield* TestConsole.logLines;
+            expect(A.map(lines, String)).toContainEqual(
+              expect.stringContaining(
+                "live contexts match the PR base. This PR adds [Gate, Secret Scanning, Security] and removes [Drifted]."
+              )
+            );
+            const capture = yield* runGovernance(["ruleset", "--capture"]).pipe(Effect.flip);
+            expect(String(capture)).toContain("Ruleset drift");
+          }).pipe(
+            Effect.provideService(
+              Git,
+              Git.makeTest({
+                show: (_cwd, ref, path) => {
+                  expect(ref).toBe("base-sha");
+                  if (directory === "standards" && path === "ledgers/branch-protection-contexts.json")
+                    return Effect.succeedNone;
+                  expect(path).toBe(`${directory}/branch-protection-contexts.json`);
+                  return Effect.succeedSome('{"requiredStatusChecks":["Drifted"]}');
+                },
+              })
+            ),
+            withPrBase
+          )
         )
-      )
-    );
-
+      );
+    }
     for (const [name, snapshot] of [
       ["neither declaration matches", Effect.succeedSome('{"requiredStatusChecks":["Other"]}')],
       ["missing snapshot", Effect.succeedNone],

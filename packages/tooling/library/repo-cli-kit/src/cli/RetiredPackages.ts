@@ -1,5 +1,5 @@
 /**
- * Schema-decoded reader for `standards/changesets.retired-packages.json`.
+ * Schema-decoded reader for `ledgers/retired-packages.json`.
  *
  * **Details**
  *
@@ -27,13 +27,13 @@ const $I = $RepoCliKitId.create("cli/RetiredPackages");
  * ```ts
  * import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages"
  *
- * console.log(RETIRED_REGISTRY_PATH) // standards/changesets.retired-packages.json
+ * console.log(RETIRED_REGISTRY_PATH) // ledgers/retired-packages.json
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const RETIRED_REGISTRY_PATH = "standards/changesets.retired-packages.json";
+export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json";
 
 /**
  * One retired package name plus the rationale recorded at retirement time.

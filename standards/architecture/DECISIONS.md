@@ -1181,7 +1181,7 @@ the integers live in config, not prose):
    ceiling is 8; cyclomatic 20, CRAP 30, and unit size 60 are pinned at fallow's
    defaults so the effective gate is explicit in-repo.
 2. **The inherited tail** is frozen by a committed regression baseline
-   (`standards/fallow.health.regression-baseline.jsonc`) that the health lane
+   (`ledgers/fallow.health.regression-baseline.jsonc`) that the health lane
    compares against with `--fail-on-regression`; the lane promotes from advisory
    to blocking after three consecutive clean runs, following the
    promotion pattern of the other ratcheted gates. Baselines only shrink; each
@@ -1520,7 +1520,7 @@ schema declares an always-true equivalence, instead of per-class exclusion. The 
 Decision:
 
 The hosted Coverage Regression lane is the authority for the floors in
-`standards/coverage.regression-baseline.jsonc`. An unscoped local
+`ledgers/coverage.regression-baseline.jsonc`. An unscoped local
 `bun run coverage:baseline:write` therefore adopts this run's measurement only
 for workspace owners of the changed files (`TURBO_SCM_BASE` or the
 `origin/main` merge-base through `HEAD`, plus the dirty worktree), using the
@@ -1605,7 +1605,7 @@ Decision:
 
 The committed coverage baseline stays a global coverage input, with one
 carve-out: when the pull-request planner can read both the base revision and
-the working copy of `standards/coverage.regression-baseline.jsonc` and finds
+the working copy of `ledgers/coverage.regression-baseline.jsonc` and finds
 that only `packages` rows differ, it selects the packages those rows name and
 measures them instead of the full workspace. A row for a package that cannot be
 measured (no coverage task, or a lab) forces the full run; a row for a package
@@ -1843,7 +1843,7 @@ pull-request run of the `Heavy / Coverage Regression` lane), the ratchet keeps
 judging the measurement against the base revision's rows and additionally
 judges every row the pull request raised against the pull request's own value.
 A row is raised, per metric, when the branch's
-`standards/coverage.regression-baseline.jsonc` carries a stricter floor than
+`ledgers/coverage.regression-baseline.jsonc` carries a stricter floor than
 the base revision's document: a higher percentage (beyond epsilon) or fewer
 uncovered units. Package total rows and file rows are both covered. New files
 already use the branch row and are not re-judged; rows the pull request lowered
@@ -1890,14 +1890,14 @@ the run already collects (`base...HEAD` plus dirty files):
 1. the package owns no changed file, source or test, through the same
    ownership tables affected-scope planning uses, repository fixtures included;
 2. the package is not a workspace dependent of a package that owns one; and
-3. no changed path other than `standards/coverage.regression-baseline.jsonc`
+3. no changed path other than `ledgers/coverage.regression-baseline.jsonc`
    itself yields a full-run reason — a pull request that edits `vitest.shared.ts`,
    a tsconfig, `turbo.json`, `patches/`, or `.github/` gets no self-judging exit
    on any package.
 
 Authorship is decided against the merge-base document, not the base tip: a row
 is lowered by this pull request only when the workspace document is looser than
-`git show <merge-base>:standards/coverage.regression-baseline.jsonc`. Reading
+`git show <merge-base>:ledgers/coverage.regression-baseline.jsonc`. Reading
 the tip would attribute every row `main` raised after the branch diverged to the
 branch and silently downgrade floors the branch never touched. Both reads fail
 closed: an unreadable merge-base document or an unresolvable change set leaves
@@ -3380,7 +3380,7 @@ consumer left: `@beep/schema-org`, which had no importer or dependent, is
 deleted whole, and `@beep/nlp`, whose four text helpers had no consumer,
 retires after its facets were rehomed. Either source can be recovered from
 commit 6265d739bb6 on `main`. Both names are reserved in
-`standards/changesets.retired-packages.json`.
+`ledgers/retired-packages.json`.
 
 The split was delivered as follows:
 

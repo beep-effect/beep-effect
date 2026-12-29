@@ -1744,7 +1744,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
       const contexts = yield* fs
-        .readFileString(path.join(repoRoot, "standards/branch-protection-contexts.json"))
+        .readFileString(path.join(repoRoot, "ledgers/branch-protection-contexts.json"))
         .pipe(Effect.flatMap(decodeBranchProtectionContexts));
       const heavyJobs = yield* decodeYamlRecord(yamlAt(heavyWorkflow, ["jobs"]));
       const checkJobs = yield* decodeYamlRecord(yamlAt(workflow, ["jobs"]));

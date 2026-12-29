@@ -471,11 +471,10 @@ const planRootPackageProjectionSync = Effect.fn("TsconfigSync.planRootPackagePro
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  // Minimal fixture repositories without standards do not own this projection.
-  if (!(yield* fs.exists(path.join(rootDir, "standards")))) {
+  if (!(yield* fs.exists(path.join(rootDir, "ledgers")))) {
     return O.none<PlannedFileChange>();
   }
-  const filePath = path.join(rootDir, "standards/root-package.projection.generated.json");
+  const filePath = path.join(rootDir, "ledgers/root-package.projection.generated.json");
   const manifestPath = path.join(rootDir, "package.json");
   const manifestContent = yield* readFileString(manifestPath);
   const manifest = yield* parseJsonObject(manifestContent, manifestPath);

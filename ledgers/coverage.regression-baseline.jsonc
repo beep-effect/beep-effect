@@ -2927,20 +2927,6 @@
         }
       }
     },
-    "@beep/html": {
-      "path": "packages/foundation/modeling/html",
-      "lines": 99.33,
-      "statements": 99.39,
-      "branches": 100,
-      "functions": 99.04,
-      "uncovered": {
-        "lines": 12,
-        "statements": 12,
-        "branches": 0,
-        "functions": 7
-      },
-      "files": {}
-    },
     "@beep/hubspot": {
       "path": "packages/drivers/hubspot",
       "lines": 80.17,
@@ -6787,20 +6773,6 @@
         }
       }
     },
-    "@beep/md": {
-      "path": "packages/foundation/modeling/md",
-      "lines": 98.84,
-      "statements": 98.79,
-      "branches": 94.93,
-      "functions": 97.7,
-      "uncovered": {
-        "lines": 22,
-        "statements": 25,
-        "branches": 34,
-        "functions": 22
-      },
-      "files": {}
-    },
     "@beep/memfs": {
       "path": "packages/tooling/test-kit/memfs",
       "lines": 99.46,
@@ -9080,30 +9052,6 @@
           }
         },
         "packages/tooling/tool/cli/src/commands/Ci/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Codegen/Codegen.command.ts": {
-          "lines": 90.9,
-          "statements": 88.57,
-          "branches": 67.56,
-          "functions": 89.47,
-          "uncovered": {
-            "lines": 9,
-            "statements": 12,
-            "branches": 12,
-            "functions": 2
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Codegen/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

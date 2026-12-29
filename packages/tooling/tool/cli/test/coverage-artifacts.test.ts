@@ -1319,7 +1319,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           if (first === undefined) {
             return yield* Effect.die("Expected validated snapshot");
           }
-          yield* f.fs.makeDirectory(f.path.join(f.root, "standards"));
+          yield* f.fs.makeDirectory(f.path.join(f.root, "ledgers"));
           const baseline = CoverageRegressionBaseline.make({
             schema_version: 2,
             generated_at: "fixture",
@@ -1336,7 +1336,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
             follow_ups: {},
             packages: { "@beep/example": first.baseline },
           });
-          const argument13 = f.path.join(f.root, "standards/coverage.regression-baseline.jsonc");
+          const argument13 = f.path.join(f.root, "ledgers/coverage.regression-baseline.jsonc");
           const encoded19 = yield* encode(baseline);
           yield* f.fs.writeFileString(argument13, encoded19);
           // Removing local reports proves the adapter consumes sealed artifacts only.
@@ -1361,8 +1361,8 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           if (first === undefined) {
             return yield* Effect.die("Expected validated snapshot");
           }
-          yield* f.fs.makeDirectory(f.path.join(f.root, "standards"));
-          const argument14 = f.path.join(f.root, "standards/coverage.regression-baseline.jsonc");
+          yield* f.fs.makeDirectory(f.path.join(f.root, "ledgers"));
+          const argument14 = f.path.join(f.root, "ledgers/coverage.regression-baseline.jsonc");
           const encoded20 = yield* encode(
             CoverageRegressionBaseline.make({
               schema_version: 2,

@@ -3284,7 +3284,7 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const file = path.join(repoRoot, "standards", "branch-protection-contexts.json");
+  const file = path.join(repoRoot, "ledgers", "branch-protection-contexts.json");
   const message = `Cannot read the branch-protection contexts snapshot: ${file}`;
   const present = hosted && (yield* fs.exists(file).pipe(QualityTaskConfigurationError.mapError(message)));
   if (!present) return A.empty<string>();

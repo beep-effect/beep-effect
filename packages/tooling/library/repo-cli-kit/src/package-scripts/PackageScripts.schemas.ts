@@ -205,7 +205,7 @@ export const TaskScriptPresence = S.TaggedUnion({
   required: {},
   optional: {},
   absent: {},
-  derived: { rule: LiteralKit(["doctest-sources", "codegen-generator"]) },
+  derived: { rule: S.Literal("doctest-sources") },
 }).pipe(
   $I.annoteSchema("TaskScriptPresence", {
     description: "Required, optional, forbidden, or evidence-derived task presence.",
@@ -987,29 +987,6 @@ export const PackageScriptsReportFromWire = PackageScriptsReportWire.pipe(
 export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.Type;
 
 /**
- * **Example** (Inspect CodegenGeneratorPackage)
- *
- * ```ts
- * import { CodegenGeneratorPackage } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * import * as S from "effect/Schema"
- * console.log(S.is(CodegenGeneratorPackage)(undefined)) // false
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const CodegenGeneratorPackage = LiteralKit(["packages/foundation/modeling/identity"]).pipe(
-  $I.annoteSchema("CodegenGeneratorPackage", {
-    description: "Explicit generator registry independent of current manifest script presence.",
-  })
-);
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type CodegenGeneratorPackage = typeof CodegenGeneratorPackage.Type;
-
-/**
  * Canonical presence table in library, tool, ecosystem, app, and exempt order.
  *
  * **Example** (Inspect taskScriptRules)
@@ -1306,25 +1283,25 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   TaskScriptRule.make({
     kind: "library",
     name: "codegen",
-    presence: { _tag: "derived", rule: "codegen-generator" },
+    presence: { _tag: "absent" },
     binding: { _tag: "owned" },
   }),
   TaskScriptRule.make({
     kind: "tool",
     name: "codegen",
-    presence: { _tag: "derived", rule: "codegen-generator" },
+    presence: { _tag: "absent" },
     binding: { _tag: "owned" },
   }),
   TaskScriptRule.make({
     kind: "ecosystem",
     name: "codegen",
-    presence: { _tag: "derived", rule: "codegen-generator" },
+    presence: { _tag: "absent" },
     binding: { _tag: "owned" },
   }),
   TaskScriptRule.make({
     kind: "app",
     name: "codegen",
-    presence: { _tag: "derived", rule: "codegen-generator" },
+    presence: { _tag: "absent" },
     binding: { _tag: "owned" },
   }),
   TaskScriptRule.make({ kind: "exempt", name: "codegen", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),

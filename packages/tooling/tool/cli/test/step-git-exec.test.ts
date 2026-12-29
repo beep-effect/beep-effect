@@ -3,27 +3,18 @@ import { Git, GitCommandError, NotARepositoryError, UnknownRefError } from "@bee
 import { GitCommand } from "@beep/git/GitCommand";
 import {
   adaptGitKitError,
-  collectStagedPaths,
-  collectUnstagedPaths,
   collectUntrackedPaths,
   currentBranch,
-  GitRenameEntry,
-  gitPathListFromNulOutput,
-  isSafeOriginBranch,
-  originBranchFromBase,
   PATIENT_GIT_OPTIONS,
   patientGit,
-  readGitRenames,
   resolveGitCommit,
   resolveGitMergeBase,
   runRepoCommandCapture,
-  safeOriginBranchFromBase,
   sortedUniquePaths,
 } from "@beep/repo-cli/test/RepoRun";
 import { Str } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it, layer } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -31,7 +22,6 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as S from "effect/Schema";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { GitCommandErrorAdapter } from "@beep/repo-cli/test/RepoRun";
 
@@ -45,42 +35,8 @@ it("allows long Git mutations fifteen minutes and preserves the default output b
 });
 
 describe("GitExec path parsing", () => {
-  it("parses NUL-delimited output into sorted unique paths", () => {
-    expect(gitPathListFromNulOutput("src/z.ts\0src/a.ts\0src/a.ts\0")).toEqual(["src/a.ts", "src/z.ts"]);
-  });
-
   it("sorts, dedupes, and drops empty path entries", () => {
     expect(sortedUniquePaths(["src/z.ts", "", "src/a.ts", "src/a.ts"])).toEqual(["src/a.ts", "src/z.ts"]);
-  });
-});
-
-describe("GitExec origin-branch refname safety", () => {
-  it("accepts safe plain branch names", () => {
-    expect(isSafeOriginBranch("main")).toBe(true);
-    expect(isSafeOriginBranch("feat/some-thing")).toBe(true);
-  });
-
-  it("rejects option-like, empty, and refname-metacharacter names", () => {
-    expect(isSafeOriginBranch("")).toBe(false);
-    expect(isSafeOriginBranch("--upload-pack=x")).toBe(false);
-    expect(isSafeOriginBranch("a b")).toBe(false);
-    expect(isSafeOriginBranch("a:b")).toBe(false);
-    expect(isSafeOriginBranch("a~b")).toBe(false);
-    expect(isSafeOriginBranch("a..b")).toBe(false);
-    expect(isSafeOriginBranch("/leading")).toBe(false);
-    expect(isSafeOriginBranch("trailing/")).toBe(false);
-    expect(isSafeOriginBranch("locked.lock")).toBe(false);
-  });
-
-  it("extracts the branch from an origin base ref", () => {
-    assertSome(originBranchFromBase("origin/main"), "main");
-    assertNone(originBranchFromBase("HEAD"));
-    assertNone(originBranchFromBase("origin/"));
-  });
-
-  it("extracts only safe branches from an origin base ref", () => {
-    assertSome(safeOriginBranchFromBase("origin/main"), "main");
-    assertNone(safeOriginBranchFromBase("origin/--upload-pack=x"));
   });
 });
 
@@ -175,17 +131,12 @@ describe("GitExec kit error fold", () => {
 layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "30 seconds" })(
   "GitExec typed readers over a real repository",
   (it) => {
-    type Folded =
-      | { readonly exitCode: number; readonly output: string }
-      | { readonly spawn: string }
-      | "truncated"
-      | "malformed";
+    type Folded = { readonly exitCode: number; readonly output: string } | { readonly spawn: string } | "truncated";
     const adapter: GitCommandErrorAdapter<Folded> = {
       onSpawnFailure: (commandLine) => () => ({ spawn: commandLine }),
       onNonZeroExit: ({ exitCode, output }) => ({ exitCode, output }),
       onTruncated: O.some(() => "truncated" as const),
     };
-    const malformed = (): Folded => "malformed";
     const runGit = (cwd: string, args: ReadonlyArray<string>): string => {
       const result = Bun.spawnSync(["git", ...args], {
         cwd,
@@ -206,7 +157,7 @@ layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout:
     };
 
     it.effect(
-      "reads commits, merge bases, renames, dirty paths and the branch through Git",
+      "reads commits, merge bases, untracked paths and the branch through Git",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -238,21 +189,10 @@ layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout:
         const resolvedGitMergeBase = yield* resolveGitMergeBase(repo, c1, c2, adapter);
         expect(resolvedGitMergeBase).toBe(c1);
 
-        const readGitRenames11 = yield* readGitRenames(repo, c1, c2, [], adapter, malformed);
-        expect(readGitRenames11).toEqual([
-          GitRenameEntry.make({ sourcePath: "src/a.ts", targetPath: "src/moved.ts", score: S.Natural.make(100) }),
-        ]);
-        const readGitRenames12 = yield* readGitRenames(repo, c1, c2, ["docs/"], adapter, malformed);
-        expect(readGitRenames12).toEqual([]);
-
         yield* fs.writeFileString(path.join(repo, "src/moved.ts"), "changed\n");
         yield* fs.writeFileString(path.join(repo, "src/b with space.ts"), "changed\n");
         runGit(repo, ["add", "src/moved.ts"]);
         yield* fs.writeFileString(path.join(repo, "untracked.txt"), "u\n");
-        const collectStagedPaths13 = yield* collectStagedPaths(repo, adapter);
-        expect(collectStagedPaths13).toEqual(["src/moved.ts"]);
-        const collectUnstagedPaths14 = yield* collectUnstagedPaths(repo, adapter);
-        expect(collectUnstagedPaths14).toEqual(["src/b with space.ts"]);
         const collectUntrackedPaths15 = yield* collectUntrackedPaths(repo, adapter);
         expect(collectUntrackedPaths15).toEqual(["untracked.txt"]);
 

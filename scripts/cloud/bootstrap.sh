@@ -672,7 +672,7 @@ persist_path
 lock_stamp="node_modules/.beep-cloud-bootstrap.lock.sha256"
 prepare_stamp="node_modules/.beep-cloud-bootstrap.prepare.sha256"
 lock_hash="$(sha256sum bun.lock | cut -d' ' -f1)"
-prepare_hash="$(cat bun.lock package.json packages/tooling/tool/cli/src/commands/Toolchain/Toolchain.prune.ts | sha256sum | cut -d' ' -f1)"
+prepare_hash="$(cat bun.lock package.json packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.prune.ts | sha256sum | cut -d' ' -f1)"
 need_install=1
 need_prepare=1
 if [ -d node_modules ] && [ "$(cat "${lock_stamp}" 2>/dev/null || true)" = "${lock_hash}" ]; then

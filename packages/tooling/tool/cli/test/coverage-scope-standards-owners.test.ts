@@ -41,15 +41,15 @@ const unrelated = CoverageScopeOwner.make({
 const owners = [repoCli, repoCliKit, unrelated];
 
 const SAMPLE_CHANGED_FILES = [
-  "standards/fallow.boundaries.generated.jsonc",
-  "standards/root-package.projection.generated.json",
+  "ledgers/fallow.boundaries.generated.jsonc",
+  "ledgers/root-package.projection.generated.json",
 ] as const;
 
-const UNMAPPED_STANDARDS_FILE = "standards/fallow.health.regression-baseline.jsonc";
+const UNMAPPED_STANDARDS_FILE = "ledgers/fallow.health.regression-baseline.jsonc";
 
 const source = (filePath: string, text: string) => CoverageReaderSource.make({ filePath, text });
 
-describe("coverage owners for generated standards inventories", () => {
+describe("coverage owners for generated ledgers", () => {
   describe("planner fixtures", () => {
     it("has one sample changed file per row", () => {
       expect(A.length(A.dedupe(A.map(COVERAGE_GENERATED_STANDARDS_OWNER_ROWS, ([path]) => path)))).toBe(
@@ -65,41 +65,41 @@ describe("coverage owners for generated standards inventories", () => {
       });
     });
 
-    it("keeps an unmapped standards file on the full fallback", () => {
+    it("keeps an unmapped ledger on the full fallback", () => {
       expect(planCoverageAffectedScope(owners, [UNMAPPED_STANDARDS_FILE])).toEqual({
         _tag: "full",
         reasons: [`${UNMAPPED_STANDARDS_FILE}: no current workspace owner`],
       });
       expect(
-        planCoverageAffectedScope(owners, ["standards/root-package.projection.generated.json", UNMAPPED_STANDARDS_FILE])
+        planCoverageAffectedScope(owners, ["ledgers/root-package.projection.generated.json", UNMAPPED_STANDARDS_FILE])
           ._tag
       ).toBe("full");
     });
 
     it("falls back to full when the scanned owner cannot measure coverage", () => {
       const unmeasured = CoverageScopeOwner.make({ ...repoCli, hasCoverage: false });
-      expect(planCoverageAffectedScope([unmeasured], ["standards/fallow.boundaries.generated.jsonc"])).toEqual({
+      expect(planCoverageAffectedScope([unmeasured], ["ledgers/fallow.boundaries.generated.jsonc"])).toEqual({
         _tag: "full",
         reasons: [
-          "standards/fallow.boundaries.generated.jsonc: configured repository fixture coverage owner is unavailable",
+          "ledgers/fallow.boundaries.generated.jsonc: configured repository fixture coverage owner is unavailable",
         ],
       });
     });
 
     it("does not map a sibling that only shares a name prefix", () => {
       expect(planCoverageAffectedScope(owners, ["standards/example-dir.jsonc"])._tag).toBe("full");
-      expect(planCoverageAffectedScope(owners, ["standards/root-package.projection.generated.json.bak"])._tag).toBe(
+      expect(planCoverageAffectedScope(owners, ["ledgers/root-package.projection.generated.json.bak"])._tag).toBe(
         "full"
       );
     });
   });
 
   describe("reader scan", () => {
-    const target = "standards/root-package.projection.generated.json";
+    const target = "ledgers/root-package.projection.generated.json";
 
     it("sees a seeded path.join read with the basename as its own argument", () => {
       const text =
-        'import * as path from "node:path";\nconst p = path.join(root, "standards", "root-package.projection.generated.json");\n';
+        'import * as path from "node:path";\nconst p = path.join(root, "ledgers", "root-package.projection.generated.json");\n';
       expect(coverageSourceReadsPath(source("seed.ts", text), target)).toBe(true);
     });
 
@@ -109,7 +109,7 @@ describe("coverage owners for generated standards inventories", () => {
       ).toBe(true);
       expect(
         coverageSourceReadsPath(
-          source("a.ts", "const p = `${root}/standards/root-package.projection.generated.json`;"),
+          source("a.ts", "const p = `${root}/ledgers/root-package.projection.generated.json`;"),
           target
         )
       ).toBe(true);
@@ -118,16 +118,16 @@ describe("coverage owners for generated standards inventories", () => {
     it("ignores comments and segments that only contain the basename", () => {
       expect(
         coverageSourceReadsPath(
-          source("a.ts", "// standards/root-package.projection.generated.json\nconst x = 1;"),
+          source("a.ts", "// ledgers/root-package.projection.generated.json\nconst x = 1;"),
           target
         )
       ).toBe(false);
       expect(
-        coverageSourceReadsPath(source("a.ts", "/** reads standards/root-package.projection.generated.json */"), target)
+        coverageSourceReadsPath(source("a.ts", "/** reads ledgers/root-package.projection.generated.json */"), target)
       ).toBe(false);
       expect(
         coverageSourceReadsPath(
-          source("a.ts", 'const p = "standards/root-package.projection.generated.json.bak";'),
+          source("a.ts", 'const p = "ledgers/root-package.projection.generated.json.bak";'),
           target
         )
       ).toBe(false);
@@ -165,7 +165,7 @@ describe("coverage owners for generated standards inventories", () => {
         workspaceDependencies: ["@beep/unrelated"],
       });
       const graph = [...owners, dependent];
-      const read = '"standards/root-package.projection.generated.json"';
+      const read = '"ledgers/root-package.projection.generated.json"';
       expect(coverageReaderOwners(graph, [source("packages/unrelated/test/A.test.ts", read)], target)).toEqual([
         "@beep/unrelated",
       ]);
@@ -190,11 +190,11 @@ describe("owner drift rows", () => {
   it("reports a new test-tree reader in another package that the rows miss", () => {
     const configsReader = source(
       "packages/repo-configs/test/Inventory.test.ts",
-      'const inventory = "standards/fallow.boundaries.generated.jsonc";'
+      'const inventory = "ledgers/fallow.boundaries.generated.jsonc";'
     );
     expect(coverageOwnerDriftRows(rowOwners, [...rowReaders, configsReader])).toEqual([
       {
-        readerPath: "standards/fallow.boundaries.generated.jsonc",
+        readerPath: "ledgers/fallow.boundaries.generated.jsonc",
         rowOwners: ["@beep/repo-cli"],
         scannedOwners: ["@beep/repo-cli", "@beep/repo-configs"],
       },
@@ -236,7 +236,7 @@ it.layer(PlatformLayer, { timeout: "60 seconds" })("coverage reader source scan"
         files,
         (file) =>
           Effect.andThen(fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true }), () =>
-            fs.writeFileString(path.join(root, file), '"standards/fallow.boundaries.generated.jsonc"')
+            fs.writeFileString(path.join(root, file), '"ledgers/fallow.boundaries.generated.jsonc"')
           ),
         { concurrency: 1, discard: true }
       );

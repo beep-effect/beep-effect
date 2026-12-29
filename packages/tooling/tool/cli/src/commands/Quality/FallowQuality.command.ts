@@ -927,7 +927,7 @@ export const fallowReportPathsForTesting = (
 ): Effect.Effect<ReportPathResolution, never, Path.Path> =>
   resolveReportPath(options.repoRoot, options.out, options.feature);
 
-const FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH = "standards/fallow.dead-code.regression-baseline.jsonc";
+const FALLOW_DEAD_CODE_REGRESSION_BASELINE_PATH = "ledgers/fallow.dead-code.regression-baseline.jsonc";
 
 const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): ReadonlyArray<string> => {
   const quietArgs = quiet ? ["--quiet"] : [];
@@ -977,7 +977,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "json",
       ...quietArgs,
       "--baseline",
-      "standards/fallow.health.regression-baseline.jsonc",
+      "ledgers/fallow.health.regression-baseline.jsonc",
       "--top",
       "50",
     ],
@@ -988,7 +988,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
       "dead-code",
       "--boundary-violations",
       "--config",
-      "standards/fallow.boundaries.generated.jsonc",
+      "ledgers/fallow.boundaries.generated.jsonc",
       "--format",
       "json",
       ...quietArgs,

@@ -1,4 +1,4 @@
-import { pruneTsgoBackups } from "@beep/repo-cli/commands/Toolchain";
+import { pruneTsgoBackups } from "@beep/repo-cli/commands/VersionSync";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
@@ -13,12 +13,10 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
-// The root `prepare` lifecycle runs `beep toolchain prune-tsgo-backups` from the install root,
-// so the CLI cases spawn the real bin with the fixture as its working directory.
-const runCli = Effect.fn("ToolchainPruneTest.runCli")(function* (cwd: string) {
+const runCli = Effect.fn("VersionSyncPruneTest.runCli")(function* (cwd: string) {
   const path = yield* Path.Path;
   const entry = yield* path.fromFileUrl(new URL("../src/bin.ts", import.meta.url));
-  const handle = yield* ChildProcess.make("bun", [entry, "toolchain", "prune-tsgo-backups"], {
+  const handle = yield* ChildProcess.make("bun", [entry, "version-sync", "--prune-tsgo-backups"], {
     cwd,
     stdin: "ignore",
     stdout: "pipe",
@@ -46,7 +44,7 @@ const BACKUP_FIXTURE_FILES = [
   "tsc",
 ];
 
-const seedBackupDirectory = Effect.fn("ToolchainPruneTest.seedBackupDirectory")(function* (directory: string) {
+const seedBackupDirectory = Effect.fn("VersionSyncPruneTest.seedBackupDirectory")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fs.makeDirectory(directory, { recursive: true });
@@ -56,7 +54,7 @@ const seedBackupDirectory = Effect.fn("ToolchainPruneTest.seedBackupDirectory")(
   });
 });
 
-const expectPrunedDirectory = Effect.fn("ToolchainPruneTest.expectPrunedDirectory")(function* (directory: string) {
+const expectPrunedDirectory = Effect.fn("VersionSyncPruneTest.expectPrunedDirectory")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const removed = yield* Effect.forEach(
@@ -72,7 +70,7 @@ const expectPrunedDirectory = Effect.fn("ToolchainPruneTest.expectPrunedDirector
   expect(contents).toEqual(kept);
 });
 
-it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep toolchain prune-tsgo-backups", (it) => {
+it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep version-sync --prune-tsgo-backups", (it) => {
   it.effect("keeps compiler originals and unrelated files while removing only rotations and patched leftovers", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -151,7 +149,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep toolchain prune-ts
       const afterFailedPrune = yield* prepare(0);
       expect(afterFailedPrune).toEqual({
         exitCode: 0,
-        calls: `${unpatch}bun run beep toolchain prune-tsgo-backups\neffect-tsgo patch --tsrs\n`,
+        calls: `${unpatch}bun run beep version-sync --prune-tsgo-backups\neffect-tsgo patch --tsrs\n`,
       });
       const afterFailedUnpatch = yield* prepare(1);
       expect(afterFailedUnpatch).toEqual({ exitCode: 1, calls: unpatch });

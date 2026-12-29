@@ -18,6 +18,7 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import { VersionSyncError } from "./VersionSync.errors.ts";
 import { rewrite } from "./VersionSync.places.ts";
+import { pruneTsgoBackups } from "./VersionSync.prune.ts";
 import { checkBunRuntimeVersion } from "./VersionSync.runtime.ts";
 import { checkVersions } from "./VersionSync.task.ts";
 import type { Drift } from "./VersionSync.places.ts";
@@ -89,6 +90,10 @@ const syncVersions = Effect.fn("VersionSync.syncVersions")(function* (
 export const versionSyncCommand = Command.make(
   "version-sync",
   {
+    pruneBackups: Flag.Boolean("prune-tsgo-backups").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Only prune stale effect-tsgo binary backups under ./node_modules")
+    ),
     checkRuntime: Flag.Boolean("check-runtime").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Only verify that bun --version matches the repository .bun-version")
@@ -109,7 +114,11 @@ export const versionSyncCommand = Command.make(
       Flag.withDescription("Leave out the Bun checksum and the Effect release commit, which only a server knows")
     ),
   },
-  Effect.fn(function* ({ checkRuntime, ...flags }) {
+  Effect.fn(function* ({ checkRuntime, pruneBackups, ...flags }) {
+    if (pruneBackups) {
+      const path = yield* Path.Path;
+      return yield* pruneTsgoBackups(path.resolve("."));
+    }
     const program = Effect.gen(function* () {
       const root = yield* findRepoRoot();
       if (checkRuntime) {

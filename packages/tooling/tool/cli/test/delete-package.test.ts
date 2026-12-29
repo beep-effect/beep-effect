@@ -133,8 +133,8 @@ const writeDeletedDeployLayout = Effect.fn("writeDeletedDeployLayout")(function*
 const PATH_KEYED_INVENTORY_SURFACES = ["fallow-health-baseline", "fallow-dead-code-baseline"];
 
 const pathKeyedInventories = (file: string): ReadonlyArray<readonly [string, string]> => [
-  ["standards/fallow.health.regression-baseline.jsonc", `{ "files": { "${file}": { "cyclomatic": 3 } } }\n`],
-  ["standards/fallow.dead-code.regression-baseline.jsonc", `{ "unused_exports": ["${file}:helper"] }\n`],
+  ["ledgers/fallow.health.regression-baseline.jsonc", `{ "files": { "${file}": { "cyclomatic": 3 } } }\n`],
+  ["ledgers/fallow.dead-code.regression-baseline.jsonc", `{ "unused_exports": ["${file}:helper"] }\n`],
 ];
 
 type ObservationRow = { readonly surfaceId: string; readonly status: string; readonly evidence: ReadonlyArray<string> };
@@ -186,9 +186,9 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             path.join(repoRoot, "packages", "foundation", "modeling", "identity", "src", "packages.ts"),
             'const composers = $I.compose("courtlistener")\nexport const $CourtlistenerId = composers.$CourtlistenerId\n'
           );
-          yield* fs.makeDirectory(path.join(repoRoot, "standards"), { recursive: true });
+          yield* fs.makeDirectory(path.join(repoRoot, "ledgers"), { recursive: true });
           yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "test-typecheck.blindspot-baseline.jsonc"),
+            path.join(repoRoot, "ledgers", "test-typecheck.blindspot-baseline.jsonc"),
             '{ "package": "@beep/courtlistener" }\n'
           );
           const observations = yield* inspectTargetAtRoot(repoRoot, target);
@@ -222,9 +222,9 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             path.join("packages", "foundation", "modeling", "identity", "src", "packages.ts"),
             'const composers = $I.compose("courtlistener")\nexport const $CourtlistenerId = composers.$CourtlistenerId\n'
           );
-          yield* fs.makeDirectory("standards", { recursive: true });
+          yield* fs.makeDirectory("ledgers", { recursive: true });
           yield* fs.writeFileString(
-            "standards/test-typecheck.blindspot-baseline.jsonc",
+            "ledgers/test-typecheck.blindspot-baseline.jsonc",
             '{ "package": "@beep/courtlistener" }\n'
           );
           const exit = yield* Effect.exit(runDeletePackage(["courtlistener", "--check"]));
@@ -439,8 +439,8 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             ["goals/demo/decisions/2026-01-01-move.md", "Retire `@beep/deploy`.\n"],
             ["goals/demo/history/notes.md", "Moved out of `deploy/src/Stack.ts`.\n"],
             ["goals/demo/research/graph.tsv", "@beep/deploy\tbuild\n"],
+            ["ledgers/retired-packages.json", '{ "packages": [{ "name": "@beep/deploy" }] }\n'],
             ["standards/architecture/DECISIONS.md", "2026-01-01: add `@beep/deploy`.\n"],
-            ["standards/changesets.retired-packages.json", '{ "packages": [{ "name": "@beep/deploy" }] }\n'],
           ];
           const repoRoot = yield* writeDeletedDeployLayout(records);
 
@@ -918,7 +918,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const tolerantStep = O.getOrThrow(A.head(tolerant));
       expect(A.length(tolerant)).toBe(1);
       expect(tolerantStep.label).toBe("fallow health baseline");
-      expect(O.getOrThrow(tolerantStep.verifiedOutput)).toBe("standards/fallow.health.regression-baseline.jsonc");
+      expect(O.getOrThrow(tolerantStep.verifiedOutput)).toBe("ledgers/fallow.health.regression-baseline.jsonc");
       for (const step of DeletePackageBaselineWriters.steps) {
         if (!Str.equivalence(step.label, "fallow health baseline")) {
           expect(step.exitPolicy).toBe("zero-only");
@@ -1062,16 +1062,16 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          yield* fs.makeDirectory(path.join(repoRoot, "standards"), { recursive: true });
+          yield* fs.makeDirectory(path.join(repoRoot, "ledgers"), { recursive: true });
           yield* fs.writeFileString(
-            path.join(repoRoot, "standards", "coverage.regression-baseline.jsonc"),
+            path.join(repoRoot, "ledgers", "coverage.regression-baseline.jsonc"),
             coverageBaselineFixture
           );
 
           yield* DeletePackageBaselineWriters.run(repoRoot, "@beep/courtlistener");
 
           const baseline = yield* fs.readFileString(
-            path.join(repoRoot, "standards", "coverage.regression-baseline.jsonc")
+            path.join(repoRoot, "ledgers", "coverage.regression-baseline.jsonc")
           );
           expect(Str.includes("@beep/courtlistener")(baseline)).toBe(false);
           expect(A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "))).toStrictEqual([
@@ -1148,9 +1148,9 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       path.join(packageDir, "package.json"),
       '{ "name": "@beep/courtlistener", "private": true }\n'
     );
-    yield* fs.makeDirectory("standards", { recursive: true });
+    yield* fs.makeDirectory("ledgers", { recursive: true });
     yield* fs.writeFileString(
-      "standards/changesets.retired-packages.json",
+      "ledgers/retired-packages.json",
       `{\n  "packages": [\n    { "name": "${retiredName}", "rationale": "Retired fixture name." }\n  ]\n}\n`
     );
   });
@@ -1470,7 +1470,7 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(
             A.some(logLines18, (line) => P.isString(line) && Str.includes("removed with zero declared residue")(line))
           ).toBe(true);
-          const retired = yield* fs.readFileString("standards/changesets.retired-packages.json");
+          const retired = yield* fs.readFileString("ledgers/retired-packages.json");
           expect(retired).toContain('"@beep/courtlistener"');
           expect(retired).toContain('"@beep/retired-fixture"');
           const exists19 = yield* fs.exists("packages/drivers/courtlistener");

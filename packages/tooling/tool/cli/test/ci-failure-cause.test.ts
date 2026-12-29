@@ -68,7 +68,7 @@ describe("ciFailureCauses", () => {
   it("reads a task Turbo printed as a block under its name, without the lines after its exit", () => {
     const drift = [
       "tsconfig-sync: drift detected (1 file change(s))",
-      "  - standards/root-package.projection.generated.json [root-package-projection] projection",
+      "  - ledgers/root-package.projection.generated.json [root-package-projection] projection",
       'tsconfig-sync: Run "beep tsconfig-sync" to apply 1 change(s).',
     ];
     const block = [

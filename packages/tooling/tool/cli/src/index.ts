@@ -43,21 +43,6 @@ export {
   ciCommand,
 } from "./commands/Ci/index.ts";
 /**
- * Code generation command for workspace barrels and exports.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Code generation command for workspace barrels and exports.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  codegenCommand,
-} from "./commands/Codegen/index.ts";
-/**
  * Package scaffolding command for creating new workspace packages.
  *
  * @category cli-commands
@@ -228,13 +213,6 @@ export {
  * @since 0.0.0
  */
 export { runnersCommand } from "./commands/Runners/index.ts";
-/**
- * Patched TypeScript toolchain maintenance command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { toolchainCommand } from "./commands/Toolchain/index.ts";
 /**
  * Tsconfig sync command for workspace tsconfig references and root aliases.
  *
