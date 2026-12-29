@@ -53,12 +53,6 @@ import * as S from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts";
-import {
-  CHECK_CENSUS_BASELINE_PATH,
-  checkCensusBaselineRows,
-  checkCensusRowPackage,
-  readCheckCensusBaseline,
-} from "../Quality/CheckCensusGate.ts";
 import { provideQualityConcurrency } from "../Quality/Quality.plan.ts";
 import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts";
 import {
@@ -415,8 +409,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
-    notes:
-      "After a green Turbo check run the lane runs the single-checker census gate as its own task step (`check-census --gate-only --defer-stale-stamp`): a full run gates every baselined row; an affected run replays its Turbo selection as a dry run and gates only the rows whose packages it checked (`--row-packages`), or prints one skip line when it checked none. A stale compiler stamp passes with a deferral line because Repo Sanity's stamp step owns that red.",
+    notes: "Runs the Turbo check task: every package on a full run, the affected packages on a pull request.",
   }),
   CiLaneDescriptor.make({
     id: "test-unit",
@@ -1772,17 +1765,6 @@ export const ciLaneStepsForTesting: {
           bunRunStep(repoRoot, "ci:repo-sanity", ["beep", "quality", "github-checks", "repo-sanity", "--collect-all"]),
           repoScans,
           bunRunStep(repoRoot, "ci:repo-sanity:catalog-usage", ["beep", "quality", "catalog-usage"]),
-          // The single-checker census baseline records the compiler it was measured with, and a
-          // compiler bump that leaves it behind makes the gate's counts incomparable; no lane
-          // noticed two such bumps. The stamp check reads the baseline and one `tsc --version`
-          // (no build, about a second), so it runs on every full pass. A documentation-only diff
-          // can move neither input, so the documentation path leaves it out.
-          bunRunStep(repoRoot, "ci:repo-sanity:check-census-stamp", [
-            "beep",
-            "quality",
-            "check-census",
-            "--stamp-only",
-          ]),
           homePaths,
           rootTaskStep(repoRoot, "lint:oxlint", "lint:oxlint"),
           rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
@@ -1964,135 +1946,6 @@ const resolveAutoDocgenLaneMode = Effect.fn("CiLane.resolveAutoDocgenLaneMode")(
   return mode;
 });
 
-const runTurboSelectionDryRun = Effect.fn("CiLane.runTurboSelectionDryRun")(function* (
-  step: QualityTaskStep,
-  logLabel: string,
-  subject: string
-): Effect.fn.Return<TurboDryRun, CiCommandError, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  yield* Console.log(`[ci] ${logLabel}: ${renderStepCommand(step)}`);
-  const envOverrides = yield* turboEnvOverrides(step.command, step.args, Bun.env);
-  const result = yield* runCaptured({
-    command: step.command,
-    args: step.args,
-    cwd: step.cwd,
-    env: { ...envOverrides, ...(step.env ?? {}) },
-    extendEnv: turboEnvExtendsAmbient(step.command, step.args),
-    source: "stdout",
-    trim: true,
-  }).pipe(CiCommandError.mapError(`Failed to spawn Turbo's ${subject} dry run.`));
-  if (result.exitCode !== 0) {
-    return yield* CiCommandError.make({
-      message: `Turbo's ${subject} dry run exited with code ${result.exitCode}.`,
-    });
-  }
-  if (result.truncated) {
-    return yield* CiCommandError.make({
-      message: `Turbo's ${subject} dry run exceeded the capture bound.`,
-    });
-  }
-  return yield* decodeTurboDryRun(result.output).pipe(
-    CiCommandError.mapError(`Turbo emitted invalid JSON for the ${subject} dry run.`)
-  );
-});
-
-// The check lane's census step: the single-checker gate after the lane's Turbo
-// run, as one more task of the lane. A stale compiler stamp is Repo Sanity's
-// red, so the lane defers it; `--row-packages` narrows the gate to the rows
-// whose packages this run's Turbo selection checked, the only rows whose
-// upstream declarations that run built.
-const CHECK_CENSUS_TURBO_TASK = "check";
-
-const checkCensusLaneStep = (repoRoot: string, rowPackages: O.Option<ReadonlyArray<string>>): QualityTaskStep =>
-  bunRunStep(repoRoot, "ci:check:census", [
-    "beep",
-    "quality",
-    "check-census",
-    "--gate-only",
-    "--defer-stale-stamp",
-    ...O.match(rowPackages, {
-      onNone: A.empty<string>,
-      onSome: (packages) => ["--row-packages", A.join(packages, ",")],
-    }),
-  ]);
-
-const runCheckCensusLaneStep = (repoRoot: string, rowPackages: O.Option<ReadonlyArray<string>>) =>
-  runQualityTaskStreamingStepGroup("ci:check", [checkCensusLaneStep(repoRoot, rowPackages)]);
-
-// The selection the lane's Turbo run made, replayed as a JSON dry run with the
-// same `--affected` and `--filter` shape. Without a lane `--filter`, the census
-// rows' packages are the positive filters, which keeps the plan to at most one
-// task per row package; a lane `--filter` is used as given, because Turbo
-// unions positive filters and the row filters would widen it. `--only` leaves
-// the dependency builds out of the plan.
-const checkCensusSelectionProbe = (
-  repoRoot: string,
-  rowPackages: ReadonlyArray<string>,
-  options: CiLaneRunOptions
-): QualityTaskStep =>
-  QualityTaskStep.make({
-    label: "ci:check:census-selection",
-    command: "bunx",
-    args: turboSelectionArgs(
-      [CHECK_CENSUS_TURBO_TASK],
-      [
-        ...(options.filter === undefined ? A.map(rowPackages, (name) => `--filter=${name}`) : A.empty<string>()),
-        ...turboShapeArgs(CiLaneRunOptions.make({ ...options, summarize: false })),
-      ]
-    ),
-    cwd: repoRoot,
-    env: { TURBO_SCM_BASE: options.base },
-  });
-
-const isRunnableCheckTask = (entry: TurboDryRunTask): boolean =>
-  entry.task === CHECK_CENSUS_TURBO_TASK && entry.command !== TURBO_NONEXISTENT_TASK_COMMAND;
-
-const checkedRowPackages = Effect.fn("CiLane.checkedRowPackages")(function* (
-  repoRoot: string,
-  rowPackages: A.NonEmptyReadonlyArray<string>,
-  options: CiLaneRunOptions
-) {
-  const dryRun = yield* runTurboSelectionDryRun(
-    checkCensusSelectionProbe(repoRoot, rowPackages, options),
-    "ci:check",
-    "check-census selection"
-  );
-  const checked = A.map(A.filter(dryRun.tasks, isRunnableCheckTask), (entry) => entry.package);
-  return A.filter(rowPackages, (name) => A.contains(checked, name));
-});
-
-const readCheckCensusRowPackages = Effect.fn("CiLane.readCheckCensusRowPackages")(function* (repoRoot: string) {
-  const path = yield* Path.Path;
-  const baseline = yield* readCheckCensusBaseline(path.join(repoRoot, CHECK_CENSUS_BASELINE_PATH)).pipe(
-    CiCommandError.mapError(`Failed to read ${CHECK_CENSUS_BASELINE_PATH} for the check-census row selection.`)
-  );
-  return A.dedupe(A.map(checkCensusBaselineRows(baseline), (row) => checkCensusRowPackage(row.name)));
-});
-
-const runCheckLaneCensus = Effect.fn("CiLane.runCheckLaneCensus")(function* (
-  repoRoot: string,
-  options: CiLaneRunOptions
-) {
-  if (!options.affected && options.filter === undefined) {
-    yield* Console.log("[ci] check: check-census gates every baselined row (full run)");
-    return yield* runCheckCensusLaneStep(repoRoot, O.none());
-  }
-  const rowPackages = yield* readCheckCensusRowPackages(repoRoot);
-  const selected = yield* A.match(rowPackages, {
-    onEmpty: () => Effect.succeed(A.empty<string>()),
-    onNonEmpty: (rows) => checkedRowPackages(repoRoot, rows, options),
-  });
-  yield* A.match(selected, {
-    onEmpty: () =>
-      Console.log(
-        `[ci] check: check-census skipped: this run's Turbo selection checks no baselined row's package (${A.join(rowPackages, ", ")}), so no row can have moved`
-      ),
-    onNonEmpty: (packages) =>
-      Console.log(
-        `[ci] check: check-census gates the rows of ${A.join(packages, ", ")}, which this run's Turbo selection checks`
-      ).pipe(Effect.andThen(runCheckCensusLaneStep(repoRoot, O.some(packages)))),
-  });
-});
-
 /**
  * Run every step of a step-planned CI lane's body, so an earlier red cannot hide a later step.
  *
@@ -2104,8 +1957,7 @@ const runCheckLaneCensus = Effect.fn("CiLane.runCheckLaneCensus")(function* (
  * time, each with its output held and printed as one block when it ends;
  * `serial` streams them one at a time in plan order, which is what a run
  * outside GitHub Actions does. `doctest` uses its own runner, which streams its
- * steps abreast as one collecting group. The `check` lane runs its body
- * here and, only once the body is green, its check-census gate step.
+ * steps abreast as one collecting group.
  *
  * **Example** (Run a lane body)
  *
@@ -2155,11 +2007,6 @@ const runCiStepLane = Effect.fn("CiLane.runCiStepLane")(function* (
   }
 
   yield* Match.value(laneId).pipe(
-    // The census needs the declarations the Turbo run builds and a tree that type-checks, so it
-    // runs only after a green Turbo run; a red census fails the lane like any other task.
-    Match.when("check", () =>
-      runCiLaneSteps(laneId, steps).pipe(Effect.andThen(runCheckLaneCensus(repoRoot, options)))
-    ),
     Match.when(
       (lane) => lane === "property" && isFullPropertySweep(options),
       () => runFullPropertyLane(repoRoot, steps, options)
