@@ -106,6 +106,7 @@
   --max-height-combobox-list: min(calc(var(--spacing) * 63), calc(var(--available-height) - var(--spacing) * 9));
   --max-height-drawer: 80vh;
   --max-width-full-gutter: calc(100% - 2rem);
+  --max-height-full-gutter: calc(100dvh - 2rem);
   --max-width-measure: 45ch;
   --spacing-addon-button: 0.3rem;
   --spacing-addon-kbd: 0.15rem;

@@ -662,9 +662,6 @@
       "@beep/ui/components/collapsible": [
         "./packages/foundation/ui-system/ui/src/components/collapsible.tsx"
       ],
-      "@beep/ui/components/dialog": [
-        "./packages/foundation/ui-system/ui/src/components/dialog.tsx"
-      ],
       "@beep/ui/components/input": [
         "./packages/foundation/ui-system/ui/src/components/input.tsx"
       ],
@@ -682,6 +679,9 @@
       ],
       "@beep/ui/components/textarea": [
         "./packages/foundation/ui-system/ui/src/components/textarea.tsx"
+      ],
+      "@beep/ui/components/Dialog": [
+        "./packages/foundation/ui-system/ui/src/components/Dialog.component.tsx"
       ]
     }
   }
