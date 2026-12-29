@@ -1,7 +1,7 @@
 import * as NodeURL from "node:url";
-import { defineBeepNextConfig } from "@beep/repo-configs/next";
 import * as Str from "effect/String";
 import { oipRedirects } from "./src/config/OipRedirects.ts";
+import { defineBeepNextConfig } from "./src/next/index.ts";
 
 const repoRoot = NodeURL.fileURLToPath(new URL("../..", import.meta.url));
 

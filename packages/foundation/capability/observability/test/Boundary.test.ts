@@ -1,4 +1,3 @@
-import { sanitizeSensitiveText } from "@beep/observability";
 import { it } from "@beep/test-runner";
 import { A, Str } from "@beep/utils";
 import { NodeServices } from "@effect/platform-node";
@@ -7,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 
@@ -38,7 +38,7 @@ const collectCompilerOutput = Stream.runFold(
   (output: string, chunk: string) => Str.slice(0, compilerOutputLimit)(output + chunk)
 );
 const safeCompilerDiagnostic = (output: string): string =>
-  pipe(output, Str.replaceAll(repoRoot, "<repo>"), sanitizeSensitiveText, Str.truncate(compilerOutputLimit));
+  pipe(output, Str.replaceAll(repoRoot, "<repo>"), Str.truncate(compilerOutputLimit));
 const runTypecheck = Effect.fn("BoundaryTest.runTypecheck")(function* (tscPath: string, tsconfigPath: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const child = yield* spawner.spawn(
@@ -74,17 +74,17 @@ describe("Boundary", () => {
         const packageJson = yield* readText("package.json").pipe(Effect.flatMap(decodePackageJson));
 
         expect(packageJson.exports).toMatchObject({
-          ".": "./src/index.ts",
+          "./catalog": "./src/catalog/index.ts",
           "./server": "./src/server/index.ts",
-          "./strict": "./src/strict/index.ts",
         });
+        expect(R.has(packageJson.exports, ".")).toBe(false);
         expect(packageJson.exports).not.toHaveProperty("./*");
       }),
     { timeout: 60_000 }
   );
 
   it.effect(
-    "checks the root entrypoint in a program without Node or Bun types",
+    "checks the catalog entrypoint in a program without Node or Bun types",
     () =>
       Effect.gen(function* () {
         const browserTsconfig = yield* readText("test/fixtures/tsconfig.browser.json").pipe(
@@ -98,58 +98,25 @@ describe("Boundary", () => {
   );
 
   it.effect(
-    "keeps the root entrypoint free from server-only imports",
+    "keeps the catalog entrypoint free from server-only imports",
     () =>
       Effect.gen(function* () {
-        const indexSource = yield* readText("src/index.ts");
+        const indexSource = yield* readText("src/catalog/index.ts");
 
-        expect(indexSource).not.toContain("./server");
-      }),
-    { timeout: 60_000 }
-  );
-
-  it.effect(
-    "keeps the strict entrypoint free from server, SDK and platform imports",
-    () =>
-      Effect.gen(function* () {
-        const strictSources = yield* Effect.forEach(
-          [
-            "src/strict/index.ts",
-            "src/strict/StrictGate.layer.ts",
-            "src/strict/StrictGate.schemas.ts",
-            "src/strict/StrictGate.service.ts",
-            "src/strict/StrictSpool.errors.ts",
-            "src/strict/StrictSpool.layer.ts",
-            "src/strict/StrictSpool.schemas.ts",
-            "src/strict/StrictSpool.service.ts",
-            "src/strict/StrictTier.behavior.ts",
-            "src/strict/StrictTier.schemas.ts",
-          ],
-          readText,
-          { concurrency: 1 }
-        );
-
-        for (const source of strictSources) {
-          expect(source).not.toContain("../server");
-          expect(source).not.toContain("@effect/opentelemetry");
-          expect(source).not.toContain("@opentelemetry/");
-          expect(source).not.toContain("@effect/platform-");
-          expect(source).not.toContain("node:");
-        }
+        expect(indexSource).not.toContain("../server");
       }),
     { timeout: 60_000 }
   );
 
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) => {
     it.effect(
-      "typechecks browser-safe, server-safe and strict-safe fixtures",
+      "typechecks browser-safe and server-safe fixtures",
       () => {
         const program = Effect.gen(function* () {
           const tscPath = joinPath(repoRoot, "node_modules/.bin/tsc");
           const fixtureTsconfigs = [
             joinPath(packageRoot, "test/fixtures/tsconfig.browser.json"),
             joinPath(packageRoot, "test/fixtures/tsconfig.server.json"),
-            joinPath(packageRoot, "test/fixtures/tsconfig.strict.json"),
           ];
 
           for (const tsconfigPath of fixtureTsconfigs) {

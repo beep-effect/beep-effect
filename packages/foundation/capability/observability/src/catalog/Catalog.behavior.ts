@@ -93,8 +93,7 @@ export const mergeDeclarations: {
  * **Details**
  *
  * A key is allowed when its `signals` include the signal and the tier is no
- * stricter than the key's `minTier`. The strict-tier gate and the collector
- * allowlist generator read this set.
+ * stricter than the key's `minTier`.
  *
  * **Example** (Read the shape-only span allowlist)
  *

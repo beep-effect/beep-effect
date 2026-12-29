@@ -41,7 +41,7 @@
       "name": "@beep/beep-effect-web",
       "version": "0.0.0",
       "dependencies": {
-        "@beep/public-site": "workspace:^",
+        "@beep/identity": "workspace:^",
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-start": "catalog:",
         "effect": "catalog:",
@@ -72,7 +72,6 @@
       "dependencies": {
         "@beep/hubspot": "workspace:^",
         "@beep/identity": "workspace:^",
-        "@beep/repo-configs": "workspace:^",
         "@beep/sanity": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/ui": "workspace:^",
@@ -130,7 +129,6 @@
         "@beep/identity": "workspace:^",
         "@beep/law-practice-server": "workspace:^",
         "@beep/mcpb-kit": "workspace:^",
-        "@beep/observability": "workspace:^",
         "@beep/pglite": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
@@ -140,7 +138,7 @@
       },
       "devDependencies": {
         "@beep/mcp-kit": "workspace:^",
-        "@beep/memfs": "workspace:^",
+        "@beep/observability": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
@@ -565,7 +563,6 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@beep/memfs": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
         "@effect/platform-node": "catalog:",
@@ -694,19 +691,6 @@
       },
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
-        "@effect/vitest": "catalog:",
-        "@types/node": "catalog:",
-        "bun-types": "catalog:",
-      },
-    },
-    "packages/foundation/modeling/public-site": {
-      "name": "@beep/public-site",
-      "version": "0.0.0",
-      "dependencies": {
-        "@beep/identity": "workspace:^",
-        "effect": "catalog:",
-      },
-      "devDependencies": {
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1252,21 +1236,10 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
-        "@beep/test-utils": "workspace:^",
         "@effect/vitest": "catalog:",
-        "@next/bundle-analyzer": "catalog:",
-        "@next/mdx": "catalog:",
-        "@serwist/next": "catalog:",
         "@types/node": "catalog:",
         "@typescript/native": "catalog:",
         "jsonc-parser": "catalog:",
-        "next": "catalog:",
-      },
-      "peerDependencies": {
-        "@next/bundle-analyzer": "catalog:",
-        "@next/mdx": "catalog:",
-        "@serwist/next": "catalog:",
-        "next": "catalog:",
       },
     },
     "packages/tooling/test-kit/fc-runs": {
@@ -1763,8 +1736,6 @@
     "@beep/practice-kg-mcp": ["@beep/practice-kg-mcp@workspace:apps/practice-kg-mcp"],
 
     "@beep/practice-service": ["@beep/practice-service@workspace:apps/practice-service"],
-
-    "@beep/public-site": ["@beep/public-site@workspace:packages/foundation/modeling/public-site"],
 
     "@beep/repo-cli": ["@beep/repo-cli@workspace:packages/tooling/tool/cli"],
 

@@ -101,6 +101,8 @@ export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutpu
 // project that sets no `outDir` of its own lands there.
 const DEFAULT_DECLARATION_OUT_DIR = "dist";
 const DECLARATION_INDEX_FILE = "index.d.ts";
+const SOURCE_DIR = "src";
+const SOURCE_INDEX_FILE = "index.ts";
 
 /**
  * A referenced project whose declaration index is absent, so a program that
@@ -191,13 +193,18 @@ const referencedTsconfigPath = Effect.fn("CheckProbe.referencedTsconfigPath")(fu
 const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIndex")(function* (
   tsconfigPath: string
 ): Effect.fn.Return<string, CheckProbeReadError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { compilerOptions } = yield* Tsconfig.resolve(tsconfigPath).pipe(
     Effect.mapError(readFailure(`Failed to resolve compilerOptions.outDir of referenced project ${tsconfigPath}.`))
   );
-  const outDir = compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR;
+  const projectDir = path.dirname(tsconfigPath);
+  const outDir = path.resolve(projectDir, compilerOptions.outDir ?? DEFAULT_DECLARATION_OUT_DIR);
+  const sourceEntries = yield* fs
+    .readDirectory(path.join(projectDir, SOURCE_DIR))
+    .pipe(Effect.orElseSucceed(() => [SOURCE_INDEX_FILE]));
 
-  return path.resolve(path.dirname(tsconfigPath), outDir, DECLARATION_INDEX_FILE);
+  return A.contains(sourceEntries, SOURCE_INDEX_FILE) ? path.join(outDir, DECLARATION_INDEX_FILE) : outDir;
 });
 
 /**
@@ -241,7 +248,8 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  *
  * A project's declaration index is `<outDir>/index.d.ts`, with `outDir`
  * resolved through the project's full `extends` chain (absolute, with
- * `${configDir}` substituted).
+ * `${configDir}` substituted). A project without a `src/index.ts` emits no
+ * such file, so its `outDir` itself must exist.
  *
  * **Example** (Probe one package)
  *
@@ -258,7 +266,7 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * @param relativeTo - Directory each reported `declarationFile` is made relative to.
  * @param pkg - The package's name and absolute directory.
  * @param declarationIndexes - The run's declaration-index memo.
- * @returns One entry per reference whose `<outDir>/index.d.ts` does not exist, in reference order.
+ * @returns One entry per reference whose declaration output does not exist, in reference order.
  * @category use-cases
  * @since 0.0.0
  */

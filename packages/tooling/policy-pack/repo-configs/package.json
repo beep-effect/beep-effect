@@ -31,28 +31,16 @@
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@effect/vitest": "catalog:",
-    "@next/bundle-analyzer": "catalog:",
-    "@next/mdx": "catalog:",
-    "@serwist/next": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "jsonc-parser": "catalog:",
-    "next": "catalog:"
-  },
-  "peerDependencies": {
-    "@next/bundle-analyzer": "catalog:",
-    "@next/mdx": "catalog:",
-    "@serwist/next": "catalog:",
-    "next": "catalog:"
+    "jsonc-parser": "catalog:"
   },
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
     "./cache": "./src/cache/index.ts",
     "./cache/*": null,
-    "./next": "./src/next/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": null
   },
@@ -82,7 +70,6 @@
       ".": "./dist/index.ts",
       "./cache": "./dist/cache/index.js",
       "./cache/*": null,
-      "./next": "./dist/next/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null
     }

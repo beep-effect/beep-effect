@@ -3,8 +3,8 @@ import * as A from "effect/Array";
 import { pipe } from "effect/Function";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
-import { apexHost, wwwHost } from "@/PublicHosts";
-import { getRouter } from "@/router";
+import { apexHost, wwwHost } from "../src/PublicHosts.ts";
+import { getRouter } from "../src/router.tsx";
 
 const RESERVED_SLUGS = [
   "ns",
@@ -21,7 +21,7 @@ const RESERVED_SLUGS = [
 ];
 
 describe("public-site alignment", () => {
-  it("serves the @beep/public-site apex origin", () => {
+  it("serves the apex origin", () => {
     expect(apexHost).toBe("beep-effect.com");
     expect(wwwHost).toBe("www.beep-effect.com");
   });

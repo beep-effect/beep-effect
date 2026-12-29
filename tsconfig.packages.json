@@ -106,9 +106,6 @@
       "path": "packages/foundation/modeling/jsonl"
     },
     {
-      "path": "packages/foundation/modeling/public-site"
-    },
-    {
       "path": "packages/foundation/modeling/schema"
     },
     {

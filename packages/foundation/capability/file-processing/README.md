@@ -1,6 +1,6 @@
 # @beep/file-processing
 
-Archive export contracts, path-safety operations and secret scrubbing.
+Archive export contracts and path-safety operations.
 
 ## Capability boundary
 
