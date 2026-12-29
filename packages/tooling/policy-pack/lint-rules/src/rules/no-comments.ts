@@ -3,8 +3,10 @@
  *
  * **Details**
  *
- * The rule reports every comment {@link classifyComments} calls banned. One
- * override in `oxlint.config.ts` lists the packages that still hold old comments.
+ * The rule reports every comment {@link classifyComments} calls banned. It
+ * visits export anchors, members and functions, so a `// hazard: ` line is
+ * placed by the function bodies oxlint walks. One override in
+ * `oxlint.config.ts` lists the packages that still hold old comments.
  * Oxlint drops a finding inside the range a disable directive covers, the
  * directive's own line included, so a directive that turns this rule off is
  * reported as an empty range at the start of the file, which no directive
@@ -25,6 +27,7 @@ import {
   CommentGrammarInput,
   DeclarationNodeType,
   ExportNodeType,
+  FunctionNodeType,
   MemberNodeType,
   SourceComment,
   classifyComments,
@@ -33,9 +36,8 @@ import {
   makeAttachmentIndex
 } from "./comment-grammar.ts"
 
-const indexedTypes = A.appendAll(
-  A.appendAll(ExportNodeType.literals, DeclarationNodeType.literals),
-  MemberNodeType.literals
+const indexedTypes = A.dedupe(
+  A.flatten([ExportNodeType.literals, DeclarationNodeType.literals, MemberNodeType.literals, FunctionNodeType.literals])
 )
 
 const findingOf = (sourceCode: SourceCode, comment: ClassifiedComment, kind: BannedCommentKind) => {
@@ -49,7 +51,8 @@ const findingOf = (sourceCode: SourceCode, comment: ClassifiedComment, kind: Ban
 }
 
 /**
- * Oxlint rule that bans free prose, local JSDoc and law-disabling directives.
+ * Oxlint rule that bans free prose, misplaced warnings, local JSDoc and
+ * law-disabling directives.
  *
  * **Example** (Inspect the rule)
  *
@@ -66,7 +69,8 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      description: "Ban free prose comments, JSDoc on non-exported symbols and directives that disable the law."
+      description:
+        "Ban free prose comments, warnings outside the `// hazard: ` form in a function body, JSDoc on non-exported symbols and directives that disable the law."
     }
   },
   create(context) {

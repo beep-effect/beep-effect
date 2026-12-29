@@ -54,6 +54,18 @@ A package decision may be cited with `// decision: <slug>` alone on a line.
 Use the [decision format](../../.claude/skills/grill-with-docs/ADR-FORMAT.md)
 for a real tradeoff. Run `bun run beep decisions check` to resolve anchors.
 
+A warning has one form: `// hazard: <the invariant a plausible edit breaks>`,
+spelt exactly so and alone on its line inside a function body. An arrow's
+expression body counts from the line after its `=>` to the end of the
+expression, or to the closing parenthesis of a parenthesized body; a
+parenthesis that wraps the arrow or closes a call around it is outside the
+body. Oxlint reports every other warning in a non-JSDoc comment: another
+case, spacing or word (`Warning:`, `Gotcha:`, `Caution:`), a block comment, a
+trailing comment, or one outside every function body, such as at module level
+(beside a licence header too) or in a class body, namespace or static block
+that no function encloses. Put a risk callers must know in the export's **Gotchas** section and
+design rationale in a decision.
+
 ## Verification
 
 Run `bun run lint:jsdoc` for exported API documentation and

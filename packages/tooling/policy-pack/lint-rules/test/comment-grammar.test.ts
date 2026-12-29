@@ -344,11 +344,13 @@ describe("comment grammar", () => {
   it("names a message for every banned kind and bans only those kinds", () => {
     const messages = A.map(BannedCommentKind.literals, commentLawMessage)
     expect(A.every(messages, Str.startsWith("Rule: "))).toBe(true)
-    expect(HashSet.size(HashSet.fromIterable(messages))).toBe(4)
+    expect(HashSet.size(HashSet.fromIterable(messages))).toBe(5)
     expect(isBannedCommentKind("prose")).toBe(true)
     expect(isBannedCommentKind("bad-suppression")).toBe(true)
+    expect(isBannedCommentKind("bad-hazard")).toBe(true)
     expect(isBannedCommentKind("directive")).toBe(false)
     expect(isBannedCommentKind("jsdoc-export")).toBe(false)
+    expect(isBannedCommentKind("hazard")).toBe(false)
   })
 })
 
@@ -430,6 +432,31 @@ describe("no-comments rule in process", () => {
       commentLawMessage("bad-suppression")
     ])
     expect(reports[0]?.loc).toEqual({ start: { line: 1, column: 77 }, end: { line: 1, column: 102 } })
+  })
+
+  it("places a hazard by the function bodies its visitors walk", () => {
+    const reports = lintInProcess(
+      A.join(
+        [
+          "// hazard: a module has no body",
+          "export const order = (rows: ReadonlyArray<number>) =>",
+          "  // hazard: the copy keeps the caller's array intact",
+          "  rows.slice()",
+          "export function f() {",
+          "  // hazard: the cache is shared",
+          "  return 1",
+          "}",
+          ""
+        ],
+        "\n"
+      )
+    )
+    expect(reports).toEqual([
+      {
+        message: commentLawMessage("bad-hazard"),
+        loc: { start: { line: 1, column: 0 }, end: { line: 1, column: 31 } }
+      }
+    ])
   })
 
   it("reports a directive that turns the rule off at the start of the file and names its line", () => {
