@@ -28,13 +28,13 @@ import { $RepoCliId } from "@beep/identity/packages";
 import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate";
 import { normalizePath } from "@beep/schema";
 import { A, O, pipe, R, Str, thunkFalse } from "@beep/utils";
-import { compileAndExpand } from "@beep/walker/Expand";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual } from "effect/Function";
 import * as Glob from "effect/Glob";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as S from "effect/Schema";
 import { Tsconfig } from "../../commands/Gate/Tsconfig.ts";
 
@@ -263,15 +263,8 @@ export const testFixtureSegment = "/test/fixtures/";
  * Absolute, sorted paths of the files a glob selects under a workspace search root.
  *
  * **Details**
- * Expansion runs on `@beep/walker`, so every workspace lint agrees on scope:
- * dot entries are walked, `node_modules`, `dist`, `dist-test`, `coverage`,
- * `tmp` and `.turbo` directories are pruned, symlinked directories are
- * followed under the walker's cycle guard, and an unreadable directory reads
- * as empty. A missing or non-directory root yields no paths. Only files match.
- *
- * **Gotchas**
- * The patterns are static and a workspace never nests 256 directories deep,
- * so a compile guard trip or a depth overrun is a defect, not a typed failure.
+ * Match dot entries and skip build output, dependencies, unreadable
+ * subdirectories and links to directories. Return files only.
  *
  * **Example** (List a package's top-level test files)
  *
@@ -294,15 +287,21 @@ export const expandWorkspaceFiles = Effect.fn("TestTypecheckCoverage.expandWorks
   pattern: string
 ): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
-  const matches = yield* compileAndExpand(pattern, {
-    cwd: searchRoot,
-    glob: { dot: true },
-    prune: workspacePrunedDirectoryNames,
-    followSymlinks: true,
-    onUnreadable: "skip",
-  }).pipe(Effect.orDie);
-
-  return A.map(matches, (relative) => normalizePath(path.resolve(searchRoot, relative)));
+  const fs = yield* FileSystem.FileSystem;
+  const excluded = A.map(workspacePrunedDirectoryNames, (dir) => `!**/${dir}/**`);
+  const matches = yield* fs
+    .glob(PathFilter.select([pattern, ...excluded], { dot: true }), { root: searchRoot })
+    .pipe(Effect.orDie);
+  const files = A.map(matches, (relative) => normalizePath(path.resolve(searchRoot, relative)));
+  return yield* Effect.filter(
+    files,
+    (file) =>
+      fs.stat(file).pipe(
+        Effect.map((info) => info.type === "File"),
+        Effect.orElseSucceed(() => false)
+      ),
+    { concurrency: 8 }
+  );
 });
 
 const capturedGroups = (pattern: RegExp, text: string): ReadonlyArray<string> =>

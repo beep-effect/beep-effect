@@ -1583,9 +1583,7 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * These are the only packages whose generated `beep:check` still opens with
  * the no-emit `OWN_SOURCE_CHECK_COMMAND`: a row suppresses both the
  * build-served check and the declaration check.
- * `@beep/markdown` adds `scripts` to its check program's `include`, so its
- * build cannot stand in for its check. The
- * contract test in `@beep/repo-cli` asserts this list is exactly the set of
+ * The contract test in `@beep/repo-cli` checks this list against all
  * declaration-only packages whose `tsconfig.check.json` adds anything to the
  * build program.
  *
@@ -1593,18 +1591,13 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  *
  * ```ts
  * import { ownSourceCheckOverrides } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
- * console.log(ownSourceCheckOverrides.length) // 1
+ * console.log(ownSourceCheckOverrides.length) // 0
  * ```
  *
  * @category policies
  * @since 0.0.0
  */
-export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = [
-  OwnSourceCheckOverride.make({
-    manifest: "packages/foundation/modeling/markdown/package.json",
-    reason: "tsconfig.check.json adds scripts to include, so the check program is wider than the build program",
-  }),
-];
+export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = [];
 
 const opensAtBoundary = (rest: string): boolean =>
   Str.isEmpty(rest) || Str.startsWith("&&")(rest) || Str.trimStart(rest) !== rest;

@@ -13,7 +13,6 @@ import { runCapturedStreams } from "@beep/repo-cli-kit/process/index";
 import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { Fn } from "@beep/schema";
-import { Yaml } from "@beep/yaml/Yaml";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
@@ -21,6 +20,7 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Yaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
 import { constFalse, dual, flow, pipe } from "effect/Function";
 import * as O from "effect/Option";
@@ -493,12 +493,12 @@ const yamlDocumentValue = Effect.fn("FallowQuality.yamlDocumentValue")(function*
   filePath: string,
   text: string
 ): Effect.fn.Return<unknown, QualityScriptCommandError> {
-  return yield* Yaml.parse(text).pipe(
+  return yield* Effect.fromResult(Yaml.parse(text)).pipe(
     Effect.mapError((cause) =>
       QualityScriptCommandError.make({
-        message: messageWithCause(`Invalid workflow YAML ${filePath}`, cause),
+        message: messageWithCause(`Invalid workflow YAML ${filePath}`, cause.message),
         exitCode: 1,
-        cause,
+        cause: cause.message,
       })
     )
   );

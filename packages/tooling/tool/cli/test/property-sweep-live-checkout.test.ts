@@ -26,7 +26,6 @@ import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts";
 const CAPPED_RUNS = /\barbitrary: fcRunsCapped\((\d+)\)/gu;
 const CAPPED_SITES_WITH_MS_PER_RUN: ReadonlyArray<readonly [site: string, costAndReason: string]> = [];
 const FAST_CHECK_IMPORT = /^import [^;]*from "fast-check";$/mu;
-const PIN_OVER_LANE_SEED = /\.\.\.fcRuns(?:Capped)?\([^()]*\),[^{}]*\bseed:/u;
 
 const testFilesInGit = (root: string): ReadonlyArray<string> => {
   const listed = Bun.spawnSync({ cmd: ["git", "-C", root, "ls-files", "*.test.ts", "*.test.tsx"], stdout: "pipe" });
@@ -138,38 +137,6 @@ describe("property sweep over the live checkout", () => {
         })
       );
 
-      it.effect("lets the seed of a deep slice win over a pinned one, so the four slices draw different runs", () =>
-        Effect.gen(function* () {
-          assertTrue(PIN_OVER_LANE_SEED.test("{ ...fcRuns(2000), seed: 7, size: 3 }"));
-          assertTrue(!PIN_OVER_LANE_SEED.test("{ seed: 7, ...fcRuns(2000), size: 3 }"));
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const root = yield* findRepoRoot();
-          const scripted = yield* propertyScriptPackages(root);
-          const tested = yield* propertySweepPackages(root);
-          const deep = yield* planPropertySweepSlice(
-            PropertySweepSliceRequest.make({ slice: "deep-1", scripted, tested, runs: 1000, seed: 7 })
-          );
-          const names = [...deep.scripted, ...A.map(deep.tested, (entry) => entry.name)];
-          const files = pipe(
-            [...scripted, ...tested],
-            A.filter((entry) => A.contains(names, entry.name)),
-            A.flatMap((entry) => A.map(entry.files, (file) => `${entry.dir}/${file}`))
-          );
-          assertTrue(A.isReadonlyArrayNonEmpty(files), "the deep slices hold no property file");
-          const pinned = yield* Effect.filter(
-            files,
-            (file) => Effect.map(fs.readFileString(path.join(root, file)), (source) => PIN_OVER_LANE_SEED.test(source)),
-            { concurrency: 16 }
-          );
-          deepStrictEqual(
-            pinned,
-            [],
-            "write { seed, ...fcRuns(n) }: a seed after the spread repeats one quarter four times"
-          );
-        })
-      );
-
       it.effect("runs one nightly job per slice, and one verdict over all of them that alone files the issue", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
@@ -206,7 +173,7 @@ describe("property sweep over the live checkout", () => {
             ["packages/tooling/infra/turbo-cache/test/integration/Runtime.test.ts"],
             "a new entry is a property file no nightly explores: name it only if the integration lane runs it"
           );
-          assertTrue(A.some(packages, (entry) => entry.name === "@beep/markdown"));
+          assertTrue(A.some(packages, (entry) => entry.name === "@beep/repo-workspaces"));
           assertTrue(A.every(packages, (entry) => A.every(entry.files, Str.startsWith("test/"))));
         })
       );

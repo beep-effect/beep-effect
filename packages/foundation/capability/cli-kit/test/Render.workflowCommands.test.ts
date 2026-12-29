@@ -1,5 +1,4 @@
 import { CliFailure, CliLinks, CliRuntime, CliTheme, Doc, Render } from "@beep/cli-kit";
-import { Markdown } from "@beep/markdown/Markdown";
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env";
 import { AudienceShape } from "@beep/runtime-env/Audience";
 import { assert, describe, it } from "@effect/vitest";
@@ -16,6 +15,7 @@ import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Str from "effect/String";
 import * as Terminal from "effect/Terminal";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import { commandLines } from "./helpers/runnerCommands.ts";
 import type { Document } from "@beep/cli-kit";
 import type { AudienceKind } from "@beep/runtime-env";
@@ -172,15 +172,12 @@ it.layer(layers("agent", "absent"), { timeout: "30 seconds" })((it) => {
       Doc.heading(3, "Loose heading"),
     ];
 
-    const headingsOf = (markdown: string): ReadonlyArray<string> => {
-      const parsed = Markdown.parseResult(markdown);
-      if (parsed._tag === "Failure") throw new Error("the markdown did not parse");
-      return pipe(
-        parsed.success.children,
+    const headingsOf = (markdown: string): ReadonlyArray<string> =>
+      pipe(
+        fromMarkdown(markdown).children,
         A.filter((node) => node.type === "heading"),
         A.map((node) => node.type)
       );
-    };
 
     it.effect("every heading survives: a bare ## is not a command, so the facade leaves it alone", () =>
       Effect.gen(function* () {

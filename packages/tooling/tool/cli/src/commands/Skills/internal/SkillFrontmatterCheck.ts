@@ -8,20 +8,17 @@
 
 import { decodeAgentSkillFrontmatterStrict } from "@beep/ai-sync";
 import { $RepoCliId } from "@beep/identity/packages";
-import { FrontmatterSource } from "@beep/markdown/FrontmatterSource";
-import { Frontmatter } from "@beep/markdown/MarkdownNode";
-import { YamlFrontmatter } from "@beep/markdown/YamlFrontmatter";
-import { errorMessage } from "@beep/repo-cli-kit/cli/Timing";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Yaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { cutFrontmatter } from "../../../internal/Frontmatter.ts";
 import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts";
 import { SkillsCommandError } from "../Skills.errors.ts";
-import type { FrontmatterSourceBlock } from "@beep/markdown/FrontmatterSource";
 
 const $I = $RepoCliId.create("commands/Skills/internal/SkillFrontmatterCheck");
 
@@ -41,8 +38,8 @@ class SkillFrontmatterReport extends S.Opaque<SkillFrontmatterReport, { readonly
 const countLines = (text: string): number =>
   Str.isEmpty(text) ? 0 : A.length(Str.split(text, "\n")) - (Str.endsWith("\n")(text) ? 1 : 0);
 
-const blockIssue = (skill: string, block: FrontmatterSourceBlock): Effect.Effect<O.Option<string>> =>
-  YamlFrontmatter.decode(Frontmatter.make({ format: block.format, value: block.value })).pipe(
+const blockIssue = (skill: string, block: string): Effect.Effect<O.Option<string>> =>
+  Effect.fromResult(Yaml.parse(block)).pipe(
     Effect.flatMap(decodeAgentSkillFrontmatterStrict),
     Effect.map((decoded) =>
       decoded.name === skill
@@ -50,10 +47,7 @@ const blockIssue = (skill: string, block: FrontmatterSourceBlock): Effect.Effect
         : O.some(`frontmatter name "${decoded.name}" must match the skill directory name "${skill}".`)
     ),
     Effect.catchTags({
-      FrontmatterFormatMismatchError: (error) =>
-        Effect.succeedSome(`SKILL.md frontmatter is ${error.actual}; the Agent Skills format requires a YAML block.`),
-      FrontmatterDecodeError: (error) =>
-        Effect.succeedSome(`Invalid YAML frontmatter (${errorMessage(error.cause, String(error.cause))}).`),
+      EncodingError: (error) => Effect.succeedSome(`Invalid YAML frontmatter (${error.message}).`),
       SchemaError: (error) => Effect.succeedSome(error.message),
     })
   );
@@ -106,7 +100,7 @@ export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(fun
     if (lines > RECOMMENDED_LINE_LIMIT) {
       advisories.push({ skill, lines, limit: RECOMMENDED_LINE_LIMIT });
     }
-    const issue = yield* O.match(O.fromUndefinedOr(FrontmatterSource.split(raw).frontmatter), {
+    const issue = yield* O.match(cutFrontmatter(raw), {
       onNone: () => Effect.succeedSome("SKILL.md has no YAML frontmatter block."),
       onSome: (block) => blockIssue(skill, block),
     });

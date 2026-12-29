@@ -1,11 +1,11 @@
 import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { GlobPattern } from "@beep/glob";
 import { PublishConfig, WorkspacePackage } from "@beep/repo-workspaces";
 import { assert, describe, it } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";
 import { identity, pipe } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -105,8 +105,8 @@ describe("WorkspacePackage", () => {
     assertNone(utils.dependencyVersion("react"));
   });
 
-  it("matchesDependency accepts a compiled GlobPattern", () => {
-    const pattern = GlobPattern.make({ source: "@types/*" });
+  it("matchesDependency accepts a compiled Glob", () => {
+    const pattern = Glob.make("@types/*");
     assert.isTrue(utils.matchesDependency(pattern));
   });
 
@@ -115,9 +115,9 @@ describe("WorkspacePackage", () => {
     assert.isFalse(utils.matchesDependency("@angular/*"));
   });
 
-  it("matchesDependency honours the full minimatch dialect, not a regex approximation", () => {
+  it("matchesDependency uses Effect brace lists and treats extglobs literally", () => {
     assert.isTrue(utils.matchesDependency("{effect,react}"), "v3's hand-rolled glob had no brace expansion");
-    assert.isTrue(utils.matchesDependency("+(vite|vitest)"), "v3's hand-rolled glob had no extglobs");
+    assert.isFalse(utils.matchesDependency("+(vite|vitest)"));
     assert.isTrue(utils.matchesDependency("v?test"));
   });
 

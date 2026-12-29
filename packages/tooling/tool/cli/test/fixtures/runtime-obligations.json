@@ -34,7 +34,6 @@
     "@beep/lint-rules",
     "@beep/m365",
     "@beep/m365-mcp",
-    "@beep/markdown",
     "@beep/mcp-kit",
     "@beep/mcpb-kit",
     "@beep/observability",

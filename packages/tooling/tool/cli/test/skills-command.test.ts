@@ -11,7 +11,7 @@ import {
   skillsCommand,
   VendoredSkillLockEntry,
 } from "@beep/repo-cli/commands/Skills";
-import { checkInstalledSkills } from "@beep/repo-cli/test/SharedInternals";
+import { checkInstalledSkills, cutFrontmatter } from "@beep/repo-cli/test/SharedInternals";
 import { readSkillTree } from "@beep/repo-cli/test/Skills";
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils";
@@ -636,9 +636,7 @@ it.layer(CommandTestLayer, { timeout: "30 seconds" })("skills check", (it) => {
       assert(error._tag === "SkillFrontmatterError");
       expect(A.map(error.issues, (issue) => issue.skill)).toEqual(["json-fenced", "local-only", "misnamed"]);
       expect(printed).toContain("skills:check: frontmatter issues (3)");
-      expect(printed).toContain(
-        "- .claude/skills/json-fenced/SKILL.md: SKILL.md frontmatter is json; the Agent Skills format requires a YAML block."
-      );
+      expect(printed).toContain("- .claude/skills/json-fenced/SKILL.md: SKILL.md has no YAML frontmatter block.");
       const names = (skill: string, text: string) =>
         A.some(
           printed,
@@ -799,7 +797,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in
 });
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("installed skill frontmatter check", (it) => {
-  it.effect("reads the YAML block through the @beep/markdown codec and names engine diagnostics", () =>
+  it.effect("reads the YAML block through Effect and names engine diagnostics", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -820,11 +818,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("installed skill frontma
         A.map(skills, ([name]) => name)
       );
       expect(A.map(report.issues, (issue) => [issue.skill, issue.message])).toEqual([
-        ["broken", "Invalid YAML frontmatter (YAML parse failed with 1 error: MalformedFlowCollection at 1:7)."],
-        ["doubled", "Invalid YAML frontmatter (YAML parse failed with 1 error: DuplicateKey at 3:1)."],
-        ["toml", "SKILL.md frontmatter is toml; the Agent Skills format requires a YAML block."],
+        ["broken", "Invalid YAML frontmatter (Expected ',' at flow offset 8)."],
+        ["doubled", "Invalid YAML frontmatter (Duplicate key 'name' at line 3)."],
+        ["toml", "SKILL.md has no YAML frontmatter block."],
         ["unclosed", "SKILL.md has no YAML frontmatter block."],
       ]);
     })
   );
+});
+
+it("cuts only a leading, closed YAML block and preserves its line endings", () => {
+  expect(cutFrontmatter("--- \t\r\na: |\r\n  b\r\n---\t \r\nbody")).toEqual(O.some("a: |\r\n  b\r\n"));
+  expect(cutFrontmatter("---\n---")).toEqual(O.some(""));
+  for (const text of ["\uFEFF---\n---", " ---\n---", "---\n ---", "---\na: b", "+++\n+++", "---json\n---"]) {
+    expect(cutFrontmatter(text)).toEqual(O.none());
+  }
 });

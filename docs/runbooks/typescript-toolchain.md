@@ -149,8 +149,6 @@ after:  tsrs -p tsconfig.json --emitDeclarationOnly && bun run beep:check:tests
   cost cache does not disturb the build's incremental state.
 - `ownSourceCheckOverrides` (same file) keeps the no-emit check first for a
   declaration-only package whose check program is wider than its build program.
-  One row today: `@beep/markdown` adds `scripts` to its `tsconfig.check.json`
-  `include`.
 - Every other package with a `check` (the bundler apps, the no-emit apps
   whose `beep:build` is `tsrs -p tsconfig.check.json`, and infra) keeps the
   old graph through its own `turbo.json`: `tasks.check.dependsOn` lists

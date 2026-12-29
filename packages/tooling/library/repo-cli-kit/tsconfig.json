@@ -24,12 +24,6 @@
       "path": "../../../foundation/capability/runtime-env/tsconfig.json"
     },
     {
-      "path": "../../../foundation/capability/walker/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/glob/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/identity/tsconfig.json"
     },
     {
@@ -37,9 +31,6 @@
     },
     {
       "path": "../../../foundation/modeling/utils/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/yaml/tsconfig.json"
     },
     {
       "path": "../repo-utils/tsconfig.json"

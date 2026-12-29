@@ -10,7 +10,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { GlobSet } from "@beep/glob";
 import { $RepoWorkspacesId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as O from "@beep/utils/Option";
@@ -744,17 +743,17 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
           )
         );
 
-        const globs = yield* GlobSet.compile(WorkspacePatterns.forMatching(patterns)).pipe(
-          Effect.mapError((error) =>
-            WorkspacePatternError.make({
+        const globs = WorkspacePatterns.forMatching(patterns);
+        for (const pattern of globs) {
+          if (!WorkspacePatterns.isBounded(pattern)) {
+            return yield* WorkspacePatternError.make({
               root,
-              pattern: error.pattern,
+              pattern,
               kind: "uncompilable",
-              detail: error.message,
-            })
-          )
-        );
-
+              detail: "Workspace glob exceeds the expansion limit.",
+            });
+          }
+        }
         const directories = yield* enumerate(root, globs, {
           maxDepth: options?.maxDepth ?? 32,
           ...O.getSomesStruct({

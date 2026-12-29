@@ -147,7 +147,7 @@ describe("test-typecheck coverage", () => {
 
   it.layer(PlatformLayer, { timeout: "5 seconds" })((it) => {
     it.effect(
-      "expands workspace files with the shared prune set, dot entries and followed symlinks",
+      "expands workspace files with the shared prune set, dot entries and no descent through symlinks",
       Effect.fnUntraced(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -165,7 +165,6 @@ describe("test-typecheck coverage", () => {
         yield* write("ws/a/tmp/package.json");
         yield* write("ws/a/.turbo/package.json");
         yield* write("outside/c/package.json");
-        // A symlinked directory is followed; a link back to an ancestor closes a cycle and is skipped.
         yield* fs.symlink(path.join(root, "outside"), path.join(root, "ws", "linked"));
         yield* fs.symlink(path.join(root, "ws"), path.join(root, "ws", "a", "loop"));
 
@@ -173,11 +172,9 @@ describe("test-typecheck coverage", () => {
         const relativeTo = A.map((file: string) => Str.replace(`${searchRoot}/`, "")(file));
 
         const expandWorkspaceFiles1 = yield* expandWorkspaceFiles(searchRoot, "**/package.json");
-        expect(relativeTo(expandWorkspaceFiles1)).toEqual([
-          ".hidden/b/package.json",
-          "a/package.json",
-          "linked/c/package.json",
-        ]);
+        expect(relativeTo(expandWorkspaceFiles1)).toEqual([".hidden/b/package.json", "a/package.json"]);
+        const allFiles = yield* expandWorkspaceFiles(searchRoot, "**/*");
+        expect(relativeTo(allFiles)).toEqual([".hidden/b/package.json", "a/package.json"]);
         const expandWorkspaceFiles2 = yield* expandWorkspaceFiles(path.join(root, "missing"), "**/package.json");
         expect(expandWorkspaceFiles2).toEqual([]);
       })

@@ -6,8 +6,6 @@
  */
 
 import { $RepoUtilsId } from "@beep/identity/packages";
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFence } from "@beep/markdown/MarkdownFence";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import { getSomesStruct } from "@beep/utils/Option";
@@ -15,7 +13,6 @@ import { constant, dual } from "effect/Function";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
 import * as Regex from "effect/RegExp";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node } from "ts-morph";
 import type { SourceFile } from "ts-morph";
@@ -420,12 +417,6 @@ const stripCommentFraming = (commentText: string): ReadonlyArray<string> =>
     Str.trimEnd(Str.replace(/^\s*\*\s?/, "")(line))
   );
 
-const blankLinesLike = (value: string): string =>
-  A.join(
-    A.map(Str.split(/\r?\n/)(value), () => ""),
-    "\n"
-  );
-
 const maskFencedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
   let openFence: string | undefined;
   return A.map(lines, (line) => {
@@ -433,24 +424,6 @@ const maskFencedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
     [openFence] = fencedLineState(line, openFence);
     return openBefore !== undefined && openFence !== undefined ? "" : line;
   });
-};
-
-const maskFencedContent = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
-  const text = A.join(lines, "\n");
-  return !/`{3}|~{3}/u.test(text)
-    ? lines
-    : Result.match(MarkdownDocument.parseResult(text), {
-        onFailure: () => maskFencedLines(lines),
-        onSuccess: (document) =>
-          Str.split(/\r?\n/)(
-            A.reduce(
-              A.reverse(MarkdownFence.fences(document)),
-              text,
-              (current, fence) =>
-                `${Str.slice(0, fence.bodyStart)(current)}${blankLinesLike(fence.body)}${Str.slice(fence.bodyEnd)(current)}`
-            )
-          ),
-      });
 };
 
 const dropFramingBlankLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
@@ -535,7 +508,7 @@ export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult,
  */
 export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): ParseJSDocSectionsResult => {
   const bodyLines = dropFramingBlankLines(stripCommentFraming(commentText));
-  const maskedLines = maskFencedContent(bodyLines);
+  const maskedLines = maskFencedLines(bodyLines);
   const tagIndex = A.findFirstIndex(maskedLines, (line) => /^\s*@\w/.test(line)).pipe(
     O.getOrElse(() => bodyLines.length)
   );

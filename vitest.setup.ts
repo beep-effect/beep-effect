@@ -21,7 +21,6 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeStream from "node:stream";
 import { parseFcSeed } from "@beep/fc-runs/FastCheckRuns";
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { A, O, P, R } from "@beep/utils";
 import { addEqualityTesters } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
@@ -29,6 +28,7 @@ import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -673,23 +673,26 @@ class CryptoHasherShim {
   }
 }
 
-// Bun.Glob.match admits dotfiles wherever a wildcard stands (the walker below applies
-// Bun.Glob.scanSync's own `dot` option before any path reaches the matcher) and reads a
-// leading `#` as a literal, not a comment; it negates a leading `!` as minimatch does.
-const globShimOptions = GlobPatternOptions.make({ dot: true, nocomment: true });
+const cleanGlobPath = (value: string) => Str.replace(/^\.\//u, "")(normalizeFilePath(value));
 
 class GlobShim {
-  private readonly matcher: GlobPattern;
+  private readonly matcher: Glob.Glob;
+  private readonly negated: boolean;
+  private readonly descendants: Glob.Glob | undefined;
 
-  constructor(readonly pattern: string) {
-    this.matcher = Result.getOrThrowWith(
-      GlobPattern.compileResult(normalizeFilePath(pattern), globShimOptions),
-      (error) => new Error(`Bun.Glob shim: ${error.message}`, { cause: error })
-    );
+  readonly pattern: string;
+  constructor(pattern: string) {
+    this.pattern = pattern;
+    this.negated = Str.startsWith("!")(pattern);
+    const source = cleanGlobPath(this.negated ? Str.slice(1)(pattern) : pattern);
+    this.matcher = Glob.make(source, { dot: true });
+    this.descendants = Str.endsWith("/**")(source) ? Glob.make(`${source}/*`, { dot: true }) : undefined;
   }
 
   match(relativePath: string): boolean {
-    return this.matcher.matches(normalizeFilePath(relativePath));
+    const path = cleanGlobPath(relativePath);
+    const matcher = this.descendants !== undefined && !Str.endsWith("/")(path) ? this.descendants : this.matcher;
+    return Glob.match(matcher, path) !== this.negated;
   }
 
   scanSync(options?: BunGlobScanOptions): Iterable<string> {

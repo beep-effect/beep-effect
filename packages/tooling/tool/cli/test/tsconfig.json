@@ -44,9 +44,6 @@
       "path": "../../../../foundation/capability/technical-drawing/tsconfig.json"
     },
     {
-      "path": "../../../../foundation/capability/walker/tsconfig.json"
-    },
-    {
       "path": "../../../../foundation/capability/xdg/tsconfig.json"
     },
     {
@@ -54,9 +51,6 @@
     },
     {
       "path": "../../../../foundation/modeling/github-commands/tsconfig.json"
-    },
-    {
-      "path": "../../../../foundation/modeling/glob/tsconfig.json"
     },
     {
       "path": "../../../../foundation/modeling/identity/tsconfig.json"
@@ -68,9 +62,6 @@
       "path": "../../../../foundation/modeling/jsonl/tsconfig.json"
     },
     {
-      "path": "../../../../foundation/modeling/markdown/tsconfig.json"
-    },
-    {
       "path": "../../../../foundation/modeling/schema/tsconfig.json"
     },
     {
@@ -78,9 +69,6 @@
     },
     {
       "path": "../../../../foundation/modeling/utils/tsconfig.json"
-    },
-    {
-      "path": "../../../../foundation/modeling/yaml/tsconfig.json"
     },
     {
       "path": "../../../library/ai-sync/tsconfig.json"

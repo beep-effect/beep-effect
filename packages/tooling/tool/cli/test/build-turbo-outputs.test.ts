@@ -1,5 +1,3 @@
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
-import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
@@ -31,6 +29,7 @@ import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -627,14 +626,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
         (member) => Str.split(Str.replace("/package.json", "")(member.manifest), "/")
       );
       expect(emitting.length).toBeGreaterThan(0);
-      const caching = yield* Effect.forEach(
-        tasks,
-        ([task, config]) =>
-          Effect.map(capturedDeclarationEmits(config.outputs ?? []), (captures) =>
-            A.map(A.filter(declarationEmitProbes(task, emitting), captures), (file) => `${task}: ${file}`)
-          ),
-        { concurrency: 1 }
-      );
+      const caching = A.map(tasks, ([task, config]) => {
+        const captures = capturedDeclarationEmits(config.outputs ?? []);
+        return A.map(A.filter(declarationEmitProbes(task, emitting), captures), (file) => `${task}: ${file}`);
+      });
       expect(A.flatten(caching)).toEqual([]);
       expect(
         A.map(
@@ -739,21 +734,12 @@ const declarationEmitProbes = (task: string, emitting: ReadonlyArray<ReadonlyArr
     ? A.flatMap(emitting, (dir) => A.map(DECLARATION_CHECK_EMITS, (file) => `${A.join(dir, "/")}/${file}`))
     : DECLARATION_CHECK_EMITS;
 
-const DOT_SEGMENT_OPTIONS = GlobPatternOptions.make({ dot: true });
-
-const capturedDeclarationEmits = Effect.fnUntraced(function* (outputs: ReadonlyArray<string>) {
-  const compile = (glob: string) => Effect.fromResult(GlobPattern.compileResult(glob, DOT_SEGMENT_OPTIONS));
-  const kept = yield* Effect.forEach(
-    A.filter(outputs, (glob) => !Str.startsWith("!")(glob)),
-    compile,
-    { concurrency: 1 }
-  );
-  const dropped = yield* Effect.forEach(A.map(A.filter(outputs, Str.startsWith("!")), Str.slice(1)), compile, {
-    concurrency: 1,
-  });
-  return (file: string): boolean =>
-    A.some(kept, (pattern) => pattern.matches(file)) && !A.some(dropped, (pattern) => pattern.matches(file));
-});
+const capturedDeclarationEmits = (outputs: ReadonlyArray<string>) => {
+  const includes = A.filter(outputs, (pattern) => !Str.startsWith("!")(pattern));
+  const excludes = A.filter(outputs, Str.startsWith("!"));
+  const filter = PathFilter.select([...includes, ...excludes], { dot: true });
+  return (file: string): boolean => PathFilter.match(filter, file)._tag === "Include";
+};
 
 const matchesAnyFileName = (glob: string): boolean => O.exists(A.last(Str.split(glob, "/")), Str.includes("*"));
 
@@ -852,7 +838,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check rec
         A.filter(config.tasks.check.inputs, Str.startsWith(TURBO_ROOT)),
         Str.slice(TURBO_ROOT.length)
       );
-      const hashed = yield* Effect.fromResult(GlobSet.compileResult(rooted));
+      const hashed = PathFilter.select(rooted);
       const listed = yield* Effect.forEach(
         CHECK_RECORD_WRITERS,
         (dir) =>
@@ -864,7 +850,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check rec
       );
       const sources = A.filter(A.flatten(listed), Str.endsWith(".ts"));
       expect(sources.length).toBeGreaterThan(10);
-      expect(A.filter(sources, (file) => !hashed.matches(file))).toEqual([]);
+      expect(A.filter(sources, (file) => PathFilter.match(hashed, file)._tag !== "Include")).toEqual([]);
       // A named file renamed away would leave the hash without a sound: every named input exists.
       const named = A.filter(rooted, (input) => !pipe(input, Str.includes("*")));
       const present = yield* Effect.forEach(named, (file) => fs.exists(path.join(repoRoot, file)), {

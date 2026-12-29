@@ -52,7 +52,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/github-commands/**",
   "packages/foundation/modeling/glob/**",
   "packages/foundation/modeling/identity/**",
-  "packages/foundation/modeling/markdown/**",
   "packages/foundation/modeling/rdf/**",
   "packages/foundation/modeling/sbom/**",
   "packages/foundation/modeling/schema/**",

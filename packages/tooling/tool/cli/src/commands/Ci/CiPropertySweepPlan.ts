@@ -19,11 +19,7 @@ import { PropertySweepPackage } from "./CiPropertySweep.ts";
 
 const $I = $RepoCliId.create("commands/Ci/CiPropertySweepPlan");
 
-const INT32_MIN = -2_147_483_648;
-const INT32_COUNT = 4_294_967_296;
-
 const FileShardSlice = LiteralKit(["cli-1", "cli-2", "cli-3"]);
-const SeedChunkSlice = LiteralKit(["deep-1", "deep-2", "deep-3", "deep-4"]);
 const PackageBinSlice = LiteralKit([
   "rest-1",
   "rest-2",
@@ -40,17 +36,14 @@ const PackageBinSlice = LiteralKit([
 ]);
 
 const FILE_SHARDED_PACKAGE = "@beep/repo-cli";
-const SEED_CHUNKED_PACKAGES = ["@beep/markdown"];
-const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE, ...SEED_CHUNKED_PACKAGES];
+const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE];
 
 /**
  * One hosted job of the nightly property sweep.
  *
  * **Details**
  *
- * A `cli-*` slice runs one Vitest shard of `@beep/repo-cli`. A `deep-*` slice
- * runs `@beep/markdown`, whose single slowest property outlasts a job at the full
- * run count, at a quarter of the runs and from its own seed. The `rest-*`
+ * A `cli-*` slice runs one Vitest shard of `@beep/repo-cli`. The `rest-*`
  * slices share out every other package.
  *
  * **Example** (Count the slices)
@@ -58,18 +51,14 @@ const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE, ...SEED_CHUNKED_PACKAGES];
  * ```ts import.meta.vitest name="Count the slices"
  * import { PropertySweepSlice } from "@beep/repo-cli/commands/Ci"
  *
- * PropertySweepSlice.literals.length // => 19
+ * PropertySweepSlice.literals.length // => 15
  * ```
  *
  * @category models
  * @since 0.0.0
  */
 // decision: property-sweep-runs-as-slices
-export const PropertySweepSlice = LiteralKit([
-  ...FileShardSlice.literals,
-  ...SeedChunkSlice.literals,
-  ...PackageBinSlice.literals,
-]).pipe(
+export const PropertySweepSlice = LiteralKit([...FileShardSlice.literals, ...PackageBinSlice.literals]).pipe(
   $I.annoteSchema("PropertySweepSlice", {
     description: "One hosted job of the nightly property sweep.",
   })
@@ -81,8 +70,8 @@ export const PropertySweepSlice = LiteralKit([
  * ```ts import.meta.vitest name="Type a slice"
  * import type { PropertySweepSlice } from "@beep/repo-cli/commands/Ci"
  *
- * const slice: PropertySweepSlice = "deep-1"
- * slice // => "deep-1"
+ * const slice: PropertySweepSlice = "cli-1"
+ * slice // => "cli-1"
  * ```
  *
  * @category models
@@ -167,9 +156,6 @@ type SliceShare = {
 const positionIn = (slices: ReadonlyArray<string>, slice: PropertySweepSlice): O.Option<number> =>
   A.findFirstIndex(slices, (candidate) => candidate === slice);
 
-const evenlySpacedSeed = (seed: number, index: number, chunks: number): number =>
-  ((seed - INT32_MIN + index * Math.floor(INT32_COUNT / chunks)) % INT32_COUNT) + INT32_MIN;
-
 const allPackages = (request: PropertySweepSliceRequest): ReadonlyArray<PropertySweepPackage> =>
   A.appendAll(request.scripted, request.tested);
 
@@ -180,15 +166,6 @@ const fileShardShare = (request: PropertySweepSliceRequest): O.Option<SliceShare
     seed: request.seed,
     shard: CiLanePartitionShard.make({ index: index + 1, total: A.length(FileShardSlice.literals) }),
   }));
-
-const seedChunkShare = (request: PropertySweepSliceRequest): O.Option<SliceShare> => {
-  const chunks = A.length(SeedChunkSlice.literals);
-  return O.map(positionIn(SeedChunkSlice.literals, request.slice), (index) => ({
-    packages: SEED_CHUNKED_PACKAGES,
-    runs: Math.ceil(request.runs / chunks),
-    seed: evenlySpacedSeed(request.seed, index, chunks),
-  }));
-};
 
 const packageBinShare = (request: PropertySweepSliceRequest): SliceShare => {
   const items = pipe(
@@ -212,7 +189,6 @@ const packageBinShare = (request: PropertySweepSliceRequest): SliceShare => {
 const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
   pipe(
     fileShardShare(request),
-    O.orElse(() => seedChunkShare(request)),
     O.getOrElse(() => packageBinShare(request))
   );
 
@@ -223,8 +199,7 @@ const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
  *
  * Every package of both steps is in the slices of exactly one kind. A package
  * no kind names goes to a `rest-*` slice, so a new package needs no edit here.
- * The `deep-*` slices together do at least the requested runs of each
- * property, each from a different seed. Planning fails when a package split by
+ * Planning fails when a package split by
  * name has left the sweep, or when the slice would run nothing.
  *
  * **Example** (Plan a slice)

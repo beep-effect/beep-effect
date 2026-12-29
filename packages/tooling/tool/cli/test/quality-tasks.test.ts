@@ -6731,14 +6731,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("assigns every full-run coverage owner to exactly one stable weighted shard", () => {
-      const packageNames = [
-        "@beep/repo-cli",
-        "@beep/repo-utils",
-        "@beep/duckdb",
-        "@beep/markdown",
-        "@beep/a",
-        "@beep/b",
-      ];
+      const packageNames = ["@beep/repo-cli", "@beep/repo-utils", "@beep/duckdb", "@beep/a", "@beep/b"];
       const shards = planCoverageFullShards(packageNames, 3);
 
       expect(A.length(shards)).toBe(3);
@@ -6826,7 +6819,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
-          "@beep/markdown",
           "@beep/identity",
           "@beep/observability",
           "@beep/practice-kg-mcp",

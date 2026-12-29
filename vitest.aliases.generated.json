@@ -483,11 +483,6 @@
   "@beep/runtime-env/internal/*": [
     "./packages/foundation/capability/runtime-env/src/internal/*"
   ],
-  "@beep/markdown": ["./packages/foundation/modeling/markdown/src/index.ts"],
-  "@beep/markdown/*": ["./packages/foundation/modeling/markdown/src/*"],
-  "@beep/markdown/internal/*": [
-    "./packages/foundation/modeling/markdown/src/internal/*"
-  ],
   "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
   "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],
   "@beep/cli-kit": ["./packages/foundation/capability/cli-kit/src/index.ts"],

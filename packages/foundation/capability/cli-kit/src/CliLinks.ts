@@ -9,7 +9,6 @@ import { $CliKitId } from "@beep/identity/packages";
 import { CurrentRuntimeEnv } from "@beep/runtime-env";
 import { AudienceKind } from "@beep/runtime-env/Audience";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -243,30 +242,27 @@ const exists: {
  *
  * **Details**
  *
- * It looks at `cwd` and then climbs at most {@link MAX_ASCENT} directories, through `Walker.ascend`, which also stops
- * where `dirname` reaches a fixpoint (the filesystem root). `Walker.findRoot` absorbs a failed probe as "not a root",
- * so one unreadable directory never hides a root above it. `None` when there is none.
+ * Probe the current directory and at most {@link MAX_ASCENT} ancestors, skipping unreadable markers.
  */
 const findRoot: {
   (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>>;
   (path: Path.Path, cwd: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>;
 } = dual(
   3,
-  (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>> =>
-    Walker.ascend(cwd, { maxDepth: MAX_ASCENT + 1 }).pipe(
-      Effect.provideService(Path.Path, path),
-      Effect.flatMap((directories) =>
-        Walker.findRoot(
-          directories,
-          Effect.fnUntraced(function* (directory) {
-            return (
-              (yield* exists(fs, path.join(directory, ".git"))) ||
-              (yield* exists(fs, path.join(directory, "pnpm-workspace.yaml")))
-            );
-          })
-        )
+  Effect.fnUntraced(function* (fs: FileSystem.FileSystem, path: Path.Path, cwd: string) {
+    let directory = cwd;
+    for (let depth = 0; depth <= MAX_ASCENT; depth++) {
+      if (
+        (yield* exists(fs, path.join(directory, ".git"))) ||
+        (yield* exists(fs, path.join(directory, "pnpm-workspace.yaml")))
       )
-    )
+        return O.some(directory);
+      const parent = path.dirname(directory);
+      if (parent === directory) break;
+      directory = parent;
+    }
+    return O.none<string>();
+  })
 );
 
 const readOption = (name: string): Effect.Effect<O.Option<string>> =>

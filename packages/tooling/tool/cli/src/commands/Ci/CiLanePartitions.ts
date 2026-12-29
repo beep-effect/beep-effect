@@ -455,7 +455,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-d",
     lane: "test-unit",
     weightSeconds: 220,
-    startFirst: ["@beep/infra-cost-controls", "@beep/markdown", "@beep/oip-web"],
+    startFirst: ["@beep/infra-cost-controls", "@beep/oip-web"],
     packages: [
       "@beep/anthropic",
       "@beep/chalk",
@@ -463,7 +463,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/github-commands",
       "@beep/infra-cost-controls",
       "@beep/jsonc",
-      "@beep/markdown",
       "@beep/oip-web",
       "@beep/types",
     ],
