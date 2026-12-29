@@ -392,7 +392,7 @@ describe("cli/RetiredPackages", () => {
         const resolved2 = yield* readRetiredPackageNames("/repo");
         expect(HashSet.size(resolved2)).toBe(0);
 
-        yield* fs.makeDirectory("/repo/standards", { recursive: true });
+        yield* fs.makeDirectory("/repo/ledgers", { recursive: true });
         yield* fs.writeFileString(
           `/repo/${RETIRED_REGISTRY_PATH}`,
           json({
@@ -414,7 +414,7 @@ describe("cli/RetiredPackages", () => {
     it.effect("fails on a registry that does not match the schema", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        yield* fs.makeDirectory("/repo/standards", { recursive: true });
+        yield* fs.makeDirectory("/repo/ledgers", { recursive: true });
         yield* fs.writeFileString(`/repo/${RETIRED_REGISTRY_PATH}`, json({ packages: [{ name: "" }] }));
         const failure = yield* Effect.flip(readRetiredPackageNames("/repo"));
         expect(failure._tag).toBe("SchemaError");
