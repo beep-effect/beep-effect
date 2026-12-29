@@ -8,6 +8,13 @@ import {
   tsconfigSyncCommand,
 } from "@beep/repo-cli/commands/TsconfigSync";
 import { TsconfigSyncPlan } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan";
+import {
+  byPlannedChangeAscending,
+  PackageCheckReferencesPlannedFileChange,
+  PackageReferencesPlannedFileChange,
+  RootAliasesPlannedFileChange,
+  TsconfigSyncSchemaInternals,
+} from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -208,6 +215,41 @@ const bootstrapWorkspace = Effect.fn(function* (
 `
     );
   }
+});
+
+describe("tsconfig-sync planning data", () => {
+  it("names the source-only test-kit aliases of @beep/schema and none for a package without them", () => {
+    expect(
+      TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets(
+        "@beep/schema",
+        "packages/foundation/modeling/schema"
+      )
+    ).toEqual({
+      "@beep/schema/test/Markdown": "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts",
+    });
+    expect(TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets("@beep/utils", "packages/utils")).toEqual({});
+  });
+
+  it("orders planned changes by file and then by section", () => {
+    const references = PackageReferencesPlannedFileChange.make({
+      filePath: "packages/a/tsconfig.json",
+      summary: "references",
+      content: "{}\n",
+    });
+    const checkReferences = PackageCheckReferencesPlannedFileChange.make({
+      filePath: "packages/a/tsconfig.json",
+      summary: "check references",
+      content: "{}\n",
+    });
+    const aliases = RootAliasesPlannedFileChange.make({
+      filePath: "tsconfig.base.json",
+      summary: "aliases",
+      content: "{}\n",
+    });
+    expect(
+      A.map(A.sort([aliases, references, checkReferences], byPlannedChangeAscending), (change) => change.summary)
+    ).toEqual(["check references", "references", "aliases"]);
+  });
 });
 
 it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {

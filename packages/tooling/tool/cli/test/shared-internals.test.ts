@@ -75,6 +75,33 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
       }).pipe(withUnspawnableDiffs)
     );
 
+    it.effect("reports a base-range diff that git refuses with its exit code and trimmed output", () =>
+      Effect.gen(function* () {
+        const error = yield* Effect.flip(
+          collectBaseRangeChangedFiles("/repo", { base: "origin/gone", head: "HEAD", pathspecs: [] })
+        );
+        expect(error.message).toBe(
+          "git diff --name-only -z --no-relative origin/gone...HEAD failed with exit code 128: fatal: no merge base"
+        );
+      }).pipe(
+        Effect.provideService(
+          Git,
+          Git.makeTest({
+            changedFiles: () =>
+              Effect.fail(
+                GitCommandError.make({
+                  kind: "failed",
+                  args: ["diff"],
+                  cwd: "/repo",
+                  exitCode: 128,
+                  stderr: "fatal: no merge base\n",
+                })
+              ),
+          })
+        )
+      )
+    );
+
     it.effect("fails a strict dirty scan on an unspawnable probe and degrades a tolerant one", () =>
       Effect.gen(function* () {
         const strict = yield* Effect.flip(
