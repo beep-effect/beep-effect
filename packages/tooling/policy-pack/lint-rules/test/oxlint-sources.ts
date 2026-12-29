@@ -39,6 +39,28 @@ const DOMAIN_MODEL_PATH = "packages/law-practice/domain/src/values/Widget/Widget
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "model-file-folder": {
+    invalid: [
+      { filename: "packages/review/domain/src/Batch/RecordVerdict.command.ts", source: "export {}", count: 1 },
+      {
+        filename: "packages/review/domain/src/Batch/events/nested/VerdictRecorded.event.mts",
+        source: "export {}",
+        count: 1
+      },
+      { filename: "packages/matters/contract/src/Matter.id.cts", source: "export {}", count: 1 },
+      { filename: "packages/intake/domain/src/commands/Deadline.value.tsx", source: "export {}", count: 1 }
+    ],
+    valid: [
+      { filename: "packages/review/domain/src/Batch/commands/RecordVerdict.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/src/Batch/events/VerdictRecorded.event.ts", source: "export {}", count: 0 },
+      { filename: "packages/matters/contract/src/values/Matter.id.ts", source: "export {}", count: 0 },
+      { filename: "packages/intake/domain/src/values/Deadline.value.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/src/Batch/index.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/src/Batch/Batch.aggregate.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/test/RecordVerdict.command.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/RecordVerdict.command.ts", source: "export {}", count: 0 }
+    ]
+  },
   "no-js-extension-imports": {
     invalid: [
       {
