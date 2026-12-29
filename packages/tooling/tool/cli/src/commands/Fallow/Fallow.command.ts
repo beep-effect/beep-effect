@@ -48,6 +48,8 @@ const FallowBoundaryPackageRole = LiteralKit([
   "domain",
   "drivers",
   "host",
+  "local",
+  "web",
   "other",
   "server",
   "tables",
@@ -69,6 +71,7 @@ type FallowDoctrineRule = {
   readonly ruleId: string
   readonly fromRole: FallowBoundaryPackageRole
   readonly forbiddenTargetRoles: ReadonlyArray<FallowBoundaryPackageRole>
+  readonly foreignOnly?: boolean
 }
 
 type FallowDoctrineManifestViolation = {
@@ -120,8 +123,56 @@ class FallowBoundaryReport extends S.Opaque<FallowBoundaryReport, { readonly bra
 
 const decodeFallowBoundaryReport = S.decodeUnknownEffect(S.fromJsonString(FallowBoundaryReport))
 
-const DOCTRINE_BOUNDARY_RULES = [
-  { ruleId: "doctrine:domain-deny-foreign-contract", fromRole: "domain", forbiddenTargetRoles: ["contract"] },
+const DOCTRINE_BOUNDARY_RULES: ReadonlyArray<FallowDoctrineRule> = [
+  {
+    ruleId: "doctrine:contract-deny-implementation",
+    fromRole: "contract",
+    forbiddenTargetRoles: ["contract", "domain", "drivers", "host", "local", "web", "server", "tables", "ui"]
+  },
+  {
+    ruleId: "doctrine:domain-deny-implementation",
+    fromRole: "domain",
+    forbiddenTargetRoles: ["domain", "web", "local", "ui"]
+  },
+  {
+    ruleId: "doctrine:host-deny-foreign-domain",
+    fromRole: "host",
+    forbiddenTargetRoles: ["domain"],
+    foreignOnly: true
+  },
+  {
+    ruleId: "doctrine:host-deny-implementation",
+    fromRole: "host",
+    forbiddenTargetRoles: ["host", "local", "web", "ui", "server"]
+  },
+  {
+    ruleId: "doctrine:local-deny-foreign-model",
+    fromRole: "local",
+    forbiddenTargetRoles: ["contract", "domain"],
+    foreignOnly: true
+  },
+  {
+    ruleId: "doctrine:local-deny-implementation",
+    fromRole: "local",
+    forbiddenTargetRoles: ["host", "local", "web", "ui", "server", "tables"]
+  },
+  {
+    ruleId: "doctrine:web-deny-foreign-model",
+    fromRole: "web",
+    forbiddenTargetRoles: ["contract", "domain", "local"],
+    foreignOnly: true
+  },
+  {
+    ruleId: "doctrine:web-deny-implementation",
+    fromRole: "web",
+    forbiddenTargetRoles: ["web", "host", "server", "tables"]
+  },
+  {
+    ruleId: "doctrine:domain-deny-foreign-contract",
+    fromRole: "domain",
+    forbiddenTargetRoles: ["contract"],
+    foreignOnly: true
+  },
   {
     ruleId: "doctrine:domain-deny-drivers-tables-server",
     fromRole: "domain",
@@ -137,12 +188,15 @@ const DOCTRINE_BOUNDARY_RULES = [
     fromRole: "ui",
     forbiddenTargetRoles: ["server", "host"]
   }
-] as const satisfies ReadonlyArray<FallowDoctrineRule>
+]
 
 const normalizeSlashes = Str.replaceAll("\\", "/")
 
-const classifyWorkspace = (workspacePath: string) => {
-  const [, context = "", layer] = Str.split(workspacePath, "/")
+const classifyWorkspace = (
+  workspacePath: string
+): Pick<FallowBoundaryWorkspaceEntry, "workspacePath" | "context" | "role"> => {
+  const [root, context = "", layer] = Str.split(workspacePath, "/")
+  if (root !== "packages" || context === "ecosystem") return { workspacePath, context, role: "other" }
   const role: FallowBoundaryPackageRole = context === "drivers" ? "drivers" : isBoundaryRole(layer) ? layer : "other"
   return { workspacePath, context, role }
 }
@@ -156,7 +210,9 @@ const doctrineRuleFor = (
     (rule) =>
       rule.fromRole === from.role &&
       A.contains(rule.forbiddenTargetRoles, to.role) &&
-      (to.role !== "contract" || from.context !== to.context)
+      to.workspacePath !== "packages/shared/domain" &&
+      from.name !== to.name &&
+      (rule.foreignOnly !== true || from.context !== to.context)
   )
 
 const workspaceEntryByName = (

@@ -1,7 +1,9 @@
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { flow } from "effect/Function"
+import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
@@ -99,6 +101,64 @@ it.layer(NodeTestLayer)("Fallow boundaries", (it) => {
           "@beep/review-contract"
         ]
         expect(boundaries.rules).toContainEqual({ from: "@beep/intake-host", allow, allowTypeOnly: allow })
+      })
+    )
+  )
+  it.effect("allows only each layer's own model dependencies and host translation across slices", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped()
+        yield* writeProjectFile(`${root}/package.json`, '{"name":"root","private":true,"workspaces":["packages/*/*"]}')
+        const layers = ["contract", "domain", "host", "local", "web"]
+        const members = A.flatMap(["intake", "review"], (context) =>
+          A.map(layers, (layer) => ({ context, layer, name: `@beep/${context}-${layer}` }))
+        )
+        const dependencies: Record<string, string> = {
+          "@beep/shared-domain": "workspace:*",
+          "@beep/storage": "workspace:*"
+        }
+        for (const { name } of members) dependencies[name] = "workspace:*"
+        const write = (folder: string, manifest: unknown) =>
+          writeProjectFile(`${root}/packages/${folder}/package.json`, encodeManifest(manifest))
+        yield* write("shared/domain", { name: "@beep/shared-domain", version: "0.0.0" })
+        yield* write("drivers/storage", { name: "@beep/storage", version: "0.0.0" })
+        for (const { context, layer, name } of members) {
+          yield* write(`${context}/${layer}`, {
+            name,
+            version: "0.0.0",
+            beep: { family: "context", context, layer },
+            dependencies: context === "intake" ? R.remove(dependencies, name) : {}
+          })
+        }
+        const { content } = yield* renderFallowBoundaryConfig(root)
+        const { boundaries } = yield* decodeRules(content)
+        const check = (layer: string, allow: ReadonlyArray<string>) =>
+          expect(boundaries.rules).toContainEqual({ from: `@beep/intake-${layer}`, allow, allowTypeOnly: allow })
+        check("contract", ["@beep/intake-contract", "@beep/shared-domain"])
+        check("domain", ["@beep/intake-contract", "@beep/intake-domain", "@beep/shared-domain"])
+        check("host", [
+          "@beep/intake-contract",
+          "@beep/intake-domain",
+          "@beep/intake-host",
+          "@beep/review-contract",
+          "@beep/shared-domain",
+          "@beep/storage"
+        ])
+        check("local", [
+          "@beep/intake-contract",
+          "@beep/intake-domain",
+          "@beep/intake-local",
+          "@beep/shared-domain",
+          "@beep/storage"
+        ])
+        check("web", [
+          "@beep/intake-contract",
+          "@beep/intake-domain",
+          "@beep/intake-local",
+          "@beep/intake-web",
+          "@beep/shared-domain",
+          "@beep/storage"
+        ])
       })
     )
   )
