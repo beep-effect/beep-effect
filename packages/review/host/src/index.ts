@@ -2,3 +2,4 @@ export { VerdictImportMismatch, VerdictSegment, importVerdictSegment } from "./V
 export { prepareVerdictSegments } from "./VerdictPlan.host.ts"
 export { encodeLegacyVerdict } from "./LegacyVerdict.adapter.ts"
 export { resumeVerdictImport } from "./VerdictJournal.host.ts"
+export { VerdictWriterError, openVerdictWriter, sealVerdictJournal } from "./VerdictWriter.host.ts"

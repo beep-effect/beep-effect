@@ -3,13 +3,15 @@ import { expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Digest from "effect/crypto/Digest"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
-import { resumeVerdictImport } from "@beep/review-host"
+import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
+import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
 const second = '{"batchId":"B","itemId":"x","verdict":"withdrawn","revision":1,"recordedAt":200}'
@@ -25,7 +27,9 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
     resumeVerdictImport({ source: { ...source, identity }, bytes: input, limit }).pipe(
       Effect.provideService(SqlClient.SqlClient, sql)
     )
-  return { sql, resume }
+  const open = openVerdictWriter({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  const seal = sealVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  return { sql, resume, open, seal }
 })
 
 const journal = it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))
@@ -115,6 +119,151 @@ journal("SQLite journal integrity", (it) => {
         const failure = yield* Effect.flip(resume(1))
         expect(failure).toMatchObject({ reason: "CheckpointChanged" })
       }
+    })
+  )
+})
+
+journal("SQLite writer recovery", (it) => {
+  const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+  const empty = LockBatch.make({ batchId: "C", lockedAt: 500 })
+  it.effect("replays accepted and rejected attempts and fences the previous writer", () =>
+    Effect.gen(function* () {
+      const { resume, open, sql } = yield* setup()
+      yield* resume(1)
+      const incomplete = yield* Effect.flip(open)
+      expect(incomplete).toMatchObject({ reason: "CheckpointChanged" })
+      yield* resume(3)
+      const first = yield* open
+      const refused = yield* first.send("empty", empty)
+      expect(refused).toMatchObject({ _tag: "Rejected", error: { _tag: "BatchEmpty" } })
+      const changed = yield* Effect.flip(first.send("empty", lock))
+      expect(changed).toMatchObject({ reason: "ActionChanged" })
+      const accepted = yield* first.send("close", lock)
+      expect(accepted).toMatchObject({ _tag: "Accepted", position: 4, event: { revision: 8 } })
+      const next = yield* open
+      const stale = yield* Effect.flip(first.send("late", lock))
+      expect(stale).toMatchObject({ reason: "Fenced" })
+      const retried = yield* next.send("close", lock)
+      expect(retried).toEqual(accepted)
+      const retryFailure = yield* next.send("empty", empty)
+      expect(retryFailure).toEqual(refused)
+      const counts = yield* sql`SELECT attempts,position FROM review_writer`
+      expect(counts).toEqual([{ attempts: 2, position: 4 }])
+    })
+  )
+  it.effect("transfers ownership across file connections and serializes concurrent retries", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-writer-" })
+      const filename = path.join(dir, "journal.sqlite")
+      const original = yield* setup(filename)
+      yield* original.resume(3)
+      const first = yield* original.open
+      const successor = yield* setup(filename)
+      const writer = yield* successor.open
+      const stale = yield* Effect.flip(first.send("close", lock))
+      expect(stale).toMatchObject({ reason: "Fenced" })
+      const [left, right] = yield* Effect.all([writer.send("close", lock), writer.send("close", lock)], {
+        concurrency: 2
+      })
+      expect(left).toEqual(right)
+      const counts = yield* original.sql`SELECT attempts,position FROM review_writer`
+      expect(counts).toEqual([{ attempts: 1, position: 4 }])
+    })
+  )
+  it.effect("detects a valid request substituted under a stored outcome", () =>
+    Effect.gen(function* () {
+      const { resume, open, sql } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      yield* writer.send("close", lock)
+      yield* writer.send("empty", empty)
+      yield* sql`UPDATE review_actions SET request=json_set(request,'$.command.batchId','C') WHERE attempt=1`
+      const damaged = yield* Effect.flip(open)
+      expect(damaged).toMatchObject({ reason: "Damaged" })
+    })
+  )
+  it.effect("discards the advanced model when the write rolls back", () =>
+    Effect.gen(function* () {
+      const { resume, open, sql } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      yield* sql`CREATE TRIGGER stop_write BEFORE INSERT ON review_actions BEGIN SELECT RAISE(ABORT,'fault'); END`
+      yield* Effect.flip(writer.send("close", lock))
+      yield* sql`DROP TRIGGER stop_write`
+      const fenced = yield* Effect.flip(writer.send("close", lock))
+      expect(fenced).toMatchObject({ reason: "Fenced" })
+      const next = yield* open
+      const recovered = yield* next.send("close", lock)
+      expect(recovered).toMatchObject({ _tag: "Accepted", position: 4 })
+    })
+  )
+})
+
+journal("legacy rollback", (it) => {
+  it.effect("refuses a lost seal and leaves the old owner active after rollback", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      yield* sql`CREATE TRIGGER undo_seal AFTER UPDATE ON review_writer WHEN NEW.sealed=1
+         BEGIN UPDATE review_writer SET sealed=0; END`
+      const failed = yield* Effect.flip(seal)
+      expect(failed).toMatchObject({ reason: "Damaged" })
+      const accepted = yield* writer.send("close", LockBatch.make({ batchId: "A", lockedAt: 400 }))
+      expect(accepted).toMatchObject({ _tag: "Accepted", position: 4 })
+      yield* sql`UPDATE review_actions SET action='changed'`
+      const corrupted = yield* Effect.flip(open)
+      expect(corrupted).toMatchObject({ reason: "Damaged" })
+    })
+  )
+  it.effect("refuses nested transactions and expires the handle with its scope", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      const nested = yield* Effect.flip(sql.withTransaction(seal))
+      expect(nested).toMatchObject({ reason: "NestedTransaction" })
+      const writer = yield* Effect.scoped(open)
+      const command = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const invalid = yield* Effect.flip(writer.send(" ", command))
+      expect(invalid).toMatchObject({ reason: "InvalidAction" })
+      const expired = yield* Effect.flip(writer.send("closed", command))
+      expect(expired).toMatchObject({ reason: "Fenced" })
+      const output = yield* seal
+      expect(output).toEqual(bytes)
+    })
+  )
+  it.effect("seals a verified journal, preserves original bytes and exports only accepted writes", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const withdrawal = RecordVerdict.make({
+        judgment: Judgment.make({
+          batchId: "B",
+          itemId: "x",
+          verdict: "withdrawn",
+          recordedAt: 100,
+          note: O.some("café\nnext")
+        })
+      })
+      yield* writer.send("lock", lock)
+      yield* writer.send("duplicate-lock", lock)
+      yield* writer.send("withdraw", withdrawal)
+      const output = yield* seal
+      expect(output.slice(0, bytes.length)).toEqual(bytes)
+      const suffix = new TextDecoder().decode(output.slice(bytes.length))
+      expect(suffix).toBe(
+        '{"itemId":"x","batchId":"A","verdict":"right","recordedAt":200,"revision":8,"lockedAt":400}\n{"itemId":"x","batchId":"B","verdict":"withdrawn","note":"café\\nnext","recordedAt":100,"revision":2}\n'
+      )
+      const stale = yield* Effect.flip(writer.send("late", withdrawal))
+      expect(stale).toMatchObject({ reason: "Fenced" })
+      const restart = yield* Effect.flip(open)
+      expect(restart).toMatchObject({ reason: "Fenced" })
+      const repeated = yield* seal
+      expect(repeated).toEqual(output)
     })
   )
 })
