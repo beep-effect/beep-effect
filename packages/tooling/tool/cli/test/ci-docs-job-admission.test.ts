@@ -671,17 +671,7 @@ const docsOutputs = {
   "test-plan.test_unit_overflow": "[]",
   "test-plan.test_integration": "[]",
 };
-// What a documentation diff can fail, the three jobs that classify or label every pull request, and Gate.
-const docsRunnerJobs = [
-  "change-profile",
-  "commitlint",
-  "docs-policy",
-  "gate",
-  "pr-size",
-  "secrets",
-  "test-plan",
-  "verify",
-];
+const docsRunnerJobs = ["change-profile", "commitlint", "docs-policy", "gate", "secrets", "test-plan", "verify"];
 const aggregateJobs = ["lint", "property-laws", "test-integration", "test-unit"];
 const shardJobs = ["lint-shard", "property-laws-shard", "test-integration-shard", "test-unit-shard"];
 
