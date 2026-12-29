@@ -71,6 +71,7 @@ const isolatedSuites = [
   "test/doctest-command.test.ts",
   "test/doctest-types.test.ts",
   "test/effect-idioms-command.test.ts",
+  "test/fallow-command.test.ts",
   "test/gate-query.test.ts",
   "test/gate-task-path.test.ts",
   "test/git-push-guard-hook-entry.test.ts",
