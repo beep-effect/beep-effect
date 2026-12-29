@@ -304,6 +304,11 @@ standing authority for procedural work and states what requires Benjamin.
   they merge one at a time; the siblings merge main between merges (operator
   2026-11-05,
   `goals/agent-pool-doctrine/history/2026-11-05-base-conflict-merge-main.md`).
+- `main` got a new history on 2026-12-29 (`09783f763a7`, one commit without
+  parents). If `git merge-base HEAD origin/main` prints nothing, your branch is
+  older. Do not merge or rebase it, and never use `--allow-unrelated-histories`:
+  that brings the old commits and deleted files back. Carry the branch over as
+  the yeet skill describes.
 - Each session handles the threads, reds and conflicts of its own PRs. One
   orchestrator session coordinates the rest: inherited reds, work without an
   owner, and the operator's answers. Write to it only when something you

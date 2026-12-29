@@ -33,6 +33,8 @@ in `AGENTS.md`, "Quality Operator"; this page is how to follow them.
    commit message or hand-back.
 3. Merge `origin/main` when the branch conflicts with it. Never rebase a pushed
    branch and never force a push; the squash merge drops the merge commits.
+   If `git merge-base HEAD origin/main` prints nothing, go to
+   [section 7](#7-carry-over-a-branch-from-the-old-history) instead.
 4. You may check a single package with
    `bun run beep quality package-verify <@beep/package>`. Fix formatting and
    generated files before the push: a red check for those costs a full CI run.
@@ -143,3 +145,27 @@ open review thread that says why.
 - Watch the run on `main`. A required check that turns red there gets an owner and
   a fix the same day.
 - Other open pull requests of the same goal merge `main` before they merge.
+
+## 7. Carry over a branch from the old history
+
+On 2026-12-29 `main` was replaced by one commit without parents, `09783f763a7`. It
+has the same files as the last commit of the old history, `df0df77f76d`. A branch
+from before shares no commit with the new `main`, so git refuses to merge the two.
+Never use `--allow-unrelated-histories`: the branch would carry every old commit, and
+deleted files could come back.
+
+Commit everything first. Then make a new branch that holds your change as one commit:
+
+```sh
+git fetch origin
+git fetch origin df0df77f76de8d4ac6ec8656d88529568434a23c
+git switch -c <branch>-2 <branch>
+git merge df0df77f76de8d4ac6ec8656d88529568434a23c
+git reset --soft 09783f763a7fad1bdf2b49e6787d1664c8dac510
+git commit -m "<type>(<scope>): <summary>"
+git merge origin/main
+```
+
+Solve the conflicts of the first merge and commit them before the reset. Afterwards
+`git merge-base HEAD df0df77f76de8d4ac6ec8656d88529568434a23c` must print nothing.
+Push the new branch and leave the old one as it is.
