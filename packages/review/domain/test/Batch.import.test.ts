@@ -18,10 +18,11 @@ const recorded = Recorded.make({})
 const locked = Locked.make({})
 const segment = { commandId: "segment-1" }
 const host = Review.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))
+const makeClient = Layer.build(host).pipe(Effect.map((services) => Context.get(services, Batch)))
 
 it.effect("rejects a regressing envelope time without consuming the stream version or import ID", () =>
   Effect.gen(function* () {
-    const client = yield* Batch
+    const client = yield* makeClient
     yield* TestClock.setTime(300)
     const refused = yield* client
       .import(
@@ -40,12 +41,12 @@ it.effect("rejects a regressing envelope time without consuming the stream versi
     expect(receipt.version).toBe(2)
     const imported = yield* client.get(batch)
     expect(imported).toEqual({ locked: true, recorded: true })
-  }).pipe(Effect.provide(host))
+  })
 )
 
 it.effect("a receipt identifies an import attempt but cannot establish that retry input matches", () =>
   Effect.gen(function* () {
-    const client = yield* Batch
+    const client = yield* makeClient
     const first = yield* client.import(batch, [recorded], segment)
     const repeated = yield* client.import(batch, [recorded], segment)
     const changed = yield* client.import(batch, [locked], segment)
@@ -64,12 +65,12 @@ it.effect("a receipt identifies an import attempt but cannot establish that retr
     expect(afterLock).toEqual({ locked: true, recorded: true })
     const other = yield* client.import(Batch.ref("B"), [recorded], segment)
     expect(other.version).toBe(1)
-  }).pipe(Effect.provide(host))
+  })
 )
 
 it.effect("checking only the final state misses a lock before the first recorded verdict", () =>
   Effect.gen(function* () {
-    const client = yield* Batch
+    const client = yield* makeClient
     const prefix = yield* client.import(batch, [locked], segment)
     const invalidPrefix = yield* client.get(batch)
     expect(invalidPrefix).toEqual({ locked: true, recorded: false })
@@ -79,7 +80,7 @@ it.effect("checking only the final state misses a lock before the first recorded
     const invalidFinal = yield* client.get(batch)
     const validFinal = yield* client.get(valid)
     expect(invalidFinal).toEqual(validFinal)
-  }).pipe(Effect.provide(host))
+  })
 )
 
 class Notice extends Domain.Policy("Notice", { from: Batch, on: [Recorded, Locked] }) {}
