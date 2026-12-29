@@ -62,6 +62,7 @@ import * as Str from "effect/String"
 
 import type { ErrnoCode } from "./errno.ts"
 import { ErrnoException, errnoError } from "./errno.ts"
+import { normalizeAbsolute } from "./seed.ts"
 
 const LocaleNameOrder = Order.make<string>((left, right) => {
   const unnormalizedComparison = Str.localeCompare(right)(left)
@@ -1237,7 +1238,13 @@ const readLink = (volume: Volume) =>
 
 const realPath = (volume: Volume) =>
   Effect.fnUntraced(function* (path: string) {
-    return yield* volume.withState((state) => Effect.map(resolve(state, path, { method: "realPath" }), (_) => _.path))
+    if (Str.includes("\0")(path)) return yield* nullBytePath("realPath")
+    const absolute = normalizeAbsolute(path)
+    return yield* volume.withState((state) =>
+      resolve(state, absolute, { method: "realPath" }).pipe(
+        Effect.mapBoth({ onSuccess: (entry) => entry.path, onFailure: withSystemErrorPath("realPath", path) })
+      )
+    )
   })
 
 const isRootSpelling = (path: string): boolean => path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0
@@ -1460,11 +1467,22 @@ const moveRenamedEntry = Effect.fnUntraced(function* (
   return setInode(relinked, { ...moved, ctime: now })
 })
 
+const validateRenameRoots = Effect.fnUntraced(function* (state: State, oldPath: string, newPath: string) {
+  const rootIsSource = isRootSpelling(oldPath)
+  if (!rootIsSource && !isRootSpelling(newPath)) return
+  const other = rootIsSource ? newPath : oldPath
+  if (!isRootSpelling(other)) {
+    yield* resolveParent(state, Str.replace(/\/+$/, "")(other), "rename", other)
+  }
+  return yield* errnoError("rename", rootIsSource ? oldPath : newPath, "EBUSY", "Resource busy")
+})
+
 const rename = (volume: Volume) =>
   Effect.fnUntraced(function* (oldPath: string, newPath: string) {
     const method = "rename"
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
+        yield* validateRenameRoots(state, oldPath, newPath)
         const source = yield* resolveEntry(state, oldPath, method)
         const destinationParent = yield* resolveRenameDestinationParent(state, source, newPath, method)
         // decision: case-folding-in-lookup-entry

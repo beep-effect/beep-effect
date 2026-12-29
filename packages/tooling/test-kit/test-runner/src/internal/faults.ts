@@ -11,6 +11,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
 import type {
+  MemoryFileSystemFaultMethod,
   MemoryFileSystemFaults,
   MemoryFileSystemFaultsFactory,
   MemoryFileSystemTransientFault
@@ -149,17 +150,7 @@ const wrapFaultyWith = (
       fault: ((...args: Args) => Value | undefined) | undefined
     ): ((...args: Args) => Value) => (fault === undefined ? target : (...args) => fault(...args) ?? target(...args))
   )
-  const {
-    exists: _exists,
-    glob: _glob,
-    readFileString: _readFileString,
-    sink: _sink,
-    stream: _stream,
-    writeFileString: _writeFileString,
-    ...primitives
-  } = base
   const core = FileSystem.make({
-    ...primitives,
     access: intercept(base.access, faults.access),
     chmod: intercept(base.chmod, faults.chmod),
     chown: intercept(base.chown, faults.chown),
@@ -188,15 +179,16 @@ const wrapFaultyWith = (
     writeFile: intercept(base.writeFile, faults.writeFile)
   })
   const interceptedGlob = intercept(globOf(base, core), faults.glob)
-  return {
-    ...core,
+  type Derived = Exclude<MemoryFileSystemFaultMethod, keyof Parameters<typeof FileSystem.make>[0]>
+  const derived = {
     exists: intercept(core.exists, faults.exists),
     glob: (input, options) => interceptedGlob(replayableGlobInput(input), options),
     readFileString: intercept(core.readFileString, faults.readFileString),
     sink: interceptLazy(core.sink, faults.sink),
     stream: interceptLazy(core.stream, faults.stream),
     writeFileString: intercept(core.writeFileString, faults.writeFileString)
-  }
+  } satisfies Pick<FileSystem.FileSystem, Derived>
+  return { ...core, ...derived }
 }
 
 /**

@@ -54,3 +54,20 @@ published export and the `test/*` wildcard are blocked.
 - `src/internal/generated/RegistryTerms.ts` is written by
   `bun run beep identity registry --write`. Never edit it by hand, and never import an
   identity composer in its place.
+
+## MemoryFileSystem compatibility
+
+The Linux reference for `realPath` is Effect's Node adapter on the version in
+`.nvmrc`. Node 24.22.1 resolves dot segments in the input before following
+links. With `/link` pointing to `/dir/sub`, `realPath("/link/..")` returns
+`/`, while reading `/link/../package.json` opens `/dir/package.json`.
+Ordinary reads, opens and stats still traverse each component in order.
+
+Recheck the Node integration cases when changing the pin. On Node 26.15.1,
+`realPath("/link/..")` returned `/dir`, and `realPath("/missing/..")` failed
+with `ENOENT` where Node 24 returned `/`. Keep that choice local to `realPath`.
+
+When upgrading Effect, register each new filesystem method in the fault
+wrapper. The argument to `FileSystem.make` checks the primitive methods and
+the derived table checks the remaining methods. Forwarding the base with a
+spread can hide a missing interceptor.

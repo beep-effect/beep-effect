@@ -501,6 +501,11 @@ const cases: ReadonlyArray<Case> = [
     expect: { linux: fail("BadResource", "writeFile", "EISDIR"), darwin: fail("NotFound", "writeFile", "ENOENT") }
   },
   {
+    name: "realPath rejects a NUL byte before dot-dot can discard its component",
+    run: (fs, p) => fs.realPath(`${p("a\u0000b")}/..`),
+    expect: fail("BadArgument", "realPath")
+  },
+  {
     name: "readFile a path with a NUL byte",
     run: (fs, p) => fs.readFile(p("a\u0000b")),
     expect: fail("BadArgument", "readFile")
