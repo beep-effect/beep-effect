@@ -25,7 +25,6 @@ const $I = {{identityAccessor}}.create("Api");
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Health extends S.Class<Health>($I`Health`)(
   {
@@ -50,6 +49,5 @@ const ApiGroup = HttpApiGroup.make("{{name}}").add(HttpApiEndpoint.get("health",
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const Api = HttpApi.make("{{name}}-api").add(ApiGroup);
