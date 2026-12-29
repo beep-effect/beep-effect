@@ -68,7 +68,22 @@ const skipEmails = Flag.Boolean("skip-emails").pipe(Flag.withDefault(false));
 const maxTextBytes = Flag.Int("max-text-bytes").pipe(Flag.optional);
 const overwrite = Flag.Boolean("overwrite").pipe(Flag.withDefault(false));
 
-const buildCommand = Command.make(
+/**
+ * Parse the practice KG build flags and run the command against the supplied services.
+ *
+ * **Example** (Run with explicit arguments)
+ *
+ * ```ts
+ * import { buildCommand } from "./build.ts"
+ * import * as Command from "effect/cli/Command"
+ * const run = Command.runWith(buildCommand, { version: "0.0.0" })
+ * console.log(typeof run) // "function"
+ * ```
+ *
+ * @category commands
+ * @since 0.0.0
+ */
+export const buildCommand = Command.make(
   "build",
   {
     bundleOut,
@@ -129,4 +144,6 @@ const program = BunServices.layer.pipe(
   Effect.scoped
 );
 
-BunRuntime.runMain(program);
+if (import.meta.main) {
+  BunRuntime.runMain(program);
+}

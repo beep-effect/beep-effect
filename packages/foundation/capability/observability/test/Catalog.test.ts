@@ -478,6 +478,14 @@ describe("emitter context tiers", () => {
     }
   });
 
+  it("keeps both desktop identities at shape-only for every requested tier", () => {
+    for (const identitySource of ["vouched", "self-claimed"] as const) {
+      for (const requested of TelemetryTier.literals) {
+        strictEqual(effectiveTier(StrictDesktop.make({ identitySource }), requested), "shape-only");
+      }
+    }
+  });
+
   it("takes the stricter of the requested tier and the ceiling", () => {
     const workstation = Workstation.make({ identitySource: "self-claimed", hostName: host });
     const server = Server.make({ identitySource: "vouched", hostName: host });

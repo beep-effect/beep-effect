@@ -2,7 +2,7 @@ import { it } from "@beep/test-runner";
 import { describe } from "@effect/vitest";
 import { assertFalse, assertTrue } from "@effect/vitest/utils";
 import * as S from "effect/Schema";
-import { PackageFailure, SelfCheckFailure, SmokeFailure, TelemetryKeyFailure } from "../src/PracticeKgMcp.errors.ts";
+import { PackageFailure, SelfCheckFailure, SmokeFailure } from "../src/PracticeKgMcp.errors.ts";
 
 const expectOpaqueCauseEquivalence = <A>(same: (self: A, that: A) => boolean, first: A, second: A, different: A) => {
   assertTrue(same(first, second));
@@ -33,15 +33,6 @@ describe("practice KG MCP tagged-error declared equivalence", () => {
     const first = SelfCheckFailure.make({ cause: { diagnostic: "first" }, message: "Self-check failed." });
     const second = SelfCheckFailure.make({ cause: { diagnostic: "second" }, message: "Self-check failed." });
     const different = SelfCheckFailure.make({ cause: { diagnostic: "first" }, message: "Self-check timed out." });
-
-    expectOpaqueCauseEquivalence(same, first, second, different);
-  });
-
-  it("ignores TelemetryKeyFailure cause and compares diagnostic fields", () => {
-    const same = S.toEquivalence(TelemetryKeyFailure);
-    const first = TelemetryKeyFailure.make({ cause: { diagnostic: "first" }, message: "Key wrap failed." });
-    const second = TelemetryKeyFailure.make({ cause: { diagnostic: "second" }, message: "Key wrap failed." });
-    const different = TelemetryKeyFailure.make({ cause: { diagnostic: "first" }, message: "Key unwrap failed." });
 
     expectOpaqueCauseEquivalence(same, first, second, different);
   });

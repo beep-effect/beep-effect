@@ -1060,18 +1060,16 @@ source-only `/test/<Group>` aliases rather than package exports. Until the
 `@beep/repo-cli/commands/<Group>` and `@beep/repo-cli/test/<Group>`.
 
 `@beep/schema` uses namespace-first schema concept modules. Reusable schema
-concepts publish flat public subpaths such as `@beep/schema/FilePath`,
-`@beep/schema/HttpHeaders`, and `@beep/schema/LocalDate`.
+concepts publish flat public subpaths such as `@beep/schema/FilePath`
+and `@beep/schema/LocalDate`.
 Consumers import the concept namespace and use concise role members:
 
 ```ts
 import * as FilePath from "@beep/schema/FilePath"
 import * as LocalDate from "@beep/schema/LocalDate"
-import * as SecureHeader from "@beep/schema/SecureHeader"
 
 FilePath.WindowsDrivePath
 LocalDate.addDays
-SecureHeader.Schema
 ```
 
 The package root `@beep/schema` remains a curated flat facade for convenience
@@ -1099,11 +1097,9 @@ compatibility surfaces. Suite aggregate modules such as
 @beep/schema/Blockchain, @beep/schema/Dom, @beep/schema/Http,
 @beep/schema/Location, and @beep/schema/Person are retired; import leaf
 concept modules such as `@beep/schema/LocalDate` and
-`@beep/schema/HttpHeaders` instead. `Csv` is a
+`@beep/schema/FilePath` instead. `Csv` is a
 same-concept schema module and does not re-export sibling CSV parser,
-formatter, option, or error modules. Retired acronym casing aliases such as
-@beep/schema/ExpectCT and @beep/schema/XSSProtection are not public exports;
-use the canonical concept casing (`ExpectCt`, `XssProtection`). `SchemaUtils`
+formatter, option, or error modules. `SchemaUtils`
 and similar utility namespaces may expose helper leaves when the helper itself
 is the public concept, for example `@beep/schema/SchemaUtils/collectAnnotationsAt`.
 
@@ -1113,9 +1109,7 @@ semantic roles are allowed when they are clearer than forcing the core set,
 such as parser, formatter, or SQL projection roles.
 
 Inside a concept namespace, concise role names are canonical: `Schema`,
-`Input`, `FromInput`, `Object`, and `Unit`. Legacy full names such as
-`SecureHeader.SecureHeader` may remain as aliases of `SecureHeader.Schema`
-during migration.
+`Input`, `FromInput`, `Object`, and `Unit`. Legacy full names may remain as aliases during migration.
 Prefer promoted source concepts over per-symbol modules: `FilePath` is one
 concept module even though it exports many path schemas and guards.
 Package-local tests may use source-only test seams such as

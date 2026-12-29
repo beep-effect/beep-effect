@@ -245,11 +245,9 @@ Effect-sized source files. Public schema concepts use flat concept subpaths:
 ```ts
 import * as FilePath from "@beep/schema/FilePath"
 import * as LocalDate from "@beep/schema/LocalDate"
-import * as SecureHeader from "@beep/schema/SecureHeader"
 
 FilePath.WindowsDrivePath
 LocalDate.addDays
-SecureHeader.Schema
 ```
 
 The package root remains a curated flat facade for convenience and migration:
@@ -286,16 +284,14 @@ exact public subpaths. Lowercase topical source and public paths such as
 @beep/schema/http/headers are retired topology, not compatibility surfaces.
 Suite aggregate modules such as @beep/schema/Dom and @beep/schema/Http are
 retired; import leaf concept modules such as `@beep/schema/LocalDate` and
-`@beep/schema/HttpHeaders` instead.
+`@beep/schema/FilePath` instead.
 
 Core role suffixes are `.schema.ts`, `.input.ts`, `.transforms.ts`,
 `.constructors.ts`, `.guards.ts`, `.errors.ts`, and `.types.ts`. Earned
 semantic roles are allowed for clearer specialized modules such as parser,
 formatter, or SQL projection roles.
 
-Inside the namespace, concise role names are canonical. Prefer
-`SecureHeader.Schema` over repeated names such as `SecureHeader.SecureHeader`
-in new code. Legacy full names may remain as aliases while consumers migrate.
+Inside the namespace, concise role names are canonical. Legacy full names may remain as aliases while consumers migrate.
 Promote source concepts rather than individual exported symbols; for example,
 `FilePath` remains one concept module rather than a public subpath per path
 schema.

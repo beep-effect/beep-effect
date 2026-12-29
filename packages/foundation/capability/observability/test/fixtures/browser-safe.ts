@@ -1,3 +1,3 @@
-import { sanitizeSensitiveText } from "@beep/observability";
+import { TelemetryTier } from "@beep/observability/catalog";
 
-void sanitizeSensitiveText("fixture");
+void TelemetryTier.literals;

@@ -17,10 +17,10 @@ Source: `packages/foundation/modeling/schema/src/{SchemaUtils,LiteralKit,MappedL
 | Symbol | Signature (abridged) | Kills | Live site |
 |--------|----------------------|-------|-----------|
 | `S.withConstructorDefault(Effect.succeedNone)` | upstream; `Option` field defaults to `O.none()` at construction | explicit `O.none()` at every `make` call | `ContactSubmission.model.ts` (`phone`) |
-| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `seed: 1_337` / `nodeCount: 2_500` at construction (wire stays required) | `SecretScrub.schema.ts` (`coverage`) |
-| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `ExpectCt.schema.ts` (`maxAge`) |
+| `S.withConstructorDefault(Effect.succeed(v))` | upstream; constant default at construction | `seed: 1_337` / `nodeCount: 2_500` at construction (wire stays required) | `CheckedDeploy.ts` (`changedProperties`) |
+| `S.withConstructorDefault(Effect.succeed(v))` + `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream pair; bind a constructed `v` to one const first | double-wiring a default for **both** make and missing-key decode | `PracticeKg.tools.ts` (`limit`) |
 | `S.withConstructorDefault(Effect.succeed(empty))` + `S.withDecodingDefaultType(Effect.succeed(empty))` | upstream pair over one `const empty = A.empty<T>()` | repeated `[]` default wiring on array fields | `Conformance.report.schema.ts` |
-| `SchemaUtils.BoolKeyDefaultFalse` / `BoolKeyDefaultTrue` | annotated boolean field defaulting make + missing key | `O.getOrElse(O.fromUndefinedOr(...), thunkFalse)` plumbing | `ExpectCt.schema.ts` (`enforce`) |
+| `SchemaUtils.BoolKeyDefaultFalse` / `BoolKeyDefaultTrue` | annotated boolean field defaulting make + missing key | `O.getOrElse(O.fromUndefinedOr(...), thunkFalse)` plumbing | `SchemaUtils.test.ts` (`visible`, `enabled`) |
 | `S.withDecodingDefaultTypeKey(Effect.succeed(v))` | upstream decode-only default for a missing key; encode stays strict | a decode fallback that must NOT leak into the encoded shape; the v4 form of `S.optionalWith(s, { exact, default })` | `effect/Schema` |
 
 > `S.withConstructorDefault` alone is **constructor-only**, so the encoded/wire
