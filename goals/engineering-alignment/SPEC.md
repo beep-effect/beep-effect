@@ -34,6 +34,9 @@ does not authorize a production switch, outbound actions or a data export.
   Matters, Intake and Review have independent contracts, domains and hosts.
   Test access isolation, ambiguous references, review questions, deadlines and
   notices through the composed applications.
+- [ ] Vendor Alchemy from one upstream commit. Verify archive integrity, sibling
+  resolution and patch behavior. Rehearse a repin and rollback. A clean frozen
+  install must work with the Alchemy build registry blocked.
 - [ ] Reproduce the pinned Alchemy library and verifier from a clean install.
   Account for applicable model concepts. Exercise accepted, rejected and no-op
   actions, queries, transitions, projections and replay. Prove a broken lock fails.

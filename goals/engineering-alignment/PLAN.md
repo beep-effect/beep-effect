@@ -10,6 +10,7 @@ pass compatibility checks.
 | Reconcile enforcement | pending | Law and standards coverage, temporary finding counts, safe edit measurements, CI selection tests and documented repairs. |
 | Migrate GitHub Commands | pending | Rewrite all 11 baseline root import files. Test escaping, exact exports and repeatable rewriting. |
 | Migrate remaining shared code | pending | Account for 571 baseline registry consumers. Compare identity snapshots, schema examples, emitted types and actual consumers. |
+| Vendor Alchemy | pending | Verify the [pin and update procedure](decisions/2026-12-29-vendor-alchemy.md) against existing infrastructure and test consumers before Review adopts it. |
 | Qualify Alchemy and implement Review | pending | Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
 | Migrate Matters and Intake | pending | Preserve access, attribution and refusals. Translate foreign contracts in hosts. Verify both practice apps. |
 | Migrate UI and sites | pending | Consolidate both Button paths, then Dialog and the contact form. Verify the remaining kit and applications in browsers. |
