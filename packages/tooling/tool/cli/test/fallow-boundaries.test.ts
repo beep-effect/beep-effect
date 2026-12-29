@@ -213,4 +213,38 @@ it.layer(NodeTestLayer)("Fallow boundaries", (it) => {
       })
     )
   )
+  it.effect("keeps drivers above foundation even for declared type imports", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const root = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped()
+        yield* writeProjectFile(
+          `${root}/package.json`,
+          '{"name":"root","private":true,"workspaces":["packages/*/*","packages/foundation/*/*"]}'
+        )
+        const write = (folder: string, name: string, dependencies: ReadonlyArray<string> = []) =>
+          writeProjectFile(
+            `${root}/packages/${folder}/package.json`,
+            encodeManifest({
+              name,
+              version: "0.0.0",
+              dependencies: R.fromIterableWith(dependencies, (dependency) => [dependency, "workspace:*"])
+            })
+          )
+        const dependencies = ["@beep/base", "@beep/io", "@beep/shared-domain", "@beep/tool", "@beep/fake"]
+        yield* write("foundation/modeling/base", "@beep/base")
+        yield* write("drivers/io", "@beep/io")
+        yield* write("shared/domain", "@beep/shared-domain")
+        yield* write("tooling/tool", "@beep/tool")
+        yield* write("other/foundation", "@beep/fake")
+        yield* write("foundation/modeling/value", "@beep/value", dependencies)
+        yield* write("drivers/storage", "@beep/storage", dependencies)
+        const { content } = yield* renderFallowBoundaryConfig(root)
+        const { boundaries } = yield* decodeRules(content)
+        const check = (from: string, allow: ReadonlyArray<string>) =>
+          expect(boundaries.rules).toContainEqual({ from, allow, allowTypeOnly: allow })
+        check("@beep/value", ["@beep/base", "@beep/value"])
+        check("@beep/storage", ["@beep/base", "@beep/io", "@beep/storage"])
+      })
+    )
+  )
 })

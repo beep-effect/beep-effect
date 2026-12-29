@@ -109,4 +109,55 @@ it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow comman
       )
     })
   )
+  it.effect(
+    "checks family order for peer and optional dependencies while allowing test tooling",
+    Effect.fnUntraced(function* () {
+      yield* temporaryWorkingDirectory
+      yield* writeProjectFile("bun.lock", "")
+      yield* writeJson("package.json", {
+        name: "root",
+        private: true,
+        workspaces: ["packages/*/*"],
+        scripts: { fallow: "bun report.js" }
+      })
+      yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
+      yield* writeJson("packages/tooling/tests/package.json", { name: "@beep/tests", version: "0.0.0" })
+      yield* writeJson("packages/shared/domain/package.json", { name: "@beep/shared-domain", version: "0.0.0" })
+      yield* writeJson("packages/foundation/core/package.json", {
+        name: "@beep/core",
+        version: "0.0.0",
+        peerDependencies: { "@beep/io": "workspace:*" },
+        devDependencies: { "@beep/tests": "workspace:*" }
+      })
+      yield* writeJson("packages/drivers/io/package.json", {
+        name: "@beep/io",
+        version: "0.0.0",
+        optionalDependencies: { "@beep/shared-domain": "workspace:*" }
+      })
+      yield* run(["boundaries", "--write"])
+      yield* report({
+        ...finding,
+        from_zone: "@beep/core",
+        from_path: "packages/foundation/core/src/Rule.ts",
+        to_zone: "@beep/tests",
+        to_path: "packages/tooling/tests/src/index.ts",
+        import_specifier: "@beep/tests"
+      })
+      const exit = yield* Effect.exit(run(["boundaries", "--check"]))
+      expectReportedExit(exit)
+      const errors = yield* TestConsole.errorLines
+      expect(errors).toContain(
+        "- doctrine:foundation-only-foundation: @beep/core (foundation) declares @beep/io (drivers)"
+      )
+      expect(errors).toContain(
+        "- doctrine:drivers-only-foundation-and-drivers: @beep/io (drivers) declares @beep/shared-domain (domain)"
+      )
+      expect(errors).not.toContain(
+        "- doctrine:foundation-only-foundation: @beep/core (foundation) declares @beep/tests (other)"
+      )
+      expect(errors).toContain(
+        "- doctrine:foundation-only-foundation: packages/foundation/core/src/Rule.ts:7:3 imports @beep/tests (@beep/core/foundation -> @beep/tests/other)"
+      )
+    })
+  )
 })
