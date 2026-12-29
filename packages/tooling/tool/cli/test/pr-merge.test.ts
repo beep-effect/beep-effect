@@ -126,7 +126,7 @@ const HELD: ReadonlyArray<{
     when: "it is the lowest layer of a stack",
     scene: { answers: pullIs({ stack: { number: 12, position: 1, size: 2, base: { ref: "main" } } }) },
     reasons: "stacked",
-    says: "#7 HOLD stacked: layer 1 of 2 in stack #12; merge a stack with beep yeet merge-gate",
+    says: "#7 HOLD stacked: layer 1 of 2 in stack #12; stacks have ended, open it again against main",
   },
   {
     when: "main requires the check of the reviewer app",

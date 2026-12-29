@@ -1,17 +1,8 @@
 import { Git } from "@beep/git/Git";
-import { layerPrGithub } from "@beep/repo-cli/commands/Pr/internal/MergeRead";
-import {
-  GH_ENDED,
-  handOverMerge,
-  handOverMergeGate,
-  MemoryStats,
-  PUBLISH_ENDED,
-  QualitySchedulerLive,
-  yeetCommand,
-} from "@beep/repo-cli/test/Yeet";
+import { yeetCommand } from "@beep/repo-cli/commands/Yeet";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import * as Console from "effect/Console";
+import * as A from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -19,13 +10,12 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import { encodeJson, threadNode, threadsAnswer } from "./support/PrCommandTest.ts";
-import { HEAD, MERGE, openThreads, PULL, pull, RULES, runOnScene, THREADS } from "./support/PrGithub.ts";
+import { HEAD, openThreads, PULL, pull, RULES, runOnScene, THREADS } from "./support/PrGithub.ts";
 import type { PrScene } from "./support/PrGithub.ts";
 
 const BRANCH = "feat/a-change";
 const VIEW_NUMBER = `gh pr view ${BRANCH} --json number --jq .number`;
 const VIEW_PULL = "gh pr view 7 --json body,headRefOid,isDraft,labels,state";
-const OLD_GATE = "the old gate judges";
 
 const onBranch =
   (branch: string, answers: Readonly<Record<string, string>> = {}) =>
@@ -42,82 +32,21 @@ const runYeet = (args: ReadonlyArray<string>, scene: PrScene = {}) =>
     scene
   );
 
+const TestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
 const judge = (
   given: { readonly sha?: string; readonly tolerate?: ReadonlyArray<string>; readonly dryRun?: boolean },
   scene: PrScene = {}
 ) =>
-  runOnScene(
-    Command.runWith(
-      Command.make("judge", {}, () =>
-        handOverMergeGate({ dryRun: false, pr: 7, sha: HEAD, tolerate: [], ...given }, Console.log(OLD_GATE))
-      ).pipe(Command.provide(() => layerPrGithub("."))),
-      { version: "test" }
-    )([]),
+  runYeet(
+    [
+      "merge-gate",
+      "7",
+      given.sha ?? HEAD,
+      ...(given.dryRun === true ? ["--dry-run"] : []),
+      ...A.flatMap(given.tolerate ?? [], (value) => ["--tolerate", value]),
+    ],
     scene
   );
-
-const TestLayer = Layer.mergeAll(
-  NodeServices.layer,
-  NodeCrypto.layer,
-  QualitySchedulerLive,
-  Layer.succeed(
-    MemoryStats,
-    MemoryStats.of({
-      availableGib: Effect.succeed(50),
-      totalGib: Effect.succeed(128),
-      ceilingGib: Effect.succeed(128),
-    })
-  )
-);
-
-const ENDED: ReadonlyArray<readonly [string, ReadonlyArray<string>, string]> = [
-  ["the bare command", [], PUBLISH_ENDED],
-  ["publish with its old flags", ["publish", "--message", "fix: a thing", "--no-monitor"], PUBLISH_ENDED],
-  ["gh", ["gh"], GH_ENDED],
-  ["gh with an old operation", ["gh", "pr", "comment", "7"], GH_ENDED],
-];
-
-const REFUSED_OPENS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-  ["without a title", ["--body-file", "body.md"]],
-  ["without a body", ["--title", "fix: a thing"]],
-  ["as a draft", ["--title", "fix: a thing", "--body-file", "body.md", "--draft"]],
-  ["as a plan", ["--title", "fix: a thing", "--body-file", "body.md", "--plan"]],
-];
-
-const OLD_GATE_ONLY: ReadonlyArray<readonly [string, PrScene]> = [
-  [
-    "a layer of a stack",
-    { answers: { [PULL]: [{ body: pull({ stack: { number: 12, position: 1, size: 2, base: { ref: "main" } } }) }] } },
-  ],
-  ["a base that is not main", { answers: { [PULL]: [{ body: pull({ base: { ref: "feat/parent", sha: HEAD } }) }] } }],
-  [
-    "a required reviewer check",
-    {
-      answers: {
-        [RULES]: [
-          {
-            body: [
-              {
-                type: "required_status_checks",
-                parameters: { required_status_checks: [{ context: "beep-reviewer" }] },
-              },
-            ],
-          },
-        ],
-      },
-    },
-  ],
-];
-
-it.layer(TestLayer, { timeout: "30 seconds" })("the old commands that ended", (it) => {
-  it.effect.each(ENDED)("%s names what to run and fails", ([, args, message]) =>
-    Effect.gen(function* () {
-      const { calls, refusal, spawns } = yield* runYeet(args);
-      expect(refusal).toBe(message);
-      expect([calls, spawns]).toEqual([[], []]);
-    })
-  );
-});
 
 it.layer(TestLayer, { timeout: "30 seconds" })("yeet merge-gate", (it) => {
   it.effect("merges with the new command at the full commit of a short one", () =>
@@ -162,29 +91,29 @@ it.layer(TestLayer, { timeout: "30 seconds" })("yeet merge-gate", (it) => {
     })
   );
 
-  it.effect.each(OLD_GATE_ONLY)("leaves %s to the old gate", ([, scene]) =>
+  it.effect.each([
+    { stack: { number: 12, position: 1, size: 2, base: { ref: "main" } } },
+    { base: { ref: "feat/parent", sha: HEAD } },
+  ])("refuses a stacked pull request", (fields) =>
     Effect.gen(function* () {
-      const { calls, stdout } = yield* judge({}, scene);
-      expect(stdout).toBe(OLD_GATE);
-      expect(calls).not.toContain(MERGE);
+      const { refusal, merges } = yield* judge({}, { answers: { [PULL]: [{ body: pull(fields) }] } });
+      expect(refusal).toContain("Stacked");
+      expect(merges).toEqual([]);
     })
   );
 
   it.effect("judges with the new command when the rules of main cannot be read, and holds", () =>
     Effect.gen(function* () {
-      const { refusal, stdout } = yield* judge(
-        {},
-        { answers: { [RULES]: [{ status: 404, body: { message: "Not Found" } }] } }
-      );
-      expect(stdout).not.toContain(OLD_GATE);
+      const { refusal } = yield* judge({}, { answers: { [RULES]: [{ status: 404, body: { message: "Not Found" } }] } });
+
       expect(refusal).toContain("#7 does not merge: required-contexts-unknown");
     })
   );
 
-  it.effect.each(["--relaxed", "--force-window", "--alone"])("%s stays with the old gate", (flag) =>
+  it.effect.each(["--relaxed", "--force-window"])("refuses %s", (flag) =>
     Effect.gen(function* () {
       const { refusal, stdout } = yield* runYeet(["merge-gate", "7", HEAD, "--tolerate", "Docs", flag]);
-      expect(refusal).toContain('--tolerate needs "<check name>=<attribution>"');
+      expect(refusal).toContain("beep pr merge");
       expect(stdout).toBe("");
     })
   );
@@ -193,7 +122,7 @@ it.layer(TestLayer, { timeout: "30 seconds" })("yeet merge-gate", (it) => {
 it.layer(TestLayer, { timeout: "30 seconds" })("yeet merge", (it) => {
   it.effect("merges the pull request of the branch at the local commit", () =>
     Effect.gen(function* () {
-      const { merges, refusal } = yield* runOnScene(handOverMerge().pipe(Effect.provideServiceEffect(Git, Git.make)), {
+      const { merges, refusal } = yield* runYeet(["merge"], {
         programs: onBranch(BRANCH),
       });
       expect(refusal).toBe("");
@@ -258,18 +187,35 @@ it.layer(TestLayer, { timeout: "30 seconds" })("yeet ready, reply and open", (it
     })
   );
 
-  it.effect.each(REFUSED_OPENS)("open is refused %s", ([, args]) =>
+  it.effect("names a replacement for an unknown word", () =>
     Effect.gen(function* () {
-      const { refusal, spawns } = yield* runYeet(["open", ...args]);
-      expect(refusal).toContain("beep yeet open now runs `bun run beep pr open");
-      expect(spawns).toEqual([]);
+      const { refusal } = yield* runYeet(["unknown"]);
+      expect(refusal).toContain("beep push");
     })
   );
 
-  it.effect("open --stack-on stays with the old command", () =>
+  it.effect.each([
+    ["--title", "a"],
+    ["--body-file", "body"],
+  ])("requires both open arguments when given %s", (args) =>
     Effect.gen(function* () {
-      const { refusal } = yield* runYeet(["open", "--stack-on", "5", "--title", "fix: a thing", "--plan"]);
-      expect(refusal).not.toContain("beep pr open");
+      const { refusal, spawns } = yield* runYeet(["open", ...args]);
+      expect(refusal).toContain("beep pr open");
+      expect(spawns).toEqual([]);
+    })
+  );
+  it.effect("refuses a stacked base", () =>
+    Effect.gen(function* () {
+      const { refusal } = yield* runYeet([
+        "open",
+        "--stack-on",
+        "5",
+        "--title",
+        "fix: a thing",
+        "--body-file",
+        "body.md",
+      ]);
+      expect(refusal).toContain("Stacked");
       expect(refusal).not.toBe("");
     })
   );

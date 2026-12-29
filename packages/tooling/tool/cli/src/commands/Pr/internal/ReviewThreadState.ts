@@ -4,16 +4,12 @@
  * "Resolved" is not the same as "answered". GitHub lets the pull request author
  * resolve a thread and lets a reviewer keep typing into it afterwards, so a
  * thread can be closed on the author's say-so while a human reviewer's newest
- * comment sits in it unanswered. Counting only `isResolved: false` threads —
- * which every yeet surface did — reports that pull request as having nothing
- * outstanding, and the operator merges over a live objection.
+ * comment sits in it unanswered. Counting only open threads misses that objection.
  *
  * **Details**
  *
- * This module is the single structural rule the status gate, the watch stream,
- * the reply engine and the closeout collector all classify threads with. It is
- * pure and reads no comment bodies: the only inputs are who resolved the
- * thread, who the pull request author is, and who wrote the newest comment.
+ * The rule uses only who resolved the thread, who opened the pull request
+ * and who wrote the newest comment.
  * Body text is review data, never a control signal, so a thread's state can
  * never be changed by what a comment says.
  *
@@ -46,7 +42,6 @@ import * as O from "effect/Option";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { GhActor } from "../../../internal/github/GhSchema.ts";
-import type { ReviewThreadActor, ReviewThreadNode } from "@beep/github/ReviewThread";
 
 const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState");
 
@@ -306,155 +301,6 @@ export const yeetReviewThreadStateInput: {
       ),
       newestComment,
     })
-);
-
-/**
- * The `gh`-shaped actor for a `@beep/github` review-thread actor: the login,
- * and `__typename: "Bot"` only for a bot (the one typename a Yeet surface reads).
- *
- * **Example** (A bot keeps its typename)
- *
- * ```ts
- * import { ReviewThreadActor } from "@beep/github/ReviewThread"
- * import { ghActorFromReviewThread } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
- *
- * console.log(ghActorFromReviewThread(ReviewThreadActor.make({ login: "greptile-apps", isBot: true })).__typename) // "Bot"
- * ```
- *
- * @param actor - The kit's actor.
- * @returns The actor every Yeet thread schema carries.
- * @category utilities
- * @since 0.0.0
- */
-export const ghActorFromReviewThread = (actor: ReviewThreadActor): GhActor =>
-  GhActor.make(actor.isBot ? { __typename: "Bot", login: actor.login } : { login: actor.login });
-
-/**
- * A kit review thread's newest comment reduced to what the thread-state rule
- * reads; a comment whose author GitHub no longer names yields `None`.
- *
- * **Example** (A thread with no comments)
- *
- * ```ts
- * import { ReviewThreadNode } from "@beep/github/ReviewThread"
- * import { yeetReviewThreadNewestComment } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
- * import * as O from "effect/Option"
- *
- * const thread = ReviewThreadNode.make({
- *   id: "PRRT_1", isResolved: false, isOutdated: false, isCollapsed: false, path: "a.ts", line: O.none(),
- *   startLine: O.none(), diffSide: "RIGHT", resolvedBy: O.none(), comments: [], commentsTruncated: false,
- *   newestComment: O.none(),
- * })
- * console.log(O.isNone(yeetReviewThreadNewestComment(thread))) // true
- * ```
- *
- * @param thread - One thread from `ReviewThread.list` / `listByNodeId`.
- * @returns The newest comment's author, author kind and instant.
- * @category utilities
- * @since 0.0.0
- */
-export const yeetReviewThreadNewestComment = (thread: ReviewThreadNode): O.Option<YeetReviewThreadNewestComment> =>
-  O.flatMap(thread.newestComment, (comment) =>
-    O.map(comment.author, (actor) =>
-      YeetReviewThreadNewestComment.make({
-        authorLogin: actor.login,
-        authorKind: actor.isBot ? YeetReviewCommentAuthorKind.Enum.bot : YeetReviewCommentAuthorKind.Enum.user,
-        createdAt: O.some(comment.createdAt),
-      })
-    )
-  );
-
-/**
- * Build the thread-state rule's input from a kit review thread.
- *
- * **Example** (An unresolved thread)
- *
- * ```ts
- * import { ReviewThreadNode } from "@beep/github/ReviewThread"
- * import { yeetReviewThreadStateInputFromNode } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
- * import * as O from "effect/Option"
- *
- * const thread = ReviewThreadNode.make({
- *   id: "PRRT_1", isResolved: false, isOutdated: false, isCollapsed: false, path: "a.ts", line: O.some(3),
- *   startLine: O.none(), diffSide: "RIGHT", resolvedBy: O.none(), comments: [], commentsTruncated: false,
- *   newestComment: O.none(),
- * })
- * console.log(yeetReviewThreadStateInputFromNode(thread, O.some("octocat")).threadId) // "PRRT_1"
- * ```
- *
- * @param thread - One thread from `ReviewThread.list` / `listByNodeId`.
- * @param pullRequestAuthor - The pull request author's login when known.
- * @returns The input the thread-state rule classifies.
- * @category utilities
- * @since 0.0.0
- */
-export const yeetReviewThreadStateInputFromNode: {
-  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => YeetReviewThreadStateInput;
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): YeetReviewThreadStateInput;
-} = dual(
-  2,
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): YeetReviewThreadStateInput =>
-    YeetReviewThreadStateInput.make({
-      threadId: thread.id,
-      isResolved: thread.isResolved,
-      isOutdated: thread.isOutdated,
-      path: O.some(thread.path),
-      line: thread.line,
-      pullRequestAuthor,
-      resolvedBy: thread.resolvedBy,
-      newestComment: yeetReviewThreadNewestComment(thread),
-    })
-);
-
-/**
- * Whether an open thread holds comments from the pull request's own author and nobody else.
- *
- * **Details**
- *
- * This is how an owner's merge hold looks on GitHub: the owner opens a thread
- * so the merge gate blocks, and no reviewer is waiting for an answer. The rule
- * reads who commented and never what they wrote. A thread with more comments
- * than the read holds, an unnamed commenter, an unknown pull request author or
- * a bot account is not an author-only thread.
- *
- * **Gotchas**
- *
- * People who share one GitHub login look like one author, so a review posted
- * under the author's login counts as author-only.
- *
- * **Example** (A thread with no comments names no author)
- *
- * ```ts
- * import { ReviewThreadNode } from "@beep/github/ReviewThread"
- * import { isAuthorOnlyReviewThread } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
- * import * as O from "effect/Option"
- *
- * const thread = ReviewThreadNode.make({
- *   id: "PRRT_1", isResolved: false, isOutdated: false, isCollapsed: false, path: "a.ts", line: O.none(),
- *   startLine: O.none(), diffSide: "RIGHT", resolvedBy: O.none(), comments: [], commentsTruncated: false,
- *   newestComment: O.none(),
- * })
- * console.log(isAuthorOnlyReviewThread(thread, O.some("octocat"))) // false
- * ```
- *
- * @param thread - One thread from `ReviewThread.list` / `listByNodeId`.
- * @param pullRequestAuthor - The pull request author's login when known.
- * @returns True when the thread is open and only the author has commented.
- * @category predicates
- * @since 0.0.0
- */
-export const isAuthorOnlyReviewThread: {
-  (pullRequestAuthor: O.Option<string>): (thread: ReviewThreadNode) => boolean;
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean;
-} = dual(
-  2,
-  (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean =>
-    !thread.isResolved &&
-    !thread.commentsTruncated &&
-    A.isReadonlyArrayNonEmpty(thread.comments) &&
-    A.every(thread.comments, (comment) =>
-      O.exists(comment.author, (actor) => !actor.isBot && O.contains(pullRequestAuthor, actor.login))
-    )
 );
 
 /**

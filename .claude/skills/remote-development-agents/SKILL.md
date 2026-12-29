@@ -76,7 +76,7 @@ that instance for the target environment, then use `delegate_task` with
    outcome, checks and remaining limits. Save sanitized receipts before cleaning
    up the transient unit. Keep worktrees and credentials until their applicable
    retention/retirement workflow permits removal. Update the task ledger. Use
-   Beep's Yeet workflow for Beep publication; pushing, mergeability and merging
+   Beep's pull request workflow for Beep publication; pushing, mergeability and merging
    are separate states.
 
 ## What a worker lane may run
@@ -120,8 +120,8 @@ vault grant. Do not describe task-use restrictions as technical credential denia
 
 - “Run the package checks on tbk-worker”: use ordinary guest access, verify its
   shared slice, launch one bounded job, and return its exact exit/check receipt.
-- “Continue the build after SSH disconnected”: inspect the original unit or
-  Yeet job ID and resulting files before deciding whether any retry is needed.
+- “Continue the build after SSH disconnected”: inspect the original unit
+  and resulting files before deciding whether any retry is needed.
 - “Use dankserver for an agent”: use the dedicated worker login and its
   qualified route from its profile; verify the current host budget and provider status.
   The administrative login and an installed CLI alone are insufficient.

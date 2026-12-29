@@ -3801,7 +3801,7 @@ const workerBypassLine = (request: AdmissionRequest): string =>
  * const route = AdmissionRoute.make({
  *   checkoutRoot: "/repo",
  *   branch: "feat/x",
- *   command: "bun run beep yeet final-check",
+ *   command: "bun run beep quality github-checks",
  *   computeProfile: "worker",
  *   gateRoute: O.some("check"),
  *   outcome: "refusal"

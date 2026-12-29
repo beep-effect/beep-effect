@@ -1,45 +1,14 @@
 import { Git, GitCommandError } from "@beep/git/Git";
-import {
-  collectBaseRangeChangedFiles,
-  collectDirtyWorktreeFiles,
-  GhPrView,
-  JsonStringCodec,
-} from "@beep/repo-cli/test/SharedInternals";
+import { collectBaseRangeChangedFiles, collectDirtyWorktreeFiles } from "@beep/repo-cli/test/SharedInternals";
 import { it } from "@beep/test-runner";
 import * as BunCrypto from "@effect/platform-bun/BunCrypto";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
-import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as TestConsole from "effect/testing/TestConsole";
 
 it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((it) => {
-  describe("Github plumbing", { concurrent: false }, () => {
-    const codec = JsonStringCodec(GhPrView);
-
-    it.effect("GhPrView decodes the narrow monitor payload", () =>
-      Effect.gen(function* () {
-        const view = yield* codec.decode('{"number":7,"headRefName":"feat","state":"OPEN"}');
-        expect(view.number).toBe(7);
-        expect(view.url).toBeUndefined();
-        expect(view.isDraft).toBeUndefined();
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("GhPrView decodes the wide closeout payload", () =>
-      Effect.gen(function* () {
-        const view = yield* codec.decode(
-          '{"number":7,"headRefName":"feat","state":"OPEN","url":"https://github.com/o/r/pull/7","headRefOid":"abc123","isDraft":false}'
-        );
-        expect(view.url).toBe("https://github.com/o/r/pull/7");
-        expect(view.isDraft).toBe(false);
-        expect(view.headRefOid).toBe("abc123");
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-  });
-
   describe("ChangedFiles kit error fold", { concurrent: false }, () => {
     // A `GitCommandError` without an exit code is a spawn that never ran git.
     const spawnFailure = GitCommandError.make({

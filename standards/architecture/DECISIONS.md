@@ -1035,7 +1035,7 @@ Decision:
    apps/slices) run under the repo crispening program are sanctioned
    as a bounded exception to the cleanup-on-touch migration-bucket rule
    (`standards/architecture/README.md:48-52`): each wave is touch-scoped to one
-   family, gated by `bun run beep yeet verify`, and ships as small per-package
+   family, gated by CI, and ships as small per-package
    PRs. This is not a general license for family-wide sweeps outside that
    program.
 2. A per-owner blocking policy (the file schema-crispening.policy.jsonc)
@@ -1722,15 +1722,7 @@ different jobs from inventing different definitions of a goals-only change.
 
 ## 2026-08-27: Stacked Pull Requests Remain a Manual Preview Workflow
 
-- **Status:** Active
-
-Decision:
-
-Do not add `yeet publish --stack`. GitHub's official stack extension may be used manually for
-bounded experiments, but Yeet publish continues to own exactly one reviewed head, pull request,
-lease, closeout report, and merge-ready verdict. Revisit native integration only after the GitHub
-feature is stable and Yeet can represent an exact-head proof for every layer without making each
-code layer repay the full required suite.
+- **Status:** Superseded on 2026-12-29. Stacked pull requests have ended.
 
 Rationale:
 

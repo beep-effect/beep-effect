@@ -5,8 +5,7 @@
  * @since 0.0.0
  */
 
-import { A, flow, P, Str, Text } from "@beep/utils";
-import * as Config from "effect/Config";
+import { A, P, Text } from "@beep/utils";
 import * as Flag from "effect/cli/Flag";
 /**
  * `--json` flag with a caller-supplied description.
@@ -66,50 +65,6 @@ export const jsonFlagWith = (description: string) =>
  * @since 0.0.0
  */
 export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output");
-
-/**
- * Environment-variable name used to override Yeet's workstation state root.
- *
- * **Example** (Build a Yeet state environment)
- *
- * ```ts
- * import { yeetStateRootEnvVar } from "@beep/repo-cli-kit/cli/Flags"
- *
- * const environment = { [yeetStateRootEnvVar]: "/var/lib/beep/yeet" }
- * console.log(environment.BEEP_YEET_STATE_ROOT) // "/var/lib/beep/yeet"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const yeetStateRootEnvVar = "BEEP_YEET_STATE_ROOT";
-
-/**
- * Optional `--state-root` flag with {@link yeetStateRootEnvVar} as its configuration fallback.
- *
- * **Details**
- *
- * An explicit CLI value wins over the environment. When neither is supplied,
- * registry code derives the XDG or home-local default.
- *
- * **Example** (Wire the state-root flag)
- *
- * ```ts
- * import { yeetStateRootFlag } from "@beep/repo-cli-kit/cli/Flags"
- *
- * console.log(yeetStateRootFlag.kind) // "flag"
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const yeetStateRootFlag = Flag.String("state-root").pipe(
-  Flag.withFallbackConfig(Config.String(yeetStateRootEnvVar)),
-  Flag.withDescription(
-    `Yeet state root, or ${yeetStateRootEnvVar}; defaults to \${XDG_STATE_HOME:-$HOME/.local/state}/beep/yeet`
-  ),
-  Flag.optional
-);
 
 /**
  * `--package` / `-p` flag selecting a workspace package.
@@ -280,8 +235,7 @@ export const forceFlag = (description = "Overwrite existing output") =>
  *
  * **Gotchas**
  *
- * Entries keep their case. Use {@link normalizedTokens} when the values are
- * matched against a fixed vocabulary rather than passed through.
+ * Entries keep their case.
  *
  * **Example** (Parsing a list that came from an unset shell variable)
  *
@@ -292,51 +246,10 @@ export const forceFlag = (description = "Overwrite existing output") =>
  * console.log(csvValues("")) // []
  * ```
  *
- * @see {@link normalizedTokens} for the case-folding variant.
  * @category normalization
  * @since 0.0.0
  */
 export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCommaSeparatedTrimmed;
-
-/**
- * Split a comma-separated flag value into trimmed, lowercased, non-empty
- * tokens.
- *
- * **When to use**
- *
- * Use when flag values are matched against a fixed vocabulary — bot names, gate
- * names, lane names — so that an operator typing `Renovate` and one typing
- * `renovate` select the same thing.
- *
- * **Details**
- *
- * {@link csvValues} with case folding applied to each entry. Folding happens
- * after trimming, so surrounding whitespace never survives into a comparison.
- *
- * **Gotchas**
- *
- * Lowercasing is unconditional, which makes this wrong for values that are
- * passed through rather than compared — a case-sensitive path or package name
- * loses information here. Reach for {@link csvValues} in that case.
- *
- * **Example** (Normalizing bot names typed with inconsistent case)
- *
- * ```ts
- * import { normalizedTokens } from "@beep/repo-cli-kit/cli/Flags"
- *
- * console.log(normalizedTokens(" Renovate , DEPENDABOT ")) // ["renovate", "dependabot"]
- * console.log(normalizedTokens("renovate,,renovate")) // ["renovate", "renovate"]
- * ```
- *
- * @see {@link csvValues} for the variant that preserves case.
- * @category normalization
- * @since 0.0.0
- */
-export const normalizedTokens: (value: string) => ReadonlyArray<string> = flow(
-  Str.split(","),
-  A.map(flow(Str.trim, Str.toLowerCase)),
-  A.filter(Str.isNonEmpty)
-);
 
 /**
  * Keep only the string entries of a variadic argument array.

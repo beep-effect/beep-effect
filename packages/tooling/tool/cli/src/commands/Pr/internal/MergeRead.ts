@@ -192,14 +192,14 @@ const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRec
         MergeGateHold.make({
           prNumber,
           reason: "stacked",
-          detail: `layer ${position} of ${size} in stack #${number}; merge a stack with beep yeet merge-gate`,
+          detail: `layer ${position} of ${size} in stack #${number}; stacks have ended, open it again against ${BASE}`,
         })
       ),
       O.map(O.filter(requiredContexts, A.contains(REVIEWER_CHECK)), () =>
         MergeGateHold.make({
           prNumber,
           reason: "reviewer-required",
-          detail: `${BASE} requires ${REVIEWER_CHECK}, whose app only beep yeet merge-gate checks; merge with that`,
+          detail: `${BASE} requires ${REVIEWER_CHECK}, and this command cannot tell which app posted it; the owner decides on the GitHub page`,
         })
       ),
       O.map(squashTitleDrift(squashCommitlint.message, prNumber, title), (detail) =>

@@ -275,8 +275,8 @@ standing authority for procedural work and states what requires Benjamin.
 - The session that owns a PR merges it with
   `bun run beep pr merge <n> --head <sha>` once all merge conditions hold (see
   Quality Operator), without reporting “final” or asking first (R19). The
-  orchestrator merges only automatic version bumps, PRs whose owner is gone,
-  S11 merges and stacks. Never use timers or bare `gh pr merge`. A failed or
+  orchestrator merges only automatic version bumps and PRs whose owner is gone.
+  Never use timers or bare `gh pr merge`. A failed or
   rate-limited read of the threads or the window is unknown, never clear.
 - Fix findings where they are found (operator 2026-10-24, R19): in review
   rounds 1 and 2 every actionable finding, any severity, is fixed in the
@@ -289,8 +289,7 @@ standing authority for procedural work and states what requires Benjamin.
   the PR's files gets a small PR opened the same hour. Never file a "tracked
   follow-up" issue to defer fixable work. File an issue only for work blocked
   on the operator, on elapsed time or on money, or for a deferral the
-  operator explicitly authorized (such as an S11 merge over reds with one
-  batch fix PR). A finding judged wrong is answered with the reason and
+  operator explicitly authorized. A finding judged wrong is answered with the reason and
   resolved; that is not a deferral. Batch each round's fixes into one push.
 - Inherited reds: attribute first, fix them once on `main` (one small PR) and
   tell dependent lanes to merge `main` once; do not copy the fix into each
@@ -299,8 +298,7 @@ standing authority for procedural work and states what requires Benjamin.
   that must re-run anyway so the unblocker gets runners and merges first;
   it cancels pull-request runs only, never a `refs/heads/main` run, queued
   or running.
-- A PR that conflicts with its base merges the base now (`origin/main`; on a
-  stack layer, the parent's branch), whatever the acceptance or merge
+- A PR that conflicts with its base merges `origin/main` now, whatever the acceptance or merge
   arrangement says; no brief or delegation model may forbid it. A goal packet
   has at most three open PRs (a fourth is sequenced through one lane), and
   they merge one at a time; the siblings merge main between merges (operator
@@ -386,15 +384,10 @@ standing authority for procedural work and states what requires Benjamin.
     push that only merges the base keeps the earlier time when the PR's own
     patch is proven unchanged; a conflict resolution restarts it. No
     reviewer has to post (review bots never gate); a window that cannot be
-    read is unknown, never elapsed. While `main`'s ruleset requires the
-    `beep-reviewer` check (`docs/ops/beep-reviewer-app.md`), merge with
-    `bun run beep yeet merge-gate <pr> <sha>`, which reads it.
+    read is unknown, never elapsed.
 
-  S11 exception (operator 2026-10-09, standing repo-wide since 2026-10-13):
-  when its owner asks, the orchestrator may merge a PR over failing jobs,
-  required ones included, if the thread and window conditions hold and it
-  has no base conflict; record each red with its attribution. Every required red that
-  reaches `main` gets a named owner and a fix PR the same working day.
+  Stacked pull requests have ended. Only Benjamin may merge while the checks
+  themselves are broken, on the GitHub page. The review window cannot be skipped.
 - Unanswered review threads are a hard merge gate: answer and resolve every
   actionable one; never ask the operator to relay them.
 - After the PR merges, T3 removes its own worktrees: leave the worktree and

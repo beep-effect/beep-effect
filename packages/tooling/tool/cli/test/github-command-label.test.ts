@@ -28,10 +28,10 @@ describe("commandLabelOf", () => {
 
   it.effect("labels against the real dispatch root", () =>
     Effect.gen(function* () {
-      const argv = ["yeet", "monitor", "--until-ready"];
+      const argv = ["pr", "merge", "4014", "--wait"];
       const commands = yield* loadDispatchTarget(resolveDispatchTarget(argv));
       const real = makeRootCommand(commands);
-      expect(commandLabelOf(real, argv)).toBe("yeet monitor");
+      expect(commandLabelOf(real, argv)).toBe("pr merge");
       // A group that was not imported is a stub with no children.
       expect(commandLabelOf(real, ["goals", "set-status", "slug"])).toBe("goals");
     })

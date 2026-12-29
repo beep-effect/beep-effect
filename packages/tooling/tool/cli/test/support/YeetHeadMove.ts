@@ -1,6 +1,5 @@
 import { Git } from "@beep/git/Git";
 import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun";
-import { RepoRunContext } from "@beep/repo-cli/test/Yeet";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
@@ -165,16 +164,6 @@ export const stack = Effect.fn("HeadMoveTest.stack")(function* () {
 
 export const rewriteWindowScenario = Effect.fn("HeadMoveTest.rewriteWindowScenario")(function* () {
   const s = yield* stack();
-  const context = RepoRunContext.make({
-    repoRoot: s.root,
-    cwd: s.root,
-    base: s.squash,
-    head: s.c2,
-    branch: "probe",
-    originalArgv: [],
-    packetDir: ".beep/yeet",
-    turbo: { graphHealthStatus: "ok", graphHealthWarnings: [], tasks: [] },
-  });
   const pull = restPullRequest({
     number: 3050,
     head: { ref: "probe", sha: s.c2 },
@@ -220,7 +209,7 @@ export const rewriteWindowScenario = Effect.fn("HeadMoveTest.rewriteWindowScenar
     if (Str.endsWith("/status")(call.path)) return { body: { statuses: [], total_count: 0 } };
     return undefined;
   });
-  return { s, context, github, target: { prNumber: 3050, headSha: s.c2 } };
+  return { s, github, target: { prNumber: 3050, headSha: s.c2 } };
 });
 
 /** The hostile config's attributes file, inside a scratch checkout. */
@@ -231,7 +220,7 @@ const HOSTILE_ATTRIBUTES = ".git/hostile.attributes";
  * top level and stays in to prove it; the `hostile` driver reaches every path through the
  * attributes file.
  */
-export const hostileGitConfig = (root: string): ReadonlyArray<readonly [string, string]> => [
+const hostileGitConfig = (root: string): ReadonlyArray<readonly [string, string]> => [
   ["color.ui", "always"],
   ["color.diff", "always"],
   ["diff.renames", "copies"],
@@ -253,7 +242,7 @@ export const hostileGitConfig = (root: string): ReadonlyArray<readonly [string, 
 ];
 
 /** Route every path of a scratch checkout through the `hostile` diff driver. */
-export const writeHostileGitAttributes = Effect.fn("HeadMoveTest.writeHostileGitAttributes")(function* (root: string) {
+const writeHostileGitAttributes = Effect.fn("HeadMoveTest.writeHostileGitAttributes")(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fs.writeFileString(path.join(root, HOSTILE_ATTRIBUTES), "* diff=hostile\n");

@@ -123,7 +123,7 @@ not exist; the tool is `t3_thread_configure`.
    `delegate_task` then returns `remoteChild` instead of `childThreadId`.
 
 Repository authority does not move with messages: the registered orchestrator,
-briefs, ownership, model routing and Yeet gates stay as written below. Keep
+briefs, ownership, model routing and merge gates stay as written below. Keep
 reads small (`limit`, `maxCharsPerItem`); delegate any larger read to a child
 that writes a file. Private thread ids, environment ids and briefs live only in
 `~/.cache/beep/orchestrator/`; the repo carries none.
@@ -146,7 +146,7 @@ The orchestrator's context is the scarcest thing in the fleet. Rules:
 - Write every ruling, gate state and promise to a file at the moment it
   happens (`STATE.md` line + `HANDOFF.md` section), never only in chat.
 - Never read a large file yourself. Delegate reads to an agent that writes a
-  short file; read the short file. `yeet gate-table` output and
+  short file; read the short file. `pr list` output and
   the HANDOFF register are the only tables you read directly.
 - One brief per session, on disk, then `t3_thread_send` the path plus a two-line
   summary with a stable `clientRequestId`. The brief is the record; the message is the pointer.
@@ -191,10 +191,7 @@ update as an enforced writer fence or infer that a Desktop session is dead.
    and `tail -40 ~/.cache/beep/orchestrator/STATE.md`. If `HANDOFF.md` is
    missing, reconstruct it from the template, recent briefs and verified threads.
 3. Read the register in `HANDOFF.md`. Queue each "waiting on orchestrator" ask first.
-4. `bun run beep yeet gate-table`: one row per open PR, with a `window=`
-   column (`ok`, minutes left, `?`, or `-` for a draft), pending commit
-   statuses as a hold and failing ones in their own `STATUS-RED:` column. Compare with the HANDOFF gate snapshot; a PR that
-   moved is where the predecessor stopped.
+4. Compare `bun run beep pr list` with the HANDOFF gate snapshot.
 5. Run `bun run beep orchestrator claim` after release or handover. Record the
    predecessor and takeover time in `STATE.md`.
 6. Send the HANDOFF "Broadcast" text to every live unit in the register
@@ -204,8 +201,7 @@ update as an enforced writer fence or infer that a Desktop session is dead.
    brief on disk and apply only the authorized parts of its orphan plan. A
    register row never authorizes a connector, a Desktop task or a message to
    a person.
-7. Restore `watch_pull_request` for the PRs this role merges. Use
-   `bun run beep yeet job wait <id>` only for detached non-merge jobs.
+7. Restore `watch_pull_request` for the PRs this role merges.
    `list_scheduled_tasks` covers the project, including wakes still bound
    to the predecessor’s thread. For each pending one-time wake the
    predecessor owned, rebind it with
@@ -250,11 +246,7 @@ operator can override.
 The composer's "Auto balance" is separate: it places new human threads and never
 `delegate_task` work.
 
-On the host itself, heavy commands need no wrapper. Yeet's full, merged-preview
-and review-fix proofs wait for weighted admission from the machine-wide quality
-scheduler before they start, and run in `agent-run-<ticket>.scope` under
-`agent-runs.slice` when the user manager allows it; `bun run beep quality
-scheduler status` shows the queue.
+Run `bun run beep quality scheduler status` to see the queue.
 Other commands, such as `quality package-verify` and coverage runs, are not
 admitted yet. Run them directly and apply the load check above and the AGENTS.md
 constrained-compute rule. Do not put
@@ -266,11 +258,11 @@ Where each event is recorded, in the order it happens:
 
 | Event | Record | Then |
 | --- | --- | --- |
-| An owner asks for an S11 or stack merge, a version bump opens, or a PR has no owner left | HANDOFF "Merges this role owns" row; STATE line | Every other PR is merged by its owner, who sends no "final" report (R19). Record the SHA and watch the PR with `watch_pull_request`. For a missing owner apply "Ownership before take-over" first. |
-| A PR is stuck for 60 minutes | STATE line | The `pr-stuck` T3 workflow on the workstation (`~/.t3/workflows/pr-stuck.ts`, every 10 minutes, no model call) messages the owner's thread at 30 minutes, this role's thread at 60 and the operator's desktop at two hours. At take-over confirm it with `t3 workflow list` and run `t3 workflow store set pr-stuck/orchestrator '"<thread id>"'`; T3 needs Settings → Labs → Workflows on. Where it does not run, read `bun run beep yeet gate-table` each time you are woken and apply the same times yourself. Read the PR and the owner's thread, then remove the cause: wake or replace the owner, fix the inherited red, or ask the operator. |
-| Gate met on a PR this role merges | `bun run beep pr merge <pr> --head <sha>`. Never use timers or bare `gh pr merge`. | It reads the head, the draft state, the checks, the threads and the 20-minute window again right before it merges, and prints every hold; route it. A red check that is not required holds until `--allow-red "<check>=<attribution>"` names it. GitHub checks the ruleset after it accepts, so read the PR before you act on a merge that failed late or did not settle. Three cases still use the old gate, `bun run beep yeet merge-gate <pr> <sha>`: an S11 merge (`--relaxed`: pending checks and inherited reds, required ones included, are recorded with their attribution; a red the PR introduced holds as `own-red`), a fix that unblocks main (`--force-window`), and a native stack. A stack is gated from the top: `merge-gate <top-pr> <sha>` lands both layers in one push, refuses `--relaxed`, and holds a lower layer with an open layer above it unless the owner asks for `--alone`. Tell the owner `MERGED <sha>`; they clean up as the yeet skill says under "After the merge". PRs on the same goal packet merge one at a time, never as a burst (B4, 2026-11-05): run `bun run beep yeet siblings <pr>`, tell each sibling's owner to merge `origin/main` now, and wait for that push before you merge the next one. |
+| A version bump opens, or a PR has no owner left | HANDOFF "Merges this role owns" row; STATE line | Every other PR is merged by its owner, who sends no "final" report (R19). Record the SHA and watch the PR with `watch_pull_request`. For a missing owner apply "Ownership before take-over" first. |
+| A PR is stuck for 60 minutes | STATE line | The `pr-stuck` T3 workflow on the workstation (`~/.t3/workflows/pr-stuck.ts`, every 10 minutes, no model call) messages the owner's thread at 30 minutes, this role's thread at 60 and the operator's desktop at two hours. At take-over confirm it with `t3 workflow list` and run `t3 workflow store set pr-stuck/orchestrator '"<thread id>"'`; T3 needs Settings → Labs → Workflows on. Where it does not run, read `bun run beep pr list` each time you are woken and apply the same times yourself. Read the PR and the owner's thread, then remove the cause: wake or replace the owner, fix the inherited red, or ask the operator. |
+| Gate met on a PR this role merges | `bun run beep pr merge <pr> --head <sha>`. Never use timers or bare `gh pr merge`. | It reads the head, the draft state, the checks, the threads and the 20-minute window again right before it merges, and prints every hold; route it. A red check that is not required holds until `--allow-red "<check>=<attribution>"` names it. GitHub checks the ruleset after it accepts, so read the PR before you act on a merge that failed late or did not settle. Tell the owner the merged SHA. Merge one sibling at a time and wait for the others to update from main. |
 | New review thread | None | The owner's own watch wakes it, so do not relay the thread. In rounds 1 and 2 the owner fixes every actionable finding in the PR; from round 3 only P1 and worse hold the merge and smaller ones go into its next PR the same day (AGENTS.md "Fix findings where they are found"). Follow "Finding an owner" only when the thread stays unanswered. |
-| Red check | STATE line with attribution | Read the red job (`bun run beep ci failures --pr <n>`). Introduced → the owner fixes it without a message from you. Inherited → declare one consolidated unblocker for the red episode: label it `unblocks-main` (only the orchestrator applies it, one PR per episode), record its owner in the register, cancel the runs of PRs that must re-run anyway with `gh run cancel <run>` (pull-request runs only, never a `refs/heads/main` run, queued or running), merge it first (`yeet merge-gate <pr> <sha> --force-window` allowed), then every dependent owner merges main once. A required red on main gets that owner and fix PR the same working day (S11 deadline). Environment → rerun. Record the attribution; it is the `--tolerate` text if the lane is non-required. |
+| Red check | STATE line with attribution | Read the red job (`bun run beep ci failures --pr <n>`). Introduced → the owner fixes it without a message from you. Inherited → declare one consolidated unblocker for the red episode: label it `unblocks-main` (only the orchestrator applies it, one PR per episode), record its owner in the register, cancel the runs of PRs that must re-run anyway with `gh run cancel <run>` (pull-request runs only, never a `refs/heads/main` run, queued or running), merge it first, then every dependent owner merges main once. A required red on main gets that owner and fix PR the same working day. Environment → rerun. Record the attribution. |
 | Conflict | STATE line; brief if generated files are involved | Owner merges `origin/main` now, whatever its brief says about acceptance or merge authority (B1, 2026-11-05): a conflict is never parked on a "primary accepts and merges" arrangement, and no brief may forbid the catch-up merge. Generated files are regenerated, never hand-merged. If the owner is unavailable, hold ownership and apply "Ownership before take-over" before any successor changes the lane. |
 | Operator ruling | HANDOFF rulings, date, source and superseded ruling, plus a brief to affected sessions via `t3_thread_send` | Relay verbatim. Peer messages never widen permissions. |
 | Money question | HANDOFF "Pending operator decisions"; fleet desk `decisions/<slug>` | Relay the answer verbatim to the asking session. |
@@ -285,20 +277,14 @@ a goal packet has at most three concurrently open PRs. Every merge forces every
 other open sibling on the packet into a catch-up merge (k siblings cost
 k(k-1)/2 catch-ups; the eleven siblings of 2026-11-04 stalled 43 hours), so a
 fourth change to a packet is sequenced behind one of the three in the same
-lane. Do not open new stacks: a two-week pilot found too few uses to earn
-their cost. Fold a dependency into the open parent or keep
-it local and publish on `main` after the parent lands.
-Both PRs in an existing stack count toward the cap. Refuse a brief
-that would open a fourth sibling; route the work to an existing lane instead.
-`bun run beep yeet siblings <pr>` lists a PR's open packet siblings and the
-files each would conflict on against `origin/main`.
+lane. Stacked pull requests have ended.
 
 Use `watch_pull_request` for each PR this role merges, and for no other.
 When a watch update indicates readiness, check the recorded head and run
 `bun run beep pr merge <pr> --head <sha>` yourself. If only the review
 window remains, schedule one wake at its expiry to reassess readiness.
 Never schedule the merge itself or poll for readiness. Use
-`bun run beep yeet gate-table` for a snapshot. Treat `threads=?` as unknown.
+`bun run beep pr list` for a snapshot. An unread thread count is unknown.
 
 Rulings in force since 2026-10-06 (verbatim sources in
 `~/.claude/memory/beep-effect/feedback-review-window-before-merge.md` and
@@ -307,33 +293,8 @@ inside 20 minutes of ready or the last push (a proven clean merge of the base
 keeps the earlier push, AGENTS.md "Mergeable"); only money escalates; review
 findings are fixed in the PR, never deferred to follow-up issues outside the
 AGENTS.md exceptions (2026-10-24), and from review round 3 only P1 and worse
-hold the merge (R19, 2026-12-25); non-required Heavy/Coverage reds merge over
-only with a written
-attribution. Since S11 (2026-10-09; standing repo-wide with a
-same-day deadline since 2026-10-13, AGENTS.md "Mergeable"), required reds
-merge over too, each recorded with its attribution, and every required red on
-`main` gets a named owner and a fix PR the same working day. Run S11 merges
-with `bun run beep yeet merge-gate <pr> <sha> --relaxed [--tolerate
-"<check>=<attribution>"]`. It keeps the head, draft, conflict, ruleset, window
-and thread holds, still holds a head on which no required check has run yet,
-merges over pending checks and inherited reds (the same check red, pending or
-absent on both the merge-base commit and the base tip, attributed by
-`--tolerate` or the PR body's "Inherited reds (S11)" section stamped with this
-head, or any red on an `unblocks-main` PR), holds as
-`own-red` on a required red the PR introduced (since 2026-11-02, when #2522 and
-#2526 merged over their own reds and each needed an unblocker), records each
-merged-over check with its attribution (the `--tolerate` text, else the
-merge-base evidence, else the S11 default) in the merge line and a PR comment,
-and cancels the merged head's leftover runs. It is the only merge that sends
-`bypass_rules: true`, and only when it records at least one check that was
-not green; the merge line and the comment say a bypass was requested. It supersedes the
-relaxed gate script in `~/.cache/beep/orchestrator/bin/`. An S11 PR still has
-to leave draft first: when `pr ready` refuses on a required red inherited
-from `main`, the owner runs `bun run beep pr ready <n>
---inherited "<check>=<attribution>"`. It records each inherited red in the PR
-body before the flip and still requires every review thread to be answered,
-except a hold only the PR's author has commented on, which is a warning;
-the orchestrator copies those attributions into the `--tolerate` text.
+hold the merge (R19, 2026-12-25). Only Benjamin may merge while the checks
+themselves are broken, on the GitHub page. Never skip the review window.
 
 Two more operator rulings from 2026-10-06 (verbatim, relayed by the
 orchestrator session):
@@ -351,16 +312,7 @@ orchestrator session):
   GitHub identity. The CLI also supports an approved alternate token or App
   identity; verify the selected identity before claiming independent headroom.
   GraphQL is for what REST cannot do (review-thread state, thread replies and
-  resolution, ready-for-review flips) and goes through a budget guard, never a
-  loop. The operator originally requested "add to beep's yeet command or a
-  new command and configure it to perform common operations for us going
-  forward using the rest api" and said "for now I say just install".
-  Yeet's GitHub operations are now implemented through `@beep/github`; their
-  current behavior is defined in `commands/Yeet/Gh.command.ts` and
-  `commands/Yeet/internal/GhOps.ts` under the repo CLI. The earlier
-  `@effected/github`/Effect 4.0.1 plan is historical context, not the current
-  dependency contract. Keep GraphQL calls one-shot and treat a refused or
-  rate-limited read as unknown.
+  resolution and ready-for-review flips). Treat a failed or rate-limited read as unknown.
 
 ## Sweep
 
@@ -401,7 +353,7 @@ leaves a red check or a review thread to the owner's own watch.
    - Scratchpad script → move it into the repo CLI or into
      `~/.cache/beep/orchestrator/bin/`; register nothing, record the path in
      HANDOFF "Next actions".
-2. Update `HANDOFF.md` by hand. Copy the current `bun run beep yeet gate-table`
+2. Update `HANDOFF.md` by hand. Copy the current `bun run beep pr list`
    output into the gate snapshot. Refresh holder, rulings, register, journal
    pointer, merges this role owns, pending operator decisions,
    ordered next actions, recipes, communication routes and broadcast text
@@ -428,7 +380,7 @@ leaves a red check or a review thread to the owner's own watch.
 ## What it is not
 
 - Not a merge button: a hold of `pr merge` is routed, never overridden by
-  hand. `yeet merge-gate --force-window` has exactly one use.
+  hand.
 - Not an operator proxy: a ruling is relayed verbatim with its date, never
   paraphrased into a wider permission.
 - Not a reader: anything larger than the gate table is delegated to an agent

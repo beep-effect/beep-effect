@@ -116,7 +116,7 @@ On a pull request the job's
 lane gate reads the `skills` row of the change-profile pattern data and passes
 `--skip-skills-lock` when the diff touches none of its paths (skills, mirror,
 lock, Codex configuration, the `skills` command, the
-`@beep/ai-sync` schemas it decodes frontmatter with and the gate's own sources). Pushes, local replays and `yeet final-check` always run it.
+`@beep/ai-sync` schemas it decodes frontmatter with and the gate's own sources). Pushes and local replays always run it.
 
 On code pull requests, Change Profile also reports per-lane relevance
 (`codegen_relevant`, `sast_relevant`, `security_relevant`) from the `lanes`
@@ -132,7 +132,7 @@ GitHub-settings verdicts stay on every main push, because a push always gets
 the full profile.
 
 The schema-owned patterns in `CiOperational.schemas.ts`, their generated JSON
-projection, the pre-install change profile and Yeet's publication classifier use
+projection and the pre-install change profile use
 the same path policy. Regenerate the projection with `bun run beep ci patterns
 --write` after changing that policy. A compiled CI binary reads the checkout's
 projection, so a change to the pattern data does not need a new binary release.
@@ -274,18 +274,6 @@ Disable it with the repository variable `BEEP_RERUN_RUNNER_LOSS=false`
 once. Before re-running a job by hand, check the run's `run_attempt` so the
 automatic rerun is not duplicated.
 
-### Known gap: yeet monitor misses mid-job evictions
-
-`detectGithubJobShapeClass` in
-`packages/tooling/tool/cli/src/commands/Ci/JobShape.ts` classifies a job
-as `runner-loss` only when *every* step has a null conclusion. A Spot eviction
-in the middle of a job leaves the earlier steps (`Set up job`, checkout, setup)
-at `success`, and only the running step and later steps at null. The rule
-therefore does not match, and `yeet monitor`'s `runner-loss` fingerprint misses
-these jobs. Evidence: run 36763005302 attempt 1, where Lint Policy, Coverage
-Regression and Docgen were all lost after setup succeeded. The automatic rerun
-above detects these jobs by annotation instead. Changing the shape rule is
-tracked as a follow-up.
 
 ## Termination credential access
 

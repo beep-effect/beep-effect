@@ -1,7 +1,7 @@
 /**
  * Schema-first models for the worktree roots the removal fence admits.
  *
- * `beep worktree remove` and `beep yeet sweep --retire` remove only a
+ * `beep worktree remove` removes only a
  * registered linked worktree that sits directly under one of its clone's
  * worktree roots. This module names those roots and where each came from.
  *

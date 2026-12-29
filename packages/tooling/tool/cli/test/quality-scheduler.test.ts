@@ -72,6 +72,7 @@ import {
   reapAdmissionState,
   releaseAdmissionJournalLockForTesting,
   repoRunSafeArtifactName,
+  SchedulerAttemptTerminated,
   setAdmissionEvictionProtocol,
   tryCreateExclusiveForTesting,
   validatePrivateCoordinationDirectory,
@@ -81,13 +82,6 @@ import {
   YeetAdmissionTicket,
 } from "@beep/repo-cli/test/RepoRun";
 import { UUID } from "@beep/repo-cli/test/SharedInternals";
-import {
-  attemptJournalPath,
-  decodeYeetAttemptJournalEvent,
-  RepoRunContext,
-  TurboPlanSnapshot,
-  YeetAttemptJournalEvent,
-} from "@beep/repo-cli/test/Yeet";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
 import { fcRuns } from "@beep/test-utils";
 import { currentHostPlatform, HostProcessPlatform } from "@beep/utils";
@@ -132,6 +126,7 @@ import * as Tuple from "effect/Tuple";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestConsole from "effect/testing/TestConsole";
 
+const decodeTermination = S.decodeUnknownEffect(S.fromJsonString(SchedulerAttemptTerminated));
 const decodeUUID = S.decodeEffect(UUID);
 const encodeUnknownAdmissionJournalEventJson = S.encodeUnknownEffect(S.fromJsonString(AdmissionJournalEvent));
 const decodeLegacyAdmissionJournalEvent = S.decodeUnknownEffect(
@@ -353,7 +348,7 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
     const text = yield* fs.readFileString(attemptJournalPathForCheckout5);
     return yield* Effect.forEach(
       pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty)),
-      (line) => decodeYeetAttemptJournalEvent(line),
+      (line) => decodeTermination(line),
       { concurrency: 1 }
     );
   });
@@ -4789,7 +4784,7 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
             const readFileString178 = yield* fs.readFileString(attemptJournalPathForCheckout277);
             const attemptLines = pipe(readFileString178, Str.split("\n"), A.filter(Str.isNonEmpty));
             expect(attemptLines).toHaveLength(1);
-            const decodedYeetAttemptJournalEvent = yield* decodeYeetAttemptJournalEvent(attemptLines[0]);
+            const decodedYeetAttemptJournalEvent = yield* decodeTermination(attemptLines[0]);
             expect(decodedYeetAttemptJournalEvent).toMatchObject({
               _tag: "attempt-terminated",
               reason: "lease-eviction",
@@ -4958,25 +4953,11 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
               ] as const,
               ([branch, reason]) =>
                 Effect.gen(function* () {
-                  const context = RepoRunContext.make({
-                    repoRoot: checkoutRoot,
-                    cwd: checkoutRoot,
-                    base: "origin/main",
-                    head: "HEAD",
-                    branch,
-                    packetDir: ".beep/yeet",
-                    originalArgv: [],
-                    turbo: TurboPlanSnapshot.make({
-                      graphHealthStatus: "ok",
-                      graphHealthWarnings: [],
-                      tasks: [],
-                    }),
-                  });
-                  const attemptJournalPath182 = yield* attemptJournalPath(context);
+                  const attemptJournalPath182 = yield* attemptJournalPathForCheckout(checkoutRoot, branch);
                   const text = yield* fs.readFileString(attemptJournalPath182);
                   const rows = yield* Effect.forEach(
                     pipe(text, Str.split("\n"), A.filter(Str.isNonEmpty)),
-                    (line) => decodeYeetAttemptJournalEvent(line),
+                    (line) => decodeTermination(line),
                     { concurrency: 1 }
                   );
                   expect(rows).toHaveLength(1);
@@ -4996,7 +4977,7 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
                 stage: O.some("pre-push"),
               };
               assertDefined(actualProjection);
-              const expectedVariant = YeetAttemptJournalEvent.guards["attempt-terminated"](actualProjection);
+              const expectedVariant = S.is(SchedulerAttemptTerminated)(actualProjection);
               assertTrue(expectedVariant);
               deepStrictEqual<typeof expectedProjection>(
                 Struct.pick(actualProjection, [
@@ -5019,7 +5000,7 @@ it.layer(Layer.mergeAll(PlatformLayer, SchedulerCommandLayer), { concurrent: fal
                 stage: O.some("hosted"),
               };
               assertDefined(actualProjection);
-              const expectedVariant = YeetAttemptJournalEvent.guards["attempt-terminated"](actualProjection);
+              const expectedVariant = S.is(SchedulerAttemptTerminated)(actualProjection);
               assertTrue(expectedVariant);
               deepStrictEqual<typeof expectedProjection>(
                 Struct.pick(actualProjection, [

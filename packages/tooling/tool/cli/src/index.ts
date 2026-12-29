@@ -281,14 +281,14 @@ export {
   worktreeCommand,
 } from "./commands/Worktree/index.ts";
 /**
- * Yeet quality feedback and publish command.
+ * Legacy pull request command names.
  *
  * @category cli-commands
  * @since 0.0.0
  */
 export {
   /**
-   * Yeet quality feedback and publish command.
+   * Legacy pull request command names.
    *
    * @category cli-commands
    * @since 0.0.0

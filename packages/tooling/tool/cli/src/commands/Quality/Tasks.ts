@@ -1101,9 +1101,7 @@ const validateCoverageFileIdentityTaskOptions = Effect.fn("QualityTasks.validate
  * Collects the changed files on both sides of the three-dot range plus the
  * dirty worktree, narrows a row-only coverage baseline edit to the packages
  * whose rows changed, and hands both to the shared workspace planner. The
- * affected coverage subprocess, hosted Test Unit planning and the
- * `yeet final-check` noop probe all call this one function, so a `noop` here
- * is the subprocess's `noop`.
+ * affected coverage subprocess and hosted Test Unit planning share this function.
  *
  * The row-delta line reports the baseline diff only; the planner's scope line is
  * the authority on what runs, since a row can still force `full` or `noop`.
@@ -1236,8 +1234,8 @@ const isCoverageExplicitScopeArg = (arg: string): boolean =>
  * Caller-pinned arguments (`--filter`, `--since`, `--affected`,
  * `--write-baseline`, `--replace-all`, `--add-missing-files-only`) win and
  * resolve as written. Otherwise CI and the `--full` opt-in take the sharded
- * whole-workspace proof, and a bare local run plans against the merge base,
- * the same affected plan `yeet final-check` trusts. Hosted Test Unit stays
+ * whole-workspace proof, and a bare local run plans against the merge base.
+ * Hosted Test Unit stays
  * the proof of record either way; the local default only changes what a bare
  * invocation measures, and it says so on its first `[beep-cli]` line.
  *
@@ -2893,7 +2891,7 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  *
  * Report-only selection only schedules possible skips: each lane still proves
  * its scanners' current inputs unchanged before its subprocess is omitted, and
- * every unknown axis fails closed. When the Yeet lane-report side channel is set,
+ * every unknown axis fails closed. When the lane-report side channel is set,
  * the GitHub-check report is written to its own file beside the lane report
  * instead of stdout.
  *
@@ -2937,7 +2935,7 @@ export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGit
  *
  * **Details**
  *
- * When a parent Yeet step names the lane-report side channel
+ * When a parent step names the lane-report side channel
  * (`BEEP_YEET_INNER_LANE_REPORT_PATH`), each lane is journalled under it as it
  * finishes and those files are the record; the summary envelope prints to stdout
  * only for a bare terminal run.

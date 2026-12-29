@@ -261,7 +261,6 @@ anticipates the class (for example a `[.border-b]:pb-6` hook).
 | Where | What runs | Gate |
 | --- | --- | --- |
 | Hosted `check.yml` **Repo Sanity** (required) | the `ci:repo-sanity:shadcn` step of `bun run beep ci lane repo-sanity` -> `turbo run lint:shadcn --summarize` | Merge-blocking on pull requests and pushes to main. Skipped only on goals-only diffs, where Repo Sanity runs just the private home path law. The lane's step group runs every step and fails with all reds, so an earlier Repo Sanity red cannot hide a shadcn finding. |
-| `yeet final-check` (Repo Sanity gate) | the same `ci lane repo-sanity` body | Replays the hosted step locally before a PR is flipped ready. |
 
 Repo Sanity is the only hosted owner: the
 non-required **Shadcn Lint** job retired, and `lint:shadcn` left the Lint Policy

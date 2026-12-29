@@ -696,6 +696,31 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), {
       }).pipe(provideSpawner(ghSpawner({})), provideBuilt(transport.layer));
     });
 
+    it.effect("reads the endpoint when gh is not installed", () => {
+      const transport = erroredLaneRoutes(() => ({ text: laneEndpointLog(coverageReport) }));
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-no-gh-");
+        assertInclude(A.join(lines, "\n"), "cause coverage-ratchet:");
+      }).pipe(
+        provideSpawner(ScriptedSpawner.make((command) => ScriptedSpawner.notFound(command))),
+        provideBuilt(transport.layer)
+      );
+    });
+
+    it.effect("keeps gh's failing steps when neither log carries an error line", () => {
+      const transport = erroredLaneRoutes(() => ({ text: unboundedEndpointLog }));
+      const stdout = A.join(
+        A.map(coverageReport, (line) => `Heavy / Coverage\tRun lane\t2026-12-24T13:26:51.0000000Z ${line}`),
+        "\n"
+      );
+      return Effect.gen(function* () {
+        const lines = yield* printedFor("beep-ci-failures-no-error-line-");
+        const text = A.join(lines, "\n");
+        assertInclude(text, "saved log (failing steps only (gh run view --log-failed))");
+        assertInclude(text, "cause coverage-ratchet:");
+      }).pipe(provideSpawner(ghSpawner({ "109": { stdout, exit: 0 } })), provideBuilt(transport.layer));
+    });
+
     it.effect("reads the endpoint when gh prints the whole job under UNKNOWN STEP, and gh's answer without one", () => {
       const printed = ["##[group]Run bun install", "installed", ...coverageReport];
       const gh = { "109": { stdout: unslicedGhLog(printed), exit: 0 } };

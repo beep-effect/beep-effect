@@ -21,8 +21,7 @@ import {
   WorktreeDirtyError,
   WorktreeExistsError,
 } from "@beep/repo-cli/commands/Worktree/Worktree.errors";
-import { YeetCommandError } from "@beep/repo-cli/commands/Yeet/Yeet.errors";
-import { CliJsonError, CliReportedExit, FsGuardError, StdinDocumentError } from "@beep/repo-cli/test/Cli";
+import { CliJsonError, CliReportedExit, FsGuardError } from "@beep/repo-cli/test/Cli";
 import { RegistrationGeometryError } from "@beep/repo-cli/test/DeletePackage";
 import { CaptureCommandTimedOutError, CapturePipeWedgedError } from "@beep/repo-cli/test/Process";
 import { QualityArtifactGeneratorError, TurboConfigProofError } from "@beep/repo-cli/test/Quality";
@@ -364,22 +363,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
 
     expectDeclaredEquivalence(WorktreeExistsError, first, second, different);
   });
-  it("compares YeetCommandError by declared fields", () => {
-    const first = YeetCommandError.make({
-      message: "same",
-      cause: "cause-a",
-    });
-    const second = YeetCommandError.make({
-      message: "same",
-      cause: "cause-b",
-    });
-    const different = YeetCommandError.make({
-      message: "different",
-      cause: "cause-a",
-    });
-
-    expectDeclaredEquivalence(YeetCommandError, first, second, different);
-  });
   it("compares CliReportedExit by declared fields", () => {
     const first = CliReportedExit.make({
       message: "same",
@@ -455,19 +438,6 @@ describe("repo-cli tagged-error declared equivalence", () => {
     });
 
     expectDeclaredEquivalence(RegistrationGeometryError, first, second, different);
-  });
-  it("compares StdinDocumentError by declared fields", () => {
-    const first = StdinDocumentError.make({
-      message: "same",
-    });
-    const second = StdinDocumentError.make({
-      message: "same",
-    });
-    const different = StdinDocumentError.make({
-      message: "different",
-    });
-
-    expectDeclaredEquivalence(StdinDocumentError, first, second, different);
   });
   it("compares CapturePipeWedgedError by declared fields", () => {
     const first = CapturePipeWedgedError.make({

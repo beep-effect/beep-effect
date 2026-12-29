@@ -29,31 +29,6 @@ Its existing claimed/reviewed guards suppress duplicate review work. The
 existing PR-opened and PR-pushed routine remains enabled; it ignores drafts
 and has no ready-event listener.
 
-`yeet ready` uses the comment route only for a PR authored by `kriegcloud` in
-that repository, while authenticated as `kriegcloud`. It first verifies the
-normal exact-head final-check receipt and ready gate. Before posting, it reads
-the complete comment and ready-event timelines and confirms the live head and
-ready state again. A previous request counts only when its entire body is the
-canonical visible sentence plus marker, its author is the authenticated account,
-and its timestamp is strictly later than the latest ready transition. A marker posted while draft,
-a marker before a later redraft/ready cycle, and an ambiguous same-second
-marker do not establish a delivered request. A missing ready transition, or a
-latest draft event without a later ready transition, is unknown and requires retry or a verified manual request.
-
-Running `yeet ready` again on an already-ready PR can repair a missing request
-after verifying its proof. Covered requests do not create commits, push, or
-change staged files. An API failure produces a warning and retry/manual-comment
-guidance; it never silently changes to a push or claims a review completed.
-For other known authors or repositories, the S32 empty-commit fallback remains
-available immediately after a real draft-to-ready flip. Already-ready calls
-never repeat that push. Expand the named code policy only after configuring
-and verifying the corresponding routine allowlist.
-
-The comment route has local scripted and real-Git safety controls. A live
-request and resulting exact-head reviewer check remain deployment acceptance
-steps; this documentation does not claim that a posted request is a completed
-review or a measured end-to-end speedup.
-
 ## Workstation setup checklist
 
 1. On DankStation, confirm `gh api user --jq .login` says `kriegcloud` and that
@@ -180,7 +155,7 @@ head SHA and the full base SHA GitHub reports for the PR; this binding landed in
 #1805) and the title `Reviewing…`. The merge gate accepts only a successful run
 from the required App whose `external_id` matches that exact triple, so a
 reviewer build older than #1805, which wrote `pr-123-<sha7>`, can never satisfy
-`beep reviewer gate` or `yeet merge`. Completion uses a
+`beep reviewer gate`. Completion uses a
 title such as `4/5 · L2 · P0 0 · P1 0 · P2 2`; `auto` fails when `p0+p1 > 0` and
 succeeds otherwise. Optional `--annotations-file annotations.json` accepts an array
 of Checks API annotations. Batches contain at most 50 annotations and are appended
@@ -248,9 +223,7 @@ and restart review if the head changes. The gate reads the effective base-branch
 ruleset and, once required, accepts only the newest `beep-reviewer` run from the
 specified integration id on the current head with `completed/success`. It checks
 the head again after reading runs. Unknown or unbound required App identity holds.
-Both `yeet merge` and `yeet merge-gate` call this same gate immediately before
-their head-pinned merge, including `--relaxed` S11 merges. There is no tracked
-implementation of the external `beep-fleet-orchestrator` daemon in this monorepo;
+There is no tracked implementation of the external fleet orchestrator in this monorepo.
 its deployment must invoke the `l0` and `gate` commands as described above.
 
 While the ruleset does not list the source-bound required check, the shared merge
@@ -262,8 +235,7 @@ bypass actors makes the software gate necessary for the fleet's privileged App.
 
 When the reviewer cannot run, for example because the model quota behind it is
 exhausted, remove its required check instead of waiting. The merge gate follows
-the ruleset, so this one change releases both GitHub's required check and the
-`yeet merge` / `yeet merge-gate` software gate. The reviewer may keep posting
+ruleset. The reviewer may keep posting
 checks and comments; they become advisory.
 
 ```sh

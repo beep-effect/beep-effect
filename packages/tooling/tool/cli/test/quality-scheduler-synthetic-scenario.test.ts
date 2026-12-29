@@ -18,13 +18,13 @@ import {
   provideRuntimeRootForTesting,
   RuntimeRootChoice,
   reapAdmissionState,
+  SchedulerAttemptTerminated,
   setAdmissionEvictionProtocol,
   withQualityAdmission,
   YeetAdmissionLease,
   YeetAdmissionTicket,
 } from "@beep/repo-cli/test/RepoRun";
 import { UUID } from "@beep/repo-cli/test/SharedInternals";
-import { decodeYeetAttemptJournalEvent } from "@beep/repo-cli/test/Yeet";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -53,6 +53,7 @@ import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 
 // Ruling 10's synthetic producer: admission rows come from the real scheduler.
+const decodeTermination = S.decodeUnknownEffect(S.fromJsonString(SchedulerAttemptTerminated));
 const isAdmissionJournalLeaseEvictedV3 = S.is(AdmissionJournalLeaseEvictedV3);
 const isAdmissionJournalTicketEvictedV3 = S.is(AdmissionJournalTicketEvictedV3);
 const isAdmissionJournalReleasedV3 = S.is(AdmissionJournalReleasedV3);
@@ -111,7 +112,7 @@ const readAttemptJournalEvents = Effect.fnUntraced(function* (checkoutRoot: stri
   const fs = yield* FileSystem.FileSystem;
   const attemptJournalPathForCheckout29 = yield* attemptJournalPathForCheckout(checkoutRoot, branch);
   const readFileString5 = yield* fs.readFileString(attemptJournalPathForCheckout29);
-  return yield* Effect.forEach(journalLines(readFileString5), (line) => decodeYeetAttemptJournalEvent(line), {
+  return yield* Effect.forEach(journalLines(readFileString5), (line) => decodeTermination(line), {
     concurrency: 1,
   });
 });

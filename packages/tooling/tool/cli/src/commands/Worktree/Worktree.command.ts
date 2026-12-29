@@ -32,7 +32,6 @@ import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
 import { patientGit } from "../../internal/repo-run/PatientGit.ts";
 import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
 import { runRepoCommandCapture, runRepoCommandStreamingCapture } from "../../internal/repo-run/RepoRun.executor.ts";
-import { renderAttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.ts";
 import { resolveWorktreeRemovalRoots, worktreeRemovalCandidates } from "./internal/RemovalRoots.ts";
 import { WORKTREES_ROOT_SUFFIX } from "./Worktree.constants.ts";
 import { WorktreeCommandError, WorktreeExistsError } from "./Worktree.errors.ts";
@@ -100,9 +99,7 @@ const isWithin = (path: Path.Path, root: string, candidate: string): boolean =>
  * a holder, and later steps run against the main checkout anyway) and the
  * exemption records the self-removal, the one case in which the fence also
  * leaves an idle Claude Desktop Terminal panel shell standing in the
- * checkout. `yeet sweep --retire` and `worktree remove` share this so a
- * desktop session can retire its own lane through either, while every other
- * holder still refuses the removal.
+ * checkout. Every other holder still refuses the removal.
  *
  * **Example** (Build the exemption effect)
  *
@@ -632,10 +629,8 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
   receipt: WorktreeRemovalReceipt,
   archive: boolean
 ) {
-  const attemptJournals = O.map(receipt.attemptJournals, renderAttemptJournalExport);
   if (!archive) {
     yield* Console.log(`Removed worktree ${receipt.targetPath}`);
-    yield* O.match(attemptJournals, { onNone: () => Effect.void, onSome: (line) => Console.log(line) });
     yield* Console.log(
       O.match(receipt.branch, {
         onNone: () => "Branch retained; delete it manually when ready.",
@@ -685,7 +680,6 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
       }
     }),
   });
-  yield* O.match(attemptJournals, { onNone: () => Effect.void, onSome: (line) => Console.log(`  ${line}`) });
   yield* Console.log(`  removed: ${receipt.targetPath}`);
   yield* Effect.forEach(
     receipt.idleTerminalShells,
@@ -787,7 +781,7 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
   const registered = A.filter(candidates, (candidate) => A.some(context.entries, (entry) => entry.path === candidate));
   if (A.length(registered) > 1) {
     return yield* WorktreeCommandError.make({
-      message: `${A.join(registered, " and ")} are registered worktrees named ${name}; retire the one you mean by path with \`bun run beep yeet sweep --retire --lane <path>\` or rename one.`,
+      message: `${A.join(registered, " and ")} are registered worktrees named ${name}; rename one.`,
       path: managedTarget,
     });
   }
@@ -807,9 +801,6 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
     });
   }
   const branch = O.flatMap(removed, (entry) => O.fromNullishOr(entry.branch));
-  // The same exemption `yeet sweep --retire` grants: the invoker's ancestry
-  // and its proven session are the party asking, so a desktop session removes
-  // its own lane, while any other holder still refuses the removal.
   const exemptInvoker = yield* invokerExemption(targetPath, context.mainCheckout);
   const receipt = yield* removalService.remove(
     WorktreeRemovalRequest.make({
@@ -880,7 +871,7 @@ const worktreeRemoveCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Remove a sibling, nested or T3 worktree, optionally preserving dirty or unpushed residue first; the archive fence exempts the invoking session the way yeet sweep --retire does"
+    "Remove a sibling, nested or T3 worktree, optionally preserving dirty or unpushed residue first; the archive fence exempts the invoking session"
   ),
   Command.provide(WorktreeRemovalServiceLive)
 );
