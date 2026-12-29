@@ -183,6 +183,37 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "120 s
     );
 
     it.effect(
+      "asks a referenced project without a source index only for its output folder",
+      Effect.fnUntraced(function* () {
+        const fixture = yield* writeFixtureRepo();
+        yield* writeFile(fixture.root, "packages/upstream/src/server/index.ts", "export const upstream = 1;\n");
+
+        const unbuilt = yield* unbuiltReferences(fixture.consumerDir);
+        expect(unbuilt.missing).toBe(1);
+        expect(unbuilt.firstOutput).toBe("../upstream/dist");
+
+        yield* writeFile(
+          fixture.root,
+          "packages/upstream/dist/server/index.d.ts",
+          "export declare const upstream: number;\n"
+        );
+        yield* checkPackageReferencesBuilt(fixture.consumerDir);
+      })
+    );
+
+    it.effect(
+      "keeps asking for the declaration index of a project with a source index",
+      Effect.fnUntraced(function* () {
+        const fixture = yield* writeFixtureRepo();
+        yield* writeFile(fixture.root, "packages/upstream/src/index.ts", "export const upstream = 1;\n");
+        yield* writeFile(fixture.root, "packages/upstream/dist/other.d.ts", "export {};\n");
+
+        const unbuilt = yield* unbuiltReferences(fixture.consumerDir);
+        expect(unbuilt.firstOutput).toBe("../upstream/dist/index.d.ts");
+      })
+    );
+
+    it.effect(
       "passes silently once every referenced project has its declaration index",
       Effect.fnUntraced(function* () {
         const fixture = yield* writeFixtureRepo();

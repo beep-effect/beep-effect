@@ -51,14 +51,6 @@ export {
   InvalidIntegrityHashError,
   isValidIntegrityHash,
 } from "./IntegrityHash.ts";
-export {
-  BasicCredential,
-  basicCredentialFromPair,
-  InvalidBasicAuthUsernameError,
-  type RegistryCredential,
-  TokenCredential,
-} from "./RegistryCredential.ts";
-export { PartialReleaseAgeGate, ReleaseAgeGate } from "./ReleaseAgeGate.ts";
 export { DependencyResolutionError, WorkspaceResolver } from "./WorkspaceResolver.ts";
 
 /**

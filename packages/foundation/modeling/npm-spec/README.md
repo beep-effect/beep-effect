@@ -1,6 +1,6 @@
 # @beep/npm-spec
 
-The pure npm vocabulary as Effect schemas and service contracts: dependency specifiers, integrity hashes, release-age gates, registry credentials, and the `CatalogResolver` / `WorkspaceResolver` contracts that expand pnpm `catalog:` and `workspace:` specifiers. Nothing here performs IO. A package.json or lockfile model can depend on it without linking an HTTP client, a filesystem or a subprocess runner.
+The pure npm vocabulary as Effect schemas and service contracts: dependency specifiers, integrity hashes, and the `CatalogResolver` / `WorkspaceResolver` contracts that expand pnpm `catalog:` and `workspace:` specifiers. Nothing here performs IO. A package.json or lockfile model can depend on it without linking an HTTP client, a filesystem or a subprocess runner.
 
 ## Why this package
 
@@ -44,8 +44,6 @@ console.log(resolved.every(O.isNone)); // true
 - `DependencySpecifier`: an eleven-protocol classifier, a codec into a matchable tagged union that encodes back byte-for-byte, and the resolution statics `catalogNameOf`, `resolveWorkspace` and `workspaceTargetOf`.
 - `DependencyKind` / `DependencyField`: the short dependency kinds and the manifest field names.
 - `IntegrityHash` / `CorepackIntegrityHash`: integrity brands and `algorithmOf`.
-- `ReleaseAgeGate` / `PartialReleaseAgeGate`: pnpm's `minimumReleaseAge` gate as pure vocabulary, with `combine`, `filterVersions` and `isExcluded`.
-- `RegistryCredential` (`TokenCredential` | `BasicCredential`) and `basicCredentialFromPair`: the closed auth union registry reads and publishes share.
 
 ## Development
 
@@ -65,7 +63,7 @@ Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) 
 
 Ported from upstream `@effected/npm` (MIT, C. Spencer Beggs) through the effected port, then promoted from the scratchpad into this workspace package. The package [LICENSE](LICENSE) carries both the beep-effect and the upstream copyright notices.
 
-The promotion split upstream's package in two. These modules came here, with schema identities moved from `@beep/scratchpad/effected/npm/*` to `@beep/npm-spec/*`: `CatalogAssemblyError`, `CatalogResolver`, `DependencySection`, `DependencySpecifier`, `IntegrityHash`, `RegistryCredential`, `ReleaseAgeGate`, `WorkspaceResolver`, and the `index.ts` entrypoint with its `Default` layer.
+The promotion split upstream's package in two. These modules came here, with schema identities moved from `@beep/scratchpad/effected/npm/*` to `@beep/npm-spec/*`: `CatalogAssemblyError`, `CatalogResolver`, `DependencySection`, `DependencySpecifier`, `IntegrityHash`, `WorkspaceResolver`, and the `index.ts` entrypoint with its `Default` layer.
 
 The driver half, `NpmExecutor`, `NpmRegistry`, `PackagePublish`, `PackageTarball` and `PublishError`, waits for its first consumer, the mcpb-kit tarball. Restore it with `git checkout bb2134fcb952e07580c4cebf2586c901f090ef5b -- scratchpad/effected/npm scratchpad/test/npm`. Those modules reach `HttpClient`, `ChildProcessSpawner` and `@beep/commands`, and they import the vocabulary from this package. The lab's reachability suite asserted that no module here imports a driver module, `@beep/commands`, or the core HTTP and process modules.
 
@@ -77,7 +75,7 @@ The driver half, `NpmExecutor`, `NpmRegistry`, `PackagePublish`, `PackageTarball
 
 ### Deviations
 
-The module-level port deviations recorded in the scratchpad port carry over unchanged: Effect collections and helpers in place of native runtime operations, tagged errors, schema-derived models with `S.Opaque` statics, finite numeric domains, checked codec types, Effect-diagnostic-compliant constructors, per-module Effect imports, and `@beep/identity` annotations. On promotion, plain-data schemas became branded `S.Opaque` values (`TokenCredential`, `BasicCredential`, `PartialReleaseAgeGate` and the classified specifier variants), constructed with `X.make`, and option parameters accept `X.Encoded`.
+The module-level port deviations recorded in the scratchpad port carry over unchanged: Effect collections and helpers in place of native runtime operations, tagged errors, schema-derived models with `S.Opaque` statics, finite numeric domains, checked codec types, Effect-diagnostic-compliant constructors, per-module Effect imports, and `@beep/identity` annotations. On promotion, plain-data schemas became branded `S.Opaque` values (the classified specifier variants), constructed with `X.make`, and option parameters accept `X.Encoded`.
 
 ## License
 

@@ -13,6 +13,7 @@ import { buildPracticeKgBundle, PracticeKgOptions, PracticeKgToolkit } from "@be
 import { loadPracticeKgBundleContext, PracticeKgSelfCheckReport } from "@beep/law-practice-server/PracticeKgHost";
 import { runMcpbEntrypoint } from "@beep/mcpb-kit";
 import * as A from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { flow } from "effect/Function";
@@ -231,9 +232,32 @@ export const makePracticeKgSmokeBundle = Effect.fn("PracticeKgSmoke.makeFixtureB
   return bundleOut;
 });
 
+/**
+ * Process operations used by the compiled host conversations.
+ *
+ * **Example** (Read the process environment)
+ *
+ * ```ts
+ * import { SmokeProcess } from "./smoke.ts"
+ * import * as Effect from "effect/Effect"
+ * const environment = Effect.map(SmokeProcess, (host) => host.env)
+ * console.log(Effect.isEffect(environment))
+ * ```
+ *
+ * @category services
+ * @since 0.0.0
+ */
+export const SmokeProcess = Context.Reference<{
+  readonly env: Record<string, string | undefined>;
+  readonly spawn: (
+    argv: Array<string>,
+    options: Bun.Spawn.SpawnOptions<"ignore", "pipe", "inherit">
+  ) => { readonly stdout: ReadableStream<Uint8Array> | null; readonly exited: Promise<number> };
+}>($I`SmokeProcess`, { defaultValue: () => ({ env: Bun.env, spawn: (argv, options) => Bun.spawn(argv, options) }) });
+
 // decision: compiled-host-environment
-const compiledHostEnv = (): Record<string, string | undefined> => {
-  const ambientEnv: Record<string, string | undefined> = { ...Bun.env };
+const compiledHostEnv = (env: Record<string, string | undefined>): Record<string, string | undefined> => {
+  const ambientEnv: Record<string, string | undefined> = { ...env };
   return R.remove(R.remove(R.remove(ambientEnv, "PRACTICE_KG_BUNDLE_DIR"), "PRACTICE_KG_CORPUS_ROOT"), "NODE_PATH");
 };
 
@@ -242,6 +266,7 @@ const runCompiledHost = Effect.fn("PracticeKgSmoke.runCompiledHost")(function* (
   bundleOut: string,
   neutralCwd: string
 ) {
+  const host = yield* SmokeProcess;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const exeDir = path.dirname(executable);
@@ -257,7 +282,7 @@ const runCompiledHost = Effect.fn("PracticeKgSmoke.runCompiledHost")(function* (
     )
   );
   const substitute = substituteManifestTokens(exeDir, bundleOut);
-  const hostEnv = compiledHostEnv();
+  const hostEnv = compiledHostEnv(host.env);
 
   const requestMeta = `{"${PROTOCOL_VERSION_META_KEY}":"${MCP_PROTOCOL_VERSION}","${CLIENT_CAPABILITIES_META_KEY}":{},"${CLIENT_INFO_META_KEY}":{"name":"compiled-smoke","version":"0.0.0"}}`;
   const frame = (id: number, method: string, params: string): string =>
@@ -269,7 +294,7 @@ const runCompiledHost = Effect.fn("PracticeKgSmoke.runCompiledHost")(function* (
     `| "$1"`;
   const child = yield* Effect.try({
     try: () =>
-      Bun.spawn(["sh", "-c", pipeScript, "practice-kg-smoke", executable], {
+      host.spawn(["sh", "-c", pipeScript, "practice-kg-smoke", executable], {
         cwd: neutralCwd,
         env: {
           ...hostEnv,
@@ -372,6 +397,7 @@ const runCompiledHandshake = Effect.fn("PracticeKgSmoke.runCompiledHandshake")(f
   bundleOut: string,
   neutralCwd: string
 ) {
+  const host = yield* SmokeProcess;
   const initialize = `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"${HANDSHAKE_PROTOCOL_VERSION}","capabilities":{},"clientInfo":{"name":"compiled-smoke","version":"0.0.0"}}}`;
   const pipeScript =
     `{ printf '%s\\n' '${initialize}'; sleep 2; ` +
@@ -380,10 +406,10 @@ const runCompiledHandshake = Effect.fn("PracticeKgSmoke.runCompiledHandshake")(f
   const responseText = yield* Effect.tryPromise({
     try: () =>
       new Response(
-        Bun.spawn(["sh", "-c", pipeScript, "practice-kg-handshake", executable], {
+        host.spawn(["sh", "-c", pipeScript, "practice-kg-handshake", executable], {
           cwd: neutralCwd,
 
-          env: { ...compiledHostEnv(), BUNDLE_DIR: bundleOut },
+          env: { ...compiledHostEnv(host.env), BUNDLE_DIR: bundleOut },
           stderr: "inherit",
           stdout: "pipe",
         }).stdout
@@ -418,16 +444,17 @@ const runCompiledSelfCheck = Effect.fn("PracticeKgSmoke.runCompiledSelfCheck")(f
   bundleOut: string,
   neutralCwd: string
 ) {
+  const host = yield* SmokeProcess;
   const selfCheckFailure = (message: string) => (cause: unknown) => SmokeFailure.make({ cause, message });
   const expected = yield* loadPracticeKgBundleContext(bundleOut).pipe(
     Effect.mapError(selfCheckFailure("Fixture bundle manifest could not be read for the self-check smoke."))
   );
   const child = yield* Effect.try({
     try: () =>
-      Bun.spawn([executable, "--self-check"], {
+      host.spawn([executable, "--self-check"], {
         cwd: neutralCwd,
 
-        env: { ...compiledHostEnv(), BUNDLE_DIR: bundleOut },
+        env: { ...compiledHostEnv(host.env), BUNDLE_DIR: bundleOut },
         stderr: "inherit",
         stdin: "ignore",
         stdout: "pipe",
@@ -460,6 +487,30 @@ const runCompiledSelfCheck = Effect.fn("PracticeKgSmoke.runCompiledSelfCheck")(f
   yield* Effect.logInfo("COMPILED_SELF_CHECK_OK", { bundleVersion: report.bundleVersion, tools: report.tools });
 });
 
+/**
+ * Check both MCP conversations and the self-check report against a staged fixture.
+ *
+ * **Example** (Check a compiled host)
+ *
+ * ```ts
+ * import { checkCompiledHost } from "./smoke.ts"
+ * import * as Effect from "effect/Effect"
+ * console.log(Effect.isEffect(checkCompiledHost("/stage/host", "/fixture/bundle", "/fixture")))
+ * ```
+ *
+ * @category testing
+ * @since 0.0.0
+ */
+export const checkCompiledHost = Effect.fn("PracticeKgSmoke.checkCompiledHost")(function* (
+  executable: string,
+  bundleOut: string,
+  root: string
+) {
+  yield* runCompiledHost(executable, bundleOut, root);
+  yield* runCompiledHandshake(executable, bundleOut, root);
+  yield* runCompiledSelfCheck(executable, bundleOut, root);
+});
+
 const program = Effect.scoped(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -472,9 +523,7 @@ const program = Effect.scoped(
         message: `Compiled Linux host is missing at "${executable}"; run the package:mcpb:linux script first.`,
       });
     }
-    yield* runCompiledHost(executable, bundleOut, root);
-    yield* runCompiledHandshake(executable, bundleOut, root);
-    yield* runCompiledSelfCheck(executable, bundleOut, root);
+    yield* checkCompiledHost(executable, bundleOut, root);
   })
 );
 runMcpbEntrypoint({ isMain: import.meta.main, program });

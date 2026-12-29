@@ -15,19 +15,14 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import { runEntrypoint } from "./entrypoint.ts";
 import { SelfCheckFailure } from "./PracticeKgMcp.errors.ts";
 import {
   layerShapeOnlyStderr,
   makePracticeKgHostLayer,
-  printPracticeKgPrivacyReceipt,
   printPracticeKgSelfCheck,
-  printPracticeKgTelemetrySelfCheck,
   runPracticeKgMcpSelfCheck,
-  runPracticeKgPrivacyReceipt,
-  runPracticeKgTelemetrySelfCheck,
 } from "./runtime/index.ts";
 import "../../../node_modules/@electric-sql/pglite/dist/initdb.wasm" with { type: "file" };
 import "../../../node_modules/@electric-sql/pglite/dist/pglite.data" with { type: "file" };
@@ -38,20 +33,6 @@ const corpusRoot = Flag.Directory("corpus-root", { mustExist: true }).pipe(Flag.
 
 const selfCheck = Flag.Boolean("self-check").pipe(
   Flag.withDescription("Open the bundle, print one JSON line describing it, and exit without serving MCP."),
-  Flag.withDefault(false)
-);
-
-const selfCheckTelemetry = Flag.Boolean("self-check-telemetry").pipe(
-  Flag.withDescription(
-    "Round-trip a test secret through the telemetry key path, print one JSON line (ok, key path, telemetry directory), and exit."
-  ),
-  Flag.withDefault(false)
-);
-
-const privacyReceipt = Flag.Boolean("privacy-receipt").pipe(
-  Flag.withDescription(
-    "Print the weekly privacy receipt (refusal and spool counts, key path and epoch, names only) as Markdown, write nothing, and exit."
-  ),
   Flag.withDefault(false)
 );
 
@@ -101,17 +82,8 @@ const check = (flags: BundleFlags) =>
     printPracticeKgSelfCheck
   );
 
-const serverCommand = Command.make(
-  "practice-kg-mcp",
-  { bundleDir, corpusRoot, selfCheck, selfCheckTelemetry, privacyReceipt },
-  (flags) =>
-    Match.value(flags).pipe(
-      Match.when({ privacyReceipt: true }, () => printPracticeKgPrivacyReceipt(runPracticeKgPrivacyReceipt())),
-      Match.when({ selfCheckTelemetry: true }, () =>
-        printPracticeKgTelemetrySelfCheck(runPracticeKgTelemetrySelfCheck())
-      ),
-      Match.orElse(() => Bool.match(flags.selfCheck, { onFalse: () => serve(flags), onTrue: () => check(flags) }))
-    )
+const serverCommand = Command.make("practice-kg-mcp", { bundleDir, corpusRoot, selfCheck }, (flags) =>
+  Bool.match(flags.selfCheck, { onFalse: () => serve(flags), onTrue: () => check(flags) })
 );
 
 const program = Command.run(serverCommand, { version: "0.0.0" });
