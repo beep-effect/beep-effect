@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `e710c3f1ea3a24b6308d59aa5e564270a22a358c04cef888a167c087fee75bca`
+Corpus admission SHA-256: `5ec0aabc9216366100c7b8083671625074f1ee6129fd4534d9bface54d030af2`
 
 ## Documentation-only heads
 
@@ -66,3 +66,7 @@ one disagreement from that shard. All other groups are unchanged.
 Config-file belonged to unit-b and managed-section to unit-e. Removing those owners
 and their dependency edges changes which historical paths select unit tests. The
 eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.
+
+The CLI and its libraries no longer depend on the package manifest parser or
+the version parser. Six more historical changes therefore skip unit-a in the
+dependency plan while the path selector still runs it (2167 to 2173).
