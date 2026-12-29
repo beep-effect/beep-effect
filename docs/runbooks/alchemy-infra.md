@@ -785,8 +785,11 @@ run without `CI=true`.
 ## Pins and patches
 
 `alchemy`, `@alchemy.run/*` and `@distilled.cloud/*` come from the vendored
-builds below, held out of `bun run deps:update`; a repin is its own PR with
-`alchemy plan` no-op on every stack. An upstream fix not yet on the pinned
+builds below, held out of `bun run deps:update`. Every
+[`/deps-update`](../../.claude/skills/deps-update/SKILL.md) run repins them to
+upstream `main` in a commit of its own, after the catalog commit and in the
+same pull request. A repin between two runs is its own pull request. Either way
+[every stack is planned first](#plans-before-a-repin-merges). An upstream fix not yet on the pinned
 commit rides as a bun `patchedDependencies` patch keyed by the kept file and
 is dropped in the repin that ships it. A repin moves the key to the new file
 but edits no decision, so the governing decision's `governs` line is renamed
@@ -811,7 +814,10 @@ bun run beep vendor alchemy check --install   # also a frozen install of a copy 
 bun run beep vendor alchemy repin main        # or <commit>, pr:<n>, pr:<n>:<commit>; add --install for the proof
 ```
 
-A repin starts from a clean tree. It takes the packages the manifests
+A repin starts from a clean tree, so commit a catalog update before it. A new
+upstream commit has no build until its `Package Preview` run ends, about 25
+minutes after the push; until then the repin stops with "no build of commit"
+and changes nothing. It takes the packages the manifests
 already ask for and verifies every download against the digest in its
 address. It writes the archives, the wiring, the `bun.lock` hashes and
 the README, then runs the check. On any failure it puts every file back.
@@ -822,7 +828,9 @@ rewrite the root package projection, then run `bun run lint:holds`,
 the check on every pull request.
 The repin commits nothing. The pull request carries the commit's
 qualification: `check --install`, the infra and patch tests, and the
-model proofs. A repin affects every model. The tool's choices are in
+model proofs. A repin affects every model. If the newest build fails them,
+pin the newest one after the current pin that passes, or keep the current pin,
+and put the failing output in the pull request. The tool's choices are in
 `packages/tooling/tool/cli/decisions/2026-12-29-vendor-alchemy-*.md`.
 
 ### Store format and rollback
