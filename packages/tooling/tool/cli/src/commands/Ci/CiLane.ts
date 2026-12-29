@@ -305,7 +305,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "lint-policy",
     workflow: "heavy",
     contextName: "Heavy / Lint Policy",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
@@ -325,7 +325,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "docs-policy",
     contextName: "Docs Policy",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [],
@@ -366,7 +366,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "coverage",
     workflow: "check",
     contextName: "Heavy / Coverage Regression",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS, "--compare-only", "--coverage-input"],
@@ -395,7 +395,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "fallow",
     contextName: "Fallow Advisory Envelopes",
-    required: false,
+    required: true,
     laneClass: "workflow-gated",
     replay: "exact",
     flags: ["--base", "--validate-envelopes"],
@@ -406,7 +406,7 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     id: "build",
     workflow: "heavy",
     contextName: "Heavy / Build",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: [...TURBO_SHAPE_FLAGS],
@@ -464,12 +464,12 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
   CiLaneDescriptor.make({
     id: "property",
     contextName: "Property Laws",
-    required: false,
+    required: true,
     laneClass: "cli-runnable",
     replay: "exact",
     flags: ["--affected", "--base", "--summarize", "--runs", "--seed", "--filter", "--shard", "--sweep-slice"],
     notes:
-      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds); lands non-required, flips to required at P4 after a stable green history. Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
+      "Added by one-round-loop P1 (D3): schema property laws at a 400-run PR floor via BEEP_FC_NUM_RUNS, pinned to a fixed BEEP_FC_SEED so local and CI test identical inputs (one-round determinism; nightly rotates seeds). Hosted CI runs it as five slices under one aggregate context: the two Vitest shards of @beep/repo-cli (--filter @beep/repo-cli --shard 1/2 and 2/2), packages/foundation without its UI system, that UI system with drivers, the other tooling packages and apps, and every other package; --filter takes comma-separated Turbo filters, and without --filter and --shard the lane runs everything. The nightly runs everything too, one --sweep-slice per hosted job.",
   }),
 ];
 

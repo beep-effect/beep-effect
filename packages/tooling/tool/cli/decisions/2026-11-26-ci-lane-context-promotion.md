@@ -1,12 +1,11 @@
 ---
-title: new CI lane contexts land non-required and join the ruleset after a stable green history
+title: Gate judges CI lanes without adding separate required contexts
 date: 2026-11-26
-reversal: Add a lane's context to ruleset 10240248 when the lane lands.
+reversal: Restore the previous Gate dependencies and matching lane descriptors.
 governs:
   - src/commands/Ci/CiLane.ts#CI_LANE_DESCRIPTORS
-enforcedBy: []
+enforcedBy:
+  - test/ci-lane.test.ts#matches captured workflow checks
 ---
 
-A new lane's visible context lands non-required; promotion into ruleset 10240248 is a later branch-ruleset action once the context has a stable green history, and Heavy / Build waits for that history.
-
-Rejected: required-on-landing contexts, which turn a new lane's early flakes into merge blocks.
+Gate judges every Check lane except Secret Scanning and Security, which the ruleset requires separately. A required lane can therefore block a merge without a change to ruleset 10240248. The property and test matrices report their results directly to Gate because their summary jobs skip on success.
