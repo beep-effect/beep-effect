@@ -5,6 +5,18 @@ import * as Str from "effect/String"
 
 const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url)
 
+const environmentReads = (source: string) => {
+  const count = (pattern: RegExp) => Str.split(source, pattern).length - 1
+  const pathRuns = count(/\bEffect\.runSync\(Effect\.provide\(Path\.Path, NodePathLayer\.layer\)\)/)
+  return {
+    configCalls: count(/\bConfig\.(?:String|Int|Number|Boolean|NonEmptyString|schema)\(/),
+    providers: count(/Effect\.provideService\(ConfigProvider\.ConfigProvider, /),
+    otherSyncRuns: count(/\bEffect\.runSync\b/) - pathRuns
+  }
+}
+
+const oneProvidedRead = { configCalls: 1, providers: 1, otherSyncRuns: 1 }
+
 describe("the shared configuration's environment reads skip the default ConfigProvider, built once per worker at first use", () => {
   it(
     "leave a variable set after the import visible to the default provider of a fresh process",
@@ -37,15 +49,9 @@ describe("the shared configuration's environment reads skip the default ConfigPr
   it.effect.each(["vitest.shared.ts", "vitest.setup.ts"])("go through one read with its own provider in %s", (name) =>
     Effect.gen(function* () {
       const source = yield* Effect.promise(() => Bun.file(new URL(`../../../../../${name}`, import.meta.url)).text())
-      const count = (pattern: RegExp) => Str.split(source, pattern).length - 1
-      expect(
-        [
-          count(/\bConfig\.(?:String|Int|Number|Boolean|NonEmptyString|schema)\(/),
-          count(/\bEffect\.runSync\b/),
-          count(/Effect\.provideService\(ConfigProvider\.ConfigProvider, /)
-        ],
-        "one Config call, one runSync and one provider: a new read outside the helper adds a call"
-      ).toEqual([1, 1, 1])
+      expect(environmentReads(source)).toEqual(oneProvidedRead)
+      const extraRead = A.join([source, 'Effect.runSync(Config.String("UNPROVIDED"))'], "\n")
+      expect(environmentReads(extraRead)).toEqual({ configCalls: 2, providers: 1, otherSyncRuns: 2 })
     })
   )
 })

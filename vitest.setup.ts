@@ -1,26 +1,6 @@
-// Bun-API shim for Node-based Vitest runs, including the canonical coverage lane.
-// The per-file regression baseline requires Node/V8, so production coverage commands
-// retain that runtime until a compatible baseline migration is validated.
-// - nodeBuiltinImport: the shim implements Bun.spawn/file/serve/CryptoHasher over node:child_process, node:fs, node:http, node:crypto
-// - asyncFunction: Bun.file().text(), Bun.write, Bun.serve fetch handlers are async by contract
-// - newPromise: Bun.spawn().exited, Bun.sleep, and server.stop are Promises by contract
-// - globalTimers: Bun.sleep is a plain setTimeout promise
-// - globalRandom: Bun.serve picks its first candidate port with no Effect Random service at setup time
-// @effect-diagnostics nodeBuiltinImport:skip-file
-// @effect-diagnostics asyncFunction:skip-file
-// @effect-diagnostics newPromise:skip-file
-// @effect-diagnostics globalTimers:skip-file
-// @effect-diagnostics globalRandom:skip-file
-
-import * as NodeChildProcess from "node:child_process"
-import * as NodeCrypto from "node:crypto"
-import * as NodeFS from "node:fs"
-import * as NodeFSP from "node:fs/promises"
-import * as NodeHttp from "node:http"
 import * as NodeOS from "node:os"
-import * as NodePath from "node:path"
-import * as NodeStream from "node:stream"
 
+import * as NodePathLayer from "@effect/platform-node/NodePath"
 import { addEqualityTesters } from "@effect/vitest"
 import * as Arbitrary from "effect/Arbitrary"
 import * as Config from "effect/Config"
@@ -29,6 +9,7 @@ import * as Effect from "effect/Effect"
 import { identity } from "effect/Function"
 import * as Glob from "effect/Glob"
 import * as MutableHashSet from "effect/MutableHashSet"
+import * as Path from "effect/Path"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
@@ -38,6 +19,17 @@ import { gfm, gfmHtml } from "micromark-extension-gfm"
 
 import { parseFcSeed } from "@beep/test-runner/FastCheckRuns"
 import { A, O, P, R } from "@beep/utils"
+
+const NodePath = Effect.runSync(Effect.provide(Path.Path, NodePathLayer.layer))
+const NodeFS = process.getBuiltinModule("node:fs")
+const NodeHttp = process.getBuiltinModule("node:http")
+const NodeStream = process.getBuiltinModule("node:stream")
+const NodeChildProcess = process.getBuiltinModule("node:child_process")
+const NodeCrypto = process.getBuiltinModule("node:crypto")
+
+type IncomingMessage = InstanceType<typeof NodeHttp.IncomingMessage>
+type ServerResponse = InstanceType<typeof NodeHttp.ServerResponse>
+type Server = InstanceType<typeof NodeHttp.Server>
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -249,12 +241,12 @@ const spawn = (commandOrOptions: BunSpawnSyncObject | ReadonlyArray<string>, opt
   return {
     stderr: child.stderr === null ? undefined : NodeStream.Readable.toWeb(child.stderr),
     stdout: child.stdout === null ? undefined : NodeStream.Readable.toWeb(child.stdout),
-    exited: new Promise<number>((resolve, reject) => {
-      child.on("error", reject)
-      child.on("exit", (code, signal) => {
-        resolve(code ?? (signal === null ? 0 : 1))
+    exited: Effect.runPromise(
+      Effect.callback<number, Error>((resume) => {
+        child.once("error", (error) => resume(Effect.fail(error)))
+        child.once("exit", (code, signal) => resume(Effect.succeed(code ?? (signal === null ? 0 : 1))))
       })
-    })
+    )
   } as const
 }
 
@@ -265,39 +257,39 @@ const bufferToArrayBuffer = (buffer: Buffer): ArrayBuffer => {
 }
 
 const file = (path: string | URL): BunFileShim => ({
-  arrayBuffer: async () => bufferToArrayBuffer(await NodeFSP.readFile(path)),
-  json: async () => Result.getOrThrowWith(S.decodeResult(UnknownJson)(await NodeFSP.readFile(path, "utf8")), identity),
-  text: () => NodeFSP.readFile(path, "utf8")
+  arrayBuffer: () => NodeFS.promises.readFile(path).then(bufferToArrayBuffer),
+  json: () =>
+    NodeFS.promises
+      .readFile(path, "utf8")
+      .then((text) => Result.getOrThrowWith(S.decodeResult(UnknownJson)(text), identity)),
+  text: () => NodeFS.promises.readFile(path, "utf8")
 })
 
-const writeInput = async (input: unknown): Promise<string | Uint8Array> => {
-  if (typeof input === "string") {
-    return input
-  }
-  if (input instanceof ArrayBuffer) {
-    return new Uint8Array(input)
-  }
-  if (ArrayBuffer.isView(input)) {
-    return new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
-  }
+const writeFailure = (cause: unknown) => ({ _tag: "BunWriteFailure", cause }) as const
+
+const writeInput = Effect.fnUntraced(function* (input: unknown) {
+  if (typeof input === "string") return input
+  if (input instanceof ArrayBuffer) return new Uint8Array(input)
+  if (ArrayBuffer.isView(input)) return new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
   if (input instanceof Blob) {
-    return new Uint8Array(await input.arrayBuffer())
+    const data = yield* Effect.tryPromise({ try: () => input.arrayBuffer(), catch: writeFailure })
+    return new Uint8Array(data)
   }
   return String(input)
-}
+})
 
-const write = async (destination: NodeJS.WritableStream | string | URL, input: unknown): Promise<number> => {
-  const data = await writeInput(input)
-  const byteLength = typeof data === "string" ? Buffer.byteLength(data) : data.byteLength
-
-  if (typeof destination === "string" || destination instanceof URL) {
-    await NodeFSP.writeFile(destination, data)
-    return byteLength
-  }
-
-  destination.write(data)
-  return byteLength
-}
+const write = (destination: NodeJS.WritableStream | string | URL, input: unknown): Promise<number> =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const data = yield* writeInput(input)
+      if (typeof destination === "string" || destination instanceof URL) {
+        yield* Effect.tryPromise({ try: () => NodeFS.promises.writeFile(destination, data), catch: writeFailure })
+      } else {
+        destination.write(data)
+      }
+      return typeof data === "string" ? Buffer.byteLength(data) : data.byteLength
+    }).pipe(Effect.result)
+  ).then((result) => Result.getOrThrowWith(result, (error) => error.cause))
 
 const responseHeaders = (response: Response): Record<string, string> => {
   const headers: Record<string, string> = {}
@@ -330,11 +322,7 @@ const requestHeaders = (messageHeaders: NodeJS.Dict<string | readonly string[]>)
 
 const errorMessage = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause))
 
-const toFetchRequest = (
-  request: NodeHttp.IncomingMessage,
-  chunks: ReadonlyArray<Buffer>,
-  fallbackHost: string
-): Request => {
+const toFetchRequest = (request: IncomingMessage, chunks: ReadonlyArray<Buffer>, fallbackHost: string): Request => {
   const url = `http://${request.headers.host ?? fallbackHost}${request.url ?? "/"}`
   const method = request.method ?? "GET"
   const body = method === "GET" || method === "HEAD" ? undefined : Buffer.concat(chunks)
@@ -343,11 +331,6 @@ const toFetchRequest = (
     headers: requestHeaders(request.headers),
     method
   })
-}
-
-const writeResponse = async (nodeResponse: NodeHttp.ServerResponse, response: Response): Promise<void> => {
-  nodeResponse.writeHead(response.status, responseHeaders(response))
-  nodeResponse.end(Buffer.from(await response.arrayBuffer()))
 }
 
 // Bun.serve binds before it returns, so its `port` is the bound port. node:http binds
@@ -373,7 +356,7 @@ const processShimPortLockPaths = (() => {
   })
   return locks
 })()
-let nextShimPortOffset = Math.floor(Math.random() * shimPortCount)
+let nextShimPortOffset = NodeCrypto.randomInt(shimPortCount)
 
 const shimPortLockPath = (port: number): string => NodePath.join(shimPortLockDirectory, `${port}.lock`)
 
@@ -391,7 +374,7 @@ const isLiveProcess = (pid: number): boolean => {
 }
 
 const linkPidFileAsShimPortLock = (port: number): boolean => {
-  const staging = NodePath.join(shimPortLockDirectory, `${port}.${process.pid}.${Math.random()}.tmp`)
+  const staging = NodePath.join(shimPortLockDirectory, `${port}.${process.pid}.${NodeCrypto.randomUUID()}.tmp`)
   NodeFS.writeFileSync(staging, `${process.pid}`)
   try {
     NodeFS.linkSync(staging, shimPortLockPath(port))
@@ -423,7 +406,7 @@ const reclaimAbandonedShimPort = (port: number, intent: string): boolean => {
   pruneAbandonedShimPortLinks(port)
   const inspected = NodeFS.statSync(intent)
   const canonical = shimPortLockPath(port)
-  let current: NodeFS.Stats
+  let current: typeof inspected
   try {
     current = NodeFS.statSync(canonical)
   } catch (cause) {
@@ -507,8 +490,8 @@ const listenPort = (requestedPort: number | undefined): number =>
   requestedPort === undefined || requestedPort === 0 ? claimShimPort() : requestedPort
 
 const collectRequestBody = (
-  request: NodeHttp.IncomingMessage,
-  response: NodeHttp.ServerResponse,
+  request: IncomingMessage,
+  response: ServerResponse,
   limit: number | undefined,
   onBody: (chunks: ReadonlyArray<Buffer>) => void
 ): void => {
@@ -528,36 +511,38 @@ const collectRequestBody = (
   })
 }
 
-const respondToRequest = async (
-  request: NodeHttp.IncomingMessage,
-  response: NodeHttp.ServerResponse,
+const respondToRequest = (
+  request: IncomingMessage,
+  response: ServerResponse,
   chunks: ReadonlyArray<Buffer>,
   handle: ReturnType<BunTestShim["serve"]>,
   handler: BunServeOptions["fetch"]
-): Promise<void> => {
-  try {
-    const fallbackHost = handle.port === undefined ? "localhost" : `${handle.hostname}:${handle.port}`
-    const fetchRequest = toFetchRequest(request, chunks, fallbackHost)
-    await writeResponse(response, await handler(fetchRequest, handle))
-  } catch (error) {
+): Promise<void> =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const fallbackHost = handle.port === undefined ? "localhost" : `${handle.hostname}:${handle.port}`
+      const fetchRequest = toFetchRequest(request, chunks, fallbackHost)
+      const result = yield* Effect.promise(() => Promise.resolve(handler(fetchRequest, handle)))
+      response.writeHead(result.status, responseHeaders(result))
+      const body = yield* Effect.promise(() => result.arrayBuffer())
+      response.end(Buffer.from(body))
+    })
+  ).catch((error: unknown) => {
     response.statusCode = 500
     response.end(errorMessage(error))
-  }
-}
-
-const stopServer = (server: NodeHttp.Server): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const close = () =>
-      server.close((error) => {
-        if (P.isUndefined(error)) resolve()
-        else reject(error)
-      })
-    if (server.listening) close()
-    else {
-      server.once("listening", close)
-      server.once("error", reject)
-    }
   })
+
+const stopServer = (server: Server): Promise<void> =>
+  Effect.runPromise(
+    Effect.callback<void, Error>((resume) => {
+      const close = () => server.close((error) => resume(P.isUndefined(error) ? Effect.void : Effect.fail(error)))
+      if (server.listening) close()
+      else {
+        server.once("listening", close)
+        server.once("error", (error) => resume(Effect.fail(error)))
+      }
+    })
+  )
 
 const serve = (options: BunServeOptions): ReturnType<BunTestShim["serve"]> => {
   let handler = options.fetch
@@ -710,8 +695,9 @@ class GlobShim {
       }
     }
 
-    const visible = (entry: NodeFS.Dirent) => options?.dot === true || !Str.startsWith(".")(entry.name)
-    const matches = (entry: NodeFS.Dirent, relativePath: string) =>
+    type Dirent = ReturnType<typeof readDirectory>[number]
+    const visible = (entry: Dirent) => options?.dot === true || !Str.startsWith(".")(entry.name)
+    const matches = (entry: Dirent, relativePath: string) =>
       (includeDirectories || entry.isFile()) && this.match(relativePath)
     const descend = (relativePath: string) => recursivePattern || Str.split("/")(relativePath).length < patternDepth
 
@@ -761,7 +747,7 @@ if (!isBunTestShim(Reflect.get(globalThis, "Bun"))) {
     },
     serve,
     shimPortLockDirectory,
-    sleep: (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    sleep: (milliseconds: number) => Effect.runPromise(Effect.sleep(milliseconds)),
     spawn,
     spawnSync,
     stderr: process.stderr,

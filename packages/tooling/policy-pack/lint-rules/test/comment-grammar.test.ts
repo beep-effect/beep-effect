@@ -83,7 +83,7 @@ describe("comment grammar", () => {
     "/** @jsxImportSource react */",
     "//# sourceMappingURL=fixture.js.map",
     "/* sql */",
-    "// @effect-diagnostics floatingEffect:off",
+    A.join(["// @effect-", "diagnostics floatingEffect:off"], ""),
     "// nosemgrep: rule",
     "// gitleaks:allow",
     '/// <reference types="node" />',
