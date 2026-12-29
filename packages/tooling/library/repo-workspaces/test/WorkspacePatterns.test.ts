@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as Str from "effect/String";
 import { platform, platformWith } from "./support/fixtures.ts";
 import type { Tree } from "./support/fixtures.ts";
 
@@ -213,5 +214,19 @@ describe("WorkspacePatterns.forMatching — the declared text as the enumerators
 
   it("keeps a pattern that normalizes to nothing as declared", () => {
     deepStrictEqual(WorkspacePatterns.forMatching(["/", "!/", "./", "!"]), ["/", "!/", "./", "!"]);
+  });
+});
+
+describe("WorkspacePatterns.isBounded — the brace alternatives a pattern may expand to", () => {
+  it("accepts lists and ranges up to ten thousand alternatives and refuses more", () => {
+    strictEqual(WorkspacePatterns.isBounded("packages/{api,web}"), true);
+    strictEqual(WorkspacePatterns.isBounded("packages/{1..100}/{1..100}"), true);
+    strictEqual(WorkspacePatterns.isBounded("packages/{1..100}/{1..101}"), false);
+    strictEqual(WorkspacePatterns.isBounded("packages/{10001..1}"), false);
+  });
+
+  it("refuses a pattern longer than 65,536 characters", () => {
+    strictEqual(WorkspacePatterns.isBounded(Str.repeat(65_536)("a")), true);
+    strictEqual(WorkspacePatterns.isBounded(Str.repeat(65_537)("a")), false);
   });
 });

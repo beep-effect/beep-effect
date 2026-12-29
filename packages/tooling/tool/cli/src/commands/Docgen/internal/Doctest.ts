@@ -731,9 +731,9 @@ export const analyzeDoctestSourceForTesting: {
  *
  * **Details**
  *
- * A JSDoc comment whose Markdown the parser refuses, or that holds an
- * unterminated fence, fails the scan with a {@link DoctestAnalysisError} at the
- * comment's first line, so its fences are never silently left unchecked.
+ * A JSDoc comment that holds an unterminated fence fails the scan with a
+ * {@link DoctestAnalysisError} at the comment's first line, so its fences are
+ * never silently left unchecked.
  *
  * **Example** (Scan one example fence)
  *
@@ -747,14 +747,14 @@ export const analyzeDoctestSourceForTesting: {
  * Result.getOrUndefined(scanned)?.[0]?.codeStartLine // => 5
  * ```
  *
- * **Example** (Refuse an unreadable comment)
+ * **Example** (Refuse an unterminated fence)
  *
- * ```ts import.meta.vitest name="Refuse an unreadable comment"
+ * ```ts import.meta.vitest name="Refuse an unterminated fence"
  * import { scanDoctestFencesForTesting } from "@beep/repo-cli/test/Docgen"
  * import * as Result from "effect/Result"
  *
  * const fence = "~".repeat(3)
- * const source = ["/**", ` * ${">".repeat(300)} deep`, " *", ` * ${fence}ts`, " * 1 + 1", ` * ${fence}`, " *" + "/"].join("\n")
+ * const source = ["/**", ` * ${fence}ts`, " * 1 + 1", " *" + "/"].join("\n")
  * Result.isFailure(scanDoctestFencesForTesting("packages/example/src/index.ts", source)) // => true
  * ```
  *
@@ -1165,7 +1165,7 @@ const rewriteWithServices = Effect.fn("Doctest.rewrite")(function* (plans: Reado
  *
  * **Gotchas**
  *
- * A JSDoc comment whose Markdown was refused, or that holds an unterminated fence, fails the
+ * A JSDoc comment that holds an unterminated fence fails the
  * scan with a `DoctestAnalysisError`: its fences cannot be read reliably, and passing it would
  * let `doctest verify` skip its marked examples.
  *
