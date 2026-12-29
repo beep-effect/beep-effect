@@ -9,11 +9,12 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as Digest from "effect/crypto/Digest"
+import * as TestClock from "effect/testing/TestClock"
 
 import { VerdictRow } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { inspectVerdictSnapshot, prepareVerdictExport } from "@beep/law-practice-server/internal/VerdictSnapshot"
-import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
+import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue"
 import { it } from "@beep/test-runner"
 
 import { Platform, oneRun, temporaryDirectory } from "./ServerAdapters.fixture.ts"
@@ -37,7 +38,16 @@ const later = VerdictRow.make({
   recordedAt: DateTime.makeUnsafe(200)
 })
 const rows = [row, row, lock, later]
-const entries = A.map(rows, (value, index) => ({ ordinal: index + 1, row: value }))
+const numbered = (history: ReadonlyArray<VerdictRow>) =>
+  A.map(history, (value, index) => ({ ordinal: index + 1, row: value }))
+const entries = numbered(rows)
+
+const reopen = (dataDirectory: string) =>
+  ReviewQueueLive.pipe(
+    Layer.provide(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
+    Layer.build,
+    Effect.map(Context.get(ReviewQueue))
+  )
 
 it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", (it) => {
   it.effect("preserves frozen bytes and appends new facts in global order across batches", () =>
@@ -50,9 +60,32 @@ it.layer(Layer.merge(Platform, Digest.layerWebCrypto))("legacy verdict export", 
         const dataDirectory = yield* temporaryDirectory
         const path = yield* Path.Path
         const fs = yield* FileSystem.FileSystem
-        yield* fs.writeFile(path.join(dataDirectory, "verdicts.jsonl"), output.bytes)
-        const stores = yield* Layer.build(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory })))
-        expect(yield* Context.get(stores, VerdictLog).rows).toStrictEqual(rows)
+        const file = path.join(dataDirectory, "verdicts.jsonl")
+        yield* fs.writeFile(file, output.bytes)
+        yield* TestClock.setTime(500)
+        const judgment = (batchId: string) => RecordVerdictInput.make({ itemId: row.itemId, batchId, verdict: "right" })
+        const accepted = yield* oneRun(
+          Effect.gen(function* () {
+            const queue = yield* reopen(dataDirectory)
+            expect(yield* queue.readLog).toStrictEqual(rows)
+            const refused = yield* Effect.flip(queue.recordVerdict(judgment("A")))
+            expect(refused).toMatchObject({ _tag: "VerdictBatchLockedError", lockedAt: DateTime.makeUnsafe(400) })
+            expect(A.fromIterable(yield* fs.readFile(file))).toEqual(A.fromIterable(output.bytes))
+            return yield* queue.recordVerdict(judgment("B"))
+          })
+        )
+        expect(accepted).toStrictEqual(
+          VerdictRow.make({ ...row, batchId: "B", revision: 2, recordedAt: DateTime.makeUnsafe(500) })
+        )
+        const restarted = yield* oneRun(Effect.flatMap(reopen(dataDirectory), (queue) => queue.readLog))
+        expect(restarted).toStrictEqual([...rows, accepted])
+        const rebuilt = yield* prepareVerdictExport(identity, backup, {
+          source,
+          committed: 5,
+          entries: numbered(restarted)
+        })
+        assertTrue(rebuilt._tag === "Prepared")
+        expect(A.fromIterable(rebuilt.bytes)).toEqual(A.fromIterable(yield* fs.readFile(file)))
       })
     )
   )
