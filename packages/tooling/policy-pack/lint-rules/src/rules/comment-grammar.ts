@@ -28,15 +28,27 @@ const $I = $LintRulesId.create("rules/comment-grammar")
 /**
  * **Details**
  *
- * `prose`, `jsdoc-local`, `law-disable` and `bad-suppression` are banned
- * ({@link BannedCommentKind}); every other kind is exempt. `jsdoc-member`
- * stays exempt until the exported-JSDoc law is ruled, and `jsdoc-tagged`
- * covers local blocks that carry a tag a tool reads (`@internal`, `@public`,
- * `@expected-unused`, `@ignore`, `@deprecated`) or an in-source test fence.
- * `decision-pointer` is the one allow-listed form for a hazard with no
- * better home: a line comment `decision: <slug>` whose slug names a file under
- * the owning package `decisions/` directory; `beep decisions check` rejects a
- * pointer that names no such file.
+ * `prose`, `jsdoc-local`, `law-disable`, `bad-suppression` and `bad-hazard`
+ * are banned ({@link BannedCommentKind}); every other kind is exempt.
+ * `jsdoc-member` stays exempt until the exported-JSDoc law is ruled, and
+ * `jsdoc-tagged` covers local blocks that carry a tag a tool reads
+ * (`@internal`, `@public`, `@expected-unused`, `@ignore`, `@deprecated`) or an
+ * in-source test fence. `decision-pointer` cites a recorded decision: a line
+ * comment `decision: <slug>` whose slug names a file under the owning package
+ * `decisions/` directory; `beep decisions check` rejects a pointer that names
+ * no such file.
+ *
+ * `hazard` is the one warning form: a line comment spelt exactly
+ * `// hazard: <text>`, alone on its line, inside a function body. The body is
+ * the inside of a block body, or an arrow's expression body from the lines
+ * after its `=>` to the end of the expression or the closing parenthesis of a
+ * parenthesized body; a parenthesis that wraps the arrow or closes a call
+ * around it is outside. Any other non-JSDoc comment that opens with a warning
+ * word (`hazard`, `warning`, `gotcha` or `gotchas`, `caution`, `danger`,
+ * `beware`, `careful`) followed, after optional spaces, by `:`, `;`, `,`, `!`,
+ * `?`, `(`, a dash or a full stop before a space, or nothing, is `bad-hazard`,
+ * in a leading licence run too, so the report names the one accepted form. A
+ * JSDoc block keeps its JSDoc kind.
  *
  * **Example** (Recognize a kind)
  *
@@ -57,6 +69,7 @@ export const CommentKind = LiteralKit([
   "generated-header",
   "port-marker",
   "decision-pointer",
+  "hazard",
   "jsdoc-module",
   "jsdoc-export",
   "jsdoc-member",
@@ -64,7 +77,8 @@ export const CommentKind = LiteralKit([
   "prose",
   "jsdoc-local",
   "law-disable",
-  "bad-suppression"
+  "bad-suppression",
+  "bad-hazard"
 ]).pipe($I.annoteSchema("CommentKind", { description: "Syntactic class of one source comment under the comment law." }))
 
 /**
@@ -81,15 +95,20 @@ export type CommentKind = typeof CommentKind.Type
  * import { BannedCommentKind } from "@beep/lint-rules/comment-grammar"
  *
  * console.log(S.is(BannedCommentKind)("jsdoc-local")) // true
- * console.log(S.is(BannedCommentKind)("directive")) // false
+ * console.log(S.is(BannedCommentKind)("bad-hazard")) // true
+ * console.log(S.is(BannedCommentKind)("hazard")) // false
  * ```
  *
  * @category models
  * @since 0.0.0
  */
-export const BannedCommentKind = LiteralKit(["prose", "jsdoc-local", "law-disable", "bad-suppression"]).pipe(
-  $I.annoteSchema("BannedCommentKind", { description: "Comment kinds the comment law bans from source." })
-)
+export const BannedCommentKind = LiteralKit([
+  "prose",
+  "jsdoc-local",
+  "law-disable",
+  "bad-suppression",
+  "bad-hazard"
+]).pipe($I.annoteSchema("BannedCommentKind", { description: "Comment kinds the comment law bans from source." }))
 
 /**
  * @category models
@@ -136,8 +155,6 @@ export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
 export type CommentSyntax = typeof CommentSyntax.Type
 
 /**
- * One parser comment: syntax, raw value without delimiters, and source offsets.
- *
  * **Example** (Build a comment)
  *
  * ```ts
@@ -332,9 +349,74 @@ export const MemberNodeType = LiteralKit([
  */
 export type MemberNodeType = typeof MemberNodeType.Type
 
+/**
+ * **Details**
+ *
+ * A class static block, a namespace body and a bare block are not function
+ * bodies, so a `// hazard: ` line in one is reported unless a function body
+ * encloses it.
+ *
+ * **Example** (Recognize a function)
+ *
+ * ```ts
+ * import { FunctionNodeType } from "@beep/lint-rules/comment-grammar"
+ *
+ * console.log(FunctionNodeType.is.ArrowFunctionExpression("ArrowFunctionExpression")) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const FunctionNodeType = LiteralKit([
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression"
+]).pipe($I.annoteSchema("FunctionNodeType", { description: "AST node types whose body may hold a hazard warning." }))
+
+/**
+ * @category models
+ * @since 0.0.0
+ */
+export type FunctionNodeType = typeof FunctionNodeType.Type
+
+/**
+ * **Details**
+ *
+ * The lines between an arrow's `=>` and its expression body, after
+ * `functionStart`, also count as the body. For an expression body `end` is
+ * the function's own end, so text before a closing parenthesis counts whether
+ * or not the parser keeps parenthesized expressions as nodes.
+ *
+ * **Example** (Describe an expression body)
+ *
+ * ```ts
+ * import { FunctionBodySpan } from "@beep/lint-rules/comment-grammar"
+ *
+ * const span = FunctionBodySpan.make({ functionStart: 10, start: 16, end: 20, block: false })
+ *
+ * console.log(span.block) // false
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class FunctionBodySpan extends S.Opaque<FunctionBodySpan, { readonly brand: unique symbol }>()(
+  S.Struct({
+    functionStart: S.Int,
+    start: S.Int,
+    end: S.Int,
+    block: S.Boolean
+  }).pipe(
+    $I.annoteSchema("FunctionBodySpan", {
+      description: "Source offsets of one function and its body, and whether the body is a block."
+    })
+  )
+) {}
+
 const isExportNodeType = S.is(ExportNodeType)
 const isDeclarationNodeType = S.is(DeclarationNodeType)
 const isMemberNodeType = S.is(MemberNodeType)
+const isFunctionNodeType = S.is(FunctionNodeType)
 const SKIPPED_KEYS = HashSet.make("parent", "loc", "range")
 const LAW_RULE = "beep/no-comments"
 
@@ -393,6 +475,16 @@ const specifierNames = (statement: GrammarNode): ReadonlyArray<string> => {
   return []
 }
 
+const functionBodySpanOf = (node: GrammarNode): O.Option<FunctionBodySpan> =>
+  O.map(nodeField(node, "body"), (body) =>
+    FunctionBodySpan.make({
+      functionStart: node.start,
+      start: body.start,
+      end: body.type === "BlockStatement" ? body.end : node.end,
+      block: body.type === "BlockStatement"
+    })
+  )
+
 const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
   A.map(
     A.appendAll(
@@ -403,13 +495,12 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
   )
 
 /**
- * Where JSDoc blocks may attach in one file: export anchors and members.
- *
  * **Details**
  *
  * `publicStarts` holds the start offset of every node a JSDoc block may sit
  * on to document an export. `memberStarts` maps each member's start offset
- * to whether its owner is exported.
+ * to whether its owner is exported. `functionBodies` lists every function
+ * with a body, in walk order.
  *
  * **Example** (Read an empty attachment)
  *
@@ -418,7 +509,11 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
  * import * as HashSet from "effect/HashSet"
  * import { CommentAttachment } from "@beep/lint-rules/comment-grammar"
  *
- * const attachment = CommentAttachment.make({ publicStarts: HashSet.empty(), memberStarts: HashMap.empty() })
+ * const attachment = CommentAttachment.make({
+ *   publicStarts: HashSet.empty(),
+ *   memberStarts: HashMap.empty(),
+ *   functionBodies: []
+ * })
  *
  * console.log(HashSet.size(attachment.publicStarts)) // 0
  * ```
@@ -429,10 +524,12 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
 export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
     publicStarts: S.HashSet(S.Int),
-    memberStarts: S.HashMap(S.Int, S.Boolean)
+    memberStarts: S.HashMap(S.Int, S.Boolean),
+    functionBodies: S.Array(FunctionBodySpan)
   }).pipe(
     $I.annoteSchema("CommentAttachment", {
-      description: "Export anchor offsets and member offsets with their owner's export status for one file."
+      description:
+        "Export anchor offsets, member offsets with their owner's export status, and function body spans for one file."
     })
   )
 ) {}
@@ -510,8 +607,10 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
   let depth = 0
   let publicStarts = HashSet.empty<number>()
   let memberStarts = HashMap.empty<number, boolean>()
+  const functionBodies: Array<FunctionBodySpan> = []
   return {
     enter: (node) => {
+      if (isFunctionNodeType(node.type)) functionBodies.push(...O.toArray(functionBodySpanOf(node)))
       if (isContext(node)) {
         publicStarts = HashSet.add(publicStarts, node.start)
         for (const start of decoratorStarts(node)) publicStarts = HashSet.add(publicStarts, start)
@@ -523,7 +622,7 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
     exit: (node) => {
       if (isContext(node)) depth--
     },
-    result: () => CommentAttachment.make({ publicStarts, memberStarts })
+    result: () => CommentAttachment.make({ publicStarts, memberStarts, functionBodies: A.copy(functionBodies) })
   }
 }
 
@@ -651,6 +750,10 @@ const GENERATED =
   /^(?:@generated\b|GENERATED FILE\b|DO NOT EDIT\b|Code generated by \S|Generated by \S|This file (?:is|was) (?:auto-?)?generated\b)/
 const PORT_MARKER = /^beep:\s*\S/
 const DECISION_POINTER = /^decision: [a-z0-9][a-z0-9-]*$/
+const HAZARD_MARK = /^(?:hazard|warning|gotchas?|caution|danger|beware|careful)\s*(?:[:;,!?(]|[.\-–—](?=\s|$)|$)/i
+const INLINE_BLANK = /^[^\S\n\r\u2028\u2029]$/
+const LINE_BREAK = /^[\n\r\u2028\u2029]$/
+const HAZARD_FORM = /^ hazard: \S/
 const HEADER_FIRST_TYPES = /^(?:ImportDeclaration|TSImportEqualsDeclaration|ExportAllDeclaration)$/
 const MODULE_TAG = /@packageDocumentation\b|@module\b|@fileoverview\b/
 const LIVE_TAG = /@(?:internal|public|expected-unused|ignore|deprecated)\b|import\.meta\.vitest/
@@ -742,9 +845,9 @@ const isHeaderFirst = (statement: GrammarNode): boolean =>
   (statement.type === "ExpressionStatement" && P.isString(field(statement, "directive")))
 
 const isTrailing = (source: string, comment: SourceComment): boolean => {
-  const before = Str.slice(0, comment.start)(source)
-  const lineStart = O.getOrElse(Str.lastIndexOf("\n")(before), () => -1) + 1
-  return Str.isNonEmpty(Str.trim(Str.slice(lineStart)(before)))
+  let offset = comment.start
+  while (O.exists(Str.charAt(source, offset - 1), (character) => INLINE_BLANK.test(character))) offset--
+  return O.exists(Str.charAt(source, offset - 1), (character) => !LINE_BREAK.test(character))
 }
 
 interface FileFacts {
@@ -783,14 +886,46 @@ const attachedRule: KindRule = ({ comment, file }) => {
     : O.as(O.filter(HashMap.get(attached.memberStarts, target), P.isTruthy), "jsdoc-member")
 }
 
+const isOpenParenAt = (source: string, offset: number): boolean =>
+  O.exists(Str.charAt(source, offset), (character) => character === "(")
+
+const operandStart = (file: FileFacts, from: number, bodyStart: number): number => {
+  const offset = nextCodeOffset(file.source, from, file.commentEnds)
+  return offset < bodyStart && isOpenParenAt(file.source, offset) ? operandStart(file, offset + 1, bodyStart) : offset
+}
+
+const isInBody =
+  (file: FileFacts, comment: SourceComment) =>
+  (body: FunctionBodySpan): boolean =>
+    (body.start < comment.start && comment.end <= body.end) ||
+    (!body.block &&
+      body.functionStart < comment.start &&
+      comment.end <= body.start &&
+      operandStart(file, comment.end, body.start) === body.start)
+
+const isCheckedHazard = ({ comment, file }: KindProbe): boolean =>
+  comment.type === "Line" &&
+  HAZARD_FORM.test(comment.value) &&
+  !isTrailing(file.source, comment) &&
+  A.some(O.getOrThrow(file.attachment).functionBodies, isInBody(file, comment))
+
+const isWarning = ({ comment, text }: KindProbe): boolean => !isJSDoc(comment) && HAZARD_MARK.test(text)
+
+const hazardRule: KindRule = (probe) =>
+  isWarning(probe) ? O.some(isCheckedHazard(probe) ? "hazard" : "bad-hazard") : O.none()
+
+const isLicense = (probe: KindProbe): boolean =>
+  probe.leading && HashSet.has(probe.file.licensed, probe.comment.start) && !isWarning(probe)
+
 const KIND_RULES: ReadonlyArray<KindRule> = [
   when(isShebang, "shebang"),
   directiveRule,
-  when(({ comment, leading, file }) => leading && HashSet.has(file.licensed, comment.start), "license"),
+  when(isLicense, "license"),
   when(({ text }) => PROVENANCE.test(text), "provenance"),
   when(({ text, leading }) => leading && GENERATED.test(text), "generated-header"),
   when(({ text }) => PORT_MARKER.test(text), "port-marker"),
   when(({ comment, text }) => comment.type === "Line" && DECISION_POINTER.test(text), "decision-pointer"),
+  hazardRule,
   when(({ comment }) => !isJSDoc(comment), "prose"),
   when(({ comment, leading, file }) => leading && (file.headerFirst || MODULE_TAG.test(comment.value)), "jsdoc-module"),
   attachedRule,
@@ -815,7 +950,9 @@ const kindOf = (probe: KindProbe): CommentKind =>
  * other comments. Licence, generated-header and module blocks count only in
  * the leading run before the first statement; a leading JSDoc block above an
  * import, a re-export or a directive is a module header with or without
- * `@packageDocumentation`.
+ * `@packageDocumentation`. A hazard is placed by the function body spans of
+ * the attachment index, never by scanning braces, so a brace in a string or
+ * a regular expression does not move it.
  *
  * **Example** (Classify a small file)
  *
@@ -851,18 +988,18 @@ export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<Clas
     )
   )
   const commentEnds = HashMap.fromIterable(A.map(comments, (comment) => [comment.start, comment.end] as const))
-  const attachment = A.some(comments, isJSDoc)
+  const texts = A.map(comments, (comment) => ({ comment, text: normalizeCommentText(comment.value, comment.type) }))
+  const attachment = A.some(texts, ({ comment, text }) => isJSDoc(comment) || HAZARD_MARK.test(text))
     ? O.some(O.getOrElse(O.fromUndefinedOr(input.attachment), () => attachmentOf(program)))
     : O.none<CommentAttachment>()
   const file: FileFacts = { source, headerFirst, licensed, commentEnds, attachment }
-  return A.map(comments, (comment) => {
-    const text = normalizeCommentText(comment.value, comment.type)
-    return ClassifiedComment.make({
+  return A.map(texts, ({ comment, text }) =>
+    ClassifiedComment.make({
       ...comment,
       kind: kindOf({ comment, text, leading: comment.end <= firstCode, file }),
       text
     })
-  })
+  )
 }
 
 /**
@@ -890,5 +1027,7 @@ export const commentLawMessage = (kind: BannedCommentKind): string =>
     "law-disable": () =>
       "Rule: beep/no-comments cannot be disabled in source. Why: a disable directive hides every comment after it. Fix: remove the directive.",
     "bad-suppression": () =>
-      "Rule: a suppression is one line with a reason and names a tool this repo runs. Fix: fix the finding, or write `oxlint-disable-next-line <rule> -- <reason>`; never `@ts-ignore` or `eslint-disable`."
+      "Rule: a suppression is one line with a reason and names a tool this repo runs. Fix: fix the finding, or write `oxlint-disable-next-line <rule> -- <reason>`; never `@ts-ignore` or `eslint-disable`.",
+    "bad-hazard": () =>
+      "Rule: a warning is one line `// hazard: <the invariant a plausible edit breaks>`, spelt exactly so, alone on its line inside a function body. Why: no other warning form is checked. Fix: rewrite it in that form inside the function; put a risk callers must know in the export's Gotchas section; record design rationale under <package>/decisions/."
   })

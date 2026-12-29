@@ -85,7 +85,7 @@ If the explanation is longer than the deletion, delete the explanation.
 Deliberately un-absorbed logic gets no comment: free prose comments are banned
 (Effect law 15). Name *why* and the *upgrade path* in the "deliberately left"
 line of the output. When the reason must live with the code, record it under
-`<package>/decisions/` and point at it with the one allowed line comment:
+`<package>/decisions/` and point at it with a decision pointer line:
 
 ```ts
 // decision: cross-field-refinement-helper
