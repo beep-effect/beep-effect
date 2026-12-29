@@ -47,6 +47,80 @@ const decide = "export const decide = () => []"
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "model-role-imports": {
+    valid: [
+      {
+        filename: batchFile,
+        source: lines(
+          'import * as RecordVerdict from "./RecordVerdict.command.ts"',
+          'import { decide, Event } from "./RecordVerdict.command.ts"',
+          'import { evolve } from "./Recorded.event.ts"',
+          "export const value = RecordVerdict.Command"
+        ),
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/test/Batch.ts",
+        source: lines(
+          'import type * as Recorded from "./Recorded.event"',
+          'import { Command } from "./Recorded.event"',
+          'import { Event } from "./Recorded.event.test.ts"'
+        ),
+        count: 0
+      },
+      ...A.map(
+        [
+          "host/test/Batch.ts",
+          "domain/src/Batch.spec.ts",
+          "domain/src/Batch.test.ts",
+          "domain/test/Batch.d.ts",
+          "domain/src/Batch.d.mts",
+          "other/src/Batch.ts"
+        ],
+        (path) => ({
+          filename: `packages/review/${path}`,
+          source: 'import { Command } from "./Lock.command.ts"',
+          count: 0
+        })
+      )
+    ],
+    invalid: [
+      { filename: batchFile, source: 'import { Command as Lock, decide } from "./Lock.command.ts"', count: 1 },
+      {
+        filename: "packages/review/contract/src/Batch.ts",
+        source: 'import type { Event } from "./Recorded.event.js"',
+        count: 1
+      },
+      {
+        filename: "packages/review/host/src/Batch.ts",
+        source: 'import { type Command } from "@beep/review-domain/Batch/Lock.command"',
+        count: 1
+      },
+      {
+        filename: "packages/review/web/src/Batch.tsx",
+        source: 'import { "Event" as Recorded } from "./Recorded.event.mts"',
+        count: 1
+      },
+      {
+        filename: "packages/review/local/src/Batch.cts",
+        source: 'import { Command } from "./Lock.command.cjs"',
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/test/Batch.test.ts",
+        source: lines(
+          'import { Command, decide as run } from "./Lock.command.ts"',
+          'import { Event, evolve } from "./Recorded.event.ts"'
+        ),
+        count: 4
+      },
+      {
+        filename: "packages/review/domain/test/helpers.ts",
+        source: 'import { evolve } from "./Recorded.event.ts"',
+        count: 1
+      }
+    ]
+  },
   "model-role-exports": {
     valid: [
       { filename: batchFile, source: batchAggregate, count: 0 },
