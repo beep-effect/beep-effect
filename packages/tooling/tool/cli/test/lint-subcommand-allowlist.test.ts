@@ -1,5 +1,6 @@
 import { Git } from "@beep/git/Git";
 import { lintCommand } from "@beep/repo-cli/commands/Lint";
+import { commandGroupRoutes } from "@beep/repo-cli/test/Dispatch";
 import { LintPolicySubcommand } from "@beep/repo-cli/test/Quality";
 import { TSMorphService, TSMorphServiceLive, TsMorphProjectInspectionRequest } from "@beep/repo-utils";
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils";
@@ -279,7 +280,7 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
           expect(A.filter(manifestLoads, (load) => !Str.startsWith("import():../../commands/")(load))).toEqual([
             "import:./Dispatch.schemas.ts",
           ]);
-          expect(A.length(manifestLoads)).toBeGreaterThan(40);
+          expect(A.length(manifestLoads)).toBeGreaterThan(A.length(commandGroupRoutes));
         });
       })
     );
