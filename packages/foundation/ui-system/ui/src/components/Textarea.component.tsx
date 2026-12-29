@@ -1,10 +1,6 @@
-/**
- * Textarea primitive: a styled multi-line text input.
- *
- * @packageDocumentation
- * @since 0.0.0
- */
+"use client"
 
+import { Textarea as TextareaPrimitive } from "@ui-sdk/react/textarea"
 import type { VariantProps } from "class-variance-authority"
 import { cva } from "class-variance-authority"
 import type * as React from "react"
@@ -24,7 +20,7 @@ import { cn } from "../lib/index.ts"
  *
  * ```tsx
  * import { strictEqual } from "node:assert"
- * import { textareaVariants } from "@beep/ui/components/textarea"
+ * import { textareaVariants } from "@beep/ui/components/Textarea"
  *
  * const classes = textareaVariants({ variant: "ghost", font: "mono" })
  * strictEqual(classes.includes("font-mono"), true)
@@ -32,7 +28,6 @@ import { cn } from "../lib/index.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 const textareaVariants = cva(
   "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 rounded-lg border bg-transparent px-2.5 py-2 text-base transition-colors focus-visible:ring-3 aria-invalid:ring-3 md:text-sm placeholder:text-muted-foreground flex field-sizing-content min-h-16 w-full outline-none disabled:cursor-not-allowed disabled:opacity-50",
@@ -55,12 +50,30 @@ const textareaVariants = cva(
 )
 
 /**
+ * Properties for `Textarea`.
+ *
+ * **Example** (Configure Textarea)
+ *
+ * ```ts
+ * import type { TextareaProps } from "@beep/ui/components/Textarea"
+ *
+ * const props: TextareaProps = { rows: 4 }
+ * console.log(props)
+ * ```
+ *
+ * @category models
+ */
+export type TextareaProps = Omit<React.ComponentProps<typeof TextareaPrimitive>, "className"> & {
+  readonly className?: string
+} & VariantProps<typeof textareaVariants>
+
+/**
  * Textarea component.
  *
  * **Example** (Monospace query editor)
  *
  * ```tsx
- * import { Textarea } from "@beep/ui/components/textarea"
+ * import { Textarea } from "@beep/ui/components/Textarea"
  *
  * export function QueryEditor() {
  *   return <Textarea aria-label="SPARQL query" font="mono" className="h-40 resize-none" />
@@ -68,19 +81,14 @@ const textareaVariants = cva(
  * ```
  *
  * @category components
- * @since 0.0.0
  */
-function Textarea({
-  className,
-  variant = "default",
-  font = "sans",
-  ...props
-}: React.ComponentProps<"textarea"> & VariantProps<typeof textareaVariants>) {
-  return <textarea data-slot="textarea" className={cn(textareaVariants({ variant, font, className }))} {...props} />
+function Textarea({ className, variant = "default", font = "sans", ...props }: TextareaProps) {
+  return (
+    <TextareaPrimitive data-slot="textarea" className={cn(textareaVariants({ variant, font, className }))} {...props} />
+  )
 }
 
 /**
  * @category components
- * @since 0.0.0
  */
 export { Textarea, textareaVariants }

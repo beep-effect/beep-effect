@@ -11304,18 +11304,42 @@
     },
     "@beep/ui": {
       "path": "packages/foundation/ui-system/ui",
-      "lines": 57.25,
-      "statements": 57.19,
-      "branches": 35.06,
-      "functions": 25.58,
+      "lines": 61.75,
+      "statements": 61.53,
+      "branches": 35.67,
+      "functions": 29.45,
       "uncovered": {
-        "lines": 106,
-        "statements": 110,
-        "branches": 213,
-        "functions": 96
+        "lines": 96,
+        "statements": 100,
+        "branches": 211,
+        "functions": 91
       },
       "files": {
+        "packages/foundation/ui-system/ui/src/components/Badge.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/foundation/ui-system/ui/src/components/Button.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Collapsible.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11339,16 +11363,40 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/components/badge.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
+        "packages/foundation/ui-system/ui/src/components/Input.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
           "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 1,
-            "functions": 1
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Separator.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/components/Textarea.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
           }
         },
         "packages/foundation/ui-system/ui/src/components/card.tsx": {
@@ -11363,30 +11411,6 @@
             "functions": 7
           }
         },
-        "packages/foundation/ui-system/ui/src/components/collapsible.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 100,
-          "functions": 0,
-          "uncovered": {
-            "lines": 4,
-            "statements": 4,
-            "branches": 0,
-            "functions": 3
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/input.tsx": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/foundation/ui-system/ui/src/components/kbd.tsx": {
           "lines": 0,
           "statements": 0,
@@ -11397,18 +11421,6 @@
             "statements": 2,
             "branches": 0,
             "functions": 2
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/separator.tsx": {
-          "lines": 0,
-          "statements": 0,
-          "branches": 0,
-          "functions": 0,
-          "uncovered": {
-            "lines": 2,
-            "statements": 2,
-            "branches": 1,
-            "functions": 1
           }
         },
         "packages/foundation/ui-system/ui/src/components/spinner.tsx": {
@@ -11433,18 +11445,6 @@
             "statements": 9,
             "branches": 0,
             "functions": 8
-          }
-        },
-        "packages/foundation/ui-system/ui/src/components/textarea.tsx": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/foundation/ui-system/ui/src/index.ts": {

@@ -653,23 +653,11 @@
       "@beep/ui/components/Button": [
         "./packages/foundation/ui-system/ui/src/components/Button.component.tsx"
       ],
-      "@beep/ui/components/badge": [
-        "./packages/foundation/ui-system/ui/src/components/badge.tsx"
-      ],
       "@beep/ui/components/card": [
         "./packages/foundation/ui-system/ui/src/components/card.tsx"
       ],
-      "@beep/ui/components/collapsible": [
-        "./packages/foundation/ui-system/ui/src/components/collapsible.tsx"
-      ],
-      "@beep/ui/components/input": [
-        "./packages/foundation/ui-system/ui/src/components/input.tsx"
-      ],
       "@beep/ui/components/kbd": [
         "./packages/foundation/ui-system/ui/src/components/kbd.tsx"
-      ],
-      "@beep/ui/components/separator": [
-        "./packages/foundation/ui-system/ui/src/components/separator.tsx"
       ],
       "@beep/ui/components/spinner": [
         "./packages/foundation/ui-system/ui/src/components/spinner.tsx"
@@ -677,11 +665,23 @@
       "@beep/ui/components/table": [
         "./packages/foundation/ui-system/ui/src/components/table.tsx"
       ],
-      "@beep/ui/components/textarea": [
-        "./packages/foundation/ui-system/ui/src/components/textarea.tsx"
-      ],
       "@beep/ui/components/Dialog": [
         "./packages/foundation/ui-system/ui/src/components/Dialog.component.tsx"
+      ],
+      "@beep/ui/components/Badge": [
+        "./packages/foundation/ui-system/ui/src/components/Badge.component.tsx"
+      ],
+      "@beep/ui/components/Collapsible": [
+        "./packages/foundation/ui-system/ui/src/components/Collapsible.component.tsx"
+      ],
+      "@beep/ui/components/Input": [
+        "./packages/foundation/ui-system/ui/src/components/Input.component.tsx"
+      ],
+      "@beep/ui/components/Separator": [
+        "./packages/foundation/ui-system/ui/src/components/Separator.component.tsx"
+      ],
+      "@beep/ui/components/Textarea": [
+        "./packages/foundation/ui-system/ui/src/components/Textarea.component.tsx"
       ]
     }
   }
