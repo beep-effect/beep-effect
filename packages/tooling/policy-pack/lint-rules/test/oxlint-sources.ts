@@ -1224,6 +1224,21 @@ export const OXLINT_SOURCES: {
       }
     ]
   },
+  "no-inline-suppression": {
+    invalid: [
+      { count: 1, source: lines("// oxlint-disable-next-line no-console -- reason", "console.log(1)") },
+      { count: 1, source: lines("/* eslint-disable */", "export const x = 1") },
+      { count: 1, source: lines("// @ts-nocheck", "export const x = 1") },
+      { count: 1, source: lines("/// @ts-ignore", "const x: string = 1") },
+      { count: 1, source: lines("/* oxlint-disable beep/no-inline-suppression */", "export const x = 1") },
+      { count: 1, source: lines("export const x = 1 // oxlint-disable-line no-console") }
+    ],
+    valid: [
+      { count: 0, source: lines("// @ts-expect-error wrong type", "const x: string = 1") },
+      { count: 0, source: lines('const example = "// @ts-ignore"') },
+      { count: 0, source: lines("// @ts-check", "export const x = 1") }
+    ]
+  },
   "no-comments": {
     invalid: [
       { count: 1, source: lines(`// explains the constant`, `export const x = 1;`) },

@@ -1027,7 +1027,7 @@ export const commentLawMessage = (kind: BannedCommentKind): string =>
     "law-disable": () =>
       "Rule: beep/no-comments cannot be disabled in source. Why: a disable directive hides every comment after it. Fix: remove the directive.",
     "bad-suppression": () =>
-      "Rule: a suppression is one line with a reason and names a tool this repo runs. Fix: fix the finding, or write `oxlint-disable-next-line <rule> -- <reason>`; never `@ts-ignore` or `eslint-disable`.",
+      "Rule: inline suppressions are forbidden. Fix the finding or test a narrow exception in the rule.",
     "bad-hazard": () =>
       "Rule: a warning is one line `// hazard: <the invariant a plausible edit breaks>`, spelt exactly so, alone on its line inside a function body. Why: no other warning form is checked. Fix: rewrite it in that form inside the function; put a risk callers must know in the export's Gotchas section; record design rationale under <package>/decisions/."
   })
