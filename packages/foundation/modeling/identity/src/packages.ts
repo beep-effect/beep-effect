@@ -123,7 +123,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "corpus-restore",
   "practice-service",
   "review-domain",
-  "review-host"
+  "review-host",
+  "review-contract"
 )
 
 /**
@@ -1263,3 +1264,20 @@ export const $ReviewDomainId: Identity.IdentityComposer<"@beep/review-domain"> =
  * @category configuration
  */
 export const $ReviewHostId: Identity.IdentityComposer<"@beep/review-host"> = /*#__PURE__*/ $I.create("review-host")
+
+/**
+ * Identity composer for `@beep/review-contract`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $ReviewContractId } from "@beep/identity/packages"
+ *
+ * const id = $ReviewContractId.make("ReviewContract")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ */
+export const $ReviewContractId: Identity.IdentityComposer<"@beep/review-contract"> =
+  /*#__PURE__*/ $I.create("review-contract")

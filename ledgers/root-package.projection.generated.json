@@ -208,6 +208,7 @@
     "packages/drivers/sqlite",
     "apps/practice-service",
     "packages/review/domain",
-    "packages/review/host"
+    "packages/review/host",
+    "packages/review/contract"
   ]
 }

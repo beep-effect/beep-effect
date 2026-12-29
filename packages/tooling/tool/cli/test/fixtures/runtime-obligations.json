@@ -48,6 +48,7 @@
     "@beep/repo-gate-vitest",
     "@beep/repo-utils",
     "@beep/repo-workspaces",
+    "@beep/review-contract",
     "@beep/review-domain",
     "@beep/review-host",
     "@beep/runtime-env",
