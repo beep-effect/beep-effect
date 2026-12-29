@@ -5,6 +5,12 @@ import { pipe } from "effect/Function"
 import { it } from "@beep/test-runner"
 import { Str } from "@beep/utils"
 
+import manifest from "../package.json" with { type: "json" }
+
+it("declares type-fest for consumers of string, option and struct signatures", () => {
+  expect(manifest.dependencies).toHaveProperty("type-fest")
+})
+
 describe("@beep/utils Str.equivalence", () => {
   it("data-first: compares strings for equality", () => {
     expect(Str.equivalence("docs", "docs")).toBe(true)

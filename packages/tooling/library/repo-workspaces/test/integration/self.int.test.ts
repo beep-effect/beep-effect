@@ -4,11 +4,15 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DependencyGraph, WorkspaceDiscovery, WorkspaceRoot } from "@beep/repo-workspaces"
 
 import { nodeHost } from "./utils/nodeFixture.ts"
+
+const PublishedRoot = S.Struct({ publishConfig: S.Struct({ exports: S.Struct({ ".": S.String }) }) })
+const hasPublishedRoot = S.is(PublishedRoot)
 
 const cwd = A.join(A.dropRight(Str.split(import.meta.dirname, "/"), 2), "/")
 
@@ -34,6 +38,21 @@ describe("the lab Bun workspace on the real disk through @effect/platform-node, 
         assert.include(names, "@beep/schema")
         assert.include(names, "@beep/utils")
         assert.include(names, "@beep/identity")
+      })
+    )
+
+    it.effect("keeps published roots off TypeScript source paths in declaration-only builds", () =>
+      Effect.gen(function* () {
+        const discovery = yield* WorkspaceDiscovery
+        const packages = yield* discovery.listPackages
+        const roots = A.flatMap(packages, ({ name, manifestRecord }) =>
+          hasPublishedRoot(manifestRecord) ? [{ name, target: manifestRecord.publishConfig.exports["."] }] : []
+        )
+        assert.isAbove(roots.length, 0)
+        assert.deepStrictEqual(
+          A.filter(roots, ({ target }) => /^\.\/dist\/.*(?<!\.d)\.tsx?$/u.test(target)),
+          []
+        )
       })
     )
 

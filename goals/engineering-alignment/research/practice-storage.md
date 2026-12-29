@@ -1,0 +1,89 @@
+# Practice storage before the Review migration
+
+This inventory describes the readers and writers at `a9ffc249197`. Paths
+are relative to the configured directories. The first candidate writer
+change covers verdicts alone. Keep every original file intact and use only
+synthetic directories for the [reversal proof](../decisions/2026-12-29-review-history.md).
+
+## Docket state directory
+
+The [service commands](../../../apps/practice-service/src/Commands.ts)
+and [docket layers](../../../apps/practice-service/src/docket/Layer.ts)
+compose the store and journal. Dry run and undo planning can read state
+without acquiring the writer lock. Undo and run summaries read the journal.
+
+| Path | Existing contract |
+| --- | --- |
+| `state.json` | The [store](../../../packages/law-practice/server/src/DocketIntake/DocketIntake.store.ts) loads missing state as empty. The JSON object has optional `cursor` and `digestedThrough` and a message-keyed `ledger` defaulting to an empty record. Decode failures surface as `DocketIntakeError` at stage `store` with cause `decode`. Saving writes a unique exclusive owner-only sibling, syncs it and renames it over the destination. The same helper writes `digests/YYYY-MM-DD.md`. |
+| `state.lock` | The scoped store links a complete JSON record containing `bootId`, `pid`, `startTime` and `startedAt`, then removes the lock on release. A matching live foreign process causes `state-locked`. The same PID, a different boot, missing or changed process start time, or an unreadable holder can trigger takeover. The store renames a stale candidate aside and checks the moved contents before replacing it. This lock does not protect Review. |
+| `journal.jsonl` | The [journal](../../../packages/law-practice/server/src/DocketIntake/DocketIntake.journal.ts) stores `DocketJournalEntry` with `runId`, `kind`, UTC ISO `at` and optional event, message, receipt, idempotency, category and count fields. Preserve creation, adoption, reuse, marking, undo and completion records in append order. A missing file reads empty. The reader skips an unfinished tail and rejects malformed complete records with `journal-decode`. Opening the writer truncates an unfinished tail to the last LF. It syncs appended frames before returning. |
+
+Check [store ownership](../../../packages/law-practice/server/test/DocketIntake.store.test.ts)
+and [journal recovery](../../../packages/law-practice/server/test/DocketIntake.journal.test.ts)
+separately. Never open the journal writer just to inspect a source snapshot.
+
+## Review data directory
+
+[ReviewFiles](../../../packages/law-practice/server/src/ReviewFiles/ReviewFiles.layer.ts)
+provides the three logs to the hub, question publisher and notice flows.
+The [JSONL adapter](../../../packages/law-practice/server/src/internal/JsonlLog.ts)
+reads missing files as empty. It accepts LF and CRLF, skips whitespace-only
+lines and ignores the unterminated final fragment. Complete malformed rows
+fail the read. Preserve one-based physical line numbers including blanks.
+Verdict and item errors carry a file and line reason. Answer errors carry
+an operation and cause but discard that reason.
+
+The adapter creates directories with mode `0700` and files with `0600`,
+appends UTF-8 frames and syncs before success. Its permit belongs to one
+adapter instance. It does not repair incomplete tails. An append after a
+torn write can join two fragments into an invalid complete line. Freeze
+the bytes and report the offset before import. An unexplained tail blocks
+activation even when the old reader returns the preceding rows.
+
+| Path | Existing contract |
+| --- | --- |
+| `items.jsonl` | `ReviewItemStore` reads the latest item per ID. [ReviewItemLine](../../../packages/law-practice/server/src/internal/ReviewItemLine.ts) projects untagged v1 rows. An empty legacy quote in a source or fact retains raw input and unresolved locations for repair. Ordinary upsert holds those items. New writes encode a `review-item/v2` envelope with `item`. Preserve `ReviewItemStoreError` for read and upsert failures. |
+| `answers.jsonl` | [QuestionQueue](../../../packages/law-practice/use-cases/src/QuestionQueue/QuestionQueue.service.ts) appends `AnswerRow` with `itemId`, positive item revision, epoch milliseconds `recordedAt` and optional note. States are `decided` with `optionId`, `pending-on-client` with `resurfaceOn` as YYYY-MM-DD, `keep-reminding` and `withdrawn`. Preserve option validation, the digest date rule and `AnswerLogError` on read or append. |
+| `verdicts.jsonl` | [ReviewQueue](../../../packages/law-practice/use-cases/src/ReviewQueue/ReviewQueue.service.ts) appends `VerdictRow` with `itemId`, `batchId`, `verdict`, positive `revision`, `recordedAt`, optional nonempty `note` and optional `lockedAt`. Both times are epoch milliseconds. Omit absent keys. Preserve `VerdictLogError` for read and append. A queue permit surrounds read, decision and append within that queue only. |
+| `notice-sent/YYYY-MM-DD` | [DailyNotice](../../../packages/law-practice/use-cases/src/DailyNotice/DailyNotice.service.ts) skips an empty digest. Otherwise [NoticeMailbox](../../../packages/law-practice/server/src/NoticeMailbox/NoticeMailbox.layer.ts) exclusively creates the day file containing the date and LF before sending. An existing claim yields `already-sent`. Other claim failures raise `NoticeMailboxError`. A claim can survive a send failure, so its presence alone cannot establish delivery. |
+
+## Verdict compatibility case
+
+The [existing reduction](../../../packages/law-practice/use-cases/src/internal/latestVerdict.ts)
+takes the greatest judgment time per item across batches, breaking ties
+by the later source position. Exclude locks from that comparison.
+Only `right` and `wrong` close a non-question. A withdrawn or partly
+correct judgment reopens it. Questions use the separate answer queue.
+
+The [file test](../../../packages/law-practice/server/test/ReviewFiles.test.ts)
+starts with three CRLF rows for one synthetic item. Fresh scoped layers
+reopen the same directory after the lock and after the next accepted write.
+
+| Position | Batch | Revision | Recorded ms | Verdict | Expected effect |
+| ---: | --- | ---: | ---: | --- | --- |
+| 1 | A | 1 | 300 | right | Close the item and keep the note. |
+| 2 | A | 2 | 200 | wrong | Position 1 still wins on time. |
+| 3 | B | 1 | 300 | partly | Reopen on the tie. |
+| 4 | A | 3 | 300 | right | Lock at 400, copying position 1 and its note. B still wins. |
+| 5 | B | 2 | 500 | right | Close after a rejected write to A. |
+
+The next revision is one plus the maximum for the item and batch, including
+lock rows. The first lock closes the batch. Another write or lock returns
+`VerdictBatchLockedError` with that time. Locking an empty batch returns
+`VerdictBatchEmptyError`. Compare the entire log and the original byte
+prefix as well as the open list. See also the [queue tests](../../../packages/law-practice/use-cases/test/ReviewVerdict.roundtrip.test.ts).
+
+## Evidence still required before switching writers
+
+- Import a frozen synthetic snapshot into fresh local history. Bind retries to
+  source identity, range and content. Refuse changed retries. Account for every
+  row and byte, including duplicates, blanks, malformed rows and incomplete tails.
+- Rebuild from empty, then deliver repeated, delayed and reordered events.
+  Compare every prefix, latest judgments, first locks, revisions and open lists.
+  Commit a global position with each accepted write and check read visibility.
+- Race independent processes and fence a stale writer. Interrupt before commit,
+  after commit before reply and during projection. Reconcile each acknowledged
+  action, including retries, with exactly one accepted record.
+- Test failed import recovery separately. Freeze the new writer, export through
+  its last accepted position including later writes, read with the old service,
+  reconcile and restart one old writer. Refuse activation on any discrepancy.

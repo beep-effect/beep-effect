@@ -11,7 +11,7 @@ pass compatibility checks.
 | Migrate GitHub Commands | complete | [Caller replay and isolated declarations](research/github-commands.md) cover all 11 baseline files, escaping, identity, exact exports and rejection of obsolete imports. |
 | Migrate remaining shared code | in-progress | [Eight foundation packages](research/foundation-declaration-tags.md) retain their emitted types. Account for 571 baseline registry consumers. Compare identity snapshots, schema examples and actual consumers. |
 | Vendor Alchemy | in-progress | #4062 pins the archives at a9196b9. Verify the [pin and update procedure](decisions/2026-12-29-vendor-alchemy.md) against existing infrastructure and test consumers before Review adopts it. |
-| Qualify Alchemy and implement Review | pending | Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
+| Qualify Alchemy and implement Review | in-progress | [Storage inventory and file replay](research/practice-storage.md). Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
 | Migrate Matters and Intake | pending | Preserve access, attribution and refusals. Translate foreign contracts in hosts. Verify both practice apps. |
 | Migrate UI and sites | in-progress | [Chromium checks](research/ui-browser-2026-12-29.md) cover shared controls and the OIP contact form. Verify the remaining kit and applications in browsers. |
 | Prove completion | pending | Reconcile the full inventory on a clean revision, remove temporary allowances, publish results and follow the [goal closure procedure](../README.md). |

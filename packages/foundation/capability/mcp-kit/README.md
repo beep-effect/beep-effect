@@ -139,7 +139,9 @@ const program = Effect.scoped(
 
 Over stdio, `layerProtocolNdjson` takes any line transport.
 
-Proving a host from a test:
+Install `@effect/vitest` as a development dependency of the host when using
+`@beep/mcp-kit/test/Conformance`. The root and client modules do not require Vitest.
+The following test runs the conformance suite against a host.
 
 ```ts
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance"
