@@ -1,7 +1,6 @@
 import { fcRuns } from "@beep/fc-runs";
 import {
   decideHeavyAdmission,
-  HEAVY_DOCGEN_RELEVANT_SOURCE,
   HeavyAdmission,
   HeavyAdmissionEvent,
   heavyDocsOnlyPattern,
@@ -52,23 +51,6 @@ describe("the heavy lanes of a pull request", () => {
     },
     { arbitrary: fcRuns(60) }
   );
-
-  it("run Docgen only for a path that carries or configures documentation", () => {
-    const relevant = new RegExp(HEAVY_DOCGEN_RELEVANT_SOURCE, "u");
-    const rows: ReadonlyArray<readonly [string, boolean]> = [
-      ["apps/web/src/a.ts", true],
-      ["packages/drivers/r2-pilot/adapter.sh", true],
-      ["packages/x/docgen.json", true],
-      ["docgen.json", false],
-      ["scripts/a.mts", true],
-      ["README.md", true],
-      [".github/workflows/heavy.yml", false],
-      ["standards/branch-protection-contexts.json", false],
-    ];
-    for (const [path, expected] of rows) {
-      expect(relevant.test(path), path).toBe(expected);
-    }
-  });
 
   it("classifies the complete PR 2750 packet diff as docs-only but retains mixed-code work", () => {
     const changedPaths = [
@@ -202,7 +184,6 @@ describe("the heavy lanes of a pull request", () => {
       ["docs/examples/bun.lock", false],
       ["explorations/x/requirements.txt", false],
       ["goals/x/research/.gitignore", false],
-      ["explorations/x/docgen.json", false],
       ["goals/x/biome.jsonc", false],
       ["goals/x/research/verify.sh", true],
       ["goals/x/research/tool.py", true],

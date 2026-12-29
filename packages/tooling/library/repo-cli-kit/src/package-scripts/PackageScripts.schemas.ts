@@ -85,7 +85,6 @@ export const TaskScriptName = LiteralKit([
   "test:integration",
   "test:integration:parallel",
   "coverage",
-  "docgen",
   "package-test-typecheck",
   "codegen",
   "lint:deprecated-apis",
@@ -116,7 +115,6 @@ export const ImplScriptName = LiteralKit([
   "beep:lint:fix",
   "beep:test",
   "beep:test:integration",
-  "beep:docgen",
   "beep:doctest",
 ]).pipe(
   $I.annoteSchema("ImplScriptName", { description: "Package-owned implementation keys whose values remain free." })
@@ -1277,31 +1275,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   TaskScriptRule.make({ kind: "exempt", name: "coverage", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
   TaskScriptRule.make({
     kind: "library",
-    name: "docgen",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "tool",
-    name: "docgen",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "ecosystem",
-    name: "docgen",
-    presence: { _tag: "required" },
-    binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
-  }),
-  TaskScriptRule.make({
-    kind: "app",
-    name: "docgen",
-    presence: { _tag: "optional" },
-    binding: { _tag: "indirection", impl: "beep:docgen", ifPresent: false },
-  }),
-  TaskScriptRule.make({ kind: "exempt", name: "docgen", presence: { _tag: "optional" }, binding: { _tag: "owned" } }),
-  TaskScriptRule.make({
-    kind: "library",
     name: "package-test-typecheck",
     presence: { _tag: "required" },
     binding: { _tag: "cli", command: "beep-cli quality test-tsgo-package" },
@@ -1443,7 +1416,6 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:test:integration",
     value: "bunx --bun vitest run test/integration --passWithNoTests",
   }),
-  ImplScriptDefault.make({ kind: "library", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
   ImplScriptDefault.make({
     kind: "library",
     name: "beep:doctest",
@@ -1467,7 +1439,6 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:test:integration",
     value: "bunx --bun vitest run test/integration --passWithNoTests",
   }),
-  ImplScriptDefault.make({ kind: "tool", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
   ImplScriptDefault.make({ kind: "tool", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
   ImplScriptDefault.make({ kind: "ecosystem", name: "beep:build", value: DECLARATION_ONLY_BUILD_COMMAND }),
   ImplScriptDefault.make({
@@ -1487,7 +1458,6 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:test:integration",
     value: "bunx --bun vitest run test/integration --passWithNoTests",
   }),
-  ImplScriptDefault.make({ kind: "ecosystem", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
   ImplScriptDefault.make({
     kind: "ecosystem",
     name: "beep:doctest",
@@ -1507,7 +1477,6 @@ export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
     name: "beep:test:integration",
     value: "bunx --bun vitest run test/integration --passWithNoTests",
   }),
-  ImplScriptDefault.make({ kind: "app", name: "beep:docgen", value: "bunx --bun --no-install docgen" }),
   ImplScriptDefault.make({ kind: "app", name: "beep:doctest", value: "BEEP_VITEST_DOCTEST=1 bunx vitest run" }),
 ];
 
@@ -1931,7 +1900,7 @@ const scaffoldRuleEnabled =
  * ```ts
  * import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
  * const scripts = scaffoldPackageScripts("library", ["test:integration"])
- * console.log(scripts.docgen) // "bun run beep:docgen"
+ * console.log(scripts.lint) // "bun run beep:lint"
  * ```
  *
  * @category constructors

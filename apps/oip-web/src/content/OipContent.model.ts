@@ -64,7 +64,7 @@ const ReviewStatusBase = LiteralKit(["approved", "needs_review"]);
  * **Example** (Access needs_review enum value)
  *
  * ```ts
- * import { ReviewStatus } from "@beep/oip-web/content"
+ * import { ReviewStatus } from "@/content"
  *
  * const status = ReviewStatus.Enum.needs_review
  * console.log(status)
@@ -84,7 +84,7 @@ export const ReviewStatus = ReviewStatusBase.pipe(
  * **Example** (Assign approved status type)
  *
  * ```ts
- * import type { ReviewStatus } from "@beep/oip-web/content"
+ * import type { ReviewStatus } from "@/content"
  *
  * const status: ReviewStatus = "approved"
  * console.log(status)
@@ -101,7 +101,7 @@ export type ReviewStatus = typeof ReviewStatus.Type;
  * **Example** (Create approved review gate)
  *
  * ```ts
- * import { ReviewGate } from "@beep/oip-web/content"
+ * import { ReviewGate } from "@/content"
  *
  * const gate = ReviewGate.make({
  *   note: "Launch approved.",
@@ -129,7 +129,7 @@ export class ReviewGate extends S.Opaque<ReviewGate, { readonly brand: unique sy
  * **Example** (Create external link instance)
  *
  * ```ts
- * import { ExternalLink } from "@beep/oip-web/content"
+ * import { ExternalLink } from "@/content"
  *
  * const link = ExternalLink.make({
  *   href: "https://example.com",
@@ -157,7 +157,7 @@ export class ExternalLink extends S.Opaque<ExternalLink, { readonly brand: uniqu
  * **Example** (Access instagram enum value)
  *
  * ```ts
- * import { SocialPlatform } from "@beep/oip-web/content"
+ * import { SocialPlatform } from "@/content"
  *
  * const platform = SocialPlatform.Enum.instagram
  * console.log(platform)
@@ -186,7 +186,7 @@ export const SocialPlatform = LiteralKit([
  * **Example** (Assign instagram platform type)
  *
  * ```ts
- * import type { SocialPlatform } from "@beep/oip-web/content"
+ * import type { SocialPlatform } from "@/content"
  *
  * const platform: SocialPlatform = "instagram"
  * console.log(platform)
@@ -201,7 +201,7 @@ export type SocialPlatform = typeof SocialPlatform.Type;
  * **Example** (Create Instagram social link)
  *
  * ```ts
- * import { SocialLink } from "@beep/oip-web/content"
+ * import { SocialLink } from "@/content"
  *
  * const link = SocialLink.make({
  *   href: "https://www.instagram.com/oip.law/",
@@ -237,7 +237,7 @@ export class SocialLink extends S.Opaque<SocialLink, { readonly brand: unique sy
  * **Example** (Create site asset reference)
  *
  * ```ts
- * import { SiteAsset } from "@beep/oip-web/content"
+ * import { SiteAsset } from "@/content"
  *
  * const asset = SiteAsset.make({
  *   alt: "Patent drawing",
@@ -268,7 +268,7 @@ export class SiteAsset extends S.Opaque<SiteAsset, { readonly brand: unique symb
  * **Example** (Create site metadata content)
  *
  * ```ts
- * import { SiteMetadataContent } from "@beep/oip-web/content"
+ * import { SiteMetadataContent } from "@/content"
  *
  * const metadata = SiteMetadataContent.make({
  *   description: "Patent counsel.",
@@ -304,7 +304,7 @@ export class SiteMetadataContent extends S.Opaque<SiteMetadataContent, { readonl
  * **Example** (Create contact nav item)
  *
  * ```ts
- * import { NavItem } from "@beep/oip-web/content"
+ * import { NavItem } from "@/content"
  *
  * const item = NavItem.make({ href: "#contact", label: "Contact" })
  * console.log(item.label)
@@ -330,7 +330,7 @@ export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }
  * **Example** (Create hero clip with assets)
  *
  * ```ts
- * import { HeroClip, SiteAsset } from "@beep/oip-web/content"
+ * import { HeroClip, SiteAsset } from "@/content"
  *
  * const clip = HeroClip.make({
  *   poster: SiteAsset.make({ alt: "", src: "/oip/hero-vid-poster.jpg" }),
@@ -359,7 +359,7 @@ export class HeroClip extends S.Opaque<HeroClip, { readonly brand: unique symbol
  * **Example** (Create hero content instance)
  *
  * ```ts
- * import { HeroClip, HeroContent, NavItem, SiteAsset } from "@beep/oip-web/content"
+ * import { HeroClip, HeroContent, NavItem, SiteAsset } from "@/content"
  *
  * const link = NavItem.make({ href: "#contact", label: "Contact" })
  * const asset = SiteAsset.make({ alt: "Hero", src: "/oip/hero.jpg" })
@@ -397,7 +397,7 @@ export class HeroContent extends S.Opaque<HeroContent, { readonly brand: unique 
  * **Example** (Create about panel instance)
  *
  * ```ts
- * import { AboutPanel, SiteAsset } from "@beep/oip-web/content"
+ * import { AboutPanel, SiteAsset } from "@/content"
  *
  * const panel = AboutPanel.make({
  *   body: "Trial and prosecution experience.",
@@ -429,7 +429,7 @@ export class AboutPanel extends S.Opaque<AboutPanel, { readonly brand: unique sy
  * **Example** (Create practice area summary)
  *
  * ```ts
- * import { PracticeArea } from "@beep/oip-web/content"
+ * import { PracticeArea } from "@/content"
  *
  * const practice = PracticeArea.make({
  *   body: "Patent prosecution and litigation.",
@@ -459,7 +459,7 @@ export class PracticeArea extends S.Opaque<PracticeArea, { readonly brand: uniqu
  * **Example** (Create matter item instance)
  *
  * ```ts
- * import { ExternalLink, MatterItem, ReviewGate, SiteAsset } from "@beep/oip-web/content"
+ * import { ExternalLink, MatterItem, ReviewGate, SiteAsset } from "@/content"
  *
  * const matter = MatterItem.make({
  *   body: "Representative public matter.",
@@ -500,7 +500,7 @@ export class MatterItem extends S.Opaque<MatterItem, { readonly brand: unique sy
  * **Example** (Create client logo reference)
  *
  * ```ts
- * import { ClientLogo, ReviewGate, SiteAsset } from "@beep/oip-web/content"
+ * import { ClientLogo, ReviewGate, SiteAsset } from "@/content"
  *
  * const client = ClientLogo.make({
  *   aspectRatio: "4/1",
@@ -534,7 +534,7 @@ export class ClientLogo extends S.Opaque<ClientLogo, { readonly brand: unique sy
  * **Example** (Create press item summary)
  *
  * ```ts
- * import { ExternalLink, PressItem } from "@beep/oip-web/content"
+ * import { ExternalLink, PressItem } from "@/content"
  *
  * const press = PressItem.make({
  *   body: "Coverage summary.",
@@ -570,10 +570,11 @@ export class PressItem extends S.Opaque<PressItem, { readonly brand: unique symb
  * **Example** (Create contact content instance)
  *
  * ```ts
- * import { ContactContent, ReviewGate } from "@beep/oip-web/content"
+ * import { EmailString } from "@beep/schema"
+ * import { ContactContent, ReviewGate } from "@/content"
  *
  * const contact = ContactContent.make({
- *   email: "hello@example.com",
+ *   email: EmailString.make("hello@example.com"),
  *   lede: "Reach out.",
  *   notice: ["No attorney-client relationship is formed by this website."],
  *   officePhone: "+16125550100",
@@ -610,7 +611,7 @@ export class ContactContent extends S.Opaque<ContactContent, { readonly brand: u
  * **Example** (Instantiate from site content)
  *
  * ```ts
- * import { OipSiteContent, oipSiteContent } from "@beep/oip-web/content"
+ * import { OipSiteContent, oipSiteContent } from "@/content"
  *
  * const content = OipSiteContent.make(oipSiteContent)
  * console.log(content.metadata.siteName)
@@ -651,7 +652,7 @@ export class OipSiteContent extends S.Opaque<OipSiteContent, { readonly brand: u
  *
  * ```ts
  * import * as Result from "effect/Result";
- * import { decodeOipSiteContentResult, oipSiteContent } from "@beep/oip-web/content"
+ * import { decodeOipSiteContentResult, oipSiteContent } from "@/content"
  *
  * const result = decodeOipSiteContentResult(oipSiteContent)
  * console.log(Result.isSuccess(result))
@@ -672,7 +673,7 @@ export const decodeOipSiteContentResult: {
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { decodeOipSiteContent, oipSiteContent } from "@beep/oip-web/content"
+ * import { decodeOipSiteContent, oipSiteContent } from "@/content"
  *
  * const program = decodeOipSiteContent(oipSiteContent)
  * Effect.runPromise(program)

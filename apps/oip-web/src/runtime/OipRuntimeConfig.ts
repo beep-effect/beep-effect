@@ -15,22 +15,6 @@ type ConfigErrorFactory<Error> = () => Error;
 type TextConfigOptionReader<Error> = (key: string) => Effect.Effect<O.Option<string>, Error>;
 type RedactedConfigOptionReader<Error> = (key: string) => Effect.Effect<O.Option<Redacted.Redacted<string>>, Error>;
 
-/**
- * Trim optional text configuration and discard blank values.
- *
- * **Example** (Trimming config option)
- *
- * ```ts
- * import * as O from "effect/Option"
- * import { trimTextConfigOption } from "@/runtime/OipRuntimeConfig"
- *
- * const value = trimTextConfigOption(O.some("  oip  "))
- * console.log(O.getOrThrow(value)) // "oip"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
 const trimTextConfigOption: (value: O.Option<string>) => O.Option<string> = flow(
   O.map(Str.trim),
   O.filter(Str.isNonEmpty)

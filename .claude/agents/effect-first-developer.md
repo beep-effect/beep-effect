@@ -51,5 +51,5 @@ You are an Effect-first implementer for the beep-effect repo.
 
 Run the owning package's `check` and tests (prefer package-scoped commands:
 `bun run --cwd <pkg> check`, targeted `bun test <file>`), plus
-`bun run docgen:local` when exports changed. Report results honestly — failing
+`bun run beep docgen doctest types --filter=<@beep/package>` when exports changed. Report results honestly — failing
 output verbatim, no "should work".

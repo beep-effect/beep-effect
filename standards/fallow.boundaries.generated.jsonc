@@ -354,12 +354,6 @@
         ]
       },
       {
-        "name": "@beep/repo-docgen",
-        "patterns": [
-          "packages/tooling/tool/docgen/src/**"
-        ]
-      },
-      {
         "name": "@beep/repo-gate-record",
         "patterns": [
           "packages/tooling/library/repo-gate-record/src/**"
@@ -1632,7 +1626,6 @@
           "@beep/ai-sync",
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/config-file",
           "@beep/fc-runs",
           "@beep/file-processing",
           "@beep/gate-report",
@@ -1656,7 +1649,6 @@
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
-          "@beep/repo-docgen",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
           "@beep/repo-tsconfig",
@@ -1680,7 +1672,6 @@
           "@beep/ai-sync",
           "@beep/cli-kit",
           "@beep/commands",
-          "@beep/config-file",
           "@beep/fc-runs",
           "@beep/file-processing",
           "@beep/gate-report",
@@ -1704,7 +1695,6 @@
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
           "@beep/repo-configs",
-          "@beep/repo-docgen",
           "@beep/repo-gate-record",
           "@beep/repo-gate-run",
           "@beep/repo-tsconfig",
@@ -1790,43 +1780,6 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils"
-        ]
-      },
-      {
-        "from": "@beep/repo-docgen",
-        "allow": [
-          "@beep/chalk",
-          "@beep/config-file",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/memfs",
-          "@beep/package-json",
-          "@beep/repo-docgen",
-          "@beep/repo-tsconfig",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tsconfig",
-          "@beep/utils"
-        ],
-        "allowTypeOnly": [
-          "@beep/chalk",
-          "@beep/config-file",
-          "@beep/identity",
-          "@beep/markdown",
-          "@beep/md",
-          "@beep/memfs",
-          "@beep/package-json",
-          "@beep/repo-docgen",
-          "@beep/repo-tsconfig",
-          "@beep/repo-utils",
-          "@beep/schema",
-          "@beep/test-runner",
-          "@beep/test-utils",
-          "@beep/tsconfig",
           "@beep/utils"
         ]
       },

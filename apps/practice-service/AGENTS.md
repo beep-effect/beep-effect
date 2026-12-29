@@ -6,7 +6,7 @@ reads the environment, composes layers and runs the commands.
 
 ## Surface
 
-- This app publishes no `@beep/practice-service` source exports — do not add package root exports or docgen unless it is intentionally converted to a runtime proof package.
+- This app publishes no `@beep/practice-service` source exports — do not add package root exports unless it is intentionally converted to a runtime proof package.
 - One folder per concern, in `src/` and in `test/`: `docket/`, `hub/` and
   `notice/`. The process entry sits on top of them:
   - `src/bin.ts` only runs `main`. Keep it to its one statement: the tests cannot

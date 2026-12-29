@@ -360,7 +360,6 @@ is the truth; this copy is rendered by hand from it.
 | `lint` | local | local | — |
 | `repo-sanity` | local | hosted-only | `Repo Sanity` |
 | `check` | local | hosted-only | `Heavy / Check` |
-| `docgen` | local | hosted-only | `Heavy / Docgen` |
 | `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
 | `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
 
@@ -385,7 +384,6 @@ runs on dankserver on 2026-11-13; a new figure needs a new measured run on that 
 | `lint-policy` | refused | owns that test-file type check (2.59 GB, above) |
 | `cheap-gates` | refused | No measured worker budget |
 | `repo-sanity` | refused | No measured worker budget |
-| `docgen` | refused | no measured worker budget |
 
 Run a forced gate the way the acceptance run did, inside a capped scope, so a misjudged budget
 throttles the scope instead of the slice that hosts `t3 serve`:

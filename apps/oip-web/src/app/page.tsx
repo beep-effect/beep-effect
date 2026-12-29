@@ -40,7 +40,7 @@ const safeJsonScript = (value: unknown) => Str.replaceAll("<", "\\u003c")(encode
  * **Example** (Logging the instant value)
  *
  * ```ts
- * import { instant } from "@beep/oip-web/app/page"
+ * import { instant } from "@/app/page"
  *
  * console.log(instant)
  * // false
@@ -57,7 +57,7 @@ export const instant = false;
  * **Example** (Awaiting generateMetadata result)
  *
  * ```ts
- * import { generateMetadata } from "@beep/oip-web/app/page"
+ * import { generateMetadata } from "@/app/page"
  *
  * const metadata = await generateMetadata()
  * console.log(metadata.title)
@@ -108,7 +108,7 @@ export function generateMetadata(): Promise<Metadata> {
  * **Example** (Awaiting Home component render)
  *
  * ```tsx
- * import Home from "@beep/oip-web/app/page"
+ * import Home from "@/app/page"
  *
  * const page = await Home({})
  * console.log(page.type)

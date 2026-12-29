@@ -32,7 +32,7 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas");
  * @category constants
  * @since 0.0.0
  */
-export const CI_RELEVANCE_LANE_VALUES = ["codegen", "docgen", "sast", "security"] as const;
+export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const;
 
 /**
  * A check.yml lane whose relevance the change profile decides before runner allocation.
@@ -92,7 +92,6 @@ const relevancePattern = (lane: CiRelevanceLane) =>
 export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, { readonly brand: unique symbol }>()(
   S.Struct({
     codegen: relevancePattern("codegen"),
-    docgen: relevancePattern("docgen"),
     sast: relevancePattern("sast"),
     security: relevancePattern("security"),
   }).pipe(
@@ -214,7 +213,7 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * `explorations/`) hold scripts and tool configuration as well as prose, and hosted
  * lanes read those files anywhere in the tree: SAST scans changed JavaScript and TypeScript,
  * dependency review and OSV read manifests and lockfiles, and the tsconfig sync,
- * oxlint, tsgo, Biome, Turbo, docgen and shadcn tasks glob their configuration repo-wide
+ * oxlint, tsgo, Biome, Turbo and shadcn tasks glob their configuration repo-wide
  * (every `tsconfig*.json` and `.gitignore`, for example). The docs-policy completeness test in
  * `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` checks every root Turbo task against
  * the docs-classified tree, so a new reader of a docs-classified shape fails the suite instead of
@@ -237,10 +236,10 @@ export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   JS_TS_SOURCES,
   DEPENDENCY_MANIFESTS,
   // Tool configuration that repo-wide globs read.
-  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|biome[^/]*\\.jsonc?|turbo\\.jsonc?|docgen\\.json|components\\.json|\\.oxlintrc[^/]*)$",
+  "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|biome[^/]*\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$",
 ];
 
-// Every relevance lane but Docgen also runs when its own gate can change: the lane bodies, the pattern data
+// Every relevance lane also runs when its own gate can change: the lane bodies, the pattern data
 // and classifier, the workflow that hosts the job, and the shared setup actions every job runs.
 const CI_GATE_SOURCES = A.join(
   [
@@ -251,27 +250,6 @@ const CI_GATE_SOURCES = A.join(
   "|"
 );
 const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([...rows, CI_GATE_SOURCES], "|");
-
-/**
- * The Docgen relevance expression, as `grep -E` source text.
- *
- * **Details**
- *
- * It leaves out the gate sources that select every other relevance lane, because the pull request
- * that moves the CI binary pin changes only those and has nothing for Docgen to check.
- *
- * **Example** (Print the expression)
- *
- * ```ts
- * import { HEAVY_DOCGEN_RELEVANT_SOURCE } from "@beep/repo-cli/commands/Ci"
- *
- * console.log(HEAVY_DOCGEN_RELEVANT_SOURCE.startsWith("(^apps/")) // true
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const HEAVY_DOCGEN_RELEVANT_SOURCE = "(^apps/|^packages/|/docgen\\.json$|\\.(ts|tsx|mts|cts|md)$)";
 
 /**
  * Canonical CI patterns; `ci patterns --write` owns their pre-runtime JSON projection.
@@ -322,7 +300,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
     // bootstrap, which reads .gitattributes and the git and worktree commands.
     codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
-    docgen: HEAVY_DOCGEN_RELEVANT_SOURCE,
     // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
     // dispatches it are inputs too.
     sast: relevance(
@@ -467,7 +444,7 @@ export type CiResourceLane = typeof CiResourceLane.Type;
  * ```ts
  * import { CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const all = CiLaneRelevance.make({ codegen: true, docgen: true, sast: true, security: true })
+ * const all = CiLaneRelevance.make({ codegen: true, sast: true, security: true })
  * console.log(all.sast) // true
  * ```
  *
@@ -477,7 +454,6 @@ export type CiResourceLane = typeof CiResourceLane.Type;
 export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand: unique symbol }>()(
   S.Struct({
     codegen: S.Boolean,
-    docgen: S.Boolean,
     sast: S.Boolean,
     security: S.Boolean,
   }).pipe($I.annoteSchema("CiLaneRelevance", { description: "Job-level relevance of each relevance lane." }))
@@ -491,7 +467,7 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * ```ts
  * import { CiChangeProfile, CiLaneRelevance } from "@beep/repo-cli/commands/Ci"
  *
- * const lanes = CiLaneRelevance.make({ codegen: true, docgen: true, sast: true, security: true })
+ * const lanes = CiLaneRelevance.make({ codegen: true, sast: true, security: true })
  * console.log(CiChangeProfile.make({ goalsOnly: false, docsOnly: false, lanes }).goalsOnly)
  * ```
  *

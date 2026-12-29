@@ -152,7 +152,6 @@ bun run beep quality package-verify @beep/cli-kit
 bun run check
 bun run lint
 bun run test
-bun run docgen
 ```
 
 Tests live in `test/` and import package source through `@beep/cli-kit/<Module>` aliases. `test/boundary.test.ts` reads `src` as raw text (`import.meta.glob` with `?raw`) and holds the root boundary: nothing reachable from `.` is a test double, and the root and `./testing` name no Ink, React, lab `./ui`, platform or `node:` module. `CliStdin.test.ts` spawns Node on the fixtures in `test/fixtures`. `KNOWLEDGE.md` carries the upstream design notes verbatim.

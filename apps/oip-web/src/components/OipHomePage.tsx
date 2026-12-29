@@ -343,8 +343,8 @@ function Footer({ content }: { readonly content: OipSiteContent }) {
  * **Example** (Rendering OipHomePage with content)
  *
  * ```tsx
- * import { OipHomePage } from "@beep/oip-web/components/OipHomePage"
- * import { oipSiteContent } from "@beep/oip-web/content"
+ * import { OipHomePage } from "@/components/OipHomePage"
+ * import { oipSiteContent } from "@/content"
  *
  * const page = <OipHomePage contactStatus={undefined} content={oipSiteContent} initialContactSubmittedAt={0} />
  * console.log(page.type)

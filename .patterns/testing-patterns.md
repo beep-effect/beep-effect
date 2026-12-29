@@ -6,8 +6,8 @@ This is the repository's pattern reference for testing Effect code with
 `@effect/vitest`. It is subordinate to
 [the testing standard](../standards/architecture/08-testing.md), which owns how
 a slice's tests are layered, which runner to use (`bun run test` or
-`bunx --bun vitest run`, never `bun test`), and the doctest and docgen example
-lanes. [Effect-first development](../standards/effect-first-development.md) and
+`bunx --bun vitest run`, never `bun test`), and the doctest
+lane. [Effect-first development](../standards/effect-first-development.md) and
 the applicable package's `AGENTS.md` still govern the code under test.
 
 Each example is self-contained: it declares the small module it tests inline.

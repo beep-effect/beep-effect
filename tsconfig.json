@@ -67,14 +67,9 @@
       ],
       "@beep/chalk": ["./packages/foundation/capability/chalk/src/index.ts"],
       "@beep/chalk/*": ["./packages/foundation/capability/chalk/src/*"],
-      "@beep/repo-docgen": ["./packages/tooling/tool/docgen/src/index.ts"],
-      "@beep/repo-docgen/*": ["./packages/tooling/tool/docgen/src/*"],
       "@beep/md": ["./packages/foundation/modeling/md/src/index.ts"],
       "@beep/law-practice-domain": [
         "./packages/law-practice/domain/src/index.ts"
-      ],
-      "@beep/repo-docgen/schema.json": [
-        "./packages/tooling/tool/docgen/schema.json"
       ],
       "@beep/identity/packages": [
         "./packages/foundation/modeling/identity/src/packages.ts"

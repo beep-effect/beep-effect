@@ -4,6 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+/// <reference types="vite/client" />
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles/globals.css?url";
 import type { ReactNode } from "react";

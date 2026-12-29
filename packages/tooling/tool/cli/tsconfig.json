@@ -33,9 +33,6 @@
       "path": "../../../foundation/capability/cli-kit/tsconfig.json"
     },
     {
-      "path": "../../../foundation/capability/config-file/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/capability/file-processing/tsconfig.json"
     },
     {
@@ -139,9 +136,6 @@
     },
     {
       "path": "../../test-kit/test-utils/tsconfig.json"
-    },
-    {
-      "path": "../docgen/tsconfig.json"
     }
   ]
 }

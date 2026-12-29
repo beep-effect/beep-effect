@@ -7,7 +7,7 @@ import * as Str from "effect/String";
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const ANSI = /\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)|\u001B\[[0-?]*[ -/]*[@-~]/g;
 // RGI_Emoji is a property of strings, which only the `v` flag (ES2024) reads; the runtime target, ES2025, has it.
-// The repo's docgen compiles examples at ES2022, and TypeScript rejects a `v` flag it can see below ES2024, in a
+// The check of documentation examples compiles at ES2022, and TypeScript rejects a `v` flag it can see below ES2024, in a
 // literal or a literal constructor argument, so the flag is a `string` and every package whose examples reach this
 // module through its source still compiles.
 const UNICODE_SETS: string = "v";

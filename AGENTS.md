@@ -361,9 +361,8 @@ standing authority for procedural work and states what requires Benjamin.
   How: the yeet skill.
 - `main` is PR-only. Do not commit saving/wip/tmp checkpoints to shared
   branches.
-- Docgen: `bun run docgen:local` for edit loops (bounded to
-  `origin/main...HEAD` + dirty files); full `bun run docgen` only for the
-  repo-wide proof.
+- Documentation examples: `bun run beep docgen doctest types --filter=<@beep/package>`
+  type-checks them; without the filter it checks every package.
 - Attribute verification failures before repairing — introduced / inherited /
   unrelated / environment-only; attribution decides fix vs rebase vs report,
   not blind rerun.
@@ -408,7 +407,7 @@ standing authority for procedural work and states what requires Benjamin.
 - Package handoff: any agent or sub-agent that edits a workspace package runs
   `bun run beep quality package-verify <@beep/package>` before handing the work
   back. Use `--quick` only when the touched surface justifies the lint+check
-  subset. The default runs the package audit and docgen.
+  subset. The default runs the package audit and type-checks its examples.
 - Full git checkouts and tool clones never go under `/tmp` (tmpfs is zram-backed
   memory). T3 manages a directory per project under the `worktrees` directory
   in the user’s `.t3` home.

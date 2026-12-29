@@ -18,7 +18,7 @@ const $I = $PracticeKgMcpId.create("PracticeKgMcp.errors");
  * **Example** (Create a packaging failure)
  *
  * ```ts
- * import { PackageFailure } from "../../src/PracticeKgMcp.errors.ts"
+ * import { PackageFailure } from "./PracticeKgMcp.errors.ts"
  *
  * const error = PackageFailure.make({ message: "Packaging failed." })
  * console.log(error._tag)
@@ -46,7 +46,7 @@ export class PackageFailure extends S.TaggedError<PackageFailure, { readonly bra
  * **Example** (Create a smoke failure)
  *
  * ```ts
- * import { SmokeFailure } from "../../src/PracticeKgMcp.errors.ts"
+ * import { SmokeFailure } from "./PracticeKgMcp.errors.ts"
  *
  * const error = SmokeFailure.make({ message: "Compiled smoke failed." })
  * console.log(error._tag)
@@ -77,7 +77,7 @@ export class SmokeFailure extends S.TaggedError<SmokeFailure, { readonly brand: 
  * **Example** (Create a self-check failure)
  *
  * ```ts
- * import { SelfCheckFailure } from "../../src/PracticeKgMcp.errors.ts"
+ * import { SelfCheckFailure } from "./PracticeKgMcp.errors.ts"
  *
  * const error = SelfCheckFailure.make({ message: "Bundle directory is required." })
  * console.log(error._tag)
@@ -110,7 +110,7 @@ export class SelfCheckFailure extends S.TaggedError<SelfCheckFailure, { readonly
  * **Example** (Create a telemetry key failure)
  *
  * ```ts
- * import { TelemetryKeyFailure } from "../../src/PracticeKgMcp.errors.ts"
+ * import { TelemetryKeyFailure } from "./PracticeKgMcp.errors.ts"
  *
  * const error = TelemetryKeyFailure.make({ message: "DPAPI could not wrap the telemetry key." })
  * console.log(error._tag) // "TelemetryKeyFailure"

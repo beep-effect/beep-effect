@@ -1,14 +1,14 @@
 # CI classifier admission
 
-The pinned corpus covers 8,321 heads and has 39 disagreement groups. Packet inputs live in
+The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inputs live in
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `28e56ad13bf4234676001dbb5d279a1b55bd2c93662bdf636a23afb835a7df04`
+Corpus admission SHA-256: `8c1d2d47ee6a577f493fa3be4308cc56ff7149120f30257631d8b7e639a13940`
 
 ## Documentation-only heads
 
-`heavy` in the `docgen` and `lint-policy` groups is what the heavy caller does with the head: a
+`heavy` in the `lint-policy` group is what the heavy caller does with the head: a
 documentation-only head runs no heavy lane. The comparison used to read the lane skips alone, so
 it counted 1,121 of the 1,176 documentation-only heads as heavy runs that hosted CI never made.
 The lanes that run on each head are unchanged.
@@ -23,6 +23,11 @@ The ontology loader and CLI now read package fixtures covered by default inputs.
 retirement check has no remaining consumer.
 The root policy and Fallow tasks no longer load the archived codemod plugin. These changes
 leave cache flags, qualification scope, profile and epoch unchanged.
+
+## Test shards
+
+The documentation generator is gone and its tests ran in `unit-g`. The 30 heads that needed that
+shard only for it now skip it.
 
 ## Deleted baselines
 

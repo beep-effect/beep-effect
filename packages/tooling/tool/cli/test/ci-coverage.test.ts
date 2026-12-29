@@ -192,7 +192,6 @@ const options = (values: Partial<CiLaneRunOptions> = {}) =>
     base: "base-ref",
     head: "HEAD",
     summarize: true,
-    mode: "auto",
     to: "HEAD",
     last: false,
     validateEnvelopes: false,

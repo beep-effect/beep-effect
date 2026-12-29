@@ -927,17 +927,17 @@ describe("a relaxed merge when the ruleset requires only Gate", () => {
     );
 
   it("merges over a check that is red on main too", () => {
-    const decision = decide(redOn(["Heavy / Docgen"]), redOn(["Heavy / Docgen"]));
+    const decision = decide(redOn(["Heavy / Doctest"]), redOn(["Heavy / Doctest"]));
     expect(decision._tag).toBe("merge");
     if (decision._tag !== "merge") return;
     expect(A.map(decision.atMerge, (entry) => [entry.check, entry.required])).toEqual([
       ["Gate", true],
-      ["Heavy / Docgen", true],
+      ["Heavy / Doctest", true],
     ]);
   });
 
   it("holds on the check that is red only here, although Gate is red on main", () => {
-    const decision = decide(redOn(["Heavy / Docgen", "Lint"]), redOn(["Heavy / Docgen"]));
+    const decision = decide(redOn(["Heavy / Doctest", "Lint"]), redOn(["Heavy / Doctest"]));
     expect(renderMergeGateDecision(decision)).toBe(
       `#1459 HOLD own-red: Lint (base run ${baseRunIdOf("Lint")} green at merge-base 2c1cb448ba)`
     );

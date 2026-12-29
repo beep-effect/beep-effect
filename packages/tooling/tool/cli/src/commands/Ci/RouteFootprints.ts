@@ -130,7 +130,6 @@ export const ROUTE_FOOTPRINTS = {
   codegen: unrefined("codegen", "none", LOCAL_CLASS),
   commitlint: unrefined("commitlint", "none", LOCAL_CLASS),
   coverage: unrefined("coverage", "covered-pkgs", COVERAGE_CLASS),
-  docgen: unrefined("docgen", "reverse-deps", BUILD_CLASS),
   "docs-policy": unrefined("docs-policy", "none", LOCAL_CLASS),
   doctest: unrefined("doctest", "reverse-deps", BUILD_CLASS),
   fallow: unrefined("fallow", "none", LOCAL_CLASS),

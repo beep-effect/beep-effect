@@ -137,8 +137,7 @@ from `@effect/schema`.
 
 ## Categories
 
-The source of truth is
-`packages/tooling/library/repo-utils/src/schemas/JSDocCategories.ts`. Choose the
+The source of truth is the list in `.patterns/jsdoc-documentation.md`. Choose the
 most specific canonical kebab-case semantic role, not a file or layer name.
 
 Canonical groups:

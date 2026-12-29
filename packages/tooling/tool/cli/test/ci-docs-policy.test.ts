@@ -151,7 +151,6 @@ const SYNTHETIC_BASENAMES = [
   "tsconfig.json",
   "package.json",
   ".gitignore",
-  "docgen.json",
   "biome.json",
   "turbo.json",
   "components.json",
@@ -278,7 +277,6 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
           "explorations/demo/requirements.txt",
           "goals/demo/ops/codemod/tsconfig.json",
           "explorations/demo/assets/.gitignore",
-          "goals/demo/docgen.json",
           // Every dependency-graph manifest GitHub recognizes, not only the JavaScript ones.
           "docs/example/composer.lock",
           "goals/demo/pom.xml",
@@ -358,12 +356,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
         assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane);
         assert.include(guardText, "needs.change-profile.outputs.docs_only != 'true'", lane);
       }
-      // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty). Docgen is a lane of
-      // the called workflow, so it is named as a skip instead: only an explicit 'false' names it.
-      assert.strictEqual(
-        yamlAt(workflow, ["jobs", "heavy", "with", "lane_skips"]),
-        "${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}"
-      );
+      // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty).
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const repoRoot = yield* findRepoRoot();
@@ -373,8 +366,7 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
       );
       assert.isAbove(A.length(comparisons), 0);
       for (const match of comparisons) {
-        const expected = match[1] === "docgen" ? "== 'false'" : "!= 'false'";
-        assert.strictEqual(`${match[2]} '${match[3]}'`, expected, match[0]);
+        assert.strictEqual(`${match[2]} '${match[3]}'`, "!= 'false'", match[0]);
       }
     })
   );
@@ -382,41 +374,41 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
 
 // [changed path, the relevance lanes it selects]
 const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-  ["README.md", ["docgen"]],
-  ["docs/runbooks/ci.md", ["docgen"]],
-  ["goals/demo/research/notes.md", ["docgen"]],
+  ["README.md", []],
+  ["docs/runbooks/ci.md", []],
+  ["goals/demo/research/notes.md", []],
   ["goals/demo/ops/tool.py", []],
   // Outside the @beep/repo-cli closure: only the source scan applies.
-  ["apps/beep-effect-web/src/app/page.tsx", ["docgen", "sast"]],
-  ["packages/law-practice/server/src/Citation.ts", ["docgen", "sast"]],
-  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "docgen", "sast", "security"]],
-  ["packages/foundation/modeling/html/package.json", ["codegen", "docgen", "sast", "security"]],
-  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "docgen", "sast", "security"]],
-  ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "docgen", "sast", "security"]],
+  ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
+  ["packages/law-practice/server/src/Citation.ts", ["sast"]],
+  ["packages/foundation/modeling/html/data/elements.json", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
+  ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
   [".gitattributes", ["codegen"]],
-  ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "docgen", "sast", "security"]],
-  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
-  // Every check.yml job runs the shared setup actions; the CI binary pin alone leaves Docgen out.
+  // Every check.yml job runs the shared setup actions.
   [".github/actions/setup-bun/action.yml", ["codegen", "sast", "security"]],
   [".github/actions/fetch-beep-ci/action.yml", ["codegen", "sast", "security"]],
   [".github/actions/setup-monorepo-ci/action.yml", ["codegen", "sast", "security"]],
-  ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "sast", "security"]],
   // The hosted GitHub policy reads run through the CLI closure (WorkflowJobs' client layer, the
   // GitHub driver's transport), so Security runs on those sources too.
-  ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "docgen", "sast", "security"]],
-  ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "docgen", "sast", "security"]],
-  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "sast", "security"]],
+  ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
+  ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
   // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
-  ["packages/law-practice/domain/package.json", ["docgen", "security"]],
-  ["packages/tooling/library/repo-utils/package.json", ["codegen", "docgen", "sast", "security"]],
+  ["packages/law-practice/domain/package.json", ["security"]],
+  ["packages/tooling/library/repo-utils/package.json", ["codegen", "sast", "security"]],
   ["tsconfig.base.json", ["codegen", "sast", "security"]],
   ["bun.lock", ["codegen", "sast", "security"]],
   [".github/workflows/check.yml", ["codegen", "sast", "security"]],
-  ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", ["codegen", "docgen", "sast", "security"]],
-  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", ["codegen", "docgen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/CiLane.ts", ["codegen", "sast", "security"]],
+  ["packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json", ["codegen", "sast", "security"]],
 ];
 
 it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 seconds" })(

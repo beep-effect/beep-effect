@@ -263,9 +263,6 @@
     },
     {
       "path": "packages/tooling/tool/corpus-restore"
-    },
-    {
-      "path": "packages/tooling/tool/docgen"
     }
   ]
 }

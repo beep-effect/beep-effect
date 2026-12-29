@@ -104,10 +104,9 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "decisions", description: "Package code decisions under <package>/decisions/ (check, for)" },
     []
   )(() => import("../../commands/Decisions/index.ts").then((module) => module.decisionsCommand)),
-  groupRoute(
-    { name: "docgen", description: "Documentation generation, analysis, and report-only quality review utilities" },
-    ["fs-utils"]
-  )(() => import("../../commands/Docgen/index.ts").then((module) => module.docgenCommand)),
+  groupRoute({ name: "docgen", description: "Read, mark and type-check the examples in JSDoc comments" }, ["fs-utils"])(
+    () => import("../../commands/Docgen/index.ts").then((module) => module.docgenCommand)
+  ),
   groupRoute({ name: "docs", description: "Check the repository's live documents" }, ["fs-utils", "command-tree"])(() =>
     import("../../commands/Docs/index.ts").then((module) => module.docsCommand)
   ),
@@ -227,7 +226,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     {
       name: "tsconfig-sync",
       description:
-        "Synchronize repo-managed config files including root tsconfig references, aliases, syncpack, package check and test references, package docgen, the generated Vitest alias data, and the generated Fallow boundary config",
+        "Synchronize repo-managed config files including root tsconfig references, aliases, syncpack, package check and test references, the generated Vitest alias data, and the generated Fallow boundary config",
     },
     ["fs-utils"]
   )(() => import("../../commands/TsconfigSync/index.ts").then((module) => module.tsconfigSyncCommand)),

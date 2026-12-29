@@ -6,7 +6,6 @@ import {
   ciBootstrapCommands,
   ciCommand,
   ciOperationalPatterns,
-  HEAVY_DOCGEN_RELEVANT_SOURCE,
   isHeavyDocsOnlyPath,
   workflowJobContexts,
   workflowPolicyDiagnostics,
@@ -155,7 +154,6 @@ const heavyLaneParameters = (document: unknown) =>
                 ids: [job, env.BEEP_CI_LANE_ID, ...A.map(entries, (entry) => yamlAt(entry, ["id"]))],
                 name: env.BEEP_CI_LANE_NAME,
                 uses_turbo: env.BEEP_CI_LANE_USES_TURBO,
-                docgen_concurrency: env.BEEP_DOCGEN_CONCURRENCY,
               };
             })
           ),
@@ -164,8 +162,7 @@ const heavyLaneParameters = (document: unknown) =>
     )
   );
 
-const DOCGEN_SHARD_JOBS = ["docgen-1", "docgen-2", "docgen-3"];
-const HEAVY_LANE_IDS = ["build", "check", "docgen", "doctest", "lint-policy"];
+const HEAVY_LANE_IDS = ["build", "check", "doctest", "lint-policy"];
 
 const jobSteps = (jobs: WorkflowJobs, jobId: string): ReadonlyArray<WorkflowStep> =>
   O.getOrThrowWith(
@@ -1022,7 +1019,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         goals_only: "false",
         docs_only: "false",
         codegen_relevant: "true",
-        docgen_relevant: "true",
         sast_relevant: "true",
         security_relevant: "true",
       };
@@ -1677,7 +1673,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
 
       // Pull requests never publish a cache entry. The SHA-keyed post-lane
       // Turbo fallback was write-only (audit M13: 589 entries, 7.4 GB, zero
-      // restores), so the main Docgen cache, the main Turbo build snapshot and
+      // restores), so the main Turbo build snapshot and
       // the push-only Playwright browsers are the only saves left, all
       // push-gated.
       const checkJobs = yield* workflowJobs(workflow);
@@ -1685,14 +1681,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.deepStrictEqual(cacheSaveSteps(checkJobs), []);
       assert.deepStrictEqual(
         cacheSaveSteps(heavyJobs),
-        A.flatMap(["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"], (job) => [
-          `${job}/Save main Docgen Turbo cache`,
-          `${job}/Save main Turbo build cache`,
-        ])
-      );
-      assert.include(
-        stepByName(jobSteps(heavyJobs, "verify"), "Save main Docgen Turbo cache").if,
-        "github.event_name == 'push'"
+        A.map(["verify", "check", "doctest", "build"], (job) => `${job}/Save main Turbo build cache`)
       );
       // Quality-lane audit D12: Build runs on pull requests (affected-scoped,
       // remote-cache read) and keeps the write environment for pushes only.
@@ -1766,7 +1755,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const laneJobs = A.filter(R.keys(heavyJobs), (job) =>
         A.contains(HEAVY_LANE_IDS, yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]))
       );
-      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS) + A.length(DOCGEN_SHARD_JOBS) - 1);
+      assert.lengthOf(laneJobs, A.length(HEAVY_LANE_IDS));
       for (const job of laneJobs) {
         const lane = String(yamlAt(heavyJobs, [job, "env", "BEEP_CI_LANE_ID"]));
         const name = jobText(heavyJobs, job, "name");
@@ -1781,18 +1770,15 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           job
         );
       }
-      assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "docgen", "doctest"]);
+      assert.deepStrictEqual(yamlAt(heavyJobs, ["verify", "needs"]), ["check", "doctest"]);
       assertTrue(Str.startsWith("${{ !cancelled() && ")(jobText(heavyJobs, "verify", "if")));
       assert.isUndefined(yamlAt(heavyJobs, ["build", "needs"]));
-      assert.deepStrictEqual(yamlAt(heavyJobs, ["docgen", "needs"]), DOCGEN_SHARD_JOBS);
-      for (const job of ["check", ...DOCGEN_SHARD_JOBS, "doctest"]) {
+      for (const job of ["check", "doctest"]) {
         assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job);
       }
       // The input is additive (empty default) so callers that predate it keep today's behaviour.
       assert.deepStrictEqual(yamlAt(heavyWorkflow, ["on", "workflow_call", "inputs", "lane_skips", "default"]), "");
-      // Slice 6 retired the in-VM gate: no lane greps the diff or runs a change profile in the VM, so
-      // Change Profile (on HEAVY_DOCGEN_RELEVANT_SOURCE) is the only decider.
-      assert.notInclude(heavyWorkflowText, HEAVY_DOCGEN_RELEVANT_SOURCE);
+      // Slice 6 retired the in-VM gate: no lane greps the diff or runs a change profile in the VM.
       assert.notInclude(heavyWorkflowText, "beep ci change-profile");
       assert.notInclude(heavyWorkflowText, "should_run");
       // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
@@ -2103,7 +2089,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   );
 
   it.effect(
-    "keeps pull request Docgen cache access restore-only",
+    "gives each heavy lane the remote cache its Turbo flag asks for and no in-VM skip",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -2113,38 +2099,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const jobs = yield* workflowJobs(workflow);
       const setup = setupMonorepoStep(jobs, "verify");
       assert.strictEqual(setup.with?.["turbo-remote-cache"], "${{ env.BEEP_CI_LANE_USES_TURBO }}");
-      assert.strictEqual(yamlAt(workflow, ["jobs", "verify", "env", "BEEP_DOCGEN_CONCURRENCY"]), "3");
       assert.notInclude(workflowText, "goals_only");
       assert.notInclude(workflowText, "- name: Skip lane");
-      const heavyLaneParameters20 = yield* heavyLaneParameters(workflow);
-      const docgenLanes = A.filter(heavyLaneParameters20, (lane) => lane.id === "docgen");
-      assert.deepStrictEqual(
-        A.map(docgenLanes, (lane) => lane.docgen_concurrency),
-        ["6", "6", "6"]
-      );
-      const steps = jobSteps(jobs, "verify");
-      const restore = stepByName(steps, "Restore main Docgen Turbo cache");
-      const save = stepByName(steps, "Save main Docgen Turbo cache");
-
-      assert.include(restore.if, "github.event_name == 'pull_request'");
-      assert.strictEqual(restore.uses, "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-      assert.strictEqual(restore.with?.path, ".turbo/cache");
-      assert.strictEqual(
-        restore.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
-      );
-      assert.strictEqual(
-        Str.trim(String(restore.with?.["restore-keys"])),
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-\nturbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-"
-      );
-
-      assert.include(save.if, "github.event_name == 'push'");
-      assert.strictEqual(save.uses, "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-      assert.strictEqual(save.with?.path, ".turbo/cache");
-      assert.strictEqual(
-        save.with?.key,
-        "turbo-${{ runner.os }}-docgen-main-${{ hashFiles('bun.lock') }}-${{ env.BEEP_DOCGEN_SHARD }}-${{ github.sha }}"
-      );
     })
   );
 
@@ -2447,7 +2403,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-missed-event-check.yml:Fleet Missed-Event First Read",
         "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
-        ...A.map(["1", "2", "3"], (shard) => `heavy.yml:Heavy / Docgen (${shard})`),
         "heavy.yml:Heavy / Lane Results",
         // Native Windows verification consumes only the sparse script artifact;
         // these platform-specific jobs cannot run through the local CLI lane dispatcher.
@@ -3576,17 +3531,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(yamlAt(workflow, ["jobs", "windows-pipe", "steps", 1, "shell"])).toBe("powershell");
     })
   );
-  it.effect("calls Heavy with the skips Change Profile decided", () =>
+  it.effect("calls Heavy without the removed Docgen lane", () =>
     Effect.gen(function* () {
       const policy = yield* readCredentialPolicySources();
       const inputs = yield* decodeYamlRecord(yamlAt(policy.heavyWorkflow, ["on", "workflow_call", "inputs"]));
       expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"]);
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
         admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
-        lane_skips: "${{ needs.change-profile.outputs.docgen_relevant == 'false' && 'docgen' || '' }}",
+        lane_skips: "docgen",
       });
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
-      for (const jobId of ["verify", "check", ...DOCGEN_SHARD_JOBS, "doctest", "build"]) {
+      for (const jobId of ["verify", "check", "doctest", "build"]) {
         const steps = jobSteps(jobs, jobId);
         expect(A.some(steps, (step) => step.name === "Determine lane execution")).toBe(false);
         expect(A.some(steps, (step) => Str.includes("steps.lane-gate")(step.if ?? ""))).toBe(false);

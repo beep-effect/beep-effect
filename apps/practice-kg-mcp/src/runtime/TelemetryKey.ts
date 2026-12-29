@@ -70,7 +70,7 @@ const keyFailure =
  * **Example** (Provide a fake port)
  *
  * ```ts
- * import { DpapiPort } from "../../src/runtime/TelemetryKey.ts"
+ * import { DpapiPort } from "./TelemetryKey.ts"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
  *
@@ -97,7 +97,7 @@ export class DpapiPort extends Context.Service<
  * **Example** (Describe a key file)
  *
  * ```ts
- * import { PracticeKgTelemetryKeyFile } from "../../src/runtime/TelemetryKey.ts"
+ * import { PracticeKgTelemetryKeyFile } from "./TelemetryKey.ts"
  *
  * const file = PracticeKgTelemetryKeyFile.make({ version: 1, epoch: 1, protection: "dpapi-ffi", wrappedBase64: "AA==" })
  * console.log(file.epoch) // 1
@@ -256,7 +256,7 @@ const collectText = <E>(stream: Stream.Stream<Uint8Array, E>): Effect.Effect<str
  * **Example** (Reference the PowerShell port)
  *
  * ```ts
- * import { layerDpapiPowerShell } from "../../src/runtime/TelemetryKey.ts"
+ * import { layerDpapiPowerShell } from "./TelemetryKey.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerDpapiPowerShell)) // true
@@ -313,7 +313,7 @@ const sameBytes = (left: Uint8Array, right: Uint8Array): boolean => Base64.encod
  * **Example** (Round-trip a fake port)
  *
  * ```ts
- * import { DpapiPort, roundTripDpapi } from "../../src/runtime/TelemetryKey.ts"
+ * import { DpapiPort, roundTripDpapi } from "./TelemetryKey.ts"
  * import * as Effect from "effect/Effect"
  *
  * const port = DpapiPort.of({ protection: "dev-file", protect: Effect.succeed, unprotect: Effect.succeed })
@@ -362,7 +362,7 @@ const layerDpapiProduction: Layer.Layer<DpapiPort, TelemetryKeyFailure, ChildPro
  * **Example** (Pick the Linux port)
  *
  * ```ts
- * import { layerPracticeKgDpapi } from "../../src/runtime/TelemetryKey.ts"
+ * import { layerPracticeKgDpapi } from "./TelemetryKey.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerPracticeKgDpapi("linux"))) // true
@@ -407,7 +407,7 @@ const optionalEnv = (name: string): Effect.Effect<O.Option<string>> =>
  * **Example** (Resolve the directory)
  *
  * ```ts
- * import { resolvePracticeKgTelemetryDir } from "../../src/runtime/TelemetryKey.ts"
+ * import { resolvePracticeKgTelemetryDir } from "./TelemetryKey.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(resolvePracticeKgTelemetryDir("win32"))) // true
@@ -577,7 +577,7 @@ const resolveKey = Effect.fnUntraced(function* (
  * **Example** (Load the key with the dev port)
  *
  * ```ts
- * import { layerPracticeKgDpapi, layerPracticeKgSpoolKey } from "../../src/runtime/TelemetryKey.ts"
+ * import { layerPracticeKgDpapi, layerPracticeKgSpoolKey } from "./TelemetryKey.ts"
  * import * as Layer from "effect/Layer"
  *
  * const key = layerPracticeKgSpoolKey("/state/telemetry").pipe(Layer.provide(layerPracticeKgDpapi("linux")))
@@ -625,7 +625,7 @@ const PracticeKgKeyStatus = LiteralKit(["loaded", "missing", "unreadable"]).pipe
  * **Example** (Describe a loaded key)
  *
  * ```ts
- * import { PracticeKgKeyReport } from "../../src/runtime/TelemetryKey.ts"
+ * import { PracticeKgKeyReport } from "./TelemetryKey.ts"
  *
  * const report = PracticeKgKeyReport.make({ status: "loaded", protection: "dpapi-ffi", epoch: 2 })
  * console.log(report.epoch) // 2
@@ -660,7 +660,7 @@ export class PracticeKgKeyReport extends S.Opaque<PracticeKgKeyReport, { readonl
  * **Example** (Look at the key with the dev port)
  *
  * ```ts
- * import { layerPracticeKgDpapi, readPracticeKgSpoolKey } from "../../src/runtime/TelemetryKey.ts"
+ * import { layerPracticeKgDpapi, readPracticeKgSpoolKey } from "./TelemetryKey.ts"
  * import * as Effect from "effect/Effect"
  *
  * const look = readPracticeKgSpoolKey("/state/telemetry").pipe(Effect.provide(layerPracticeKgDpapi("linux")))

@@ -51,7 +51,6 @@ console.log(resolved.compilerOptions.outDir); // "/project/app/dist"
 
 - `TsconfigJson` / `TsconfigJsonFromString`: the document schema and its JSONC string codec. A malformed document fails as `TsconfigParseError`.
 - `CompilerOptions`: string-level schemas for `compilerOptions`. Enum values decode case-insensitively and encode to canonical lowercase; unknown or removed options survive a round trip as passthrough.
-- `ClosedCompilerOptions` and `ClosedTsconfigJson`: the same typed fields with no passthrough record at any level, so an unknown key is an excess property (rejected under `onExcessProperty: "error"`, dropped by default). `@beep/repo-tsconfig`'s `TsconfigValidator` builds the strict model on these views, so the strict and the passthrough key universe is one.
 - `ResolvedTsconfig`: the pure merge engine. `absolutize` resolves path options against the declaring config's directory, `merge` applies tsc's per-field rules (paths replaced wholesale, `files`/`include`/`exclude` re-rooted, `references` and `typeAcquisition` never inherited, `pathsBase` provenance), and `substituteConfigDir` runs the final `${configDir}` phase.
 
 ## Development
@@ -64,7 +63,6 @@ bun run beep quality package-verify @beep/tsconfig
 bun run check
 bun run lint
 bun run test
-bun run docgen
 ```
 
 Tests live in `test/` (`*.test.ts`, `*.property.test.ts`, `*.coverage.test.ts`) and import package source through `@beep/tsconfig/*`; the shared `deliberatelyInvalid` helper lives in `test/support/`. `KNOWLEDGE.md` carries the upstream design notes verbatim.

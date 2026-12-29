@@ -888,7 +888,7 @@ export const commentLawMessage = (kind: BannedCommentKind): string =>
     prose: () =>
       "Rule: no comments. Why: nothing checks a comment, so it drifts or excuses the code under it. Fix: put it in a name, type, schema annotation, test title or assertion; record a decision under <package>/decisions/; fix a hack; then delete the comment.",
     "jsdoc-local": () =>
-      "Rule: JSDoc documents exported symbols only. Why: docgen never reads this block. Fix: delete it, or export the symbol if it is API.",
+      "Rule: JSDoc documents exported symbols only. Why: an importer never sees this block. Fix: delete it, or export the symbol if it is API.",
     "law-disable": () =>
       "Rule: beep/no-comments cannot be disabled in source. Why: a disable directive hides every comment after it. Fix: remove the directive.",
     "bad-suppression": () =>

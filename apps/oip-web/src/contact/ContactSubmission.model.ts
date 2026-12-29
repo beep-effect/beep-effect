@@ -72,7 +72,7 @@ const ContactSubmissionStatusBase = LiteralKit(["accepted", "rejected"]);
  * **Example** (Accessing accepted enum value)
  *
  * ```ts
- * import { ContactSubmissionStatus } from "@beep/oip-web/contact"
+ * import { ContactSubmissionStatus } from "@/contact"
  *
  * const accepted = ContactSubmissionStatus.Enum.accepted
  * console.log(accepted)
@@ -92,7 +92,7 @@ export const ContactSubmissionStatus = ContactSubmissionStatusBase.pipe(
  * **Example** (Typing accepted status string)
  *
  * ```ts
- * import type { ContactSubmissionStatus } from "@beep/oip-web/contact"
+ * import type { ContactSubmissionStatus } from "@/contact"
  *
  * const status: ContactSubmissionStatus = "accepted"
  * console.log(status)
@@ -107,7 +107,7 @@ export type ContactSubmissionStatus = typeof ContactSubmissionStatus.Type;
  * **Example** (Assigning received message text)
  *
  * ```ts
- * import { ContactResponseMessage } from "@beep/oip-web/contact"
+ * import { ContactResponseMessage } from "@/contact"
  *
  * const message: ContactResponseMessage = "Your note was received."
  * console.log(message)
@@ -126,7 +126,7 @@ export const ContactResponseMessage = S.NonEmptyString.pipe(
  * **Example** (Typing rejection message string)
  *
  * ```ts
- * import type { ContactResponseMessage } from "@beep/oip-web/contact"
+ * import type { ContactResponseMessage } from "@/contact"
  *
  * const message: ContactResponseMessage = "The submission could not be accepted."
  * console.log(message)
@@ -143,7 +143,7 @@ export type ContactResponseMessage = typeof ContactResponseMessage.Type;
  * ```ts
  * import * as S from "effect/Schema"
  * import * as Effect from "effect/Effect";
- * import { decodeContactSubmission } from "@beep/oip-web/contact"
+ * import { decodeContactSubmission } from "@/contact"
  *
  * const program = decodeContactSubmission({
  *   email: "builder@example.com",
@@ -199,7 +199,7 @@ const ContactSubmissionFormSubmittedAt = S.Union([S.Natural, ContactSubmissionFo
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { ContactSubmissionFormPayload } from "@beep/oip-web/contact"
+ * import { ContactSubmissionFormPayload } from "@/contact"
  *
  * const payload = ContactSubmissionFormPayload.make({
  *   email: "builder@example.com",
@@ -283,7 +283,7 @@ const contactSubmissionPayloadFallback = (formData: FormData): ContactSubmission
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { contactSubmissionPayloadFromFormDataEffect } from "@beep/oip-web/contact"
+ * import { contactSubmissionPayloadFromFormDataEffect } from "@/contact"
  *
  * const formData = new FormData()
  * formData.set("email", "builder@example.com")
@@ -306,7 +306,7 @@ export const contactSubmissionPayloadFromFormDataEffect = (formData: FormData) =
  * **Example** (Converting FormData to payload)
  *
  * ```ts
- * import { contactSubmissionPayloadFromFormData } from "@beep/oip-web/contact"
+ * import { contactSubmissionPayloadFromFormData } from "@/contact"
  *
  * const formData = new FormData()
  * formData.set("email", "builder@example.com")
@@ -333,7 +333,7 @@ export const contactSubmissionPayloadFromFormData = (formData: FormData): Contac
  * **Example** (Creating accepted response object)
  *
  * ```ts
- * import { ContactSubmissionResponse } from "@beep/oip-web/contact"
+ * import { ContactSubmissionResponse } from "@/contact"
  *
  * const response = ContactSubmissionResponse.make({
  *   message: "Your note was received.",
@@ -365,7 +365,7 @@ export class ContactSubmissionResponse extends S.Opaque<ContactSubmissionRespons
  * ```ts
  * import * as S from "effect/Schema"
  * import * as Effect from "effect/Effect";
- * import { decodeContactSubmission } from "@beep/oip-web/contact"
+ * import { decodeContactSubmission } from "@/contact"
  *
  * const program = decodeContactSubmission({
  *   email: "builder@example.com",
