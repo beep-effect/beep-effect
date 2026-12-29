@@ -411,12 +411,11 @@ standing authority for procedural work and states what requires Benjamin.
   memory). T3 manages a directory per project under the `worktrees` directory
   in the user’s `.t3` home.
   Only worktrees outside T3 belong in the sibling `-worktrees` root. Keep
-  disposable installs under `~/.cache/beep/`. `beep quality tmpfs-reap` is the janitor;
-  retire a non-T3 lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
+  disposable installs under `~/.cache/beep/`.
+  Retire a non-T3 lane with `bun run beep worktree remove <name> --archive [--delete-branch]`
   (sibling root or the clone's `.claude/worktrees/<name>`). Never create another
-  `beep-effectN` clone; abandoned lanes and legacy clones drain through
-  `beep quality residue-reap --fleet --classes drainable --apply`
-  (`standards/git-worktrees.md`, "Seats, Lanes, Registry And Drain").
+  `beep-effectN` clone. Workstation timers run `agent-temp-clean` for `tmp`,
+  `claude`, `caches` and `checkouts`. Each command previews changes unless given `--apply`.
 
 ## Touch → Skill / Command
 
@@ -483,11 +482,10 @@ If you touch this, load or run this first. Do not hand-author around it.
 
 - effect v3↔v4 differences: validate against the Effect reference checkout
   (`.repos/effect`, the Effect child at `$HOME/YeeBois/references/effect/effect`),
-  never training-data priors. `bun run beep refs provision` provisions the
-  workspace from `packages/tooling/policy-pack/repo-configs/data/references.json`; `BEEP_REFERENCES_ROOT` overrides
-  its `$HOME/YeeBois/references/effect` root. `beep refs plan` and
-  `beep refs install-timer --refresh` are agent-permitted; `beep refs refresh`
-  and a fresh `beep refs install-timer` are operator-only.
+  never training-data priors. `machine-tools refs provision --checkout .` links the
+  workspace. The reference list is part of `machine-tools`. `BEEP_REFERENCES_ROOT`
+  overrides its default root. Agents may run `machine-tools refs plan`. Only the
+  operator runs `machine-tools refs refresh`.
 - shadcn: editor app = app workspace, shared UI package = shared base; prefer
   the shadcn skill + shadcn MCP for registry discovery and installs.
 - The `chrome-devtools` MCP is slim and default-disabled, for

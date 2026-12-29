@@ -59,8 +59,7 @@ const $I = $RepoCliId.create("commands/Yeet/internal/Sweep.schemas");
  * other branch alone as a live checkout; `lockfile-install` then runs
  * `bun install` when the `main` update moved `bun.lock`, and only once
  * `end-state` has left the clone on `main`, so the install resolves `main`'s
- * lockfile; `tmpfs-worktrees` checks the current repository's temporary
- * worktrees through the shared tmpfs idleness policy.
+ * lockfile.
  *
  * **Example** (List the sweep step ids)
  *
@@ -80,7 +79,6 @@ export const SweepStepId = LiteralKit([
   "delete-remote-branch",
   "end-state",
   "lockfile-install",
-  "tmpfs-worktrees",
 ]).pipe(
   $I.annoteSchema("SweepStepId", {
     title: "Sweep Step Id",

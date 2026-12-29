@@ -18,22 +18,6 @@ const $I = $RepoConfigsId.create("PolicyData");
 const DATA_ROOT = "packages/tooling/policy-pack/repo-configs/data";
 
 /**
- * Checkout-relative path of the reference workspace manifest read by `beep refs`.
- *
- * **Example** (Join the manifest onto a checkout root)
- *
- * ```ts
- * import { ReferencesManifestPath } from "@beep/repo-configs/PolicyData"
- *
- * console.log(`/checkout/${ReferencesManifestPath}`)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const ReferencesManifestPath = `${DATA_ROOT}/references.json`;
-
-/**
  * GitHub Apps whose registration manifest this package owns.
  *
  * **Example** (Recognize an App name)

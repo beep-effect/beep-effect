@@ -18,7 +18,6 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import { attributeGhSpawn } from "./GhSpawnSink.ts";
 import { commandTextForStep, RepoStepRunResult } from "./RepoRun.models.ts";
-import type { CaptureSource } from "@beep/repo-cli-kit/process/StepExec";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { RepoPlanStep } from "./RepoRun.models.ts";
@@ -29,23 +28,12 @@ type RepoCommandOutput = {
   readonly truncated: boolean;
 };
 
-// How a capture reads a child's streams. The default fuses stderr into stdout
-// and trims the whole buffer, which suits a human-facing command log; a reader
-// parsing a machine format needs neither.
-type RepoCommandCaptureShape = {
-  readonly source: CaptureSource;
-  readonly trim: boolean;
-};
-
-const mergedTrimmedCapture: RepoCommandCaptureShape = { source: "merge", trim: true };
-
 const runRepoCommand = (
   command: string,
   args: ReadonlyArray<string>,
   cwd: string,
   env: Record<string, string | undefined> | undefined,
-  tee: boolean,
-  shape: RepoCommandCaptureShape
+  tee: boolean
 ): Effect.Effect<
   RepoCommandOutput,
   DomainError,
@@ -59,20 +47,16 @@ const runRepoCommand = (
     env,
     extendEnv: true,
     stdin: "inherit",
-    source: shape.source,
+    source: "merge",
     bound: repoRunOutputBound,
-    trim: shape.trim,
+    trim: true,
     ...(tee ? { tee: true } : {}),
   }).pipe(Effect.mapError(DomainError.newCause(`Failed to spawn ${commandText}.`)));
   // Every gh child reported here is attributed to the GitHub budget ledger; the sink is a no-op until the root binds it.
   return command === "gh" ? attributeGhSpawn(args, run) : run;
 };
 
-const makeRepoCommandCapture = (
-  identifier: string,
-  tee: boolean,
-  shape: RepoCommandCaptureShape = mergedTrimmedCapture
-) =>
+const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
   Effect.fn(identifier)(function* (
     command: string,
     args: ReadonlyArray<string>,
@@ -83,7 +67,7 @@ const makeRepoCommandCapture = (
     DomainError,
     SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
   > {
-    return yield* runRepoCommand(command, args, cwd, env, tee, shape);
+    return yield* runRepoCommand(command, args, cwd, env, tee);
   });
 
 /**
@@ -135,54 +119,6 @@ export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoComm
  * @since 0.0.0
  */
 export const runRepoCommandStreamingCapture = makeRepoCommandCapture("RepoRun.runRepoCommandStreamingCapture", true);
-
-/**
- * Execute a command and capture its stdout as untrimmed decoded text.
- *
- * Non-zero exit codes are represented in the returned value. Spawn failures
- * remain typed operational errors.
- *
- * **Details**
- *
- * The counterpart of {@link runRepoCommandCapture} for a reader that parses a
- * machine format rather than showing output to a person. Two differences carry
- * the whole point:
- *
- * Output is UTF-8 decoded text, not a byte-preserving buffer: malformed bytes
- * become replacement characters. The repo-run output bound still applies;
- * callers requiring complete output must reject a true `truncated` flag.
- *
- * `trim` is off. The default capture runs `String.trim` over the entire buffer,
- * and a NUL is not whitespace, so a `-z` record set beginning with a space —
- * which is exactly how `git status --porcelain=v1 -z` spells an unstaged-only
- * change, ` M path` — loses that space and the record stops parsing as a status
- * entry at all.
- *
- * `source` is stdout alone. The default merges stderr in, and a stderr fragment
- * carries no NUL, so under `-z` it fuses with whatever record is adjacent and
- * silently corrupts one path.
- *
- * **Example** (Read a NUL-separated status)
- *
- * ```ts
- * import { runRepoCommandCaptureRaw } from "@beep/repo-cli/test/RepoRun"
- *
- * const capture = runRepoCommandCaptureRaw("git", ["status", "--porcelain=v1", "-z"], process.cwd())
- * console.log(capture)
- * ```
- *
- * @param command - Executable name or path.
- * @param args - Command arguments.
- * @param cwd - Working directory.
- * @param env - Optional environment overrides.
- * @returns Captured stdout and exit code, untrimmed.
- * @category execution
- * @since 0.0.0
- */
-export const runRepoCommandCaptureRaw = makeRepoCommandCapture("RepoRun.runRepoCommandCaptureRaw", false, {
-  source: "stdout",
-  trim: false,
-});
 
 type RepoCommandSplitOutput = RepoCommandOutput & {
   readonly stdout: string;

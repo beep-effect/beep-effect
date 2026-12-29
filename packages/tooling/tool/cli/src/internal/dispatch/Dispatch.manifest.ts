@@ -144,10 +144,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     },
     []
   )(() => import("../../commands/Identity/index.ts").then((module) => module.identityCommand)),
-  groupRoute(
-    { name: "refs", description: "Manage the manifest-defined reference workspace" },
-    []
-  )(() => import("../../commands/Refs/index.ts").then((module) => module.refsCommand)),
   groupRoute({ name: "lint", description: "Repository lint policy checks" }, ["fs-utils", "ts-morph", "memory-stats"])(
     () => import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),

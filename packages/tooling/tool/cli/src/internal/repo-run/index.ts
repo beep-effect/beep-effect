@@ -15,7 +15,6 @@ export * from "./AttemptTerminationJournal.ts";
 export * from "./BeepCacheRoot.ts";
 export * from "./ComputeProfile.schemas.ts";
 export * from "./ComputeProfile.ts";
-export * from "./DirectoryHandle.ts";
 export * from "./FallowAuditCache.ts";
 export * from "./GateRoute.schemas.ts";
 export * from "./GitExec.ts";

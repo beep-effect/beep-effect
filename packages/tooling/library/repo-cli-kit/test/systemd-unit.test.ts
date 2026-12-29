@@ -1,29 +1,17 @@
 import {
-  parseSystemdUnit,
-  readInstalledSystemdUnit,
   resolveOperatorPath,
   resolveSystemdBunPath,
   resolveUnitBunPath,
   SystemdBunCandidate,
-  SystemdInstalledUnit,
-  SystemdUnitDirective,
-  SystemdUnitPath,
-  systemdEnvironmentFile,
-  systemdUnitDirective,
   systemdUserUnitDir,
-  unquoteSystemdArgument,
 } from "@beep/repo-cli-kit/systemd/index";
 import { NodeServices } from "@effect/platform-node";
 import { expect, layer } from "@effect/vitest";
-import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
-import * as S from "effect/Schema";
-
-const isSystemdUnitPath = S.is(SystemdUnitPath);
 
 const fixture = Effect.fn("SystemdUnitTest.fixture")(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -84,63 +72,11 @@ layer(NodeServices.layer, { excludeTestServices: true, timeout: "30 seconds" })(
   );
 
   it.effect(
-    "parses systemd directives in order and supports data-first and data-last readers",
+    "resolves the user unit directory in both call forms",
     Effect.fn(function* () {
-      const text =
-        "[Unit]\n# Description=ignored\n; ignored=yes\n\n Description=  daily job  \n[Service]\nWorkingDirectory= /clone \nEnvironment=FIRST=one\nEnvironment=SECOND=two\n";
-      const expected = SystemdInstalledUnit.make({
-        fileName: "test.service",
-        directives: [
-          SystemdUnitDirective.make({ key: "Description", value: "daily job" }),
-          SystemdUnitDirective.make({ key: "WorkingDirectory", value: "/clone" }),
-          SystemdUnitDirective.make({ key: "Environment", value: "FIRST=one" }),
-          SystemdUnitDirective.make({ key: "Environment", value: "SECOND=two" }),
-        ],
-      });
-      const unit = parseSystemdUnit(text, "test.service");
-      expect(unit).toEqual(expected);
-      expect(pipe(text, parseSystemdUnit("test.service"))).toEqual(expected);
-      assertSome(systemdUnitDirective(unit, "Environment"), "FIRST=one");
-      assertSome(pipe(unit, systemdUnitDirective("WorkingDirectory")), "/clone");
-      assertNone(systemdUnitDirective(unit, "Missing"));
-      assertNone(pipe(unit, systemdUnitDirective("Missing")));
-    })
-  );
-
-  it.effect(
-    "unquotes systemd arguments and strips optional environment-file dashes",
-    Effect.fn(function* () {
-      expect(unquoteSystemdArgument('"/opt/bun 1/bin/bun"')).toBe("/opt/bun 1/bin/bun");
-      expect(unquoteSystemdArgument("/usr/bin/bun")).toBe("/usr/bin/bun");
-      expect(unquoteSystemdArgument("")).toBe("");
-      expect(unquoteSystemdArgument('"')).toBe('"');
-      expect(unquoteSystemdArgument('""')).toBe("");
-      expect(unquoteSystemdArgument('"/usr/bin/bun')).toBe('"/usr/bin/bun');
-      assertSome(systemdEnvironmentFile(parseSystemdUnit("EnvironmentFile=-/env", "x.service")), "/env");
-      assertSome(systemdEnvironmentFile(parseSystemdUnit("EnvironmentFile=/env", "x.service")), "/env");
-      assertNone(systemdEnvironmentFile(parseSystemdUnit("[Service]", "x.service")));
-    })
-  );
-
-  it.effect(
-    "reads absent and written systemd units from the user unit directory",
-    Effect.fn(function* () {
-      const { fs, path, home, unitDir } = yield* fixture();
+      const { path, home, unitDir } = yield* fixture();
       expect(systemdUserUnitDir(path, home)).toBe(unitDir);
       expect(pipe(path, systemdUserUnitDir(home))).toBe(unitDir);
-      const options = { home, fileName: "test.service" };
-      const resolved6 = yield* readInstalledSystemdUnit(options);
-      assertNone(resolved6);
-      yield* fs.makeDirectory(unitDir, { recursive: true });
-      yield* fs.writeFileString(path.join(unitDir, options.fileName), "[Service]\nWorkingDirectory= /clone \n");
-      const resolved7 = yield* readInstalledSystemdUnit(options);
-      assertSome(
-        resolved7,
-        SystemdInstalledUnit.make({
-          fileName: options.fileName,
-          directives: [SystemdUnitDirective.make({ key: "WorkingDirectory", value: "/clone" })],
-        })
-      );
     })
   );
 
@@ -156,16 +92,6 @@ layer(NodeServices.layer, { excludeTestServices: true, timeout: "30 seconds" })(
       yield* touchExecutable(standalone);
       const resolved10 = yield* resolveUnitBunPath({ home, pinned: O.none() });
       expect(resolved10).toBe(standalone);
-    })
-  );
-
-  it.effect(
-    "accepts plain unit paths and rejects characters systemd would reinterpret",
-    Effect.fn(function* () {
-      expect(isSystemdUnitPath("/opt/bun 1/bin/bun")).toBe(true);
-      for (const bad of ['/opt/"bun"', "/opt\\bun", "/opt/%h", "/opt/$HOME", "/opt/\nbun", ""]) {
-        expect(isSystemdUnitPath(bad)).toBe(false);
-      }
     })
   );
 });

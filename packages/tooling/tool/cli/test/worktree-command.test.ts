@@ -1954,6 +1954,9 @@ describe("worktree git operations", () => {
             yield* fs.writeFileString(report, '{"findings":[]}\n');
             yield* fs.makeDirectory(path.join(targetPath, ".beep", "yeet", "jobs"), { recursive: true });
             yield* fs.writeFileString(path.join(targetPath, ".beep", "yeet", "jobs", "job.log"), "disposable\n");
+            for (const entry of ["qa", "ci", "run", "qualification-view", "active-worktree.json", "worker.pid"]) {
+              yield* fs.writeFileString(path.join(targetPath, ".beep", entry), "disposable\n");
+            }
             const sourceInode = (yield* fs.stat(report)).ino;
             const receipt = yield* removalService
               .remove(

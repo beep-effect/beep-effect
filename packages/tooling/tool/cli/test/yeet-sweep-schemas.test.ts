@@ -90,7 +90,6 @@ describe("sweep step ids", () => {
       "delete-remote-branch",
       "end-state",
       "lockfile-install",
-      "tmpfs-worktrees",
     ]);
   });
 });

@@ -102,7 +102,6 @@ import { guardLiteralArg } from "@beep/repo-utils";
 import { shellQuote } from "@beep/repo-utils/Shell";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
-import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -118,7 +117,6 @@ import {
   runRepoCommandCapture,
   safeOriginBranchFromBase,
 } from "../../../internal/repo-run/index.ts";
-import { runTmpfsReap } from "../../Janitor/internal/TmpfsReap.ts";
 import { recordSweepDone } from "../../Session/SessionLedger.service.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { artifactDirForContext, writeTextFile } from "./ArtifactPaths.ts";
@@ -661,14 +659,6 @@ const endStatePlanStep = (state: SweepGitState): SweepPlanStep =>
     requiresOperator: false,
   });
 
-const tmpfsWorktreesPlanStep = (): SweepPlanStep =>
-  SweepPlanStep.make({
-    id: "tmpfs-worktrees",
-    action: "inspect TMPDIR for idle Git worktrees owned by the current repository",
-    preconditions: [],
-    requiresOperator: false,
-  });
-
 /**
  * Turn observed git state into the plan a sweep would execute.
  *
@@ -757,7 +747,6 @@ export const buildSweepPlan: {
         deleteRemoteBranchPlanStep(state),
         endStatePlanStep(state),
         lockfileInstallPlanStep(state),
-        tmpfsWorktreesPlanStep(),
       ],
     })
 );
@@ -1584,73 +1573,6 @@ const runEndStateStep = (
         )
       );
 
-/**
- * Reap the current repository's idle tmpfs-resident Git worktrees.
- *
- * Lists this checkout's registered worktrees, hands the ones under the
- * temporary root to the tmpfs janitor's `git-worktree` class, and reports the
- * outcome in sweep-step shape. The janitor keeps ownership of liveness,
- * cleanliness, age, and removal semantics.
- *
- * **Example** (Build the sweep step effect)
- *
- * ```ts
- * import { runTmpfsWorktreesStep } from "@beep/repo-cli/test/Yeet"
- * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(runTmpfsWorktreesStep("/tmp/example-repo"))) // true
- * ```
- *
- * @param cwd - Repository whose registered worktrees are inspected.
- * @param tmpRoot - Optional temporary-root override, primarily for fixtures.
- * @returns The executed/skipped outcome for the sweep report.
- * @category execution
- * @since 0.0.0
- */
-export const runTmpfsWorktreesStep = Effect.fn("Yeet.runTmpfsWorktreesStep")(function* (
-  cwd: string,
-  tmpRoot?: string
-): Effect.fn.Return<
-  SweepStepOutcome,
-  never,
-  FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom | Git
-> {
-  const { probe, worktrees } = yield* probeWorktrees(cwd);
-  if (probeUnreliable(probe)) {
-    return SweepStepSkipped.make({
-      reason: `${worktreeProbeCommand} failed or was truncated: ${probeFailureText(probe)}`,
-    });
-  }
-  const worktreePaths = A.map(worktrees, (entry) => entry.path);
-  return yield* runTmpfsReap({
-    apply: true,
-    classes: ["git-worktree"],
-    gitWorktreePaths: worktreePaths,
-    ...O.getSomesStruct({ tmpRoot: O.fromUndefinedOr(tmpRoot) }),
-  }).pipe(
-    Effect.matchCause({
-      onFailure: (cause): SweepStepOutcome =>
-        SweepStepSkipped.make({ reason: `tmpfs worktree scan failed: ${cause.pipe(Cause.pretty, firstLine)}` }),
-      onSuccess: (report): SweepStepOutcome => {
-        if (report.reapedCount > 0) {
-          return SweepStepExecuted.make({
-            detail: O.some(
-              `reaped ${report.reapedCount} idle tmpfs worktree(s), reclaimed ${report.reclaimedBytes} bytes`
-            ),
-          });
-        }
-        if (!A.isReadonlyArrayEmpty(report.warnings)) {
-          return SweepStepSkipped.make({ reason: A.join(report.warnings, "; ") });
-        }
-        return SweepStepSkipped.make({
-          reason: A.isReadonlyArrayEmpty(report.candidates)
-            ? "no current-repo Git worktrees are under TMPDIR"
-            : "no current-repo TMPDIR worktrees passed the conjunctive idleness test",
-        });
-      },
-    })
-  );
-});
-
 const performSweepStep = (
   context: RepoRunContext,
   state: SweepGitState,
@@ -1721,7 +1643,6 @@ const performSweepStep = (
       ),
     "lockfile-install": () => runLockfileInstallStep(state, context.repoRoot, planStep.action, priorSteps),
     "end-state": () => runEndStateStep(state, context.repoRoot, planStep.action),
-    "tmpfs-worktrees": () => runTmpfsWorktreesStep(context.repoRoot),
   });
 
 const runSweepStep = Effect.fn("Yeet.runSweepStep")(function* (

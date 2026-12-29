@@ -130,8 +130,8 @@ Additional checks with no law counterpart below:
 
 `.repos/effect` points to the Effect child at
 `$HOME/YeeBois/references/effect/effect` (Effect `main` is v4). The workspace also
-contains `effect-tsgo`; `bun run beep refs provision` provisions it from
-`packages/tooling/policy-pack/repo-configs/data/references.json`, with `BEEP_REFERENCES_ROOT` overriding the
+contains `effect-tsgo`. Run `machine-tools refs provision --checkout .` to link it.
+The list is part of `machine-tools`. `BEEP_REFERENCES_ROOT` overrides the
 `$HOME/YeeBois/references/effect` root.
 
 - Effect LLMS guide: `.repos/effect/LLMS.md`

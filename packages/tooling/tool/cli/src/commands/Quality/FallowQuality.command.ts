@@ -1613,9 +1613,7 @@ const discardOwnBaseCache = Effect.fn("FallowQuality.discardOwnBaseCache")(funct
     Effect.option
   );
   if (!O.exists(removal, (result) => result.exitCode === 0)) {
-    yield* Console.error(
-      `Fallow audit base cache for ${repoRoot} was not discarded; the janitor reaps it once the lane is gone.`
-    );
+    yield* Console.error(`Fallow audit base cache for ${repoRoot} was not discarded.`);
   }
 });
 

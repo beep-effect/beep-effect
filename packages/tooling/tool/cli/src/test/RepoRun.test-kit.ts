@@ -15,7 +15,6 @@ export * from "../internal/repo-run/AttemptTerminationJournal.ts";
 export * from "../internal/repo-run/BeepCacheRoot.ts";
 export * from "../internal/repo-run/ComputeProfile.schemas.ts";
 export * from "../internal/repo-run/ComputeProfile.ts";
-export * from "../internal/repo-run/DirectoryHandle.ts";
 export * from "../internal/repo-run/FallowAuditCache.ts";
 export * from "../internal/repo-run/GateRoute.schemas.ts";
 export * from "../internal/repo-run/GitExec.ts";

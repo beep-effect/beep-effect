@@ -14,7 +14,7 @@ of upstream source files: their relative imports (`./Effect.ts`,
 `./internal/core.ts`) resolve only inside the Effect source tree. A displayed
 directory tree must still be checked against the current Effect reference
 before reuse. The local reference is provisioned with
-`bun run beep refs provision`; its own `AGENTS.md` governs work inside that
+`machine-tools refs provision --checkout .`; its own `AGENTS.md` governs work inside that
 checkout. Upstream commands and relative paths apply there.
 
 Disposition recorded 2026-10-20 for #1856: keep as a labeled upstream reference.
@@ -33,7 +33,7 @@ pipeable prototypes) now compile against the public modules.
 
 Established patterns for organizing modules in the Effect library, based on analysis of the core codebase structure and conventions.
 
-Paths in this file that start at the `effect` package (its `src/` and `test/` trees) describe the upstream Effect repository layout, which is available locally in the Effect reference checkout (`bun run beep refs provision`). They are not paths in this repo.
+Paths in this file that start at the `effect` package (its `src/` and `test/` trees) describe the upstream Effect repository layout, which is available locally in the Effect reference checkout (`machine-tools refs provision --checkout .`). They are not paths in this repo.
 
 ## DIRECTORY STRUCTURE PATTERNS
 

@@ -1,7 +1,8 @@
-import { isRegisteredWorktree, removeGitWorktree, runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun";
+import { Git } from "@beep/git/Git";
+import { removeGitWorktree, runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun";
 import { detectCheckoutRepository, detectPrRepository, readProvenanceLabels } from "@beep/repo-cli/test/Yeet";
 import { expect, it } from "@effect/vitest";
-import { assertFalse, assertSome, assertTrue } from "@effect/vitest/utils";
+import { assertFalse, assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -57,8 +58,11 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("git adoption sites", (it) =>
       Effect.gen(function* () {
         const removeGitWorktree2 = yield* removeGitWorktree(repoRoot, "--help");
         expect(removeGitWorktree2).toBe(false);
-        const isRegisteredWorktree3 = yield* isRegisteredWorktree(repoRoot, repoRoot);
-        assertSome(isRegisteredWorktree3, true);
+        const git = yield* Git;
+        const fs = yield* FileSystem.FileSystem;
+        const entries = yield* git.worktreeList(repoRoot);
+        const root = yield* fs.realPath(repoRoot);
+        expect(entries).toContainEqual(expect.objectContaining({ path: root }));
       })
     )
   );
