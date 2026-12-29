@@ -122,17 +122,19 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
-  it("reports exported data types only in the source of a domain package", () => {
-    const { invalid, valid } = OXLINT_SOURCES["no-exported-data-type-in-domain"]
+  const checkProgram = (name: "model-file-folder" | "no-exported-data-type-in-domain") => {
+    const { invalid, valid } = OXLINT_SOURCES[name]
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = []
-      const rule = createRule("no-exported-data-type-in-domain", `/repo/${filename}`, reports, ({ start, end }) =>
-        Str.slice(start, end)(source)
-      )
+      const rule = createRule(name, `/repo/${filename}`, reports, ({ start, end }) => Str.slice(start, end)(source))
       rule.Program?.(parseSync("fixture.ts", source).program as never)
-      expect(reports, scenario).toHaveLength(count)
+      expect(reports, scenario ?? filename).toHaveLength(count)
     }
-  })
+  }
+
+  it("checks model folders in domain and contract source", () => checkProgram("model-file-folder"))
+  it("reports exported data types only in the source of a domain package", () =>
+    checkProgram("no-exported-data-type-in-domain"))
 
   it("reports relative javascript specifiers across import and export forms", () => {
     const reports: Array<unknown> = []

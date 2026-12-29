@@ -48,6 +48,7 @@ const pluginEntry = NodeURL.fileURLToPath(new URL("../src/rules/index.ts", impor
 
 /** The oxlint rule ids this harness can exercise (the `beep/<slug>` plugin rules). */
 export const OXLINT_RULES = [
+  "model-file-folder",
   "no-opaque-instance-fields",
   "no-inline-schema-compile",
   "no-js-extension-imports",
