@@ -4,10 +4,10 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $PublicSiteId } from "@beep/identity/packages";
+import { $BeepEffectWebId } from "@beep/identity/packages";
 import * as S from "effect/Schema";
 
-const $I = $PublicSiteId.create("PublicOrigin");
+const $I = $BeepEffectWebId.create("PublicOrigin");
 
 /**
  * Schema for the apex origin `https://beep-effect.com`.
@@ -21,7 +21,7 @@ const $I = $PublicSiteId.create("PublicOrigin");
  * **Example** (Read the public origin)
  *
  * ```ts import.meta.vitest name="Read the public origin"
- * import { PublicOrigin } from "@beep/public-site/PublicOrigin.schema"
+ * import { PublicOrigin } from "@/PublicOrigin.schema"
  *
  * PublicOrigin.literal // => "https://beep-effect.com"
  * ```

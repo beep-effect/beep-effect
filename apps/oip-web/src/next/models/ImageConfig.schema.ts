@@ -4,51 +4,22 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit, SchemaUtils } from "@beep/schema";
 import { Struct } from "@beep/utils";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { schemaIssueToError } from "../internal.ts";
 
-const $I = $RepoConfigsId.create("next/models/ImageConfig.schema");
-const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.SchemaError =>
-  cause instanceof S.SchemaError ? cause : new S.SchemaError(cause);
+const $I = $OipWebId.create("next/models/ImageConfig.schema");
 
-/**
- * Valid values for the Next.js image loader configuration.
- *
- * **Example** (Import LoaderValue constant)
- *
- * ```ts
- * import { LoaderValue } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const loader = LoaderValue
- * console.log(loader)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const LoaderValue = LiteralKit(["default", "imgix", "cloudinary", "akamai", "custom"]).pipe(
+const LoaderValue = LiteralKit(["default", "imgix", "cloudinary", "akamai", "custom"]).pipe(
   $I.annoteSchema("LoaderValue", {
     description: "Valid values for the loader configuration in the image component.",
   })
 );
 
-/**
- * Literal union of valid Next.js image loader values.
- *
- * **Example** (Assign default loader type)
- *
- * ```ts
- * import type { LoaderValue } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const loader: LoaderValue = "default"
- * console.log(loader)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export type LoaderValue = typeof LoaderValue.Type;
+type LoaderValue = typeof LoaderValue.Type;
 
 const ImageQuality = S.Int.check(S.isBetween({ minimum: 1, maximum: 100 })).pipe(
   $I.annoteSchema("ImageQuality", {
@@ -56,174 +27,61 @@ const ImageQuality = S.Int.check(S.isBetween({ minimum: 1, maximum: 100 })).pipe
   })
 );
 
-/**
- * Configuration properties passed to a Next.js image loader function.
- *
- * **Example** (Import ImageLoaderProps schema)
- *
- * ```ts
- * import { ImageLoaderProps } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const schema = ImageLoaderProps
- * console.log(schema)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ImageLoaderProps extends S.Opaque<ImageLoaderProps, { readonly brand: unique symbol }>()(
-  S.Struct({
-    src: S.String,
-    width: S.Finite.check(S.isGreaterThanOrEqualTo(0)),
-    quality: S.optionalKey(ImageQuality),
-  }).pipe(
-    $I.annoteSchema("ImageLoaderProps", {
-      description: "Configuration properties for the image loader component.",
+const LocalPattern = S.Struct({
+  pathname: S.optionalKey(S.String).annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+  }),
+  search: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
+  }),
+}).pipe(
+  $I.annoteSchema("LocalPattern", {
+    description: "Next.js local image matching pattern.",
+  })
+);
+
+const RemotePattern = S.Struct({
+  protocol: S.optionalKey(
+    LiteralKit(["http", "https"]).annotateKey({
+      description: "Must be `http` or `https`.",
     })
-  )
-) {}
+  ),
+  hostname: S.String.annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains.",
+  }),
+  port: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal port such as `8080` or empty string\nmeaning no port.",
+  }),
 
-/**
- * **Example** (Make local pathname pattern)
- *
- * ```ts
- * import { LocalPattern } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const pattern = LocalPattern.make({ pathname: "/assets/**" })
- * console.log(pattern)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class LocalPattern extends S.Opaque<LocalPattern, { readonly brand: unique symbol }>()(
-  S.Struct({
-    /**
-     * Can be literal or wildcard.
-     * Single `*` matches a single path segment.
-     * Double `**` matches any number of path segments.
-     */
-    pathname: S.optionalKey(S.String).annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
-    }),
-    /**
-     * Can be literal query string such as `?v=1` or
-     * empty string meaning no query string.
-     *
-     */
-    search: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-    }),
-  }).pipe(
-    $I.annoteSchema("LocalPattern", {
-      description: "Next.js local image matching pattern.",
-    })
-  )
-) {}
+  pathname: S.optionalKey(S.String).annotateKey({
+    description:
+      "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
+  }),
 
-/**
- * **Example** (Make remote hostname pattern)
- *
- * ```ts
- * import { RemotePattern } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const pattern = RemotePattern.make({ hostname: "images.example.com" })
- * console.log(pattern)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class RemotePattern extends S.Opaque<RemotePattern, { readonly brand: unique symbol }>()(
-  S.Struct({
-    /**
-     * Must be `http` or `https`.
-     */
-    protocol: S.optionalKey(
-      LiteralKit(["http", "https"]).annotateKey({
-        description: "Must be `http` or `https`.",
-      })
-    ),
-    /**
-     * Can be literal or wildcard.
-     * Single `*` matches a single subdomain.
-     * Double `**` matches any number of subdomains.
-     */
-    hostname: S.String.annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single subdomain.\nDouble `**` matches any number of subdomains.",
-    }),
-    /**
-     * Can be literal port such as `8080` or empty string
-     * meaning no port.
-     */
-    port: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal port such as `8080` or empty string\nmeaning no port.",
-    }),
+  search: S.optionalKey(S.String).annotateKey({
+    description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
+  }),
+}).pipe(
+  $I.annoteSchema("RemotePattern", {
+    description: "Next.js remote image matching pattern.",
+  })
+);
 
-    /**
-     * Can be literal or wildcard.
-     * Single `*` matches a single path segment.
-     * Double `**` matches any number of path segments.
-     */
-    pathname: S.optionalKey(S.String).annotateKey({
-      description:
-        "Can be literal or wildcard.\nSingle `*` matches a single path segment.\nDouble `**` matches any number of path segments.",
-    }),
-
-    /**
-     * Can be literal query string such as `?v=1` or
-     * empty string meaning no query string.
-     */
-    search: S.optionalKey(S.String).annotateKey({
-      description: "Can be literal query string such as `?v=1` or\nempty string meaning no query string.",
-    }),
-  }).pipe(
-    $I.annoteSchema("RemotePattern", {
-      description: "Next.js remote image matching pattern.",
-    })
-  )
-) {}
-
-/**
- * Supported image output formats for Next.js image optimization.
- *
- * **Example** (Import ImageFormat schema)
- *
- * ```ts
- * import { ImageFormat } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const format = ImageFormat
- * console.log(format)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const ImageFormat = LiteralKit(["image/avif", "image/webp"]).pipe(
+const ImageFormat = LiteralKit(["image/avif", "image/webp"]).pipe(
   $I.annoteSchema("ImageFormat", {
     description: "Supported image formats for Next.js Image component.",
   })
 );
 
-/**
- * Supported image output format for Next.js image optimization.
- *
- * **Example** (Satisfy webp image format)
- *
- * ```ts
- * import type { ImageFormat } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const format = "image/webp" satisfies ImageFormat
- * console.log(format)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ImageFormat = typeof ImageFormat.Type;
+type ImageFormat = typeof ImageFormat.Type;
 
 /**
  * **Example** (Import complete image config)
  *
  * ```ts
- * import { ImageConfigComplete } from "@beep/repo-configs/next/models/ImageConfig.schema"
+ * import { ImageConfigComplete } from "@/next/models/ImageConfig.schema"
  * const schema = ImageConfigComplete
  * console.log(schema)
  * ```
@@ -384,7 +242,7 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
  * **Example** (Import ImageConfig schema)
  *
  * ```ts
- * import { ImageConfig } from "@beep/repo-configs/next/models/ImageConfig.schema"
+ * import { ImageConfig } from "@/next/models/ImageConfig.schema"
  * const config = ImageConfig
  * console.log(config)
  * ```
@@ -426,16 +284,4 @@ export const ImageConfig = ImageConfigComplete.mapFields(Struct.map(S.optionalKe
   })
 );
 
-/**
- * **Example** (Satisfy empty image config)
- *
- * ```ts
- * import type { ImageConfig } from "@beep/repo-configs/next/models/ImageConfig.schema"
- * const config = {} satisfies ImageConfig
- * console.log(config)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type ImageConfig = typeof ImageConfig.Type;
+type ImageConfig = typeof ImageConfig.Type;

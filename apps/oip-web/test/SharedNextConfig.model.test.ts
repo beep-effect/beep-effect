@@ -1,16 +1,3 @@
-import {
-  BeepNextMdxConfig,
-  BeepNextPwaConfig,
-  composeNextConfig,
-  DEFAULT_BEEP_SECURE_HEADERS,
-  decodeBeepNextConfigEnv,
-  defineBeepNextConfig,
-  makeBeepNextBaseConfig,
-  makeSecureHeaders,
-  SecureHeader,
-  SecureHeadersConfig,
-  withSecureHeaders,
-} from "@beep/repo-configs/next";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A } from "@beep/utils";
@@ -21,6 +8,20 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import {
+  BeepNextMdxConfig,
+  BeepNextPwaConfig,
+  composeNextConfig,
+  DEFAULT_BEEP_SECURE_HEADERS,
+  decodeBeepNextConfigEnv,
+  defineBeepNextConfig,
+  defineBeepNextConfigEnv,
+  makeBeepNextBaseConfig,
+  makeSecureHeaders,
+  SecureHeader,
+  SecureHeadersConfig,
+  withSecureHeaders,
+} from "../src/next/index.ts";
 import type { NextConfig } from "next";
 
 const decodeSecureHeadersConfigResult = S.decodeResult(SecureHeadersConfig);
@@ -234,5 +235,26 @@ describe("Shared Next.js config preset", () => {
       poweredByHeader: false,
       reactStrictMode: true,
     });
+  });
+});
+
+describe("Next plugin defaults", () => {
+  it("applies the default plugins and honors explicit options", () => {
+    const base = { repoRoot: "/repo", allowedDevOrigins: ["oip-web.beep.localhost"] };
+    expect(defineBeepNextConfig(base).webpack).toBeTypeOf("function");
+    const config = defineBeepNextConfig({
+      ...base,
+      bundleAnalyzer: { enabled: false },
+      mdx: { extension: /\.mdx$/ },
+      pwa: { enabled: false },
+      env: defineBeepNextConfigEnv({ ANALYZE: "1", NEXT_DISABLE_PWA: "0" }),
+    });
+    expect(config.webpack).toBeTypeOf("function");
+    expect(config.pageExtensions).toContain("mdx");
+  });
+
+  it("keeps a custom header list without additional headers", () => {
+    const headers = [SecureHeader.make({ key: "X-Frame-Options", value: "DENY" })];
+    expect(makeSecureHeaders({ headers })).toEqual(headers);
   });
 });

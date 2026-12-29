@@ -27,9 +27,6 @@
       "path": "../../packages/tooling/library/repo-utils/tsconfig.json"
     },
     {
-      "path": "../../packages/tooling/policy-pack/repo-configs/tsconfig.json"
-    },
-    {
       "path": "../../packages/tooling/test-kit/test-runner/tsconfig.json"
     }
   ],

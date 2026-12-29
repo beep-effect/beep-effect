@@ -481,7 +481,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/identity",
       "@beep/infra-ci-runners",
       "@beep/lint-rules",
-      "@beep/public-site",
       "@beep/schema",
       "@beep/shared-domain",
       "@beep/utils",

@@ -3,7 +3,7 @@
   "extends": "./tsconfig.json",
   "references": [
     {
-      "path": "../../packages/foundation/modeling/public-site/tsconfig.json"
+      "path": "../../packages/foundation/modeling/identity/tsconfig.json"
     }
   ],
   "compilerOptions": {

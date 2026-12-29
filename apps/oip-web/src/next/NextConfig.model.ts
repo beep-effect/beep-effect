@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
@@ -18,7 +18,7 @@ import { TurbopackOptions } from "./models/Turbopack.schema.ts";
 import type * as Effect from "effect/Effect";
 import type { NextConfig as NextConfigFromNext } from "next";
 
-const $I = $RepoConfigsId.create("next/NextConfig.model");
+const $I = $OipWebId.create("next/NextConfig.model");
 
 const withKeyDocumentation = <Schema extends S.Top>(
   schema: Schema,
@@ -69,24 +69,7 @@ const CacheHandlersConfig = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
     description: "Named Next.js cache handler module paths.",
   })
 );
-/**
- * **Example** (Move the dev indicator out of the way)
- *
- * ```ts
- * import { DevIndicatorsConfigOptions } from "@beep/repo-configs/next"
- *
- * const indicators = DevIndicatorsConfigOptions.make({ position: "bottom-right" })
- *
- * console.log(indicators.position) // => "bottom-right"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class DevIndicatorsConfigOptions extends S.Opaque<
-  DevIndicatorsConfigOptions,
-  { readonly brand: unique symbol }
->()(
+class DevIndicatorsConfigOptions extends S.Opaque<DevIndicatorsConfigOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     position: optional(
       LiteralKit(["top-left", "top-right", "bottom-left", "bottom-right"]),
@@ -103,21 +86,7 @@ const DevIndicatorsConfig = S.Union([S.Literal(false), DevIndicatorsConfigOption
     description: "Development indicator configuration for Next.js.",
   })
 );
-/**
- * **Example** (Keep compiled pages warm for one minute)
- *
- * ```ts
- * import { OnDemandEntriesConfig } from "@beep/repo-configs/next"
- *
- * const entries = OnDemandEntriesConfig.make({ maxInactiveAge: 60_000, pagesBufferLength: 5 })
- *
- * console.log(entries.maxInactiveAge) // => 60000
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class OnDemandEntriesConfig extends S.Opaque<OnDemandEntriesConfig, { readonly brand: unique symbol }>()(
+class OnDemandEntriesConfig extends S.Opaque<OnDemandEntriesConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     maxInactiveAge: optional(S.Finite, "Period in milliseconds where the server keeps pages in the buffer."),
     pagesBufferLength: optional(S.Finite, "Number of pages kept simultaneously without being disposed."),
@@ -127,22 +96,7 @@ export class OnDemandEntriesConfig extends S.Opaque<OnDemandEntriesConfig, { rea
     })
   )
 ) {}
-/**
- * **Example** (Disable keep-alive for upstream fetches)
- *
- * ```ts
- * import * as S from "effect/Schema"
- * import { HttpAgentOptionsConfig } from "@beep/repo-configs/next"
- *
- * const agent = S.decodeUnknownSync(HttpAgentOptionsConfig)({ keepAlive: false })
- *
- * console.log(agent.keepAlive) // => false
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class HttpAgentOptionsConfig extends S.Opaque<HttpAgentOptionsConfig, { readonly brand: unique symbol }>()(
+class HttpAgentOptionsConfig extends S.Opaque<HttpAgentOptionsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     keepAlive: optional(S.Boolean, "Whether HTTP keep-alive should be enabled."),
   }).pipe(
@@ -151,27 +105,7 @@ export class HttpAgentOptionsConfig extends S.Opaque<HttpAgentOptionsConfig, { r
     })
   )
 ) {}
-/**
- * **Example** (Rewrite barrel imports to per-icon modules)
- *
- * ```ts
- * import { ModularizeImportsRuleConfig } from "@beep/repo-configs/next"
- *
- * const lucide = ModularizeImportsRuleConfig.make({
- *   transform: "lucide-react/dist/esm/icons/{{ kebabCase member }}",
- *   preventFullImport: true
- * })
- *
- * console.log(lucide.transform) // => "lucide-react/dist/esm/icons/{{ kebabCase member }}"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ModularizeImportsRuleConfig extends S.Opaque<
-  ModularizeImportsRuleConfig,
-  { readonly brand: unique symbol }
->()(
+class ModularizeImportsRuleConfig extends S.Opaque<ModularizeImportsRuleConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     transform: withKeyDocumentation(
       S.Union([S.String, S.Record(S.String, S.String)]),
@@ -195,21 +129,7 @@ const OutputFileTracingRules = S.Record(S.String, StringArray).pipe(
     description: "Per-route file tracing include or exclude globs.",
   })
 );
-/**
- * **Example** (Poll for file changes inside a container)
- *
- * ```ts
- * import { WatchOptionsConfig } from "@beep/repo-configs/next"
- *
- * const watch = WatchOptionsConfig.make({ pollIntervalMs: 1000 })
- *
- * console.log(watch.pollIntervalMs) // => 1000
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class WatchOptionsConfig extends S.Opaque<WatchOptionsConfig, { readonly brand: unique symbol }>()(
+class WatchOptionsConfig extends S.Opaque<WatchOptionsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
     pollIntervalMs: optional(S.Finite, "Polling interval in milliseconds for file watching."),
   }).pipe(
@@ -254,7 +174,7 @@ const GenerateBuildIdFunction = declaredFunction<NonNullable<NextConfigFromNext[
  * **Example** (Define validated Next config)
  *
  * ```ts
- * import { defineNextConfig } from "@beep/repo-configs/next"
+ * import { defineNextConfig } from "@/next"
  * import type { NextConfig } from "next"
  * const config = defineNextConfig({
  *   allowedDevOrigins: ["oip-web.beep.localhost"],
@@ -501,7 +421,7 @@ const encodeNextConfigResult = NextConfig.encodeResult;
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { decodeNextConfig } from "@beep/repo-configs/next"
+ * import { decodeNextConfig } from "@/next"
  * const program = decodeNextConfig({ reactStrictMode: true })
  * console.log(Effect.runPromise(program))
  * ```
@@ -518,7 +438,7 @@ export const decodeNextConfig: (input: unknown) => Effect.Effect<NextConfig, S.S
  *
  * ```ts
  * import { strictEqual } from "node:assert"
- * import { defineNextConfig } from "@beep/repo-configs/next"
+ * import { defineNextConfig } from "@/next"
  *
  * const config = defineNextConfig({
  *   reactStrictMode: true
@@ -537,73 +457,3 @@ export const defineNextConfig = (config: unknown): NextConfigFromNext =>
     encodeNextConfigResult(Result.getOrThrowWith(decodeNextConfigResult(config), schemaIssueToError)),
     schemaIssueToError
   );
-
-/**
- * Backwards-compatible alias for the public experimental Next.js schema.
- *
- * **Example** (Make experimental schema value)
- *
- * ```ts
- * import { NextConfigExperimental } from "@beep/repo-configs/next"
- * const experimental = NextConfigExperimental.make({ cssChunking: true })
- * console.log(experimental)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const NextConfigExperimental = ExperimentalConfig;
-
-/**
- * Backwards-compatible alias for the public experimental Next.js model.
- *
- * **Example** (Type experimental config object)
- *
- * ```ts
- * import { strictEqual } from "node:assert/strict"
- * import { NextConfigExperimental } from "@beep/repo-configs/next"
- *
- * const experimental: NextConfigExperimental = NextConfigExperimental.make({ cssChunking: true })
- *
- * strictEqual(experimental.cssChunking, true)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type NextConfigExperimental = ExperimentalConfig;
-
-/**
- * Backwards-compatible alias for the public Next.js configuration schema.
- *
- * **Example** (Make base schema value)
- *
- * ```ts
- * import { NextConfigBase } from "@beep/repo-configs/next"
- * const config = NextConfigBase.make({ reactStrictMode: true })
- * console.log(config)
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export const NextConfigBase: typeof NextConfig = NextConfig;
-
-/**
- * Backwards-compatible alias for the public Next.js configuration model.
- *
- * **Example** (Type base config object)
- *
- * ```ts
- * import { strictEqual } from "node:assert/strict"
- * import { NextConfigBase } from "@beep/repo-configs/next"
- *
- * const config: NextConfigBase = NextConfigBase.make({ reactStrictMode: true })
- *
- * strictEqual(config.reactStrictMode, true)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type NextConfigBase = typeof NextConfigBase.Type;

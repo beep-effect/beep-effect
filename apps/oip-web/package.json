@@ -33,7 +33,6 @@
   "dependencies": {
     "@beep/hubspot": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/repo-configs": "workspace:^",
     "@beep/sanity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/ui": "workspace:^",

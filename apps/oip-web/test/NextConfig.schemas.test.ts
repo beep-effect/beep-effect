@@ -1,4 +1,3 @@
-import { AllowedDevOrigin } from "@beep/repo-configs/next/models/AllowedDevOrigin.schema";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
@@ -7,6 +6,7 @@ import * as Arbitrary from "effect/Arbitrary";
 import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import { AllowedDevOrigin } from "../src/next/models/AllowedDevOrigin.schema.ts";
 
 const decodeAllowedDevOriginResult = S.decodeResult(AllowedDevOrigin);
 const encodeAllowedDevOriginResult = S.encodeResult(AllowedDevOrigin);

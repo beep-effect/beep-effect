@@ -1,11 +1,3 @@
-import {
-  FileSizeSuffix,
-  ImageConfig,
-  ImageConfigComplete,
-  LoggingConfig,
-  SassOptions,
-  SizeLimit,
-} from "@beep/repo-configs/next";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
@@ -16,6 +8,20 @@ import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
+import * as SchemaIssue from "effect/SchemaIssue";
+import {
+  CompilerConfig,
+  ExperimentalConfig,
+  FileSizeSuffix,
+  ImageConfig,
+  ImageConfigComplete,
+  JSONValue,
+  LoggingConfig,
+  SassOptions,
+  SizeLimit,
+  TurbopackRuleCondition,
+} from "../src/next/index.ts";
+import { schemaIssueToError } from "../src/next/internal.ts";
 
 const decodeUnknownImageConfigComplete = S.decodeUnknownEffect(ImageConfigComplete);
 const decodeLoggingConfig = S.decodeUnknownEffect(LoggingConfig);
@@ -146,4 +152,29 @@ describe("Next compiler schemas", () => {
       (yield* Effect.exit(decodeSassOptions({ implementation: false }))).pipe(Exit.isFailure, assertTrue);
     })
   );
+});
+
+describe("Next build options", () => {
+  it("accepts compile hooks and URL import lists", () => {
+    const hook = () => Promise.resolve();
+    expect(
+      Result.getOrThrow(S.decodeResult(CompilerConfig)({ runAfterProductionCompile: hook })).runAfterProductionCompile
+    ).toBe(hook);
+    const urlImports = ["https://example.org/"];
+    expect(Result.getOrThrow(S.decodeResult(ExperimentalConfig)({ urlImports })).urlImports).toEqual(urlImports);
+  });
+
+  it("decodes nested loader values and compound Turbopack conditions", () => {
+    const options = { plugins: ["mdx", { enabled: true }] };
+    const condition = { all: [{ any: ["browser", "node"] }, { not: "development" }] };
+    expect(Result.getOrThrow(S.decodeResult(JSONValue)(options))).toEqual(options);
+    expect(Result.getOrThrow(S.decodeUnknownResult(TurbopackRuleCondition)(condition))).toEqual(condition);
+  });
+});
+
+it("wraps a decoding issue once and preserves an existing schema error", () => {
+  const issue = new SchemaIssue.InvalidValue();
+  const error = schemaIssueToError(issue);
+  expect(error.issue).toBe(issue);
+  expect(schemaIssueToError(error)).toBe(error);
 });

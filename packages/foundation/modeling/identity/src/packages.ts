@@ -101,7 +101,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "jsonl",
   "github-commands",
   "commands",
-  "public-site",
   "git",
   "xdg",
   "cli-kit",
@@ -885,23 +884,6 @@ export const $GithubCommandsId: Identity.IdentityComposer<"@beep/github-commands
  * @since 0.0.0
  */
 export const $CommandsId: Identity.IdentityComposer<"@beep/commands"> = /*#__PURE__*/ $I.create("commands");
-
-/**
- * Identity composer for `@beep/public-site`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PublicSiteId } from "@beep/identity/packages"
- *
- * const id = $PublicSiteId.make("PublicSite")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PublicSiteId: Identity.IdentityComposer<"@beep/public-site"> = /*#__PURE__*/ $I.create("public-site");
 
 /**
  * Identity composer for `@beep/git`.

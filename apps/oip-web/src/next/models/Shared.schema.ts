@@ -4,13 +4,13 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { $RepoConfigsId } from "@beep/identity";
+import { $OipWebId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import { Str } from "@beep/utils";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 
-const $I = $RepoConfigsId.create("next/models/Shared.schema");
+const $I = $OipWebId.create("next/models/Shared.schema");
 
 const FileSizeScale = LiteralKit(["k", "K", "m", "M", "g", "G", "t", "T", "p", "P"]);
 const FileSizeByte = LiteralKit(["b", "B"]);
@@ -21,7 +21,7 @@ const FileSizeByte = LiteralKit(["b", "B"]);
  * ```ts
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
- * import { FileSizeSuffix } from "@beep/repo-configs/next/models/Shared.schema"
+ * import { FileSizeSuffix } from "@/next/models/Shared.schema"
  * const program = S.decodeUnknownEffect(FileSizeSuffix)("mb")
  * console.log(Effect.runPromise(program))
  * ```
@@ -36,19 +36,7 @@ export const FileSizeSuffix = S.TemplateLiteral([FileSizeScale, FileSizeByte]).p
   })
 );
 
-/**
- * **Example** (Type-check MB suffix)
- *
- * ```ts
- * import type { FileSizeSuffix } from "@beep/repo-configs/next/models/Shared.schema"
- * const suffix = "MB" satisfies FileSizeSuffix
- * console.log(suffix)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type FileSizeSuffix = typeof FileSizeSuffix.Type;
+type FileSizeSuffix = typeof FileSizeSuffix.Type;
 
 const NonNegativeSizeLimitNumber = S.Finite.check(
   S.isGreaterThanOrEqualTo(
@@ -75,7 +63,7 @@ const SizeLimitText = S.TemplateLiteral([S.Finite, FileSizeSuffix]).check(
  * ```ts
  * import * as Effect from "effect/Effect";
  * import * as S from "effect/Schema"
- * import { SizeLimit } from "@beep/repo-configs/next/models/Shared.schema"
+ * import { SizeLimit } from "@/next/models/Shared.schema"
  * const program = S.decodeUnknownEffect(SizeLimit)("2mb")
  * console.log(Effect.runPromise(program))
  * ```
@@ -91,16 +79,4 @@ export const SizeLimit = S.Union([NonNegativeSizeLimitNumber, SizeLimitText]).pi
   })
 );
 
-/**
- * **Example** (Type-check 2mb size limit)
- *
- * ```ts
- * import type { SizeLimit } from "@beep/repo-configs/next/models/Shared.schema"
- * const limit = "2mb" satisfies SizeLimit
- * console.log(limit)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export type SizeLimit = typeof SizeLimit.Type;
+type SizeLimit = typeof SizeLimit.Type;
