@@ -26,6 +26,8 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { ContextLayout } from "../ContextLayout.ts"
+
 const $I = $RepoCliId.create("commands/Fallow/Fallow.command")
 
 const FALLOW_CONFIG_SCHEMA_URL = "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json"
@@ -174,8 +176,10 @@ const resolveBoundaryWorkspaceEntries = Effect.fn("Fallow.resolveBoundaryWorkspa
     members,
     Effect.fnUntraced(function* (member) {
       const directory = yield* fs.realPath(member.path)
+      const workspacePath = normalizeSlashes(path.relative(repoRoot, directory))
+      yield* ContextLayout.checkExisting(workspacePath, member.name, member.manifestRecord.beep)
       return {
-        ...classifyWorkspace(normalizeSlashes(path.relative(repoRoot, directory))),
+        ...classifyWorkspace(workspacePath),
         name: member.name,
         declaredDependencies: R.keys(member.allDependencies),
         sourceDependencies: [

@@ -47,11 +47,13 @@ it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow comman
       yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
       yield* writeJson("packages/intake/host/package.json", {
         name: finding.from_zone,
+        beep: { family: "context", context: "intake", layer: "host" },
         version: "0.0.0",
         devDependencies: { [finding.to_zone]: "workspace:*" }
       })
       yield* writeJson("packages/review/contract/package.json", {
         name: finding.to_zone,
+        beep: { family: "context", context: "review", layer: "contract" },
         version: "0.0.0"
       })
       yield* run(["boundaries", "--write"])
