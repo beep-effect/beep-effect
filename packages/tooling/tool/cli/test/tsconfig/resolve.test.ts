@@ -86,11 +86,13 @@ const compilerOptions = {
   baseUrl: ".",
   paths: { lib: ["./lib"] },
 };
+const encodeJsonText = S.encodeEffect(S.fromJsonString(S.Unknown));
+
 layer(fixtureLayer({}))("Project options", (it) => {
   it.effect("normalizes option names, retains plugin data and leaves path aliases relative to baseUrl", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const text = yield* S.encodeEffect(S.fromJsonString(S.Unknown))({ compilerOptions });
+      const text = yield* encodeJsonText({ compilerOptions });
       yield* fs.writeFileString("/options.json", `// project\n${text}`);
       const first = yield* Tsconfig.resolve("/options.json");
       assert.deepStrictEqual(first.compilerOptions, {
