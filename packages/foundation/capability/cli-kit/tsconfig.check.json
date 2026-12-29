@@ -6,9 +6,6 @@
       "path": "../runtime-env/tsconfig.json"
     },
     {
-      "path": "../walker/tsconfig.json"
-    },
-    {
       "path": "../../modeling/github-commands/tsconfig.json"
     },
     {

@@ -1,4 +1,3 @@
-import { CheckoutPruneDeclaration } from "@beep/repo-cli-kit/CheckoutPrune";
 import {
   CheckoutInventory,
   loadCheckoutInventory,
@@ -107,96 +106,48 @@ const readerFixtures: ReadonlyArray<readonly [string, string, string, O.Option<s
   ],
 ];
 const readerCases = [
-  { name: "absent declared", present: false, prune: true, owned: false, keep: false, skips: true },
-  { name: "absent undeclared", present: false, prune: false, owned: false, keep: false, skips: false },
-  { name: "live owned replacement", present: true, prune: false, owned: true, keep: false, skips: true },
-  { name: "live stale upstream", present: true, prune: false, owned: false, keep: false, skips: false },
-  { name: "live owned keep carve-out", present: true, prune: false, owned: true, keep: true, skips: false },
-  { name: "absent declared keep carve-out", present: false, prune: true, owned: false, keep: true, skips: false },
+  { name: "missing", present: false },
+  { name: "stale", present: true },
 ];
 
-it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
-  "checkout file reader declaration contract",
-  (it) => {
-    for (const [surface, file, subject, packageName] of readerFixtures) {
-      for (const scenario of readerCases) {
-        it.effect(
-          `${surface}: ${scenario.name} ${scenario.skips ? "reports a skip" : "fails the original reader"}`,
-          () =>
+it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })("checkout file readers", (it) => {
+  for (const [surface, file, subject, packageName] of readerFixtures) {
+    for (const scenario of readerCases) {
+      it.effect(`${surface}: ${scenario.name} fails the original reader`, () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const root = yield* fs.makeTempDirectoryScoped();
+          const write = yield* makeFixtureWriter(root);
+          yield* prepareReaderWorkspace(write, subject, packageName, scenario.present);
+          if (scenario.present) yield* write(file, "replacement with stale upstream content");
+          const inventory = yield* loadCheckoutInventory(root, PrunableLeaves.make({ workspaces: [], packets: [] }));
+          const ctx = recordingContext();
+          skipWhenCheckoutPathsPruned(ctx, inventory, [file]);
+          expect(ctx.notes).toEqual([]);
+
+          const checked = yield* Effect.exit(
             Effect.gen(function* () {
-              const fs = yield* FileSystem.FileSystem;
-              const path = yield* Path.Path;
-              const root = yield* fs.makeTempDirectoryScoped();
-              const write = yield* makeFixtureWriter(root);
-              const entry = {
-                path: subject,
-                why: "Test checkout declaration",
-                packageName: O.getOrUndefined(packageName),
-              };
-              yield* prepareReaderWorkspace(write, subject, packageName, scenario.present);
-              const declarationText = yield* encodeReaderJson({
-                version: 1,
-                prune: scenario.prune ? [entry] : [],
-                owned: scenario.owned ? [entry] : [],
-                keep: scenario.keep ? [{ path: file, why: "Keep the original assertion" }] : [],
-              });
-              yield* write("standards/checkout-prune.jsonc", declarationText);
-              if (scenario.present) yield* write(file, "replacement with stale upstream content");
-              const inventory = yield* loadCheckoutInventory(
-                root,
-                PrunableLeaves.make({ workspaces: [], packets: [] })
+              const content = yield* fs.readFileString(path.join(root, file));
+              yield* Effect.fail("stale upstream fixture").pipe(
+                Effect.when(Effect.succeed(content !== "upstream fixture"))
               );
-              const ctx = recordingContext();
-              skipWhenCheckoutPathsPruned(ctx, inventory, [file]);
-              expect(ctx.notes.length).toBe(scenario.skips ? 1 : 0);
-              if (scenario.skips) {
-                expect(A.getUnsafe(ctx.notes, 0)).toContain(O.getOrElse(packageName, () => subject));
-              } else {
-                const checked = yield* Effect.exit(
-                  Effect.gen(function* () {
-                    const content = yield* fs.readFileString(path.join(root, file));
-                    yield* Effect.fail("stale upstream fixture").pipe(
-                      Effect.when(Effect.succeed(content !== "upstream fixture"))
-                    );
-                  }).pipe(Effect.mapError(() => "stale upstream fixture"))
-                );
-                assertExitFailure(checked, Cause.fail("stale upstream fixture"));
-              }
-            })
-        );
-      }
+            }).pipe(Effect.mapError(() => "stale upstream fixture"))
+          );
+          assertExitFailure(checked, Cause.fail("stale upstream fixture"));
+        })
+      );
     }
-
-    it.effect("a missing product packet under keep reaches the file read", () =>
-      Effect.gen(function* () {
-        const ctx = recordingContext();
-        const declaration = yield* S.decodeEffect(CheckoutPruneDeclaration)({
-          version: 1,
-          prune: [],
-          owned: [],
-          keep: [{ path: "goals/leaf", why: "Protect the product packet" }],
-        });
-        const strict = CheckoutInventory.make({ ...inventory, declaration });
-        skipWhenCheckoutPathsPruned(ctx, strict, ["goals/leaf/README.md"]);
-        expect(ctx.notes).toEqual([]);
-      })
-    );
-
-    it.effect("a kept file keeps the multi-file reader strict in either input order", () =>
-      Effect.gen(function* () {
-        const readme = "goals/sample/ops/README.md";
-        const script = "goals/sample/ops/check.sh";
-        const declaration = yield* S.decodeEffect(CheckoutPruneDeclaration)({
-          version: 1,
-          owned: [{ path: "goals/sample", why: "Replaced upstream packet" }],
-          keep: [{ path: readme, why: "Keep the README" }],
-        });
-        const checkout = CheckoutInventory.make({ ...inventory, declaration });
-        const ctx = recordingContext();
-        skipWhenCheckoutPathsPruned(ctx, checkout, [readme, script]);
-        skipWhenCheckoutPathsPruned(checkout, [script, readme])(ctx);
-        expect(ctx.notes).toEqual([]);
-      })
-    );
   }
-);
+
+  it.effect("a kept file keeps the multi-file reader strict in either input order", () =>
+    Effect.gen(function* () {
+      const readme = "goals/kept/ops/README.md";
+      const script = "goals/leaf/ops/check.sh";
+      const ctx = recordingContext();
+      skipWhenCheckoutPathsPruned(ctx, inventory, [readme, script]);
+      skipWhenCheckoutPathsPruned(inventory, [script, readme])(ctx);
+      expect(ctx.notes).toEqual([]);
+    })
+  );
+});

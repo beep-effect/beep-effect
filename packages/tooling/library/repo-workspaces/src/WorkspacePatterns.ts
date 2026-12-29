@@ -25,9 +25,9 @@
  */
 import { $RepoWorkspacesId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import { Yaml } from "@beep/yaml";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Yaml from "effect/encoding/Yaml";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -188,6 +188,29 @@ const readConfigText = Effect.fnUntraced(function* (path: string) {
  */
 export class WorkspacePatterns {
   /**
+   * Bound the number of brace alternatives before workspace discovery.
+   *
+   * **Example** (Check a package pattern)
+   *
+   * ```ts
+   * import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"
+   *
+   * console.log(WorkspacePatterns.isBounded("packages/{api,web}"))
+   * ```
+   *
+   * @category predicates
+   * @since 0.0.0
+   */
+  static readonly isBounded = (pattern: string): boolean => {
+    let size = 1;
+    for (const [group, start, end] of Str.matchAll(/\{(?:(\d+)\.\.(\d+)|[^{}]*)\}/gu)(pattern)) {
+      size *= start === undefined ? Str.split(group, ",").length : Math.abs(Number(start) - Number(end)) + 1;
+      if (size > 10_000) return false;
+    }
+    return pattern.length <= 65_536;
+  };
+
+  /**
    * The string entries of `value` when it is an array, else none.
    *
    * **Example** (Filter a mixed pattern array)
@@ -335,9 +358,9 @@ export class WorkspacePatterns {
     const hasPnpmWorkspace = yield* fs.exists(pnpmWorkspacePath).pipe(Effect.orElseSucceed(() => false));
     if (hasPnpmWorkspace) {
       const content = yield* readConfigText(pnpmWorkspacePath);
-      const document = yield* Yaml.parse(content).pipe(
+      const document = yield* Effect.fromResult(Yaml.parse(content)).pipe(
         Effect.mapError((cause) =>
-          WorkspacePatternReadError.make({ path: pnpmWorkspacePath, kind: "invalidYaml", cause })
+          WorkspacePatternReadError.make({ path: pnpmWorkspacePath, kind: "invalidYaml", cause: cause.message })
         )
       );
       const patterns = WorkspacePatterns.fromPnpmWorkspace(document);

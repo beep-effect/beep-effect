@@ -18,7 +18,6 @@
  */
 
 import { Jsonc } from "@beep/jsonc";
-import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -295,6 +294,7 @@ const tryCandidate = Effect.fnUntraced(function* (
   dir: string,
   { pkg, subpath }: BareSpecifier
 ): Effect.fn.Return<O.Option<O.Option<string>>, PlatformError.PlatformError> {
+  if (path.basename(dir) === "node_modules") return O.none();
   const pkgDir = path.join(dir, "node_modules", pkg);
   const record = yield* readManifest(fs, path.join(pkgDir, "package.json"));
   const exports = O.filter(ownProp(record, "exports"), (value) => !HashSet.has(ABSENT_EXPORTS, value));
@@ -377,10 +377,13 @@ export const resolveExtendsTarget: {
     }
 
     const specifier = parseSpecifier(normalized);
-    const ancestors = yield* Walker.ascend(fromDir);
-    for (const dir of A.filter(ancestors, (ancestor) => path.basename(ancestor) !== "node_modules")) {
+    let dir = fromDir;
+    for (;;) {
       const decided = yield* tryCandidate(fs, path, dir, specifier);
       if (O.isSome(decided)) return yield* Effect.transposeOption(O.map(decided.value, (found) => fs.realPath(found)));
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
     }
     return O.none();
   })

@@ -89,9 +89,6 @@
       "path": "../../../../foundation/modeling/utils/tsconfig.json"
     },
     {
-      "path": "../../../../foundation/modeling/yaml/tsconfig.json"
-    },
-    {
       "path": "../../../library/ai-sync/tsconfig.json"
     },
     {

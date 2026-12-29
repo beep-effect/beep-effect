@@ -65,7 +65,6 @@
     "@beep/runtime-env": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
-    "@beep/walker": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

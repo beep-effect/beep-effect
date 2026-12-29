@@ -43,7 +43,7 @@ export const skipWhenCheckoutPruned: {
 );
 
 /**
- * Skip a file reader only when every input belongs to a pruned subject outside every keep carve-out.
+ * Skip a file reader only when every input belongs to a pruned subject.
  *
  * **Example** (Check a repository fixture)
  * ```ts

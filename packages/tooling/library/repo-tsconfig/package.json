@@ -62,7 +62,6 @@
     "@beep/jsonc": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/tsconfig": "workspace:^",
-    "@beep/walker": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {

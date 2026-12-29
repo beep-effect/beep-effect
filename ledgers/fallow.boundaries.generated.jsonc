@@ -619,8 +619,7 @@
           "@beep/memfs",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/utils",
-          "@beep/walker"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/cli-kit",
@@ -631,8 +630,7 @@
           "@beep/memfs",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/utils",
-          "@beep/walker"
+          "@beep/utils"
         ]
       },
       {
@@ -1518,8 +1516,7 @@
           "@beep/tsconfig",
           "@beep/utils",
           "@beep/walker",
-          "@beep/xdg",
-          "@beep/yaml"
+          "@beep/xdg"
         ],
         "allowTypeOnly": [
           "@beep/ai-sync",
@@ -1560,8 +1557,7 @@
           "@beep/tsconfig",
           "@beep/utils",
           "@beep/walker",
-          "@beep/xdg",
-          "@beep/yaml"
+          "@beep/xdg"
         ]
       },
       {
@@ -1571,7 +1567,6 @@
           "@beep/commands",
           "@beep/file-processing",
           "@beep/git",
-          "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
           "@beep/memfs",
@@ -1583,16 +1578,13 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/cli-kit",
           "@beep/commands",
           "@beep/file-processing",
           "@beep/git",
-          "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
           "@beep/memfs",
@@ -1604,9 +1596,7 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
+          "@beep/utils"
         ]
       },
       {
@@ -1698,8 +1688,7 @@
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/walker"
+          "@beep/tsconfig"
         ],
         "allowTypeOnly": [
           "@beep/fc-runs",
@@ -1708,14 +1697,12 @@
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
-          "@beep/tsconfig",
-          "@beep/walker"
+          "@beep/tsconfig"
         ]
       },
       {
         "from": "@beep/repo-utils",
         "allow": [
-          "@beep/glob",
           "@beep/identity",
           "@beep/markdown",
           "@beep/memfs",
@@ -1724,11 +1711,9 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils",
-          "@beep/walker"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
-          "@beep/glob",
           "@beep/identity",
           "@beep/markdown",
           "@beep/memfs",
@@ -1737,33 +1722,26 @@
           "@beep/schema",
           "@beep/test-runner",
           "@beep/test-utils",
-          "@beep/utils",
-          "@beep/walker"
+          "@beep/utils"
         ]
       },
       {
         "from": "@beep/repo-workspaces",
         "allow": [
           "@beep/fc-runs",
-          "@beep/glob",
           "@beep/identity",
           "@beep/memfs",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/fc-runs",
-          "@beep/glob",
           "@beep/identity",
           "@beep/memfs",
           "@beep/repo-workspaces",
           "@beep/schema",
-          "@beep/utils",
-          "@beep/walker",
-          "@beep/yaml"
+          "@beep/utils"
         ]
       },
       {

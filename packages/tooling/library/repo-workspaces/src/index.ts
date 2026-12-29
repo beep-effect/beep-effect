@@ -2,12 +2,6 @@
  * Workspace reads as Effect services: find the workspace root, list its
  * packages, and order them by the dependencies between them.
  *
- * **Details**
- *
- * The pure halves live in siblings: `@beep/glob` matches the workspace
- * patterns and `@beep/walker` ascends directories. This package is the part
- * that needs a filesystem under it.
- *
  * **Example** (List workspace package names with Effect services)
  *
  * ```ts

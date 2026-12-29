@@ -4,6 +4,7 @@ import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual } from "effect/Function";
+import * as Glob from "effect/Glob";
 import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";
@@ -13,8 +14,7 @@ import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { MAX_ENUMERATION_DEPTH } from "./limits.ts";
-import { badMaxDepthMessage, excludedBy, isPruned, isValidMaxDepth, joinRelative, Traversal } from "./traverse.ts";
-import type { GlobPattern, GlobSet } from "@beep/glob";
+import { badMaxDepthMessage, isPruned, isValidMaxDepth, joinRelative, Traversal } from "./traverse.ts";
 import type { TraversalFrame } from "./traverse.ts";
 
 const $I = $RepoWorkspacesId.create("internal/enumerate");
@@ -223,7 +223,19 @@ export declare namespace EnumerateOptions {
   export type Encoded = typeof EnumerateOptions.Encoded;
 }
 
-const baseOf = (pattern: GlobPattern): string => Str.replace(/\/$/, "")(pattern.enumerationPrefix);
+const hasMagic = (segment: string) => /[*?{[]/u.test(segment);
+const wildcardOf = (source: string) => {
+  const segments = Str.split(source, "/");
+  const prefix = A.takeWhile(segments, (segment) => !hasMagic(segment));
+  return {
+    source,
+    matcher: Glob.make(source),
+    base: A.join(prefix, "/"),
+    crossesSegments: segments.length > prefix.length + 1 || A.contains(segments, "**"),
+  };
+};
+
+type Wildcard = ReturnType<typeof wildcardOf>;
 
 /**
  * What one enumeration shares across its literal and wildcard passes.
@@ -309,7 +321,7 @@ const includeLiterals = Effect.fnUntraced(function* (scope: EnumerationScope, li
 
 const readFrame = (
   scope: EnumerationScope,
-  wildcard: GlobPattern,
+  wildcard: Wildcard,
   frame: TraversalFrame
 ): Effect.Effect<ReadonlyArray<string>, EnumerationFailure> =>
   scope.fs.readDirectory(frame.absolute).pipe(
@@ -328,15 +340,17 @@ const skipsEntry = (scope: EnumerationScope, entry: string): boolean => isPruned
 
 const isSelectedPackageAt = (
   scope: EnumerationScope,
-  wildcard: GlobPattern,
+  wildcard: Wildcard,
   relative: string,
   absolute: string
 ): Effect.Effect<boolean> =>
-  wildcard.matches(relative) && !scope.isExcluded(relative) ? isPackageAt(scope, absolute) : Effect.succeed(false);
+  Glob.match(wildcard.matcher, relative) && !scope.isExcluded(relative)
+    ? isPackageAt(scope, absolute)
+    : Effect.succeed(false);
 
 const visitEntry = Effect.fnUntraced(function* (
   scope: EnumerationScope,
-  wildcard: GlobPattern,
+  wildcard: Wildcard,
   traversal: Traversal,
   frame: TraversalFrame,
   entry: string
@@ -356,7 +370,7 @@ const visitEntry = Effect.fnUntraced(function* (
 
 const missingBase = (
   scope: EnumerationScope,
-  wildcard: GlobPattern,
+  wildcard: Wildcard,
   base: string
 ): Effect.Effect<void, EnumerationFailure> =>
   scope.skipMissingBaseDirs
@@ -365,7 +379,7 @@ const missingBase = (
 
 const isBaseDirectoryAt = (
   scope: EnumerationScope,
-  wildcard: GlobPattern,
+  wildcard: Wildcard,
   base: string,
   absolute: string
 ): Effect.Effect<boolean, EnumerationFailure> =>
@@ -382,8 +396,8 @@ const isBaseDirectoryAt = (
     )
   );
 
-const enumerateWildcard = Effect.fnUntraced(function* (scope: EnumerationScope, wildcard: GlobPattern) {
-  const base = baseOf(wildcard);
+const enumerateWildcard = Effect.fnUntraced(function* (scope: EnumerationScope, wildcard: Wildcard) {
+  const base = wildcard.base;
   if (scope.skipsPath(base)) return;
   const absoluteBase = scope.path.join(scope.root, base);
   if (!(yield* isBaseDirectoryAt(scope, wildcard, base, absoluteBase)))
@@ -435,10 +449,9 @@ const resolvedOptionsOf = (options: EnumerateOptions.Encoded = {}) => ({
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { GlobSet } from "@beep/glob/GlobSet"
  * import { enumerate } from "@beep/repo-workspaces/internal/enumerate"
  *
- * const globs = Effect.runSync(GlobSet.compile(["packages/*"]))
+ * const globs = ["packages/*"]
  * const program = enumerate("/workspace", globs, { maxDepth: 2 })
  * console.log(Effect.isEffect(program)) // true
  * ```
@@ -448,21 +461,21 @@ const resolvedOptionsOf = (options: EnumerateOptions.Encoded = {}) => ({
  */
 export const enumerate: {
   (
-    globs: GlobSet,
+    globs: ReadonlyArray<string>,
     options?: EnumerateOptions.Encoded
   ): (
     root: string
   ) => Effect.Effect<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path>;
   (
     root: string,
-    globs: GlobSet,
+    globs: ReadonlyArray<string>,
     options?: EnumerateOptions.Encoded
   ): Effect.Effect<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path>;
 } = dual(
   (args) => P.isString(args[0]) && args.length >= 2,
   Effect.fnUntraced(function* (
     root: string,
-    globs: GlobSet,
+    globs: ReadonlyArray<string>,
     options?: EnumerateOptions.Encoded
   ): Effect.fn.Return<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path> {
     const { maxDepth, containWithinRoot, skipMissingBaseDirs, skipDirectoryNames } = resolvedOptionsOf(options);
@@ -471,6 +484,8 @@ export const enumerate: {
     }
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const includes = A.filter(globs, (source) => !Str.startsWith("!")(source));
+    const excludes = A.map(A.filter(globs, Str.startsWith("!")), (source) => Glob.make(Str.slice(1)(source)));
     const scope: EnumerationScope = {
       contains: yield* containmentOf(fs, path, root, containWithinRoot),
       fs,
@@ -478,12 +493,12 @@ export const enumerate: {
       root,
       maxDepth,
       included: MutableHashMap.empty<string, string>(),
-      isExcluded: excludedBy(globs.excludes),
+      isExcluded: (relative) => A.some(excludes, (exclude) => Glob.match(exclude, relative)),
       skipMissingBaseDirs,
       skipsPath: skipsPathOf(skipDirectoryNames),
     };
-    yield* includeLiterals(scope, globs.literals);
-    yield* Effect.forEach(globs.wildcards, (wildcard) => enumerateWildcard(scope, wildcard), {
+    yield* includeLiterals(scope, A.filter(includes, P.not(hasMagic)));
+    yield* Effect.forEach(A.filter(includes, hasMagic), (source) => enumerateWildcard(scope, wildcardOf(source)), {
       concurrency: 1,
       discard: true,
     });
