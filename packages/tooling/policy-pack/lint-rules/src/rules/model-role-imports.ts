@@ -9,12 +9,23 @@ const sliceSource = /(?:^|\/)packages\/[^/]+\/(?:contract|domain|host|web|local)
 const modelTest = /(?:^|\/)packages\/[^/]+\/domain\/test\/.+\.[cm]?tsx?$/u
 const roleModule = /(?:^|\/)([^/]+)\.(command|event)(?:\.[cm]?[jt]sx?)?$/u
 
+const mismatchedNamespace = (node: ESTree.ImportDeclaration["specifiers"][number], stem: string | undefined) =>
+  node.type === "ImportNamespaceSpecifier" &&
+  node.local.name !== stem &&
+  O.exists(O.fromUndefinedOr(stem), (name) => /^[A-Z][a-zA-Z0-9]*$/u.test(name))
+
 const restrictedName = (command: boolean, name: string, test: boolean) =>
   command ? name === "Command" || (test && name === "decide") : name === "Event" || (test && name === "evolve")
+
+const restrictedImport = (node: ESTree.ImportDeclaration["specifiers"][number], command: boolean, test: boolean) =>
+  node.type === "ImportSpecifier"
+    ? O.filter(getPropertyName(node.imported), (name) => restrictedName(command, name, test))
+    : O.none()
 
 /**
  * Keeps the model name visible when importing Command or Event. Domain tests
  * also qualify decide and evolve so each assertion identifies its subject.
+ * Namespace bindings match the PascalCase name before its command or event suffix.
  *
  * **Example** (Find the import rule)
  *
@@ -40,9 +51,11 @@ export default defineRule({
       if (match === null) return
       const [, stem, kind] = match
       for (const node of statement.specifiers) {
-        if (node.type !== "ImportSpecifier") continue
-        const name = getPropertyName(node.imported)
-        if (O.isSome(name) && restrictedName(kind === "command", name.value, test))
+        if (mismatchedNamespace(node, stem)) {
+          context.report({ node, message: `Name this namespace ${stem} to match ${source}.` })
+        }
+        const name = restrictedImport(node, kind === "command", test)
+        if (O.isSome(name))
           context.report({
             node,
             message: `Use import * as ${stem} from "${source}" and write ${stem}.${name.value}.`
