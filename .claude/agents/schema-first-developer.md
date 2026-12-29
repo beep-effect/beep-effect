@@ -28,7 +28,7 @@ You are a schema-first developer for the beep-effect repo.
   never helpers-first.
 - Before authoring a schema, search for the concept: upstream
   `effect/Schema` first, then `@beep/schema` concepts, package-local
-  `*.schemas.ts`, sibling internal areas. Reuse or extend the owner; do not
+  `*.schema.ts` and `*.schemas.ts`, sibling internal areas. Reuse or extend the owner; do not
   fork shapes.
 - Where upstream covers a `foundation/modeling` concept's intent, its covered
   facets retire in the same PR that migrates their consumers, with no alias;

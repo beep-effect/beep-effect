@@ -133,11 +133,16 @@ Choose the file ending by responsibility. Examples include the following.
 
 | Area | Endings before `.ts` |
 | --- | --- |
-| Kernel | `rules`, `id`, `errors`, `schema` |
+| Kernel | `rules`, `id`, `schema`, `port` |
 | Contract | `value`, `id`, `payload`, `rejection`, `port`, `rules` |
 | Domain | `command`, `event`, `aggregate`, `decision`, `rejection`, `value` |
-| Host | `adapter`, `mcp`, `config`, `host`, `test-layer`, `schema`, `errors`, `rules` |
+| Host | `adapter`, `http`, `mcp`, `cli`, `config`, `host`, `table`, `test-layer` |
 | App | `main`, `layer`, `config`, `data` |
+
+The `beep/model-file-folder` lint rule holds the full list. It checks source
+under `packages/<slice>/<layer>/src` for the five slice layers and refuses an
+ending that the layer does not own. It checks the shared kernel in
+`packages/shared/domain` as a domain.
 
 ## Public names
 
