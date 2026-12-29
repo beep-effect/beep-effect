@@ -10,7 +10,7 @@ import {
   SanityQueryResponse,
 } from "@beep/sanity";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, thunkTrue } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import { describe, expect } from "@effect/vitest";

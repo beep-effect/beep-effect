@@ -18,7 +18,7 @@ import { AnswerLog, AnswerLogError } from "@beep/law-practice-use-cases/Question
 import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore";
 import { VerdictLog, VerdictLogError } from "@beep/law-practice-use-cases/ReviewQueue";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import * as P4NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";

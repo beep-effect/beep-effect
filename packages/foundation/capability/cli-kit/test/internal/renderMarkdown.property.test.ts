@@ -1,7 +1,7 @@
 import { Doc } from "@beep/cli-kit/Doc";
 import { renderMarkdown } from "@beep/cli-kit/internal/renderMarkdown";
 import { Render } from "@beep/cli-kit/Render";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

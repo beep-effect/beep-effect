@@ -7,7 +7,6 @@ import {
   OutlookItemRef,
   OutlookItemRefFromInput,
 } from "@beep/m365";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   DrawingIntake,
   DrawingIntakeError,
@@ -22,6 +21,7 @@ import {
 } from "@beep/repo-cli/commands/Drawings";
 import { Sha256HexFromBytes } from "@beep/schema/Sha256";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe } from "@effect/vitest";
 import {

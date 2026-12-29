@@ -1,5 +1,4 @@
 import * as NodeZlib from "node:zlib";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   FontFamilyAlias,
   InkCoverageRequest,
@@ -19,6 +18,7 @@ import {
   UndecodableStream,
 } from "@beep/pdf-tools";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { Str } from "@beep/utils";
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect } from "@effect/vitest";

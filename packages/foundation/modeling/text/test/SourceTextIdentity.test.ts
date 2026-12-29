@@ -1,6 +1,6 @@
 import { PosixPath } from "@beep/schema/PosixPath";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import {
   SourceTextDigest,
   SourceTextExtractor,

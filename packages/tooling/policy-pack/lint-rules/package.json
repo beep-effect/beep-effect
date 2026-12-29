@@ -26,7 +26,6 @@
     "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/test-runner": "workspace:^",
-    "@beep/test-utils": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@microsoft/tsdoc": "catalog:",

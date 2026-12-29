@@ -1,6 +1,6 @@
 import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience";
-import { MemoryFileSystem } from "@beep/memfs";
 import { AudienceKind } from "@beep/runtime-env/Audience";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";

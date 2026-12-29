@@ -1,7 +1,7 @@
 import { PosixPath } from "@beep/schema/PosixPath";
 import { Sha256PrefixedDigest } from "@beep/schema/Sha256";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "@beep/text/SourceTextIdentity";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import {

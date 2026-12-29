@@ -1,5 +1,4 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   CI_JOB_BUDGET_SECONDS,
   CiCommandError,
@@ -20,6 +19,7 @@ import {
 } from "@beep/repo-cli/commands/Ci";
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
 import { findRepoRoot } from "@beep/repo-utils/Root";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";

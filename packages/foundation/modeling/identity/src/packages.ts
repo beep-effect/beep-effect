@@ -70,7 +70,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "repo-cli",
   "repo-configs",
   "repo-utils",
-  "test-utils",
 
   // Shared Kernel Slice Packages
   "shared-domain",
@@ -88,7 +87,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "m365",
   "m365-mcp",
   "mcp-kit",
-  "fc-runs",
   "lint-rules",
   "tsgo-shim",
   "practice-kg-mcp",
@@ -105,7 +103,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "commands",
   "public-site",
   "git",
-  "memfs",
   "xdg",
   "cli-kit",
   "repo-workspaces",
@@ -125,7 +122,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "repo-gate-run",
   "repo-gate-vitest",
   "text",
-  "test-throw",
   "corpus-restore",
   "practice-service"
 );
@@ -289,22 +285,6 @@ export const $RepoConfigsId: Identity.IdentityComposer<"@beep/repo-configs"> = /
  * @since 0.0.0
  */
 export const $RepoUtilsId: Identity.IdentityComposer<"@beep/repo-utils"> = /*#__PURE__*/ $I.create("repo-utils");
-
-/**
- * Identity composer for the `@beep/test-utils` package.
- *
- * **Example** (Make test utils package ID)
- *
- * ```ts import.meta.vitest name="Make test utils package ID"
- * import { $TestUtilsId } from "@beep/identity/packages"
- *
- * const id = $TestUtilsId.make("Fixture")
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TestUtilsId: Identity.IdentityComposer<"@beep/test-utils"> = /*#__PURE__*/ $I.create("test-utils");
 
 // --- shared ---
 
@@ -661,23 +641,6 @@ export const $M365McpId: Identity.IdentityComposer<"@beep/m365-mcp"> = /*#__PURE
 export const $McpKitId: Identity.IdentityComposer<"@beep/mcp-kit"> = /*#__PURE__*/ $I.create("mcp-kit");
 
 /**
- * Identity composer for `@beep/fc-runs`.
- *
- * **Example** (Make FC runs package ID)
- *
- * ```ts import.meta.vitest name="Make FC runs package ID"
- * import { $FcRunsId } from "@beep/identity/packages"
- *
- * const id = $FcRunsId.make("FcRuns")
- * void id
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $FcRunsId: Identity.IdentityComposer<"@beep/fc-runs"> = /*#__PURE__*/ $I.create("fc-runs");
-
-/**
  * Identity composer for `@beep/lint-rules`.
  *
  * **Example** (Make lint rules package ID)
@@ -956,23 +919,6 @@ export const $PublicSiteId: Identity.IdentityComposer<"@beep/public-site"> = /*#
  * @since 0.0.0
  */
 export const $GitId: Identity.IdentityComposer<"@beep/git"> = /*#__PURE__*/ $I.create("git");
-
-/**
- * Identity composer for `@beep/memfs`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $MemfsId } from "@beep/identity/packages"
- *
- * const id = $MemfsId.make("Memfs")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $MemfsId: Identity.IdentityComposer<"@beep/memfs"> = /*#__PURE__*/ $I.create("memfs");
 
 /**
  * Identity composer for `@beep/github`.
@@ -1353,23 +1299,6 @@ export const $RepoGateVitestId: Identity.IdentityComposer<"@beep/repo-gate-vites
  * @since 0.0.0
  */
 export const $TextId: Identity.IdentityComposer<"@beep/text"> = /*#__PURE__*/ $I.create("text");
-
-/**
- * Identity composer for `@beep/test-throw`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $TestThrowId } from "@beep/identity/packages"
- *
- * const id = $TestThrowId.make("TestThrow")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $TestThrowId: Identity.IdentityComposer<"@beep/test-throw"> = /*#__PURE__*/ $I.create("test-throw");
 
 /**
  * Identity composer for `@beep/corpus-restore`.

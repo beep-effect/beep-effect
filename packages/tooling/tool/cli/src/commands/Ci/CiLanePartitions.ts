@@ -289,9 +289,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     lane: "lint",
     weightSeconds: 1134,
     packages: [
-      "@beep/fc-runs",
       "@beep/test-runner",
-      "@beep/test-utils",
       "@beep/anthropic",
       "@beep/chalk",
       "@beep/hubspot",
@@ -414,7 +412,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     startFirst: ["@beep/practice-service"],
     packages: [
       "@beep/ai-sync",
-      "@beep/fc-runs",
       "@beep/jsonl",
       "@beep/law-practice-domain",
       "@beep/m365-mcp",
@@ -434,12 +431,10 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/alchemy-vercel",
       "@beep/libpff",
-      "@beep/memfs",
       "@beep/repo-configs",
       "@beep/runtime-env",
       "@beep/skill-contract",
       "@beep/technical-drawing",
-      "@beep/test-runner",
     ],
   }),
   CiLanePartition.make({
@@ -462,7 +457,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     id: "unit-e",
     lane: "test-unit",
     weightSeconds: 235,
-    startFirst: ["@beep/test-utils", "@beep/occt", "@beep/repo-workspaces"],
+    startFirst: ["@beep/test-runner", "@beep/occt", "@beep/repo-workspaces"],
     packages: [
       "@beep/alchemy-aws-extras",
       "@beep/file-processing",
@@ -471,8 +466,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/m365",
       "@beep/occt",
       "@beep/repo-workspaces",
-      "@beep/test-throw",
-      "@beep/test-utils",
+      "@beep/test-runner",
     ],
   }),
   CiLanePartition.make({

@@ -1,5 +1,5 @@
 import { RuntimePackageExports } from "@beep/repo-cli/commands/IdiomIndex";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";

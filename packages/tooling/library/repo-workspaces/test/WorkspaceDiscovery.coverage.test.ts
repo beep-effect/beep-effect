@@ -44,9 +44,9 @@ describe("discovery double behavior", () => {
   );
 });
 
-import { MemoryFileSystem } from "@beep/memfs";
 import { PackageNotFoundError, WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery";
 import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as Layer from "effect/Layer";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as O from "effect/Option";

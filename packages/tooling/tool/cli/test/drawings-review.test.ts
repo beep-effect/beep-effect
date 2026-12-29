@@ -38,7 +38,7 @@ import {
 } from "@beep/repo-cli/commands/Drawings";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, vi } from "@effect/vitest";
 import { assertFailure, assertInstanceOf, assertSome, assertTrue } from "@effect/vitest/utils";

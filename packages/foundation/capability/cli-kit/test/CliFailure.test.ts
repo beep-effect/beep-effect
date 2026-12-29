@@ -11,8 +11,8 @@ import {
 } from "@beep/cli-kit";
 import { issueEntries } from "@beep/cli-kit/internal/format";
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
-import { MemoryFileSystem } from "@beep/memfs";
 import { Audience, TerminalEnv } from "@beep/runtime-env";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";

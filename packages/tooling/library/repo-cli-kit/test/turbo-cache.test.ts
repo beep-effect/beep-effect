@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   loadHostTurboCacheDefaults,
   readTurboCacheEnvironment,
@@ -26,7 +25,8 @@ import {
   turboCachePullRequestPosture,
   turboCacheValueSourceFor,
 } from "@beep/repo-cli-kit/cli/TurboCache";
-import { assertSchemaArbitraryDecodesToSelf } from "@beep/test-utils";
+import { assertSchemaArbitraryDecodesToSelf } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it, vi } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";

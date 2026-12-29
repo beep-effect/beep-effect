@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { TextAnchor } from "@beep/text/TextAnchor";
 import { VerifyTextAnchorInput, verifyTextAnchor } from "@beep/text/VerifiedTextAnchor";
 import { expect } from "@effect/vitest";

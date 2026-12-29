@@ -4,7 +4,7 @@ import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv";
 import { LiteralKit } from "@beep/schema/LiteralKit";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
@@ -416,7 +416,7 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "ignores gitignored Vitest runtime residue in the tasks whose scanners skip it",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture();
-        const residueRoot = "packages/tooling/test-kit/test-utils/test/fixtures/vitest-instrumentation";
+        const residueRoot = "packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation";
         yield* writeFile(root, ".gitignore", `node_modules\n.turbo\n/${residueRoot}/.runtime-*/\n`);
         const negated = [
           "//#fallow:boundaries:advisory",

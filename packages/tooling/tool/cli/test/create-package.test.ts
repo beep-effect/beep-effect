@@ -9,7 +9,7 @@ import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/Pa
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A, Str } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
@@ -1532,7 +1532,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(exists61).toBe(false);
             const readJsonFile62 = yield* readJsonFile(path.join(serviceDir, "package.json"));
             const serviceManifest = yield* decodeGeneratedPackageManifest(readJsonFile62);
-            expect(R.keys(serviceManifest.devDependencies ?? {})).not.toContain("@beep/test-utils");
+            expect(R.keys(serviceManifest.devDependencies ?? {})).not.toContain("@beep/test-runner");
 
             const serviceMain = yield* fs.readFileString(path.join(serviceDir, "src", "main.ts"));
             expect(serviceMain).toContain(`Config.Port("PORT")`);
@@ -1555,7 +1555,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(serviceTest).toContain(`Match.tag("InetAddressV4", "InetAddressV6"`);
             expect(serviceTest).toContain(`it.layer(TestLayer, { timeout: "10 seconds" })`);
             expect(serviceTest).not.toContain("Effect.scoped");
-            expect(serviceTest).not.toContain("@beep/test-utils");
+            expect(serviceTest).not.toContain("@beep/test-runner");
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs

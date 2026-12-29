@@ -2,7 +2,7 @@ import { ReviewItem, ReviewItemKind } from "@beep/law-practice-domain/values/Rev
 import { SourceRef } from "@beep/law-practice-domain/values/SourceRef";
 import { VerdictRow } from "@beep/law-practice-domain/values/VerdictRow";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

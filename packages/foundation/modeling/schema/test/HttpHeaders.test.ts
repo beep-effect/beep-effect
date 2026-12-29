@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import {
   CrossOriginEmbedderPolicyHeader,
   CrossOriginEmbedderPolicyOption,
@@ -31,6 +30,7 @@ import * as HeaderErrors from "@beep/schema/SecureHeaderError";
 import { createHeadersObject, createSecureHeaders, SecureHeaderOptions } from "@beep/schema/SecureHeaderOptions";
 import { XSSProtectionHeader, XSSProtectionReportConfig } from "@beep/schema/XssProtection";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { A } from "@beep/utils";
 import { describe, expect } from "@effect/vitest";
 import { assertExitSuccess, assertNone, assertSome, assertTrue } from "@effect/vitest/utils";

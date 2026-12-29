@@ -20,7 +20,7 @@
       "path": "../../../foundation/modeling/schema/tsconfig.json"
     },
     {
-      "path": "../../test-kit/test-utils/tsconfig.json"
+      "path": "../../test-kit/test-runner/tsconfig.json"
     }
   ]
 }

@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet";
 import { WellFormedText } from "@beep/schema/WellFormedText";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";

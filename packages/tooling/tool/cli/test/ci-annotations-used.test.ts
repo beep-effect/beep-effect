@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   addAnnotationsUsed,
   annotationsUsedTotal,
@@ -15,6 +14,7 @@ import {
   WorkflowCommandTally,
   workflowCommandLevelOf,
 } from "@beep/repo-cli/commands/Ci";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, it } from "@effect/vitest";
 import { assertNone, assertSome, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
 import * as A from "effect/Array";

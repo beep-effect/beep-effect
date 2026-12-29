@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import { SafePnLocal } from "@beep/identity/PnLocal";
 import {
   CodeId,
@@ -18,6 +17,7 @@ import {
   termSetViolations,
 } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";

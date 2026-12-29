@@ -1,6 +1,6 @@
-import { fcRuns } from "@beep/fc-runs";
 import { ActivityId, ContentHash, DomainTag } from "@beep/schema/ContentHash";
 import { Sha256PrefixedDigest } from "@beep/schema/Sha256";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertFalse, assertSuccess, assertTrue } from "@effect/vitest/utils";
 import * as A from "effect/Array";

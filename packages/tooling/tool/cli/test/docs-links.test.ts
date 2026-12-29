@@ -1,7 +1,7 @@
 import { Git, LsFilesEntry } from "@beep/git/Git";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { CommandTree, docsCommand, findDeadDocReferences } from "@beep/repo-cli/commands/Docs";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";

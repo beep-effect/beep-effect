@@ -15,7 +15,7 @@ import {
 } from "@beep/libpff";
 import { PosixPath } from "@beep/schema/PosixPath";
 import { it } from "@beep/test-runner";
-import { fcRuns } from "@beep/test-utils";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeServices } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, vi } from "@effect/vitest";

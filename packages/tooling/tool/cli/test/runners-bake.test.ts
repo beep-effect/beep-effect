@@ -1,5 +1,4 @@
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
-import { fcRuns } from "@beep/fc-runs";
 import { Git, GitCommandError } from "@beep/git/Git";
 import {
   BakeCheckReport,
@@ -27,6 +26,7 @@ import {
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { Sha256Hex } from "@beep/schema";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { NodeCrypto } from "@effect/platform-node";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";

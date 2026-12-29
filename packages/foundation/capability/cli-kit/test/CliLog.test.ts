@@ -1,8 +1,8 @@
 import { CliLog, CliLogger, CliRuntime } from "@beep/cli-kit";
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt";
-import { MemoryFileSystem } from "@beep/memfs";
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env";
 import { AudienceShape } from "@beep/runtime-env/Audience";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Cause from "effect/Cause";

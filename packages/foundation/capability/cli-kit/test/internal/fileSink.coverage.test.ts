@@ -1,6 +1,6 @@
 import { Level } from "@beep/cli-kit/internal/diagnostics";
 import { makeFileSink } from "@beep/cli-kit/internal/fileSink";
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, it } from "@effect/vitest";
 import { assertExitSuccess } from "@effect/vitest/utils";
 import * as A from "effect/Array";

@@ -1,7 +1,7 @@
 import { Counter, CountsRow, StatusRef } from "@beep/cli-kit/Doc";
 import { columnLabel, counterLabel, countsTableOf, totalOf, visibleCountersOf } from "@beep/cli-kit/internal/counts";
 import { StatusDef } from "@beep/cli-kit/Status";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";

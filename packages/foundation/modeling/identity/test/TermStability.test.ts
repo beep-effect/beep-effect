@@ -1,4 +1,3 @@
-import { fcRuns } from "@beep/fc-runs";
 import { RegistryDeprecations } from "@beep/identity/internal/generated/Registry.data";
 import { SafePnLocal } from "@beep/identity/PnLocal";
 import { $I as $BeepId } from "@beep/identity/packages";
@@ -16,6 +15,7 @@ import {
   TermSnapshot,
 } from "@beep/identity/Term";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { describe, expect } from "@effect/vitest";
 import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";

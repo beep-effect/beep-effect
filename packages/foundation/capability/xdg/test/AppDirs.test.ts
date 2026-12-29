@@ -1,5 +1,5 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
-import { MemoryFileSystem } from "@beep/memfs";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { HostProcessPlatform } from "@beep/utils/HostProcess";
 import { AppDirKind, AppDirs, AppDirsError, ResolvedAppDirs, Xdg, XdgPaths } from "@beep/xdg";
 import { AppDirOverrides, AppDirsNamespaceError, AppDirsOptions, AppDirsOverrideError } from "@beep/xdg/AppDirs";

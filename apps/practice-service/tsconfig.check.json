@@ -33,13 +33,7 @@
       "path": "../../packages/law-practice/use-cases/tsconfig.json"
     },
     {
-      "path": "../../packages/tooling/test-kit/memfs/tsconfig.json"
-    },
-    {
       "path": "../../packages/tooling/test-kit/test-runner/tsconfig.json"
-    },
-    {
-      "path": "../../packages/tooling/test-kit/test-utils/tsconfig.json"
     }
   ],
   "compilerOptions": {

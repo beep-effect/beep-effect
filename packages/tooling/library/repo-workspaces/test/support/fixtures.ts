@@ -1,4 +1,4 @@
-import { MemoryFileSystem } from "@beep/memfs";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual, identity } from "effect/Function";

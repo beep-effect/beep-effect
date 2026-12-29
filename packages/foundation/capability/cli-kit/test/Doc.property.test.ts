@@ -12,7 +12,7 @@ import {
 import { Fmt } from "@beep/cli-kit/Fmt";
 import { LinkTarget } from "@beep/cli-kit/LinkTarget";
 import { Render } from "@beep/cli-kit/Render";
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";

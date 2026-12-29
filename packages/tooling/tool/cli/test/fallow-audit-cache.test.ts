@@ -1,4 +1,3 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import {
   DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS,
   ensureFallowAuditCacheRoot,
@@ -12,6 +11,7 @@ import {
   resolveFallowAuditCacheSettings,
 } from "@beep/repo-cli/test/RepoRun";
 import { it } from "@beep/test-runner";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";

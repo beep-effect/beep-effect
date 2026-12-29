@@ -1,5 +1,5 @@
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { collectFiles } from "@beep/repo-cli/test/Quality";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { describe, expect, it } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";

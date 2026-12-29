@@ -1,11 +1,11 @@
-import { fcRuns } from "@beep/fc-runs/FastCheckRuns";
 import { GateRecord } from "@beep/gate-report/GateRecord";
 import { GateReport, Totals } from "@beep/gate-report/GateReport";
-import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
 import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths";
 import { GateRecordReadError, GateRecordWriteError, recordProvenance } from "@beep/repo-gate-record/GateRecordFile";
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore";
 import { ROOT_RUNS_KEPT } from "@beep/repo-gate-record/RunId";
+import { fcRuns } from "@beep/test-runner/FastCheckRuns";
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
