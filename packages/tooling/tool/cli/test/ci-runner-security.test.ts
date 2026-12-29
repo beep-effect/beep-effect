@@ -38,7 +38,7 @@ import {
   workflowPolicyDiagnostics
 } from "@beep/repo-cli/commands/Ci"
 import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
-import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
+import { hostedOsvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
 import { coverageNodeVersion } from "@beep/repo-cli/test/Quality"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { it } from "@beep/test-runner"
@@ -470,12 +470,20 @@ const CHECKOUT_RETRY_WORKFLOWS = ["check.yml", "heavy.yml", "shard-overflow.yml"
 const CONNECT_LIMIT_WORKFLOWS = ["check.yml", "shard-overflow.yml"]
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (it) => {
-  it.effect("keeps the hosted OSV action release equal to the local scanner image tag", () =>
+  it.effect("refuses a local OSV scan when the workflow is missing or pins no release", () =>
     Effect.gen(function* () {
-      const workflow = yield* readRepoText(".github/workflows/check.yml")
-      const action = /^ +uses: google\/osv-scanner-action\/osv-scanner-action@[a-f0-9]{40} +# (v\d+\.\d+\.\d+)$/gmu
-      const pins = A.map(A.fromIterable(Str.matchAll(action)(workflow)), (match) => match[1])
-      expect(pins).toEqual([osvScannerVersion])
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "beep-osv-release-" })
+      const missing = yield* Effect.flip(hostedOsvScannerVersion(root))
+      expect(missing.message).toContain("Failed to read")
+
+      yield* fs.makeDirectory(`${root}/.github/workflows`, { recursive: true })
+      yield* fs.writeFileString(
+        `${root}/.github/workflows/check.yml`,
+        "      - uses: google/osv-scanner-action/osv-scanner-action@v2\n"
+      )
+      const unpinned = yield* Effect.flip(hostedOsvScannerVersion(root))
+      expect(unpinned.message).toContain("pins no OSV scanner action release")
     })
   )
 

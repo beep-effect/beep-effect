@@ -862,30 +862,52 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
   ])
 })
 
+const HOSTED_OSV_ACTION = /^ +uses: google\/osv-scanner-action\/osv-scanner-action@[a-f0-9]{40} +# (v\d+\.\d+\.\d+)$/mu
+
 /**
- * Pins the local security scan to the release used by the hosted OSV action.
+ * Reads the release of the OSV action in `check.yml`, which the local security scan runs too.
  *
- * **Example** (Inspect the scanner release)
+ * **Details**
+ *
+ * The workflow holds the only copy of the release, so an automatic bump of the action also moves
+ * the local scan.
+ *
+ * **Example** (Read the scanner release)
  *
  * ```ts
- * import { osvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
+ * import { hostedOsvScannerVersion } from "@beep/repo-cli/commands/Quality/Quality.command"
  *
- * console.log(osvScannerVersion)
+ * const program = hostedOsvScannerVersion("/workspace/beep-effect")
  * ```
  *
+ * @param repoRoot - Repository root directory.
+ * @returns Effect that yields the release tag, or fails when the workflow pins none.
  * @internal
- * @category constants
+ * @category queries
  * @since 0.0.0
  */
-export const osvScannerVersion = "v2.8.0"
+export const hostedOsvScannerVersion = Effect.fn("QualityScriptCommands.hostedOsvScannerVersion")(function* (
+  repoRoot: string
+): Effect.fn.Return<string, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const workflowPath = path.join(repoRoot, ".github/workflows/check.yml")
+  const workflow = yield* fs
+    .readFileString(workflowPath)
+    .pipe(QualityScriptCommandError.mapError(`Failed to read ${workflowPath}.`))
+  return yield* Effect.fromOption(O.flatMap(Str.match(HOSTED_OSV_ACTION)(workflow), A.get(1)), () =>
+    QualityScriptCommandError.make({ message: `${workflowPath} pins no OSV scanner action release.` })
+  )
+})
 
 const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(function* (
   repoRoot: string
 ): Effect.fn.Return<
   void,
   QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
+  SecureRandom.SecureRandom | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
 > {
+  const release = yield* hostedOsvScannerVersion(repoRoot)
   yield* Console.log("[github-checks] security: osv scan")
   yield* runFixedStep(repoRoot, "security:osv-scan", "docker", [
     "run",
@@ -894,7 +916,7 @@ const runSecurityScan = Effect.fn("QualityScriptCommands.runSecurityScan")(funct
     `${repoRoot}:/github/workspace`,
     "-w",
     "/github/workspace",
-    `ghcr.io/google/osv-scanner-action:${osvScannerVersion}`,
+    `ghcr.io/google/osv-scanner-action:${release}`,
     "--lockfile=bun.lock",
     "--config=osv-scanner.toml"
   ])

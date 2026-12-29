@@ -87,7 +87,64 @@ const ordinaryConventionalCommit = A.join(
   "\n"
 )
 
+const dependabotCommit = A.join(
+  [
+    "chore(deps): Bump the actions group across 1 directory with 2 updates",
+    "",
+    "Bumps the actions group with 2 updates in the / directory.",
+    "",
+    "---",
+    "updated-dependencies:",
+    "- dependency-name: taiki-e/install-action",
+    "  dependency-version: 2.91.9",
+    "...",
+    "",
+    "Signed-off-by: dependabot[bot] <support@github.com>"
+  ],
+  "\n"
+)
+
+const dependabotSquash = A.join(
+  [
+    "chore(deps): Bump the actions group across 1 directory with 2 updates (#4036)",
+    "",
+    `* ${dependabotCommit}`,
+    "",
+    "* fix(repo-cli): read the scanner release from the workflow",
+    "",
+    "---------",
+    "",
+    "Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>"
+  ],
+  "\n"
+)
+
 layer(TestLayer)("commitlint.config.ts ignores", (it) => {
+  it.effect("ignores a commit Dependabot signed off and the squash of its pull request", () =>
+    Effect.gen(function* () {
+      for (const message of [dependabotCommit, dependabotSquash]) {
+        const decision = yield* ignoreDecision(message)
+
+        expect(decision.custom).toBe(true)
+        expect(decision.effective).toBe(true)
+      }
+    })
+  )
+
+  it.effect("does not ignore a Dependabot subject without the sign-off, or prose that quotes it", () =>
+    Effect.gen(function* () {
+      for (const message of [
+        "chore(deps): Bump the actions group with 2 updates",
+        "fix(x): y\n\nMatch `Signed-off-by: dependabot[bot] <support@github.com>` in a body."
+      ]) {
+        const decision = yield* ignoreDecision(message)
+
+        expect(decision.custom).toBe(false)
+        expect(decision.effective).toBe(false)
+      }
+    })
+  )
+
   it.effect("ignores a GitHub-squash-merged subtree pull (the regression)", () =>
     Effect.gen(function* () {
       const message = yield* readFixtureText("subtree-squash-merge.txt")

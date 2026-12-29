@@ -1,4 +1,5 @@
 const GITHUB_SUGGESTION_COMMIT = /^Update [^\n]+\n\nCo-authored-by: [^\n]*\[bot\]/u
+const DEPENDABOT_SIGN_OFF = /^Signed-off-by: dependabot\[bot\] <support@github\.com>[ \t\r]*$/mu
 const SUBTREE_SQUASH_MARKER =
   /^[ \t]*\*?[ \t]*Squashed '[^'\n]+' (?:content from commit [0-9a-f]{7,40}|changes from [0-9a-f]{7,40}\.\.[0-9a-f]{7,40})[ \t\r]*$/mu
 
@@ -7,14 +8,18 @@ const SUBTREE_SQUASH_MARKER =
  *
  * **Details**
  *
- * Three ignore predicates, OR-ed by commitlint. The first is the original whole-message anchor that
+ * Four ignore predicates, OR-ed by commitlint. The first is the original whole-message anchor that
  * matches a raw `git subtree ... --squash` commit (kept verbatim). The second matches a
  * GitHub-squash-merged subtree pull, where the marker is a bulleted **body** line
  * (`* Squashed '...'`) followed by the upstream log, whose lines routinely exceed
  * `body-max-line-length`; its `m` flag makes `^` and `$` line anchors, and an optional prefix
  * tolerates the bullet. The third matches GitHub's "apply suggestion" commit (`Update <path>` plus
  * a bot co-author trailer), which the repository cannot shape; the squash-merge title is linted
- * server-side.
+ * server-side. The fourth matches a commit that Dependabot signed off, and the squash of its pull
+ * request. Dependabot has no setting for the case of its subject. It repeats the case of its own
+ * last commit among the recent ones, or else guesses from the others, where a trailer such as
+ * `Co-Authored-By: Claude` counts as a capital. It can then write `Bump`, which `subject-case`
+ * refuses.
  *
  * `footer-max-line-length` is 150 while header and body stay at 100: GitHub appends a
  * `Co-authored-by` trailer to every squash whose commits have another author, and for a GitHub App
@@ -46,7 +51,8 @@ export default {
     (message: string) =>
       /^Squashed '[^']+' (?:content from commit [0-9a-f]+|changes from [0-9a-f]+\.\.[0-9a-f]+)(?:\n|$)/u.test(message),
     (message: string) => SUBTREE_SQUASH_MARKER.test(message),
-    (message: string) => GITHUB_SUGGESTION_COMMIT.test(message)
+    (message: string) => GITHUB_SUGGESTION_COMMIT.test(message),
+    (message: string) => DEPENDABOT_SIGN_OFF.test(message)
   ],
   rules: {
     "body-max-line-length": [2, "always", 100],

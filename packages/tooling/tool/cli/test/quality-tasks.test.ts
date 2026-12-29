@@ -959,6 +959,29 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(select('{"packages":{"braces":["braces@3.0.3"]}')).toEqual([])
     })
 
+    it.effect("scans dependencies with the image of the only hosted OSV action", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const workflow = yield* fs.readFileString(
+          NodeURL.fileURLToPath(new URL("../../../../../.github/workflows/check.yml", import.meta.url))
+        )
+        const hosted = A.map(
+          A.fromIterable(Str.matchAll(/google\/osv-scanner-action\/\S+@\S+ # (\S+)/gu)(workflow)),
+          (match) => `ghcr.io/google/osv-scanner-action:${match[1]}`
+        )
+        const spawner = ScriptedSpawner.make(() => ({ stdout: "" }))
+        yield* runGithubChecks("security").pipe(
+          Effect.provideServiceEffect(Git, Git.make),
+          provideSpawner(spawner),
+          Effect.provideServiceEffect(Console.Console, TestConsole.make),
+          TestClock.withLive
+        )
+        const scanned = A.filter(A.flatten(spawnedArgv(spawner)), Str.startsWith("ghcr.io/"))
+        expect(hosted).toHaveLength(1)
+        expect(scanned).toEqual(hosted)
+      })
+    )
+
     it.effect("scans changed ignored paths through root discovery instead of explicit targets", () =>
       Effect.gen(function* () {
         const ignored = ".semgrep/first-party.ts"
