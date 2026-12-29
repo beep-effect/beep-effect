@@ -144,3 +144,36 @@ export const resumeVerdictImport = Effect.fn("ReviewHost.resumeVerdictImport")(f
     })
   )
 })
+
+/** Verify and replay a completed journal inside the caller's writer transaction.
+ *
+ * **Example** (Prepare recovery)
+ *
+ * ```ts
+ * import { replayVerdictImport } from "@beep/review-host/VerdictJournal.host"
+ *
+ * const replay = (source: unknown, bytes: Uint8Array) => replayVerdictImport({ source, bytes })
+ * ```
+ *
+ * @category migration
+ */
+export const replayVerdictImport = Effect.fn("ReviewHost.replayVerdictImport")(function* (input: {
+  readonly source: unknown
+  readonly bytes: Uint8Array
+}) {
+  const bytes = new Uint8Array(input.bytes)
+  const source = yield* decodeSource(input.source)
+  const steps = yield* prepareVerdictSegments(source, bytes)
+  const encoded = yield* encodeSource(source)
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms()
+  const saved = yield* checkpoint(sql, encoded, steps.length)
+  if (saved.length !== steps.length) return yield* mismatch(saved.length + 1)
+  for (const step of steps) {
+    const { ordinal, offset, end } = step
+    const segment = yield* encodeSegment(step)
+    if (!matches(saved[ordinal - 1], { position: ordinal, action: `review-import:${ordinal}`, segment }))
+      return yield* mismatch(ordinal)
+    yield* importVerdictSegment(step, step, bytes.subarray(offset, end))
+  }
+  return A.map(steps, (step) => step.event)
+})

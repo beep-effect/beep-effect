@@ -38,3 +38,23 @@ the recovered answers with the legacy reader before any writer change.
 The [journal tests](test/VerdictJournal.test.ts) exercise file reopen,
 rollback and corrupted checkpoints using synthetic data. The journal is
 offline. The application still owns the original writer and its files.
+
+## Exercise a candidate writer offline
+
+After a complete import, [openVerdictWriter](src/VerdictWriter.host.ts)
+takes exclusive ownership in SQLite. Each successful open replaces the
+previous owner. A stale handle must stop. Send each command with a stable,
+unique action ID. Retrying the same command with that ID returns its saved
+acceptance or rejection. A different command with that ID fails.
+
+Each attempt commits the request, outcome and updated positions together.
+After a storage failure, reopen and retry with the same ID. Recovery imports
+the historical facts and replays subsequent commands through Alchemy.
+A disagreement with a stored outcome stops recovery.
+
+For rollback, stop submissions and call `sealVerdictJournal`. A successful
+transaction permanently closes this destination to new writers. It returns
+the original bytes and appends accepted facts in commit order. Repeating the
+export is safe after a lost reply. Verify the result in a separate directory
+with the old reader before allowing the old writer to append. Preserve the
+frozen original. The host never replaces a file or switches an application.
