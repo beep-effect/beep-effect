@@ -211,7 +211,9 @@
     ]
   },
   "audit": {
-    "gate": "new-only"
+    "gate": "new-only",
+    // Old duplicates whose raw text the one-time reformat changed. Goes with the next pull request.
+    "dupesBaseline": "ledgers/fallow.dupes.reformat-baseline.json"
   },
   "rules": {
     "duplicate-exports": "off",
