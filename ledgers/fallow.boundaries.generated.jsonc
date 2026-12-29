@@ -1358,7 +1358,6 @@
           "@beep/github",
           "@beep/github-actions",
           "@beep/github-commands",
-          "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
           "@beep/jsonl",
@@ -1382,7 +1381,6 @@
           "@beep/test-utils",
           "@beep/tsconfig",
           "@beep/utils",
-          "@beep/walker",
           "@beep/xdg"
         ],
         "allowTypeOnly": [
@@ -1396,7 +1394,6 @@
           "@beep/github",
           "@beep/github-actions",
           "@beep/github-commands",
-          "@beep/glob",
           "@beep/identity",
           "@beep/jsonc",
           "@beep/jsonl",
@@ -1420,7 +1417,6 @@
           "@beep/test-utils",
           "@beep/tsconfig",
           "@beep/utils",
-          "@beep/walker",
           "@beep/xdg"
         ]
       },
