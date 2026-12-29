@@ -6,7 +6,6 @@
  */
 import { $RepoUtilsId } from "@beep/identity/packages";
 import { A, Str, thunkFalse } from "@beep/utils";
-import { Walker } from "@beep/walker/Walker";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -885,20 +884,21 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
   ): Effect.fn.Return<TsConfigFilePath, TSMorphServiceError> {
     const { absoluteFilePath } = yield* resolveScopedFilePath(repoRootPath, filePath);
 
-    const owningTsConfigPath = yield* Walker.ascend(pathApi.dirname(absoluteFilePath), { stopAt: repoRootPath }).pipe(
-      Effect.flatMap(Walker.findUpward((directory) => [pathApi.join(directory, DEFAULT_TSCONFIG_FILE_NAME)])),
-      Effect.provideService(Path.Path, pathApi),
-      Effect.provideService(FileSystem.FileSystem, fs)
-    );
-
-    if (O.isSome(owningTsConfigPath)) {
-      const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, owningTsConfigPath.value);
-      return yield* decodeOrFail(S.decodeUnknownEffect(TsConfigFilePath), repoRelativeTsConfigPath, (message) =>
-        TsMorphScopeResolutionError.make({
-          entrypoint: filePath,
-          message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`,
-        })
-      );
+    let directory = pathApi.dirname(absoluteFilePath);
+    for (;;) {
+      const candidate = pathApi.join(directory, DEFAULT_TSCONFIG_FILE_NAME);
+      if (yield* fs.exists(candidate).pipe(Effect.orElseSucceed(thunkFalse))) {
+        const repoRelativeTsConfigPath = yield* decodeRepoRelativePath(pathApi, repoRootPath, candidate);
+        return yield* decodeOrFail(S.decodeUnknownEffect(TsConfigFilePath), repoRelativeTsConfigPath, (message) =>
+          TsMorphScopeResolutionError.make({
+            entrypoint: filePath,
+            message: `Resolved tsconfig path "${repoRelativeTsConfigPath}" is not a valid TsConfigFilePath: ${message}`,
+          })
+        );
+      }
+      const parent = pathApi.dirname(directory);
+      if (directory === repoRootPath || parent === directory) break;
+      directory = parent;
     }
 
     return yield* TsMorphScopeResolutionError.make({

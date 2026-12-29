@@ -63,7 +63,6 @@ import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves";
 import { findRepoRoot } from "@beep/repo-utils";
 import { LiteralKit, normalizePath } from "@beep/schema";
 import { A, Str, thunkFalse } from "@beep/utils";
-import { compileAndExpand } from "@beep/walker/Expand";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
@@ -73,6 +72,7 @@ import * as HashSet from "effect/HashSet";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { Node, Project } from "ts-morph";
@@ -159,21 +159,18 @@ const collectSourceFiles = Effect.fn("IdentityRegistry.collectSourceFiles")(func
     return A.empty<string>();
   }
 
-  return yield* compileAndExpand("**/*.{ts,tsx}", {
-    cwd: path.resolve(sourceRoot),
-    glob: { dot: true },
-    prune: A.fromIterable(EXCLUDED_SCAN_DIRECTORIES),
-    followSymlinks: true,
-    onUnreadable: "skip",
-  }).pipe(
-    Effect.map((files) =>
-      A.sort(
-        A.map(files, (file) => normalizePath(path.resolve(sourceRoot, file))),
-        Order.String
-      )
-    ),
-    Effect.orElseSucceed(A.empty<string>)
-  );
+  const excluded = A.map(A.fromIterable(EXCLUDED_SCAN_DIRECTORIES), (dir) => `!**/${dir}/**`);
+  return yield* fs
+    .glob(PathFilter.select(["**/*.{ts,tsx}", ...excluded], { dot: true }), { root: path.resolve(sourceRoot) })
+    .pipe(
+      Effect.map((files) =>
+        A.sort(
+          A.map(files, (file) => normalizePath(path.resolve(sourceRoot, file))),
+          Order.String
+        )
+      ),
+      Effect.orElseSucceed(A.empty<string>)
+    );
 });
 
 const isIdentityRootModuleSpecifier = (specifier: string): boolean =>
@@ -667,7 +664,7 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
  * The local-root-composer scan skips test sources and generated output directories. Each
  * registry export must be an independent pure `$I.create("<slug>")` leaf whose literal equals
  * its slug, so a one-composer bundle never keeps a slug it does not read. An orphan row whose
- * workspace the checkout pruned or owns is skipped and only counted.
+ * workspace the checkout pruned is skipped and only counted.
  *
  * **Example** (Run the identity-registry lint command)
  *

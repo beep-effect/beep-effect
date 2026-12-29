@@ -1,5 +1,4 @@
 import { gunzipSync } from "node:zlib";
-import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import {
   ChangeAtom,
   CI_LANE_ID_VALUES,
@@ -25,6 +24,7 @@ import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Glob from "effect/Glob";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -84,9 +84,10 @@ const decodeHookCommands = S.decodeUnknownEffect(
     })
   )
 );
-const globOptions = GlobPatternOptions.make({ dot: true, matchBase: true });
+
 const asPatterns = (value: typeof GlobList.Type) => (Str.isString(value) ? [value] : value);
-const compileHookGlob = (glob: string) => GlobPattern.compile(Str.replaceAll("**/", "*/**/")(glob), globOptions);
+const compileHookGlob = (glob: string) =>
+  Glob.make(Str.includes("/")(glob) ? Str.replaceAll("**/", "*/**/")(glob) : `**/${glob}`, { dot: true });
 
 const readHookSelectors = Effect.fnUntraced(function* (source: string) {
   const document = parseWorkflowYaml(source);
@@ -96,12 +97,13 @@ const readHookSelectors = Effect.fnUntraced(function* (source: string) {
     R.toEntries(commands),
     ([name, command]) =>
       Effect.gen(function* () {
-        const include = yield* Effect.forEach(asPatterns(command.glob ?? "**"), compileHookGlob, { concurrency: 1 });
-        const exclude = yield* Effect.forEach(asPatterns(command.exclude ?? []), compileHookGlob, { concurrency: 1 });
+        const include = A.map(asPatterns(command.glob ?? "**"), compileHookGlob);
+        const exclude = A.map(asPatterns(command.exclude ?? []), compileHookGlob);
         return [
           name,
           oncePerKey(
-            (path) => A.some(include, (glob) => glob.matches(path)) && !A.some(exclude, (glob) => glob.matches(path))
+            (path) =>
+              A.some(include, (glob) => Glob.match(glob, path)) && !A.some(exclude, (glob) => Glob.match(glob, path))
           ),
         ] as const;
       }),

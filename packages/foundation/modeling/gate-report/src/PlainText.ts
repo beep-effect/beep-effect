@@ -88,8 +88,8 @@ const deltaSuffix = (verdict: VerdictLine): string =>
  * import { VerdictLine } from "@beep/gate-report/ConsoleDocument";
  * import { verdictText } from "@beep/gate-report/PlainText";
  *
- * console.log(verdictText(VerdictLine.make({ gate: "test", scope: "@beep/glob", reason: "passed", counts: "3/3 passed", durationMs: 1200 })));
- * // test @beep/glob: PASSED, 3/3 passed (1.2s)
+ * console.log(verdictText(VerdictLine.make({ gate: "test", scope: "@beep/text", reason: "passed", counts: "3/3 passed", durationMs: 1200 })));
+ * // test @beep/text: PASSED, 3/3 passed (1.2s)
  * ```
  *
  * @category projections
@@ -242,7 +242,7 @@ const capOf = (dropped: number): O.Option<CapLine> => (dropped > 0 ? CapLine.mak
  * import * as O from "effect/Option";
  *
  * const document = ConsoleDocument.make({
- *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/glob", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
+ *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/text", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
  *   entries: [],
  *   folds: [],
  * });
@@ -297,12 +297,12 @@ export const fitDocument = (input: {
  * import { projectLines } from "@beep/gate-report/PlainText";
  *
  * const document = ConsoleDocument.make({
- *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/glob", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
+ *   verdict: VerdictLine.make({ gate: "test", scope: "@beep/text", reason: "passed", counts: "3/3 passed", durationMs: 10 }),
  *   entries: [],
  *   folds: [],
  * });
  * const budget = ConsoleBudget.make({ maxChars: 8000, maxLineChars: 240, maxDiffLines: 12 });
- * console.log(projectLines({ document, budget })); // ["test @beep/glob: PASSED, 3/3 passed (10ms)"]
+ * console.log(projectLines({ document, budget })); // ["test @beep/text: PASSED, 3/3 passed (10ms)"]
  * ```
  *
  * @category projections

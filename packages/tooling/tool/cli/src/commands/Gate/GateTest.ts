@@ -96,7 +96,7 @@ const recordCapturedRun = Effect.fnUntraced(function* (input: {
  * import { runTestGate } from "@beep/repo-cli/commands/Gate"
  * import * as Effect from "effect/Effect"
  *
- * const program = runTestGate("/repo/packages/foundation/modeling/glob", "beep:test", [], { audience: [], human: [], agent: [], ci: [] })
+ * const program = runTestGate("/repo/packages/foundation/modeling/text", "beep:test", [], { audience: [], human: [], agent: [], ci: [] })
  * console.log(Effect.isEffect(program)) // true
  * ```
  *

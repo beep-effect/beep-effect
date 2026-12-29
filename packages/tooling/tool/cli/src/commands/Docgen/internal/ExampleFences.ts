@@ -6,14 +6,13 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { MarkdownDocument } from "@beep/markdown/MarkdownDocument";
-import { MarkdownFence } from "@beep/markdown/MarkdownFence";
 import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import { pipe } from "effect/Function";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
-import type { CodeFence } from "@beep/markdown/MarkdownFence";
+import { flattenNodes, markdownBlocks } from "../../../internal/markdown/MarkdownNodes.ts";
+import type { MarkdownNode } from "../../../internal/markdown/MarkdownNodes.ts";
 
 const $I = $RepoCliId.create("commands/Docgen/internal/ExampleFences");
 
@@ -85,25 +84,48 @@ const extensionOf = (infoString: string): ExampleFence["extension"] => {
   return Str.startsWith("tsx")(normalized) || Str.startsWith("typescript jsx")(normalized) ? ".tsx" : ".ts";
 };
 
-const isTypeCheckedFence = (fence: CodeFence): boolean => {
-  const infoString = Str.toLowerCase(fence.infoString);
-  const isTypeScript = A.some(["ts", "typescript"], (prefix) => Str.startsWith(prefix)(infoString));
-  return isTypeScript && !Str.includes(SKIP_TYPE_CHECKING)(infoString);
+const openingFence = /^(`{3,}|~{3,})([^\r\n]*)(\r\n?|\n|$)/u;
+const closingFence = /(?:\r\n?|\n)([\t >]*(`{3,}|~{3,})[\t ]*)$/u;
+const unmatched = "Code block does not have a matching closing fence";
+
+const isChecked = (infoString: string): boolean => {
+  const info = Str.toLowerCase(infoString);
+  return /^(?:ts|typescript)/u.test(info) && !Str.includes(SKIP_TYPE_CHECKING)(info);
 };
 
-const toExampleFence = (fence: CodeFence): ExampleFence =>
-  ExampleFence.make({
-    code: Str.trim(fence.body),
-    extension: extensionOf(fence.infoString),
-    infoString: fence.infoString,
-    fenceStart: fence.fenceStart,
-    fenceEnd: fence.fenceEnd,
-    infoStart: fence.infoStart,
-    infoEnd: fence.infoEnd,
-    codeStart: fence.bodyStart,
-    codeEnd: fence.bodyEnd,
-    inPlace: !fence.unterminated && Str.replace(/\r\n?/gu, "\n")(fence.body) === fence.value,
-  });
+const readFence = (content: string, node: MarkdownNode): Result.Result<ReadonlyArray<ExampleFence>, string> => {
+  const fenceStart = node.position?.start.offset;
+  const fenceEnd = node.position?.end.offset;
+  if (node.type !== "code" || fenceStart === undefined || fenceEnd === undefined) return Result.succeed([]);
+  const source = Str.slice(fenceStart, fenceEnd)(content);
+  const opening = openingFence.exec(source);
+  if (opening === null) return Result.succeed([]);
+  const marker = A.getUnsafe(opening, 1);
+  const infoString = A.getUnsafe(opening, 2);
+  const newline = A.getUnsafe(opening, 3);
+  const codeStart = fenceStart + opening[0].length;
+  const closing = closingFence.exec(source);
+  if (closing === null || !Str.startsWith(marker)(A.getUnsafe(closing, 2))) return Result.fail(unmatched);
+  const codeEnd = fenceEnd - A.getUnsafe(closing, 1).length;
+  if (!isChecked(infoString)) return Result.succeed([]);
+  const body = Str.slice(codeStart, codeEnd)(content);
+  const inPlace =
+    Str.replace(/\r\n?/gu, "\n")(body) === Str.replace(/\r\n?/gu, "\n")(node.value) + (body.length > 0 ? "\n" : "");
+  return Result.succeed([
+    ExampleFence.make({
+      code: Str.trim(node.value),
+      extension: extensionOf(infoString),
+      infoString,
+      fenceStart,
+      fenceEnd,
+      infoStart: fenceStart + marker.length,
+      infoEnd: codeStart - newline.length,
+      codeStart,
+      codeEnd,
+      inPlace,
+    }),
+  ]);
+};
 
 /**
  * Reads the TypeScript fences of a Markdown text that must type-check.
@@ -128,16 +150,11 @@ const toExampleFence = (fence: CodeFence): ExampleFence =>
  * @category parsing
  * @since 0.0.0
  */
+// decision: markdown-example-fences
 export const exampleFences = (content: string): Result.Result<ReadonlyArray<ExampleFence>, string> => {
   if (!fenceRunPattern.test(content)) return Result.succeed(A.empty());
-  return pipe(
-    MarkdownDocument.parseResult(content),
-    Result.mapError((error) => error.message),
-    Result.map(MarkdownFence.fences),
-    Result.filterOrFail(
-      (fences) => !A.some(fences, (fence) => fence.unterminated),
-      () => "Code block does not have a matching closing fence"
-    ),
-    Result.map((fences) => A.map(A.filter(fences, isTypeCheckedFence), toExampleFence))
+  return Result.map(
+    Result.all(A.map(flattenNodes(markdownBlocks(content)), (node) => readFence(content, node))),
+    A.flatten
   );
 };

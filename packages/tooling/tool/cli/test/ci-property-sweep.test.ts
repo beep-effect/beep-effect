@@ -76,12 +76,11 @@ const packagesNamed = (names: ReadonlyArray<string>): ReadonlyArray<PropertySwee
   );
 
 const SPLIT_SCRIPTED = ["@beep/repo-cli"];
-const SPLIT_TESTED = ["@beep/markdown"];
 const OTHER_SCRIPTED = A.makeBy(4, (index) => `@t/scripted-${index}`);
 const OTHER_TESTED = A.makeBy(16, (index) => `@t/tested-${index}`);
 const WHOLE_SWEEP = {
   scripted: packagesNamed([...SPLIT_SCRIPTED, ...OTHER_SCRIPTED]),
-  tested: packagesNamed([...SPLIT_TESTED, ...OTHER_TESTED]),
+  tested: packagesNamed(OTHER_TESTED),
   runs: 1000,
   seed: 7,
 };
@@ -121,18 +120,6 @@ describe("property sweep slices", () => {
     })
   );
 
-  it.effect("share the runs of the deep package over four distinct seeds, rounding the runs up", () =>
-    Effect.gen(function* () {
-      const plans = yield* plansOfKind("deep-", { ...WHOLE_SWEEP, runs: 1001, seed: 2_147_483_646 });
-      deepStrictEqual(
-        A.map(plans, (plan) => `${plan.runs} runs from ${plan.seed}`),
-        ["251 runs from 2147483646", "251 runs from -1073741826", "251 runs from -2", "251 runs from 1073741822"]
-      );
-      const packages = A.map(plans, (plan) => A.join([...plan.scripted, ...testedNames(plan)], " "));
-      deepStrictEqual(packages, A.replicate("@beep/markdown", 4));
-    })
-  );
-
   it.effect("fail when a package they split by name has left the sweep", () =>
     Effect.gen(function* () {
       const request = PropertySweepSliceRequest.make({
@@ -142,10 +129,7 @@ describe("property sweep slices", () => {
         tested: packagesNamed(OTHER_TESTED),
       });
       const error = yield* Effect.flip(planPropertySweepSlice(request));
-      strictEqual(
-        error.message,
-        "The property sweep splits @beep/repo-cli, @beep/markdown by name, but no sweep step runs it."
-      );
+      strictEqual(error.message, "The property sweep splits @beep/repo-cli by name, but no sweep step runs it.");
     })
   );
 
@@ -160,7 +144,7 @@ describe("property sweep slices", () => {
       const sweep = {
         ...WHOLE_SWEEP,
         scripted: packagesNamed(SPLIT_SCRIPTED),
-        tested: [...packagesNamed(SPLIT_TESTED), integrationOnly],
+        tested: [integrationOnly],
       };
       const holdsIntegrationOnly = yield* Effect.flip(
         planPropertySweepSlice(PropertySweepSliceRequest.make({ ...sweep, slice: "rest-1" }))

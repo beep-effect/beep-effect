@@ -6,9 +6,7 @@
  * The root `lint --fix` no-op path intentionally stays in this tiny module so
  * clean worktrees do not pay the startup cost of loading the full Effect CLI.
  * So does `gate run check`, every package's generated `check` script: it loads
- * the check gate and the four platform services it needs (measured on a built
- * `@beep/glob`: 323 ms for the whole check against 176 ms for the compiler
- * alone, and against about 1 s more for the full CLI).
+ * the check gate and the four platform services it needs.
  *
  * @internal
  * @packageDocumentation

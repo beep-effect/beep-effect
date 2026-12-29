@@ -260,7 +260,7 @@ describe("argv-first dispatch target", () => {
 
   it("hands a lint word that names no subcommand to the lint group instead of the repo-wide sweep", () => {
     expect(resolveDispatchTarget(["lint", "unknown-policy"])).toStrictEqual(group("lint"));
-    expect(resolveDispatchTarget(["lint", "--filter=@beep/yaml"])).toStrictEqual(qualityTask);
+    expect(resolveDispatchTarget(["lint", "--filter=@beep/jsonl"])).toStrictEqual(qualityTask);
     expect(resolveDispatchTarget(["lint"])).toStrictEqual(qualityTask);
   });
 

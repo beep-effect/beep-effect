@@ -7,7 +7,6 @@
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
-    "@beep/glob": "workspace:^",
     "@beep/jsonc": "workspace:^",
     "@beep/repo-configs": "workspace:^",
     "@beep/repo-gate-vitest": "workspace:^",

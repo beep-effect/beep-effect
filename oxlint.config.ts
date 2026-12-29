@@ -1,4 +1,3 @@
-import * as A from "effect/Array";
 import type { OxlintConfig } from "oxlint";
 
 const paths = [
@@ -260,23 +259,12 @@ const config: OxlintConfig = {
       rules: { "oxc/only-used-in-recursion": "off" },
     },
     {
-      files: ["packages/foundation/modeling/markdown/test/internal/blocks/*.coverage.test.ts"],
-      rules: { "no-use-before-define": "off" },
-    },
-    {
       files: ["**/test/**/*.{ts,tsx,mts,cts}", "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
       rules: restricted([...paths, ...testImports]),
     },
     {
       files: ["**/packages/**/test/**/*.{ts,tsx}"],
       rules: restricted([...paths, ...testImports], [...patterns, packageSource]),
-    },
-    {
-      files: ["**/packages/foundation/modeling/glob/test/**/*.{ts,tsx}"],
-      rules: restricted(
-        [...A.filter(paths, ({ name }) => name !== "minimatch"), ...testImports],
-        [...patterns, packageSource]
-      ),
     },
     {
       files: ["**/{packages,apps}/**/src/**"],
@@ -346,21 +334,14 @@ const config: OxlintConfig = {
         "packages/drivers/occt/**",
         "packages/foundation/capability/chalk/**",
         "packages/foundation/capability/cli-kit/**",
-        "packages/foundation/capability/colors/**",
         "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
         "packages/foundation/capability/technical-drawing/**",
-        "packages/foundation/capability/walker/**",
         "packages/foundation/modeling/github-commands/**",
-        "packages/foundation/modeling/glob/**",
         "packages/foundation/modeling/identity/**",
-        "packages/foundation/modeling/markdown/**",
-        "packages/foundation/modeling/rdf/**",
-        "packages/foundation/modeling/sbom/**",
         "packages/foundation/modeling/schema/**",
         "packages/foundation/modeling/utils/**",
-        "packages/foundation/modeling/yaml/**",
         "packages/foundation/ui-system/ui/**",
         "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
@@ -435,7 +416,6 @@ const config: OxlintConfig = {
       ],
       rules: { "typescript/no-inferrable-types": "off" },
     },
-    { files: ["packages/foundation/modeling/yaml/src/internal/requote.ts"], rules: { "no-useless-escape": "off" } },
     {
       files: ["packages/foundation/capability/cli-kit/src/internal/displayWidth.ts"],
       rules: { "no-misleading-character-class": "off" },
@@ -468,10 +448,6 @@ const config: OxlintConfig = {
       rules: { "prefer-template": "off" },
     },
     { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
-    {
-      files: ["packages/foundation/modeling/glob/src/internal/ast.ts"],
-      rules: { "typescript/no-this-alias": "off", "unicorn/no-this-assignment": "off" },
-    },
     {
       files: ["packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"],
       rules: { "no-unused-private-class-members": "off" },

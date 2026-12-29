@@ -73,7 +73,7 @@ export const DEFAULT_RECORD_DEADLINE_MS = 10_000;
  * import { GateRunRequest } from "@beep/repo-gate-run/GateRun";
  *
  * const request = GateRunRequest.make({
- *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+ *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
  *   source: RunSource.cases.RunEvents.make({ events: [] }),
  *   exitCode: 0,
  * });
@@ -114,7 +114,7 @@ export class GateRunRequest extends S.Opaque<GateRunRequest, { readonly brand: u
  * import * as DateTime from "effect/DateTime";
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({ collected: 1, passed: 1 }),
  * });
@@ -178,7 +178,7 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
  * import * as DateTime from "effect/DateTime";
  *
  * const request = GateRunRequest.make({
- *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+ *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
  *   source: RunSource.cases.RunEvents.make({ events: [] }),
  *   exitCode: 1,
  * });
@@ -343,7 +343,7 @@ const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: 
  * import * as Stream from "effect/Stream";
  *
  * const request = GateRunRequest.make({
- *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+ *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
  *   source: RunSource.cases.RunEvents.make({ events: [] }),
  *   exitCode: 0,
  * });

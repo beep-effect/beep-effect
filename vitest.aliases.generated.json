@@ -441,27 +441,10 @@
   "@beep/git": ["./packages/drivers/git/src/index.ts"],
   "@beep/git/*": ["./packages/drivers/git/src/*"],
   "@beep/git/internal/*": ["./packages/drivers/git/src/internal/*"],
-  "@beep/glob": ["./packages/foundation/modeling/glob/src/index.ts"],
-  "@beep/glob/*": ["./packages/foundation/modeling/glob/src/*"],
-  "@beep/glob/internal/*": [
-    "./packages/foundation/modeling/glob/src/internal/*"
-  ],
   "@beep/memfs": ["./packages/tooling/test-kit/memfs/src/index.ts"],
   "@beep/memfs/*": ["./packages/tooling/test-kit/memfs/src/*"],
   "@beep/memfs/internal/*": [
     "./packages/tooling/test-kit/memfs/src/internal/*"
-  ],
-  "@beep/yaml": ["./packages/foundation/modeling/yaml/src/index.ts"],
-  "@beep/yaml/*": ["./packages/foundation/modeling/yaml/src/*"],
-  "@beep/yaml/internal/*": [
-    "./packages/foundation/modeling/yaml/src/internal/*"
-  ],
-  "@beep/tsconfig": ["./packages/foundation/modeling/tsconfig/src/index.ts"],
-  "@beep/tsconfig/*": ["./packages/foundation/modeling/tsconfig/src/*"],
-  "@beep/walker": ["./packages/foundation/capability/walker/src/index.ts"],
-  "@beep/walker/*": ["./packages/foundation/capability/walker/src/*"],
-  "@beep/walker/internal/*": [
-    "./packages/foundation/capability/walker/src/internal/*"
   ],
   "@beep/github": ["./packages/drivers/github/src/index.ts"],
   "@beep/github/*": ["./packages/drivers/github/src/*"],
@@ -472,18 +455,6 @@
   "@beep/runtime-env/*": ["./packages/foundation/capability/runtime-env/src/*"],
   "@beep/runtime-env/internal/*": [
     "./packages/foundation/capability/runtime-env/src/internal/*"
-  ],
-  "@beep/markdown": ["./packages/foundation/modeling/markdown/src/index.ts"],
-  "@beep/markdown/*": ["./packages/foundation/modeling/markdown/src/*"],
-  "@beep/markdown/internal/*": [
-    "./packages/foundation/modeling/markdown/src/internal/*"
-  ],
-  "@beep/repo-tsconfig": [
-    "./packages/tooling/library/repo-tsconfig/src/index.ts"
-  ],
-  "@beep/repo-tsconfig/*": ["./packages/tooling/library/repo-tsconfig/src/*"],
-  "@beep/repo-tsconfig/internal/*": [
-    "./packages/tooling/library/repo-tsconfig/src/internal/*"
   ],
   "@beep/xdg": ["./packages/foundation/capability/xdg/src/index.ts"],
   "@beep/xdg/*": ["./packages/foundation/capability/xdg/src/*"],

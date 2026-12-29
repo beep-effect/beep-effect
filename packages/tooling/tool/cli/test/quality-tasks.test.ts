@@ -6726,14 +6726,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("assigns every full-run coverage owner to exactly one stable weighted shard", () => {
-      const packageNames = [
-        "@beep/repo-cli",
-        "@beep/repo-utils",
-        "@beep/duckdb",
-        "@beep/markdown",
-        "@beep/a",
-        "@beep/b",
-      ];
+      const packageNames = ["@beep/repo-cli", "@beep/repo-utils", "@beep/duckdb", "@beep/a", "@beep/b"];
       const shards = planCoverageFullShards(packageNames, 3);
 
       expect(A.length(shards)).toBe(3);
@@ -6806,7 +6799,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "--maxWorkers=1",
         ]);
         const mixed = A.filter(shards, (shard) => A.length(shard.packageNames) > 1);
-        expect(A.length(mixed)).toBe(8);
+        expect(A.length(mixed)).toBe(7);
         expect(A.every(mixed, (shard) => shard.weightSeconds < coverageScopeWeightSeconds(["@beep/repo-cli"]))).toBe(
           true
         );
@@ -6817,11 +6810,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const shards = planCoverageFullShards(
         [
           "@beep/duckdb",
-          "@beep/glob",
+          "@beep/text",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/lint-rules",
-          "@beep/markdown",
           "@beep/identity",
           "@beep/observability",
           "@beep/practice-kg-mcp",
@@ -8651,7 +8643,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it("leaves an unknown lint word to the command tree and keeps flags on the lint sweep", () => {
       assertNone(parseQualityTaskInvocation(["lint", "unknown-policy"]));
-      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/yaml"]];
+      const sweeps = [["lint"], ["lint", "--fix"], ["lint", "--filter", "@beep/jsonl"]];
       expect(A.map(A.getSomes(A.map(sweeps, parseQualityTaskInvocation)), ({ task }) => task)).toEqual([
         "lint",
         "lint",

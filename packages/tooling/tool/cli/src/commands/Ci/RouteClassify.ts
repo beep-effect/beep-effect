@@ -24,7 +24,6 @@
 
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
-import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { LiteralKit } from "@beep/schema";
@@ -37,10 +36,10 @@ import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as O from "effect/Option";
 import * as Order from "effect/Order";
+import * as PathFilter from "effect/PathFilter";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { adaptGitKitError, resolveGitCommit, sortedUniquePaths } from "../../internal/repo-run/GitExec.ts";
@@ -634,7 +633,7 @@ type WorkspaceOwner = {
 
 type RefWorkspace = {
   readonly ref: string;
-  readonly globs: O.Option<GlobSet>;
+  readonly globs: O.Option<PathFilter.PathFilter>;
   readonly root: O.Option<WorkspaceOwner>;
 };
 
@@ -657,7 +656,15 @@ const readWorkspace = Effect.fnUntraced(function* <R>(
   const manifest = O.flatMap(read1, decodeManifestText);
   return {
     ref,
-    globs: pipe(manifest, O.map(workspacePatterns), O.flatMap(flow(GlobSet.compileResult, Result.getSuccess))),
+    globs: pipe(
+      manifest,
+      O.map(workspacePatterns),
+      O.map((patterns) => {
+        const includes = A.filter(patterns, (pattern) => !Str.startsWith("!")(pattern));
+        const excludes = A.filter(patterns, Str.startsWith("!"));
+        return PathFilter.select([...includes, ...excludes]);
+      })
+    ),
     root: pipe(
       manifest,
       O.flatMap(packageNameOf),
@@ -680,7 +687,7 @@ const ownerOf = Effect.fnUntraced(function* <R>(
   path: string
 ): Effect.fn.Return<O.Option<WorkspaceOwner>, RouteError, R> {
   const candidates = A.filter(ancestorDirectories(path), (directory) =>
-    O.exists(workspace.globs, (globs) => globs.matches(directory))
+    O.exists(workspace.globs, (globs) => PathFilter.match(globs, directory)._tag === "Include")
   );
   const members = yield* Effect.forEach(
     candidates,

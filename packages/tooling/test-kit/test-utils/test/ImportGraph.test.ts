@@ -22,16 +22,16 @@ describe("ImportGraph.stripComments", () => {
 
   it("drops the imports that JSDoc examples and line comments carry", () => {
     const source = lines(
-      '// import { Markdown } from "@beep/markdown";',
+      '// import { Example } from "@beep/example";',
       "/**",
       " * Prose naming @beep/* and an example:",
-      ' * import { Markdown } from "@beep/markdown/Markdown";',
+      ' * import { Example } from "@beep/example/Example";',
       " */",
       'import * as Str from "effect/String";'
     );
     const code = ImportGraph.stripComments(source);
-    expect(pipe(code, Str.includes('@beep/markdown"'))).toBe(false);
-    expect(pipe(code, Str.includes('@beep/markdown/Markdown"'))).toBe(false);
+    expect(pipe(code, Str.includes('@beep/example"'))).toBe(false);
+    expect(pipe(code, Str.includes('@beep/example/Example"'))).toBe(false);
     expect(pipe(code, Str.includes('import * as Str from "effect/String";'))).toBe(true);
   });
 });
@@ -40,7 +40,7 @@ describe("ImportGraph.runtimeImportsOf", () => {
   it("reads every runtime edge form in source order", () => {
     const source = lines(
       'import * as Str from "effect/String";',
-      'import type { Root } from "@beep/markdown/MarkdownNode";',
+      'import type { Root } from "@beep/example/ExampleNode";',
       'export { x } from "./x.ts";',
       'export * from "./all.ts";',
       'export type { T } from "./types.ts";',
@@ -74,7 +74,7 @@ describe("ImportGraph.runtimeImportsOf", () => {
       "}",
       "export const text = 'from \"./x.ts\"';",
       "export function message() {",
-      '  return `from "@beep/markdown"`;',
+      '  return `from "@beep/example"`;',
       "}",
       'import Default, { value } from "./real.ts";',
       'export * as ns from "./namespace.ts";',

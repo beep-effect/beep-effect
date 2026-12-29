@@ -1,5 +1,5 @@
 /**
- * Workspace-root discovery, expressed over `@beep/walker`.
+ * Workspace-root discovery over filesystem markers.
  *
  * **Details**
  *
@@ -13,7 +13,6 @@
  */
 import { $RepoWorkspacesId } from "@beep/identity/packages";
 import * as O from "@beep/utils/Option";
-import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -26,6 +25,7 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
+import { badMaxDepthMessage, isValidMaxDepth } from "./internal/traverse.ts";
 
 const $I = $RepoWorkspacesId.create("WorkspaceRoot");
 
@@ -55,8 +55,7 @@ const PACKAGE_JSON_MARKER_PROSE = 'package.json with a "workspaces" field';
  *
  * **Details**
  *
- * Both bounds are passed straight through to `@beep/walker`'s
- * `Walker.ascend`; this package does not re-decide either.
+ * The ceiling itself counts as a probe.
  *
  * **Example** (Read optional ascent bounds)
  *
@@ -95,7 +94,7 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
      * **Gotchas**
      *
      * A non-integer or non-positive value is a **defect**, not a typed failure —
-     * it is developer wiring, and walker's guard raises it.
+     * it is developer wiring.
      *
      * @defaultValue 256
      *
@@ -104,19 +103,19 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
     maxDepth: S.optionalKey(
       S.declare(P.isNumber).pipe(
         $I.annoteSchema("ProbeDepth", {
-          description: "The existing numeric probe cap, validated by the walker on use.",
+          description: "The existing numeric probe cap, validated on use.",
           toCodecArbitrary: () =>
             S.link<number>()(S.Finite, SchemaTransformation.transform({ decode: identity, encode: identity })),
         })
       )
     ).pipe(
       $I.annoteKey("FindWorkspaceRootOptions.maxDepth", {
-        description: "Probe depth cap, validated by the walker on use.",
+        description: "Probe depth cap, validated on use.",
       })
     ),
   }).pipe(
     $I.annoteSchema("FindWorkspaceRootOptions", {
-      description: "Plain-object ascent bounds with walker defaults applied on use.",
+      description: "Plain-object ascent bounds with defaults applied on use.",
     })
   )
 ) {}
@@ -370,21 +369,24 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
           options?: FindWorkspaceRootOptions.Encoded
         ): Effect.fn.Return<string, WorkspaceRootNotFoundError, FileSystem.FileSystem | Path.Path> {
           const start = path.resolve(cwd);
-          const ceiling = options?.stopAt === undefined ? undefined : path.resolve(options.stopAt);
-          const chain = yield* Walker.ascend(start, {
-            ...O.getSomesStruct({ stopAt: O.fromUndefinedOr(ceiling) }),
-            ...O.getSomesStruct({ maxDepth: O.fromUndefinedOr(options?.maxDepth) }),
-          });
-          const found = yield* Walker.findRoot(chain, isWorkspaceRoot);
-          if (O.isNone(found)) {
-            return yield* WorkspaceRootNotFoundError.make({
-              searchPath: start,
-              markers: WORKSPACE_MARKERS,
-              ...O.getSomesStruct({ stopAt: O.fromUndefinedOr(ceiling) }),
-            });
+          const ceiling = O.map(O.fromUndefinedOr(options?.stopAt), (dir) => path.resolve(dir));
+          const limit = options?.maxDepth ?? 256;
+          if (!isValidMaxDepth(limit)) return yield* Effect.die(badMaxDepthMessage(limit));
+          let dir = start;
+          for (let depth = 0; depth < limit; depth++) {
+            if (yield* isWorkspaceRoot(dir)) {
+              yield* Effect.logDebug("Workspace root found").pipe(Effect.annotateLogs("workspace.root", dir));
+              return dir;
+            }
+            const parent = path.dirname(dir);
+            if (O.contains(ceiling, dir) || parent === dir) break;
+            dir = parent;
           }
-          yield* Effect.logDebug("Workspace root found").pipe(Effect.annotateLogs("workspace.root", found.value));
-          return found.value;
+          return yield* WorkspaceRootNotFoundError.make({
+            searchPath: start,
+            markers: WORKSPACE_MARKERS,
+            ...O.getSomesStruct({ stopAt: ceiling }),
+          });
         })
       );
 

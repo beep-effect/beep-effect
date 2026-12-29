@@ -129,9 +129,9 @@ export class TaskOutcomeRecord extends S.Opaque<TaskOutcomeRecord, { readonly br
  *
  * const entry = GateFeedEntry.make({
  *   gate: "test",
- *   subject: "@beep/glob",
- *   record: "packages/foundation/primitive/glob/.beep/gates/test/report.json",
- *   log: "packages/foundation/primitive/glob/.beep/gates/test/report.log",
+ *   subject: "@beep/text",
+ *   record: "packages/foundation/modeling/text/.beep/gates/test/report.json",
+ *   log: "packages/foundation/modeling/text/.beep/gates/test/report.log",
  * })
  * console.log(entry.gate) // "test"
  * ```
@@ -175,9 +175,9 @@ export class GateFeedEntry extends S.Opaque<GateFeedEntry, { readonly brand: uni
  *   reports: [
  *     GateFeedEntry.make({
  *       gate: "test",
- *       subject: "@beep/glob",
- *       record: "packages/glob/.beep/gates/test/report.json",
- *       log: "packages/glob/.beep/gates/test/report.log",
+ *       subject: "@beep/text",
+ *       record: "packages/text/.beep/gates/test/report.json",
+ *       log: "packages/text/.beep/gates/test/report.log",
  *     }),
  *   ],
  * })
@@ -255,12 +255,12 @@ export type AnyTaskOutcomeRecord = typeof AnyTaskOutcomeRecord.Type;
  * import * as O from "effect/Option"
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * })
  * const found = JobGateRecord.make({
- *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" }),
+ *   target: RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" }),
  *   report,
  *   logBytes: O.some(12),
  * })
@@ -295,13 +295,13 @@ export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: uni
  * import * as O from "effect/Option"
  *
  * const report = GateReport.make({
- *   gate: "test", subject: "@beep/glob", itemKind: "test", runId: "r1",
+ *   gate: "test", subject: "@beep/text", itemKind: "test", runId: "r1",
  *   startedAt: DateTime.makeUnsafe(0), durationMs: 0, inputFingerprint: "x",
  *   reason: "passed", outcome: "all-pass", units: [], items: [], totals: Totals.make({}),
  * })
- * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/glob", gate: "test" })
+ * const target = RecordTarget.cases.PackageTarget.make({ packageDir: "packages/text", gate: "test" })
  * console.log(gateFeedEntryOf(JobGateRecord.make({ target, report, logBytes: O.none() })).record)
- * // "packages/glob/.beep/gates/test/report.json"
+ * // "packages/text/.beep/gates/test/report.json"
  * ```
  *
  * @param found - A gate record found in the job's checkout.

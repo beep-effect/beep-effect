@@ -97,8 +97,8 @@ describe("runGate", () => {
         const logBytes = (yield* fs.readFile(path.join(root, logPath))).length;
         const recordText = yield* fs.readFileString(path.join(root, record));
         const decoded = yield* S.decodeEffect(GateRecordFile)(recordText);
-        assert.strictEqual(record, "packages/foundation/primitive/glob/.beep/gates/test/report.json");
-        assert.strictEqual(logPath, "packages/foundation/primitive/glob/.beep/gates/test/report.log");
+        assert.strictEqual(record, "packages/foundation/modeling/text/.beep/gates/test/report.json");
+        assert.strictEqual(logPath, "packages/foundation/modeling/text/.beep/gates/test/report.log");
         assert.strictEqual(logBytes, new TextEncoder().encode(LOG).length);
         assert.strictEqual(size, formatBytes(logBytes));
         assert.strictEqual(decoded.report.runId, "20261119T100000000Z-0001");
@@ -221,7 +221,7 @@ describe("runGate", () => {
             }),
             log
           );
-          assert.isTrue(Str.startsWith("test packages/foundation/primitive/glob: ERRORED,")(packageRun.output.text));
+          assert.isTrue(Str.startsWith("test packages/foundation/modeling/text: ERRORED,")(packageRun.output.text));
           assert.isTrue(Str.startsWith("check workspace: ERRORED,")(rootRun.output.text));
           assert.strictEqual(rootRun.report.runId, "run-1");
           assert.deepStrictEqual([packageRun.exitCode, rootRun.exitCode], [2, 2]);
@@ -238,7 +238,7 @@ describe("runGate", () => {
           const rerun = GateEvent.cases.RunStarted.make({
             runId: "rerun-2",
             gate: "test",
-            subject: "@beep/glob",
+            subject: "@beep/text",
             itemKind: "test",
             startedAt: DateTime.makeUnsafe(0),
             inputFingerprint: "fingerprint",
@@ -265,10 +265,10 @@ describe("runGate", () => {
 
       it.effect("a run with no start is stated by its package name when the caller gives one", () =>
         Effect.gen(function* () {
-          const named = yield* runGate(GateRunRequest.make({ ...request([], 1), subject: O.some("@beep/glob") }), log);
+          const named = yield* runGate(GateRunRequest.make({ ...request([], 1), subject: O.some("@beep/text") }), log);
           const unnamed = yield* runGate(request([], 1), log);
-          assert.isTrue(Str.startsWith("test @beep/glob: ERRORED,")(named.output.text));
-          assert.isTrue(Str.startsWith("test packages/foundation/primitive/glob: ERRORED,")(unnamed.output.text));
+          assert.isTrue(Str.startsWith("test @beep/text: ERRORED,")(named.output.text));
+          assert.isTrue(Str.startsWith("test packages/foundation/modeling/text: ERRORED,")(unnamed.output.text));
         })
       );
     }
@@ -303,7 +303,7 @@ describe("runGate", () => {
 
   it("the fallback report is an errored report of the request's gate and subject", () => {
     const stated = fallbackReport(
-      GateRunRequest.make({ ...request([], 1), subject: O.some("@beep/glob") }),
+      GateRunRequest.make({ ...request([], 1), subject: O.some("@beep/text") }),
       DateTime.makeUnsafe(0)
     );
     const root = fallbackReport(DateTime.makeUnsafe(0))(
@@ -315,7 +315,7 @@ describe("runGate", () => {
     );
     assert.deepStrictEqual(
       [stated.gate, stated.subject, stated.reason, stated.items.length],
-      ["test", "@beep/glob", "errored", 0]
+      ["test", "@beep/text", "errored", 0]
     );
     assert.deepStrictEqual([root.subject, root.runId], ["workspace", "run-9"]);
   });
@@ -426,7 +426,7 @@ describe("runGate", () => {
         const result = yield* runGate(green, log);
         assert.strictEqual(
           result.output.text,
-          "test @beep/glob src/math.test.ts: PASSED, 3/3 passed (1.2s) (2 fixed since last run)"
+          "test @beep/text src/math.test.ts: PASSED, 3/3 passed (1.2s) (2 fixed since last run)"
         );
       })
     );

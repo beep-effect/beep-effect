@@ -55,17 +55,6 @@
     },
     {
       "files": [
-        "packages/foundation/modeling/jsonc/src/JsoncModifier.ts",
-        "packages/foundation/modeling/markdown/src/MarkdownDocument.ts",
-        "packages/foundation/modeling/markdown/src/internal/blockParser.ts",
-        "packages/foundation/modeling/markdown/src/internal/blocks/frontmatter.ts",
-        "packages/foundation/modeling/markdown/src/internal/inlineParser.ts",
-        "packages/foundation/modeling/markdown/test/internal/blocks/list.coverage.test.ts",
-        "packages/foundation/modeling/markdown/test/internal/blocks/table.property.test.ts",
-        "packages/foundation/modeling/yaml/src/internal/composer/block.ts",
-        "packages/foundation/modeling/yaml/src/internal/composer/comments.ts",
-        "packages/foundation/modeling/yaml/src/internal/composer/document.ts",
-        "packages/foundation/modeling/yaml/test/e2e/support/canonical.ts",
         "packages/tooling/library/repo-workspaces/src/WorkspaceDiscovery.ts",
         "packages/tooling/test-kit/memfs/src/internal/volume.ts",
         "packages/tooling/test-kit/memfs/test/internal/volume.coverage.test.ts",

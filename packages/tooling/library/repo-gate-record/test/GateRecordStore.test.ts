@@ -27,7 +27,7 @@ const record = (runId: string) =>
     generatedAt: DateTime.makeUnsafe(1000),
     report: GateReport.make({
       gate: "test",
-      subject: "@beep/glob",
+      subject: "@beep/text",
       itemKind: "test",
       runId,
       startedAt: DateTime.makeUnsafe(0),
@@ -145,7 +145,7 @@ describe("GateRecordStore", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const store = yield* GateRecordStore.make("/repo-collide");
-        const dir = "/repo-collide/packages/glob/.beep/gates/test";
+        const dir = "/repo-collide/packages/text/.beep/gates/test";
         const taken = yield* Random.nextIntBetween(0, 0x7fffffff).pipe(
           Effect.provideService(Random.Random, drawsInTurnThenRepeatsLast([0.5]))
         );
@@ -153,16 +153,16 @@ describe("GateRecordStore", () => {
         yield* fs.makeDirectory(dir, { recursive: true });
         yield* fs.writeFileString(holder, "a writer's unfinished contents");
         yield* store
-          .writeRecord(isolatedPackageTarget("glob"), record("r1"))
+          .writeRecord(isolatedPackageTarget("text"), record("r1"))
           .pipe(Effect.provideService(Random.Random, drawsInTurnThenRepeatsLast([0.5, 0.5, 0.25])));
-        const first = yield* store.readRecord(isolatedPackageTarget("glob"));
+        const first = yield* store.readRecord(isolatedPackageTarget("text"));
         yield* store
-          .writeRecord(isolatedPackageTarget("glob"), record("r2"))
+          .writeRecord(isolatedPackageTarget("text"), record("r2"))
           .pipe(Effect.provideService(Random.Random, drawsInTurnThenRepeatsLast([0.5, 0.75])));
-        const second = yield* store.readRecord(isolatedPackageTarget("glob"));
+        const second = yield* store.readRecord(isolatedPackageTarget("text"));
         const exhausted = yield* Effect.flip(
           store
-            .writeRecord(isolatedPackageTarget("glob"), record("r3"))
+            .writeRecord(isolatedPackageTarget("text"), record("r3"))
             .pipe(Effect.provideService(Random.Random, drawsInTurnThenRepeatsLast([0.5])))
         );
         const held = yield* fs.readFileString(holder);
@@ -185,14 +185,14 @@ describe("GateRecordStore", () => {
     it.effect("overlapping writes of one record each publish whole contents and leave no temporary file", () =>
       Effect.gen(function* () {
         const store = yield* GateRecordStore.make("/repo-overlap");
-        const target = isolatedPackageTarget("glob");
+        const target = isolatedPackageTarget("text");
         const written = yield* Effect.all(
           A.map(["r1", "r2", "r3"], (runId) => store.writeRecord(target, record(runId))),
           { concurrency: "unbounded" }
         );
         const read = yield* store.readRecord(target);
         const fs = yield* FileSystem.FileSystem;
-        const names = yield* fs.readDirectory("/repo-overlap/packages/glob/.beep/gates/test");
+        const names = yield* fs.readDirectory("/repo-overlap/packages/text/.beep/gates/test");
         assert.strictEqual(written.length, 3);
         assert.isTrue(A.contains(["r1", "r2", "r3"], read.report.runId));
         assert.deepStrictEqual(names, ["report.json"]);
@@ -203,9 +203,9 @@ describe("GateRecordStore", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const store = yield* GateRecordStore.make("/repo-blocked");
-        const dir = "/repo-blocked/packages/glob/.beep/gates/test";
+        const dir = "/repo-blocked/packages/text/.beep/gates/test";
         yield* fs.makeDirectory(`${dir}/report.json/held`, { recursive: true });
-        const failure = yield* Effect.flip(store.writeRecord(isolatedPackageTarget("glob"), record("r1")));
+        const failure = yield* Effect.flip(store.writeRecord(isolatedPackageTarget("text"), record("r1")));
         const names = yield* fs.readDirectory(dir);
         assert.instanceOf(failure, GateRecordWriteError);
         assert.deepStrictEqual(names, ["report.json"]);
@@ -236,7 +236,7 @@ describe("GateRecordStore", () => {
         const path = yield* Path.Path;
         const root = "/repo-unreadable";
         const store = yield* GateRecordStore.make(root);
-        const target = isolatedPackageTarget("glob");
+        const target = isolatedPackageTarget("text");
         const recordPath = path.join(root, recordLocation(target).record);
         yield* fs.makeDirectory(recordPath, { recursive: true });
         const unreadable = yield* Effect.flip(store.readRecord(target));
@@ -277,9 +277,9 @@ describe("GateRecordStore", () => {
     it.effect("fails every write with a write error and keeps nothing", () =>
       Effect.gen(function* () {
         const store = yield* GateRecordStore;
-        const log = yield* Effect.flip(store.writeLog(isolatedPackageTarget("glob"), logStream));
-        const written = yield* Effect.flip(store.writeRecord(isolatedPackageTarget("glob"), record("r1")));
-        const read = yield* Effect.flip(store.readRecord(isolatedPackageTarget("glob")));
+        const log = yield* Effect.flip(store.writeLog(isolatedPackageTarget("text"), logStream));
+        const written = yield* Effect.flip(store.writeRecord(isolatedPackageTarget("text"), record("r1")));
+        const read = yield* Effect.flip(store.readRecord(isolatedPackageTarget("text")));
         assert.instanceOf(log, GateRecordWriteError);
         assert.instanceOf(written, GateRecordWriteError);
         assert.strictEqual(read.reason, "missing");

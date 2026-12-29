@@ -171,7 +171,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/github": 8,
   "@beep/github-actions": 10.4,
   "@beep/github-commands": 4.4,
-  "@beep/glob": 30,
   "@beep/hubspot": 2.5,
   "@beep/identity": 6.7,
   "@beep/jsonc": 4.9,
@@ -183,7 +182,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/lint-rules": 44.7,
   "@beep/m365": 3.1,
   "@beep/m365-mcp": 3.8,
-  "@beep/markdown": 124.8,
   "@beep/mcp-kit": 2.8,
   "@beep/mcpb-kit": 2.8,
   "@beep/memfs": 4.2,
@@ -208,14 +206,11 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/test-runner": 1.5,
   "@beep/test-utils": 49.2,
   "@beep/text": 2.5,
-  "@beep/tsconfig": 3.2,
   "@beep/types": 1.2,
   "@beep/ui": 5,
   "@beep/uspto": 2.6,
   "@beep/utils": 6.7,
-  "@beep/walker": 4.9,
   "@beep/xdg": 4.1,
-  "@beep/yaml": 32,
 } as const;
 
 const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15;

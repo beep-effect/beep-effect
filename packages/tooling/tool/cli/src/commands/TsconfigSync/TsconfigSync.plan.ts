@@ -21,7 +21,6 @@ import {
 } from "@beep/repo-utils/schemas/TsconfigAliasTargets";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { normalizePath } from "@beep/schema";
-import { TsconfigJson } from "@beep/tsconfig/TsconfigJson";
 import { A, Str, thunkFalse, thunkUndefined } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as Console from "effect/Console";
@@ -35,6 +34,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import { FALLOW_BOUNDARY_CONFIG_PATH, renderFallowBoundaryConfig } from "../Fallow/Fallow.command.ts";
+import { Tsconfig } from "../Gate/Tsconfig.ts";
 import {
   byPlannedChangeAscending,
   byStringAscending,
@@ -257,7 +257,7 @@ const summaryCounts = (
   return `${noun}: ${currentItems.length} -> ${expectedItems.length} (add ${added}, remove ${removed}${reordered ? ", reorder" : ""})`;
 };
 
-const compareReferencePathsInOrder = (parsed: TsconfigJson): ReadonlyArray<string> =>
+const compareReferencePathsInOrder = (parsed: typeof Tsconfig.document.Type): ReadonlyArray<string> =>
   A.map(parsed.references ?? A.empty(), (reference) => reference.path);
 
 const planRootReferenceSync = Effect.fn(function* (rootDir: string, workspaces: ReadonlyArray<WorkspaceDescriptor>) {
@@ -265,7 +265,7 @@ const planRootReferenceSync = Effect.fn(function* (rootDir: string, workspaces: 
   const filePath = path.join(rootDir, "tsconfig.packages.json");
 
   const original = yield* readFileString(filePath);
-  const parsed = yield* parseJsonc(original, filePath, TsconfigJson);
+  const parsed = yield* parseJsonc(original, filePath, Tsconfig.document);
 
   const expected = uniqueSorted(
     pipe(
@@ -410,7 +410,7 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
   const filePath = path.join(rootDir, "tsconfig.json");
 
   const original = yield* readFileString(filePath);
-  const parsed = yield* parseJsonc(original, filePath, TsconfigJson);
+  const parsed = yield* parseJsonc(original, filePath, Tsconfig.document);
 
   const currentPaths = parsed.compilerOptions?.paths ?? {};
 
@@ -529,7 +529,8 @@ const planRootVitestAliasSync = Effect.fn(function* (rootDir: string, plannedRoo
     onNone: () => readFileString(tsconfigPath),
     onSome: Effect.succeed,
   });
-  const expectedPaths = (yield* parseJsonc(tsconfigContent, tsconfigPath, TsconfigJson)).compilerOptions?.paths ?? {};
+  const expectedPaths =
+    (yield* parseJsonc(tsconfigContent, tsconfigPath, Tsconfig.document)).compilerOptions?.paths ?? {};
   const readFileString1 = yield* readFileString(filePath);
   const currentPaths = yield* parseJsonObject(readFileString1, filePath);
 
@@ -746,7 +747,7 @@ const planOnePackageReferenceSync = Effect.fnUntraced(function* (
 
   const sourceDir = path.dirname(sourceOwnerTsconfigPath);
   const original = yield* readFileString(sourceOwnerTsconfigPath);
-  const parsed = yield* parseJsonc(original, sourceOwnerTsconfigPath, TsconfigJson);
+  const parsed = yield* parseJsonc(original, sourceOwnerTsconfigPath, Tsconfig.document);
   const existingResolvedTargets = yield* canonicalExistingReferenceTargets(
     workspace,
     sourceOwnerTsconfigPath,
@@ -826,13 +827,13 @@ const planOnePackageCheckReferenceSync = Effect.fnUntraced(function* (
     HashMap.get(plannedCanonicalContent, canonicalPath),
     O.match({ onNone: () => readFileString(canonicalPath), onSome: Effect.succeed })
   );
-  const canonical = yield* parseJsonc(canonicalContent, canonicalPath, TsconfigJson);
+  const canonical = yield* parseJsonc(canonicalContent, canonicalPath, Tsconfig.document);
   const expected = A.map(compareReferencePathsInOrder(canonical), (reference) =>
     toPosixPath(path.relative(path.dirname(overlayPath), path.resolve(path.dirname(canonicalPath), reference)))
   );
 
   const original = yield* readFileString(overlayPath);
-  const overlay = yield* parseJsonc(original, overlayPath, TsconfigJson);
+  const overlay = yield* parseJsonc(original, overlayPath, Tsconfig.document);
   const current = compareReferencePathsInOrder(overlay);
   if (arraysEqual(current, expected)) {
     return O.none<PlannedFileChange>();

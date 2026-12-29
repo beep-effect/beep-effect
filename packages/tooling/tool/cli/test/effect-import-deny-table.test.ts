@@ -33,10 +33,6 @@ const decodeOxlintConfig = S.decodeUnknownEffect(OxlintConfig);
 
 const decodeEffectManifest = S.decodeUnknownEffect(EffectManifest);
 
-const EXPECTED_ALLOWLISTS = [
-  { files: ["**/packages/foundation/modeling/glob/test/**/*.{ts,tsx}"], allowed: ["minimatch"] },
-];
-
 const OPEN_PARSER_MODULES = [
   "effect/encoding/Csv",
   "effect/encoding/Jsonc",
@@ -92,26 +88,19 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })((it) => {
       })
     );
 
-    it.effect("allowlists exactly the declared packages per scope by dropping whole rows from the root table", () =>
+    it.effect("applies the root import restrictions without package exceptions", () =>
       Effect.gen(function* () {
         const config = yield* readConfig;
         const table = config.rules["no-restricted-imports"][1];
-        expect(A.map(table.paths, (p) => p.name)).toContain("uuid");
+        expect(A.map(table.paths, (p) => p.name)).toEqual(expect.arrayContaining(["minimatch", "uuid"]));
         expect(A.some(table.patterns, (p) => A.contains(p.group ?? [], "uuid/**"))).toBe(true);
         const overrides = A.filter(config.overrides, (o) => o.rules["no-restricted-imports"] !== undefined);
-        expect(overrides).toHaveLength(4);
-        const allowlists = A.flatMap(overrides, (override) => {
+        expect(overrides).toHaveLength(3);
+        for (const override of overrides) {
           const scoped = override.rules["no-restricted-imports"]?.[1];
-          const shared = A.filter(scoped?.paths ?? [], (row) => A.some(table.paths, (root) => root.name === row.name));
-          const allowed = A.map(
-            A.filter(table.paths, (row) => !A.some(shared, (p) => p.name === row.name)),
-            (p) => p.name
-          );
-          expect(shared).toEqual(A.filter(table.paths, (row) => !A.contains(allowed, row.name)));
-          expect(scoped?.patterns).toEqual(expect.arrayContaining([...table.patterns]));
-          return A.isReadonlyArrayNonEmpty(allowed) ? [{ files: override.files, allowed }] : [];
-        });
-        expect(allowlists).toEqual(EXPECTED_ALLOWLISTS);
+          expect(scoped?.paths, override.files.join()).toEqual(expect.arrayContaining([...table.paths]));
+          expect(scoped?.patterns, override.files.join()).toEqual(expect.arrayContaining([...table.patterns]));
+        }
       })
     );
 

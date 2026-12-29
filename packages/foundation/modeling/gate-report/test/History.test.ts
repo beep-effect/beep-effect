@@ -341,7 +341,7 @@ describe("checkedUnitOf", () => {
 
   it("keeps a declared unit, else the one package unit, else the item's unit", () => {
     assert.strictEqual(checkedUnitOf(makeReport({ units: [Unit.make({ id: FILE, kind: "file" })] }), item), FILE);
-    assert.strictEqual(checkedUnitOf(makeReport({ units: [pkg("@beep/glob")] }), item), "@beep/glob");
+    assert.strictEqual(checkedUnitOf(makeReport({ units: [pkg("@beep/text")] }), item), "@beep/text");
     assert.strictEqual(checkedUnitOf(item)(makeReport({ units: [pkg("@beep/a"), pkg("@beep/b")] })), FILE);
   });
 });

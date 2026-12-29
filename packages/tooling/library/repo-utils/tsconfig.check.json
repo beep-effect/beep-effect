@@ -3,16 +3,7 @@
   "extends": "./tsconfig.json",
   "references": [
     {
-      "path": "../../../foundation/capability/walker/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/glob/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/identity/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/modeling/markdown/tsconfig.json"
     },
     {
       "path": "../../../foundation/modeling/schema/tsconfig.json"

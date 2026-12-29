@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `4c51464f25b1f70c13cd274dd87b29df484dad8b59ac21f3355fe9c17892ec93`
+Corpus admission SHA-256: `37274840d89aa71a751cb7bb2852174334d2b8bc76fdc15eb7f38b2c894362bc`
 
 ## Documentation-only heads
 
@@ -76,3 +76,11 @@ workspace. The route-only counts fall by seven for law-practice and units
 a, b, d, e, f, g and h. Unit c also loses the lockfile parser and its
 dependency edges, so its route-only count rises by 18 overall. The corpus
 and selection rules stay the same.
+
+## Remove the last file discovery and YAML packages
+
+Paths under the three retired packages lose their owners in the live test
+plan. The route still starts the same jobs. The plan skips 22 fewer cases
+in law-practice, all 14 CLI shards and unit-b, unit-e, unit-f, unit-g and
+unit-h. It skips 20 fewer in unit-c and 19 fewer in unit-d. Unit-a stays
+the same.

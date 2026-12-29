@@ -5,8 +5,6 @@
  * @since 0.0.0
  */
 
-import { GlobPattern } from "@beep/glob/GlobPattern";
-import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
 import { Line } from "@beep/jsonl/Line";
 import { REPO_CLI_ENTRY_PATH } from "@beep/repo-cli-kit/cli/EntryPath";
@@ -34,7 +32,6 @@ import {
   turboCachePlanNeedsSecretSession,
 } from "@beep/repo-cli-kit/cli/TurboCache";
 import { findRepoRoot, insertEndOfOptions } from "@beep/repo-utils";
-import { enumerate } from "@beep/repo-workspaces/internal/enumerate";
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns";
 import { Audience, AudienceKind } from "@beep/runtime-env/Audience";
 import { RuntimeEnv } from "@beep/runtime-env/RuntimeEnv";
@@ -58,6 +55,7 @@ import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PathFilter from "effect/PathFilter";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
@@ -161,12 +159,10 @@ import {
   RootAuditMode,
 } from "./Quality.schemas.ts";
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
-import type { GlobPatternError } from "@beep/glob/GlobPattern";
 import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead";
 import type { CaptureCommandTimedOutError } from "@beep/repo-cli-kit/process/index";
 import type { ContractGate } from "@beep/repo-gate-run/RepoPointers";
 import type { DomainError, NoSuchFileError } from "@beep/repo-utils";
-import type { EnumerationFailure } from "@beep/repo-workspaces/internal/enumerate";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type { CheckProbeReadError, UnbuiltReferenceOutputs } from "../Gate/CheckProbe.ts";
@@ -470,55 +466,10 @@ const resolvePackageDir = Effect.fn("QualityTasks.resolvePackageDir")(function* 
 });
 
 const isSafeWorkspacePattern = (pattern: string): boolean =>
+  WorkspacePatterns.isBounded(pattern) &&
   pattern.length > 0 &&
   !Str.startsWith("/")(pattern) &&
   !A.some(Str.split("/")(pattern), (segment) => segment === "..");
-
-const isWorkspaceExclusion = Str.startsWith("!");
-
-const invalidWorkspacePattern = (error: GlobPatternError): QualityTaskConfigurationError =>
-  QualityTaskConfigurationError.new(`Invalid workspace pattern "${error.pattern}": ${error.message}`);
-
-const unenumerableWorkspacePattern = (failure: EnumerationFailure): QualityTaskConfigurationError =>
-  QualityTaskConfigurationError.new(
-    `Failed to enumerate workspace pattern "${failure.pattern}" (${failure.kind}: ${failure.detail})`
-  );
-
-const workspaceCandidateDirsForPattern = Effect.fn("QualityTasks.workspaceCandidateDirsForPattern")(function* (
-  repoRoot: string,
-  pattern: string
-): Effect.fn.Return<ReadonlyArray<string>, QualityTaskConfigurationError, FileSystem.FileSystem | Path.Path> {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  if (!isSafeWorkspacePattern(pattern)) {
-    return yield* QualityTaskConfigurationError.new(
-      `Unsafe workspace pattern "${pattern}" escapes the repository root.`
-    );
-  }
-
-  const compiled = yield* GlobPattern.compile(pattern).pipe(Effect.mapError(invalidWorkspacePattern));
-  if (O.isSome(compiled.literalPath)) {
-    return [path.join(repoRoot, compiled.literalPath.value)];
-  }
-
-  if (Str.endsWith("/*")(pattern) && compiled.enumerationPrefix === Str.slice(0, -1)(pattern)) {
-    const base = path.join(repoRoot, Str.slice(0, -2)(pattern));
-    const entries = yield* fs
-      .readDirectory(base)
-      .pipe(
-        Effect.mapError(() =>
-          QualityTaskConfigurationError.make({ message: `Failed to read workspace directory ${base}` })
-        )
-      );
-
-    return A.map(entries, (entry) => path.join(base, entry));
-  }
-
-  const globs = yield* GlobSet.compile([pattern]).pipe(Effect.mapError(invalidWorkspacePattern));
-  const directories = yield* enumerate(repoRoot, globs).pipe(Effect.mapError(unenumerableWorkspacePattern));
-  return A.map(directories, (directory) => directory.path);
-});
 
 const workspaceTaskOwners = Effect.fn("QualityTasks.workspaceTaskOwners")(function* (
   repoRoot: string
@@ -532,19 +483,21 @@ const workspaceTaskOwners = Effect.fn("QualityTasks.workspaceTaskOwners")(functi
   const patterns = yield* WorkspacePatterns.read(repoRoot).pipe(
     QualityTaskConfigurationError.mapError(`Failed to read workspace patterns under ${repoRoot}`)
   );
-  const { excludes } = yield* GlobSet.compile(patterns).pipe(Effect.mapError(invalidWorkspacePattern));
-  const isExcludedDir = (packageDir: string): boolean => {
-    const relativeDir = path.relative(repoRoot, packageDir);
-    return A.some(excludes, (exclude) => exclude.matches(relativeDir));
-  };
-  const candidateDirs = yield* Effect.forEach(
-    A.filter(patterns, P.not(isWorkspaceExclusion)),
-    (pattern) => workspaceCandidateDirsForPattern(repoRoot, pattern),
-    { concurrency: 4 }
-  );
-
+  const includes = A.filter(patterns, (pattern) => !Str.startsWith("!")(pattern));
+  const excludes = A.filter(patterns, Str.startsWith("!"));
+  for (const pattern of [...includes, ...A.map(excludes, Str.slice(1))]) {
+    if (!isSafeWorkspacePattern(pattern)) {
+      return yield* QualityTaskConfigurationError.new(
+        `Unsafe workspace pattern "${pattern}" escapes the repository root.`
+      );
+    }
+  }
+  const filter = PathFilter.select([...includes, ...excludes]);
+  const candidateDirs = yield* fs
+    .glob(filter, { root: repoRoot })
+    .pipe(QualityTaskConfigurationError.mapError(`Failed to list workspace directories under ${repoRoot}`));
   const owners = yield* Effect.forEach(
-    pipe(A.flatten(candidateDirs), A.filter(P.not(isExcludedDir)), A.dedupe, A.sort(Order.String)),
+    A.map(candidateDirs, (dir) => path.join(repoRoot, dir)),
     Effect.fn(function* (packageDir) {
       const packageJsonPath = path.join(packageDir, "package.json");
       const exists = yield* fs.exists(packageJsonPath).pipe(Effect.orElseSucceed(thunkFalse));
