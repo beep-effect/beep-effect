@@ -37,7 +37,7 @@ const restBody = (endpoint: Endpoint, text: string): unknown => {
   return restPullRequest({ number: 42, created_at: Str.trim(text) });
 };
 
-export const reviewAnswer =
+const reviewAnswer =
   (answers: Answers) =>
   (path: string): GithubAnswer => {
     const endpoint = endpointOf(path);
