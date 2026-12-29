@@ -103,9 +103,6 @@
       "path": "packages/foundation/modeling/github-commands"
     },
     {
-      "path": "packages/foundation/modeling/github-reporting"
-    },
-    {
       "path": "packages/foundation/modeling/glob"
     },
     {

@@ -8,7 +8,6 @@
 import { Git } from "@beep/git/Git";
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs";
 import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand";
-import { GitHubMarkdown } from "@beep/github-reporting/GitHubMarkdown";
 import { $RepoCliId } from "@beep/identity/packages";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import * as A from "effect/Array";
@@ -44,6 +43,7 @@ import {
   CiResourceSample,
 } from "./CiOperational.schemas.ts";
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
+import { summaryTable } from "./internal/SummaryTable.ts";
 import { RoutePlanRegistry, RoutePlanRegistryLive, routePlanRegistry } from "./RoutePlanRegistry.service.ts";
 import type * as Scope from "effect/Scope";
 
@@ -597,7 +597,7 @@ export const CiOperationalLive = Layer.effect(
             [
               `### Runner resources: ${lane}`,
               "",
-              GitHubMarkdown.table(
+              summaryTable(
                 ["Measurement", "Value"],
                 [
                   ["Lane exit status", `${status}`],

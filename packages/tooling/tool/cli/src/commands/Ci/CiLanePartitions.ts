@@ -523,7 +523,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     packages: [
       "@beep/beep-effect-web",
       "@beep/corpus-restore",
-      "@beep/github-reporting",
       "@beep/hubspot",
       "@beep/infra-github",
       "@beep/repo-cli-kit",

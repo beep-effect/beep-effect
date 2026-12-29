@@ -172,7 +172,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/github": 8,
   "@beep/github-actions": 10.4,
   "@beep/github-commands": 4.4,
-  "@beep/github-reporting": 6,
   "@beep/glob": 30,
   "@beep/html": 10.1,
   "@beep/hubspot": 2.5,

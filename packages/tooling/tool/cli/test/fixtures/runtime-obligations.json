@@ -21,7 +21,6 @@
     "@beep/github",
     "@beep/github-actions",
     "@beep/github-commands",
-    "@beep/github-reporting",
     "@beep/glob",
     "@beep/html",
     "@beep/hubspot",
