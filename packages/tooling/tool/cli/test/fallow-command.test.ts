@@ -68,4 +68,45 @@ it.layer(Layer.mergeAll(NodeCommandTestLayer, TestConsole.layer))("Fallow comman
       )
     })
   )
+  it.effect(
+    "reports foreign implementation dependencies in manifests and through source re-exports",
+    Effect.fnUntraced(function* () {
+      yield* temporaryWorkingDirectory
+      yield* writeProjectFile("bun.lock", "")
+      yield* writeJson("package.json", {
+        name: "root",
+        private: true,
+        workspaces: ["packages/*/*"],
+        scripts: { fallow: "bun report.js" }
+      })
+      yield* writeProjectFile("report.js", 'console.log(await Bun.file("report.json").text())')
+      for (const context of ["intake", "review"]) {
+        yield* writeJson(`packages/${context}/domain/package.json`, {
+          name: `@beep/${context}-domain`,
+          version: "0.0.0",
+          beep: { family: "context", context, layer: "domain" },
+          devDependencies: context === "intake" ? { "@beep/review-domain": "workspace:*" } : {}
+        })
+      }
+      yield* run(["boundaries", "--write"])
+      yield* report({
+        ...finding,
+        from_zone: "@beep/intake-domain",
+        from_path: "packages/intake/domain/src/Submit.ts",
+        to_zone: "@beep/review-domain",
+        to_path: "packages/review/domain/src/Batch.ts",
+        import_specifier: "@beep/review-domain/Batch",
+        via_path: "packages/review/domain/src/index.ts"
+      })
+      const exit = yield* Effect.exit(run(["boundaries", "--check"]))
+      expectReportedExit(exit)
+      const errors = yield* TestConsole.errorLines
+      expect(errors).toContain(
+        "- doctrine:domain-deny-implementation: @beep/intake-domain (domain) declares @beep/review-domain (domain)"
+      )
+      expect(errors).toContain(
+        "- doctrine:domain-deny-implementation: packages/intake/domain/src/Submit.ts:7:3 imports @beep/review-domain/Batch (@beep/intake-domain/domain -> @beep/review-domain/domain)"
+      )
+    })
+  )
 })
