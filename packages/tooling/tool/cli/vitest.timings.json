@@ -118,7 +118,6 @@
     "test/github-identity-credential.coverage.test.ts": 48,
     "test/github-identity-op-reference.test.ts": 3,
     "test/github-job-log.test.ts": 15,
-    "test/gitleaks-observation-digest.test.ts": 27,
     "test/hook-scanner-pins.test.ts": 16,
     "test/identity-registration-removal.test.ts": 170,
     "test/identity-registry-generator.test.ts": 1663,

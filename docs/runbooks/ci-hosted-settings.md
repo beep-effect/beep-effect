@@ -22,7 +22,7 @@ A job that is not a deploy is killed after [seven minutes](../../packages/toolin
 
 ## The job Gate
 
-`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [The ruleset requires `Gate`, `Secret Scanning` and `Security`](../../goals/great-deletion/decisions/2026-12-26-gate-is-the-required-check.md). The names behind `Gate` are in `BehindGate.ts`. A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
+`Gate` in `check.yml` gives one verdict over the checks a merge needs, and its log names each red one. [The ruleset requires `Gate`, `Secret Scanning` and `Security`](../../packages/tooling/tool/cli/decisions/2026-12-26-gate-is-the-required-check.md). The names behind `Gate` are in `BehindGate.ts`. A job that becomes necessary for a merge, or gets a new reason to be skipped, must be added to its `needs` and its script, with a case in `ci-gate-job.test.ts`.
 
 ## Heavy workflow merge proof
 
