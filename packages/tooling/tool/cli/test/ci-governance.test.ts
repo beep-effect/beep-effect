@@ -201,6 +201,28 @@ const governancePlatform = Layer.merge(NodeServices.layer, Git.layerTest());
 it.layer(Layer.mergeAll(governancePlatform, NodeCrypto.layer, TestConsole.layer), { timeout: "30 seconds" })(
   "governance over the live GitHub client",
   (it) => {
+    it.effect("requires only Gate, Secret Scanning and Security in the live ruleset", () =>
+      withFakeGithub(() => ({
+        id: 10240248,
+        name: "main",
+        enforcement: "active",
+        rules: [
+          {
+            type: "required_status_checks",
+            parameters: {
+              required_status_checks: A.map(["Gate", "Secret Scanning", "Security"], (context) => ({ context })),
+            },
+          },
+        ],
+      }))(() =>
+        Effect.gen(function* () {
+          yield* runGovernance(["ruleset", "--check"]);
+          const logs = yield* TestConsole.logLines;
+          expect(A.map(logs, String)).toContain("ruleset: declared contexts match live GitHub settings");
+        })
+      )
+    );
+
     for (const directory of ["ledgers", "standards"]) {
       it.effect(`reports the additions and removals when only the PR base in ${directory} matches live`, () =>
         withFakeGithub(governanceAnswers)(() =>

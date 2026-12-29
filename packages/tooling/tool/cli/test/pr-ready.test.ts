@@ -83,7 +83,7 @@ const FLIPPED: ReadonlyArray<{
   { when: "only Gate is red", given: { checks: { Gate: "fail" } }, args: [], lines: [READY] },
   {
     when: "a required check still runs and another check is red",
-    given: { checks: { Lint: "pending", "Heavy / Coverage Regression": "fail" } },
+    given: { checks: { Lint: "pending", Preview: "fail" } },
     args: [],
     lines: [READY],
   },
@@ -156,6 +156,12 @@ const REFUSED: ReadonlyArray<{
     given: { answers: { [THREADS]: { exit: 1, stderr: "HTTP 502" } } },
     args: [],
     says: "HTTP 502",
+  },
+  {
+    when: "the summary is green but coverage and a property shard failed",
+    given: { checks: { "Heavy / Coverage Regression": "fail", "Property Laws (rest)": "fail" } },
+    args: [],
+    says: "Required checks are red: Heavy / Coverage Regression, Property Laws (rest).",
   },
   {
     when: "Gate and Lint are red",

@@ -383,7 +383,7 @@ describe("CI lane descriptors", () => {
       );
       expect(requiredContexts).toEqual(
         pipe(
-          withChecksBehindGate(snapshot.requiredStatusChecks),
+          withChecksBehindGate(snapshot.requiredStatusChecks, []),
           A.filter((context) => context !== GATE_CHECK),
           A.sort(Order.String)
         )

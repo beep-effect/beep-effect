@@ -3255,7 +3255,7 @@ const readRequiredContexts = Effect.fn("QualityTasks.readRequiredContexts")(func
   const decoded = yield* fs
     .readFileString(file)
     .pipe(Effect.flatMap(decodeBranchProtectionContexts), QualityTaskConfigurationError.mapError(message));
-  return withChecksBehindGate(decoded.requiredStatusChecks);
+  return withChecksBehindGate(decoded.requiredStatusChecks, []);
 });
 
 type LintPolicyStage = A.NonEmptyReadonlyArray<QualityTaskStep>;
