@@ -95,17 +95,6 @@ const composeCallExpressions = (sourceFile: SourceFile): ReadonlyArray<CallExpre
     )
   );
 
-const removeComposeSlugArguments = (call: CallExpression, packageName: string): void => {
-  const arguments_ = call.getArguments();
-  for (let index = A.length(arguments_) - 1; index >= 0; index -= 1) {
-    const literal = pipe(
-      A.get(arguments_, index),
-      O.flatMap((argument) => O.fromNullishOr(argument.asKind(SyntaxKind.StringLiteral)))
-    );
-    if (O.isSome(literal) && Str.equivalence(literal.value.getLiteralText(), packageName)) call.removeArgument(index);
-  }
-};
-
 const ROOT_LEAF_CALLEE = "$I.create";
 const LEGACY_COMPOSERS_READ_PREFIX = "composers.$";
 
@@ -150,30 +139,6 @@ const typedExportSlug = (declaration: VariableDeclaration): O.Option<string> =>
 
 const isAccessorNamedFor = (declaration: VariableDeclaration, slug: string): boolean =>
   accessorExportPattern(slug).test(`export const ${declaration.getName()}`);
-
-const isRegistryExportFor = (declaration: VariableDeclaration, slug: string): boolean =>
-  O.exists(typedExportSlug(declaration), Str.equivalence(slug)) || isAccessorNamedFor(declaration, slug);
-
-const removeAccessorExportStatements = (sourceFile: SourceFile, packageName: string): void => {
-  const readsComposerAccessor = mentionsToken(`composers.${toIdentityAccessorName(packageName)}`);
-  for (const declaration of sourceFile.getVariableDeclarations()) {
-    const statement = declaration.getVariableStatement();
-    if (statement === undefined || !statement.hasExportKeyword()) continue;
-    if (isRegistryExportFor(declaration, packageName) || readsComposerAccessor(declaration.getText())) {
-      statement.remove();
-    }
-  }
-};
-
-const removeIdentityPackageRegistration = Effect.fn("IdentityRegistration.removeIdentityPackageRegistration")(
-  function* (identityPackagesFilePath: string, packageName: string) {
-    const tsMorphService = yield* TSMorphService;
-    return yield* tsMorphService.updateSourceFile(identityPackagesFilePath, (sourceFile) => {
-      for (const call of composeCallExpressions(sourceFile)) removeComposeSlugArguments(call, packageName);
-      removeAccessorExportStatements(sourceFile, packageName);
-    });
-  }
-);
 
 const identityPackageRegistrationNeeded = Effect.fn(function* (
   repoRoot: string,
@@ -323,10 +288,6 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  * - `ensureIdentityPackageRegistration` adds a package's compose segment and typed identity
  *   export. `identityPackageRegistrationNeeded` reports whether that is still needed, and
  *   `missingIdentityRegistrations` keeps the slugs missing their segment or dedicated export.
- * - `removeIdentityPackageRegistration` removes the package's segment from every `$I.compose(...)`
- *   group, every export typed for the package or named its accessor, and a legacy
- *   `composers.$X` read matched by whole token (`composers.$XId` never matches
- *   `composers.$XIdentityId`).
  * - `accessorExportPattern` matches a dedicated export case-insensitively, so a manual alias such
  *   as `$LangExtractId` for the mechanical `$LangextractId` counts.
  * - `registeredIdentityComposerSlugs` returns the sorted slugs of every compose group, and
@@ -345,7 +306,7 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  * **Gotchas**
  *
  * A vocabulary composer such as `$ExampleId = $I.create("example")`, under a name that is not the slug's
- * accessor, is never a registry export, so removing or checking a package whose slug equals that
+ * accessor, is never a registry export, so checking a package whose slug equals that
  * literal leaves it alone.
  *
  * **Example** (Access identity registration helpers)
@@ -368,7 +329,6 @@ export const CreatePackageIdentityRegistration = {
   missingIdentityRegistrations,
   registeredIdentityComposerSlugs,
   registeredIdentityExportSlugs,
-  removeIdentityPackageRegistration,
   resolveIdentityPackagesFilePath,
   toIdentityAccessorName,
   typedIdentityExportBlock,

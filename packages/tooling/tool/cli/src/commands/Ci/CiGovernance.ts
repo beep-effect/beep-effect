@@ -15,7 +15,6 @@ import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
-import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as DateTime from "effect/DateTime";
@@ -43,14 +42,6 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const $I = $RepoCliId.create("commands/Ci/CiGovernance");
 const emptyRecord: Readonly<Record<string, unknown>> = {};
-const SizeLabel = LiteralKit(["size/S", "size/M", "size/L", "size/XL"]).pipe(
-  $I.annoteSchema("SizeLabel", { description: "The mutually exclusive pull request size labels." })
-);
-class PrSizeLabelDiff extends S.Opaque<PrSizeLabelDiff, { readonly brand: unique symbol }>()(
-  S.Struct({ label: SizeLabel, remove: S.Array(S.String), add: S.Boolean }).pipe(
-    $I.annoteSchema("PrSizeLabelDiff", { description: "The size label to keep and contradictory labels to remove." })
-  )
-) {}
 const textRecord = S.Record(S.String, S.Unknown);
 class WorkflowStep extends S.Opaque<WorkflowStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -138,14 +129,10 @@ const SetupAction = S.Struct({ runs: S.Struct({ steps: S.Array(S.Struct({ uses: 
 const decodeSetupAction = SetupAction.pipe(S.decodeUnknownEffect);
 const cacheSaveActions = ["actions/cache@", "actions/cache/save@"];
 const decodeWorkflowDocument = WorkflowDocument.pipe(S.decodeUnknownEffect);
-const PrFileCount = S.Struct({ changed_files: S.Int });
-const PrLabels = S.Array(S.Struct({ name: S.String }));
 const PendingDeployments = S.Array(S.Unknown);
 const decodeRulesetJson = Ruleset.pipe(S.decodeUnknownEffect);
 const decodeHeldRunsJson = HeldRunList.pipe(S.decodeUnknownEffect);
 const decodePendingDeploymentsJson = PendingDeployments.pipe(S.decodeUnknownEffect);
-const decodePrFileCountJson = PrFileCount.pipe(S.decodeUnknownEffect);
-const decodePrLabelsJson = PrLabels.pipe(S.decodeUnknownEffect);
 const snapshotJson = S.fromJsonString(S.Unknown, { space: 2 });
 const encodeSnapshotJson = snapshotJson.pipe(S.encodeUnknownEffect);
 
@@ -184,21 +171,16 @@ export class GithubApiReply extends S.Opaque<GithubApiReply, { readonly brand: u
 interface GithubPolicyClientShape {
   readonly read: (endpoint: string) => Effect.Effect<unknown, CiCommandError>;
   readonly request: (args: ReadonlyArray<string>) => Effect.Effect<GithubApiReply, CiCommandError>;
-  readonly write: (route: string, params?: Readonly<Record<string, unknown>>) => Effect.Effect<void, CiCommandError>;
 }
 /**
- * Read and write access to the GitHub REST API for the governance commands.
+ * Read access to the GitHub REST API for the governance commands.
  *
  * **Details**
  *
- * `read` (a `GET` of an endpoint path, decoded JSON) and `write` (a REST route
- * such as `DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}`
- * with its parameters) go through the `@beep/github` `GitHubClient` built by
- * `layerCiGithub` the first time either is used; any failure is a
+ * `read` sends a GET through the GitHub client built by
+ * `layerCiGithub` on first use. Any failure is a
  * {@link CiCommandError} that reports the state as unknown. `read` repeats a
- * transport, 5xx or rate-limit failure under `RetryPolicy.default` before it
- * fails; `write` is sent once, because GitHub may have applied a write whose
- * answer was lost. `{owner}` and
+ * transport, 5xx or rate-limit failure under `RetryPolicy.default` before it fails. `{owner}` and
  * `{repo}` resolve from `GH_REPO` or the checkout's `origin`. `request` stays
  * on `gh api` and returns the raw {@link GithubApiReply}, failing only when `gh`
  * cannot be spawned: the dependency review reads `gh`'s own exit code, error
@@ -216,7 +198,6 @@ interface GithubPolicyClientShape {
  *   GithubPolicyClient,
  *   GithubPolicyClient.of({
  *     read: () => Effect.succeed([]),
- *     write: () => Effect.void,
  *     request: () => Effect.succeed(reply),
  *   })
  * )
@@ -235,10 +216,6 @@ const readFailure = (error: GitHubError) =>
   CiCommandError.make({
     message: `GitHub policy request failed${githubStatusSuffix(error)}${attemptsSuffix(error)}; state is unknown.`,
   });
-const writeFailure = (error: GitHubError) =>
-  CiCommandError.make({
-    message: `GitHub policy request failed${githubStatusSuffix(error)}; state is unknown.`,
-  });
 const readWithRetries = (request: Effect.Effect<unknown, GitHubError>) =>
   request.pipe(Effect.retry(RetryPolicy.default.schedule<GitHubError>()), Effect.mapError(readFailure));
 
@@ -256,25 +233,16 @@ const makeClient = Effect.fn("CiGovernance.makeClient")(function* (root: string)
     );
     return GithubApiReply.make({ exitCode: result.exitCode, output: result.output, truncated: result.truncated });
   });
-  const call = (
-    route: string,
-    params: Readonly<Record<string, unknown>>,
-    settle: (request: Effect.Effect<unknown, GitHubError>) => Effect.Effect<unknown, CiCommandError>
-  ) =>
+  const read = Effect.fn("GithubPolicyClient.read")((endpoint: string) =>
     Effect.flatMap(github, (context) =>
       Effect.gen(function* () {
         const client = yield* GitHubClient;
         const { owner, repo } = yield* Repo;
-        return yield* settle(client.requestDecoded(route, { owner, repo, ...params }, S.Unknown));
+        return yield* readWithRetries(client.requestDecoded(`GET /${endpoint}`, { owner, repo }, S.Unknown));
       }).pipe(Effect.provideContext(context))
-    );
-  return GithubPolicyClient.of({
-    read: Effect.fn("GithubPolicyClient.read")((endpoint: string) => call(`GET /${endpoint}`, {}, readWithRetries)),
-    write: Effect.fn("GithubPolicyClient.write")((route: string, params: Readonly<Record<string, unknown>> = {}) =>
-      call(route, params, Effect.mapError(writeFailure)).pipe(Effect.asVoid)
-    ),
-    request,
-  });
+    )
+  );
+  return GithubPolicyClient.of({ read, request });
 });
 
 /**
@@ -529,34 +497,6 @@ export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")
 });
 
 /**
- * Compute one size label and the contradictory labels to remove.
- *
- * **Example** (Retain the matching label)
- *
- * ```ts
- * import { prSizeLabelDiff } from "@beep/repo-cli/commands/Ci"
- * prSizeLabelDiff(25, ["size/S", "size/L", "bug"]).remove // => ["size/S"]
- * ```
- *
- * @param count - Number of changed files in the pull request.
- * @param labels - Current label names, including unrelated labels to retain.
- * @returns The target size label and the add/remove operations required to reconcile it.
- * @category utilities
- * @since 0.0.0
- */
-export const prSizeLabelDiff: {
-  (labels: ReadonlyArray<string>): (count: number) => PrSizeLabelDiff;
-  (count: number, labels: ReadonlyArray<string>): PrSizeLabelDiff;
-} = dual(2, (count: number, labels: ReadonlyArray<string>): PrSizeLabelDiff => {
-  const label = count > 50 ? "size/XL" : count > 20 ? "size/L" : count > 10 ? "size/M" : "size/S";
-  return PrSizeLabelDiff.make({
-    label,
-    remove: A.filter(labels, (current) => Str.startsWith("size/")(current) && current !== label),
-    add: !A.contains(labels, label),
-  });
-});
-
-/**
  * Identify a waiting main Check run older than an hour with a pending successor.
  *
  * **Example** (A healthy run list)
@@ -612,7 +552,7 @@ const requiredContexts = (ruleset: Ruleset): ReadonlyArray<string> =>
     A.dedupe,
     A.sort(Order.String)
   );
-const expectedContexts = () =>
+const expectedRulesetContexts = () =>
   pipe(
     CI_LANE_DESCRIPTORS,
     A.filter((lane) => lane.required),
@@ -652,7 +592,7 @@ const rulesetMessage = Effect.fn("CiGovernance.rulesetMessage")(function* (
   actual: ReadonlyArray<string>,
   allowBase: boolean
 ) {
-  const expected = expectedContexts();
+  const expected = expectedRulesetContexts();
   if (Equal.equals(actual, expected)) return "ruleset: declared contexts match live GitHub settings";
   if (allowBase && (yield* matchesBaseSnapshot(actual))) {
     const added = A.join(A.difference(expected, actual), ", ");
@@ -734,38 +674,6 @@ const ciHeldGroupCommand = Command.make("held-group", {}, () =>
     })
   )
 ).pipe(Command.withDescription("Detect a stalled main Check concurrency group without cancelling runs"));
-const ciPrSizeCommand = Command.make("pr-size", { number: Argument.Int("number") }, ({ number }) =>
-  withClient(
-    Effect.gen(function* () {
-      const client = yield* GithubPolicyClient;
-      const pull = yield* client
-        .read(`repos/{owner}/{repo}/pulls/${number}`)
-        .pipe(Effect.flatMap(decodePrFileCountJson));
-      const labels = yield* client
-        .read(`repos/{owner}/{repo}/issues/${number}/labels?per_page=100`)
-        .pipe(Effect.flatMap(decodePrLabelsJson));
-      const diff = prSizeLabelDiff(
-        pull.changed_files,
-        A.map(labels, (label) => label.name)
-      );
-      yield* Effect.forEach(
-        diff.remove,
-        (label) =>
-          client.write("DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}", {
-            issue_number: number,
-            name: label,
-          }),
-        { concurrency: 1 }
-      );
-      if (diff.add)
-        yield* client.write("POST /repos/{owner}/{repo}/issues/{issue_number}/labels", {
-          issue_number: number,
-          labels: [diff.label],
-        });
-      yield* Console.log(`Changed files: ${pull.changed_files}; label: ${diff.label}`);
-    })
-  )
-).pipe(Command.withDescription("Replace contradictory size labels on a same-repository PR"));
 const ciWorkflowPolicyCommand = Command.make(
   "workflow-lint",
   {},
@@ -803,4 +711,4 @@ const ciWorkflowPolicyCommand = Command.make(
  * @category cli-commands
  * @since 0.0.0
  */
-export const ciGovernanceCommands = [ciRulesetCommand, ciHeldGroupCommand, ciPrSizeCommand, ciWorkflowPolicyCommand];
+export const ciGovernanceCommands = [ciRulesetCommand, ciHeldGroupCommand, ciWorkflowPolicyCommand];

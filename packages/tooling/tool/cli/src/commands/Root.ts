@@ -10,14 +10,12 @@ import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { createPackageCommand } from "./CreatePackage/index.ts";
 import { decisionsCommand } from "./Decisions/index.ts";
-import { deletePackageCommand } from "./DeletePackage/index.ts";
 import { docgenCommand } from "./Docgen/index.ts";
 import { docsCommand } from "./Docs/index.ts";
 import { drawingsCommand } from "./Drawings/index.ts";
 import { effectIdiomsCommand } from "./EffectIdioms/index.ts";
 import { fallowCommand } from "./Fallow/index.ts";
 import { gateCommand } from "./Gate/index.ts";
-import { gitCommand } from "./Git/index.ts";
 import { goalsCommand } from "./Goals/index.ts";
 import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
@@ -71,7 +69,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     docsCommand,
     drawingsCommand,
     fallowCommand,
-    gitCommand,
     goalsCommand as Command.Command<"goals", {}, {}, never, never>,
     holdsCommand,
     identityCommand,
@@ -82,7 +79,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     qualityCommand,
     runnersCommand,
     createPackageCommand,
-    deletePackageCommand,
     purgeCommand,
     prCommand,
     pushCommand,

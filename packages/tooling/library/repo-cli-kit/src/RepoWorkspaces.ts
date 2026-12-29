@@ -24,8 +24,7 @@
  *
  * The directory readers return each member's real path, as the retired
  * repo-utils reader did, so a member reached through a link inside the
- * checkout keeps the identity every caller compares against (DeletePackage's
- * repository-root refusal).
+ * checkout keeps the identity every caller compares against.
  *
  * @internal
  * @packageDocumentation

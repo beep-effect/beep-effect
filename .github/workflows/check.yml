@@ -89,36 +89,6 @@ jobs:
         shell: bash
         run: beep ci change-profile
 
-  pr-size:
-    name: PR Size Label
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - *connect-limit
-      - name: Checkout repository
-        id: checkout
-        continue-on-error: true
-        env:
-          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
-          GIT_HTTP_LOW_SPEED_TIME: "20"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - *checkout-again
-
-      - name: Setup monorepo CI
-        uses: ./.github/actions/setup-monorepo-ci
-      - name: Replace PR size label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: bun run beep ci pr-size "$PR_NUMBER"
-
   heavy:
     name: Heavy
     needs: [change-profile]
@@ -536,7 +506,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
@@ -1495,7 +1465,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
@@ -2082,11 +2052,9 @@ jobs:
           if-no-files-found: warn
 
   # One verdict over the checks a merge needs. It reads the shard jobs, not the
-  # joins Lint, Test Unit and Test Integration: those are skipped when all is
+  # joins Lint, Property Laws, Test Unit and Test Integration: those are skipped when all is
   # well. A job may be skipped only for a reason the plan states, and a missing,
-  # held or cancelled result is red. Lint Policy and Build are printed and do
-  # not decide. A draft and a pull request from a fork run no heavy lane, so
-  # both are red here.
+  # held or cancelled result is red. Drafts and forks run no heavy lanes and stay red.
   gate:
     name: Gate
     needs:
@@ -2101,6 +2069,10 @@ jobs:
       - test-integration-shard
       - commitlint
       - sast
+      - docs-policy
+      - coverage-regression
+      - property-laws-shard
+      - fallow-advisory
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -2124,6 +2096,9 @@ jobs:
               def job($name; $id; $may_skip):
                 result($id) as $found
                 | row($name; $found == "success" or ($found == "skipped" and $may_skip); $found);
+              def profiled($name; $id; $runs):
+                result($id) as $found
+                | row($name; $found == (if $runs then "success" else "skipped" end); $found);
               def half($partitions; $found):
                 $found == (if $partitions == [] then "skipped" else "success" end);
               def irrelevant($lane): output("change-profile"; $lane + "_relevant") == "false";
@@ -2139,14 +2114,14 @@ jobs:
             | result("test-integration-shard") as $integration_found
             | result("heavy") as $heavy_found
             | (output("heavy"; "lane_results") | parsed | if type == "object" then . else {} end) as $lanes
-            | def lane($name; $id; $may_skip):
+            | def lane($name; $id):
                 ($lanes[$id] // "missing") as $found
                 | if $heavy_lanes_run != "true" then row($name; false; "not run for a draft or a fork")
                   elif $docs then
                     row($name;
                       ($heavy_found == "success" or $heavy_found == "skipped") and all($lanes[]; . == "skipped");
                       "documentation only, heavy " + $heavy_found)
-                  else row($name; $found == "success" or ($found == "skipped" and $may_skip); $found)
+                  else row($name; $found == "success"; $found)
                   end;
               [
                 row("Change Profile";
@@ -2155,8 +2130,15 @@ jobs:
                 job("Repo Sanity"; "verify"; false),
                 job("Codegen Drift"; "codegen"; $docs or irrelevant("codegen")),
                 job("Lint"; "lint-shard"; $docs),
-                lane("Heavy / Check"; "check"; false),
-                lane("Heavy / Doctest"; "doctest"; false),
+                job("Heavy"; "heavy"; $docs),
+                lane("Heavy / Check"; "check"),
+                lane("Heavy / Doctest"; "doctest"),
+                lane("Heavy / Lint Policy"; "lint-policy"),
+                lane("Heavy / Build"; "build"),
+                profiled("Docs Policy"; "docs-policy"; $docs),
+                profiled("Heavy / Coverage Regression"; "coverage-regression"; $docs | not),
+                profiled("Property Laws"; "property-laws-shard"; $docs | not),
+                profiled("Fallow Advisory Envelopes"; "fallow-advisory"; $docs | not),
                 row("Test Unit";
                   $planned and $unit != null and $hosted != null and $overflow != null
                     and ($hosted + $overflow | sort) == ($unit | sort)
@@ -2173,7 +2155,6 @@ jobs:
                 job("SAST"; "sast"; $docs or irrelevant("sast"))
               ] as $rows
             | ($rows[] | "\(if .green then "green" else "RED  " end) \(.name): \(.found)"),
-              ("lint-policy", "build" | "info  \(.): \($lanes[.] // "missing")"),
               (if all($rows[]; .green) then "Gate: green" else "Gate: red" end)' <<<"$NEEDS")"
           printf '%s\n' "$report"
           [[ "${report##*$'\n'}" == "Gate: green" ]]

@@ -1,5 +1,5 @@
 /**
- * Register deleted package names and remove them during
+ * Remove a retired name during
  * `create-package --reuse-retired-name`.
  *
  * The retired registry (`ledgers/retired-packages.json`) is the
@@ -14,11 +14,7 @@
  * @since 0.0.0
  */
 
-import {
-  RETIRED_REGISTRY_PATH,
-  RetiredPackageRecord,
-  RetiredPackagesRegistry,
-} from "@beep/repo-cli-kit/cli/RetiredPackages";
+import { RETIRED_REGISTRY_PATH, RetiredPackagesRegistry } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { DomainError } from "@beep/repo-utils";
 import { A, Str } from "@beep/utils";
 import * as Effect from "effect/Effect";
@@ -29,41 +25,6 @@ import * as S from "effect/Schema";
 const RetiredPackagesRegistryFromJsonString = S.fromJsonString(RetiredPackagesRegistry, { space: 2 });
 const decodeRegistryJson = S.decodeEffect(RetiredPackagesRegistryFromJsonString);
 const encodeRegistryJson = S.encodeEffect(RetiredPackagesRegistryFromJsonString);
-
-const updateRegistry = (retire: boolean) =>
-  Effect.fn("RetiredNameRegistry.updateRegistry")(function* (repoRoot: string, packageName: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const registryPath = path.join(repoRoot, RETIRED_REGISTRY_PATH);
-    const exists = yield* fs.exists(registryPath);
-    const registry = exists
-      ? yield* fs
-          .readFileString(registryPath)
-          .pipe(
-            Effect.flatMap(decodeRegistryJson),
-            Effect.mapError(DomainError.newCause(`Failed to read or decode "${registryPath}"`))
-          )
-      : RetiredPackagesRegistry.make({ packages: [] });
-    const updated = retire
-      ? A.append(
-          registry.packages,
-          RetiredPackageRecord.make({ name: packageName, rationale: "Workspace package retired by delete-package." })
-        )
-      : A.filter(registry.packages, (record) => !Str.equivalence(record.name, packageName));
-
-    if (A.length(updated) === A.length(registry.packages)) {
-      return false;
-    }
-
-    if (!exists) yield* fs.makeDirectory(path.dirname(registryPath), { recursive: true });
-    const next = yield* encodeRegistryJson(RetiredPackagesRegistry.make({ packages: updated })).pipe(
-      Effect.mapError(DomainError.newCause(`Failed to encode "${registryPath}"`))
-    );
-    yield* fs
-      .writeFileString(registryPath, `${next}\n`)
-      .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${registryPath}"`)));
-    return true;
-  });
 
 /**
  * Remove one retired package entry from the retirement registry.
@@ -85,20 +46,31 @@ const updateRegistry = (retire: boolean) =>
  * @category utilities
  * @since 0.0.0
  */
-export const removeRetiredPackageName = updateRegistry(false);
+export const removeRetiredPackageName = Effect.fn("RetiredNameRegistry.removeRetiredPackageName")(function* (
+  repoRoot: string,
+  packageName: string
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const registryPath = path.join(repoRoot, RETIRED_REGISTRY_PATH);
+  if (!(yield* fs.exists(registryPath))) return false;
+  const registry = yield* fs
+    .readFileString(registryPath)
+    .pipe(
+      Effect.flatMap(decodeRegistryJson),
+      Effect.mapError(DomainError.newCause(`Failed to read or decode "${registryPath}"`))
+    );
+  const updated = A.filter(registry.packages, (record) => !Str.equivalence(record.name, packageName));
 
-/**
- * Reserve a deleted workspace name in the retirement registry.
- *
- * **Example** (Reserve a name)
- *
- * ```ts
- * import { retirePackageName } from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry"
- * import * as Effect from "effect/Effect"
- * console.log(Effect.isEffect(retirePackageName("/repo", "@beep/probe"))) // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const retirePackageName = updateRegistry(true);
+  if (A.length(updated) === A.length(registry.packages)) {
+    return false;
+  }
+
+  const next = yield* encodeRegistryJson(RetiredPackagesRegistry.make({ packages: updated })).pipe(
+    Effect.mapError(DomainError.newCause(`Failed to encode "${registryPath}"`))
+  );
+  yield* fs
+    .writeFileString(registryPath, `${next}\n`)
+    .pipe(Effect.mapError(DomainError.newCause(`Failed to write "${registryPath}"`)));
+  return true;
+});

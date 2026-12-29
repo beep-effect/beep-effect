@@ -14,7 +14,7 @@ enforcedBy:
   - test/pr-merge.test.ts#asks the reservation helper about the commit it merges
 ---
 
-`src/commands/Pr/internal` holds the merge decision. `beep pr merge` prints all of them and has no input for a stack, a relaxed merge or an open window. It holds on `mergeable-unknown`, `base-not-main`, `stacked` and `reviewer-required`, reads the threads again last, and refuses an environment that shortens the window.
+`src/commands/Pr/internal` holds the merge decision. `beep pr merge` prints all of them and has no input for a stack, a required-check override or an open window. It holds on `mergeable-unknown`, `base-not-main`, `stacked` and `reviewer-required`, reads the threads again last, and refuses an environment that shortens the window.
 
 A stacked pull request holds. While main's rules require `beep-reviewer`, every pull request holds, because the new command does not check which app reported that check. The merge command asks the workstation's merge reservations before the merge call. For a check named `Gate` only `success` counts as green, since GitHub lets a skipped or neutral required check pass.
 

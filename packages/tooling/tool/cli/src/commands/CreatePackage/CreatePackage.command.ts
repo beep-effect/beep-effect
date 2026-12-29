@@ -737,8 +737,7 @@ const refreshBunLockfile = Effect.fn("CreatePackage.refreshBunLockfile")(functio
  * **Details**
  *
  * - Every create checks the retired-name registry, dry runs included. `--reuse-retired-name`
- *   reuses a retired name and removes its registry entry, since a live package listed as retired
- *   would also block a later `delete-package` of the recreated name.
+ *   reuses a retired name and removes its registry entry, so no live package is listed as retired.
  * - A library ships one alias smoke test: its entry point starts as an empty barrel, and the
  *   per-package test typecheck fails without a test file. The runtime-proof app has no root
  *   package alias, so it keeps an empty `test/` placeholder.

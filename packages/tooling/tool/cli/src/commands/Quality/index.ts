@@ -11,13 +11,6 @@
  */
 export { qualityFallowCommand } from "./FallowQuality.command.ts";
 /**
- * Turbo scoped-config proof harness exports.
- *
- * @category utilities
- * @since 0.0.0
- */
-export * from "./internal/TurboConfigProof.ts";
-/**
  * Per-lane Turbo input digests folded from run summaries (C3.6).
  *
  * @category utilities

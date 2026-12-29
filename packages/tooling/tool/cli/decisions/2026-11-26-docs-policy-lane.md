@@ -7,4 +7,4 @@ governs:
 enforcedBy: []
 ---
 
-A documentation-only diff runs the root Turbo tasks a documentation change can fail (`DOCS_POLICY_ROOT_TASKS` in `src/commands/Ci/DocsPolicy.ts`). `test/ci-docs-policy.test.ts` derives that list from the task inputs in `turbo.json`, and every other task whose inputs match documentation carries a stated reason. The job is not a required context.
+A documentation-only diff runs the root Turbo tasks a documentation change can fail (`DOCS_POLICY_ROOT_TASKS` in `src/commands/Ci/DocsPolicy.ts`). `test/ci-docs-policy.test.ts` derives that list from the task inputs in `turbo.json`, and every other task whose inputs match documentation carries a stated reason. Gate requires this job on documentation-only diffs and expects it to skip on code changes.
