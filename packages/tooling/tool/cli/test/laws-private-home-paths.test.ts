@@ -581,8 +581,8 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
         ];
         const prunablePackets = [PacketRoot.make("goals/pruned")];
         const skippedWith = Effect.fnUntraced(function* (declaration: string) {
-          yield* fs.makeDirectory(path.join(root, "standards"), { recursive: true });
-          yield* fs.writeFileString(path.join(root, "standards/checkout-prune.jsonc"), declaration);
+          yield* fs.makeDirectory(path.join(root, "ledgers"), { recursive: true });
+          yield* fs.writeFileString(path.join(root, "ledgers/checkout-prune.jsonc"), declaration);
           const summary = yield* runPrivateHomePaths(
             PrivateHomePathsOptions.make({ cwd: root, strictCheck: true, exemptions, prunablePackets })
           );

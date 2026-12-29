@@ -271,7 +271,7 @@ describe("checkout prune findings", () => {
     });
     strictEqual(
       error.message,
-      'standards/checkout-prune.jsonc: prune entry "docs/demo" matches live path docs/demo/guide.md; prune entry "packages/drivers/live" names @beep/live, a workspace the checkout still holds; a prune entry may name only what the checkout removed, so remove the path or narrow the entry (an owned or keep entry may match a live path)'
+      'ledgers/checkout-prune.jsonc: prune entry "docs/demo" matches live path docs/demo/guide.md; prune entry "packages/drivers/live" names @beep/live, a workspace the checkout still holds; a prune entry may name only what the checkout removed, so remove the path or narrow the entry (an owned or keep entry may match a live path)'
     );
   });
 });

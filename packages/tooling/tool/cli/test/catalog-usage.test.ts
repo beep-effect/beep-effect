@@ -492,7 +492,7 @@ describe("catalog usage", () => {
             },
             packages: fixtureLockfile,
           });
-          const declare = (declaration: unknown) => writeJson(tmpDir, "standards/checkout-prune.jsonc", declaration);
+          const declare = (declaration: unknown) => writeJson(tmpDir, "ledgers/checkout-prune.jsonc", declaration);
           const keysOf = (findings: ReadonlyArray<{ readonly catalog?: string; readonly key: string }>) =>
             A.map(findings, (finding) => `${finding.catalog ?? ""}:${finding.key}`);
 

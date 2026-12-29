@@ -23,7 +23,7 @@ backfill/reconciliation report before heartbeats resume.
 1. The user-approved graduation objective and
    [`BRIEF.md`](../law-docketing-patent-spine/research/solo-firm-docketing/BRIEF.md).
 2. `AGENTS.md`, `CLAUDE.md`, and required skills.
-3. `standards/ARCHITECTURE.md` and governing package standards.
+3. `docs/architecture.md` and governing package standards.
 4. This `SPEC.md`.
 5. `PLAN.md`.
 6. `GOAL.md`.

@@ -21,7 +21,7 @@
 | Verdict | A recorded review decision |
 | Answer | A response to a question raised during review |
 | Practice day | The local day used to schedule the daily notice |
-| Outbox | Separate service for guarded drafts, sending and calendar writes |
-| Send intent | Audit record persisted before sending a draft |
+| Outbox | Service for drafts and calendar writes. A person sends mail from Outlook |
+| Send refusal | The outbox declines a draft send even when the stored content matches |
 
 For storage formats and dependency direction see [architecture](../architecture.md).

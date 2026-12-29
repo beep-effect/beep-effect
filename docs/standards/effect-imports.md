@@ -28,7 +28,14 @@ Check the installed package exports and the reference source under
 `.repos/effect` before changing a path. A module marked `@stability unstable`
 is available for production use. Review its API on upgrade.
 
-Use `effect/Arbitrary`, the leaves under `effect/http-api/` and the
-individual families under `effect/crypto/`. The old unstable directory
-prefix is gone. Keep vendor patch context and historical secret-scan
-fingerprints byte-for-byte intact.
+## Retired paths
+
+| Retired | Current |
+| --- | --- |
+| `effect/unstable/<m>` | `effect/<m>` |
+| `effect/unstable/httpapi` | `effect/http-api` followed by the public leaf |
+| `effect/Crypto` | `effect/crypto/<Family>`, such as `effect/crypto/Digest` |
+
+Use `effect/Arbitrary` for arbitrary generation. Keep retired paths and their
+heading fragments out of tracked text except for this mapping, vendor patch
+context and historical secret-scan fingerprints.

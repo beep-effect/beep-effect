@@ -14,7 +14,7 @@ and graph bundles stay outside it.
 | --- | --- |
 | A message becoming a tentative calendar entry | [Practice service](apps/practice-service/README.md) |
 | Matter lookup and access checks | [Graph server](apps/practice-kg-mcp/README.md) |
-| Drafts, attachments and guarded sending | [Microsoft 365 outbox](packages/drivers/m365-mcp/README.md) |
+| Why the outbox checks drafts and refuses automated sending. A person sends from Outlook | [Microsoft 365 outbox](packages/drivers/m365-mcp/README.md) |
 | Practice rules and their adapters | [Architecture](docs/architecture.md) |
 | Reusable values and infrastructure | [Foundation](packages/foundation/) and [drivers](packages/drivers/) |
 | The public websites | [Beep](apps/beep-effect-web/) and [OIP](apps/oip-web/) |

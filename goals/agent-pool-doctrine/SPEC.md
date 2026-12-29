@@ -25,7 +25,7 @@ The hook pulse adapter (D9, D13, D14, D19), its ledger and the metrics package w
 
 ## Source Hierarchy
 
-1. `AGENTS.md` (repo laws) and `standards/ARCHITECTURE.md`.
+1. `AGENTS.md` (repo laws) and `docs/architecture.md`.
 2. [`DECISIONS.md`](./research/cursor-agent-pool/DECISIONS.md) D1–D21 and [`BRIEF.md`](./research/cursor-agent-pool/BRIEF.md).
 3. [explorations/cursor-agent-pool/RESEARCH.md](https://github.com/beep-effect/beep-effect-goals-archive/blob/main/explorations/cursor-agent-pool/RESEARCH.md) and its `research/2026-09-16-L{1,2,3,4}-brief.md` for
    facts (prices, flags, hook events, sandbox rules); every cited fact carries its brief URL.

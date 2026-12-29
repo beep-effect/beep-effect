@@ -1133,7 +1133,7 @@ export const coverageSelfJudgeExclusion: {
  * turning `main` red after the merge.
  *
  * A goal or exploration path is coverage-inert: no test reads a packet.
- * Markdown under `standards/` is coverage-inert. Tests read the inventories under `ledgers/`.
+ * Tests read the inventories under `ledgers/`.
  *
  * **Gotchas**
  *

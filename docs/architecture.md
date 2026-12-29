@@ -31,8 +31,8 @@ describe what matched. A docket number alone can match several matters.
 Keep ambiguity in the result. A matching reference alone grants no access.
 
 The [outbox](../packages/drivers/m365-mcp/README.md) has separate authority.
-Only its guarded send tool can send. It checks the stored draft and the actual
-attachment bytes, then records intent before calling the driver.
+Automated sending is disabled. The send tool checks the stored draft and
+attachment bytes, then refuses even a match. A person sends from Outlook.
 
 ## What must survive an upgrade
 
@@ -95,7 +95,8 @@ dependencies within the workspace, subject to narrower package rules.
 
 Tooling adapters keep vendor types out of CLI contracts. Tooling may never
 import a law package or an app. Keep deployment programs distinct from app
-runtime code. The OIP deployment uses Alchemy, the graph app uses the bundle
+runtime code. The deployment in `apps/oip-web` uses Alchemy. Its Next.js
+configuration lives in the app. The graph app uses the bundle
 builder and the drawing generator uses the code generation kit. These
 exceptions give no other module permission to import tooling.
 
@@ -132,11 +133,11 @@ private. For new files choose the ending by responsibility.
 
 ## Public names
 
-The public origin is `https://beep-effect.com`. Reserve `/ns/` for identity
-dereferencing and `/taxonomy` for discovery. Keep authenticated services on
-subdomains. Construct IRIs with `@beep/identity` and public URLs in
-[the public site](../apps/beep-effect-web/). The site's origin followed by
-`/ns/` must equal the identity authority. Never derive that authority from an
+Reserve `/ns/` for identity dereferencing and `/taxonomy` for discovery. Keep authenticated services on
+subdomains. Construct IRIs with `@beep/identity`. Read the public origin from
+`PublicOrigin` in `apps/beep-effect-web/src/PublicOrigin.schema.ts`, never
+repeat its literal elsewhere and keep the module browser-safe.
+The site's origin followed by `/ns/` must equal the identity authority. Never derive that authority from an
 environment variable or import the app from identity.
 
 Changing a reserved route requires a decision. The other reserved paths are

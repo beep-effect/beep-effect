@@ -11,6 +11,16 @@ changing files. Preserve unrelated changes and other sessions' checkouts.
 T3 manages its own worktrees. Keep other lanes in the sibling worktrees
 directory. Never put a checkout under temporary storage.
 
+In a shared worktree, assign one lane to each file. Never use `git stash`,
+`git checkout -- .` or `git reset --hard`. Never switch branches while others
+are writing. These operations affect every writer.
+
+After merge, leave T3 worktrees to T3. Retire other lanes from the main checkout
+with `bun run beep worktree remove <name> --archive --delete-branch`.
+Restore the archive ref into a fresh checkout first. Recover its archived
+`.beep` material after manifest validation with
+`bun run beep worktree restore-material <archive> <restore-path>`.
+
 Install with `bun install --frozen-lockfile`. A trusted checkout installed
 without lifecycle scripts needs `bun run prepare` before checks. The
 [toolchain runbook](../runbooks/typescript-toolchain.md) explains the compiler patch.

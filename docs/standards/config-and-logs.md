@@ -30,7 +30,7 @@ through the operation. Keep labels bounded so repeated work can be counted.
 
 Apply the stricter package policy when one exists. Practice service logs and
 spans carry only IDs, counts and stages. An audit record has its own storage
-and access rules. Logging a send attempt cannot replace the persisted intent.
+and access rules. Logging an outbox refusal cannot replace its audit record.
 
 Filter attributes before an SDK or a tool framework can attach raw input.
 In particular, tool dispatch can annotate the active span before decoding.

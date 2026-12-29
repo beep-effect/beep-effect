@@ -898,7 +898,7 @@ export const checkoutInventoryOf: {
  * the checkout lacks holds none. Workspaces come from workspace discovery, so
  * a pruned member whose root pattern names a missing directory is simply not
  * listed, and a checkout without a root `package.json` has none. The
- * declaration is `standards/checkout-prune.jsonc` when the
+ * declaration is `ledgers/checkout-prune.jsonc` when the
  * checkout ships one; an invalid file fails, as does a prune entry that
  * matches a live path (see {@link checkoutInventoryOf}). A declared workspace
  * counts as pruned only when its name is not discovered and its directory

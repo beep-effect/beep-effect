@@ -1790,8 +1790,8 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
   describe("identity-registry lint in a trimmed checkout", { concurrent: false }, () => {
     const declare = Effect.fnUntraced(function* (declaration: unknown) {
       const fs = yield* FileSystem.FileSystem;
-      yield* fs.makeDirectory("standards", { recursive: true });
-      yield* fs.writeFileString("standards/checkout-prune.jsonc", `${encodeJson(declaration)}\n`);
+      yield* fs.makeDirectory("ledgers", { recursive: true });
+      yield* fs.writeFileString("ledgers/checkout-prune.jsonc", `${encodeJson(declaration)}\n`);
     });
     const lintOutcome = Effect.gen(function* () {
       const exit = yield* Effect.exit(runLintCommand(["identity-registry"]));

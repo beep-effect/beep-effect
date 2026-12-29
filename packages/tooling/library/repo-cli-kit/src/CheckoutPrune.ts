@@ -4,7 +4,7 @@
  * **Details**
  *
  * A trimmed checkout or downstream fork may carry one optional tracked file,
- * `standards/checkout-prune.jsonc`, naming what it changed relative to the
+ * `ledgers/checkout-prune.jsonc`, naming what it changed relative to the
  * full repository. A prune entry names a path the checkout removed, an owned
  * entry a path it replaced with its own content, and a keep entry carves a
  * path out of a broader prune or owned glob, or out of a product leaf. Each
@@ -59,13 +59,13 @@ const $I = $RepoCliKitId.create("CheckoutPrune");
  * ```ts
  * import { CHECKOUT_PRUNE_DECLARATION_PATH } from "@beep/repo-cli-kit/CheckoutPrune"
  *
- * console.log(CHECKOUT_PRUNE_DECLARATION_PATH) // "standards/checkout-prune.jsonc"
+ * console.log(CHECKOUT_PRUNE_DECLARATION_PATH) // "ledgers/checkout-prune.jsonc"
  * ```
  *
  * @category constants
  * @since 0.0.0
  */
-export const CHECKOUT_PRUNE_DECLARATION_PATH = "standards/checkout-prune.jsonc";
+export const CHECKOUT_PRUNE_DECLARATION_PATH = "ledgers/checkout-prune.jsonc";
 
 const gitGlobOptions = {
   dot: true,
@@ -354,7 +354,7 @@ export const emptyCheckoutPruneDeclaration: CheckoutPruneDeclaration = CheckoutP
  * import { CheckoutPruneDeclarationError } from "@beep/repo-cli-kit/CheckoutPrune"
  *
  * const error = CheckoutPruneDeclarationError.make({
- *   path: "standards/checkout-prune.jsonc",
+ *   path: "ledgers/checkout-prune.jsonc",
  *   message: "missing version",
  * })
  * console.log(error._tag) // "CheckoutPruneDeclarationError"
@@ -453,7 +453,7 @@ export class CheckoutPruneFindingsError extends S.TaggedError<
    * const error = CheckoutPruneFindingsError.make({
    *   findings: [CheckoutPruneFinding.make({ path: "docs/demo", live: "docs/demo/guide.md" })],
    * })
-   * console.log(error.message.startsWith("standards/checkout-prune.jsonc")) // true
+   * console.log(error.message.startsWith("ledgers/checkout-prune.jsonc")) // true
    * ```
    *
    * @returns The declaration path, then each finding, then the remedy.
@@ -729,7 +729,7 @@ export const decodeCheckoutPruneDeclaration = (
  *
  * **Details**
  *
- * A checkout without `standards/checkout-prune.jsonc` has the empty
+ * A checkout without `ledgers/checkout-prune.jsonc` has the empty
  * declaration. A present file that cannot be read or decoded fails.
  *
  * **Example** (Compose the declaration read)

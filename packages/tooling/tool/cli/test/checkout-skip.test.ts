@@ -140,7 +140,7 @@ it.layer(NodeTestLayer, { concurrent: false, timeout: "30 seconds" })(
                 owned: scenario.owned ? [entry] : [],
                 keep: scenario.keep ? [{ path: file, why: "Keep the original assertion" }] : [],
               });
-              yield* write("standards/checkout-prune.jsonc", declarationText);
+              yield* write("ledgers/checkout-prune.jsonc", declarationText);
               if (scenario.present) yield* write(file, "replacement with stale upstream content");
               const inventory = yield* loadCheckoutInventory(
                 root,

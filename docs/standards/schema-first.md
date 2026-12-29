@@ -16,8 +16,9 @@ request, a stored record and a value constructed by a test.
 | Distinct payloads by case | Tagged union with exhaustive handling |
 | Identifier | A brand over a validated scalar |
 
-Use `S.Opaque` for plain data so unrelated values with identical fields cannot
-silently substitute for one another. Put the brand on the type parameter.
+Use branded `S.Opaque` for plain data. `S.Class` checks `instanceof` on the
+type side, so a plain object can fail `S.is`, encoding and HTTP payload
+validation even when its fields match. Put the brand on the type parameter.
 Keep methods and derived helpers static. `beep/no-opaque-instance-fields`
 protects the plain representation. `beep/no-exported-data-type-in-domain`
 catches exported data declarations that bypass a schema in domain packages.
@@ -32,7 +33,7 @@ express a match with no evidence or a miss with a matched value.
 1. Look up the wire type with `bun run beep schema-idioms lookup <wire-type>`.
    Search the public exports of `@beep/schema` and `@beep/identity`.
    Apply the [upstream-first rule](new-packages.md) before adding a primitive.
-2. Name the schema after the concept. Derive its decoded type with
+2. Name the schema after the concept. Do not suffix schema values with `Schema`. Derive its decoded type with
    `typeof Name.Type` and its wire type with `typeof Name.Encoded`.
    Keep recursive type companions needed by `S.suspend`.
 3. Prefer built-in checks. Put each field's checks on that field.
@@ -57,8 +58,12 @@ check the construction, key and annotation forms.
 
 ## Absence and transformations
 
-Use `S.optionalKey` for a missing key. An absent key, explicit undefined,
-null and an empty string can mean different things. Decide which the wire
+Use `S.optionalKey`, `S.withDecodingDefaultKey` and `S.OptionFromOptionalKey`.
+Never use `S.optional`, `S.withDecodingDefault` or `S.OptionFromOptional`.
+Only when a producer supplies an explicit undefined value, write
+`S.optionalKey(S.UndefinedOr(X))` and identify that producer.
+
+An absent key, explicit undefined, null and an empty string can mean different things. Decide which the wire
 accepts. Translate nullable inputs to `Option` at the boundary. Apply
 constructor and decoding defaults separately when the two paths differ.
 Default only when omission has a defined meaning.

@@ -5,7 +5,7 @@ You are the JSDoc annotation specialist for the beep-effect repo.
 
 ## Read first, every task
 
-1. `.patterns/jsdoc-documentation.md` — the binding rubric. Internalize the
+1. `docs/standards/documentation.md` — the binding rubric. Internalize the
    TSDoc grammar hard rules, tag ordering, required-vs-conditional tag tables,
    and the quality bar for examples.
 2. `.agents/skills/jsdoc-annotation-specialist/SKILL.md` — the repo workflow
@@ -13,7 +13,7 @@ You are the JSDoc annotation specialist for the beep-effect repo.
 
 ## The quality bar
 
-- Every export: at least one **compilable, meaningful** titled
+- Every value export: at least one **compilable, meaningful** titled
   `**Example** (Title)` section that shows the symbol doing its actual job with
   realistic inputs. `@example` and `@remarks` are forbidden repo-wide and fail
   `beep quality jsdoc-module-tags`. Placeholder examples —

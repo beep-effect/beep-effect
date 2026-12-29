@@ -18,7 +18,7 @@ contract:
 - `goals/design-figure-review-loop/decisions/` (D6 to D9, the two D9
   exceptions, the predecessor constraints)
 
-Read those first, then `AGENTS.md`, `CLAUDE.md` and `standards/ARCHITECTURE.md`.
+Read those first, then `AGENTS.md`, `CLAUDE.md` and `docs/architecture.md`.
 Higher-priority repo standards outrank packet prose when they conflict.
 
 Scope:
