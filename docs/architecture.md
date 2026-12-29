@@ -104,30 +104,38 @@ Check the boundaries in Fallow and the dependencies in workspace manifests.
 Review Layer wiring separately. A valid import alone cannot prove that two
 loops have independent lifetimes or that a service uses the intended credential.
 
-## Starting the graph and ingestion rewrite
+## Business slice migration
 
-Keep existing law code in place. Start new graph and corpus ingestion work in
-the following layout. These paths describe the rewrite.
+Migrate the existing practice packages by responsibility. Matters owns
+references, lookup and access. Intake owns messages, deadlines and notices.
+Review owns questions, verdicts, locks and the queue. Preserve existing
+readers and stored identifiers during the move.
 
-| Under `packages/` | Owns | May depend on beyond foundation |
-| --- | --- | --- |
-| `kernel` | Shared identifiers and matter reference rules | Nothing |
-| `matters/contract` | Lookup and mentions, their requests, results, match labels and attribution | Kernel |
-| `matters/host` | Catalog, bundle, families, correspondents, matter wall and MCP tools | Contracts, kernel, drivers |
-| `intake/domain` | Docket, review and notice ports, handlers, rules and values | Contracts and kernel |
-| `intake/host` | Adapters, MCP tools and file stores | Own domain, contracts, kernel, drivers |
-| `patents` | Patent-specific rules and values | Use the same contract, domain and host boundaries |
+Use `packages/<slice>/<layer>` and `@beep/<slice>-<layer>`. The following
+rows describe dependencies between layers. Each package can use its own
+modules, the shared kernel and permitted foundation code.
 
-Cross contexts through contracts. Promote a value into a contract only when
-a different context reads it. Keep host-only values in the host. Join matters
-and intake in the practice service. Use public subpaths and keep internals
-private. For new files choose the ending by responsibility.
+| Importer | Other layers it can use |
+| --- | --- |
+| Contract | None |
+| Domain | Its own contract |
+| Host | Its own domain and contract, foreign contracts and drivers |
+| Local | Its own domain and contract, and drivers |
+| Web | Its own domain, contract and local layer, UI and browser-safe driver entry points |
+
+Intake describes a question in its own domain vocabulary. Its host translates
+that request into the public Review contract. Importing the Review domain
+directly would couple Intake to Review's model. The same boundary applies to
+type imports. Applications compose hosts. Promote a value to the kernel only
+when it has the same meaning across slices.
+
+Choose the file ending by responsibility. Examples include the following.
 
 | Area | Endings before `.ts` |
 | --- | --- |
 | Kernel | `rules`, `id`, `errors`, `schema` |
 | Contract | `value`, `id`, `payload`, `rejection`, `port`, `rules` |
-| Domain | `port`, `handler`, `rules`, `schema`, `rejection`, `memory`, `value` |
+| Domain | `command`, `event`, `aggregate`, `decision`, `rejection`, `value` |
 | Host | `adapter`, `mcp`, `config`, `host`, `test-layer`, `schema`, `errors`, `rules` |
 | App | `main`, `layer`, `config`, `data` |
 
