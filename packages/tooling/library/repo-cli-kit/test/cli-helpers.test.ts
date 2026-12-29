@@ -18,7 +18,6 @@ import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { isWithinRoot } from "@beep/repo-cli-kit/PathContainment";
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec";
-import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
 import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { mentionsAnyToken, mentionsRepoPath, mentionsToken, shadowPrefixesFor } from "@beep/repo-cli-kit/WholeToken";
 import { describe, expect, it } from "@effect/vitest";
@@ -337,20 +336,6 @@ describe("WholeToken", () => {
     expect(mentionsTarget("working-directory: packages/tooling/deploy/budget")).toBe(true);
     expect(mentionsTarget('"path": "./packages/tooling/deploy/budget"')).toBe(true);
     expect(mentionsTarget("deploy/package.json")).toBe(false);
-  });
-});
-
-describe("schema/Uuid", () => {
-  const decode = S.decodeUnknownOption(UUID);
-
-  it("trims and accepts an RFC 4122 UUID", () => {
-    assertSome(decode(" 123e4567-e89b-12d3-a456-426614174000 "), "123e4567-e89b-12d3-a456-426614174000");
-  });
-
-  it("rejects empty and malformed strings", () => {
-    assertNone(decode("   "));
-    assertNone(decode("not-a-uuid"));
-    assertNone(decode(42));
   });
 });
 

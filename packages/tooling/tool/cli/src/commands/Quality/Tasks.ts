@@ -53,7 +53,6 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import { constant, dual, flow, pipe } from "effect/Function";
 import * as Glob from "effect/Glob";
-import * as HashSet from "effect/HashSet";
 import * as Inspectable from "effect/Inspectable";
 import * as Match from "effect/Match";
 import * as MutableHashMap from "effect/MutableHashMap";
@@ -124,13 +123,6 @@ import {
   MAX_QUARANTINED_TASKS_PER_LANE,
   standaloneQuarantineRerunStep,
 } from "./internal/FlakeQuarantine.ts";
-import {
-  explainLaneProofRefusal,
-  hasReusableLaneProof,
-  persistLaneProofs,
-  prepareLaneProofSession,
-  renderLaneProofRefusal,
-} from "./internal/LaneProofReuse.ts";
 import { LINT_POLICY_TARGET_TASKS, lintPolicyAffectedTargetsFromDryRun } from "./internal/LintPolicyTargets.ts";
 import { recordQuarantineHistory } from "./internal/QuarantineHistory.ts";
 import {
@@ -144,9 +136,7 @@ import { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFaile
 import {
   localQualityConcurrencyPlan,
   provideQualityConcurrency,
-  QualityConcurrency,
   qualityConcurrencyPlan,
-  resolveLiveQualityConcurrencyPlan,
   VITEST_MAX_WORKERS_ENV,
 } from "./Quality.plan.ts";
 import {
@@ -185,7 +175,6 @@ import type { CompilerIdentityMismatch } from "../Gate/Toolchain.identity.ts";
 import type { CoverageSnapshotEntry } from "./internal/CoverageRegression.ts";
 import type { CoverageAffectedScope, CoverageBaselineRowDelta, CoverageScopeMode } from "./internal/CoverageScope.ts";
 import type { FlakeQuarantineTask } from "./internal/FlakeQuarantine.ts";
-import type { LaneProofSession } from "./internal/LaneProofReuse.ts";
 import type { LintPolicyAffectedTargets } from "./internal/LintPolicyTargets.ts";
 import type { TurboLaneDigest } from "./internal/TurboLaneDigest.ts";
 import type { UnexpectedQualityTaskFailure } from "./Quality.errors.ts";
@@ -375,66 +364,6 @@ const parseTestLaneSelection = (args: ReadonlyArray<string>): TestLaneSelectionS
  * @since 0.0.0
  */
 export const parseTestLaneSelectionForTesting = parseTestLaneSelection;
-
-const VALUELESS_TEST_OPTIONS = HashSet.make(
-  "--unit",
-  "--integration",
-  "--affected",
-  "--allowOnly",
-  "--coverage",
-  "--dom",
-  "--force",
-  "--globals",
-  "--hideSkippedTests",
-  "--isolate",
-  "--logHeapUsage",
-  "--passWithNoTests",
-  "--run",
-  "--ui",
-  "--watch",
-  "-w"
-);
-const isValuelessTestOption = (arg: string): boolean =>
-  HashSet.has(VALUELESS_TEST_OPTIONS, arg) || Str.startsWith("--no-")(arg) || Str.includes("=")(arg);
-const isTestNameOption = (arg: string): boolean => arg === "-t" || Str.startsWith("--testNamePattern")(arg);
-const isTestFilePath = (arg: string): boolean => /\.[cm]?[jt]sx?$/u.test(arg);
-
-/**
- * Whether a root `test` invocation names the tests to run.
- *
- * **Details**
- *
- * A name pattern selects tests anywhere. A bare word selects them after the
- * `--` delimiter, and before it only as a source file path. The word after an
- * option written without `=` is read as that option's value unless the option
- * is known to take none, so an unclear command counts as the whole suite.
- *
- * **Example** (An option value is not a selector)
- *
- * ```ts
- * import { isFocusedTestSelectionForTesting } from "./Tasks.ts"
- *
- * console.log(isFocusedTestSelectionForTesting(["--", "quality-host-budget"])) // true
- * console.log(isFocusedTestSelectionForTesting(["--", "--config=vitest.config.ts"])) // false
- * ```
- *
- * @param args - The arguments after the task name.
- * @returns True when the arguments select part of the suite.
- * @category utilities
- * @since 0.0.0
- */
-export const isFocusedTestSelectionForTesting = (args: ReadonlyArray<string>): boolean =>
-  A.reduce(args, { focused: false, forwarded: false, optionValue: false }, (state, arg) => {
-    if (arg === "--") return { ...state, forwarded: true, optionValue: false };
-    if (Str.startsWith("-")(arg))
-      return {
-        ...state,
-        focused: state.focused || isTestNameOption(arg),
-        optionValue: !isValuelessTestOption(arg),
-      };
-    const selects = !state.optionValue && (state.forwarded || isTestFilePath(arg));
-    return { ...state, focused: state.focused || selects, optionValue: false };
-  }).focused;
 
 const parseRootAuditSelection = (args: ReadonlyArray<string>): RootAuditSelectionState =>
   A.match(stripPassthroughDelimiter(args), {
@@ -2449,39 +2378,12 @@ type GithubCheckLaneOutcome = {
   readonly lane: GithubCheckWaveLane;
   readonly laneRun: O.Option<QualityTaskLaneRun>;
   readonly failures: ReadonlyArray<QualityTaskFailed>;
-  readonly reused: boolean;
 };
 
 const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function* (
   label: string,
-  lane: GithubCheckWaveLane,
-  session: O.Option<LaneProofSession>
+  lane: GithubCheckWaveLane
 ) {
-  const reusable = O.exists(session, (prepared) => hasReusableLaneProof(prepared, lane.id));
-  const activeReuse = reusable && O.exists(session, (prepared) => prepared.mode === "active");
-  if (reusable) {
-    yield* Console.log(`[lane-proof] ${activeReuse ? "reusing" : "shadow hit for"} exact lane proof: ${lane.id}`);
-  } else {
-    yield* O.match(O.flatMap(session, explainLaneProofRefusal(lane.id)), {
-      onNone: () => Effect.void,
-      onSome: flow(renderLaneProofRefusal, Console.log),
-    });
-  }
-  if (activeReuse) {
-    return {
-      lane,
-      laneRun: QualityTaskLaneRun.makeOption({
-        id: lane.id,
-        label: lane.step.label,
-        status: "reused",
-        inputDigest: O.none(),
-        commandText: O.some(commandText(lane.step.command, lane.step.args)),
-      }),
-      failures: A.empty<QualityTaskFailed>(),
-      reused: true,
-    } satisfies GithubCheckLaneOutcome;
-  }
-
   yield* Console.log(`[beep-cli] ${label}: running lane ${lane.id}`);
   const result = yield* collectQualityTaskLaneRuns(
     `${label}:${lane.id}`,
@@ -2493,47 +2395,7 @@ const runGithubCheckLane = Effect.fn("QualityTasks.runGithubCheckLane")(function
     lane,
     laneRun: A.head(result.report.lanes),
     failures: result.failures,
-    reused: false,
   } satisfies GithubCheckLaneOutcome;
-});
-
-const githubCheckLaneProofSuccess = (
-  outcome: GithubCheckLaneOutcome
-): O.Option<readonly [lane: GithubCheckWaveLane, durationMs: number]> =>
-  outcome.reused ||
-  O.exists(outcome.laneRun, (run) => run.status === "skipped") ||
-  A.isReadonlyArrayNonEmpty(outcome.failures)
-    ? O.none()
-    : O.some([
-        outcome.lane,
-        pipe(
-          outcome.laneRun,
-          O.flatMap((laneRun) => laneRun.durationMs),
-          O.getOrElse(() => 0)
-        ),
-      ]);
-
-const advanceGithubCheckLaneProofs = Effect.fn("QualityTasks.advanceGithubCheckLaneProofs")(function* (
-  session: O.Option<LaneProofSession>,
-  lanes: ReadonlyArray<GithubCheckWaveLane>,
-  successes: ReadonlyArray<readonly [lane: GithubCheckWaveLane, durationMs: number]>
-) {
-  if (O.isNone(session)) {
-    return session;
-  }
-  const refreshed = yield* prepareLaneProofSession(lanes, session.value.mode).pipe(
-    QualityTaskConfigurationError.mapError("Failed to refresh the lane-proof session.")
-  );
-  yield* O.match(refreshed, {
-    onNone: () => Effect.void,
-    onSome: (current) =>
-      persistLaneProofs(session.value, successes, current).pipe(
-        Effect.catch((error) =>
-          Console.error(`[lane-proof] could not persist lane proof: ${Inspectable.toStringUnknown(error)}`)
-        )
-      ),
-  });
-  return refreshed;
 });
 
 const journalGithubCheckLaneOutcome = Effect.fnUntraced(function* (
@@ -2602,8 +2464,7 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
   label: string,
   wave: GithubCheckLaneWaveSpec,
   failurePolicy: GithubCheckFailurePolicy,
-  concurrency: number,
-  session: O.Option<LaneProofSession>
+  concurrency: number
 ) {
   const failFast = GithubCheckFailurePolicy.is["fail-fast"](failurePolicy);
   const stopRequested = yield* Ref.make(false);
@@ -2640,7 +2501,7 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
       Effect.flatMap((stop) =>
         stop
           ? Effect.succeed(O.none<GithubCheckLaneOutcome>())
-          : runGithubCheckLane(label, lane, session).pipe(
+          : runGithubCheckLane(label, lane).pipe(
               Effect.tap((outcome) =>
                 failFast && A.isReadonlyArrayNonEmpty(outcome.failures) ? Ref.set(stopRequested, true) : Effect.void
               ),
@@ -2667,31 +2528,22 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
   const outcomes = A.flatten(forEach3);
   const ran = A.getSomes(outcomes);
   return {
-    activeReusableIds: A.map(
-      A.filter(ran, (outcome) => outcome.reused),
-      (outcome) => outcome.lane.id
-    ),
     failures: A.flatMap(ran, (outcome) => outcome.failures),
     laneRuns,
     skippedLaneIds: A.getSomes(
       A.map(A.zip(wave.lanes, outcomes), ([lane, outcome]) => (O.isNone(outcome) ? O.some(lane.id) : O.none()))
     ),
     stoppedAfterRed: yield* Ref.get(stopRequested),
-    successes: A.getSomes(A.map(ran, githubCheckLaneProofSuccess)),
   };
 });
 
 const githubCheckLaneRunStatus = (
   lane: GithubCheckLaneWaveSpec["lanes"][number],
-  activeReusableIds: ReadonlyArray<string>,
   failedLabels: ReadonlyArray<string>,
   skippedLaneIds: ReadonlyArray<string>
 ): GithubCheckLaneRun["status"] => {
   if (A.contains(skippedLaneIds, lane.id)) {
     return "not-run-early-stop";
-  }
-  if (A.contains(activeReusableIds, lane.id)) {
-    return "reused";
   }
   if (A.contains(failedLabels, lane.step.label)) {
     return "failed";
@@ -2713,19 +2565,14 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
   label: string,
   waves: ReadonlyArray<GithubCheckLaneWaveSpec>,
   failurePolicy: GithubCheckFailurePolicy,
-  laneProofMode?: LaneProofSession["mode"],
   concurrency = 1
 ) {
   let failures = A.empty<QualityTaskFailed>();
   let laneRuns = A.empty<GithubCheckLaneRun>();
   let qualityTaskLaneRuns = A.empty<QualityTaskLaneRun>();
   let stopped = false;
-  const allLanes = A.flatMap(waves, (wave) => wave.lanes);
-  let session = yield* prepareLaneProofSession(allLanes, laneProofMode).pipe(
-    QualityTaskConfigurationError.mapError("Failed to prepare the lane-proof session.")
-  );
 
-  for (const [waveIndex, wave] of A.map(waves, (wave, index) => [index, wave] as const)) {
+  for (const wave of waves) {
     if (stopped) {
       laneRuns = A.appendAll(
         laneRuns,
@@ -2739,16 +2586,11 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
     }
 
     const {
-      activeReusableIds,
       failures: waveFailures,
       laneRuns: waveLaneRuns,
       skippedLaneIds,
       stoppedAfterRed,
-      successes,
-    } = yield* runGithubCheckWave(`${label}:${wave.wave}`, wave, failurePolicy, concurrency, session);
-    if (A.isReadonlyArrayNonEmpty(successes) || (!stoppedAfterRed && waveIndex < A.length(waves) - 1)) {
-      session = yield* advanceGithubCheckLaneProofs(session, allLanes, successes);
-    }
+    } = yield* runGithubCheckWave(`${label}:${wave.wave}`, wave, failurePolicy, concurrency);
     const failedLabels = A.map(waveFailures, (failure) => failure.label);
     laneRuns = A.appendAll(
       laneRuns,
@@ -2758,7 +2600,7 @@ const collectGithubCheckLaneWaves = Effect.fn("QualityTasks.collectGithubCheckLa
           stage: lane.stage,
           status: O.getOrElse(
             A.findFirst(waveLaneRuns, (run) => run.id === lane.id),
-            () => ({ status: githubCheckLaneRunStatus(lane, activeReusableIds, failedLabels, skippedLaneIds) })
+            () => ({ status: githubCheckLaneRunStatus(lane, failedLabels, skippedLaneIds) })
           ).status,
           reason: O.flatMap(
             A.findFirst(waveLaneRuns, (run) => run.id === lane.id),
@@ -2916,7 +2758,7 @@ export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGit
   failurePolicy: GithubCheckFailurePolicy,
   concurrency = 1
 ) {
-  const result = yield* collectGithubCheckLaneWaves(label, waves, failurePolicy, undefined, concurrency);
+  const result = yield* collectGithubCheckLaneWaves(label, waves, failurePolicy, concurrency);
   yield* emitGithubCheckRunReport(result.report);
   yield* O.match(result.report.firstRed, {
     onNone: () => Effect.void,
@@ -4919,24 +4761,19 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
     O.map((dir) => runPackageTask(dir, invocation)),
     O.getOrElse(() => {
       const run = withCheckoutMoveReport(repoRoot, invocation.task, runRootTask(repoRoot, invocation));
-      const focused =
-        QualityTaskName.is.test(invocation.task) && isFocusedTestSelectionForTesting(invocationArgs(invocation));
-      if (!focused) return provideQualityConcurrency(run);
-      const light = Effect.flatMap(resolveLiveQualityConcurrencyPlan(undefined, false), QualityConcurrency.make);
-      return Effect.scoped(Effect.provideServiceEffect(run, QualityConcurrency, light));
+      return provideQualityConcurrency(run);
     })
   );
 });
 
 /**
- * Run a quality task, a repo-root one under one admission-aware concurrency plan.
+ * Run a quality task, a repo-root one under one concurrency plan.
  *
  * **Details**
  *
  * A root task resolves the plan once per invocation; the planners fall back to
  * the unscaled local plan wherever the service is not provided (tests). A
- * package-local task runs one package script and reads no plan, so it resolves
- * none and prints no admission note.
+ * package-local task runs one package script without resolving a plan.
  *
  * Root build, check, test and lint graphs take their width from that plan;
  * coverage keeps fixed caps because its worker topology is the ratchet's

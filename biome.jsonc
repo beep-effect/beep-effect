@@ -201,11 +201,7 @@
         "noUndeclaredEnvVars": {
           "level": "warn",
           "options": {
-            "allowedEnvVars": [
-              "BEEP_NODE_BIN",
-              "BEEP_YEET_ADMISSION_LEASE_ID",
-              "BEEP_YEET_ADMISSION_WORKLOAD_PATH"
-            ]
+            "allowedEnvVars": ["BEEP_NODE_BIN"]
           }
         },
         "noControlCharactersInRegex": "off",

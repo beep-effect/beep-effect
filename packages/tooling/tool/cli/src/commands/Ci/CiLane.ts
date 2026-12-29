@@ -1547,9 +1547,8 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  *
  * **Details**
  *
- * A local `check` proof takes its Turbo concurrency from `BEEP_QUALITY_CHECK_CONCURRENCY`, which
- * the admission profile sets: 3 for a solo proof, 2 while a sibling lease is active. Without the
- * variable, a GitHub-hosted runner takes 2 and a self-hosted one {@link selfHostedCheckConcurrency}.
+ * Local checks default to three Turbo tasks. Without an explicit `BEEP_QUALITY_CHECK_CONCURRENCY`
+ * override, a GitHub-hosted runner takes 2 and a self-hosted one {@link selfHostedCheckConcurrency}.
  *
  * **Example** (Configure a CI lane)
  *

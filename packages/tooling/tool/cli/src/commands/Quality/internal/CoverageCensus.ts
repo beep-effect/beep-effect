@@ -14,12 +14,44 @@ import * as O from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
-import { liveComputeMemorySource, memoryCeilingGib } from "../../../internal/repo-run/ComputeProfile.ts";
 import { QualityTaskConfigurationError } from "../Quality.errors.ts";
 import { CoverageCensusAnswer, CoverageCensusReceipt, CoverageCensusRequest } from "./CoverageCensus.schemas.ts";
 import { coverageProducerEnvironment } from "./CoverageEnvironment.ts";
-import type { ComputeMemorySource } from "../../../internal/repo-run/ComputeProfile.ts";
 import type { CoverageCensusInvocation } from "./CoverageCensus.schemas.ts";
+
+const GIB = 1024 * 1024 * 1024;
+const UNCAPPED_SENTINEL_BYTES = 2 ** 62;
+const isFiniteNumber = S.is(S.Finite);
+interface CensusMemorySource {
+  readonly constrainedMemoryBytes: () => number | undefined;
+  readonly totalMemoryBytes: () => number | undefined;
+}
+
+const readSafely = (read: () => number | undefined): number | undefined => {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+};
+
+const liveCensusMemorySource: CensusMemorySource = {
+  constrainedMemoryBytes: () => process.constrainedMemory(),
+  totalMemoryBytes: NodeOS.totalmem,
+};
+
+const usableBytes = (value: number | undefined): O.Option<number> =>
+  pipe(
+    O.fromUndefinedOr(value),
+    O.filter((bytes) => isFiniteNumber(bytes) && bytes > 0 && bytes < UNCAPPED_SENTINEL_BYTES)
+  );
+
+const memoryCeilingGib = (source: CensusMemorySource): O.Option<number> =>
+  pipe(
+    usableBytes(readSafely(source.constrainedMemoryBytes)),
+    O.orElse(() => usableBytes(readSafely(source.totalMemoryBytes))),
+    O.map((bytes) => bytes / GIB)
+  );
 
 const censusError = (message: string) => QualityTaskConfigurationError.new(`Coverage census: ${message}`);
 const mapError = (message: string) => QualityTaskConfigurationError.mapError(`Coverage census: ${message}`);
@@ -96,7 +128,6 @@ const CENSUS_PROCESS_MEMORY_GIB = 2;
  * const memory = (limit: number | undefined) => ({
  *   constrainedMemoryBytes: () => limit,
  *   totalMemoryBytes: () => 16 * GIB,
- *   residentBytes: () => 0
  * })
  * CoverageCensus.coverageCensusWidth({ cores: 4, memory: memory(undefined) }) // => 4
  * CoverageCensus.coverageCensusWidth({ cores: 8, memory: memory(7 * GIB) }) // => 3
@@ -109,7 +140,7 @@ const CENSUS_PROCESS_MEMORY_GIB = 2;
  * @since 0.0.0
  */
 // decision: coverage-census-warm-processes
-export const coverageCensusWidth = (host: { readonly cores: number; readonly memory: ComputeMemorySource }): number =>
+export const coverageCensusWidth = (host: { readonly cores: number; readonly memory: CensusMemorySource }): number =>
   pipe(
     memoryCeilingGib(host.memory),
     O.match({
@@ -202,7 +233,7 @@ export const runCoverageCensus = Effect.fn("CoverageCensus.run")(function* (
     A.chunksOf(launch, CENSUS_PROCESS_REQUESTS)
   );
   const answers = yield* Effect.forEach(batches, (batch) => censusProcess(repoRoot, batch), {
-    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memory: liveComputeMemorySource }),
+    concurrency: coverageCensusWidth({ cores: NodeOS.availableParallelism(), memory: liveCensusMemorySource }),
   });
   return A.flatten(answers);
 });

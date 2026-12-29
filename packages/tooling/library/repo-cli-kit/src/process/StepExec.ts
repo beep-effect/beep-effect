@@ -30,11 +30,9 @@ import { thunkEmptyStr } from "@beep/utils";
 import * as O from "@beep/utils/Option";
 import * as BunStdio from "@effect/platform-bun/BunStdio";
 import * as A from "effect/Array";
-import * as Context from "effect/Context";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import { constant, dual, pipe } from "effect/Function";
+import { dual, pipe } from "effect/Function";
 import * as P from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Ref from "effect/Ref";
@@ -43,7 +41,6 @@ import * as S from "effect/Schema";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { JsonStringCodec } from "../schema/JsonCodec.ts";
 import { PosInt } from "../schema/PosInt.ts";
 import { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound, OutputRetention } from "./OutputBound.ts";
 import type * as PlatformError from "effect/PlatformError";
@@ -347,328 +344,13 @@ type SpawnFields = {
   readonly stdin?: StepStdio | undefined;
 };
 
-/**
- * Reports that a spawned process group could not be bound to its admission lease generation.
- *
- * **Example** (Handle a registration failure)
- *
- * ```ts
- * import { AdmissionWorkloadRegistrationError } from "@beep/repo-cli-kit/process/StepExec"
- *
- * const error = AdmissionWorkloadRegistrationError.make({
- *   message: "Could not observe the child process generation.",
- * })
- *
- * console.log(error._tag) // "AdmissionWorkloadRegistrationError"
- * ```
- *
- * @category errors
- * @since 0.0.0
- */
-export class AdmissionWorkloadRegistrationError extends S.TaggedError<
-  AdmissionWorkloadRegistrationError,
-  { readonly brand: unique symbol }
->($I`AdmissionWorkloadRegistrationError`)(
-  "AdmissionWorkloadRegistrationError",
-  { message: S.String },
-  $I.annoteError<AdmissionWorkloadRegistrationError>("AdmissionWorkloadRegistrationError", {
-    description: "A detached subprocess could not be registered for admission-owner reaping.",
-  })
-) {}
-
-const AdmissionWorkloadState = S.Union([
-  S.Struct({
-    schemaVersion: S.tag("yeet-admission-workload/v1"),
-    leaseId: S.String,
-    status: S.tag("pending"),
-  }),
-  S.Struct({
-    schemaVersion: S.tag("yeet-admission-workload/v1"),
-    leaseId: S.String,
-    status: S.tag("active"),
-    processGroupId: PosInt,
-    procStart: S.String,
-  }),
-]);
-
-const AdmissionWorkloadJson = JsonStringCodec(AdmissionWorkloadState);
-
-/**
- * **Example** (Describe an admission lease)
- *
- * ```ts
- * import { AdmissionWorkloadBinding } from "@beep/repo-cli-kit/process/StepExec"
- *
- * const binding = AdmissionWorkloadBinding.make({ workloadPath: "/repo/workload.json", leaseId: "lease-1" })
- * console.log(binding.leaseId) // lease-1
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class AdmissionWorkloadBinding extends S.Opaque<AdmissionWorkloadBinding, { readonly brand: unique symbol }>()(
-  S.Struct({
-    workloadPath: S.String,
-    leaseId: S.String,
-  }).pipe(
-    $I.annoteSchema("AdmissionWorkloadBinding", {
-      description: "Fiber-local admission generation inherited by every subprocess spawn in one governed operation.",
-    })
-  )
-) {}
-
-const AdmissionWorkloadOwnership = LiteralKit(["owned", "inherited"]);
-
-/**
- * **Example** (Describe an admission lease)
- *
- * ```ts
- * import { ResolvedAdmissionWorkload } from "@beep/repo-cli-kit/process/StepExec"
- *
- * const binding = ResolvedAdmissionWorkload.make({ workloadPath: "/repo/workload.json", leaseId: "lease-1", ownership: "owned" })
- * console.log(binding.leaseId) // lease-1
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class ResolvedAdmissionWorkload extends S.Opaque<ResolvedAdmissionWorkload, { readonly brand: unique symbol }>()(
-  S.Struct({
-    workloadPath: S.String,
-    leaseId: S.String,
-    ownership: AdmissionWorkloadOwnership,
-  }).pipe(
-    $I.annoteSchema("ResolvedAdmissionWorkload", {
-      description: "Admission workload binding plus whether this process owns its detached process-group registration.",
-    })
-  )
-) {}
-
-const CurrentAdmissionWorkload = Context.Reference<O.Option<AdmissionWorkloadBinding>>($I`CurrentAdmissionWorkload`, {
-  defaultValue: O.none,
-});
-
-/**
- * Run an effect with one admission workload generation inherited by every
- * subprocess it spawns.
- *
- * **Details**
- *
- * Explicit workload fields on an individual spawn take precedence, allowing a
- * narrower nested lease to replace the surrounding publication generation.
- *
- * **Example** (Scope a pure effect to a lease)
- *
- * ```ts
- * import { withAdmissionWorkloadBinding } from "@beep/repo-cli-kit/process/StepExec"
- * import * as Effect from "effect/Effect"
- *
- * const program = withAdmissionWorkloadBinding(Effect.succeed("done"), "/repo/workload.json", "lease-1")
- * console.log(Effect.runSync(program)) // done
- * ```
- *
- * @category resource-management
- * @since 0.0.0
- */
-export const withAdmissionWorkloadBinding: {
-  <A, E, R>(workloadPath: string, leaseId: string): (self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
-  <A, E, R>(self: Effect.Effect<A, E, R>, workloadPath: string, leaseId: string): Effect.Effect<A, E, R>;
-} = dual(
-  3,
-  <A, E, R>(self: Effect.Effect<A, E, R>, workloadPath: string, leaseId: string): Effect.Effect<A, E, R> =>
-    self.pipe(
-      Effect.provideService(CurrentAdmissionWorkload, AdmissionWorkloadBinding.makeOption({ workloadPath, leaseId }))
-    )
-);
-
-const causeMessage = (cause: unknown): string => (P.isError(cause) ? cause.message : String(cause));
-
-const writeAdmissionWorkload = Effect.fn("StepExec.writeAdmissionWorkload")(function* (
-  workloadPath: string,
-  leaseId: string,
-  workload: typeof AdmissionWorkloadState.Type
-) {
-  const text = yield* AdmissionWorkloadJson.encode(workload).pipe(
-    Effect.mapError((cause) =>
-      AdmissionWorkloadRegistrationError.make({
-        message: `Failed to encode admission workload ${leaseId}: ${cause.message}`,
-      })
-    )
-  );
-  const crypto = yield* SecureRandom.SecureRandom;
-  const token = yield* crypto.uuidV4();
-  const temporary = `${workloadPath}.${token}.tmp`;
-  const script = `
-set -eu
-umask 077
-temporary="$1"
-destination="$2"
-cleanup() { rm -f -- "$temporary"; }
-trap cleanup EXIT HUP INT TERM
-set -C
-cat > "$temporary"
-set +C
-chmod 600 "$temporary"
-mv -f -- "$temporary" "$destination"
-trap - EXIT HUP INT TERM
-`;
-  const result = yield* Effect.try({
-    try: () =>
-      Bun.spawnSync({
-        cmd: ["sh", "-c", script, "yeet-admission-workload", temporary, workloadPath],
-        stdin: new TextEncoder().encode(`${text}\n`),
-        stdout: "ignore",
-        stderr: "pipe",
-      }),
-    catch: (cause) =>
-      AdmissionWorkloadRegistrationError.make({
-        message: `Failed to write admission workload ${leaseId}: ${causeMessage(cause)}`,
-      }),
-  });
-  if (result.exitCode !== 0) {
-    return yield* AdmissionWorkloadRegistrationError.make({
-      message: `Failed to write admission workload ${leaseId}: ${Str.trim(result.stderr.toString()) || "atomic write failed"}`,
-    });
-  }
-});
-
-const admissionWorkloadFields = (
-  workloadPath: string | undefined,
-  leaseId: string | undefined
-): O.Option<AdmissionWorkloadBinding> =>
-  workloadPath === undefined || leaseId === undefined
-    ? O.none()
-    : AdmissionWorkloadBinding.makeOption({ leaseId, workloadPath });
-
-const sameAdmissionBinding = (left: AdmissionWorkloadBinding, right: AdmissionWorkloadBinding): boolean =>
-  Str.Equivalence(left.workloadPath, right.workloadPath) && Str.Equivalence(left.leaseId, right.leaseId);
-
-// fallow-ignore-next-line complexity -- CRAP finding comes from fallow's static coverage estimate; the fail-closed admission binding keeps explicit and inherited identities in one check with cognitive 7. Owner: @beep/repo-cli. Exit: remove once fallow health reads the measured coverage for this file (#1855 detector frontier) or the branches collapse.
-const resolveAdmissionWorkload = Effect.fn("StepExec.resolveAdmissionWorkload")(function* (
-  options: SpawnFields
-): Effect.fn.Return<O.Option<ResolvedAdmissionWorkload>, AdmissionWorkloadRegistrationError> {
-  const explicitWorkloadPath = options.env?.BEEP_YEET_ADMISSION_WORKLOAD_PATH;
-  const explicitLeaseId = options.env?.BEEP_YEET_ADMISSION_LEASE_ID;
-  if ((explicitWorkloadPath === undefined) !== (explicitLeaseId === undefined)) {
-    return yield* AdmissionWorkloadRegistrationError.make({
-      message: "Admission workload path and lease id must be provided together.",
-    });
-  }
-  const inheritedWorkloadPath = Bun.env.BEEP_YEET_ADMISSION_WORKLOAD_PATH;
-  const inheritedLeaseId = Bun.env.BEEP_YEET_ADMISSION_LEASE_ID;
-  if ((inheritedWorkloadPath === undefined) !== (inheritedLeaseId === undefined)) {
-    return yield* AdmissionWorkloadRegistrationError.make({
-      message: "Inherited admission workload path and lease id must be provided together.",
-    });
-  }
-  const explicit = admissionWorkloadFields(explicitWorkloadPath, explicitLeaseId);
-  const inherited = admissionWorkloadFields(inheritedWorkloadPath, inheritedLeaseId);
-  const scoped = yield* CurrentAdmissionWorkload;
-  const selected = O.isSome(explicit) ? explicit : scoped;
-  if (O.isSome(selected)) {
-    const ownership =
-      O.isNone(scoped) && O.isSome(inherited) && sameAdmissionBinding(selected.value, inherited.value)
-        ? "inherited"
-        : "owned";
-    return ResolvedAdmissionWorkload.makeOption({ ...selected.value, ownership });
-  }
-  return O.map(inherited, (binding) => ResolvedAdmissionWorkload.make({ ...binding, ownership: "inherited" }));
-});
-
-const prepareAdmissionWorkload = Effect.fn("StepExec.prepareAdmissionWorkload")(function* (
-  configured: O.Option<ResolvedAdmissionWorkload>
-): Effect.fn.Return<void, AdmissionWorkloadRegistrationError, SecureRandom.SecureRandom> {
-  if (O.isNone(configured) || configured.value.ownership === "inherited") return;
-  yield* writeAdmissionWorkload(configured.value.workloadPath, configured.value.leaseId, {
-    schemaVersion: "yeet-admission-workload/v1",
-    leaseId: configured.value.leaseId,
-    status: "pending",
-  });
-});
-
-const procStartFromStat = (text: string): string | undefined => {
-  const commandEnd = O.getOrElse(constant(-1))(Str.lastIndexOf(") ")(text));
-  if (commandEnd < 0) return undefined;
-  return Str.split(/\s+/u)(Str.trim(Str.slice(commandEnd + 2)(text)))[19];
-};
-
-const registerAdmissionWorkload = Effect.fn("StepExec.registerAdmissionWorkload")(function* (
-  configured: O.Option<ResolvedAdmissionWorkload>,
-  handle: ChildProcessSpawner.ChildProcessHandle
-): Effect.fn.Return<void, AdmissionWorkloadRegistrationError, SecureRandom.SecureRandom> {
-  if (O.isNone(configured) || configured.value.ownership === "inherited") return;
-  const processGroupId = PosInt.make(Number(handle.pid));
-  const stat = yield* Effect.tryPromise({
-    try: () => Bun.file(`/proc/${processGroupId}/stat`).text(),
-    catch: (cause) =>
-      AdmissionWorkloadRegistrationError.make({
-        message: `Failed to read process generation for ${processGroupId}: ${causeMessage(cause)}`,
-      }),
-  }).pipe(
-    Effect.catch((error) =>
-      handle.isRunning.pipe(
-        Effect.mapError((cause) =>
-          AdmissionWorkloadRegistrationError.make({
-            message: `Failed to confirm process exit for ${processGroupId}: ${causeMessage(cause)}`,
-          })
-        ),
-        Effect.flatMap((isRunning) => (isRunning ? Effect.fail(error) : Effect.void))
-      )
-    )
-  );
-  if (stat === undefined) return;
-  const procStart = procStartFromStat(stat);
-  if (procStart === undefined) {
-    return yield* AdmissionWorkloadRegistrationError.make({
-      message: `Could not read process generation for ${processGroupId}.`,
-    });
-  }
-  yield* writeAdmissionWorkload(configured.value.workloadPath, configured.value.leaseId, {
-    schemaVersion: "yeet-admission-workload/v1",
-    leaseId: configured.value.leaseId,
-    status: "active",
-    processGroupId,
-    procStart,
-  });
-});
-
-const admissionEnvironment = (
-  options: SpawnFields,
-  configured: O.Option<ResolvedAdmissionWorkload>
-): Record<string, string | undefined> | undefined =>
-  O.match(configured, {
-    onNone: () => options.env,
-    onSome: (binding) => ({
-      ...options.env,
-      BEEP_YEET_ADMISSION_WORKLOAD_PATH: binding.workloadPath,
-      BEEP_YEET_ADMISSION_LEASE_ID: binding.leaseId,
-    }),
-  });
-
-const spawnFields = (options: SpawnFields, configured: O.Option<ResolvedAdmissionWorkload>) =>
+const spawnFields = (options: SpawnFields) =>
   O.getSomesStruct({
     cwd: O.fromUndefinedOr(options.cwd),
-    env: O.fromUndefinedOr(admissionEnvironment(options, configured)),
-    extendEnv: O.fromUndefinedOr(O.isSome(configured) && options.env === undefined ? true : options.extendEnv),
-    detached: O.fromUndefinedOr(O.isSome(configured) && configured.value.ownership === "inherited" ? false : undefined),
+    env: O.fromUndefinedOr(options.env),
+    extendEnv: O.fromUndefinedOr(options.extendEnv),
     forceKillAfter: O.fromUndefinedOr(options.forceKillAfter),
   });
-
-type ChildStdio = Pick<ChildProcess.CommandOptions, "stdin" | "stdout" | "stderr">;
-
-const makeAdmittedChild = Effect.fn("StepExec.makeAdmittedChild")(function* (
-  options: SpawnFields & { readonly command: string; readonly args: ReadonlyArray<string> },
-  stdio: ChildStdio
-) {
-  const admission = yield* resolveAdmissionWorkload(options);
-  yield* prepareAdmissionWorkload(admission);
-  const handle = yield* ChildProcess.make(options.command, [...options.args], {
-    ...spawnFields(options, admission),
-    ...stdio,
-  });
-  yield* registerAdmissionWorkload(admission, handle);
-  return handle;
-});
 
 const decodedText = <E>(stream: Stream.Stream<Uint8Array, E>): Stream.Stream<string, E> =>
   stream.pipe(Stream.decodeText());
@@ -939,15 +621,15 @@ export interface RunCaptured {
     options: RunCapturedWatchedOptions<E, R>
   ): Effect.Effect<
     CapturedStep,
-    E | PlatformError.PlatformError | CaptureCommandTimedOutError | AdmissionWorkloadRegistrationError,
-    R | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
+    E | PlatformError.PlatformError | CaptureCommandTimedOutError,
+    R | ChildProcessSpawner.ChildProcessSpawner
   >;
   (
     options: RunCapturedOptions
   ): Effect.Effect<
     CapturedStep,
-    PlatformError.PlatformError | CaptureCommandTimedOutError | AdmissionWorkloadRegistrationError,
-    SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
+    PlatformError.PlatformError | CaptureCommandTimedOutError,
+    ChildProcessSpawner.ChildProcessSpawner
   >;
 }
 
@@ -981,8 +663,8 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
   options: RunCapturedOptions | RunCapturedWatchedOptions<E, R>
 ): Effect.fn.Return<
   CapturedStep,
-  E | PlatformError.PlatformError | CaptureCommandTimedOutError | AdmissionWorkloadRegistrationError,
-  R | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
+  E | PlatformError.PlatformError | CaptureCommandTimedOutError,
+  R | ChildProcessSpawner.ChildProcessSpawner
 > {
   const source = options.source ?? "all";
   const commandLine = formatCommandLine(options.command, options.args);
@@ -990,15 +672,12 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
   const abortWhen = "abortWhen" in options ? options.abortWhen : undefined;
   const operation = Effect.scoped(
     Effect.gen(function* () {
-      const admission = yield* resolveAdmissionWorkload(options);
-      yield* prepareAdmissionWorkload(admission);
       const handle = yield* ChildProcess.make(options.command, [...options.args], {
-        ...spawnFields(options, admission),
+        ...spawnFields(options),
         stdin: options.stdin ?? "ignore",
         stdout: "pipe",
         stderr: source === "stdout" ? "ignore" : "pipe",
       });
-      yield* registerAdmissionWorkload(admission, handle);
       const deadline = capturePipeDeadline(handle, commandLine);
       const forceKillAfter = options.forceKillAfter ?? "1 second";
       const timeoutTail = yield* Ref.make("");
@@ -1092,7 +771,8 @@ const runPipedChild = <A>(
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const handle = yield* makeAdmittedChild(options, {
+      const handle = yield* ChildProcess.make(options.command, [...options.args], {
+        ...spawnFields(options),
         stdin: options.stdin ?? "ignore",
         stdout: "pipe",
         stderr: "pipe",
@@ -1142,11 +822,7 @@ const runPipedChild = <A>(
  */
 export const runCapturedStreams = Effect.fn("StepExec.runCapturedStreams")(function* (
   options: RunCapturedStreamsOptions
-): Effect.fn.Return<
-  CapturedStreams,
-  PlatformError.PlatformError | AdmissionWorkloadRegistrationError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
+): Effect.fn.Return<CapturedStreams, PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner> {
   const { stdout, stderr, exitCode } = yield* runPipedChild(
     options,
     (stream) => foldDecodedText(decodedText(stream), options.stdoutBound ?? options.bound, false),
@@ -1243,11 +919,7 @@ export type RunFoldedStdoutOptions = SpawnFields & {
  */
 export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
   options: RunFoldedStdoutOptions
-): Effect.fn.Return<
-  FoldedStdout,
-  PlatformError.PlatformError | AdmissionWorkloadRegistrationError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
+): Effect.fn.Return<FoldedStdout, PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner> {
   const { stdout, stderr, exitCode } = yield* runPipedChild(
     options,
     options.fold,
@@ -1298,14 +970,11 @@ export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
  */
 export const runToExit = Effect.fn("StepExec.runToExit")(function* (
   options: RunToExitOptions
-): Effect.fn.Return<
-  number,
-  PlatformError.PlatformError | AdmissionWorkloadRegistrationError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
+): Effect.fn.Return<number, PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner> {
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const handle = yield* makeAdmittedChild(options, {
+      const handle = yield* ChildProcess.make(options.command, [...options.args], {
+        ...spawnFields(options),
         stdin: options.stdin ?? options.stdio,
         stdout: options.stdio,
         stderr: options.stdio,

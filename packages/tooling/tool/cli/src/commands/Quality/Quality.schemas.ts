@@ -11,13 +11,71 @@ import { QualityTaskStep } from "@beep/repo-cli-kit/process/index";
 import { LiteralKit } from "@beep/schema";
 import * as EffectRuntime from "effect/Effect";
 import * as S from "effect/Schema";
-import { QualityHostBudgetFile, QualityPositiveWidth } from "../../internal/repo-run/MemoryStats.schemas.ts";
 import { GithubCheckMode as GithubCheckModeSchema } from "../../internal/repo-run/RepoRun.proofs.ts";
 import type { GithubCheckMode as GithubCheckModeType } from "../../internal/repo-run/RepoRun.proofs.ts";
 
-export { QualityHostBudgetFile, QualityPositiveWidth } from "../../internal/repo-run/MemoryStats.schemas.ts";
-
 const $I = $RepoCliId.create("commands/Quality/Quality.schemas");
+
+/**
+ * **Example** (Decode a positive width)
+ *
+ * ```ts
+ * import { QualityPositiveWidth } from "@beep/repo-cli/commands/Quality"
+ * import * as S from "effect/Schema"
+ *
+ * console.log(S.is(QualityPositiveWidth)(3)) // true
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
+  $I.annoteSchema("QualityPositiveWidth", { description: "A positive integer worker or task width." })
+);
+
+/**
+ * @category type-level
+ * @since 0.0.0
+ */
+export type QualityPositiveWidth = typeof QualityPositiveWidth.Type;
+
+/**
+ * **Details**
+ *
+ * The fleet writes `~/.config/beep/host-budget.json` with schema
+ * `fleet-host-budget/v1`. Only the `budget` widths a check run reads are
+ * declared; every other field the file carries is ignored.
+ *
+ * **Example** (Decode a fleet host-budget file)
+ *
+ * ```ts
+ * import { QualityHostBudgetFile } from "@beep/repo-cli/commands/Quality"
+ * import * as S from "effect/Schema"
+ *
+ * const file = S.decodeUnknownSync(QualityHostBudgetFile)({
+ *   schema: "fleet-host-budget/v1",
+ *   budget: { run_cpus: 10, turbo_concurrency: 3, vitest_max_workers: 3 }
+ * })
+ * console.log(file.budget.turbo_concurrency) // 3
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { readonly brand: unique symbol }>()(
+  S.Struct({
+    schema: S.tag("fleet-host-budget/v1"),
+    budget: S.Struct({
+      run_cpus: QualityPositiveWidth,
+      turbo_concurrency: QualityPositiveWidth,
+      vitest_max_workers: QualityPositiveWidth,
+    }),
+  }).pipe(
+    $I.annoteSchema("QualityHostBudgetFile", {
+      description: "The widths a quality run reads from the fleet host-budget file.",
+    })
+  )
+) {}
 
 /**
  * Concurrency values supported by the hosted Check lane.
@@ -438,8 +496,6 @@ export type QualityHardwareProfile = typeof QualityHardwareProfile.Type;
  *   cheapGateConcurrency: 4,
  *   prePushLaneConcurrency: 1,
  *   oxlintThreads: 4,
- *   fullProofSlots: 1,
- *   reviewFixSlots: 1,
  *   notes: []
  * })
  * console.log(config.profile)
@@ -456,8 +512,6 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
     cheapGateConcurrency: S.Finite,
     prePushLaneConcurrency: S.Finite,
     oxlintThreads: S.Finite,
-    fullProofSlots: S.Finite,
-    reviewFixSlots: S.Finite,
     notes: S.Array(S.String),
   }).pipe(
     $I.annoteSchema("QualityProfileConfig", {
@@ -526,129 +580,6 @@ export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly br
 ) {}
 
 /**
- * **Details**
- *
- * `holder` is the file name of the run that owns the slot and `born` is that
- * file's birth time, so the slot keeps its place in the queue after the
- * holder's own file is gone.
- *
- * **Example** (Name the slot a nested run belongs to)
- *
- * ```ts
- * import { QualityHostRunSlot } from "@beep/repo-cli/commands/Quality"
- *
- * const slot = QualityHostRunSlot.make({ holder: "4242-k3x9", born: 1_766_300_000_000 })
- * console.log(slot.holder) // "4242-k3x9"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class QualityHostRunSlot extends S.Opaque<QualityHostRunSlot, { readonly brand: unique symbol }>()(
-  S.Struct({
-    holder: S.String.check(S.isPattern(/^[0-9]+(?:-[^/]*)?$/u)),
-    born: S.Finite,
-  }).pipe(
-    $I.annoteSchema("QualityHostRunSlot", {
-      description: "The host slot a registered run belongs to: its holder's file name and birth time.",
-    })
-  )
-) {}
-
-/**
- * **Details**
- *
- * The contents of one file under `~/.cache/beep/host-runs/`, shared with
- * inventory-import. A `light` run never waits, so it holds no slot. `namespace`
- * and `start` say which process the file name's PID means: a PID read from
- * another namespace, or reused since, is a different process. `slot` is present
- * on a nested run, on a run that has taken its slot, and on one that had to
- * write its file again. `since` is when the run took its slot, in epoch
- * milliseconds. An empty
- * file is a run that recorded nothing and is known by its PID alone.
- *
- * **Example** (Describe a run that never waits)
- *
- * ```ts
- * import { QualityHostRunRecord } from "@beep/repo-cli/commands/Quality"
- *
- * const record = QualityHostRunRecord.make({ light: true })
- * console.log(record.schema) // "beep-host-run/v1"
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class QualityHostRunRecord extends S.Opaque<QualityHostRunRecord, { readonly brand: unique symbol }>()(
-  S.Struct({
-    schema: S.tag("beep-host-run/v1"),
-    light: S.Boolean,
-    namespace: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
-    start: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
-    slot: QualityHostRunSlot.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
-    since: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
-  }).pipe(
-    $I.annoteSchema("QualityHostRunRecord", {
-      description: "What a local quality or check run records about itself in the host run registry.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Read a registration back)
- *
- * ```ts
- * import { QualityHostRunRecordJson } from "@beep/repo-cli/commands/Quality"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const read = S.decodeUnknownOption(QualityHostRunRecordJson)('{"schema":"beep-host-run/v1","light":true}')
- * console.log(O.isSome(read)) // true
- * ```
- *
- * @category codecs
- * @since 0.0.0
- */
-export const QualityHostRunRecordJson = S.fromJsonString(QualityHostRunRecord).pipe(
-  $I.annoteSchema("QualityHostRunRecordJson", { description: "JSON text of one host run registration." })
-);
-
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type QualityHostRunRecordJson = typeof QualityHostRunRecordJson.Type;
-
-/**
- * **Details**
- *
- * Only an admitted run holds a host slot. A run that is not admitted divides
- * its widths by `divisor` and still takes admission scaling.
- *
- * **Example** (Describe a run that holds a slot)
- *
- * ```ts
- * import { QualityHostRunAdmission } from "@beep/repo-cli/commands/Quality"
- *
- * const admission = QualityHostRunAdmission.make({ divisor: 1, admitted: true })
- * console.log(admission.admitted) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class QualityHostRunAdmission extends S.Opaque<QualityHostRunAdmission, { readonly brand: unique symbol }>()(
-  S.Struct({
-    divisor: QualityPositiveWidth,
-    admitted: S.Boolean,
-  }).pipe(
-    $I.annoteSchema("QualityHostRunAdmission", {
-      description: "How a local run starts: whether it holds a host slot, and the divisor of its widths.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Construct a quality profile detection)
  *
  * ```ts
@@ -665,8 +596,6 @@ export class QualityHostRunAdmission extends S.Opaque<QualityHostRunAdmission, {
  *     cheapGateConcurrency: 4,
  *     prePushLaneConcurrency: 1,
  *     oxlintThreads: 4,
- *     fullProofSlots: 1,
- *     reviewFixSlots: 1,
  *     notes: []
  *   }
  * })
@@ -683,11 +612,6 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
     memoryGiB: S.Finite,
     config: QualityProfileConfig,
     hostBudget: QualityHostBudget.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
-    hostRuns: S.Int.check(S.isGreaterThan(0)).pipe(
-      S.annotateKey({ description: "Active local quality and check runs observed at startup, including this run." }),
-      S.withConstructorDefault(EffectRuntime.succeed(1)),
-      S.withDecodingDefaultTypeKey(EffectRuntime.succeed(1))
-    ),
   }).pipe(
     $I.annoteSchema("QualityProfileDetection", {
       description: "Detected quality profile plus host facts.",
@@ -734,38 +658,11 @@ export class QualityProfileDetectionInput extends S.Opaque<
 ) {}
 
 /**
- * Admission tokens observed on the host when a local concurrency plan was resolved.
- *
- * **Example** (Describe an idle host)
- *
- * ```ts
- * import { QualityAdmissionLoad } from "@beep/repo-cli/commands/Quality"
- *
- * const load = QualityAdmissionLoad.make({ activeTokens: 0, capacityTokens: 8 })
- * console.log(load.capacityTokens) // 8
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class QualityAdmissionLoad extends S.Opaque<QualityAdmissionLoad, { readonly brand: unique symbol }>()(
-  S.Struct({
-    activeTokens: S.Finite,
-    capacityTokens: S.Finite,
-  }).pipe(
-    $I.annoteSchema("QualityAdmissionLoad", {
-      description: "Admission tokens held by other heavy runs and the host's token capacity.",
-    })
-  )
-) {}
-
-/**
  * **Details**
  *
  * The plan is the single source every local quality command reads its widths
  * from: the detected {@link QualityHardwareProfile}, the environment overrides
- * that already applied before this plan existed, and the admission tokens
- * other heavy runs hold on the host. `ci` plans carry the hosted values
+ * and the host budget. `ci` plans carry the hosted values
  * verbatim and never scale.
  *
  * **Example** (Describe a serial plan)
@@ -800,7 +697,6 @@ export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { r
       S.OptionFromOptionalKey,
       S.withConstructorDefault(EffectRuntime.succeedNone)
     ),
-    admission: QualityAdmissionLoad.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(EffectRuntime.succeedNone)),
     notes: S.Array(S.String),
   }).pipe(
     $I.annoteSchema("QualityConcurrencyPlan", {
@@ -934,9 +830,7 @@ export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type;
  *
  * A lane id names the command it runs and nothing else (TTC ruling 28), so the
  * tier a lane runs under is carried here as metadata rather than as an id
- * prefix. The same lane spec can therefore appear in both tiers under one id,
- * which is what lets the lane-proof store and remediation hints share a
- * single name.
+ * prefix. The same lane spec can therefore appear in both tiers under one id.
  *
  * **Example** (Identify the cheap tier)
  *
@@ -1073,13 +967,7 @@ export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, {
  * @category models
  * @since 0.0.0
  */
-export const GithubCheckLaneRunStatus = LiteralKit([
-  "passed",
-  "reused",
-  "failed",
-  "skipped",
-  "not-run-early-stop",
-]).pipe(
+export const GithubCheckLaneRunStatus = LiteralKit(["passed", "failed", "skipped", "not-run-early-stop"]).pipe(
   $I.annoteSchema("GithubCheckLaneRunStatus", {
     description: "Terminal status of one lane in a local GitHub-check wave run.",
   })

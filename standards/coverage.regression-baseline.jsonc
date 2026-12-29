@@ -10890,18 +10890,6 @@
             "functions": 6
           }
         },
-        "packages/tooling/tool/cli/src/commands/Quality/internal/LaneProofReuse.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Quality/internal/PackageVerify.ts": {
           "lines": 93.47,
           "statements": 93.79,
@@ -11526,30 +11514,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/internal/repo-run/AdmissionJournal.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/AttemptTerminationJournal.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/internal/repo-run/BeepCacheRoot.ts": {
           "lines": 100,
           "statements": 100,
@@ -11598,31 +11562,7 @@
             "functions": 8
           }
         },
-        "packages/tooling/tool/cli/src/internal/repo-run/JournalFile.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/internal/repo-run/ProcessAttachment.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/ProcessIdentity.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11644,30 +11584,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/QualityScheduler.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/QualityScheduler.ts": {
-          "lines": 99.11,
-          "statements": 98.84,
-          "branches": 96.81,
-          "functions": 98.62,
-          "uncovered": {
-            "lines": 6,
-            "statements": 8,
-            "branches": 7,
-            "functions": 3
           }
         },
         "packages/tooling/tool/cli/src/internal/repo-run/RepoRun.executor.ts": {
@@ -11692,66 +11608,6 @@
             "statements": 1,
             "branches": 0,
             "functions": 1
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/RepoRunArtifacts.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/RunScope.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/RunScope.ts": {
-          "lines": 98.63,
-          "statements": 98.7,
-          "branches": 97.56,
-          "functions": 100,
-          "uncovered": {
-            "lines": 1,
-            "statements": 1,
-            "branches": 1,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/RuntimeRoot.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/internal/repo-run/RuntimeRoot.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/tooling/tool/cli/src/internal/repo-run/index.ts": {
@@ -12322,18 +12178,6 @@
           }
         },
         "packages/tooling/library/repo-cli-kit/src/schema/TextCodec.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-cli-kit/src/schema/Uuid.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

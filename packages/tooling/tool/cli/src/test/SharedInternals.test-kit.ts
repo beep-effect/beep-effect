@@ -13,7 +13,6 @@ export * from "@beep/repo-cli-kit/PathContainment";
 export * from "@beep/repo-cli-kit/RepoWorkspaces";
 export * from "@beep/repo-cli-kit/schema/JsonCodec";
 export * from "@beep/repo-cli-kit/schema/TextCodec";
-export * from "@beep/repo-cli-kit/schema/Uuid";
 export * from "@beep/repo-cli-kit/stats/NearestRank";
 export * from "@beep/repo-cli-kit/tsmorph/index";
 export * from "@beep/repo-cli-kit/WholeToken";

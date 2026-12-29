@@ -32,8 +32,6 @@ import type { QualityProfileConfig, QualityProfileDetection } from "./Quality.sc
  *       cheapGateConcurrency: 4,
  *       prePushLaneConcurrency: 1,
  *       oxlintThreads: 4,
- *       fullProofSlots: 1,
- *       reviewFixSlots: 1,
  *       notes: []
  *     })
  *   )
@@ -52,8 +50,6 @@ export const renderQualityProfileConfigLines = (config: QualityProfileConfig): R
   `cheap_gate_concurrency=${config.cheapGateConcurrency}`,
   `pre_push_lane_concurrency=${config.prePushLaneConcurrency}`,
   `oxlint_threads=${config.oxlintThreads}`,
-  `full_proof_slots=${config.fullProofSlots}`,
-  `review_fix_slots=${config.reviewFixSlots}`,
   ...A.map(config.notes, (note) => `note=${note}`),
 ];
 
@@ -69,13 +65,11 @@ export const renderQualityProfileConfigLines = (config: QualityProfileConfig): R
  * const program = printQualityProfileConfig(
  *   QualityProfileConfig.make({
  *     cheapGateConcurrency: 4,
- *     fullProofSlots: 1,
  *     notes: ["local laptop"],
  *     oxlintThreads: 4,
  *     policyLintConcurrency: 4,
  *     prePushLaneConcurrency: 1,
  *     profile: "current",
- *     reviewFixSlots: 1,
  *     turboConcurrency: 3
  *   }),
  *   false
@@ -113,13 +107,11 @@ export const printQualityProfileConfig: {
  *   QualityProfileDetection.make({
  *     config: QualityProfileConfig.make({
  *       cheapGateConcurrency: 4,
- *       fullProofSlots: 1,
  *       notes: [],
  *       oxlintThreads: 4,
  *       policyLintConcurrency: 4,
  *       prePushLaneConcurrency: 1,
  *       profile: "current",
- *       reviewFixSlots: 1,
  *       turboConcurrency: 3
  *     }),
  *     cpuCount: 12,

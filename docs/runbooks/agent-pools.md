@@ -329,43 +329,6 @@ too. Ultra Other Models allowance is about $400/mo API-list-price
 the retention fact is recorded because nothing from the out-of-repo corpus, client documents, or
 secrets may enter any Cursor lane prompt.
 
-## Compute profiles
-
-`bun run beep compute profile` resolves the host's profile from the process memory ceiling: the
-tighter of the cgroup limit and installed memory. A ceiling below the admission envelope (20 GiB
-by default) is `worker`; anything else is `workstation`. `BEEP_COMPUTE_PROFILE=worker` may tighten
-the probe; it can never loosen it to `workstation`. Hosted runners are posture `hosted` and never
-resolve a compute profile.
-
-| Host | Installed memory | cgroup ceiling | Profile | Source |
-| --- | --- | --- | --- | --- |
-| DankStation | 125 GiB | uncapped | `workstation` | measured |
-| dankserver worker slice | 15 GiB | 7 GiB `memory.high` / 8 GiB `memory.max` on `user-1001.slice` | `worker` | measured 2026-11-07; probe `ceilingGib: 7`, `source: probe` 2026-11-13 |
-| beep-worker | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
-| tom-pc-1-wsl | unmeasured | unmeasured | unmeasured | run `bun run beep compute profile --json` on the host and record it here |
-| hosted runners | n/a | n/a | posture `hosted`, never a profile | — |
-
-Gate routes. The table in `packages/tooling/tool/cli/src/internal/repo-run/GateRoute.schemas.ts`
-is the truth; this copy is rendered by hand from it.
-
-| Gate | `workstation` | `worker` | Hosted check run |
-| --- | --- | --- | --- |
-| `expectation-rewrite` | local | local | — |
-| `cheap-gates` | local | hosted-only | `Repo Sanity` |
-| `lint-policy` | local | hosted-only | `Heavy / Lint Policy` |
-| `lint` | local | local | — |
-| `repo-sanity` | local | hosted-only | `Repo Sanity` |
-| `check` | local | hosted-only | `Heavy / Check` |
-| `fallow` | local | hosted-only | `Fallow Advisory Envelopes` |
-| `coverage` | local | hosted-only | `Heavy / Coverage Regression` |
-
-Give each worker account a git identity (`git config --global user.name` and `user.email`, the
-identity that account commits as). Without it a commit fails with `empty ident name` and needs
-`GIT_AUTHOR_*` and `GIT_COMMITTER_*` set by hand.
-
-The `gh` wrapper's `op://` reference may name its 1Password item with spaces; names with
-other characters than letters, digits, `-`, `_`, `.` and spaces still need the item's ID.
-
 ## Cursor lane recipe v2
 
 Canonical headless volume lane (D12, D13). Capture to `<lane>.ndjson` and `<lane>.stderr`.

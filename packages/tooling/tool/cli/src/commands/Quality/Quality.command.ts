@@ -12,12 +12,9 @@ import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { unknownRecordProperty } from "@beep/repo-cli-kit/cli/UnknownProbe";
 import { formatCommandLine, QualityTaskStep, runCaptured, runToExit } from "@beep/repo-cli-kit/process/index";
-import { nearestRank } from "@beep/repo-cli-kit/stats/NearestRank";
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
 import { A, Str, thunkFalse } from "@beep/utils";
-import * as Clock from "effect/Clock";
-import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
@@ -26,7 +23,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
-import { constant, dual, flow, pipe } from "effect/Function";
+import { dual, flow, pipe } from "effect/Function";
 import * as HM from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
@@ -35,37 +32,11 @@ import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Redacted from "effect/Redacted";
-import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as S from "effect/Schema";
 import { ghEnvToken } from "../../internal/github/GithubIdentityLabel.ts";
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts";
-import {
-  ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS,
-  AdmissionJournalEvent,
-  AdmissionJournalHistory,
-  AdmissionJournalReleasedV3,
-  AdmissionPressureEmission,
-  AdmissionUnitEmission,
-  isAgedAdmissionJournalArchiveSegment,
-} from "../../internal/repo-run/AdmissionJournal.ts";
-import { foldAdmissionMemoryShadow } from "../../internal/repo-run/AdmissionMemoryShadow.ts";
-import { installAgentRunsSlice, renderAgentRunsSliceListing } from "../../internal/repo-run/AgentRunsSlice.ts";
-import { reconcileAttemptJournalsForCheckout } from "../../internal/repo-run/AttemptTerminationJournal.ts";
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts";
-import {
-  AdmissionBackfillMode,
-  AdmissionConfig,
-  AdmissionCpuMode,
-  AdmissionFairnessMode,
-} from "../../internal/repo-run/QualityScheduler.schemas.ts";
-import { QualityScheduler } from "../../internal/repo-run/QualityScheduler.service.ts";
-import {
-  isAgedQuarantineEntry,
-  QUARANTINE_ARCHIVE_DIRECTORY_NAME,
-  QUARANTINE_ARCHIVE_MIN_AGE_MILLIS,
-  quarantinedAtMillisOf,
-} from "../../internal/repo-run/QualityScheduler.ts";
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts";
 import { checkPackageReferencesBuilt } from "../Gate/CheckProbe.ts";
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts";
@@ -82,7 +53,6 @@ import {
   githubCheckRepoSanityLanesForTesting as githubCheckRepoSanityLanesForTestingImpl,
   githubCheckTierConcurrency,
 } from "./internal/GithubChecks.ts";
-import { pinnedLaneProofBaseSha } from "./internal/LaneProofReuse.ts";
 import { runPackageVerifyCli } from "./internal/PackageVerify.ts";
 import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts";
 import {
@@ -110,8 +80,6 @@ import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } 
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import type { AdmissionJournalArchive } from "../../internal/repo-run/AdmissionJournal.ts";
-import type { AdmissionSnapshot, QualitySchedulerError } from "../../internal/repo-run/QualityScheduler.schemas.ts";
 import type {
   GithubCheckFailurePolicy as GithubCheckFailurePolicyType,
   GithubCheckLaneSpec,
@@ -539,39 +507,6 @@ const tokenHeaderThroughGitConfigEnv = Effect.map(
   })
 );
 
-const parentPinStillMatchesOriginMain = Effect.fn("QualityScriptCommands.parentPinStillMatchesOriginMain")(function* (
-  repoRoot: string,
-  pinned: O.Option<string>
-): Effect.fn.Return<
-  boolean,
-  QualityScriptCommandError,
-  SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
-> {
-  if (O.isNone(pinned)) {
-    return false;
-  }
-  const current = yield* collectSuccessfulOutput(
-    // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-    // biome-ignore lint/plugin/no-hand-rolled-git-gh-spawn: KEEP (D-19), reason above
-    QualityTaskStep.make({
-      label: "git:origin-main",
-      command: "git",
-      args: ["rev-parse", "origin/main"],
-      cwd: repoRoot,
-    })
-  );
-  if (current === pinned.value) {
-    yield* Console.log(
-      `[github-checks] origin/main pinned at ${Str.takeLeft(current, 12)} by the parent run; not refreshing`
-    );
-    return true;
-  }
-  yield* Console.log(
-    `[github-checks] origin/main is ${Str.takeLeft(current, 12)}, not the parent run's pinned base ${Str.takeLeft(pinned.value, 12)}; refreshing`
-  );
-  return false;
-});
-
 const isShallowClone = (repoRoot: string) =>
   collectSuccessfulOutput(
     // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
@@ -633,15 +568,14 @@ const refreshOriginMainLocally = Effect.fn("QualityScriptCommands.refreshOriginM
 const reuseCheckoutOrFetchOriginMainInGithubActions = Effect.fn(
   "QualityScriptCommands.reuseCheckoutOrFetchOriginMainInGithubActions"
 )(function* (
-  repoRoot: string,
-  stalePin: boolean
+  repoRoot: string
 ): Effect.fn.Return<
   void,
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
   const shallow = yield* isShallowClone(repoRoot);
-  const fullHistorySha = shallow || stalePin ? O.none<string>() : yield* resolvedOriginMainSha(repoRoot);
+  const fullHistorySha = shallow ? O.none<string>() : yield* resolvedOriginMainSha(repoRoot);
   if (O.isSome(fullHistorySha)) {
     yield* Console.log(
       `[github-checks] origin/main from checkout (${Str.takeLeft(fullHistorySha.value, 12)}); not refreshing in CI`
@@ -660,20 +594,15 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
   QualityScriptCommandError,
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
-  const pinned = pinnedLaneProofBaseSha();
-  if (yield* parentPinStillMatchesOriginMain(repoRoot, pinned)) {
-    return;
-  }
   const githubActions = yield* configStringOption("GITHUB_ACTIONS");
   if (!O.contains(githubActions, "true")) {
     return yield* refreshOriginMainLocally(repoRoot);
   }
-  yield* reuseCheckoutOrFetchOriginMainInGithubActions(repoRoot, O.isSome(pinned));
+  yield* reuseCheckoutOrFetchOriginMainInGithubActions(repoRoot);
 });
 
 /**
- * Refresh `origin/main` for a GitHub-check battery unless the parent Yeet run
- * pinned it and the pin still matches.
+ * Refresh `origin/main` for a GitHub-check battery.
  *
  * **Details**
  *
@@ -683,10 +612,6 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  * ref, fetches with `GH_TOKEN` (or `GITHUB_TOKEN`) passed through `GIT_CONFIG_*`
  * environment entries, never argv, and retries three attempts, 5 s then 15 s
  * apart. Local runs keep the plain unshallow-and-fetch refresh.
- *
- * A parent Yeet run fetches its base once and pins the SHA for every tier; while
- * that pin still matches, the ref is left alone so `origin/main` cannot move
- * between tiers and lane-proof reuse stays valid.
  *
  * **Example** (Reference the refresh for a test)
  *
@@ -2198,493 +2123,8 @@ const qualityProfileCommand = Command.make("profile", {}, () =>
   Command.withSubcommands([qualityProfileDetectCommand, qualityProfileConfigCommand])
 );
 
-const MILLIS_PER_HOUR = 3_600_000;
-
-const formatQuarantineAge = (millis: number): string => {
-  const hours = Math.max(0, Math.floor(millis / MILLIS_PER_HOUR));
-  return hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours}h`;
-};
-
-const admissionRootOfEntry = (entryPath: string): O.Option<string> =>
-  pipe(
-    entryPath,
-    Str.match(/^(.*)\/[^/]+\/[^/]+$/u),
-    O.flatMap((match) => O.fromUndefinedOr(match[1]))
-  );
-
-const quarantineArchiveSuffix = (entries: A.NonEmptyReadonlyArray<string>, separator: string): string =>
-  pipe(
-    admissionRootOfEntry(A.headNonEmpty(entries)),
-    O.map((root) => `${separator}${root}/${QUARANTINE_ARCHIVE_DIRECTORY_NAME}`),
-    O.getOrElse(() => "")
-  );
-
-const renderQuarantineSummaryLines = (quarantined: ReadonlyArray<string>, nowMillis: number): ReadonlyArray<string> =>
-  A.match(quarantined, {
-    onEmpty: A.empty<string>,
-    onNonEmpty: (entries) => {
-      const oldest = pipe(
-        A.getSomes(A.map(entries, quarantinedAtMillisOf)),
-        A.match({
-          onEmpty: () => "",
-          onNonEmpty: (instants) => `, oldest ${formatQuarantineAge(nowMillis - A.min(instants, Order.Number))} ago`,
-        })
-      );
-      const archive = quarantineArchiveSuffix(entries, "; archive ");
-      const count = A.length(entries);
-      return [
-        `- quarantined: ${count} entr${count === 1 ? "y" : "ies"}${oldest}${archive} (reap --apply archives entries older than ${formatQuarantineAge(QUARANTINE_ARCHIVE_MIN_AGE_MILLIS)}; --json lists paths)`,
-      ];
-    },
-  });
-
-const renderQuarantineArchiveLine = (verb: "would archive" | "archived", paths: ReadonlyArray<string>): string =>
-  A.match(paths, {
-    onEmpty: () => `${verb} no aged quarantine entries`,
-    onNonEmpty: (entries) => {
-      const count = A.length(entries);
-      const archive = quarantineArchiveSuffix(entries, " -> ");
-      return `${verb} ${count} quarantine entr${count === 1 ? "y" : "ies"} older than ${formatQuarantineAge(QUARANTINE_ARCHIVE_MIN_AGE_MILLIS)}${archive}`;
-    },
-  });
-
-const renderAdmissionArchivePruneLine = (
-  verb: "would prune" | "pruned",
-  directory: string,
-  segments: ReadonlyArray<string>
-): string =>
-  A.match(segments, {
-    onEmpty: () => `${verb} no aged admission journal archive segments`,
-    onNonEmpty: (names) =>
-      `${verb} ${A.length(names)} admission journal archive segment(s) older than ${formatQuarantineAge(ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS)} -> ${directory}`,
-  });
-
-const renderAdmissionArchivePruneOutcome = (
-  apply: boolean,
-  beforeMillis: number,
-  archiveBefore: Result.Result<AdmissionJournalArchive, QualitySchedulerError>,
-  archiveRemaining: Result.Result<ReadonlyArray<string>, QualitySchedulerError>
-): string =>
-  pipe(
-    Result.all([archiveBefore, archiveRemaining]),
-    Result.match({
-      onFailure: (error) => `could not list admission journal archive: ${error.message}`,
-      onSuccess: ([before, remaining]) =>
-        renderAdmissionArchivePruneLine(
-          apply ? "pruned" : "would prune",
-          before.directory,
-          A.filter(
-            before.segments,
-            (name) => isAgedAdmissionJournalArchiveSegment(name, beforeMillis) && !A.contains(remaining, name)
-          )
-        ),
-    })
-  );
-
-const formatAdmissionInstant = (millis: number): string => DateTime.formatIso(DateTime.makeUnsafe(millis));
-const formatAdmissionWait = (millis: number): string => `${(millis / 1000).toFixed(1)}s`;
-
-const renderAdmissionWaitLine = (events: AdmissionJournalHistory["events"]): string =>
-  A.match(A.filter(events, AdmissionJournalEvent.guards["admission-admitted"]), {
-    onEmpty: () => "- admissions: 0",
-    onNonEmpty: (admitted) => {
-      const instants = A.map(admitted, (row) => row.admittedAtMillis);
-      const waits = A.map(admitted, (row) => row.admittedAtMillis - row.enqueuedAtMillis);
-      const wait = (quantile: number): string =>
-        pipe(nearestRank(waits, quantile), O.map(formatAdmissionWait), O.getOrElse(constant("n/a")));
-      return `- admissions: ${A.length(admitted)} admitted ${formatAdmissionInstant(A.min(instants, Order.Number))} to ${formatAdmissionInstant(A.max(instants, Order.Number))}; wait p50 ${wait(0.5)}, p95 ${wait(0.95)}, max ${wait(1)}`;
-    },
-  });
-
-const renderAdmissionRouteLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> =>
-  A.match(A.filter(events, AdmissionJournalEvent.guards["admission-routed"]), {
-    onEmpty: () => [],
-    onNonEmpty: (routed) => [
-      `- worker routes: ${A.length(routed)} (${A.length(A.filter(routed, (row) => row.outcome === "bypass"))} bypass, ${A.length(A.filter(routed, (row) => row.outcome === "refusal"))} refusal; ${A.length(A.filter(routed, (row) => row.forceLocal))} forced)`,
-    ],
-  });
-
-const renderAdmissionPressureLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> => {
-  const stamped = (rows: ReadonlyArray<{ readonly pressure: O.Option<unknown> }>) =>
-    `${A.length(A.filter(rows, (row) => O.isSome(row.pressure)))} of ${A.length(rows)}`;
-  const admitted = A.filter(events, AdmissionJournalEvent.guards["admission-admitted"]);
-  const released = A.filter(events, S.is(AdmissionJournalReleasedV3));
-  return A.some([...admitted, ...released], (row) => O.isSome(row.pressure))
-    ? [`- pressure stamps: ${stamped(admitted)} admitted, ${stamped(released)} v3 released rows (--json lists them)`]
-    : [];
-};
-
-const renderAdmissionMemoryShadowLines = (events: AdmissionJournalHistory["events"]): ReadonlyArray<string> => {
-  const report = foldAdmissionMemoryShadow(events, AdmissionConfig.make({}).slotSizeGib);
-  return O.match(O.all({ start: report.windowStartMillis, readable: report.readableAtMillis }), {
-    onNone: () => [],
-    onSome: ({ readable, start }) => [
-      `- memory shadow (SCHE-07): ${report.samples} sampled release(s) over ${A.length(report.units)} unit(s) since ${formatAdmissionInstant(start)}, readable ${formatAdmissionInstant(readable)}; ${report.undercharges} undercharge(s) against the raise-only calibration, ${report.seedUndercharges} against the charged weight`,
-      ...A.map(
-        report.units,
-        (unit) =>
-          `  - ${unit.unitKey}: ${unit.samples} sample(s), charged ${unit.seedTokens}, peak measured ${unit.peakMeasuredTokens}, calibrated ${unit.calibratedTokens}, ${unit.undercharges} undercharge(s)`
-      ),
-    ],
-  });
-};
-
-const renderAdmissionJournalHistoryLines = (history: AdmissionJournalHistory): ReadonlyArray<string> => [
-  `admission history: ${A.length(history.events)} rows from ${A.match(history.archive.segments, {
-    onEmpty: () => "no archive segments",
-    onNonEmpty: (names) => `${A.length(names)} archive segment(s) ${A.headNonEmpty(names)} to ${A.lastNonEmpty(names)}`,
-  })} and the live journal`,
-  `- rows read: ${history.archivedRows} archived, ${history.liveRows} live; ${history.duplicateRows} duplicate(s) dropped, ${history.opaqueRows} undecodable`,
-  renderAdmissionWaitLine(history.events),
-  ...renderAdmissionRouteLines(history.events),
-  ...renderAdmissionPressureLines(history.events),
-  ...renderAdmissionMemoryShadowLines(history.events),
-  `- archive: ${history.archive.directory} (the reap pass prunes segments older than ${formatQuarantineAge(ADMISSION_JOURNAL_ARCHIVE_RETENTION_MILLIS)}; --json lists every row)`,
-];
-
-const encodeAdmissionJournalHistory = S.encodeEffect(AdmissionJournalHistory);
-
-const renderAdmissionSnapshotLines = (snapshot: AdmissionSnapshot, nowMillis: number): ReadonlyArray<string> => [
-  ...O.match(O.all([snapshot.cpuSlotsActive, snapshot.cpuSlotsCapacity]), {
-    onNone: () => [],
-    onSome: ([active, capacity]) => [`admission CPU slots: ${active}/${capacity}`],
-  }),
-  `admission capacity: ${snapshot.activeTokens}/${snapshot.capacityTokens} tokens (MemAvailable ${snapshot.memAvailableGib.toFixed(1)} GiB${snapshot.hardFloorEngaged ? ", HARD FLOOR ENGAGED" : ""})`,
-  ...A.map(snapshot.leases, (lease) => {
-    const suspect =
-      nowMillis - lease.heartbeatAtMillis > AdmissionConfig.make({}).suspectAfterSeconds * 1000
-        ? " [suspect: heartbeat stale]"
-        : "";
-    const runScope = pipe(
-      O.fromUndefinedOr(lease.runScope),
-      O.map((scope) => {
-        const peak = pipe(
-          O.fromUndefinedOr(scope.memoryPeakBytes),
-          O.map((bytes) => ` peak=${bytes} bytes`),
-          O.getOrElse(() => "")
-        );
-        return ` scope=${scope.unitName} support=${scope.support}${peak}`;
-      }),
-      O.getOrElse(() => "")
-    );
-    return `- lease pid ${lease.pid} ${lease.kind}(${lease.weightTokens}) ${lease.checkoutRoot} @ ${lease.branch} since ${lease.startedAt}${runScope}${suspect}`;
-  }),
-  ...A.map(
-    snapshot.tickets,
-    (ticket) =>
-      `- queued pid ${ticket.pid} ${ticket.kind}(${ticket.weightTokens}) ${ticket.checkoutRoot} @ ${ticket.branch}`
-  ),
-  ...A.map(snapshot.dead, (path) => `- dead: ${path}`),
-  ...renderQuarantineSummaryLines(snapshot.quarantined, nowMillis),
-];
-
-/**
- * Render admission status lines, including run-scope details per lease.
- *
- * **Details**
- *
- * Quarantined entries render as one summary line rather than one line per entry;
- * `--json` keeps every path.
- *
- * **Example** (Render an empty snapshot)
- *
- * ```ts
- * import { AdmissionSnapshot } from "@beep/repo-cli/test/RepoRun"
- * import { renderAdmissionSnapshotLinesForTesting } from "@beep/repo-cli/test/Quality"
- *
- * const snapshot = AdmissionSnapshot.make({
- *   capacityTokens: 10, activeTokens: 0, memAvailableGib: 64, hardFloorEngaged: false,
- *   leases: [], tickets: [], dead: [], quarantined: [],
- * })
- * console.log(renderAdmissionSnapshotLinesForTesting(snapshot, 0)[0]) // "admission capacity: 0/10 tokens (MemAvailable 64.0 GiB)"
- * ```
- *
- * @param snapshot - Admission snapshot to render.
- * @param nowMillis - Current time used to flag stale heartbeats.
- * @returns Operator-facing status lines.
- * @category testing
- * @since 0.0.0
- */
-export const renderAdmissionSnapshotLinesForTesting: {
-  (snapshot: AdmissionSnapshot, nowMillis: number): ReadonlyArray<string>;
-  (nowMillis: number): (snapshot: AdmissionSnapshot) => ReadonlyArray<string>;
-} = dual(2, renderAdmissionSnapshotLines);
-
-const schedulerStatusCommand = Command.make(
-  "status",
-  {
-    json: Flag.Boolean("json").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Emit the admission snapshot as JSON")
-    ),
-  },
-  Effect.fn(function* ({ json }) {
-    const scheduler = yield* QualityScheduler;
-    const snapshot = yield* scheduler.observe();
-    if (json) {
-      const rendered = yield* jsonStringifyPretty(snapshot);
-      yield* printLines([rendered]);
-      return;
-    }
-    const nowMillis = yield* Clock.currentTimeMillis;
-    yield* printLines(renderAdmissionSnapshotLines(snapshot, nowMillis));
-  })
-).pipe(Command.withDescription("Show machine-wide admission capacity, leases, and queue"));
-
-const reconcileCurrentCheckoutAttemptJournals = Effect.fn("Quality.reconcileCurrentCheckoutAttempts")(function* () {
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."));
-  return yield* reconcileAttemptJournalsForCheckout(repoRoot);
-});
-
-const schedulerReapCommand = Command.make(
-  "reap",
-  {
-    apply: Flag.Boolean("apply").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Actually remove dead admission state, archive aged quarantine entries and prune aged admission journal archive segments (default: dry-run report)"
-      )
-    ),
-  },
-  Effect.fn(function* ({ apply }) {
-    const scheduler = yield* QualityScheduler;
-    const before = apply ? yield* Effect.asSome(scheduler.observe()) : O.none<AdmissionSnapshot>();
-    const archiveBefore = yield* Effect.result(scheduler.archive);
-    const beforeMillis = yield* Clock.currentTimeMillis;
-    const snapshot = yield* scheduler.reap({ apply });
-    const nowMillis = yield* Clock.currentTimeMillis;
-    const archiveRemaining = apply
-      ? yield* Effect.result(Effect.map(scheduler.archive, (archive) => archive.segments))
-      : Result.succeed(A.empty<string>());
-    const pruneLine = renderAdmissionArchivePruneOutcome(apply, beforeMillis, archiveBefore, archiveRemaining);
-    const reconciledAttempts = apply ? yield* reconcileCurrentCheckoutAttemptJournals() : 0;
-    const deadLines = A.map(snapshot.dead, (path) => `- ${path}`);
-    const archiveLine = O.match(before, {
-      onNone: () =>
-        renderQuarantineArchiveLine("would archive", A.filter(snapshot.quarantined, isAgedQuarantineEntry(nowMillis))),
-      onSome: (prior) =>
-        renderQuarantineArchiveLine(
-          "archived",
-          A.filter(
-            prior.quarantined,
-            (path) => isAgedQuarantineEntry(path, beforeMillis) && !A.contains(snapshot.quarantined, path)
-          )
-        ),
-    });
-    yield* printLines([
-      apply ? "reaped dead admission state:" : "dry run — would reap:",
-      ...(A.length(deadLines) === 0 ? ["(nothing dead)"] : deadLines),
-      archiveLine,
-      pruneLine,
-      ...(apply ? [`reconciled owner-dead attempts: ${reconciledAttempts}`] : []),
-    ]);
-  })
-).pipe(
-  Command.withDescription(
-    "Reap dead admission state and reconcile this checkout's attempts when applied (dry-run by default)"
-  )
-);
-
-const schedulerHistoryCommand = Command.make(
-  "history",
-  {
-    json: Flag.Boolean("json").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Emit the folded history, every row included, as JSON")
-    ),
-  },
-  Effect.fn(function* ({ json }) {
-    const scheduler = yield* QualityScheduler;
-    const history = yield* scheduler.history;
-    if (json) {
-      const encoded = yield* encodeAdmissionJournalHistory(history).pipe(
-        QualityScriptCommandError.mapError("Failed to encode the admission history.")
-      );
-      const rendered = yield* jsonStringifyPretty(encoded);
-      yield* printLines([rendered]);
-      return;
-    }
-    yield* printLines(renderAdmissionJournalHistoryLines(history));
-  })
-).pipe(Command.withDescription("Fold the archived and live admission-journal rows into one history (read-only)"));
-
-const schedulerProtocolCommand = Command.make(
-  "protocol",
-  {
-    enableEvictions: Flag.Boolean("enable-evictions").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Enable v2 eviction rows after every live checkout runs the preservation release")
-    ),
-    disableEvictions: Flag.Boolean("disable-evictions").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Disable v2 eviction rows while mixed fleet revisions may still rewrite the journal")
-    ),
-    units: Flag.Literals("units", AdmissionUnitEmission.literals).pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Turn admission-unit fields (unit, weight source, owner) and the cache work kind on, or off; on only once every live checkout runs SCHE-08 slice 6 or later"
-      )
-    ),
-    pressure: Flag.Literals("pressure", AdmissionPressureEmission.literals).pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Turn the capacity and host-pressure stamp on admitted and released journal rows on, or off; every reader ignores it, so it can go on at any time"
-      )
-    ),
-    cpu: Flag.Literals("cpu", AdmissionCpuMode.literals).pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Inspect or set the default-off CPU admission term; activation requires the packet rollout gates"
-      )
-    ),
-    backfill: Flag.Literals("backfill", AdmissionBackfillMode.literals).pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Turn the SCHE-06 EASY backfill verdict on (easy) or off; older checkouts keep the head-of-line rule, so it is capacity safe under mixed revisions"
-      )
-    ),
-    fairness: Flag.Literals("fairness", AdmissionFairnessMode.literals).pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Turn the SCHE-06 origin-then-checkout fairness order on (origin-checkout) or off; each scan then reads the admission journal"
-      )
-    ),
-  },
-  Effect.fn(function* ({ cpu, backfill, disableEvictions, enableEvictions, fairness, pressure, units }) {
-    if (disableEvictions && enableEvictions) {
-      return yield* QualityScriptCommandError.make({
-        message: "Choose only one of --enable-evictions or --disable-evictions.",
-        command: "bun run beep quality scheduler protocol",
-        exitCode: 1,
-      });
-    }
-    const scheduler = yield* QualityScheduler;
-    const evictionProtocol = enableEvictions
-      ? yield* scheduler.setEvictionProtocol("on")
-      : disableEvictions
-        ? yield* scheduler.setEvictionProtocol("off")
-        : yield* scheduler.protocol;
-    const unitProtocol = yield* O.match(units, {
-      onNone: () => Effect.succeed(evictionProtocol),
-      onSome: scheduler.setUnitProtocol,
-    });
-    const pressureProtocol = yield* O.match(pressure, {
-      onNone: () => Effect.succeed(unitProtocol),
-      onSome: scheduler.setPressureProtocol,
-    });
-    const backfillProtocol = yield* O.match(backfill, {
-      onNone: () => Effect.succeed(pressureProtocol),
-      onSome: scheduler.setBackfillProtocol,
-    });
-    const fairnessProtocol = yield* O.match(fairness, {
-      onNone: () => Effect.succeed(backfillProtocol),
-      onSome: scheduler.setFairnessProtocol,
-    });
-    const protocol = yield* O.match(cpu, {
-      onNone: () => Effect.succeed(fairnessProtocol),
-      onSome: scheduler.setCpuProtocol,
-    });
-    yield* printLines([
-      `admission CPU slots: ${protocol.cpu}`,
-      `admission eviction rows: ${protocol.eviction}`,
-      "Enable only after every live checkout runs the preservation release.",
-      `admission unit fields: ${protocol.units}`,
-      "Turn on only after every live checkout runs a revision that reads them (SCHE-08).",
-      `admission pressure stamps: ${protocol.pressure}`,
-      "Readers of every revision ignore them; each promotion and release reads procfs and cgroup files (SCHE-09).",
-      `admission backfill verdict: ${protocol.backfill}`,
-      `admission fairness order: ${protocol.fairness}`,
-      "Older checkouts keep the head-of-line rule; only this revision or later backfills or reorders (SCHE-06).",
-    ]);
-  })
-).pipe(
-  Command.withDescription(
-    "Inspect or change the mixed-checkout eviction-row, unit-field, pressure-stamp, backfill and fairness protocol gates"
-  )
-);
-
-const schedulerReconcileAttemptsCommand = Command.make(
-  "reconcile-attempts",
-  {},
-  Effect.fn(function* () {
-    const reconciled = yield* reconcileCurrentCheckoutAttemptJournals();
-    yield* printLines([`reconciled owner-dead attempts: ${reconciled}`]);
-  })
-).pipe(Command.withDescription("Close unfinished attempt starts whose PID/start-time owner is dead"));
-
-const schedulerSliceCommand = Command.make(
-  "slice",
-  {
-    install: Flag.Boolean("install").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription("Write the units into ~/.config/systemd/user instead of printing them")
-    ),
-  },
-  Effect.fn(function* ({ install }) {
-    if (!install) {
-      yield* Console.log(Str.trimEnd(renderAgentRunsSliceListing()));
-      return;
-    }
-    const home = yield* Config.String("HOME").pipe(
-      QualityScriptCommandError.mapError("HOME is not set; cannot locate the systemd user unit directory.")
-    );
-    const written = yield* installAgentRunsSlice(home).pipe(
-      QualityScriptCommandError.mapError("Failed to write the agent-runs.slice units.")
-    );
-    yield* printLines([...A.map(written, (target) => `wrote ${target}`), "Apply with: systemctl --user daemon-reload"]);
-  })
-).pipe(
-  Command.withDescription(
-    "Print (default) or --install the agent-runs.slice units that admitted run scopes join; never reloads systemd"
-  )
-);
-
-const qualitySchedulerCommand = Command.make("scheduler", {}, () =>
-  printLines([
-    "Quality scheduler commands:",
-    "- bun run beep quality scheduler status",
-    "- bun run beep quality scheduler status --json",
-    "- bun run beep quality scheduler reap",
-    "- bun run beep quality scheduler reap --apply",
-    "- bun run beep quality scheduler history",
-    "- bun run beep quality scheduler history --json",
-    "- bun run beep quality scheduler protocol",
-    "- bun run beep quality scheduler protocol --enable-evictions",
-    "- bun run beep quality scheduler protocol --disable-evictions",
-    "- bun run beep quality scheduler protocol --units on",
-    "- bun run beep quality scheduler protocol --units off",
-    "- bun run beep quality scheduler protocol --pressure on",
-    "- bun run beep quality scheduler protocol --pressure off",
-    "- bun run beep quality scheduler reconcile-attempts",
-    "- bun run beep quality scheduler slice",
-    "- bun run beep quality scheduler slice --install",
-    "Eviction rows default off; enable only after every live checkout runs the preservation release.",
-    "Unit fields default off; turn on only after every live checkout reads them.",
-    "Pressure stamps default off; every reader ignores them.",
-  ])
-).pipe(
-  Command.withDescription("Inspect and repair machine-wide quality admission"),
-  Command.withSubcommands([
-    schedulerStatusCommand,
-    schedulerReapCommand,
-    schedulerHistoryCommand,
-    schedulerProtocolCommand,
-    schedulerReconcileAttemptsCommand,
-    schedulerSliceCommand,
-  ])
-);
-
 /**
  * Quality command group for repo operational checks.
- *
- * **Details**
- *
- * `quality scheduler reap` previews with the same predicates its `--apply` pass
- * uses, so the dry run names exactly what `--apply` archives and prunes. A failed
- * archive listing never blocks or hides the reap; the prune line reports the
- * typed error instead of a count. `quality scheduler history` prints aggregates
- * only, with routing lines for worker hosts (which never queue) and pressure
- * lines when rows carry a pressure stamp; `--json` carries every row.
  *
  * **Example** (Run a quality command)
  *
@@ -2729,7 +2169,6 @@ export const qualityCommand = Command.make("quality", {}, () =>
 
     turboConfigProofCommand,
     qualityProfileCommand,
-    qualitySchedulerCommand,
     packageVerifyCommand,
     catalogUsageCommand,
     qualityFallowCommand,

@@ -2,19 +2,12 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner";
 import { Git } from "@beep/git/Git";
 import { qualityCommand } from "@beep/repo-cli/commands/Quality";
 import { runTsgoSmokeCheck } from "@beep/repo-cli/test/Quality";
-import {
-  MemoryStats,
-  provideRuntimeRootForTesting,
-  QualitySchedulerLive,
-  RuntimeRootChoice,
-} from "@beep/repo-cli/test/RepoRun";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { expect } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
@@ -29,17 +22,11 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { provideSpawner } from "./support/ScriptedProcess.ts";
 import type { ScriptResult } from "@beep/commands/ScriptedSpawner";
 
-const FixedMemoryStatsLayer = Layer.succeed(
-  MemoryStats,
-  MemoryStats.of({ availableGib: Effect.succeed(64), totalGib: Effect.succeed(128), ceilingGib: Effect.succeed(128) })
-);
 const CommandTestLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
   FsUtilsLive.pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-  Git.layer.pipe(Layer.provide(NodeServices.layer)),
-  FixedMemoryStatsLayer,
-  QualitySchedulerLive
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
 );
 const runQualityCommand = Command.runWith(qualityCommand, { version: "0.0.0" });
 
@@ -60,25 +47,6 @@ const decodeOkEnvelope = S.decodeUnknownEffect(
       report: S.Struct({ findingCount: S.Finite }),
     })
   )
-);
-
-// `github-checks` scales its widths by the admission state under the runtime root. An
-// empty root keeps live leases from other sessions, and the systemd scope probes they
-// trigger, out of the recorded process list.
-const withEmptyAdmissionRoot = Effect.fn("QualityCommandDispatchTest.withEmptyAdmissionRoot")(function* <A, E, R>(
-  effect: Effect.Effect<A, E, R>
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "quality-command-admission-" });
-  return yield* provideRuntimeRootForTesting(effect, RuntimeRootChoice.make({ kind: "test-override", root }));
-});
-
-// Admission adopts the run into a systemd user scope when the host has a user
-// manager, then reads the scope's telemetry through the spawner under test. A
-// recording spawner must not see that host-dependent probe, so the tests that
-// assert on spawned commands pin run scopes off and keep the ambient env for the rest.
-const RunScopesDisabled = ConfigProvider.fromUnknown({ BEEP_RUN_SCOPES: "0" }).pipe(
-  ConfigProvider.orElse(ConfigProvider.fromEnv())
 );
 
 const consoleText = Effect.fn("QualityCommandDispatchTest.consoleText")(function* () {
@@ -131,11 +99,9 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
   it.effect("dispatches the nested command indexes without external services", () =>
     Effect.gen(function* () {
       yield* runQualityCommand(["profile"]);
-      yield* runQualityCommand(["scheduler"]);
 
       const output = yield* consoleText();
       expect(output).toContain("Quality profile commands:");
-      expect(output).toContain("Quality scheduler commands:");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
@@ -164,33 +130,25 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
     const spawner = recordingSpawner();
 
     return Effect.gen(function* () {
-      yield* runQualityCommand(["github-checks", "security"]).pipe(withEmptyAdmissionRoot);
-      yield* runQualityCommand(["github-checks", "security", "--collect-all"]).pipe(withEmptyAdmissionRoot);
+      yield* runQualityCommand(["github-checks", "security"]);
+      yield* runQualityCommand(["github-checks", "security", "--collect-all"]);
 
       expect(spawnedLines(spawner)).toEqual([
         expect.stringMatching(/^docker run --rm /),
         expect.stringMatching(/^docker run --rm /),
       ]);
-    }).pipe(
-      provideSpawner(spawner),
-      Effect.provideService(ConfigProvider.ConfigProvider, RunScopesDisabled),
-      Effect.provideServiceEffect(Console.Console, TestConsole.make)
-    );
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make));
   });
 
   it.effect("fails the security check when the OSV scan fails", () => {
     const spawner = recordingSpawner({ exit: 1 });
 
     return Effect.gen(function* () {
-      const exit = yield* runQualityCommand(["github-checks", "security"]).pipe(withEmptyAdmissionRoot, Effect.exit);
+      const exit = yield* runQualityCommand(["github-checks", "security"]).pipe(Effect.exit);
 
       exit.pipe(Exit.isFailure, assertTrue);
       expect(spawnedLines(spawner)).toEqual([expect.stringMatching(/^docker run --rm /)]);
-    }).pipe(
-      provideSpawner(spawner),
-      Effect.provideService(ConfigProvider.ConfigProvider, RunScopesDisabled),
-      Effect.provideServiceEffect(Console.Console, TestConsole.make)
-    );
+    }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make));
   });
 
   it.effect("fails an advisory Fallow run whose tool failed, so a cached task never replays it", () => {
@@ -247,33 +205,6 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       expect(envelope).toEqual({ advisory: false, status: "ok", exitStatus: 0, report: { findingCount: 0 } });
     }).pipe(provideSpawner(spawner), Effect.provideServiceEffect(Console.Console, TestConsole.make));
   });
-
-  it.effect("dispatches scheduler status and dry-run/apply branches in an isolated runtime root", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const runtimeRoot = yield* fs.makeTempDirectoryScoped({ prefix: "quality-command-scheduler-" });
-      const choice = RuntimeRootChoice.make({ kind: "test-override", root: runtimeRoot });
-
-      const exits = yield* Effect.forEach(
-        [
-          ["scheduler", "status", "--no-json"],
-          ["scheduler", "status", "--json"],
-          ["scheduler", "reap", "--no-apply"],
-          ["scheduler", "reap", "--apply"],
-        ],
-        (argv) => Effect.exit(runQualityCommand(argv)),
-        { concurrency: 1 }
-      ).pipe(provideRuntimeRootForTesting(choice));
-
-      expect(A.map(exits, (exit) => exit._tag)).toEqual(["Success", "Success", "Success", "Success"]);
-
-      const output = yield* consoleText();
-      expect(output).toContain("admission capacity: 0/10 tokens");
-      expect(output).toContain('"capacityTokens": 10');
-      expect(output).toContain("dry run — would reap:");
-      expect(output).toContain("reaped dead admission state:");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
 
   it.effect("renders nested help and option descriptions", () =>
     Effect.gen(function* () {

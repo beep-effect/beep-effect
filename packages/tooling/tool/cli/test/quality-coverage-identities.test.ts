@@ -32,7 +32,7 @@ import {
   coverageUncovered,
   vitestCoverageMetrics,
 } from "./support/CoverageBaselines.ts";
-import { runGit } from "./support/LaneProofRepository.ts";
+import { runGit } from "./support/Git.ts";
 import type { CoverageFileBaseline } from "@beep/repo-cli/test/Quality";
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown));

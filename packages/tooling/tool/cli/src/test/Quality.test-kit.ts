@@ -17,15 +17,11 @@ export {
   QUALITY_CHEAP_GATE_CONCURRENCY_ENV,
   QUALITY_CHECK_CONCURRENCY_ENV,
   QUALITY_HOST_BUDGET_FILE,
-  QUALITY_HOST_RUNS_DISABLED_ENV,
   QualityConcurrency,
-  qualityAdmissionLoadOf,
   qualityConcurrencyPlan,
   readQualityHostBudgetFile,
   resolveLiveQualityConcurrencyPlan,
   resolveQualityConcurrencyPlan,
-  scaleQualityWidthByAdmission,
-  slotHolderQualityConcurrencyPlan,
   TURBO_CONCURRENCY_ENV,
   VITEST_MAX_WORKERS_ENV,
 } from "@beep/repo-cli/commands/Quality/Quality.plan";
@@ -84,7 +80,6 @@ export {
   githubCheckPrePushLanes,
   githubCheckTierConcurrency,
 } from "../commands/Quality/internal/GithubChecks.ts";
-export * from "../commands/Quality/internal/LaneProofReuse.ts";
 export * from "../commands/Quality/internal/LintPolicyTargets.ts";
 export * from "../commands/Quality/internal/PackageVerify.ts";
 export {
@@ -97,5 +92,3 @@ export * from "../commands/Quality/internal/QuarantineHistory.ts";
 export { testTsgoPrograms } from "../commands/Quality/internal/TestTsgoPrograms.ts";
 export * from "../commands/Quality/internal/TurboConfigProof.ts";
 export * from "../commands/Quality/internal/TurboLaneDigest.ts";
-export { renderAdmissionSnapshotLinesForTesting } from "../commands/Quality/Quality.command.ts";
-export { joinQualityHostRuns } from "../commands/Quality/QualityHostRuns.service.ts";
