@@ -28,7 +28,6 @@ import type { PlannedFileChange, TsconfigSyncRunOptions } from "./TsconfigSync.s
 const {
   buildWorkspaceDescriptors,
   planPackageCheckReferenceSync,
-  planPackageDocgenSync,
   planPackageReferenceSync,
   planRootAliasSync,
   planRootFallowBoundarySync,
@@ -164,9 +163,6 @@ export const syncTsconfigAtRoot: {
       plannedCanonicalContent
     );
     A.appendAllInPlace(plannedChanges, checkOverlayChanges);
-
-    const docgenChanges = yield* planPackageDocgenSync(rootDir, workspaces, options.filter);
-    A.appendAllInPlace(plannedChanges, docgenChanges);
 
     const sortedPlannedChanges = sortChanges(plannedChanges);
 

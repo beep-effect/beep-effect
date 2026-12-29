@@ -405,8 +405,8 @@ Run the owning package's gates before handing work back
 # 1. Lint the modified files
 bunx biome check --write packages/<family>/<package>/src/*.ts
 
-# 2. Validate JSDoc examples compile (bounded to the branch diff)
-bun run docgen:local
+# 2. Validate JSDoc examples compile
+bun run beep docgen doctest types --filter=<@beep/package>
 
 # 3. Check types
 bun run --cwd packages/<family>/<package> check

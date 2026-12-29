@@ -26,7 +26,7 @@ import type { PracticeKgBundleContext } from "@beep/law-practice-server";
  * **Example** (Compose the server without telemetry)
  *
  * ```ts
- * import { makePracticeKgHostServerLayer } from "../../src/runtime/Host.ts"
+ * import { makePracticeKgHostServerLayer } from "./Host.ts"
  * import type { PracticeKgBundleContext } from "@beep/law-practice-server"
  *
  * const compose = (context: PracticeKgBundleContext) => makePracticeKgHostServerLayer(context)
@@ -54,7 +54,7 @@ export const makePracticeKgHostServerLayer = (context: PracticeKgBundleContext) 
  * **Example** (Compose practice host layer)
  *
  * ```ts
- * import { makePracticeKgHostLayer } from "../../src/runtime/Host.ts"
+ * import { makePracticeKgHostLayer } from "./Host.ts"
  * import type { PracticeKgBundleContext } from "@beep/law-practice-server"
  *
  * const compose = (context: PracticeKgBundleContext) => makePracticeKgHostLayer(context)

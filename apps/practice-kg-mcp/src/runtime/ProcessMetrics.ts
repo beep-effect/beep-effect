@@ -49,7 +49,7 @@ const WindowRssBytes = S.Int.check(S.isBetween({ minimum: 0, maximum: maxRssByte
  * **Example** (Make a reading)
  *
  * ```ts
- * import { ProcessReading } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessReading } from "./ProcessMetrics.ts"
  *
  * console.log(ProcessReading.make({ cpuMicros: 1_500, rssBytes: 64 }).rssBytes) // 64
  * ```
@@ -72,7 +72,7 @@ export class ProcessReading extends S.Opaque<ProcessReading, { readonly brand: u
  * **Example** (Make a sample)
  *
  * ```ts
- * import { ProcessSample } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessSample } from "./ProcessMetrics.ts"
  *
  * console.log(ProcessSample.make({ atMillis: 10_000, cpuMicros: 0, rssBytes: 0 }).atMillis) // 10000
  * ```
@@ -99,7 +99,7 @@ export class ProcessSample extends S.Opaque<ProcessSample, { readonly brand: uni
  * **Example** (Make a window)
  *
  * ```ts
- * import { ProcessWindow } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessWindow } from "./ProcessMetrics.ts"
  *
  * console.log(ProcessWindow.make({ windowStartMillis: 0, cpuPercent: 12.5, rssBytes: 1 }).cpuPercent) // 12.5
  * ```
@@ -129,7 +129,7 @@ export class ProcessWindow extends S.Opaque<ProcessWindow, { readonly brand: uni
  * **Example** (The empty state)
  *
  * ```ts
- * import { ProcessWindowState } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessWindowState } from "./ProcessMetrics.ts"
  * import * as O from "effect/Option"
  *
  * console.log(O.isNone(ProcessWindowState.initial.previous)) // true
@@ -167,7 +167,7 @@ export class ProcessWindowState extends S.Opaque<ProcessWindowState, { readonly 
  * **Example** (Coarsen two percents)
  *
  * ```ts
- * import { coarsenCpuPercent } from "../../src/runtime/ProcessMetrics.ts"
+ * import { coarsenCpuPercent } from "./ProcessMetrics.ts"
  *
  * console.log(coarsenCpuPercent(37.9)) // 35
  * console.log(coarsenCpuPercent(4.99)) // 0
@@ -186,7 +186,7 @@ export const coarsenCpuPercent = (percent: number): number =>
  * **Example** (Coarsen a resident set size)
  *
  * ```ts
- * import { coarsenRssBytes } from "../../src/runtime/ProcessMetrics.ts"
+ * import { coarsenRssBytes } from "./ProcessMetrics.ts"
  *
  * console.log(coarsenRssBytes(100 * 1024 * 1024)) // 100663296
  * ```
@@ -218,7 +218,7 @@ const closeWindow = (state: ProcessWindowState): ProcessWindow =>
  * **Example** (Close a window)
  *
  * ```ts
- * import { ProcessSample, ProcessWindowState, stepProcessWindow } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessSample, ProcessWindowState, stepProcessWindow } from "./ProcessMetrics.ts"
  * import * as O from "effect/Option"
  *
  * const [opened] = stepProcessWindow(
@@ -278,7 +278,7 @@ export const stepProcessWindow: {
  * **Example** (Provide a fixed reading)
  *
  * ```ts
- * import { ProcessReading, ProcessSampler } from "../../src/runtime/ProcessMetrics.ts"
+ * import { ProcessReading, ProcessSampler } from "./ProcessMetrics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
  *
@@ -306,7 +306,7 @@ export class ProcessSampler extends Context.Service<
  * **Example** (Reference the Bun sampler)
  *
  * ```ts
- * import { layerBunProcessSampler } from "../../src/runtime/ProcessMetrics.ts"
+ * import { layerBunProcessSampler } from "./ProcessMetrics.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerBunProcessSampler)) // true
@@ -331,7 +331,7 @@ export const layerBunProcessSampler: Layer.Layer<ProcessSampler> = Layer.succeed
  * **Example** (Read the gauge value)
  *
  * ```ts
- * import { processCpuGauge } from "../../src/runtime/ProcessMetrics.ts"
+ * import { processCpuGauge } from "./ProcessMetrics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Metric from "effect/Metric"
  *
@@ -352,7 +352,7 @@ export const processCpuGauge = Metric.gauge(PracticeKgProcessCpu.name, {
  * **Example** (Read the gauge value)
  *
  * ```ts
- * import { processRssGauge } from "../../src/runtime/ProcessMetrics.ts"
+ * import { processRssGauge } from "./ProcessMetrics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Metric from "effect/Metric"
  *
@@ -383,7 +383,7 @@ const recordWindow = (window: ProcessWindow): Effect.Effect<void> =>
  * **Example** (Sample with the Bun sampler)
  *
  * ```ts
- * import { layerBunProcessSampler, layerPracticeKgProcessMetrics } from "../../src/runtime/ProcessMetrics.ts"
+ * import { layerBunProcessSampler, layerPracticeKgProcessMetrics } from "./ProcessMetrics.ts"
  * import * as Layer from "effect/Layer"
  *
  * console.log(Layer.isLayer(layerPracticeKgProcessMetrics.pipe(Layer.provide(layerBunProcessSampler)))) // true

@@ -20,7 +20,6 @@ const LANES = [
     workflow: "check",
     required: false,
   },
-  { lane: "docgen", contextName: "Heavy / Docgen", workflow: "heavy", required: true },
   { lane: "docs-policy", contextName: "Docs Policy", workflow: "check", required: false },
   { lane: "doctest", contextName: "Heavy / Doctest", workflow: "heavy", required: true },
   { lane: "fallow", contextName: "Fallow Advisory Envelopes", workflow: "check", required: false },

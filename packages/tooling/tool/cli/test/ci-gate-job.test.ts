@@ -40,14 +40,12 @@ type Case = {
 const greenLanes = {
   "lint-policy": "success",
   check: "success",
-  docgen: "success",
   doctest: "success",
   build: "success",
 };
 const greenProfile = {
   docs_only: "false",
   codegen_relevant: "true",
-  docgen_relevant: "true",
   sast_relevant: "true",
 };
 const greenPlan = {
@@ -102,7 +100,6 @@ const GREEN: Readonly<Record<string, Case>> = {
   },
   "a change that Codegen does not read": { profile: { codegen_relevant: "false" }, results: { codegen: "skipped" } },
   "a change that SAST does not read": { profile: { sast_relevant: "false" }, results: { sast: "skipped" } },
-  "a change that Docgen does not read": { profile: { docgen_relevant: "false" }, lanes: { docgen: "skipped" } },
   "a code change that selects no unit tests": { plan: emptyUnitPlan, results: { "test-unit-shard": "skipped" } },
   "both halves of a routed unit plan": { plan: routed, results: { "test-unit-overflow": "success" } },
   "a unit plan that is routed whole": {
@@ -122,7 +119,7 @@ const withoutReason = A.flatMap(
     [`${id} missing`, { without: id }] as const,
   ]
 );
-const requiredLanes = A.flatMap(["check", "docgen", "doctest"], (lane) =>
+const requiredLanes = A.flatMap(["check", "doctest"], (lane) =>
   A.map(["failure", "cancelled", "skipped", ""], (result): readonly [string, Case] => [
     `the heavy lane ${lane} with the result "${result}"`,
     { lanes: { [lane]: result } },
@@ -138,7 +135,7 @@ const RED: Readonly<Record<string, Case>> = {
     results: { ...documentation.results, heavy: "skipped" },
   },
   "a code change whose heavy lanes all skip": {
-    lanes: { "lint-policy": "skipped", check: "skipped", docgen: "skipped", doctest: "skipped", build: "skipped" },
+    lanes: { "lint-policy": "skipped", check: "skipped", doctest: "skipped", build: "skipped" },
   },
   "a cancelled heavy call": { results: { heavy: "cancelled" }, lanes: "" },
   "heavy results that are not JSON": { lanes: "{" },

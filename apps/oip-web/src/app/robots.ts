@@ -14,7 +14,7 @@ import type { MetadataRoute } from "next";
  * **Example** (Logging robots rules array)
  *
  * ```ts
- * import robots from "@beep/oip-web/app/robots"
+ * import robots from "@/app/robots"
  *
  * console.log(robots().rules)
  * ```

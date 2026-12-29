@@ -26,7 +26,6 @@
  */
 
 export {
-  ClosedCompilerOptions,
   CompilerOptions,
   Jsx,
   Lib,
@@ -38,7 +37,6 @@ export {
 } from "./CompilerOptions.ts";
 export { ResolvedTsconfig } from "./ResolvedTsconfig.ts";
 export {
-  ClosedTsconfigJson,
   FallbackPolling,
   Reference,
   TsconfigJson,

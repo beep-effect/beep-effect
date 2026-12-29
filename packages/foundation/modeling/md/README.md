@@ -123,7 +123,6 @@ bun run test
 bun run lint
 
 # Documentation
-bun run docgen
 
 # Repair formatting/lint issues
 bun run lint:fix

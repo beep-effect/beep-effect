@@ -308,7 +308,7 @@ export const ciRanToAKillLimit: {
  *   conclusion: "failure",
  *   created_at: "2026-09-30T20:00:00Z",
  *   id: 1,
- *   name: "Heavy / Docgen",
+ *   name: "Heavy / Doctest",
  *   run_attempt: 1,
  *   run_id: 2,
  *   started_at: null,

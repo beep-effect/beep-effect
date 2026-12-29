@@ -19,8 +19,7 @@ apps, but they must not depend on product-specific slice language.
   API shape.
 - Keep package manifests honest with `beep.family = "foundation"` and the
   correct `beep.kind`.
-- Prefer repo automation (`bun run config-sync`, docgen aggregation, Turbo
-  filters) over hand-maintaining generated references.
+- Prefer repo automation (`bun run config-sync`, Turbo filters) over hand-maintaining generated references.
 - Do not add product-domain concepts to foundation packages.
 - Record mixed internal surfaces as follow-up cleanup unless they block boundary
   correctness.

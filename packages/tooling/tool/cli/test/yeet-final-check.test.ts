@@ -522,17 +522,6 @@ describe("planFinalCheckSteps", () => {
       BASE,
       "--summarize",
     ]);
-    expect(argv("final-check:docgen")).toEqual([
-      "run",
-      "beep",
-      "ci",
-      "lane",
-      "docgen",
-      "--mode",
-      "auto",
-      "--base",
-      BASE,
-    ]);
     expect(argv("final-check:fallow")).toEqual([
       "run",
       "beep",
@@ -647,7 +636,6 @@ describe("forced final-check on a worker", () => {
       "lint-policy",
       "repo-sanity",
       "check",
-      "docgen",
       "doctest",
       "fallow",
     ]);
@@ -657,7 +645,6 @@ describe("forced final-check on a worker", () => {
       "lint-policy",
       "repo-sanity",
       "check",
-      "docgen",
       "doctest",
       "fallow",
     ]);
@@ -665,11 +652,10 @@ describe("forced final-check on a worker", () => {
     expect(A.every(refusals, Str.endsWith(`; ${PUSH_ROUTE}`))).toBe(true);
     expect(lines[0]).toContain("no measured worker budget");
     expect(lines[3]).toContain("2.59 GB");
+    expect(lines[4]).toContain("refused doctest");
     expect(lines[4]).toContain("no measured worker budget");
-    expect(lines[5]).toContain("refused doctest");
-    expect(lines[5]).toContain("no measured worker budget");
-    expect(lines[6]).toContain("523 s");
-    expect(lines[7]).toBe(
+    expect(lines[5]).toContain("523 s");
+    expect(lines[6]).toBe(
       "[yeet] final-check --force-local on the worker profile runs coverage one task at a time (concurrency 1)"
     );
   });
@@ -725,7 +711,6 @@ describe("forced final-check on a worker", () => {
       "lint-policy",
       "repo-sanity",
       "check",
-      "docgen",
       "doctest",
       "fallow",
     ]);
@@ -770,8 +755,8 @@ describe("final-check flag parsing", () => {
     Effect.gen(function* () {
       const parsedFinalCheckGates = yield* parseFinalCheckGates([]);
       expect(parsedFinalCheckGates).toEqual(FinalCheckGate.literals);
-      const parsedFinalCheckGates1 = yield* parseFinalCheckGates(["docgen,check", " lint "]);
-      expect(parsedFinalCheckGates1).toEqual(["lint", "check", "docgen"]);
+      const parsedFinalCheckGates1 = yield* parseFinalCheckGates(["doctest,check", " lint "]);
+      expect(parsedFinalCheckGates1).toEqual(["lint", "check", "doctest"]);
     })
   );
 
@@ -806,12 +791,12 @@ describe("finalCheckRefusal", () => {
       O.getOrThrow(
         finalCheckRefusal(
           O.some(
-            receiptOf({ verdict: "fail", steps: [failedStep("check"), failedStep("check"), failedStep("docgen")] })
+            receiptOf({ verdict: "fail", steps: [failedStep("check"), failedStep("check"), failedStep("doctest")] })
           ),
           HEAD
         )
       )
-    ).toContain("final-check failed on check, docgen");
+    ).toContain("final-check failed on check, doctest");
   });
 
   it("records the sorted gate set and writes v2 by default", () => {
@@ -838,10 +823,7 @@ describe("finalCheckRefusal", () => {
       const smaller = FinalCheckReceipt.make({ ...receiptOf(), gateSetDigest: "cheap-gates,check,retired-gate" });
       const refusal = O.getOrThrow(finalCheckRefusal(O.some(smaller), HEAD));
       assertInclude(refusal, "written under another gate set");
-      assertInclude(
-        refusal,
-        "added expectation-rewrite, lint-policy, lint, repo-sanity, docgen, doctest, fallow, coverage"
-      );
+      assertInclude(refusal, "added expectation-rewrite, lint-policy, lint, repo-sanity, doctest, fallow, coverage");
       assertInclude(refusal, "removed retired-gate");
       assertInclude(refusal, "re-run `bun run beep yeet final-check`");
       const unrecorded = yield* decodeReceiptJson(legacyV1ReceiptJson(HEAD, FINAL_CHECK_RECEIPT_VERSION));
@@ -1690,7 +1672,7 @@ describe("final-check compute-profile skips", () => {
       expect(computeProfile).toBe("worker");
       expect(skipLines(profileSkips)).toStrictEqual(
         A.map(
-          ["cheap-gates", "lint-policy", "repo-sanity", "check", "docgen", "doctest", "fallow", "coverage"],
+          ["cheap-gates", "lint-policy", "repo-sanity", "check", "doctest", "fallow", "coverage"],
           (gate) => `${gate}=${COMPUTE_PROFILE_WORKER_SKIP_REASON}`
         )
       );
@@ -1702,7 +1684,7 @@ describe("final-check compute-profile skips", () => {
       const { profileSkips } = yield* resolveFinalCheckProfileSkips(FinalCheckGate.literals, [], true);
       expect(skipLines(profileSkips)).toStrictEqual(
         A.map(
-          ["cheap-gates", "lint-policy", "repo-sanity", "check", "docgen", "doctest", "fallow"],
+          ["cheap-gates", "lint-policy", "repo-sanity", "check", "doctest", "fallow"],
           (gate) => `${gate}=${COMPUTE_PROFILE_WORKER_SKIP_REASON}`
         )
       );

@@ -49,8 +49,8 @@ Additional checks with no law counterpart below:
 6. No direct `typeof` checks when `effect/Predicate` covers the case.
 7. No native `Object/Map/Set/Date/String` helpers in domain logic.
 8. For typed errors, extend `S.TaggedError` from `effect/Schema` directly. Use a package `$I` composer for a distinct namespaced identifier; otherwise omit the identifier, and never pass a bare identifier equal to the tag. Cause-carrying errors declare `cause: S.Defect({ includeStack: true })` explicitly.
-9. Exported APIs need JSDoc and docgen-clean examples.
-10. Do not finish with failing `check`, `lint`, `test`, or `docgen`.
+9. Exported APIs need JSDoc with examples that compile.
+10. Do not finish with failing `check`, `lint`, `test`, or example type check.
 11. Do not suffix schema constants with `Schema`; use the domain name.
 12. For non-class schemas, export runtime type aliases with the same name: `export type X = typeof X.Type`.
 13. Do not use native `switch`; use `Match`. For empty/non-empty array branching, prefer `A.match` over manual length checks.
@@ -169,4 +169,4 @@ contains `effect-tsgo`; `bun run beep refs provision` provisions it from
 23. `bun run check`
 24. `bun run lint`
 25. `bun run test`
-26. `bun run docgen`
+26. `bun run beep docgen doctest types`

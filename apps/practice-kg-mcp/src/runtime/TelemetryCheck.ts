@@ -36,7 +36,7 @@ const $I = $PracticeKgMcpId.create("runtime/TelemetryCheck");
  * **Example** (A passing Windows report)
  *
  * ```ts
- * import { PracticeKgTelemetrySelfCheckReport } from "../../src/runtime/TelemetryCheck.ts"
+ * import { PracticeKgTelemetrySelfCheckReport } from "./TelemetryCheck.ts"
  *
  * const report = PracticeKgTelemetrySelfCheckReport.make({ ok: true, keyPath: "dpapi-ffi" })
  * console.log(report.ok) // true
@@ -70,7 +70,7 @@ const encodeReport = S.encodeEffect(S.fromJsonString(PracticeKgTelemetrySelfChec
  * **Example** (Check the key path)
  *
  * ```ts
- * import { runPracticeKgTelemetrySelfCheck } from "../../src/runtime/TelemetryCheck.ts"
+ * import { runPracticeKgTelemetrySelfCheck } from "./TelemetryCheck.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(runPracticeKgTelemetrySelfCheck())) // true
@@ -100,7 +100,7 @@ export const runPracticeKgTelemetrySelfCheck = Effect.fn("PracticeKgTelemetryChe
  * **Example** (Print the report)
  *
  * ```ts
- * import { printPracticeKgTelemetrySelfCheck, runPracticeKgTelemetrySelfCheck } from "../../src/runtime/TelemetryCheck.ts"
+ * import { printPracticeKgTelemetrySelfCheck, runPracticeKgTelemetrySelfCheck } from "./TelemetryCheck.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(printPracticeKgTelemetrySelfCheck(runPracticeKgTelemetrySelfCheck()))) // true

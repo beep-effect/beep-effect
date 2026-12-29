@@ -271,7 +271,7 @@ const contactResponseForError = (_error: ContactSubmissionError): ContactSubmiss
  * ```ts
  * import * as S from "effect/Schema"
  * import * as Effect from "effect/Effect";
- * import { submitContact } from "@beep/oip-web/contact"
+ * import { submitContact } from "@/contact"
  *
  * const program = submitContact({
  *   email: "builder@example.com",
@@ -326,7 +326,7 @@ export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionR
  * **Example** (Build contact response body)
  *
  * ```ts
- * import { ContactSubmissionResponse, contactResponseBody } from "@beep/oip-web/contact"
+ * import { ContactSubmissionResponse, contactResponseBody } from "@/contact"
  *
  * const body = contactResponseBody(ContactSubmissionResponse.make({
  *   message: "Your note was received.",

@@ -39,7 +39,7 @@ const DOMHtmlVideoElement = S.declare(isHTMLVideoElement).pipe(
  * **Example** (Describe one rotating hero clip)
  *
  * ```ts
- * import { HeroClipMedia } from "@beep/oip-web/components/HeroVideo"
+ * import { HeroClipMedia } from "@/components/HeroVideo"
  *
  * const clip = HeroClipMedia.make({
  *   poster: "/hero/patent-drafting.webp",
@@ -177,7 +177,7 @@ const heroVideoAutoplayAtom = Atom.family((key: string) =>
  * **Example** (Logging rotation interval constant)
  *
  * ```ts
- * import { HERO_ROTATE_MS } from "@beep/oip-web/components/HeroVideo"
+ * import { HERO_ROTATE_MS } from "@/components/HeroVideo"
  *
  * console.log(HERO_ROTATE_MS)
  * // 7000
@@ -304,7 +304,7 @@ function HeroClipLayer({
  * **Example** (Rendering HeroVideo with clip)
  *
  * ```tsx
- * import { HeroVideo } from "@beep/oip-web/components/HeroVideo"
+ * import { HeroVideo } from "@/components/HeroVideo"
  *
  * const hero = (
  *   <HeroVideo

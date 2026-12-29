@@ -5,7 +5,7 @@
  * @category utilities
  * @since 0.0.0
  */
-// biome-ignore-all assist/source/organizeImports: docgen requires individually documented re-export declarations. Owner: @beep/repo-utils. Exit: docgen accepts sorted re-export declarations.
+// biome-ignore-all assist/source/organizeImports: each re-export keeps its own documentation block. Owner: @beep/repo-utils. Exit: the blocks go.
 
 /**
  * @category errors

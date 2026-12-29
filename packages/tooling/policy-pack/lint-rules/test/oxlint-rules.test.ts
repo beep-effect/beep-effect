@@ -76,7 +76,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/tooling/test-kit/repo-gate-vitest/**",
   "packages/tooling/test-kit/test-runner/**",
   "packages/tooling/tool/cli/**",
-  "packages/tooling/tool/docgen/**",
   "tools/tsgo-shim/**",
   "vitest.setup.ts",
   "vitest.shared.ts",

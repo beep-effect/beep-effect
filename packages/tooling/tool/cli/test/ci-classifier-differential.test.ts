@@ -8,7 +8,6 @@ import {
   ciOperationalPatterns,
   classifyChangeProfile,
   decideHeavyAdmission,
-  docgenLaneModeForChangedPaths,
   HeavyAdmissionEvent,
   plannedCiLanePartitions,
   routeLaneDecision,
@@ -301,11 +300,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
             }),
             ...disagreement("lint", { route: route.get("lint") === true, biomeHook: hookRuns.get("biome") === true }),
             ...disagreement("coverage", { route: route.get("coverage") === true, scope: coverage._tag !== "noop" }),
-            ...disagreement("docgen", {
-              route: route.get("docgen") === true,
-              heavy: heavy && profile.lanes.docgen,
-              mode: docgenLaneModeForChangedPaths(paths) !== "none",
-            }),
             ...A.flatMap(workflowLanes, ([lane, profile, matches]) =>
               disagreement(lane, {
                 route: route.get(lane) === true,

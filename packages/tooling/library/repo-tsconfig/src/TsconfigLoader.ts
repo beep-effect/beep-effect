@@ -390,8 +390,7 @@ export abstract class TsconfigLoader {
    * **Details**
    *
    * `document` is taken as the config at `configPath` verbatim, so a caller
-   * that validated the own document first (`TsconfigValidator.compilerOptions`)
-   * pays one read for the file. Same typed failures as `resolve`.
+   * that checked the own document first pays one read for the file. Same typed failures as `resolve`.
    *
    * **Example** (Resolve a document the caller already decoded)
    *

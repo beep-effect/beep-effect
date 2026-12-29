@@ -64,7 +64,7 @@ const jsonContactResponse = (request: Request): Effect.Effect<Response> =>
  * **Example** (Typing the POST handler)
  *
  * ```ts
- * import { POST } from "@beep/oip-web/app/api/contact/route"
+ * import { POST } from "@/app/api/contact/route"
  *
  * const handler: (request: Request) => Promise<Response> = POST
  * console.log(typeof handler)

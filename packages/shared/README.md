@@ -53,7 +53,6 @@ Run commands from `packages/shared/domain`:
 ```bash
 bun run check
 bun run test
-bun run docgen
 bun run lint
 ```
 
@@ -62,6 +61,5 @@ Or run targeted Turbo checks from the repo root:
 ```bash
 bunx turbo run check --filter=@beep/shared-domain
 bunx turbo run test --filter=@beep/shared-domain
-bunx turbo run docgen --filter=@beep/shared-domain
 bunx turbo run lint --filter=@beep/shared-domain
 ```

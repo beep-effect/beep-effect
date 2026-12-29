@@ -147,7 +147,7 @@ function VercelInsights() {
  * **Example** (Logging the instant export)
  *
  * ```ts
- * import { instant } from "@beep/oip-web/app/layout"
+ * import { instant } from "@/app/layout"
  *
  * console.log(instant)
  * // false
@@ -164,7 +164,7 @@ export const instant = false;
  * **Example** (Logging application name)
  *
  * ```ts
- * import { metadata } from "@beep/oip-web/app/layout"
+ * import { metadata } from "@/app/layout"
  *
  * console.log(metadata.applicationName)
  * ```
@@ -238,10 +238,11 @@ export const metadata: Metadata = {
  * **Example** (Rendering the root layout)
  *
  * ```tsx
- * import RootLayout from "@beep/oip-web/app/layout"
+ * import { isValidElement } from "react"
+ * import RootLayout from "@/app/layout"
  *
  * const layout = await RootLayout({ children: <main /> })
- * console.log(layout.type)
+ * console.log(isValidElement(layout)) // true
  * ```
  *
  * @category constructors

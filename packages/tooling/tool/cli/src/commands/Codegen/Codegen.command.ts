@@ -3,7 +3,7 @@
  *
  * Scans a package's `src/` directory for TypeScript modules and generates
  * an `index.ts` barrel file with `export *` re-exports, each annotated
- * with `@since 0.0.0` JSDoc tags as required by `@beep/repo-docgen`.
+ * with `@since 0.0.0` JSDoc tags.
  *
  * @packageDocumentation
  * @since 0.0.0

@@ -12,7 +12,7 @@ Benjamin ruled on 2026-12-25, as part of the great-deletion campaign, that the c
 
 Every example without `skip-type-checking` is still type-checked, and Doctest still runs each one marked `import.meta.vitest`. The oxlint rule `beep/no-comments` still refuses free comments. `beep quality jsdoc-module-tags` now also refuses `@example` and `@remarks` in every `src/` file of `apps/` and `packages/`, because `doctest mark` names an example by its titled section, so one under a tag can never be marked to run.
 
-Nothing refuses these any more, apart from missing descriptions in this package while Docgen still runs, so a reviewer has to see them:
+Nothing refuses these any more, so a reviewer has to see them:
 
 - an export without a comment, an Example, `@category` or `@since`;
 - sections in the wrong order, a loose code block, or an Example without a unique title;

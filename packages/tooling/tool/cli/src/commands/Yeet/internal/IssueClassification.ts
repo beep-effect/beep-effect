@@ -37,9 +37,6 @@ const KNOWN_SUB_LANE_TAIL_CHARS = 16 * 1024;
  */
 export const routeForCategory = (category: QualityIssueCategory): ReadonlyArray<QualityIssueRouting> =>
   QualityIssueCategory.match(category, {
-    "docgen-jsdoc-quality": () => [
-      QualityIssueRouting.make({ skill: "jsdoc-annotation-specialist", reason: "JSDoc/docgen quality finding" }),
-    ],
     "schema-first-policy": () => [
       QualityIssueRouting.make({ skill: "schema-first-development", reason: "Schema-first policy finding" }),
     ],
@@ -82,7 +79,6 @@ export const routeForCategory = (category: QualityIssueCategory): ReadonlyArray<
   });
 
 const labelCategoryRules: ReadonlyArray<readonly [needles: ReadonlyArray<string>, category: QualityIssueCategory]> = [
-  [["docgen"], "docgen-jsdoc-quality"],
   [["schema"], "schema-first-policy"],
   [["tsgo", "effect"], "effect-tsgo-policy"],
   [["repo-exports"], "repo-export-policy"],
@@ -99,8 +95,8 @@ const labelCategoryRules: ReadonlyArray<readonly [needles: ReadonlyArray<string>
  * **Details**
  *
  * The failure packet applies this to the red inner lane's label before the
- * wrapper step's label, so a record that names `quality:docgen` classifies as
- * a docgen finding even when the wrapper is the broad pre-push tier.
+ * wrapper step's label, so a record that names `quality:lint` classifies as
+ * a lint finding even when the wrapper is the broad pre-push tier.
  *
  * **Example** (Classify a recorded lane label)
  *
@@ -108,7 +104,7 @@ const labelCategoryRules: ReadonlyArray<readonly [needles: ReadonlyArray<string>
  * import { categoryForLabel } from "@beep/repo-cli/test/Yeet"
  * import * as O from "effect/Option"
  *
- * console.log(O.getOrUndefined(categoryForLabel("quality:docgen"))) // "docgen-jsdoc-quality"
+ * console.log(O.getOrUndefined(categoryForLabel("quality:lint"))) // "lint-tool"
  * console.log(O.isNone(categoryForLabel("quality:coverage"))) // true
  * ```
  *
@@ -138,13 +134,13 @@ export const categoryForLabel = (label: string): O.Option<QualityIssueCategory> 
  *   command: "bun",
  *   cwd: "/repo",
  *   id: "full:check",
- *   label: "docgen quality",
+ *   label: "schema quality",
  *   mutability: "readonly",
  *   phase: "full",
  *   resume: "never",
  *   scope: "repo"
  * })
- * strictEqual(categoryForStep(step), "docgen-jsdoc-quality")
+ * strictEqual(categoryForStep(step), "schema-first-policy")
  * ```
  *
  * @param step - Planned repo-run step whose label is scanned for known lane
@@ -232,12 +228,6 @@ const knownSubLaneHints: ReadonlyArray<KnownSubLaneHint> = [
     subCategory: "stale-repo-export-workflow",
     category: "repo-export-policy",
     remediation: "Remove stale repo-export workflow references and use live source/barrel search for symbol discovery.",
-  },
-  {
-    needle: "docgen",
-    subCategory: "docgen",
-    category: "docgen-jsdoc-quality",
-    remediation: "Run `bun run docgen:local` for edit loops or `bun run docgen` for the full proof.",
   },
   {
     needle: "semgrep",

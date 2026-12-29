@@ -8,9 +8,3 @@
  */
 
 export { ExtendsFailureReason, TsconfigExtendsError, TsconfigLoader } from "./TsconfigLoader.ts";
-export {
-  StrictCompilerOptions,
-  StrictTsconfig,
-  TsconfigValidationError,
-  TsconfigValidator,
-} from "./TsconfigValidator.ts";

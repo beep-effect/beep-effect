@@ -29,7 +29,6 @@ export const CI_LANE_ID_VALUES = [
   "codegen",
   "commitlint",
   "coverage",
-  "docgen",
   "docs-policy",
   "doctest",
   "fallow",

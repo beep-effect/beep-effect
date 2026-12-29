@@ -96,8 +96,6 @@ export {
   ThematicBreak,
   ThematicBreakChar,
 } from "./MarkdownNode.ts";
-export { HeadingSlug, MarkdownSlug } from "./MarkdownSlug.ts";
-export { MarkdownToc, TocEntry, TocOptions } from "./MarkdownToc.ts";
 export type { LinkBearingNode, SectionHeadingMatch } from "./MarkdownDocument.ts";
 export type {
   FlowContentEncoded,

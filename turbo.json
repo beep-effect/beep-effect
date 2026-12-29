@@ -37,7 +37,6 @@
       "REPL_ID",
       "BEEP_AGENT_SESSION_ID",
       "BEEP_NODE_BIN",
-      "BEEP_DOCGEN_CONCURRENCY",
       "BEEP_HOST_RUN",
       "BEEP_QUALITY_CHECK_CONCURRENCY",
       "BEEP_YEET_ADMISSION_LEASE_ID",
@@ -344,18 +343,6 @@
         "!CHANGELOG.md",
         "!LICENSE"
       ]
-    },
-    "docgen": {
-      "cache": true,
-      "dependsOn": ["transit", "@beep/repo-docgen#transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "!.beep/**",
-        "!.fallow/**",
-        ".env",
-        ".env.*"
-      ],
-      "outputs": ["docs/**", ".beep/docgen/**", ".jsdoc-loop/generated-docs/**"]
     },
     "dev": {
       "persistent": true,
@@ -910,7 +897,6 @@
       "inputs": [
         "**/package.json",
         "**/tsconfig*.json",
-        "**/docgen.json",
         "syncpack.config.ts",
         "tsconfig.base.json",
         "vitest.aliases.generated.json",

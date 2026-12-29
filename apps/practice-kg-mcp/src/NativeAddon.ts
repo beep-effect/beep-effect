@@ -53,7 +53,7 @@ const NativeAddonPrefix = "@duckdb/node-bindings-";
  * **Example** (Recognise the addon specifier)
  *
  * ```ts
- * import { isNativeAddonRequest } from "../../src/NativeAddon.ts"
+ * import { isNativeAddonRequest } from "./NativeAddon.ts"
  *
  * console.log(isNativeAddonRequest("@duckdb/node-bindings-win32-x64/duckdb.node")) // true
  * console.log(isNativeAddonRequest("effect/Effect")) // false
@@ -72,7 +72,7 @@ export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith
  * **Example** (Take the executable folder)
  *
  * ```ts
- * import { executableDirectory } from "../../src/NativeAddon.ts"
+ * import { executableDirectory } from "./NativeAddon.ts"
  *
  * console.log(executableDirectory("C:\\Ext\\practice-kg-mcp.exe")) // "C:\\Ext\\"
  * console.log(executableDirectory("/opt/ext/practice-kg-mcp")) // "/opt/ext/"
@@ -102,7 +102,7 @@ export const executableDirectory = (executablePath: string): string => {
  * **Example** (Resolve beside the executable)
  *
  * ```ts
- * import { resolveNativeAddon } from "../../src/NativeAddon.ts"
+ * import { resolveNativeAddon } from "./NativeAddon.ts"
  * import * as O from "effect/Option"
  *
  * const resolved = resolveNativeAddon(
@@ -143,7 +143,7 @@ export const resolveNativeAddon: {
  * **Example** (Encode a folder for `SetDllDirectoryW`)
  *
  * ```ts
- * import { toWideString } from "../../src/NativeAddon.ts"
+ * import { toWideString } from "./NativeAddon.ts"
  *
  * console.log(Array.from(toWideString("C:"))) // [67, 58, 0]
  * ```
@@ -171,7 +171,7 @@ export const toWideString = (value: string): Uint16Array =>
  * **Example** (Register the addon folder)
  *
  * ```ts
- * import { setDllDirectory } from "../../src/NativeAddon.ts"
+ * import { setDllDirectory } from "./NativeAddon.ts"
  * import * as Effect from "effect/Effect"
  *
  * const registered: boolean = Effect.runSync(
@@ -224,7 +224,7 @@ let dllDirectorySet = false;
  * **Example** (Install before DuckDB loads)
  *
  * ```ts
- * import { installNativeAddonResolver } from "../../src/NativeAddon.ts"
+ * import { installNativeAddonResolver } from "./NativeAddon.ts"
  *
  * installNativeAddonResolver()
  * ```

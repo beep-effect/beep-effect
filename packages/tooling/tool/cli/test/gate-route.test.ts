@@ -23,7 +23,6 @@ const workerHostedOnly = [
   "cheap-gates",
   "lint-policy",
   "check",
-  "docgen",
   "doctest",
   "fallow",
   "coverage",
@@ -73,7 +72,6 @@ describe("worker --force-local routes", () => {
       ["lint", undefined],
       ["repo-sanity", "Refused"],
       ["check", "Refused"],
-      ["docgen", "Refused"],
       ["doctest", "Refused"],
       ["fallow", "Refused"],
       ["coverage", "Serial"],
@@ -90,7 +88,6 @@ describe("worker --force-local routes", () => {
     expect(reason("check")).toContain("2.59 GB for one process");
     expect(reason("check")).toContain("(dankserver run of 2026-11-13)");
     expect(reason("repo-sanity")).toBe("no measured worker budget on dankserver");
-    expect(reason("docgen")).toBe("no measured worker budget on dankserver");
     expect(reason("doctest")).toBe("no measured worker budget on dankserver");
     expect(fallow).toContain("2.15 GB aggregate");
     expect(fallow).toContain("523 s (dankserver repeat run of 2026-11-13)");

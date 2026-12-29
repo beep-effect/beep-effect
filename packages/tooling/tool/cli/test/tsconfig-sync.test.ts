@@ -8,6 +8,13 @@ import {
   tsconfigSyncCommand,
 } from "@beep/repo-cli/commands/TsconfigSync";
 import { TsconfigSyncPlan } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan";
+import {
+  byPlannedChangeAscending,
+  PackageCheckReferencesPlannedFileChange,
+  PackageReferencesPlannedFileChange,
+  RootAliasesPlannedFileChange,
+  TsconfigSyncSchemaInternals,
+} from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -160,7 +167,6 @@ const bootstrapWorkspace = Effect.fn(function* (
     readonly dependencies?: Record<string, string>;
     readonly references?: ReadonlyArray<string>;
     readonly checkReferences?: ReadonlyArray<string>;
-    readonly docgenConfig?: unknown;
     readonly exports?: unknown;
   }
 ) {
@@ -191,9 +197,6 @@ const bootstrapWorkspace = Effect.fn(function* (
     path.join(workspaceDir, "src", "index.ts"),
     `export const workspaceName = "${options.packageName}";\n`
   );
-  if (options.docgenConfig !== undefined) {
-    yield* writeJsonFile(path.join(workspaceDir, "docgen.json"), options.docgenConfig);
-  }
   if (options.checkReferences !== undefined) {
     // JSONC on purpose: the overlay writer must keep the comment while it
     // rewrites `references`.
@@ -212,6 +215,41 @@ const bootstrapWorkspace = Effect.fn(function* (
 `
     );
   }
+});
+
+describe("tsconfig-sync planning data", () => {
+  it("names the source-only test-kit aliases of @beep/schema and none for a package without them", () => {
+    expect(
+      TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets(
+        "@beep/schema",
+        "packages/foundation/modeling/schema"
+      )
+    ).toEqual({
+      "@beep/schema/test/Markdown": "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts",
+    });
+    expect(TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets("@beep/utils", "packages/utils")).toEqual({});
+  });
+
+  it("orders planned changes by file and then by section", () => {
+    const references = PackageReferencesPlannedFileChange.make({
+      filePath: "packages/a/tsconfig.json",
+      summary: "references",
+      content: "{}\n",
+    });
+    const checkReferences = PackageCheckReferencesPlannedFileChange.make({
+      filePath: "packages/a/tsconfig.json",
+      summary: "check references",
+      content: "{}\n",
+    });
+    const aliases = RootAliasesPlannedFileChange.make({
+      filePath: "tsconfig.base.json",
+      summary: "aliases",
+      content: "{}\n",
+    });
+    expect(
+      A.map(A.sort([aliases, references, checkReferences], byPlannedChangeAscending), (change) => change.summary)
+    ).toEqual(["check references", "references", "aliases"]);
+  });
 });
 
 it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
@@ -519,10 +557,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               "./test": "./src/test.ts",
               "./package.json": "./package.json",
             },
-            docgenConfig: {
-              $schema: "../../../packages/tooling/tool/docgen/schema.json",
-              srcLink: "https://github.com/beep-effect/beep-effect/tree/main/packages/example-use-cases/src/",
-            },
           });
 
           const result = yield* syncTsconfigAtRoot(
@@ -539,7 +573,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               A.map(result.changes, (change) => change.section),
               Order.String
             )
-          ).toEqual(["package-docgen", "root-aliases"]);
+          ).toEqual(["root-aliases"]);
 
           const readJsoncFile8 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
           const paths = yield* decodeTsconfigPaths(readJsoncFile8);
@@ -550,17 +584,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             "@beep/example-use-cases/test": ["./packages/example-use-cases/src/test.ts"],
           });
           expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-use-cases/*");
-
-          const syncedDocgen = yield* readJsonFile(path.join(rootDir, "packages", "example-use-cases", "docgen.json"));
-          expect(syncedDocgen).toMatchObject({
-            exclude: ["src/internal/**/*.ts"],
-            examplesCompilerOptions: {
-              moduleResolution: "bundler",
-            },
-          });
-          expect(
-            (syncedDocgen as { readonly examplesCompilerOptions?: Record<string, unknown> }).examplesCompilerOptions
-          ).not.toHaveProperty("paths");
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -652,271 +675,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/internal/*");
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("syncs managed docgen fields, preserves extras, and respects filter", () =>
-      Effect.andThen(
-        temporaryRepository,
-        Effect.gen(function* () {
-          const path = yield* Path.Path;
-          const rootDir = process.cwd();
-
-          yield* bootstrapRootConfig(rootDir, {
-            workspaces: ["packages/foundation/*/*"],
-            references: ["packages/foundation/modeling/identity", "packages/foundation/modeling/schema"],
-            paths: {
-              "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
-              "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"],
-              "@beep/schema/*": ["./packages/foundation/modeling/schema/src/*"],
-              "@beep/schema/test/Markdown": [
-                "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts",
-              ],
-            },
-            syncpackSources: ["package.json", "packages/foundation/*/*/package.json"],
-          });
-
-          yield* bootstrapWorkspace(rootDir, {
-            relativeDir: "packages/foundation/modeling/schema",
-            packageName: "@beep/schema",
-            docgenConfig: {
-              $schema: "../../../../packages/tooling/tool/docgen/schema.json",
-              srcLink: "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/schema/src/",
-            },
-          });
-          yield* bootstrapWorkspace(rootDir, {
-            relativeDir: "packages/foundation/modeling/identity",
-            packageName: "@beep/identity",
-            dependencies: {
-              "@beep/schema": "workspace:*",
-            },
-            references: ["../schema/tsconfig.json"],
-            docgenConfig: {
-              $schema: "../../../../packages/tooling/tool/docgen/schema.json",
-              exclude: ["src/**/*.spec.ts"],
-              enforceDescriptions: true,
-              srcDir: "claudecode",
-              srcLink:
-                "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/identity/claudecode/",
-              examplesCompilerOptions: {
-                noEmit: true,
-                strict: true,
-                skipLibCheck: true,
-                moduleResolution: "bundler",
-                module: "esnext",
-                target: "es2024",
-                lib: ["ESNext", "DOM", "DOM.Iterable"],
-                rewriteRelativeImportExtensions: true,
-                allowImportingTsExtensions: true,
-                paths: {
-                  "@beep/identity": ["../../../../packages/foundation/modeling/identity/src/index.ts"],
-                  "effect-claudecode": ["../../claudecode/index.ts"],
-                },
-              },
-            },
-          });
-
-          const result = yield* syncTsconfigAtRoot(
-            rootDir,
-            TsconfigSyncRunOptionsSync.make({
-              mode: "sync",
-              filter: "@beep/identity",
-              verbose: false,
-            })
-          );
-
-          expect(result.changes).toHaveLength(1);
-          expect(result.changes[0]?.section).toBe("package-docgen");
-
-          const syncedIdentityDocgen = yield* readJsonFile(
-            path.join(rootDir, "packages", "foundation", "modeling", "identity", "docgen.json")
-          );
-          expect(syncedIdentityDocgen).toMatchObject({
-            exclude: ["src/**/*.spec.ts"],
-            enforceDescriptions: true,
-            srcDir: "claudecode",
-            srcLink:
-              "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/identity/claudecode/",
-            examplesCompilerOptions: {
-              module: "esnext",
-              target: "es2024",
-              moduleDetection: "force",
-              verbatimModuleSyntax: true,
-              allowJs: false,
-              erasableSyntaxOnly: true,
-              declaration: true,
-              declarationMap: true,
-              sourceMap: true,
-              exactOptionalPropertyTypes: true,
-              noUnusedLocals: true,
-              noUnusedParameters: true,
-              noImplicitOverride: true,
-              noFallthroughCasesInSwitch: true,
-              stripInternal: false,
-              noErrorTruncation: true,
-              types: [],
-              jsx: "react-jsx",
-              paths: {
-                "effect-claudecode": ["../../claudecode/index.ts"],
-              },
-            },
-          });
-          expect(
-            (
-              syncedIdentityDocgen as {
-                readonly examplesCompilerOptions?: { readonly paths?: Record<string, unknown> };
-              }
-            ).examplesCompilerOptions?.paths
-          ).not.toHaveProperty("@beep/identity");
-        })
-      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect(
-      "reports docgen drift in check mode and backfills missing managed fields in sync mode",
-      () =>
-        Effect.andThen(
-          temporaryRepository,
-          Effect.gen(function* () {
-            const path = yield* Path.Path;
-            const rootDir = process.cwd();
-
-            yield* bootstrapRootConfig(rootDir, {
-              workspaces: ["packages/foundation/*/*", "packages/example/*"],
-              references: ["packages/example/protocol", "packages/foundation/modeling/schema"],
-              paths: {
-                "@beep/schema": ["./packages/foundation/modeling/schema/src/index.ts"],
-                "@beep/schema/*": ["./packages/foundation/modeling/schema/src/*"],
-                "@beep/schema/test/Markdown": [
-                  "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts",
-                ],
-                "@beep/example-protocol": ["./packages/example/protocol/src/index.ts"],
-                "@beep/example-protocol/*": ["./packages/example/protocol/src/*"],
-              },
-              syncpackSources: [
-                "package.json",
-                "packages/foundation/*/*/package.json",
-                "packages/example/*/package.json",
-              ],
-            });
-
-            yield* bootstrapWorkspace(rootDir, {
-              relativeDir: "packages/foundation/modeling/schema",
-              packageName: "@beep/schema",
-              docgenConfig: {
-                $schema: "../../../../packages/tooling/tool/docgen/schema.json",
-                exclude: ["src/internal/**/*.ts"],
-                srcLink:
-                  "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/schema/src/",
-                examplesCompilerOptions: {
-                  noEmit: true,
-                  strict: true,
-                  skipLibCheck: true,
-                  moduleResolution: "bundler",
-                  module: "es2022",
-                  target: "es2022",
-                  lib: ["ESNext", "DOM", "DOM.Iterable"],
-                  rewriteRelativeImportExtensions: true,
-                  allowImportingTsExtensions: true,
-                  moduleDetection: "force",
-                  verbatimModuleSyntax: true,
-                  allowJs: false,
-                  erasableSyntaxOnly: true,
-                  declaration: true,
-                  declarationMap: true,
-                  sourceMap: true,
-                  exactOptionalPropertyTypes: true,
-                  noUnusedLocals: true,
-                  noUnusedParameters: true,
-                  noImplicitOverride: true,
-                  noFallthroughCasesInSwitch: true,
-                  stripInternal: false,
-                  noErrorTruncation: true,
-                  types: [],
-                  jsx: "react-jsx",
-                  paths: {
-                    "@beep/schema": ["../../../../packages/foundation/modeling/schema/src/index.ts"],
-                    "@beep/schema/*": ["../../../../packages/foundation/modeling/schema/src/*.ts"],
-                  },
-                },
-              },
-            });
-            yield* bootstrapWorkspace(rootDir, {
-              relativeDir: "packages/example/protocol",
-              packageName: "@beep/example-protocol",
-              dependencies: {
-                "@beep/schema": "workspace:*",
-              },
-              references: ["../../foundation/modeling/schema/tsconfig.json"],
-              docgenConfig: {
-                $schema: "../../../packages/tooling/tool/docgen/schema.json",
-                srcLink: "https://github.com/beep-effect/beep-effect/tree/main/packages/example/protocol/src/",
-              },
-            });
-
-            const drift = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsCheck.make({
-                mode: "check",
-                filter: "@beep/example-protocol",
-                verbose: false,
-              })
-            ).pipe(
-              Effect.match({
-                onFailure: (error) => error,
-                onSuccess: () => undefined,
-              })
-            );
-
-            expect(drift?._tag).toBe("TsconfigSyncDriftError");
-            if (drift?._tag !== "TsconfigSyncDriftError") {
-              return;
-            }
-            expect(drift.fileCount).toBe(1);
-
-            const syncResult = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsSync.make({
-                mode: "sync",
-                filter: "@beep/example-protocol",
-                verbose: false,
-              })
-            );
-
-            expect(syncResult.changes).toHaveLength(1);
-            expect(syncResult.changes[0]?.section).toBe("package-docgen");
-
-            const syncedProtocolDocgen = yield* readJsonFile(
-              path.join(rootDir, "packages", "example", "protocol", "docgen.json")
-            );
-            expect(syncedProtocolDocgen).toMatchObject({
-              exclude: ["src/internal/**/*.ts"],
-              examplesCompilerOptions: {
-                moduleDetection: "force",
-                verbatimModuleSyntax: true,
-                allowJs: false,
-                erasableSyntaxOnly: true,
-                declaration: true,
-                declarationMap: true,
-                sourceMap: true,
-                exactOptionalPropertyTypes: true,
-                noUnusedLocals: true,
-                noUnusedParameters: true,
-                noImplicitOverride: true,
-                noFallthroughCasesInSwitch: true,
-                stripInternal: false,
-                noErrorTruncation: true,
-                types: [],
-                jsx: "react-jsx",
-              },
-            });
-            expect(
-              (syncedProtocolDocgen as { readonly examplesCompilerOptions?: Record<string, unknown> })
-                .examplesCompilerOptions
-            ).not.toHaveProperty("paths");
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      20_000
     );
 
     it.effect(
@@ -1210,131 +968,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect(A.map(overlayRefs.references, (entry) => entry.path)).toEqual([
               "../foundation/modeling/identity/tsconfig.json",
             ]);
-          })
-        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
-      20_000
-    );
-
-    it.effect(
-      "treats lint-only docgen formatting drift as sync drift",
-      () =>
-        Effect.andThen(
-          temporaryRepository,
-          Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem;
-            const path = yield* Path.Path;
-            const rootDir = process.cwd();
-
-            yield* bootstrapRootConfig(rootDir, {
-              workspaces: ["packages/foundation/*/*"],
-              references: ["packages/foundation/modeling/example-docgen"],
-              paths: {
-                "@beep/example-docgen": ["./packages/foundation/modeling/example-docgen/src/index.ts"],
-                "@beep/example-docgen/*": ["./packages/foundation/modeling/example-docgen/src/*"],
-              },
-              syncpackSources: ["package.json", "packages/foundation/*/*/package.json"],
-            });
-
-            yield* bootstrapWorkspace(rootDir, {
-              relativeDir: "packages/foundation/modeling/example-docgen",
-              packageName: "@beep/example-docgen",
-            });
-
-            const docgenPath = path.join(
-              rootDir,
-              "packages",
-              "foundation",
-              "modeling",
-              "example-docgen",
-              "docgen.json"
-            );
-            yield* writeTextFile(
-              docgenPath,
-              `{
-  "$schema": "../../../../packages/tooling/tool/docgen/schema.json",
-  "exclude": [
-    "src/internal/**/*.ts"
-  ],
-  "srcLink": "https://github.com/beep-effect/beep-effect/tree/main/packages/foundation/modeling/example-docgen/src/",
-  "examplesCompilerOptions": {
-    "noEmit": true,
-    "strict": true,
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "module": "es2022",
-    "target": "es2022",
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "rewriteRelativeImportExtensions": true,
-    "allowImportingTsExtensions": true,
-    "moduleDetection": "force",
-    "verbatimModuleSyntax": true,
-    "allowJs": false,
-    "erasableSyntaxOnly": true,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "exactOptionalPropertyTypes": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
-    "stripInternal": false,
-    "noErrorTruncation": true,
-    "types": [],
-    "jsx": "react-jsx",
-    "paths": {
-      "@beep/example-docgen": [
-        "../../../../packages/foundation/modeling/example-docgen/src/index.ts"
-      ],
-      "@beep/example-docgen/*": [
-        "../../../../packages/foundation/modeling/example-docgen/src/*.ts"
-      ]
-    }
-  }
-}
-`
-            );
-
-            const drift = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsCheck.make({
-                mode: "check",
-                filter: "@beep/example-docgen",
-                verbose: false,
-              })
-            ).pipe(
-              Effect.match({
-                onFailure: (error) => error,
-                onSuccess: () => undefined,
-              })
-            );
-
-            expect(drift?._tag).toBe("TsconfigSyncDriftError");
-
-            const syncResult = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsSync.make({
-                mode: "sync",
-                filter: "@beep/example-docgen",
-                verbose: false,
-              })
-            );
-
-            expect(syncResult.changes).toHaveLength(1);
-            expect(syncResult.changes[0]?.section).toBe("package-docgen");
-
-            const syncedText = yield* fs.readFileString(docgenPath);
-            const syncedDocgen = (yield* decodeUnknownJson(syncedText)) as {
-              readonly examplesCompilerOptions?: Record<string, unknown>;
-            };
-
-            expect(syncedText).toContain('"exclude": ["src/internal/**/*.ts"],');
-            expect(syncedText).toContain('"lib": ["ESNext", "DOM", "DOM.Iterable"],');
-            expect(syncedDocgen.examplesCompilerOptions).not.toHaveProperty("paths");
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       20_000

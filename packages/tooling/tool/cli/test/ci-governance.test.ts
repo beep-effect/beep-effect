@@ -531,7 +531,7 @@ const gateWorkflowJobs = {
     "fallow-advisory",
     "sast",
   ],
-  "heavy.yml": ["verify", "check", "docgen-1", "docgen-2", "docgen-3", "doctest", "build"],
+  "heavy.yml": ["verify", "check", "doctest", "build"],
   "shard-overflow.yml": ["test-unit-shard"],
   "property-laws-nightly.yml": ["property-sweep"],
   "fleet-lane-probe.yml": ["lane-probe"],

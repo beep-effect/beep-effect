@@ -23,7 +23,7 @@ function OipAtomRuntimeMount({ children }: { readonly children: ReactNode }) {
  * **Example** (Rendering atom provider)
  *
  * ```tsx
- * import { OipAtomProvider } from "@beep/oip-web/runtime/OipAtomProvider"
+ * import { OipAtomProvider } from "@/runtime/OipAtomProvider"
  *
  * const provider = <OipAtomProvider><main /></OipAtomProvider>
  * console.log(provider.type)
