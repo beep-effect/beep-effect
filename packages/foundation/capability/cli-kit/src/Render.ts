@@ -11,7 +11,7 @@ import { dual } from "effect/Function"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { $CliKitId } from "@beep/identity/packages"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 import { AudienceKind } from "@beep/runtime-env/Audience"

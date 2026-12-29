@@ -20,15 +20,15 @@
   "type": "module",
   "sideEffects": [],
   "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./CommandNeutralizer": "./src/CommandNeutralizer.ts",
+    "./WorkflowCommand": "./src/WorkflowCommand.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./CommandNeutralizer": "./dist/CommandNeutralizer.js",
+      "./WorkflowCommand": "./dist/WorkflowCommand.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },
@@ -59,6 +59,7 @@
   },
   "devDependencies": {
     "@beep/test-runner": "workspace:^",
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

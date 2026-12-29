@@ -9,7 +9,7 @@ import * as Str from "effect/String"
 
 import type { Block, RenderContext } from "@beep/cli-kit"
 import { Doc, Render, Status } from "@beep/cli-kit"
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 import { ESC, composite } from "./helpers/hostileDoc.ts"
 import { contextOf } from "./helpers/renderContext.ts"

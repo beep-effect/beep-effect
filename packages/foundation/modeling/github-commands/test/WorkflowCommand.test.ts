@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { AnnotationProperties, WorkflowCommand } from "@beep/github-commands"
+import { AnnotationProperties, WorkflowCommand } from "@beep/github-commands/WorkflowCommand"
 
 describe("WorkflowCommand", () => {
   describe("AnnotationProperties runtime contract", () => {

@@ -24,7 +24,7 @@ import {
   plainFailureLines,
   readSpans
 } from "@beep/cli-kit/internal/failureTarget"
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 it.effect.prop(
   "guarding agent consumer lines is idempotent and preserves text after sanitization and command neutralization",

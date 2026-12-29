@@ -2,7 +2,8 @@ import * as A from "effect/Array"
 import { dual, pipe } from "effect/Function"
 import * as Match from "effect/Match"
 
-import { CommandNeutralizer, WorkflowCommand } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
+import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand"
 import * as O from "@beep/utils/Option"
 
 import type { Block, Document } from "../Doc.ts"

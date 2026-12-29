@@ -5,7 +5,7 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 import { LINE_BREAK, commandLines, isCommand, isDotNetWhitespace } from "./helpers/runnerCommands.ts"
 
