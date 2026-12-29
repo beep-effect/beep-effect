@@ -1,13 +1,15 @@
+import * as A from "effect/Array"
 import { dual } from "effect/Function"
+import * as HashMap from "effect/HashMap"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
 import * as S from "effect/Schema"
 
 import * as ReviewBatchState from "./ReviewBatch.state.ts"
 import * as BatchLocked from "./events/BatchLocked.event.ts"
-import type { ReviewBatchEvent } from "./events/ReviewBatchEvent.union.ts"
+import { ReviewBatchEvent } from "./events/ReviewBatchEvent.union.ts"
 import * as VerdictRecorded from "./events/VerdictRecorded.event.ts"
-import { Judgment } from "./values/Judgment.value.ts"
+import { BatchId, Judgment } from "./values/Judgment.value.ts"
 
 const sameJudgment = S.toEquivalence(Judgment)
 const position = { ordinal: S.Int.check(S.isGreaterThan(0)) }
@@ -96,3 +98,57 @@ export const reconcileBatch: {
     return R.succeed(state)
   }
 )
+
+const ImportStep = S.Struct({
+  ordinal: position.ordinal,
+  expectedVersion: S.Int.check(S.isGreaterThanOrEqualTo(0)),
+  event: ReviewBatchEvent
+})
+const InvalidHistory = S.Struct({ ordinal: position.ordinal, batchId: BatchId, problem: Problem })
+
+/**
+ * Validate all sittings before returning a single append-ordered import plan.
+ *
+ * **Details**
+ *
+ * The ordinal counts facts across sittings from one. The expected version
+ * counts preceding facts in this sitting, including duplicates and locks.
+ * A failure reports both the global ordinal and the sitting's ordinal.
+ *
+ * **Gotchas**
+ *
+ * Keep physical source offsets and snapshot identity in the host. A version
+ * alone cannot establish that a retried import used the same input.
+ *
+ * **Example** (Plan an empty history)
+ *
+ * ```ts
+ * import { planVerdictImport } from "@beep/review-domain"
+ *
+ * const plan = planVerdictImport([])
+ * ```
+ *
+ * @category migration
+ */
+export const planVerdictImport = (
+  events: ReadonlyArray<typeof ReviewBatchEvent.Type>
+): R.Result<ReadonlyArray<typeof ImportStep.Type>, typeof InvalidHistory.Type> => {
+  const steps = A.empty<typeof ImportStep.Type>()
+  let batches = HashMap.empty<
+    string,
+    { readonly state: typeof ReviewBatchState.State.Type; readonly version: number }
+  >()
+  for (const event of events) {
+    const { batchId } = event.judgment
+    const { state, version } = O.getOrElse(HashMap.get(batches, batchId), () => ({
+      state: ReviewBatchState.initial,
+      version: 0
+    }))
+    const ordinal = steps.length + 1
+    const next = reconcileEvent(batchId, state, event, version + 1)
+    if (R.isFailure(next)) return R.fail(InvalidHistory.make({ ordinal, batchId, problem: next.failure }))
+    steps.push(ImportStep.make({ ordinal, expectedVersion: version, event }))
+    batches = HashMap.set(batches, batchId, { state: next.success, version: version + 1 })
+  }
+  return R.succeed(steps)
+}
