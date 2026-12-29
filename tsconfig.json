@@ -216,9 +216,8 @@
         "./packages/foundation/capability/file-processing/src/*"
       ],
       "@beep/libpff": ["./packages/drivers/libpff/src/index.ts"],
-      "@beep/libpff/*": ["./packages/drivers/libpff/src/*"],
-      "@beep/repo-cli/commands/Yeet": [
-        "./packages/tooling/tool/cli/src/commands/Yeet/index.ts"
+      "@beep/libpff/*": [
+        "./packages/drivers/libpff/src/*"
       ],
       "@beep/repo-cli/commands/Fallow": [
         "./packages/tooling/tool/cli/src/commands/Fallow/index.ts"

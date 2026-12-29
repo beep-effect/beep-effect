@@ -27,26 +27,11 @@ are faster and agents work in a smaller tree.
 
 ## Current Phase
 
-P7 CLI core, with the parts of P8 and P9 that wait for nothing beside it. P1 to P6
-are complete.
+All ten phases are complete.
 
 ## Latest Evidence
 
-The recovery tag holds 43,464 tracked files. After P4 about 13,400 remain. Each
-checkpoint in [`decisions/`](./decisions/) lists the merged pull requests.
-
-The table is the plan from the first survey, made by static analysis before any
-deletion. It is not a measurement.
-
-| Step | Workspaces removed | TypeScript lines removed | Workspaces left | Lines left |
-| --- | ---: | ---: | ---: | ---: |
-| At the start | | | 235 | 3,468,548 |
-| Named by the operator | 45 | 473,312 | 190 | 2,995,236 |
-| Nothing reaches it | 62 | 346,582 | 128 | 2,648,654 |
-| Removable after a refactor | 25 | 290,220 | 103 | 2,358,434 |
-| Follows from the product rulings | 17 | 96,216 | 86 | 2,262,218 |
-
-The repo CLI is 1.02M of the lines that remain, which is why it gets its own phase.
+[The measured result](./decisions/2026-12-29-the-measured-result.md) holds the figures before and after.
 
 ## Notes
 

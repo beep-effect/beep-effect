@@ -45,7 +45,7 @@ and repository safety policies. Codex is pinned to `on-request` approvals with
 writable roots. Claude requires an explicit `default` permission mode, and
 every Bash allow entry must belong to the exact 53-value
 repository grant domain. That domain retains named read-only GitHub queries and
-the intentional Yeet publication commands; direct Git pushes, broad `gh`,
+the `beep push` and `beep pr` commands; direct Git pushes, broad `gh`,
 shell-wrapper, and Codex execution families require approval. Claude's deny rules must also
 exactly cover the current 19-value destructive-operation domain, including
 force-push, admin-merge, repository-deletion, and protected-file guards.

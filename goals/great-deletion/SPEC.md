@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 ---
 
 # Great Deletion Spec
@@ -92,23 +92,23 @@ folder.
 
 ## Acceptance Criteria
 
-- [ ] Nothing listed under What Goes exists on `main`.
-- [ ] Every item under What Stays still builds and passes its tests.
-- [ ] Only the law goals, this goal and `agent-pool-doctrine` remain
+- [x] Nothing listed under What Goes exists on `main`.
+- [x] Every item under What Stays still builds and passes its tests.
+- [x] Only the law goals, this goal and `agent-pool-doctrine` remain
       under `goals/`. The law goals are five once the two docketing goals
       are one.
-- [ ] The CLI core is replaced by a smaller one, and the repository's own
+- [x] The CLI core is replaced by a smaller one, and the repository's own
       publish, check and merge route runs on it.
-- [ ] In-house parsers are replaced by Effect's modules and libraries that give
+- [x] In-house parsers are replaced by Effect's modules and libraries that give
       the same results on the repository's own files, apart from differences
-      written down as accepted. The golden digests hold until the fingerprint
-      code goes.
-- [ ] No top-level standards folder remains.
-- [ ] The architecture document describes `kernel`, `matters`, `intake` and `patents` as the layout
+      written down as accepted. The golden digests hold, and the
+      fingerprint code stays because a stored identifier uses it.
+- [x] No top-level standards folder remains.
+- [x] The architecture document describes `kernel`, `matters`, `intake` and `patents` as the layout
       for new law code. The present law code is not moved.
-- [ ] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
+- [x] README, ROADMAP, product docs, `AGENTS.md` and the architecture standard
       describe the repository that is left.
-- [ ] Before and after figures for workspaces, lines, tracked files and hosted
+- [x] Before and after figures for workspaces, lines, tracked files and hosted
       runner-minutes are recorded from real runs.
 
 ## Verification Matrix
@@ -137,6 +137,7 @@ Each later decision is one file in [`decisions/`](./decisions/).
 | --- | --- | --- | --- | --- |
 | Corpus restore tool | one command | Benjamin | The paused corpus goal needs it to bring files back. | The corpus goal closes |
 | `packages/drivers/uspto` | one package without a user | Benjamin | The merged deadlines goal may use it. | That goal is written and decides |
-| `ClaimLifecycle` in shared domain | one schema with one user | Benjamin | It goes or moves with the epistemic packages. | P4 |
+| `ClaimLifecycle` in shared domain | one schema | Benjamin | The shared-domain README keeps it as product language for claims. | The knowledge graph rewrite decides |
+| Fingerprint code in `@beep/jsonc` | three modules | Benjamin | `@beep/text` makes its stored `occurrence/v1` identifiers with it. | No stored identifier depends on it |
 | Two docketing goals | two packets | Benjamin | He names the merged goal and its scope first. | The deadlines goal exists |
-| `goals/agent-pool-doctrine` | one closed packet | orchestrator | `beep models` copies a block from it into the agent guides. | P7 replaces that command |
+| `goals/agent-pool-doctrine` | one closed packet | orchestrator | `machine-tools` copies a block from it into the agent guides, and `AGENTS.md` links its rulings. | Neither reads it |

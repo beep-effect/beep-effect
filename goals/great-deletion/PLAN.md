@@ -14,10 +14,10 @@ The first lines of `SPEC.md` hold the goal's status.
 | P4 Database packages | complete | Party, ontology, architecture-lab, tables, db-admin and effect-drizzle in one wave. | No Postgres table package remains; stored names and IRIs are unchanged. |
 | P5 Legal engines | complete | Citation engine, claim checker and claims batch. | Their drivers and capability packages go with them; archive search still works. |
 | P6 CLI first cut | complete | Dead command groups, AI metrics, memory store. | Groups and their packages are gone; Phoenix is shut down with its data kept. |
-| P7 CLI core | in-progress | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; its new code imports no in-house parser; every ledger left under standards is deleted or moved to a ledgers folder. |
-| P8 Parsers | in-progress | Replace in-house parsers with Effect's modules and libraries, and delete `@beep/md`. | Results match on every tracked file, range and glob pattern, or the difference is written down; all 14 golden fingerprint digests still match; only the fingerprint code is left, and the part of npm-spec that is ruled to stay, if any. |
-| P9 New layout | in-progress | Delete unused security and telemetry code, fold small packages, write the new layout down; replace Biome with oxlint and oxfmt. The law code is not moved. | Short rule files under docs and one architecture document describe the new shape; the standards folder is gone. |
-| P10 Close | pending | Measurements, last boxes, `status: done`. | `bun run beep goals done great-deletion` passes. |
+| P7 CLI core | complete | Replace the core with a much smaller one. | Publish, check and merge run on the replacement; its new code imports no in-house parser; every ledger left under standards is deleted or moved to a ledgers folder. |
+| P8 Parsers | complete | Replace in-house parsers with Effect's modules and libraries, and delete `@beep/md`. | Results match on every tracked file, range and glob pattern, or the difference is written down; all 14 golden fingerprint digests still match; only the fingerprint code is left, and the part of npm-spec that is ruled to stay, if any. |
+| P9 New layout | complete | Delete unused security and telemetry code, fold small packages, write the new layout down; replace Biome with oxlint and oxfmt. The law code is not moved. | Short rule files under docs and one architecture document describe the new shape; the standards folder is gone. |
+| P10 Close | complete | Measurements, last boxes, `status: done`. | `bun run beep goals done great-deletion` passes. |
 
 ## Order Rules
 

@@ -185,7 +185,7 @@ describe("ci binary closure", () => {
         for (const file of [
           "goals/_template/PLAN.md",
           "packages/drivers/github/src/index.ts",
-          "packages/tooling/tool/cli/src/commands/Yeet/index.ts",
+          "packages/tooling/tool/cli/src/commands/Goals/index.ts",
           PATTERNS_JSON
         ]) {
           const edited = yield* closureWith([[file, "\n// outside the closure\n"]])

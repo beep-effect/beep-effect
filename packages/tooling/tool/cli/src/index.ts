@@ -244,18 +244,3 @@ export {
    */
   worktreeCommand
 } from "./commands/Worktree/index.ts"
-/**
- * Legacy pull request command names.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Legacy pull request command names.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  yeetCommand
-} from "./commands/Yeet/index.ts"

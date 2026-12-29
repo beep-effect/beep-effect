@@ -1,6 +1,6 @@
 # Roadmap
 
-Freshness: 2026-12-28.
+Freshness: 2026-12-29.
 
 ## What this file is
 
@@ -16,24 +16,6 @@ Claude Desktop extension. Work ranks by how directly it helps that practice
 today.
 
 ## Now
-
-### [`great-deletion`](../goals/great-deletion/README.md)
-
-It removes everything that the practice, the two public sites and the remaining
-tooling do not need, so checks run faster and agents work in a smaller tree. It
-comes first because every other goal pays for the code that is still here.
-
-The phases run in this order:
-
-1. P1 Prepare, then P2 Bulk files and P3 Easy code.
-2. P5 Legal engines, before P4 Database packages. Once the legal engines are
-   gone, almost nothing uses the shared tables, so P4 deletes them instead of
-   rewriting them.
-3. P6 CLI first cut, P7 CLI core, then P8 Parsers. The CLI is the main user of
-   the parsers.
-4. P9 New layout. The surviving law code moves to `kernel`, `matters`, `intake`
-   and `patents`.
-5. P10 Close.
 
 Docket intake restarts only after the operator approves the deadlines its dry run
 found. Nothing is written to the attorney's calendar before that.
@@ -66,7 +48,8 @@ A finished goal's folder is deleted, and git history keeps it
 | Goal | What reads it |
 | --- | --- |
 | [`agent-pool-doctrine`](../goals/agent-pool-doctrine/README.md) | `machine-tools` projects the "Asking Benjamin" block into the agent guides, and `AGENTS.md` links its rulings. |
-| [`m365-agent-outbox`](../goals/m365-agent-outbox/README.md) | The outbox server's package names its `SPEC.md` as the contract for what the server may do. The great deletion follows its ruling on which parts of that package go. |
+| [`great-deletion`](../goals/great-deletion/README.md) | Nothing. Its folder goes once the repository's shortened history is live. |
+| [`m365-agent-outbox`](../goals/m365-agent-outbox/README.md) | The outbox server's package names its `SPEC.md` as the contract for what the server may do. |
 
 ## Explorations
 

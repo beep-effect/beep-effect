@@ -42,6 +42,5 @@ test "$(wc -m < goals/law-docketing-patent-spine/GOAL.md)" -le 4000
 jq . goals/law-docketing-patent-spine/ops/manifest.json
 rg -n "law-docketing-patent-spine|GOAL.md|agentLaunchers|packetAnchorDocument" goals/law-docketing-patent-spine
 git diff --check -- goals/law-docketing-patent-spine
-bun run beep yeet verify
-bun run beep lint reflection-artifacts
+bun run beep goals done law-docketing-patent-spine
 ```

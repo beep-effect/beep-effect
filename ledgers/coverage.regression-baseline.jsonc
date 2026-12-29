@@ -6770,18 +6770,6 @@
             "functions": 3
           }
         },
-        "packages/tooling/tool/cli/src/commands/Cache/Cache.profile.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Cache/Cache.r2.command.ts": {
           "lines": 100,
           "statements": 96.15,
@@ -8282,18 +8270,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Yeet/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/tooling/tool/cli/src/index.ts": {
           "lines": 100,
           "statements": 100,
@@ -9489,18 +9465,6 @@
             "statements": 0,
             "branches": 0,
             "functions": 0
-          }
-        },
-        "packages/tooling/library/repo-utils/src/schemas/BiomeJson.ts": {
-          "lines": 79.41,
-          "statements": 79.41,
-          "branches": 50,
-          "functions": 40,
-          "uncovered": {
-            "lines": 7,
-            "statements": 7,
-            "branches": 5,
-            "functions": 6
           }
         },
         "packages/tooling/library/repo-utils/src/schemas/PackageJson.ts": {

@@ -5905,143 +5905,129 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(newFileRemediation).toContain("packages that own no changed file are held")
         })
 
-        for (const directory of ["standards", "ledgers"]) {
-          it.effect(
-            `reads the merge base under ${directory} and the change set from a pinned base in a real repository`,
-            () =>
-              Effect.andThen(
-                temporaryRepository,
-                Effect.gen(function* () {
-                  const fs = yield* FileSystem.FileSystem
-                  const path = yield* Path.Path
-                  const repoRoot = process.cwd()
-                  const baselinePath = path.join(repoRoot, "ledgers/coverage.regression-baseline.jsonc")
-                  const writeBaseline = (document: CoverageRegressionBaseline) =>
-                    encodeCoverageRegressionBaseline(document).pipe(
-                      Effect.flatMap(
-                        Effect.fnUntraced(function* (encoded) {
-                          const encodedJson71 = yield* encodeJson(encoded)
-                          return yield* fs.writeFileString(baselinePath, encodedJson71)
-                        })
-                      )
-                    )
-                  const workspaceRow = (packageName: string, metric: number, uncovered: number) =>
-                    CoveragePackageBaseline.make({
-                      ...coveragePackageBaseline(`packages/${packageName}`, metric),
-                      uncovered: coverageUncovered(uncovered),
-                      files: {}
+        it.effect("reads the merge base and the change set from a pinned base in a real repository", () =>
+          Effect.andThen(
+            temporaryRepository,
+            Effect.gen(function* () {
+              const fs = yield* FileSystem.FileSystem
+              const path = yield* Path.Path
+              const repoRoot = process.cwd()
+              const baselinePath = path.join(repoRoot, "ledgers/coverage.regression-baseline.jsonc")
+              const writeBaseline = (document: CoverageRegressionBaseline) =>
+                encodeCoverageRegressionBaseline(document).pipe(
+                  Effect.flatMap(
+                    Effect.fnUntraced(function* (encoded) {
+                      const encodedJson71 = yield* encodeJson(encoded)
+                      return yield* fs.writeFileString(baselinePath, encodedJson71)
                     })
+                  )
+                )
+              const workspaceRow = (packageName: string, metric: number, uncovered: number) =>
+                CoveragePackageBaseline.make({
+                  ...coveragePackageBaseline(`packages/${packageName}`, metric),
+                  uncovered: coverageUncovered(uncovered),
+                  files: {}
+                })
 
-                  yield* fs.makeDirectory(path.join(repoRoot, "packages/touched/src"), { recursive: true })
-                  yield* fs.makeDirectory(path.join(repoRoot, "packages/untouched/src"), { recursive: true })
-                  yield* fs.makeDirectory(path.dirname(baselinePath), { recursive: true })
-                  const argument16 = path.join(repoRoot, "package.json")
-                  const encodedJson16 = yield* encodeJson({
-                    name: "@beep/test-root",
+              yield* fs.makeDirectory(path.join(repoRoot, "packages/touched/src"), { recursive: true })
+              yield* fs.makeDirectory(path.join(repoRoot, "packages/untouched/src"), { recursive: true })
+              yield* fs.makeDirectory(path.dirname(baselinePath), { recursive: true })
+              const argument16 = path.join(repoRoot, "package.json")
+              const encodedJson16 = yield* encodeJson({
+                name: "@beep/test-root",
+                private: true,
+                workspaces: ["packages/*"]
+              })
+              yield* fs.writeFileString(argument16, encodedJson16)
+              yield* Effect.forEach(
+                ["touched", "untouched"],
+                Effect.fnUntraced(function* (name) {
+                  const argument17 = path.join(repoRoot, `packages/${name}/package.json`)
+                  const encodedJson17 = yield* encodeJson({
+                    name: `@beep/${name}`,
                     private: true,
-                    workspaces: ["packages/*"]
+                    scripts: { coverage: "vitest" }
                   })
-                  yield* fs.writeFileString(argument16, encodedJson16)
-                  yield* Effect.forEach(
-                    ["touched", "untouched"],
-                    Effect.fnUntraced(function* (name) {
-                      const argument17 = path.join(repoRoot, `packages/${name}/package.json`)
-                      const encodedJson17 = yield* encodeJson({
-                        name: `@beep/${name}`,
-                        private: true,
-                        scripts: { coverage: "vitest" }
-                      })
-                      return yield* Effect.all(
-                        [
-                          fs.writeFileString(argument17, encodedJson17),
-                          fs.writeFileString(
-                            path.join(repoRoot, `packages/${name}/src/Index.ts`),
-                            "export const v = 1;\n"
-                          )
-                        ],
-                        { concurrency: 1 }
-                      )
-                    }),
+                  return yield* Effect.all(
+                    [
+                      fs.writeFileString(argument17, encodedJson17),
+                      fs.writeFileString(path.join(repoRoot, `packages/${name}/src/Index.ts`), "export const v = 1;\n")
+                    ],
                     { concurrency: 1 }
                   )
-                  yield* writeBaseline(
-                    withRows({
-                      "@beep/touched": workspaceRow("touched", 80, 20),
-                      "@beep/untouched": workspaceRow("untouched", 80, 20)
-                    })
-                  )
-                  if (directory === "standards") {
-                    yield* fs.makeDirectory(path.join(repoRoot, directory))
-                    yield* fs.rename(baselinePath, path.join(repoRoot, directory, path.basename(baselinePath)))
-                  }
-                  yield* runGit(repoRoot, ["init"])
-                  yield* runGit(repoRoot, ["config", "user.email", "coverage-lowered@example.test"])
-                  yield* runGit(repoRoot, ["config", "user.name", "Coverage Lowered Test"])
-                  yield* runGit(repoRoot, ["config", "commit.gpgsign", "false"])
-                  yield* runGit(repoRoot, ["add", "--all"])
-                  yield* runGit(repoRoot, ["commit", "-m", "seed"])
-
-                  yield* writeBaseline(
-                    withRows({
-                      "@beep/touched": workspaceRow("touched", 70, 30),
-                      "@beep/untouched": workspaceRow("untouched", 70, 30)
-                    })
-                  )
-                  yield* fs.writeFileString(
-                    path.join(repoRoot, "packages/touched/src/Index.ts"),
-                    "export const v = 2;\n"
-                  )
-
-                  const baselines = yield* readCoverageComparisonBaselineForTesting(repoRoot).pipe(
-                    Effect.provideService(
-                      ConfigProvider.ConfigProvider,
-                      ConfigProvider.fromUnknown({ TURBO_SCM_BASE: "HEAD" })
-                    )
-                  )
-                  assertSome(
-                    O.map(baselines.mergeBase, (document) => document.packages["@beep/touched"]?.lines),
-                    Percentage.make(80)
-                  )
-                  assertSome(
-                    O.map(baselines.selfJudge, (scope) => scope.packageExclusions["@beep/touched"]?._tag),
-                    "owns-changed-file"
-                  )
-                  expect(
-                    O.getOrElse(
-                      O.map(baselines.selfJudge, (scope) => R.has(scope.packageExclusions, "@beep/untouched")),
-                      () => true
-                    )
-                  ).toBe(false)
-
-                  const result = compareCoverageRegressionSnapshotsWithProposedForTesting(
-                    baselines,
-                    [
-                      CoverageSnapshotEntry.make({
-                        packageName: "@beep/touched",
-                        baseline: workspaceRow("touched", 70, 30)
-                      }),
-                      CoverageSnapshotEntry.make({
-                        packageName: "@beep/untouched",
-                        baseline: workspaceRow("untouched", 70, 30)
-                      })
-                    ],
-                    false
-                  )
-
-                  expect(A.map(result.failures, (failure) => failure.packageName)).toEqual(
-                    A.makeBy(4, () => "@beep/touched")
-                  )
-                  expect(A.map(result.loweredFloors, (floor) => floor.packageName)).toEqual(
-                    A.makeBy(4, () => "@beep/untouched")
-                  )
-                })
-              ).pipe(
-                Effect.provideServiceEffect(Console.Console, TestConsole.make),
-                Effect.provideServiceEffect(Console.Console, TestConsole.make),
-                TestClock.withLive
+                }),
+                { concurrency: 1 }
               )
+              yield* writeBaseline(
+                withRows({
+                  "@beep/touched": workspaceRow("touched", 80, 20),
+                  "@beep/untouched": workspaceRow("untouched", 80, 20)
+                })
+              )
+              yield* runGit(repoRoot, ["init"])
+              yield* runGit(repoRoot, ["config", "user.email", "coverage-lowered@example.test"])
+              yield* runGit(repoRoot, ["config", "user.name", "Coverage Lowered Test"])
+              yield* runGit(repoRoot, ["config", "commit.gpgsign", "false"])
+              yield* runGit(repoRoot, ["add", "--all"])
+              yield* runGit(repoRoot, ["commit", "-m", "seed"])
+
+              yield* writeBaseline(
+                withRows({
+                  "@beep/touched": workspaceRow("touched", 70, 30),
+                  "@beep/untouched": workspaceRow("untouched", 70, 30)
+                })
+              )
+              yield* fs.writeFileString(path.join(repoRoot, "packages/touched/src/Index.ts"), "export const v = 2;\n")
+
+              const baselines = yield* readCoverageComparisonBaselineForTesting(repoRoot).pipe(
+                Effect.provideService(
+                  ConfigProvider.ConfigProvider,
+                  ConfigProvider.fromUnknown({ TURBO_SCM_BASE: "HEAD" })
+                )
+              )
+              assertSome(
+                O.map(baselines.mergeBase, (document) => document.packages["@beep/touched"]?.lines),
+                Percentage.make(80)
+              )
+              assertSome(
+                O.map(baselines.selfJudge, (scope) => scope.packageExclusions["@beep/touched"]?._tag),
+                "owns-changed-file"
+              )
+              expect(
+                O.getOrElse(
+                  O.map(baselines.selfJudge, (scope) => R.has(scope.packageExclusions, "@beep/untouched")),
+                  () => true
+                )
+              ).toBe(false)
+
+              const result = compareCoverageRegressionSnapshotsWithProposedForTesting(
+                baselines,
+                [
+                  CoverageSnapshotEntry.make({
+                    packageName: "@beep/touched",
+                    baseline: workspaceRow("touched", 70, 30)
+                  }),
+                  CoverageSnapshotEntry.make({
+                    packageName: "@beep/untouched",
+                    baseline: workspaceRow("untouched", 70, 30)
+                  })
+                ],
+                false
+              )
+
+              expect(A.map(result.failures, (failure) => failure.packageName)).toEqual(
+                A.makeBy(4, () => "@beep/touched")
+              )
+              expect(A.map(result.loweredFloors, (floor) => floor.packageName)).toEqual(
+                A.makeBy(4, () => "@beep/untouched")
+              )
+            })
+          ).pipe(
+            Effect.provideServiceEffect(Console.Console, TestConsole.make),
+            Effect.provideServiceEffect(Console.Console, TestConsole.make),
+            TestClock.withLive
           )
-        }
+        )
       })
 
       it.effect("resolves an affected run from a dirty row-only baseline edit against the workspace", () =>

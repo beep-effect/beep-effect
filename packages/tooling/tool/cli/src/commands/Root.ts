@@ -32,7 +32,6 @@ import { skillsCommand } from "./Skills/index.ts"
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts"
 import { versionSyncCommand } from "./VersionSync/index.ts"
 import { worktreeCommand } from "./Worktree/index.ts"
-import { yeetCommand } from "./Yeet/index.ts"
 
 /**
  * Top-level CLI command that registers every subcommand.
@@ -88,7 +87,6 @@ export const rootCommand = Command.make("beep-cli").pipe(
     skillsCommand,
     tsconfigSyncCommand,
     versionSyncCommand,
-    worktreeCommand as Command.Command<"worktree", {}, {}, never, never>,
-    yeetCommand
+    worktreeCommand as Command.Command<"worktree", {}, {}, never, never>
   ])
 ) as Command.Command<"beep-cli", {}, {}, never, never>

@@ -228,7 +228,7 @@ describe("argv-first dispatch target", () => {
   const qualityTask = DispatchTarget.cases["quality-task"].make({})
 
   it("names the first positional group after root flags and their values", () => {
-    expect(resolveCommandTarget(["yeet", "--help"])).toStrictEqual(group("yeet"))
+    expect(resolveCommandTarget(["pr", "--help"])).toStrictEqual(group("pr"))
     expect(resolveCommandTarget(["--log-level", "debug", "lint", "laws", "--help"])).toStrictEqual(group("lint"))
     expect(resolveCommandTarget(["--log-level=debug", "docs"])).toStrictEqual(group("docs"))
     expect(resolveCommandTarget(["-h", "ci"])).toStrictEqual(group("ci"))
@@ -239,7 +239,7 @@ describe("argv-first dispatch target", () => {
     expect(resolveCommandTarget(["--help"])).toStrictEqual(root)
     expect(resolveCommandTarget(["--version"])).toStrictEqual(root)
     expect(resolveCommandTarget(["no-such-group"])).toStrictEqual(root)
-    expect(resolveCommandTarget(["--", "yeet"])).toStrictEqual(root)
+    expect(resolveCommandTarget(["--", "pr"])).toStrictEqual(root)
   })
 
   it("loads the full tree for flags that walk every group", () => {

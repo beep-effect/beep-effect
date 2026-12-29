@@ -1786,7 +1786,7 @@ describe("ciLaneStepsForTesting", () => {
       ".claude/settings.json",
       ".claude/agents/crispener.md",
       "packages/foundation/modeling/schema/src/index.ts",
-      "packages/tooling/tool/cli/src/commands/Yeet/index.ts",
+      "packages/tooling/tool/cli/src/commands/Goals/index.ts",
       ".agents/skillset.md",
       "bun.lock"
     ]) {

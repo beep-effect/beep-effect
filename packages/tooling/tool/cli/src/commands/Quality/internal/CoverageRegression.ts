@@ -1927,14 +1927,9 @@ const showCoverageBaselineAt = Effect.fn("CoverageRegression.showCoverageBaselin
 ) {
   const git = yield* Git
   const invocation = GitCommand.show(rev, coverageRegressionBaselinePath)
-  const current = yield* git
+  const text = yield* git
     .show(repoRoot, rev, coverageRegressionBaselinePath)
     .pipe(Effect.mapError(adaptGitKitError(invocation, coverageBaselineGitAdapter)))
-  const text = O.isSome(current)
-    ? current
-    : yield* git
-        .show(repoRoot, rev, "standards/coverage.regression-baseline.jsonc")
-        .pipe(Effect.mapError(adaptGitKitError(invocation, coverageBaselineGitAdapter)))
   return yield* Effect.fromOption(text, () =>
     coverageBaselineGitAdapter.onNonZeroExit({
       commandLine: formatCommandLine("git", invocation.redactedArgs),

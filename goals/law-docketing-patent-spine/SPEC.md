@@ -164,8 +164,7 @@ Reverse: goals set-status law-docketing-patent-spine active when it is picked up
 | Provenance and governance | Archived integration evidence | Trigger/rule provenance, approvals, disagreement escalation, and reconciliation visible |
 | Outlook and polling | Archived live/fake-boundary evidence appropriate to each driver | One-way event plus T-ladder; sequential polling and daily sweep proven |
 | Paired reliability | `goals/law-docketing-reliability` P2 evidence | Kill-app alert and restore/recovery proof green |
-| Repo quality | `bun run beep yeet verify` | Green |
-| Reflection | `bun run beep lint reflection-artifacts` | Green at close |
+| Repo quality | The `Gate` check of the pull request | Green |
 
 ## Stop Conditions
 

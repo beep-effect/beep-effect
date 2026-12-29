@@ -41,6 +41,5 @@ test "$(wc -m < goals/law-docketing-reliability/GOAL.md)" -le 4000
 jq . goals/law-docketing-reliability/ops/manifest.json
 rg -n "law-docketing-reliability|GOAL.md|agentLaunchers|packetAnchorDocument" goals/law-docketing-reliability
 git diff --check -- goals/law-docketing-reliability
-bun run beep yeet verify
-bun run beep lint reflection-artifacts
+bun run beep goals done law-docketing-reliability
 ```

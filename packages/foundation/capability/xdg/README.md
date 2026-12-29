@@ -107,7 +107,7 @@ A namespace that is empty, or contains a path separator, or is exactly `.` or `.
 The capability gate for `foundation/capability` requires at least two importing packages:
 
 - `@beep/m365-mcp`: `OutboxConfig` resolves the default attachment staging root and the audit directory through `XdgBase.dir("data")` and `XdgBase.dir("state")`.
-- `@beep/repo-cli` uses `resolveWorkstationStateDir` for the orchestrator role, review log and Yeet PR-session registry.
+- `@beep/repo-cli` uses `resolveWorkstationStateDir` for the orchestrator role, the Effect review log and the fleet roots of the worktree commands.
 
 Other sites on `XdgBase`: `@beep/repo-cli` (`BeepCacheRoot`) and `@beep/practice-service` (`stateDirectory`). `BeepCacheRoot` keeps its Windows branch beside it, because `XdgBase` is POSIX-only. Hand-written XDG reads remain: `apps/practice-kg-mcp` is a deployed practice service that would change directory under a new rule.
 

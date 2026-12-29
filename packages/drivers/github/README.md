@@ -236,7 +236,7 @@ const TestClient = GitHubClient.layerFixture(fixtures);
 
 `@beep/github` is the workspace's GitHub API client; no other live source talks to `api.github.com` or links octokit. It is a driver, so the capability two-importer gate does not apply, but its consumers are:
 
-- `@beep/repo-cli`: the `internal/github` REST, GraphQL and identity modules, and the Yeet `GhOps` pull-request operations.
+- `@beep/repo-cli`: the `internal/github` REST, GraphQL and identity modules, and the `beep ci` commands.
 
 ## Development
 

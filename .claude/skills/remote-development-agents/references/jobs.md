@@ -25,9 +25,8 @@ merely to perform that check from the development account.
 
 ## Launch
 
-Prefer the checkout's existing durable job interface. For Beep quality work,
-use `beep-worker-yeet` and the Yeet skill's detached-job workflow; keep its job
-ID. Do not launch a second quality job while one is already running.
+Run a long quality job as a `systemd-run` unit, as shown below, and keep its unit
+name. Do not launch a second quality job while one is already running.
 
 For an authorized Codex task, this is a template to adapt **inside the worker**.
 Resolve the absolute checkout and executable paths first. Use a unique unit

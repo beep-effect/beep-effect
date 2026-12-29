@@ -576,10 +576,7 @@ const matchesBaseSnapshot = Effect.fn("CiGovernance.matchesBaseSnapshot")(
     if (O.isNone(base)) return false
     const root = yield* findRepoRoot()
     const git = yield* Git
-    const current = yield* git.show(root, base.value, snapshotPath)
-    const text = O.isSome(current)
-      ? current
-      : yield* git.show(root, base.value, "standards/branch-protection-contexts.json")
+    const text = yield* git.show(root, base.value, snapshotPath)
     return O.exists(O.flatMap(text, decodeBaseSnapshot), ({ requiredStatusChecks }) =>
       Equal.equals(actual, pipe(requiredStatusChecks, A.dedupe, A.sort(Order.String)))
     )

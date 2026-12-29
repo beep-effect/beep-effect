@@ -158,8 +158,7 @@ Reverse: goals set-status law-docketing-reliability active when it is picked up
 | Dead-man independence | Archived kill-app/desktop-off evidence | Alert arrives after at most 20 minutes of heartbeat staleness |
 | Recovery | Archived restore/backfill/reconciliation evidence | Bounded cursor recovery, complete report, then heartbeat resume |
 | Dependency boundary | Integration/contract tests with patent spine | Reliability reads approved records and never authors legal truth |
-| Repo quality | `bun run beep yeet verify` | Green |
-| Reflection | `bun run beep lint reflection-artifacts` | Green at close |
+| Repo quality | The `Gate` check of the pull request | Green |
 
 ## Stop Conditions
 
