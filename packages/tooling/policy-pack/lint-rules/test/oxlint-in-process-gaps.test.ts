@@ -47,7 +47,8 @@ const createRule = (
   filename: string,
   reports: Array<unknown>,
   getText: SourceText = singleQuoted,
-  scope: unknown = importingModule
+  scope: unknown = importingModule,
+  commentSource: object = {}
 ) => {
   const rule = plugin.rules[name]
   if (P.isUndefined(rule) || !("create" in rule)) {
@@ -59,7 +60,7 @@ const createRule = (
     report: (finding: unknown) => {
       reports.push(finding)
     },
-    sourceCode: { getScope: () => scope, getText }
+    sourceCode: { getScope: () => scope, getText, ...commentSource }
   } as never)
 }
 
@@ -497,5 +498,34 @@ describe("oxlint rules in process", () => {
     rule.CallExpression?.(processExit())
     rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
     expect(reports).toHaveLength(2)
+  })
+})
+
+describe("inline suppression migration", () => {
+  it("admits the inherited target once and rejects changed targets, rules and paths", () => {
+    const directive = "// oxlint-disable-next-line no-restricted-globals -- weak keys"
+    const target = "const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>()"
+    const file = "packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
+    const findings = (filename: string, lines: ReadonlyArray<string>) => {
+      const reports: Array<unknown> = []
+      const source = A.join(lines, "\n")
+      const { program, comments } = parseSync(filename, source)
+      const rule = createRule("no-inline-suppression", `/repo/${filename}`, reports, singleQuoted, importingModule, {
+        lines,
+        getAllComments: () => comments,
+        getLocFromIndex: (start: number) => ({ line: Str.split(Str.slice(0, start)(source), "\n").length, column: 0 })
+      })
+      rule.Program?.(program as never)
+      return reports.length
+    }
+    expect(findings(file, ["// @ts-expect-error wrong input", "const bad: string = 1"])).toBe(0)
+    expect(findings(file, ["/* eslint-disable */"])).toBe(1)
+    expect(findings(file, ["// @ts-nocheck"])).toBe(1)
+    expect(findings(file, [directive, target])).toBe(0)
+    expect(findings(file, [directive, target, directive, target])).toBe(1)
+    expect(findings(file, [directive])).toBe(1)
+    expect(findings(file, [directive, "const cache = new WeakMap()"])).toBe(1)
+    expect(findings(file, ["// oxlint-disable-next-line no-console -- other", target])).toBe(1)
+    expect(findings("packages/example/src/Other.ts", [directive, target])).toBe(1)
   })
 })

@@ -348,6 +348,7 @@ describe("root oxlint config", () => {
           "pkg/src/planted.ts:1 beep(no-comments) error",
           "pkg/src/planted.tsx:1 beep(no-comments) error",
           "pkg/src/silenced.ts:1 beep(no-comments) error",
+          "pkg/src/silenced.ts:1 beep(no-inline-suppression) error",
           "pkg/test/planted.test.ts:1 beep(no-comments) error",
           "tools/planted.mjs:1 beep(no-comments) error"
         ])

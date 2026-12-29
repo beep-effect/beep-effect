@@ -50,6 +50,13 @@ tooling. No JSDoc on private declarations. Express intent in a name, type,
 schema annotation, test title or assertion. Preserve directive tokens and
 give a one-line reason. Oxlint checks `beep/no-comments`.
 
+`beep/no-inline-suppression` rejects new oxlint and ESLint disables,
+`@ts-ignore` and `@ts-nocheck`, including in tests and UI code. Fix the
+violation or encode a narrow technical boundary with passing and failing
+fixtures. Reserve `@ts-expect-error` for negative type tests. Remove each
+[inherited entry](../../packages/tooling/policy-pack/lint-rules/src/rules/no-inline-suppression.ts)
+with its directive. Each entry covers one rule and one target line in one file.
+
 A package decision may be cited with `// decision: <slug>` alone on a line.
 Use the [decision format](../../.claude/skills/grill-with-docs/ADR-FORMAT.md)
 for a real tradeoff. Run `bun run beep decisions check` to resolve anchors.

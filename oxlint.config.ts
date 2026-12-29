@@ -173,6 +173,7 @@ const config: OxlintConfig = {
   rules: {
     "sort-imports": ["error", { ignoreDeclarationSort: true, ignoreCase: false }],
     "beep/no-comments": "error",
+    "beep/no-inline-suppression": "error",
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
     "beep/no-manual-effect-runtime-in-tests": "error",
@@ -390,6 +391,7 @@ const config: OxlintConfig = {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
+        "beep/no-inline-suppression": "off",
         "beep/no-js-extension-imports": "off",
         "beep/no-opaque-instance-fields": "off",
         "beep/no-manual-effect-runtime-in-tests": "off",

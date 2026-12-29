@@ -61,6 +61,7 @@ export const OXLINT_RULES = [
   "no-effect-barrel-reference",
   "namespace-node-imports",
   "no-comments",
+  "no-inline-suppression",
   "no-exported-data-type-in-domain"
 ] as const
 
