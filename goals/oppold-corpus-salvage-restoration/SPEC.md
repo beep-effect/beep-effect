@@ -576,8 +576,8 @@ polled, then deliberately cancelled at the fresh-label contract blocker so this
 lane exits with no owned background job active. The terminal proof receipt was
 observed. Hosted checks and the review window remain pending; no merge-ready
 claim is made. The orchestrator owns the next monitor and S11 merge gate.
-Reversal: resubmit `bun run beep yeet monitor --until-ready --detach
---job-max-runtime "40 minutes"` from this lane after the final receipt push.
+Reversal: watch the pull request again from this lane after the final receipt
+push. The monitor command that ran here ended with Yeet.
 The monitor cancellation changes no source, ledger, acceptance, or CI rules.
 
 
