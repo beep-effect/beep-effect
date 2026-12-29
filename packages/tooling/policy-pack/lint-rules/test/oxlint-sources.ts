@@ -357,6 +357,21 @@ export const OXLINT_SOURCES: {
   },
   "model-file-folder": {
     invalid: [
+      { filename: "packages/review/host/src/internal/index.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/internal/Line.schema.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Item/internal/identity.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/Item/bin.main.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.gateway.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/.aggregate.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/host/src/RecordVerdict.command.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/contract/src/events/VerdictRecorded.event.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Queue.screen.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/web/src/Question.value.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/local/src/Queue.adapter.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.unknown.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.other.aggregate.ts", source: "export {}", count: 1 },
+      { filename: "packages/shared/domain/src/identity/Shared/NewId.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/domain/src/Queue.task.ts", source: "export {}", count: 1 },
       { filename: "packages/review/domain/src/Batch/RecordVerdict.command.ts", source: "export {}", count: 1 },
       {
         filename: "packages/review/domain/src/Batch/events/nested/VerdictRecorded.event.mts",
@@ -372,9 +387,15 @@ export const OXLINT_SOURCES: {
       { filename: "packages/matters/contract/src/values/Matter.id.ts", source: "export {}", count: 0 },
       { filename: "packages/intake/domain/src/values/Deadline.value.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/index.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/internal/identity.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/domain/src/Item/internal/applyEvent.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/bin.main.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/Queue.screen.tsx", source: "export {}", count: 0 },
+      { filename: "packages/review/web/src/values/Question.value.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/host/src/Queue.adapter.ts", source: "export {}", count: 0 },
+      { filename: "packages/review/local/src/Queue.browser.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/Batch.aggregate.ts", source: "export {}", count: 0 },
-      { filename: "packages/review/domain/test/RecordVerdict.command.ts", source: "export {}", count: 0 },
-      { filename: "packages/review/host/src/RecordVerdict.command.ts", source: "export {}", count: 0 }
+      { filename: "packages/review/domain/test/RecordVerdict.command.ts", source: "export {}", count: 0 }
     ]
   },
   "no-js-extension-imports": {
