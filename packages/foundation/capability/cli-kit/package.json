@@ -72,12 +72,12 @@
     "@beep/memfs": "workspace:^",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "bun-types": "catalog:",
     "mdast-util-from-markdown": "catalog:",
     "mdast-util-gfm": "catalog:",
     "mdast-util-to-markdown": "catalog:",
     "micromark-extension-gfm": "catalog:",
-    "@types/node": "catalog:",
-    "bun-types": "catalog:",
     "string-width": "catalog:"
   }
 }
