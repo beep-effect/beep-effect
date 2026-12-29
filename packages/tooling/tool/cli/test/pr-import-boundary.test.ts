@@ -17,7 +17,7 @@ const sourcesIn = Effect.fnUntraced(function* (folder: string) {
   const names = yield* fs.readDirectory(root, { recursive: true });
   return yield* Effect.forEach(
     A.filter(names, Str.endsWith(".ts")),
-    (name) => Effect.map(fs.readFileString(path.join(root, name)), (text) => [`${folder}/${name}`, text] as const),
+    (name) => Effect.map(fs.readFileString(path.join(root, name)), (text) => [path.join(folder, name), text] as const),
     { concurrency: 1 }
   );
 });
@@ -35,6 +35,30 @@ it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it
       const packages = A.flatMap(closures, (closure) => closure.packages);
       expect(packages).toContain("@beep/git/Git");
       expect(A.filter(packages, (name) => /^@beep\/repo-cli(?:\/|$)/u.test(name))).toEqual([]);
+    })
+  );
+
+  it.effect(
+    "limits Yeet imports to command registration, test kits",
+    Effect.fnUntraced(function* () {
+      const path = yield* Path.Path;
+      const sources = yield* sourcesIn("");
+      const edges = A.flatMap(sources, ([file, source]) => {
+        if (
+          /^(?:commands\/Yeet\/|test\/|commands\/Root\.ts$|internal\/dispatch\/Dispatch\.manifest\.ts$|index\.ts$)/u.test(
+            file
+          )
+        )
+          return [];
+        const code = Str.replace(/\b(import|export)\s+type\b/gu, "$1")(ImportGraph.stripComments(source));
+        return A.flatMap(ImportGraph.runtimeImportsOf(code), (specifier) => {
+          const target = Str.startsWith(".")(specifier)
+            ? path.join(path.dirname(file), specifier)
+            : Str.replace(/^@beep\/repo-cli\//u, "")(specifier);
+          return /^(?:commands|test)\/Yeet(?:\/|$)/u.test(target) ? [`${file} -> ${target}`] : [];
+        });
+      });
+      expect(A.sort(edges, Str.Order)).toEqual([]);
     })
   );
 

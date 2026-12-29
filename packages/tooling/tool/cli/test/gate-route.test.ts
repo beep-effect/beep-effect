@@ -7,15 +7,11 @@ import {
   workerForcedRefusal,
   workerForcedRouteTable,
 } from "@beep/repo-cli/test/RepoRun";
-import { FinalCheckGate } from "@beep/repo-cli/test/Yeet";
 import { describe, expect, it } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as O from "effect/Option";
-import * as S from "effect/Schema";
-
-const isGateRouteId = S.is(GateRouteId);
 
 const workerLocal = ["expectation-rewrite", "lint"] as const;
 const workerHostedOnly = [
@@ -45,10 +41,6 @@ describe("gate route table (D6)", () => {
     expect(A.map(GateRouteId.literals, gateRouteFor("workstation"))).toStrictEqual(
       A.map(GateRouteId.literals, () => "local")
     );
-  });
-
-  it("covers every final-check gate", () => {
-    expect(A.filter(FinalCheckGate.literals, (gate) => !isGateRouteId(gate))).toStrictEqual([]);
   });
 
   it("maps every gate that is hosted-only on worker to a hosted check-run name", () => {
@@ -95,7 +87,7 @@ describe("worker --force-local routes", () => {
   });
 
   it("names a route for every gate a worker leaves to hosted CI", () => {
-    const hostedOnlyGates = A.filter(FinalCheckGate.literals, (gate) => gateRouteFor(gate, "worker") === "hosted-only");
+    const hostedOnlyGates = A.filter(GateRouteId.literals, (gate) => gateRouteFor(gate, "worker") === "hosted-only");
     expect(A.filter(hostedOnlyGates, (gate) => !HashMap.has(workerForcedRouteTable, gate))).toStrictEqual([]);
     expect(WorkerForcedRoute.cases.Refused.make({ reason: "measured" })._tag).toBe("Refused");
   });

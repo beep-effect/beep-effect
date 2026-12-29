@@ -5,7 +5,6 @@
  * @since 0.0.0
  */
 
-export * from "./GhCommand.ts";
 export * from "./GhSchema.ts";
 export * from "./GithubGraphql.ts";
 export * from "./GithubIdentity.fields.ts";
@@ -20,4 +19,3 @@ export * from "./GithubLedgerRoot.ts";
 export * from "./GithubLedgerSwitch.ts";
 export * from "./GithubRateLimitSampler.ts";
 export * from "./GithubRest.ts";
-export * from "./GraphqlBudget.ts";

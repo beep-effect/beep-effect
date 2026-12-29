@@ -22,7 +22,9 @@ import {
   layerGithubLedgerStoreLive,
   layerGithubLedgerStoreMemory,
   layerGithubRateLimitSampler,
+  makeGithubBudgetLedger,
   makeGithubLedgerStoreMemory,
+  makeGithubRateLimitSampler,
   recordRateLimitRead,
   SampleBucket,
   tokenHashLabel,
@@ -808,3 +810,19 @@ describe("GithubIdentityRegistry live labelling", () => {
     );
   });
 });
+
+it.effect("samples the configured identity with the default host", () =>
+  Effect.gen(function* () {
+    const ledger = yield* makeGithubBudgetLedger();
+    const sampler = yield* makeGithubRateLimitSampler().pipe(Effect.provideService(GithubBudgetLedger, ledger));
+    const results = yield* sampler.sampleAll("manual");
+    expect(tags(results)).toEqual(["Sampled"]);
+  }).pipe(
+    withLayer(
+      Layer.merge(
+        stubRegistry([{ entry: GH_CLI, label: alice, client: tokenClient(rateLimitFetch().fetch) }]).layer,
+        layerGithubLedgerStoreMemory
+      )
+    )
+  )
+);

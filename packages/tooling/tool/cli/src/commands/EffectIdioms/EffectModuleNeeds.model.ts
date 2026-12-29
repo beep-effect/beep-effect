@@ -40,7 +40,6 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "@effect/platform-browser": ["wiring", "network", "storage", "distributed", "crypto"],
   "@effect/platform-bun": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
   "@effect/platform-node": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
-  "@effect/platform-node-shared": ["wiring", "files-processes", "network", "distributed", "crypto"],
   "@effect/sql-pglite": ["storage"],
   "@effect/sql-sqlite-bun": ["storage"],
   "@effect/vitest": ["testing"],

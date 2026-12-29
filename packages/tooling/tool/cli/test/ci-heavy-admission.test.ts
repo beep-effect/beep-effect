@@ -1,57 +1,8 @@
-import { fcRuns } from "@beep/fc-runs";
-import {
-  decideHeavyAdmission,
-  HeavyAdmission,
-  HeavyAdmissionEvent,
-  heavyDocsOnlyPattern,
-  isHeavyDocsOnlyPath,
-} from "@beep/repo-cli/commands/Ci";
+import { heavyDocsOnlyPattern, isHeavyDocsOnlyPath } from "@beep/repo-cli/commands/Ci";
 import { describe, expect, it } from "@effect/vitest";
-import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 
-const code = ["packages/a/src/index.ts"];
-const docs = ["docs/runbooks/ci.md", "goals/x/PLAN.md"];
-const event = (values: Partial<HeavyAdmissionEvent> = {}) =>
-  HeavyAdmissionEvent.make({ changedPaths: code, ...values });
-
-describe("the heavy lanes of a pull request", () => {
-  it.each<{
-    readonly fork: boolean;
-    readonly draft: boolean;
-    readonly changedPaths: ReadonlyArray<string>;
-    readonly verdict: HeavyAdmission["verdict"];
-  }>([
-    { fork: false, draft: false, changedPaths: code, verdict: "run" },
-    { fork: false, draft: false, changedPaths: docs, verdict: "skip-satisfied" },
-    { fork: false, draft: true, changedPaths: code, verdict: "hold" },
-    { fork: false, draft: true, changedPaths: docs, verdict: "hold" },
-    { fork: true, draft: false, changedPaths: code, verdict: "hold" },
-    { fork: true, draft: false, changedPaths: docs, verdict: "hold" },
-    { fork: true, draft: true, changedPaths: code, verdict: "hold" },
-    { fork: false, draft: false, changedPaths: [], verdict: "run" },
-    { fork: false, draft: false, changedPaths: [...docs, ...code], verdict: "run" },
-  ])("fork $fork, draft $draft, paths $changedPaths: $verdict", ({ fork, draft, changedPaths, verdict }) => {
-    expect(decideHeavyAdmission(event({ fork, draft, changedPaths }))).toEqual(
-      HeavyAdmission.make({ verdict, docsOnly: changedPaths === docs })
-    );
-  });
-
-  it.prop(
-    "run only for a ready pull request of this repository that changes more than documentation",
-    { event: Arbitrary.schema(HeavyAdmissionEvent) },
-    ({ event }) => {
-      const decided = decideHeavyAdmission(event);
-      const held = event.draft || event.fork;
-      expect(decided.docsOnly).toBe(
-        A.isReadonlyArrayNonEmpty(event.changedPaths) && A.every(event.changedPaths, isHeavyDocsOnlyPath)
-      );
-      expect(decided.verdict === "hold").toBe(held);
-      expect(decided.verdict === "skip-satisfied").toBe(!held && decided.docsOnly);
-    },
-    { arbitrary: fcRuns(60) }
-  );
-
+describe("documentation paths for the heavy lanes", () => {
   it("classifies the complete PR 2750 packet diff as docs-only but retains mixed-code work", () => {
     const changedPaths = [
       "explorations/research-library-ontology/BRIEF.md",
@@ -101,13 +52,13 @@ describe("the heavy lanes of a pull request", () => {
       "goals/research-library-routes/research/.gitkeep",
       "goals/research-library-routes/research/SOURCES.md",
     ];
-    expect(decideHeavyAdmission(event({ changedPaths }))).toMatchObject({ docsOnly: true, verdict: "skip-satisfied" });
+    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true);
     for (const executable of ["packages/a/src/index.ts"]) {
-      expect(decideHeavyAdmission(event({ changedPaths: [...changedPaths, executable] })).docsOnly).toBe(false);
+      expect(A.every([...changedPaths, executable], isHeavyDocsOnlyPath)).toBe(false);
     }
   });
 
-  it("routes the complete PR 2993 goal packet without product verification", () => {
+  it("recognizes the PR 2993 documentation packet and rejects mixed inputs", () => {
     const changedPaths = [
       "docs/ROADMAP.md",
       "goals/attributed-multi-claim-span/README.md",
@@ -141,16 +92,13 @@ describe("the heavy lanes of a pull request", () => {
       "goals/text-knowledge-stack-rebuild/research/figures/stack-layers.svg",
       "goals/text-knowledge-stack-rebuild/research/law-test-plan.md",
     ];
-    expect(decideHeavyAdmission(event({ changedPaths }))).toMatchObject({
-      docsOnly: true,
-      verdict: "skip-satisfied",
-    });
+    expect(A.every(changedPaths, isHeavyDocsOnlyPath)).toBe(true);
     for (const input of [
       "packages/a/src/index.ts",
       ".github/workflows/check.yml",
       "standards/fallow.boundaries.generated.jsonc",
     ]) {
-      expect(decideHeavyAdmission(event({ changedPaths: [...changedPaths, input] })).docsOnly).toBe(false);
+      expect(A.every([...changedPaths, input], isHeavyDocsOnlyPath)).toBe(false);
     }
   });
 

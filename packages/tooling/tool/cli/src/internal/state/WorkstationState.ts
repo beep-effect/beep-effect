@@ -354,3 +354,36 @@ export const emptyWhenNotFound =
         error.reason._tag === "NotFound" ? Effect.succeed(A.empty<Row>()) : Effect.fail(onError(error))
       )
     );
+
+/**
+ * **Example** (Inspect supported harnesses)
+ *
+ * ```ts
+ * import { PrProvenanceHarness } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(PrProvenanceHarness.literals) // ["claude-code", "codex", "cursor", "grok", "junie", "unknown"]
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor", "grok", "junie", "unknown"]).pipe(
+  $I.annoteSchema("PrProvenanceHarness", { description: "Harness owning a recorded agent session." })
+);
+/**
+ * Harness identifier decoded by {@link PrProvenanceHarness}.
+ *
+ * **Example** (Type a Codex harness)
+ *
+ * ```ts
+ * import type { PrProvenanceHarness } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const harness: PrProvenanceHarness = "codex"
+ * console.log(harness) // "codex"
+ * ```
+ *
+ * @see {@link PrProvenanceHarness} for the supported runtime values.
+ * @category type-level
+ * @since 0.0.0
+ */
+export type PrProvenanceHarness = typeof PrProvenanceHarness.Type;

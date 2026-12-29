@@ -1,4 +1,4 @@
-import { CiCommandError, decideHeavyAdmission, HeavyAdmissionEvent } from "@beep/repo-cli/commands/Ci";
+import { CiCommandError } from "@beep/repo-cli/commands/Ci";
 import { it } from "@beep/test-runner";
 import { assert } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
@@ -718,10 +718,8 @@ it.effect(
   })
 );
 
-// `decideHeavyAdmission` tells the monitor loops what the condition of the `heavy` job does, so the two
-// are judged on the same pull requests.
 it.effect(
-  "starts the Heavy caller for the pull requests the monitor loops expect it on",
+  "starts the Heavy caller for ready pull requests from this repository",
   Effect.fnUntraced(function* () {
     const workflow = yield* readCheckWorkflow;
     assert.strictEqual(yamlAt(workflow, ["jobs", "heavy", "if"]), heavyCallerGuard);
@@ -746,9 +744,8 @@ it.effect(
         },
         outputs,
       });
-      const { verdict } = decideHeavyAdmission(event);
-      assert.strictEqual(R.get(results, "heavy").pipe(O.getOrThrow), started, verdict);
-      assert.strictEqual(verdict !== "hold", started === "success", verdict);
+      assert.strictEqual(R.get(results, "heavy").pipe(O.getOrThrow), started);
+      assert.strictEqual(!event.draft && !event.fork, started === "success");
     }
     const push = { ...thisRepository, "github.event_name": "push", "github.event.pull_request.draft": "" };
     const pushed = simulateJobs(workflow, { forced: {}, github: push, outputs: codeOutputs });
@@ -782,7 +779,7 @@ const heavyCallerRow = (
   fork: boolean,
   started: "success" | "skipped"
 ) => ({
-  event: HeavyAdmissionEvent.make({ draft, fork, changedPaths }),
+  event: { draft, fork, changedPaths },
   outputs,
   repository: fork ? "contributor/fork" : "beep-effect/beep-effect",
   started,

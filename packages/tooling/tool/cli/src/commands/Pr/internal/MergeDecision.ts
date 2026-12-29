@@ -76,7 +76,7 @@ import {
 import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts";
 import type { HeadCheckVerdict, HiddenRequiredCheck, HiddenRequiredState } from "./SuiteShadow.ts";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/MergeGate");
+const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision");
 
 /**
  * A check the orchestrator tolerates red or pending, with the attribution that
@@ -560,12 +560,8 @@ export type MergeGateDecision = typeof MergeGateDecision.Type;
  * **Details**
  *
  * The window itself (20 minutes by default, `BEEP_YEET_REVIEW_WINDOW`) is
- * read by `readYeetReviewWindow`, the same reader `yeet monitor` uses, so one
- * definition governs both. `forceWindow` exists for one case only: a fix that
- * unblocks `main`. The ruling text is in `feedback-review-window-before-merge`;
- * the flag is recorded in the merge line so the hand-off log shows every override.
- * `relaxed` is the S11 merge: no red or pending check holds, and `tolerate`
- * may then attribute required checks too.
+ * read by `readYeetReviewWindow`. The command does not offer the legacy
+ * window or required-check overrides.
  *
  * **Example** (State the caller's assertions)
  *

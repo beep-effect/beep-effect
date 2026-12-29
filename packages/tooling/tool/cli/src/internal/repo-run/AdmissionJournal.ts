@@ -786,8 +786,7 @@ export class AdmissionJournalTicketEvictedV3 extends AdmissionJournalCheckoutIde
  * **Details**
  *
  * A worker never queues: the scheduler bypasses the ticket queue or refuses a
- * hosted-only gate, and `yeet final-check` decides each gate from the routing
- * table. Each decision is one row with the {@link AdmissionRoute} fields
+ * hosted-only gate. Each decision is one row with the {@link AdmissionRoute} fields
  * (`computeProfile`, `forceLocal`, the gate route and the `bypass` or
  * `refusal` outcome) plus the writer's pid, process start and instant. The
  * row trims, archives and folds like every other known row.

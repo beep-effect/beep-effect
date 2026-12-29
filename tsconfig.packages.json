@@ -73,9 +73,6 @@
       "path": "packages/foundation/capability/cli-kit"
     },
     {
-      "path": "packages/foundation/capability/config-file"
-    },
-    {
       "path": "packages/foundation/capability/file-processing"
     },
     {
@@ -119,9 +116,6 @@
     },
     {
       "path": "packages/foundation/modeling/lockfiles"
-    },
-    {
-      "path": "packages/foundation/modeling/managed-section"
     },
     {
       "path": "packages/foundation/modeling/markdown"

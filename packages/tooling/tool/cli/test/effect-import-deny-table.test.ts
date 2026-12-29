@@ -69,10 +69,7 @@ const EXPECTED_ALLOWLISTS: ReadonlyArray<{
   readonly config: string;
   readonly includes: ReadonlyArray<string>;
   readonly allowed: ReadonlyArray<string>;
-}> = [
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] },
-  { config: "biome.jsonc", includes: ["packages/foundation/modeling/managed-section/test/**"], allowed: ["immer"] },
-];
+}> = [{ config: "biome.jsonc", includes: ["packages/foundation/modeling/glob/test/**"], allowed: ["minimatch"] }];
 
 const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (relative: string) {
   const fs = yield* FileSystem.FileSystem;

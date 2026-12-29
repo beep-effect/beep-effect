@@ -343,33 +343,3 @@ export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<Github
  */
 export const githubJobHasFailedStep = (job: GithubJobRecord): boolean =>
   A.some(job.steps, (step) => O.exists(githubConclusion(step.conclusion), (value) => value === "failure"));
-
-/**
- * The one-line evidence an operator needs to act on a shape class.
- *
- * **When to use**
- *
- * Use when reporting a match. The class name says what shape was seen; this
- * says what that shape has historically meant, which is what decides whether an
- * operator investigates or waits out a rerun.
- *
- * **Example** (Explain an install failure)
- *
- * ```ts
- * import { githubJobShapeEvidence } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(githubJobShapeEvidence("install-failure"))
- * ```
- *
- * @param shapeClass - The matched shape class.
- * @returns A single sentence naming the observed mechanism.
- * @category formatting
- * @since 0.0.0
- */
-export const githubJobShapeEvidence = (shapeClass: GithubJobShapeClass): string =>
-  GithubJobShapeClass.match(shapeClass, {
-    "setup-5xx": () => "GitHub could not resolve action download info; no repo command ran",
-    "runner-loss": () => "the job failed while no step ever concluded; the runner stopped reporting",
-    "install-failure": () =>
-      "dependency install failed before any lane ran (observed: keytar prebuild download timeout, node-gyp fallback, absent libsecret-1-dev headers)",
-  });

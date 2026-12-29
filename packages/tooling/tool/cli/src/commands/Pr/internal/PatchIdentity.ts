@@ -13,7 +13,7 @@ import * as Num from "effect/Number";
 import * as O from "effect/Option";
 import * as Stream from "effect/Stream";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/PatchIdentity");
+const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity");
 
 // The lane's patch for one file, verbatim: the per-file header block (blob
 // ids, `---`/`+++` names) is dropped and hunk headers lose their line numbers,
@@ -184,8 +184,7 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  *
  * **Details**
  *
- * The final-check refresh rule and the head-move classifier (rewrite and base
- * merge proofs) both read their patches with this list.
+ * The head-move classifier reads its patches with this list.
  *
  * Each flag overrides a default that config or attributes can change: colour,
  * renames, submodule visibility (`diff.ignoreSubmodules`, a submodule's
@@ -200,14 +199,7 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  * **Example** (Read one path's patch identity)
  *
  * ```ts
- * import { runGitFoldedStdout } from "@beep/repo-cli/test/Yeet"
- * import { finalCheckPatchIdentityDigest, PATCH_IDENTITY_DIFF_FLAGS } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
- *
- * const digest = runGitFoldedStdout(
- *   ".",
- *   ["--literal-pathspecs", "diff", ...PATCH_IDENTITY_DIFF_FLAGS, "HEAD~1", "HEAD", "--", "README.md"],
- *   finalCheckPatchIdentityDigest
- * )
+ * import { PATCH_IDENTITY_DIFF_FLAGS } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
  * console.log(PATCH_IDENTITY_DIFF_FLAGS.includes("--no-textconv")) // true
  * ```
  *

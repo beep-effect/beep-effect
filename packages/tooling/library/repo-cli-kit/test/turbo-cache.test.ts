@@ -95,7 +95,7 @@ it.layer(Layer.mergeAll(MemoryFileSystem.layer, Path.layer), { timeout: "10 seco
           "git@github.com:private/fork.git"
         );
         expect(loadedHostTurboCacheDefaults2).toEqual({});
-        const loadedHostTurboCacheDefaults3 = yield* loadHostTurboCacheDefaults(environment, false, "");
+        const loadedHostTurboCacheDefaults3 = yield* loadHostTurboCacheDefaults(environment, false);
         expect(loadedHostTurboCacheDefaults3).toEqual({});
         const defaults = yield* loadHostTurboCacheDefaults(
           environment,

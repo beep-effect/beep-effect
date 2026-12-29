@@ -51,7 +51,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/html/**",
   "packages/foundation/modeling/identity/**",
   "packages/foundation/modeling/lockfiles/**",
-  "packages/foundation/modeling/managed-section/**",
   "packages/foundation/modeling/markdown/**",
   "packages/foundation/modeling/md/**",
   "packages/foundation/modeling/package-json/**",

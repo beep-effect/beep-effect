@@ -167,7 +167,7 @@ const ProofJobUnitName = S.String.check(S.isPattern(/^beep-proof-[a-zA-Z0-9_-]+\
  * **Example** (A job unit and a run scope)
  *
  * ```ts
- * import { isProofJobUnitName } from "@beep/repo-cli/test/Yeet"
+ * import { isProofJobUnitName } from "@beep/repo-cli/test/RepoRun"
  *
  * console.log(isProofJobUnitName("beep-proof-0f5c9a3e-6d3b-4c1e-9a8f-2b7d1c4e5a60.service")) // true
  * console.log(isProofJobUnitName("agent-run-d0a7b0dc.scope")) // false

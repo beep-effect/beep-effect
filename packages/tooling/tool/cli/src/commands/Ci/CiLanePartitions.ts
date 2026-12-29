@@ -425,7 +425,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
     startFirst: ["@beep/practice-service", "@beep/package-json"],
     packages: [
       "@beep/ai-sync",
-      "@beep/config-file",
       "@beep/fc-runs",
       "@beep/jsonl",
       "@beep/law-practice-domain",
@@ -486,7 +485,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/infra-turbo-cache",
       "@beep/law-practice-use-cases",
       "@beep/m365",
-      "@beep/managed-section",
       "@beep/occt",
       "@beep/repo-tsconfig",
       "@beep/repo-workspaces",

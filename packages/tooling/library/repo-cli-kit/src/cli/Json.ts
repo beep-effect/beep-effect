@@ -165,41 +165,6 @@ export class CliJsonError extends S.TaggedError<CliJsonError, { readonly brand: 
   })
 ) {}
 
-/**
- * Encode an arbitrary JSON-compatible command payload for terminal output.
- *
- * **Details**
- *
- * The encode failure is left on the error channel unmapped so each caller can
- * attach its own tagged error (for example `Effect.mapError(...)` or
- * `DomainError.newCause(...)`) without this module picking a winner.
- *
- * **Example** (Encode a payload and tag the failure)
- *
- * ```ts
- * import * as Effect from "effect/Effect";
- * import { CliJsonError, encodeCommandJson } from "@beep/repo-cli-kit/cli/Json"
- *
- * const encoded = Effect.runSync(
- *   encodeCommandJson({ ok: true }).pipe(
- *     Effect.mapError((cause) =>
- *       CliJsonError.make({ cause, message: "Failed to encode command JSON output." })
- *     )
- *   )
- * )
- *
- * console.log(encoded) // {"ok":true}
- * ```
- *
- * @category formatting
- * @since 0.0.0
- */
-export const encodeCommandJson = Effect.fn("RepoCli.Json.encodeCommandJson")(function* (
-  value: unknown
-): Effect.fn.Return<string, S.SchemaError> {
-  return yield* encodeJson(value);
-});
-
 type RenderPrettyCommandJsonOptions = {
   readonly maxLength?: number;
   readonly formattingOptions?: JsoncFormattingOptionsLike;
@@ -324,7 +289,7 @@ export const formatJsonValue = (value: unknown): string =>
 export const printCommandJson = Effect.fn("RepoCli.Json.printCommandJson")(function* (
   value: unknown
 ): Effect.fn.Return<void, CliJsonError> {
-  const encoded = yield* encodeCommandJson(value).pipe(
+  const encoded = yield* encodeJson(value).pipe(
     Effect.mapError((cause) => CliJsonError.make({ cause, message: "Failed to encode command JSON output." }))
   );
   const write = yield* CommandJsonOutput;

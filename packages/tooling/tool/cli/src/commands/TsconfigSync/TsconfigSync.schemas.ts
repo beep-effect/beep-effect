@@ -10,7 +10,6 @@ import { LiteralKit } from "@beep/schema";
 import { A, Str } from "@beep/utils";
 import { dual, pipe } from "effect/Function";
 import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as S from "effect/Schema";
 import * as Tuple from "effect/Tuple";
@@ -190,7 +189,6 @@ const repoCliSourceOnlyTestKitAliases = [
   ["@beep/repo-cli/test/Docgen", "src/test/Docgen.test-kit.ts"],
   ["@beep/repo-cli/test/Laws", "src/test/Laws.test-kit.ts"],
   ["@beep/repo-cli/test/Quality", "src/test/Quality.test-kit.ts"],
-  ["@beep/repo-cli/test/Yeet", "src/test/Yeet.test-kit.ts"],
 ] as const satisfies ReadonlyArray<SourceOnlyTestKitAlias>;
 const schemaPackageName = "@beep/schema" as const;
 const schemaSourceOnlyTestKitAliases = [
@@ -235,7 +233,7 @@ const buildSourceOnlySubpathAliasTargets = (
     R.fromEntries
   );
 
-const TsconfigSyncModeKit = LiteralKit(["sync", "check", "dry-run"]);
+const TsconfigSyncModeKit = LiteralKit(["sync", "check"]);
 /**
  * **Example** (Use tsconfig-sync schemas)
  *
@@ -266,7 +264,6 @@ export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
  * const describe = TsconfigSyncModeMatch({
  *   sync: () => "write files",
  *   check: () => "verify only",
- *   "dry-run": () => "preview only"
  * })
  * console.log(describe("check")) // "verify only"
  * ```
@@ -308,81 +305,14 @@ export const tsconfigSyncModeEquivalence: {
   (that: TsconfigSyncMode): (self: TsconfigSyncMode) => boolean;
   (self: TsconfigSyncMode, that: TsconfigSyncMode): boolean;
 } = dual(2, S.toEquivalence(TsconfigSyncMode));
-/**
- * Tuple type for tsconfig-sync mode flags.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import type { TsconfigSyncModeFlags } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * type Example = TsconfigSyncModeFlags
- * ```
- *
- * @category type-level
- * @since 0.0.0
- */
-export type TsconfigSyncModeFlags = readonly [check: boolean, dryRun: boolean, write: boolean];
 
 /**
- * Predicate for the --check flag precedence tuple.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { isCheckModeFlags } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * // flags are [check, dryRun, write]
- * console.log(isCheckModeFlags([true, false, false])) // true
- * console.log(isCheckModeFlags([false, true, false])) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isCheckModeFlags = P.Tuple([P.isTruthy, P.isBoolean, P.isBoolean]);
-/**
- * Predicate for the --dry-run flag precedence tuple.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { isDryRunModeFlags } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * // flags are [check, dryRun, write]
- * console.log(isDryRunModeFlags([false, true, false])) // true
- * console.log(isDryRunModeFlags([true, false, false])) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isDryRunModeFlags = P.Tuple([P.not(P.isTruthy), P.isTruthy, P.isBoolean]);
-/**
- * Predicate for the --write flag precedence tuple.
- *
- * **Example** (Use tsconfig-sync schemas)
- *
- * ```ts
- * import { isWriteModeFlags } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas"
- *
- * // flags are [check, dryRun, write]
- * console.log(isWriteModeFlags([false, false, true])) // true
- * console.log(isWriteModeFlags([true, false, false])) // false
- * ```
- *
- * @category guards
- * @since 0.0.0
- */
-export const isWriteModeFlags = P.Tuple([P.not(P.isTruthy), P.not(P.isTruthy), P.isTruthy]);
-
-/**
- * **Example** (Build sync-mode options for one package)
+ * **Example** (Build sync-mode options)
  *
  * ```ts
  * import { TsconfigSyncRunOptionsSync } from "@beep/repo-cli/commands/TsconfigSync"
  *
- * const options = TsconfigSyncRunOptionsSync.make({ filter: "@beep/schema", verbose: true })
+ * const options = TsconfigSyncRunOptionsSync.make({})
  *
  * console.log(options.mode) // => "sync"
  * ```
@@ -396,8 +326,6 @@ export class TsconfigSyncRunOptionsSync extends S.Opaque<
 >()(
   S.Struct({
     mode: S.tag("sync"),
-    filter: S.String.pipe(S.UndefinedOr, S.optionalKey),
-    verbose: S.Boolean,
   }).pipe(
     $I.annoteSchema("TsconfigSyncRunOptionsSync", {
       description: "Runtime options for sync mode execution.",
@@ -411,10 +339,9 @@ export class TsconfigSyncRunOptionsSync extends S.Opaque<
  * ```ts
  * import { TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/commands/TsconfigSync"
  *
- * const options = TsconfigSyncRunOptionsCheck.make({ verbose: false })
+ * const options = TsconfigSyncRunOptionsCheck.make({})
  *
  * console.log(options.mode) // => "check"
- * console.log(options.filter) // => undefined
  * ```
  *
  * @category models
@@ -426,41 +353,9 @@ export class TsconfigSyncRunOptionsCheck extends S.Opaque<
 >()(
   S.Struct({
     mode: S.tag("check"),
-    filter: S.String.pipe(S.UndefinedOr, S.optionalKey),
-    verbose: S.Boolean,
   }).pipe(
     $I.annoteSchema("TsconfigSyncRunOptionsCheck", {
       description: "Runtime options for check mode execution.",
-    })
-  )
-) {}
-
-/**
- * **Example** (Preview changes for one package without writing)
- *
- * ```ts
- * import { TsconfigSyncRunOptions, TsconfigSyncRunOptionsDryRun } from "@beep/repo-cli/commands/TsconfigSync"
- *
- * const options = TsconfigSyncRunOptionsDryRun.make({ filter: "@beep/repo-utils", verbose: true })
- *
- * console.log(options.mode) // => "dry-run"
- * console.log(TsconfigSyncRunOptions.guards["dry-run"](options)) // => true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class TsconfigSyncRunOptionsDryRun extends S.Opaque<
-  TsconfigSyncRunOptionsDryRun,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    mode: S.tag("dry-run"),
-    filter: S.String.pipe(S.UndefinedOr, S.optionalKey),
-    verbose: S.Boolean,
-  }).pipe(
-    $I.annoteSchema("TsconfigSyncRunOptionsDryRun", {
-      description: "Runtime options for dry-run mode execution.",
     })
   )
 ) {}
@@ -481,11 +376,7 @@ export class TsconfigSyncRunOptionsDryRun extends S.Opaque<
  * @since 0.0.0
  */
 export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
-  Tuple.evolve([
-    () => TsconfigSyncRunOptionsSync,
-    () => TsconfigSyncRunOptionsCheck,
-    () => TsconfigSyncRunOptionsDryRun,
-  ])
+  Tuple.evolve([() => TsconfigSyncRunOptionsSync, () => TsconfigSyncRunOptionsCheck])
 ).pipe(
   $I.annoteSchema("TsconfigSyncRunOptions", {
     description: "Runtime options for executing tsconfig sync at a repo root.",
@@ -709,7 +600,7 @@ export class PackageCheckReferencesChange extends S.Opaque<
  *
  * const change = RootVitestAliasesChange.make({
  *   filePath: "vitest.shared.ts",
- *   summary: "add alias @beep/repo-cli/test/Yeet"
+ *   summary: "add alias @beep/repo-cli/test/Quality"
  * })
  *
  * const label = TsconfigSyncChange.match(change, {
@@ -1040,11 +931,11 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
  *
  * const planned = RootVitestAliasesPlannedFileChange.make({
  *   filePath: "vitest.shared.ts",
- *   summary: "add alias @beep/repo-cli/test/Yeet",
- *   content: "export const aliases = { \"@beep/repo-cli/test/Yeet\": \"./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts\" }\n"
+ *   summary: "add alias @beep/repo-cli/test/Quality",
+ *   content: "export const aliases = { \"@beep/repo-cli/test/Quality\": \"./packages/tooling/tool/cli/src/test/Quality.test-kit.ts\" }\n"
  * })
  *
- * console.log(planned.content.includes("Yeet.test-kit.ts")) // => true
+ * console.log(planned.content.includes("Quality.test-kit.ts")) // => true
  * ```
  *
  * @category models
@@ -1244,33 +1135,6 @@ export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, {
 ) {}
 
 /**
- * **Example** (Report a dry run with no drift)
- *
- * ```ts
- * import { TsconfigSyncResultDryRun } from "@beep/repo-cli/commands/TsconfigSync"
- *
- * const result = TsconfigSyncResultDryRun.make({ changedFiles: 0, changes: [] })
- *
- * console.log(result.mode) // => "dry-run"
- * console.log(result.changes.length) // => 0
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export class TsconfigSyncResultDryRun extends S.Opaque<TsconfigSyncResultDryRun, { readonly brand: unique symbol }>()(
-  S.Struct({
-    mode: S.tag("dry-run"),
-    changedFiles: S.Finite,
-    changes: S.Array(TsconfigSyncChange),
-  }).pipe(
-    $I.annoteSchema("TsconfigSyncResultDryRun", {
-      description: "Dry-run mode result payload.",
-    })
-  )
-) {}
-
-/**
  * **Example** (Use tsconfig-sync schemas)
  *
  * ```ts
@@ -1286,7 +1150,7 @@ export class TsconfigSyncResultDryRun extends S.Opaque<TsconfigSyncResultDryRun,
  * @since 0.0.0
  */
 export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
-  Tuple.evolve([() => TsconfigSyncResultSync, () => TsconfigSyncResultCheck, () => TsconfigSyncResultDryRun])
+  Tuple.evolve([() => TsconfigSyncResultSync, () => TsconfigSyncResultCheck])
 ).pipe(
   $I.annoteSchema("TsconfigSyncResult", {
     description: "Result emitted after a sync run.",
@@ -1329,8 +1193,6 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
     absoluteDir: S.String,
     relativeDir: S.String,
     ownerTsconfigPath: S.UndefinedOr(S.String),
-    hasProjectTsconfig: S.Boolean,
-    hasCheckTsconfig: S.Boolean,
     rootAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
     wildcardAliasTarget: S.String.pipe(S.UndefinedOr, S.optionalKey),
     subpathAliasTargets: S.Record(S.String, S.String).pipe(S.UndefinedOr, S.optionalKey),
@@ -1389,8 +1251,6 @@ export type JsonObject = typeof JsonObject.Type;
  *   absoluteDir: "/repo/packages/schema",
  *   relativeDir: "packages/schema",
  *   ownerTsconfigPath: undefined,
- *   hasProjectTsconfig: true,
- *   hasCheckTsconfig: true
  * })
  * console.log(byWorkspaceRelativeDirAscending(descriptor, descriptor)) // 0
  * ```

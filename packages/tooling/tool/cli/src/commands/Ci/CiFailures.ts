@@ -9,8 +9,8 @@
  * them red and each red one naming what failed, prints those reports' agent
  * consoles, and no log is fetched. Any other failed job's log, that of a job
  * whose reports all passed or whose lane only recorded that it errored
- * included, is read through the merge loop's log route
- * (`readYeetFailedJobLog`): the causes its failing region names
+ * included, is read through the CI log reader
+ * (`readFailedJobLog`): the causes its failing region names
  * ({@link ciFailureCauses}) and the region's last lines, or else the region
  * itself, print within core's agent budget, verdict first and last, and the
  * log is saved under `.beep/gates/run/` with the run's record, named
@@ -53,9 +53,12 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import { GithubClientRequest, layerGithubClientFor, layerGithubRepoFor } from "../../internal/github/GithubIdentity.ts";
-import { YEET_GH_LOGIN_IDENTITY } from "../Yeet/internal/GhOps.ts";
-import { readYeetFailedJobLog, YeetJobLogRead } from "../Yeet/internal/MonitorLoop.ts";
+import {
+  GH_LOGIN_IDENTITY,
+  GithubClientRequest,
+  layerGithubClientFor,
+  layerGithubRepoFor,
+} from "../../internal/github/GithubIdentity.ts";
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts";
 import { CiFailureCause, ciFailureCauses, ciLastStepOutput, outsideTestRuns } from "./CiFailureCause.ts";
 import { downloadFeedArtifact, FeedArtifact, FeedArtifactRef } from "./CiFeedArtifact.ts";
@@ -71,7 +74,7 @@ import {
 } from "./CiJobAdapter.ts";
 import { taskOutcomeArtifactPrefix } from "./CiTaskOutcomes.ts";
 import { stripGithubLogEscapes } from "./FlakeClass.ts";
-import { GITHUB_JOB_LOG_MAX_CHARS } from "./JobLog.ts";
+import { CiJobLogRead, GITHUB_JOB_LOG_MAX_CHARS, readFailedJobLog } from "./JobLog.ts";
 import { ciRanToAKillLimit } from "./WorkflowJobs.ts";
 import type { Item } from "@beep/gate-report/Item";
 import type { RunOutcome } from "@beep/gate-report/Vocabulary";
@@ -341,11 +344,11 @@ const feedsForJobs = Effect.fn("CiFailures.feedsForJobs")(function* (run: CiRunV
  *
  * ```ts
  * import { CiJobReading, CiRunJob } from "@beep/repo-cli/commands/Ci"
- * import { YeetJobLogRead } from "@beep/repo-cli/test/Yeet"
+ * import { CiJobLogRead } from "@beep/repo-cli/test/SharedInternals"
  * import * as O from "effect/Option"
  *
  * const job = CiRunJob.make({ id: 7, name: "Lint", status: "completed", conclusion: O.some("failure"), steps: O.none() })
- * const reading = CiJobReading.cases.Logged.make({ job, log: YeetJobLogRead.cases.Unreadable.make({}), partial: O.none() })
+ * const reading = CiJobReading.cases.Logged.make({ job, log: CiJobLogRead.cases.Unreadable.make({}), partial: O.none() })
  * console.log(reading._tag) // "Logged"
  * ```
  *
@@ -356,7 +359,7 @@ export const CiJobReading = S.TaggedUnion({
   Reported: { job: CiRunJob, feed: FeedArtifact },
   Logged: {
     job: CiRunJob,
-    log: YeetJobLogRead,
+    log: CiJobLogRead,
     partial: S.OptionFromOptionalKey(FeedArtifact),
     causes: S.Array(CiFailureCause).pipe(S.withConstructorDefault(Effect.succeed(A.empty<CiFailureCause>()))),
     kept: S.Boolean.pipe(S.withConstructorDefault(Effect.succeed(true))),
@@ -398,14 +401,14 @@ const agentConsole = makeGateConsole(ConsoleSettings.make({ audience: "agent" })
 const consoleLines = (request: ConsoleRequest): A.NonEmptyReadonlyArray<string> =>
   Str.split(agentConsole.render(request).text, "\n");
 
-const rawLogOf: (log: YeetJobLogRead) => O.Option<string> = YeetJobLogRead.match({
+const rawLogOf: (log: CiJobLogRead) => O.Option<string> = CiJobLogRead.match({
   LogFailed: ({ raw }) => O.some(raw),
   EndpointRegion: ({ raw }) => O.some(raw),
   EndpointUnbounded: ({ raw }) => O.some(raw),
   Unreadable: () => O.none(),
 });
 
-const regionOf: (log: YeetJobLogRead) => O.Option<string> = YeetJobLogRead.match({
+const regionOf: (log: CiJobLogRead) => O.Option<string> = CiJobLogRead.match({
   LogFailed: ({ output }) => O.some(output),
   EndpointRegion: ({ region }) => O.some(region),
   EndpointUnbounded: () => O.none(),
@@ -582,7 +585,7 @@ const tailWithin = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<s
 const headWithin = (lines: ReadonlyArray<string>, room: number): ReadonlyArray<string> =>
   A.reverse(tailWithin(A.reverse(lines), room));
 
-const savedLogLabel: (log: YeetJobLogRead) => string = YeetJobLogRead.match({
+const savedLogLabel: (log: CiJobLogRead) => string = CiJobLogRead.match({
   LogFailed: ({ truncated }) =>
     truncated
       ? "failing steps only (gh run view --log-failed), truncated"
@@ -702,7 +705,7 @@ const jobSection =
           onSome: (log) => `saved log (${savedLogLabel(reading.log)}): ${log.path} (${log.bytes} bytes)`,
         })
       : LOG_LEFT_OUT;
-    return YeetJobLogRead.match(reading.log, {
+    return CiJobLogRead.match(reading.log, {
       Unreadable: () => [...head, `${reading.job.name}: no log yet (gh refused and the job log endpoint failed)`],
       EndpointUnbounded: ({ raw }) =>
         O.match(ciLastStepOutput(raw), {
@@ -753,7 +756,7 @@ const framedRegionFor =
     ];
   };
 
-const causesOf = (log: YeetJobLogRead): ReadonlyArray<CiFailureCause> =>
+const causesOf = (log: CiJobLogRead): ReadonlyArray<CiFailureCause> =>
   O.match(regionOf(log), { onNone: A.empty<CiFailureCause>, onSome: ciFailureCauses });
 
 const readJob = (repoRoot: string, feeds: ReadonlyArray<FeedArtifact>) => (job: CiRunJob) => {
@@ -764,7 +767,7 @@ const readJob = (repoRoot: string, feeds: ReadonlyArray<FeedArtifact>) => (job: 
     ): Effect.Effect<JobReading, never, Github | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> =>
       Effect.succeed(CiJobReading.cases.Reported.make({ job, feed })),
     onNone: () =>
-      Effect.map(readYeetFailedJobLog(repoRoot, job.id), (log): JobReading => {
+      Effect.map(readFailedJobLog(repoRoot, job.id), (log): JobReading => {
         const partial = O.filter(joined, carriesReports);
         return O.match(
           O.filter(partial, (feed) => log._tag === "Unreadable" && hasRed(feed)),
@@ -796,11 +799,11 @@ const causeExcerpt = (cause: CiFailureCause): O.Option<CiFailureCause> => {
   );
 };
 
-const withoutRawLog: (log: YeetJobLogRead) => YeetJobLogRead = YeetJobLogRead.match({
-  LogFailed: (read) => YeetJobLogRead.cases.LogFailed.make({ ...read, output: excerptOf(read.output), raw: "" }),
+const withoutRawLog: (log: CiJobLogRead) => CiJobLogRead = CiJobLogRead.match({
+  LogFailed: (read) => CiJobLogRead.cases.LogFailed.make({ ...read, output: excerptOf(read.output), raw: "" }),
   EndpointRegion: (read) =>
-    YeetJobLogRead.cases.EndpointRegion.make({ ...read, region: excerptOf(read.region), raw: "" }),
-  EndpointUnbounded: () => YeetJobLogRead.cases.EndpointUnbounded.make({ raw: "" }),
+    CiJobLogRead.cases.EndpointRegion.make({ ...read, region: excerptOf(read.region), raw: "" }),
+  EndpointUnbounded: () => CiJobLogRead.cases.EndpointUnbounded.make({ raw: "" }),
   Unreadable: (read) => read,
 });
 
@@ -1025,7 +1028,7 @@ export const ciFailuresCommand = Command.make(
   ),
   Command.provide(
     Layer.mergeAll(
-      layerGithubClientFor(GithubClientRequest.make({ identity: YEET_GH_LOGIN_IDENTITY, cwd: "." })),
+      layerGithubClientFor(GithubClientRequest.make({ identity: GH_LOGIN_IDENTITY, cwd: "." })),
       layerGithubRepoFor(".")
     )
   )

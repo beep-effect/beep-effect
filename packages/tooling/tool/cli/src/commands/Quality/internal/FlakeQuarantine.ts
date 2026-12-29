@@ -10,8 +10,7 @@
  *
  * This module owns the strict signature detection for that flake class plus the
  * schemas used to record a quarantined incident. Execution (captured lane runs,
- * standalone reruns, artifact writes) lives in `commands/Quality/Tasks`; the
- * yeet verdict reads the artifact through {@link FlakeQuarantineArtifact}.
+ * standalone reruns, artifact writes) lives in `commands/Quality/Tasks`.
  *
  * A lane failure is quarantinable only when every rule below holds; anything
  * else stays a hard failure:
@@ -50,8 +49,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/FlakeQuarantine");
  * **Details**
  *
  * The quality lane runner deletes any stale copy before a policy-carrying lane
- * group starts and writes it only when incidents were quarantined in that run;
- * the yeet verdict reads it right after the proof step finishes.
+ * group starts and writes it only when incidents were quarantined in that run.
  *
  * **Example** (Log artifact relative path)
  *
@@ -188,7 +186,7 @@ export class FlakeQuarantineIncident extends S.Opaque<FlakeQuarantineIncident, {
 ) {}
 
 /**
- * Persisted flake-quarantine artifact read by the yeet verdict.
+ * Persisted flake-quarantine artifact.
  *
  * **Example** (Create empty artifact)
  *

@@ -6,7 +6,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | --- | --- | --- |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
-| `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/Console` | Wraps console operations in Effect. |  |
 | `effect/FileSystem` | Defines the portable file system service for Effect programs. |  |
 | `effect/Glob` | Matches `/`-separated paths without accessing the file system, using the same pattern syntax as `FileSystem.glob`. |  |

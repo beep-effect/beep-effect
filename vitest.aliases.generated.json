@@ -113,9 +113,6 @@
   "@beep/repo-cli/test/Quality": [
     "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
   ],
-  "@beep/repo-cli/test/Yeet": [
-    "./packages/tooling/tool/cli/src/test/Yeet.test-kit.ts"
-  ],
   "@beep/schema/Csp": [
     "./packages/foundation/modeling/schema/src/Csp/index.ts"
   ],
@@ -534,15 +531,6 @@
   "@beep/glob/internal/*": [
     "./packages/foundation/modeling/glob/src/internal/*"
   ],
-  "@beep/managed-section": [
-    "./packages/foundation/modeling/managed-section/src/index.ts"
-  ],
-  "@beep/managed-section/*": [
-    "./packages/foundation/modeling/managed-section/src/*"
-  ],
-  "@beep/managed-section/internal/*": [
-    "./packages/foundation/modeling/managed-section/src/internal/*"
-  ],
   "@beep/memfs": ["./packages/tooling/test-kit/memfs/src/index.ts"],
   "@beep/memfs/*": ["./packages/tooling/test-kit/memfs/src/*"],
   "@beep/memfs/internal/*": [
@@ -591,13 +579,6 @@
   "@beep/package-json/*": ["./packages/foundation/modeling/package-json/src/*"],
   "@beep/package-json/internal/*": [
     "./packages/foundation/modeling/package-json/src/internal/*"
-  ],
-  "@beep/config-file": [
-    "./packages/foundation/capability/config-file/src/index.ts"
-  ],
-  "@beep/config-file/*": ["./packages/foundation/capability/config-file/src/*"],
-  "@beep/config-file/internal/*": [
-    "./packages/foundation/capability/config-file/src/internal/*"
   ],
   "@beep/lockfiles": ["./packages/foundation/modeling/lockfiles/src/index.ts"],
   "@beep/lockfiles/*": ["./packages/foundation/modeling/lockfiles/src/*"],

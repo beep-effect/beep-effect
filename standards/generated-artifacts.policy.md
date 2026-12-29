@@ -12,8 +12,7 @@ scope — they are edited, not regenerated.
 
 ## The rule
 
-- A feature branch must carry **only its own delta**. If `bun run beep yeet
-  verify` and CI pass without regenerating a snapshot artifact, do not
+- A feature branch must carry **only its own delta**. If CI passes without regenerating a snapshot artifact, do not
   regenerate it — the gates on these artifacts are delta/ratchet-based, and
   staleness at `HEAD` is not gating.
 - If a gate genuinely fails without a regen, stop: that means the artifact has

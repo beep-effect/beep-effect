@@ -50,29 +50,9 @@ import type { GithubIdentityLabel } from "./GithubLedger.schemas.ts";
 
 const $I = $RepoCliId.create("internal/github/GithubIdentity");
 
-/**
- * Environment variable naming a 1Password reference to an alternate GitHub token.
- *
- * @category constants
- * @since 0.0.0
- */
-export const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF";
+const GITHUB_TOKEN_REF_ENV = "BEEP_GH_TOKEN_REF";
 
-/**
- * Environment variables that together select a GitHub App installation identity.
- *
- * **Example** (Read the App variable names)
- *
- * ```ts
- * import { GITHUB_APP_ENV } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(GITHUB_APP_ENV.appId) // "BEEP_GH_APP_ID"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const GITHUB_APP_ENV = {
+const GITHUB_APP_ENV = {
   appId: "BEEP_GH_APP_ID",
   installationId: "BEEP_GH_APP_INSTALLATION_ID",
   privateKeyRef: "BEEP_GH_APP_KEY_REF",
@@ -137,6 +117,28 @@ export class GithubIdentity extends S.Opaque<GithubIdentity, { readonly brand: u
     privateKeyRef: S.Option(GithubPrivateKeyRef),
   }).pipe($I.annoteSchema("GithubIdentity", { description: "A selected GitHub identity, as references only." }))
 ) {}
+
+/**
+ * The operator's own `gh` login (`gh auth token`, which also answers `GH_TOKEN`).
+ *
+ * **Example** (Read the identity kind)
+ *
+ * ```ts
+ * import { GH_LOGIN_IDENTITY } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(GH_LOGIN_IDENTITY.kind) // "gh-cli"
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const GH_LOGIN_IDENTITY = GithubIdentity.make({
+  kind: "gh-cli",
+  tokenRef: O.none(),
+  appId: O.none(),
+  installationId: O.none(),
+  privateKeyRef: O.none(),
+});
 
 /**
  * Why a GitHub identity, token, or repository could not be resolved.
@@ -233,13 +235,7 @@ export const selectGithubIdentity = Effect.fn("GithubIdentity.select")(function*
   const privateKeyRef = yield* configStringOption(GITHUB_APP_ENV.privateKeyRef);
   const present = A.filter([appId, installationRaw, privateKeyRef], O.isSome).length;
   if (present === 0) {
-    return GithubIdentity.make({
-      kind: "gh-cli",
-      tokenRef: O.none(),
-      appId: O.none(),
-      installationId: O.none(),
-      privateKeyRef: O.none(),
-    });
+    return GH_LOGIN_IDENTITY;
   }
   const installationId = O.flatMap(installationRaw, (raw) => {
     const parsed = Number(Str.trim(raw));
@@ -320,7 +316,7 @@ export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.
  * **Details**
  *
  * A reference, so the client layer's output stays `GitHubClient` and no caller
- * signature changes. `GraphqlBudget` and the rate-limit sampler read it to find
+ * signature changes. The rate-limit sampler reads it to find
  * the bucket the client draws on.
  *
  * **Example** (Read the default)
@@ -506,14 +502,7 @@ export const layerGithubClientFor: {
  */
 export const toGithubIdentity = (entry: ConfiguredGithubIdentity): GithubIdentity =>
   ConfiguredGithubIdentity.match(entry, {
-    GhCli: () =>
-      GithubIdentity.make({
-        kind: "gh-cli",
-        tokenRef: O.none(),
-        appId: O.none(),
-        installationId: O.none(),
-        privateKeyRef: O.none(),
-      }),
+    GhCli: () => GH_LOGIN_IDENTITY,
     OpRef: ({ tokenRef }) =>
       GithubIdentity.make({
         kind: "op-ref",

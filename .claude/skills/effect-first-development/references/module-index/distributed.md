@@ -7,7 +7,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
-| `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/HashRing` | Assigns string inputs to nodes with weighted consistent hashing. |  |
 | `effect/cluster/ClusterCron` | Runs recurring cron jobs through cluster sharding. |  |
 | `effect/cluster/ClusterError` | Defines the structured errors used by the unstable cluster runtime. |  |

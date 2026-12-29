@@ -8,7 +8,7 @@ import { $RepoCliId } from "@beep/identity/packages";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
 
-const $I = $RepoCliId.create("commands/Yeet/internal/MergeGate");
+const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas");
 
 /**
  * One check run on the head commit, reduced to what the gate reads.
