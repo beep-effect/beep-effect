@@ -51,10 +51,17 @@
     "@alchemy.run/cloudflare": "file:vendor/alchemy/alchemy.run-cloudflare-a9196b9.tgz",
     "@alchemy.run/cloudflare-runtime": "file:vendor/alchemy/alchemy.run-cloudflare-runtime-a9196b9.tgz",
     "@alchemy.run/docker": "file:vendor/alchemy/alchemy.run-docker-a9196b9.tgz",
+    "@alchemy.run/domain": "file:vendor/alchemy/alchemy.run-domain-a9196b9.tgz",
     "@alchemy.run/github": "file:vendor/alchemy/alchemy.run-github-a9196b9.tgz",
     "@alchemy.run/kubernetes": "file:vendor/alchemy/alchemy.run-kubernetes-a9196b9.tgz",
     "@alchemy.run/node-utils": "file:vendor/alchemy/alchemy.run-node-utils-a9196b9.tgz",
     "@alchemy.run/sql": "file:vendor/alchemy/alchemy.run-sql-a9196b9.tgz",
+    "@alchemy.run/symbolic": "file:vendor/alchemy/alchemy.run-symbolic-a9196b9.tgz",
+    "@alchemy.run/symbolic-darwin-arm64": "file:vendor/alchemy/alchemy.run-symbolic-darwin-arm64-a9196b9.tgz",
+    "@alchemy.run/symbolic-darwin-x64": "file:vendor/alchemy/alchemy.run-symbolic-darwin-x64-a9196b9.tgz",
+    "@alchemy.run/symbolic-linux-arm64": "file:vendor/alchemy/alchemy.run-symbolic-linux-arm64-a9196b9.tgz",
+    "@alchemy.run/symbolic-linux-x64": "file:vendor/alchemy/alchemy.run-symbolic-linux-x64-a9196b9.tgz",
+    "@alchemy.run/symbolic-win32-x64": "file:vendor/alchemy/alchemy.run-symbolic-win32-x64-a9196b9.tgz",
     "@alchemy.run/test": "file:vendor/alchemy/alchemy.run-test-a9196b9.tgz",
     "@distilled.cloud/acme": "file:vendor/alchemy/distilled.cloud-acme-a9196b9.tgz",
     "@distilled.cloud/anthropic": "file:vendor/alchemy/distilled.cloud-anthropic-a9196b9.tgz",
@@ -199,6 +206,7 @@
     "packages/drivers/github-actions",
     "apps/beep-effect-web",
     "packages/drivers/sqlite",
-    "apps/practice-service"
+    "apps/practice-service",
+    "packages/review/domain"
   ]
 }

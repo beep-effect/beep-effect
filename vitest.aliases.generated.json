@@ -790,5 +790,11 @@
   ],
   "@beep/ui/themes/index": [
     "./packages/foundation/ui-system/ui/src/themes/index.ts"
+  ],
+  "@beep/review-domain": [
+    "./packages/review/domain/src/index.ts"
+  ],
+  "@beep/review-domain/*": [
+    "./packages/review/domain/src/*"
   ]
 }

@@ -59,11 +59,36 @@ uses fake IAM calls to verify that both copies leave the permissions
 boundary in place until role deletion. These tests exercised local
 consumers without deploying infrastructure.
 
-## Remaining qualification
+## Domain qualification at the same commit
 
-The pin does not include `@alchemy.run/domain`. Derive its dependencies
-from the same upstream build when adding the Review consumer. Repeat
-the installation and consumer checks on the candidate, prove a valid model,
-detect a deliberately broken invariant and run the required bounded searches
-before adoption. Follow the [pin reversal constraints](../../../decisions/2026-12-29-alchemy-vendored-from-one-commit.md)
+Adding Review brought the archive count to 29. The seven additions are
+Domain, Symbolic and five platform packages. The existing pins did not move.
+`bun run beep vendor alchemy check --install` installed 760 packages from an
+empty cache with the build registry blocked. The ordinary npm registry was
+available. The frozen lockfile stayed unchanged.
+
+Repeating the network-isolated procedure above with the expanded pin also
+installed 760 packages. Of 51,020 files compared, only the same two patched
+AWS files differed. All 486 infrastructure and adapter tests and 129 vendor
+CLI tests in the table passed again.
+
+Include `packages/review/domain` and `tsconfig.base.json` in the isolated
+export. Run the following from its root.
+
+```sh
+unshare --user --map-root-user --net bunx --bun vitest run packages/review/domain/test/Batch.prove.test.ts
+```
+
+All three [qualification tests](../../../packages/review/domain/test/Batch.prove.test.ts)
+passed on Linux x64. The prover checked that a locked batch has a verdict and
+no command emits an event after locking. Exploration completed through three
+commands. The native engine resolved to the installed Linux x64 package and
+visited 16 states and 32 transitions for the guarded model. Removing the
+verdict guard produced a confirmed violation. Both searches found the same
+three commands in order, RecordVerdict, LockBatch, RecordVerdict.
+
+These [synthetic fixtures](../../../packages/review/domain/test/fixtures/Batch.aggregate.ts)
+qualify the tools only. Verification of the actual Review model, concurrent
+writes, history recovery and other platforms remains open. Follow the
+[pin reversal constraints](../../../decisions/2026-12-29-alchemy-vendored-from-one-commit.md)
 for state store format 2.

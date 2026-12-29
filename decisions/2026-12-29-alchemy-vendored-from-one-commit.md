@@ -9,10 +9,17 @@ governs:
   - package.json#overrides.@alchemy.run/cloudflare
   - package.json#overrides.@alchemy.run/cloudflare-runtime
   - package.json#overrides.@alchemy.run/docker
+  - package.json#overrides.@alchemy.run/domain
   - package.json#overrides.@alchemy.run/github
   - package.json#overrides.@alchemy.run/kubernetes
   - package.json#overrides.@alchemy.run/node-utils
   - package.json#overrides.@alchemy.run/sql
+  - package.json#overrides.@alchemy.run/symbolic
+  - package.json#overrides.@alchemy.run/symbolic-darwin-arm64
+  - package.json#overrides.@alchemy.run/symbolic-darwin-x64
+  - package.json#overrides.@alchemy.run/symbolic-linux-arm64
+  - package.json#overrides.@alchemy.run/symbolic-linux-x64
+  - package.json#overrides.@alchemy.run/symbolic-win32-x64
   - package.json#overrides.@alchemy.run/test
   - package.json#overrides.@distilled.cloud/acme
   - package.json#overrides.@distilled.cloud/anthropic
@@ -34,6 +41,8 @@ enforcedBy:
 ---
 
 The npm releases lag upstream main: the Lambda permissions boundary and the function URL policy diff Beep patched in are on main, not in beta.88. Preview builds of one main commit expire a week after the next push, so `vendor/alchemy` keeps the 22 archives of that commit with their hashes in `sources.json`, and root overrides send every copy to them. One commit also means one Distilled copy, which the old lockstep hold kept by hand. `@alchemy.run/sigil` is not built there and stays on npm.
+
+Domain and Symbolic share that build. Keep all five platform archives so the native engine matches the model reader on each supported host.
 
 `bun run beep vendor alchemy check` proves the archives, overrides, catalog, lock and README agree, and Repo Sanity runs it on every pull request; `repin <sha>` moves all of them together. `deps:update` holds the names.
 
