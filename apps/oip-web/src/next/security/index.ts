@@ -93,7 +93,19 @@ const emptySecureHeaders: Array<SecureHeader> = [];
  */
 export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders;
 
-class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Limit headers to one route)
+ *
+ * ```ts
+ * import { SecureHeadersConfigValue } from "@/next/security"
+ * const value = SecureHeadersConfigValue.make({ source: "/api/:path*" })
+ * console.log(value)
+ * ```
+ *
+ * @category schemas
+ * @since 0.0.0
+ */
+export class SecureHeadersConfigValue extends S.Opaque<SecureHeadersConfigValue, { readonly brand: unique symbol }>()(
   S.Struct({
     source: S.String.pipe(
       S.withConstructorDefault(Effect.succeed(defaultHeaderSource)),

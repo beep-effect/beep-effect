@@ -27,7 +27,19 @@ const ImageQuality = S.Int.check(S.isBetween({ minimum: 1, maximum: 100 })).pipe
   })
 );
 
-class LocalPattern extends S.Opaque<LocalPattern, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Match local images)
+ *
+ * ```ts
+ * import { LocalPattern } from "@/next/models/ImageConfig.schema"
+ * const value = LocalPattern.make({ pathname: "/images/*" })
+ * console.log(value)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class LocalPattern extends S.Opaque<LocalPattern, { readonly brand: unique symbol }>()(
   S.Struct({
     pathname: S.optionalKey(S.String).annotateKey({
       description:
@@ -43,7 +55,19 @@ class LocalPattern extends S.Opaque<LocalPattern, { readonly brand: unique symbo
   )
 ) {}
 
-class RemotePattern extends S.Opaque<RemotePattern, { readonly brand: unique symbol }>()(
+/**
+ * **Example** (Match remote images)
+ *
+ * ```ts
+ * import { RemotePattern } from "@/next/models/ImageConfig.schema"
+ * const value = RemotePattern.make({ protocol: "https", hostname: "*.example.com" })
+ * console.log(value)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class RemotePattern extends S.Opaque<RemotePattern, { readonly brand: unique symbol }>()(
   S.Struct({
     protocol: S.optionalKey(
       LiteralKit(["http", "https"]).annotateKey({
