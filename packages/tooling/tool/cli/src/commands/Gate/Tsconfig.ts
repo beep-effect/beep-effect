@@ -400,6 +400,27 @@ const resolveOptions = (
   return options;
 };
 
+type FileLists = Partial<Record<"files" | "include" | "exclude", ReadonlyArray<string>>>;
+const mergeFileLists = (
+  path: Path.Path,
+  lists: FileLists,
+  config: Config,
+  prefix: string,
+  substitute: (entry: string) => string
+): void => {
+  for (const key of ["files", "include", "exclude"] as const) {
+    const own = config[key];
+    const inherited = lists[key];
+    if (own !== undefined) lists[key] = A.map(own, substitute);
+    else if (inherited !== undefined && prefix !== "")
+      lists[key] = A.map(inherited, (entry) =>
+        path.isAbsolute(entry) || /^[a-z]:[\\/]/i.test(entry) || Str.startsWith("\\\\")(entry)
+          ? entry
+          : `${prefix}/${entry}`
+      );
+  }
+};
+
 const resolve = Effect.fn("Tsconfig.resolve")(function* (configPath: string) {
   const path = yield* Path.Path;
   const top = path.resolve(configPath);
@@ -408,18 +429,14 @@ const resolve = Effect.fn("Tsconfig.resolve")(function* (configPath: string) {
   const substitute = (entry: string) =>
     configDir.test(entry) ? directory + Str.slice("${configDir}".length)(entry) : entry;
   let options: typeof CompilerOptions.Type = {};
-  const lists: Partial<Record<"files" | "include" | "exclude", ReadonlyArray<string>>> = {};
+  const lists: FileLists = {};
+  let previous = directory;
   for (const { file, config } of configs) {
     const base = path.dirname(file);
-    const prefix = path.relative(directory, base);
+    const prefix = path.relative(base, previous);
+    previous = base;
     options = { ...options, ...resolveOptions(path, base, config.compilerOptions ?? {}, substitute) };
-    for (const key of ["files", "include", "exclude"] as const) {
-      const value = config[key];
-      if (value !== undefined)
-        lists[key] = A.map(value, (entry) =>
-          prefix === "" || path.isAbsolute(entry) || configDir.test(entry) ? substitute(entry) : `${prefix}/${entry}`
-        );
-    }
+    mergeFileLists(path, lists, config, prefix, substitute);
   }
   return {
     ...lists,

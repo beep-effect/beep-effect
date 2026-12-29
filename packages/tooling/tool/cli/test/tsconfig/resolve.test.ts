@@ -15,6 +15,9 @@ layer(
     "/p/base.json":
       '{"extends":"preset","compilerOptions":{"target":"ES2024","typeRoots":["types"],"outDir":"${configDir}/build"}}',
     "/p/app/tsconfig.json": '{"extends":["preset","../base"],"compilerOptions":{"strict":true},"files":[]}',
+    "/p/shared/base.json": '{"include":["src"],"files":["base.ts"],"exclude":["generated"]}',
+    "/p/apps/web/base.json": '{"extends":"../../shared/base.json"}',
+    "/p/apps/tsconfig.json": '{"extends":"./web/base.json","files":[]}',
     "/p/empty.json": '{"extends":""}',
   })
 )("Project inheritance", (it) => {
@@ -38,6 +41,14 @@ layer(
         "/p/base.json",
         "/p/app/tsconfig.json",
       ]);
+    })
+  );
+  it.effect("preserves each inherited glob prefix and lets an empty list override its base", () =>
+    Effect.gen(function* () {
+      const project = yield* Tsconfig.resolve("/p/apps/tsconfig.json");
+      assert.deepStrictEqual(project.include, ["web/../../shared/src"]);
+      assert.deepStrictEqual(project.exclude, ["web/../../shared/generated"]);
+      assert.deepStrictEqual(project.files, []);
     })
   );
   it.effect("rejects an empty extends entry", () =>
