@@ -309,23 +309,24 @@ const checkInlineTags = (context: Context, comment: ESTree.Comment): void => {
   }
 }
 const declarationTagNames = HashSet.fromIterable(["category", "see", "deprecated", "default"])
+const moduleTagNames = HashSet.add(HashSet.add(declarationTagNames, "packageDocumentation"), "since")
+const unexpectedTags = (block: Block, initial: boolean) => {
+  const header = initial && A.isReadonlyArrayNonEmpty(tagsNamed(block, "packageDocumentation"))
+  const allowed = header ? moduleTagNames : declarationTagNames
+  return A.filter(block.tags, ({ tag }) => !HashSet.has(allowed, tag))
+}
 const declarationTags = (context: Context): Visitor => ({
   Program() {
     const first = context.sourceCode.getFirstToken(context.sourceCode.ast)
     for (const comment of A.filter(context.sourceCode.getAllComments(), isDoc)) {
       const block = parsed(comment)
       if (O.isNone(block)) continue
-      const header =
-        (first === null || comment.range[1] <= first.range[0]) &&
-        A.isReadonlyArrayNonEmpty(tagsNamed(block.value, "packageDocumentation"))
-      for (const { tag } of block.value.tags) {
-        if (header && (tag === "packageDocumentation" || tag === "since")) continue
-        if (!HashSet.has(declarationTagNames, tag))
-          reportComment(
-            context,
-            comment,
-            `Move @${tag} into prose or a package boundary. Allowed declaration tags are @category, @see, @deprecated and @default.`
-          )
+      for (const { tag } of unexpectedTags(block.value, first === null || comment.range[1] <= first.range[0])) {
+        reportComment(
+          context,
+          comment,
+          `Move @${tag} into prose or a package boundary. Allowed declaration tags are @category, @see, @deprecated and @default.`
+        )
       }
     }
   }
