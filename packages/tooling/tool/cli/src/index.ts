@@ -58,13 +58,6 @@ export {
   createPackageCommand,
 } from "./commands/CreatePackage/index.ts";
 /**
- * Complete package deletion and registration-residue doctor command.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { deletePackageCommand } from "./commands/DeletePackage/index.ts";
-/**
  * Commands for the examples in JSDoc comments.
  *
  * @category cli-commands
@@ -124,13 +117,6 @@ export {
    */
   fallowCommand,
 } from "./commands/Fallow/index.ts";
-/**
- * Repository Git push guard.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { gitCommand } from "./commands/Git/index.ts";
 /**
  * Effect laws command group.
  *

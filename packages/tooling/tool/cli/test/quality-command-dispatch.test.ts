@@ -92,16 +92,7 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
 
       const output = yield* consoleText();
       expect(output).toContain("Quality commands:");
-      expect(output).toContain("bun run beep quality profile detect");
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("dispatches the nested command indexes without external services", () =>
-    Effect.gen(function* () {
-      yield* runQualityCommand(["profile"]);
-
-      const output = yield* consoleText();
-      expect(output).toContain("Quality profile commands:");
+      expect(output).toContain("bun run beep quality package-verify @beep/repo-cli");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
@@ -111,18 +102,6 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
 
       const consoleText6 = yield* consoleText();
       expect(consoleText6).toMatch(/\[catalog-usage\] catalog_entries=\d+ .*findings=0/);
-    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-  );
-
-  it.effect("parses and dispatches pure profile commands", () =>
-    Effect.gen(function* () {
-      yield* runQualityCommand(["profile", "config", "workstation"]);
-      yield* runQualityCommand(["profile", "detect", "--json"]);
-
-      const output = yield* consoleText();
-      expect(output).toContain("profile=workstation");
-      expect(output).toContain('"cpuCount"');
-      expect(output).toContain('"memoryGiB"');
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
@@ -209,33 +188,20 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
   it.effect("renders nested help and option descriptions", () =>
     Effect.gen(function* () {
       yield* runQualityCommand(["github-checks", "--help"]);
-      yield* runQualityCommand(["turbo-config-proof", "--help"]);
 
       const output = yield* consoleText();
       expect(output).toContain("Run repository GitHub verification lanes");
       expect(output).toContain("Run every local GitHub-check wave");
-      expect(output).toContain("Dry-run selector");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 
-  it.effect("rejects invalid positional choices and flag values before execution", () =>
+  it.effect("rejects an invalid mode before execution", () =>
     Effect.gen(function* () {
-      const exits = yield* Effect.forEach(
-        [
-          ["github-checks", "not-a-mode"],
-          ["profile", "config", "not-a-profile"],
-          ["turbo-config-proof", "--selector", "not-a-selector"],
-        ],
-        (argv) => Effect.exit(runQualityCommand(argv)),
-        { concurrency: 1 }
-      );
-
-      expect(A.every(exits, (exit) => exit._tag === "Failure")).toBe(true);
+      const exit = yield* Effect.exit(runQualityCommand(["github-checks", "not-a-mode"]));
+      expect(exit._tag).toBe("Failure");
 
       const output = yield* consoleText();
       expect(output).toContain("not-a-mode");
-      expect(output).toContain("not-a-profile");
-      expect(output).toContain("not-a-selector");
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   );
 });
