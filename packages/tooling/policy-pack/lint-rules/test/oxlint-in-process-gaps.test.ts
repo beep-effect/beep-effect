@@ -136,7 +136,7 @@ describe("oxlint rules in process", () => {
 
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
-  it("checks model folders in domain and contract source", () => checkProgram("model-file-folder"))
+  it("checks file kinds and folders across slice layers", () => checkProgram("model-file-folder"))
   it("reports exported data types only in the source of a domain package", () =>
     checkProgram("no-exported-data-type-in-domain"))
 

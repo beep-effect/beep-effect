@@ -10,7 +10,7 @@ import * as S from "effect/Schema"
 
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 
-import { EntityIdValue } from "../../entity/EntityId.ts"
+import { EntityIdValue } from "./EntityIdValue.id.ts"
 
 const $I = $LawPracticeDomainId.create("identity/LawPractice")
 

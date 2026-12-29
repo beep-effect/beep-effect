@@ -30,6 +30,11 @@ driver-neutral product meaning. The full bar is in `packages/shared/README.md`.
 | `@beep/shared-domain/identity/Shared` | `UserId` |
 | `@beep/shared-domain/values/ClaimLifecycle` | `ClaimLifecycle`, `ClaimLifecycleTransition` |
 
+The four ID schemas live in `src/values/*.id.ts`. Exact package exports keep
+the original namespace, index and deep imports working. The schema identifiers
+remain stable when the source files move. New source files stay private until
+the package explicitly exports them.
+
 An entity id is a branded positive integer schema. Decode it with the
 `effect/Schema` free functions:
 
