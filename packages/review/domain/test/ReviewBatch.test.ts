@@ -24,6 +24,8 @@ import {
 } from "@beep/review-domain"
 import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBatch.state"
 
+import { RevisionStep } from "./fixtures/RevisionStep.aggregate.ts"
+
 const host = Review.layer(Layer.empty).pipe(Layer.provide(Domain.InMemory))
 const makeClient = Layer.build(host).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
 const judgment = (itemId: string, at: number, batchId = "A") =>
@@ -126,6 +128,21 @@ it.effect("accepts both UTC millisecond limits and refuses fractions and impossi
 )
 
 it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
+  it.effect(
+    "proves revision maxima and safe allocation with one prior counter",
+    () =>
+      Effect.gen(function* () {
+        const source = new URL("./fixtures/RevisionStep.aggregate.ts", import.meta.url)
+        const proof = yield* Prove.report(RevisionStep, { source })
+        expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
+        expect(A.map(proof.transitions, (rule) => rule.name)).toEqual([
+          "KeepsMaximum",
+          "AllocatesSuccessor",
+          "AppendsSelectedItem"
+        ])
+      }),
+    60000
+  )
   it.effect(
     "proves lock safety independently of the pure revision operations",
     () =>
