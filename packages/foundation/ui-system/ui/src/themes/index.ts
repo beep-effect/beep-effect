@@ -14,12 +14,12 @@ export * from "./theme.ts"
  * @since 0.0.0
  * @category themes
  */
-export * from "./theme-init-script.tsx"
+export * from "./AppThemeInitScript.component.tsx"
 /**
  * @since 0.0.0
  * @category themes
  */
-export * from "./theme-provider.tsx"
+export * from "./AppThemeProvider.component.tsx"
 /**
  * @since 0.0.0
  * @category themes

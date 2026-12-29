@@ -6070,7 +6070,7 @@
             "functions": 7
           }
         },
-        "apps/oip-web/src/runtime/OipAtomProvider.tsx": {
+        "apps/oip-web/src/runtime/OipAtomProvider.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11542,28 +11542,40 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx": {
-          "lines": 50,
-          "statements": 50,
+        "packages/foundation/ui-system/ui/src/themes/AppThemeInitScript.component.tsx": {
+          "lines": 100,
+          "statements": 100,
           "branches": 100,
-          "functions": 0,
+          "functions": 100,
           "uncovered": {
-            "lines": 1,
-            "statements": 1,
+            "lines": 0,
+            "statements": 0,
             "branches": 0,
-            "functions": 1
+            "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/themes/theme-provider.tsx": {
-          "lines": 66.66,
-          "statements": 66.66,
-          "branches": 33.33,
-          "functions": 50,
+        "packages/foundation/ui-system/ui/src/themes/AppThemeProvider.component.tsx": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
           "uncovered": {
-            "lines": 5,
-            "statements": 5,
-            "branches": 6,
-            "functions": 3
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/themes/ThemeMode.value.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
           }
         },
         "packages/foundation/ui-system/ui/src/themes/theme.ts": {
@@ -11591,6 +11603,18 @@
           }
         },
         "packages/foundation/ui-system/ui/src/themes/typography.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/foundation/ui-system/ui/src/themes/useThemeMode.hook.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
