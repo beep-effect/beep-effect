@@ -17,7 +17,6 @@ import * as Effect from "effect/Effect";
 import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts";
-import { AttemptJournalExport } from "../Yeet/internal/AttemptJournalStore.schemas.ts";
 import type { WorktreeEntry } from "@beep/git/Git";
 
 const $I = $RepoCliId.create("commands/Worktree/Worktree.schemas");
@@ -115,7 +114,6 @@ export const WorktreePreservationStep = LiteralKit([
   "copy-untracked-files",
   "preserve-beep-material",
   "restore-beep-material",
-  "export-attempt-journals",
   "write-manifest",
 ]).pipe(
   $I.annoteSchema("WorktreePreservationStep", {
@@ -510,8 +508,8 @@ export class WorktreeInvokerExemption extends S.Opaque<WorktreeInvokerExemption,
  * fails the deletion instead of orphaning commits; directory removal never
  * touches the shared object store.
  *
- * `exemptInvoker` selects the explicit ancestry and harness-marker proof used
- * by Yeet. It takes precedence over `exemptInvokerSession`, even when its
+ * `exemptInvoker` selects the explicit ancestry and harness-marker proof.
+ * It takes precedence over `exemptInvokerSession`, even when its
  * marker cannot be proven. Callers that omit `exemptInvoker` may request
  * command-name inference with `exemptInvokerSession`; without either request,
  * every attached process remains a holder. An `exemptInvoker` with
@@ -550,9 +548,6 @@ export class WorktreeRemovalRequest extends S.Opaque<WorktreeRemovalRequest, { r
     archive: S.Boolean,
     deleteBranch: S.Boolean,
     expectedHead: S.OptionFromNullOr(GitObjectId),
-    // `yeet sweep --retire` retires the lane its own shell, session, and the
-    // session's helpers stand in; they are the invoker, not writers the
-    // archive could lose.
     exemptInvoker: S.optionalKey(WorktreeInvokerExemption),
     // Callers may explicitly request command-name inference when no
     // `exemptInvoker` proof is supplied. An explicit proof always takes precedence,
@@ -700,8 +695,6 @@ export class WorktreeFenceSettlePolicy extends S.Opaque<WorktreeFenceSettlePolic
  * `inotifyWatchers` names the processes the fence found holding only an
  * inotify watch on the checkout, which it left running and warns about
  * instead of refusing.
- * `attemptJournals` says where the checkout's Yeet attempt journals were
- * filed before the removal deleted them, and is absent when it held none.
  *
  * **Example** (Represent a clean archive removal)
  *
@@ -735,7 +728,6 @@ export class WorktreeRemovalReceipt extends S.Opaque<WorktreeRemovalReceipt, { r
     ),
     idleTerminalShells: ArrayKeyDefaultEmpty(ProcessPid),
     inotifyWatchers: ArrayKeyDefaultEmpty(WorktreeInotifyWatcher),
-    attemptJournals: AttemptJournalExport.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
   }).pipe(
     $I.annoteSchema("WorktreeRemovalReceipt", {
       description: "Completed worktree removal receipt with optional preserved residue manifest.",

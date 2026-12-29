@@ -41,7 +41,6 @@ import {
   procProcessTable,
 } from "@beep/repo-cli/test/RepoRun";
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals";
-import { AttemptJournalStore } from "@beep/repo-cli/test/Yeet";
 import { GitObjectId } from "@beep/schema/Conformance";
 import { it } from "@beep/test-runner";
 import { A, O, P, Str } from "@beep/utils";
@@ -659,6 +658,10 @@ describe("worktree output rendering", () => {
         branchDeleted: false,
       });
       const detached = WorktreeRemovalReceipt.make({ ...attached, branch: O.none() });
+      const encoded = yield* S.encodeEffect(WorktreeRemovalReceipt)(attached);
+      expect(
+        yield* S.decodeUnknownEffect(WorktreeRemovalReceipt)({ ...encoded, attemptJournals: { files: [] } })
+      ).toEqual(attached);
 
       expect(Effect.isEffect(renderWorktreeRemovalReceipt(false)(attached))).toBe(true);
       const collectRemovalReceiptLines12 = yield* collectRemovalReceiptLines(attached, false);
@@ -1933,6 +1936,7 @@ describe("worktree git operations", () => {
             yield* fs.makeDirectory(path.dirname(report), { recursive: true });
             yield* fs.writeFileString(report, '{"findings":[]}\n');
             yield* fs.makeDirectory(path.join(targetPath, ".beep", "yeet", "runs", "old"), { recursive: true });
+            yield* fs.symlink("../../../missing", path.join(targetPath, ".beep", "yeet", "dangling"));
             yield* fs.writeFileString(
               path.join(targetPath, ".beep", "yeet", "runs", "old", "attempts.ndjson"),
               "torn\n"
@@ -2007,6 +2011,7 @@ describe("worktree git operations", () => {
             path.join(restorePath, ".beep", "yeet", "runs", "old", "attempts.ndjson")
           );
           expect(originalJournal).toBe("torn\n");
+          expect(yield* fs.readLink(path.join(restorePath, ".beep", "yeet", "dangling"))).toBe("../../../missing");
           const exists66 = yield* fs.exists(path.join(manifest.residueRoot, "beep-material", "fallow"));
           expect(exists66).toBe(false);
           const again = yield* Effect.flip(restoreBeepMaterial(manifest, restorePath));
@@ -2376,7 +2381,7 @@ describe("worktree git operations", () => {
               WorktreeRemovalService,
               WorktreeRemovalServiceLayer.pipe(
                 Layer.fresh,
-                Layer.provide([platformLayer, probe, AttemptJournalStore.layer]),
+                Layer.provide([platformLayer, probe]),
                 Layer.build,
                 Effect.map(Context.get(WorktreeRemovalService))
               )
