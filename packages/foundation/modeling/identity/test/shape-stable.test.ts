@@ -18,6 +18,8 @@ import { make } from "@beep/identity"
 import * as IdentityPackages from "@beep/identity/packages"
 import { it } from "@beep/test-runner"
 
+import manifest from "../package.json" with { type: "json" }
+
 type ShapeStableTypeOnlyImportSentinel = {
   readonly DeclarationAnnotationExtras: DeclarationAnnotationExtras<unknown>
   readonly IdentityAnyAnnotationExtras: IdentityAnyAnnotationExtras<unknown>
@@ -211,6 +213,10 @@ const assertComposerExport = (
 }
 
 describe("@beep/identity shape-stable harness", () => {
+  it("ships the type-fest dependency used by Get and Paths in Id declarations", () => {
+    expect(manifest.dependencies).toHaveProperty("type-fest")
+  })
+
   it("keeps the current root type-only named import inventory documented", () => {
     expect(currentRootTypeOnlyNamedImports).toEqual([
       "DeclarationAnnotationExtras",
