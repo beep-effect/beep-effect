@@ -1,9 +1,7 @@
 import {
   createFileGenerationPlanService,
-  FileGenerationPlan,
-  GenerationAction,
+  FileGenerationPlanInput,
   PlannedFile,
-  PlannedSymlink,
 } from "@beep/repo-cli/test/CreatePackage";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
@@ -11,20 +9,14 @@ import { describe, expect } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import type { FileGenerationPlan } from "@beep/repo-cli/test/CreatePackage";
 
 const testLayer = NodeServices.layer;
-
-const makeSymlinkPlan = (outputDir: string) =>
-  FileGenerationPlan.make({
-    outputDir,
-    actions: [GenerationAction.cases.symlink.make({ relativePath: "CLAUDE.md", target: "AGENTS.md" })],
-  });
 
 describe("create-package security", () => {
   it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("rejects traversal paths at the schema boundary", () => {
       expect(() => PlannedFile.make({ relativePath: "../escape.txt", content: "owned\n" })).toThrow();
-      expect(() => PlannedSymlink.make({ relativePath: "CLAUDE.md", target: "../AGENTS.md" })).toThrow();
     });
 
     it.effect("executePlan rejects forged file writes that escape the output directory", () =>
@@ -52,72 +44,50 @@ describe("create-package security", () => {
       })
     );
 
-    it.effect("executePlan rejects forged symlink targets that escape the output directory", () =>
+    it.effect("executePlan rejects a write through a link inside the output directory", () =>
       Effect.gen(function* () {
         const service = createFileGenerationPlanService();
-
         const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
         const path = yield* Path.Path;
+        const tmpDir = yield* fs.makeTempDirectoryScoped();
         const outputDir = path.join(tmpDir, "pkg");
-        const symlinkPath = path.join(outputDir, "CLAUDE.md");
+        const externalPath = path.join(tmpDir, "external.txt");
 
         yield* fs.makeDirectory(outputDir, { recursive: true });
+        yield* fs.writeFileString(externalPath, "safe\n");
+        yield* fs.symlink(externalPath, path.join(outputDir, "README.md"));
 
-        const forgedPlan = {
-          outputDir,
-          actions: [{ kind: "symlink", relativePath: "CLAUDE.md", target: "../AGENTS.md" }],
-        } as unknown as FileGenerationPlan;
-
-        const succeeded = yield* service.executePlan(forgedPlan).pipe(Effect.isSuccess);
+        const plan = service.createPlan(
+          FileGenerationPlanInput.make({
+            outputDir,
+            directories: [],
+            files: [PlannedFile.make({ relativePath: "README.md", content: "owned\n" })],
+          })
+        );
+        const succeeded = yield* service.executePlan(plan).pipe(Effect.isSuccess);
+        const external = yield* fs.readFileString(externalPath);
         expect(succeeded).toBe(false);
-        const exists3 = yield* fs.exists(symlinkPath);
-        expect(exists3).toBe(false);
+        expect(external).toBe("safe\n");
       })
     );
 
-    it.effect("executePlan skips an existing symlink when the target already matches", () =>
+    it.effect("executePlan skips a file that already has the planned content", () =>
       Effect.gen(function* () {
         const service = createFileGenerationPlanService();
-
         const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const path = yield* Path.Path;
-        const outputDir = path.join(tmpDir, "pkg");
-        const symlinkPath = path.join(outputDir, "CLAUDE.md");
+        const outputDir = yield* fs.makeTempDirectoryScoped().pipe(Effect.flatMap(fs.realPath));
+        const plan = service.createPlan(
+          FileGenerationPlanInput.make({
+            outputDir,
+            directories: [],
+            files: [PlannedFile.make({ relativePath: "README.md", content: "# Example\n" })],
+          })
+        );
 
-        yield* fs.makeDirectory(outputDir, { recursive: true });
-        yield* fs.writeFileString(path.join(outputDir, "AGENTS.md"), "target\n");
-        yield* fs.symlink("AGENTS.md", symlinkPath);
-
-        const result = yield* service.executePlan(makeSymlinkPlan(outputDir));
-
-        expect(result.createdSymlinks).toBe(0);
-        expect(result.skippedSymlinks).toBe(1);
-        const readLink4 = yield* fs.readLink(symlinkPath);
-        expect(readLink4).toBe("AGENTS.md");
-      })
-    );
-
-    it.effect("executePlan replaces an existing non-symlink path with the planned symlink", () =>
-      Effect.gen(function* () {
-        const service = createFileGenerationPlanService();
-
-        const fs = yield* FileSystem.FileSystem;
-        const tmpDir = yield* fs.makeTempDirectoryScoped();
-        const path = yield* Path.Path;
-        const outputDir = path.join(tmpDir, "pkg");
-        const symlinkPath = path.join(outputDir, "CLAUDE.md");
-
-        yield* fs.makeDirectory(outputDir, { recursive: true });
-        yield* fs.writeFileString(symlinkPath, "stale file\n");
-
-        const result = yield* service.executePlan(makeSymlinkPlan(outputDir));
-
-        expect(result.createdSymlinks).toBe(1);
-        expect(result.skippedSymlinks).toBe(0);
-        const readLink5 = yield* fs.readLink(symlinkPath);
-        expect(readLink5).toBe("AGENTS.md");
+        const first = yield* service.executePlan(plan);
+        const second = yield* service.executePlan(plan);
+        expect(first).toMatchObject({ writtenFiles: 1, skippedFileWrites: 0 });
+        expect(second).toMatchObject({ writtenFiles: 0, skippedFileWrites: 1 });
       })
     );
 
