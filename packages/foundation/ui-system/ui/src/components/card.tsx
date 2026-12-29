@@ -162,7 +162,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
  * **Example** (Header action button)
  *
  * ```tsx
- * import { Button } from "@beep/ui/components/button"
+ * import { Button } from "@beep/ui/components/Button"
  * import { CardAction } from "@beep/ui/components/card"
  *
  * export function CardHeaderAction() {
@@ -213,7 +213,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
  * **Example** (Footer action buttons)
  *
  * ```tsx
- * import { Button } from "@beep/ui/components/button"
+ * import { Button } from "@beep/ui/components/Button"
  * import { CardFooter } from "@beep/ui/components/card"
  *
  * export function CardFooterActions() {
