@@ -565,6 +565,12 @@ describe("inline suppression migration", () => {
     )
   )
 
+  it("finds coverage ranges in raw lines without treating quoted single-node hints as directives", () => {
+    const range = A.join(['const sample = "v8 ignore', 'start"'], " ")
+    expect(findings("pkg/src/range.ts", [range, "run()", "/* v8 ignore stop */"])).toBe(1)
+    expect(findings("pkg/src/node.ts", ['const sample = "/* istanbul ignore next */"'])).toBe(0)
+  })
+
   it("detects paired directives even when they cover every report location", () => {
     expect(
       findings("pkg/src/paired.ts", ["\uFEFF/* oxlint-disable */ // oxlint-disable-line", "export const x = 1"])

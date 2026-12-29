@@ -51,6 +51,9 @@ const inherited: Readonly<Record<string, ReadonlyArray<string>>> = {
 }
 
 const silences = /^\s*(?:[*/]+\s*)?(?:(?:oxlint|eslint)-disable\b|@ts-(?:ignore|nocheck)\b)/mu
+const coverageComment =
+  /^\s*\*?\s*(?:(?:istanbul|[cv]8|node:coverage)\s+ignore\s+(?:file|if|else|next(?![^\S\r\n]+\d+\b))|node:coverage\s+disable)\b/u
+const coverageRange = /(?:istanbul|[cv]8|node:coverage)[^\S\r\n]+ignore[^\S\r\n]+(?:start|next[^\S\r\n]+\d+)\b/u
 const singleRule = /^ oxlint-disable-next-line (\S+) -- \S/u
 const inheritedKey = (type: string, value: string, nextLine: string | undefined) => {
   const rule = type === "Line" ? singleRule.exec(value)?.[1] : undefined
@@ -93,8 +96,16 @@ export default defineRule({
             onSome: (comment) => comment.end
           })
         )
+        // hazard: The coverage provider reads range markers from raw source lines, including string literals.
+        A.forEach(sourceCode.lines, (text, index) => {
+          if (!coverageRange.test(text)) return
+          context.report({
+            loc: { start, end: start },
+            message: `Remove the coverage range on line ${index + 1}. Even quoted markers can hide executable lines.`
+          })
+        })
         for (const comment of comments) {
-          if (!silences.test(comment.value)) continue
+          if (!silences.test(comment.value) && !coverageComment.test(comment.value)) continue
           const line = sourceCode.getLocFromIndex(comment.start).line
           const key = inheritedKey(comment.type, comment.value, sourceCode.lines[line])
           if (key !== undefined && A.contains(remaining, key)) {
