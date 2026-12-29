@@ -34,9 +34,14 @@ Follow the [UI declaration comparison](ui-declaration-tags.md) separately
 for each package, with fresh output directories at each revision. All 61
 declaration files matched byte for byte with comments removed.
 
-For each changed source, compare the ordered fenced code blocks and compare
+For the first change at `eef00b2d369`, compare the ordered fenced blocks and
 the remaining source with declaration documentation removed, keeping
-package overviews. The 406 fenced blocks and the remaining source matched.
+package overviews. The 406 fenced blocks and remaining source matched at that revision.
+The subsequent IRI parser refactor preserved all 14 Identity declarations.
+The two parsers agreed on 45,360 synthetic inputs covering scheme syntax,
+user information, hosts, ports, paths, queries and fragments. Compare
+the emitted declarations separately and run the Identity suite. The registry
+generator now emits the version placeholder only in its module overview.
 
 The [isolated GitHub Commands consumer](github-commands.md) also compiled
 against the new declarations with library checking enabled.

@@ -123,6 +123,8 @@ describe("renderRegistryData", () => {
       ])
     )
     const data = renderRegistryData(table)
+    expect(A.length(Str.split(data, "@since"))).toBe(2)
+    expect(data).toContain("@packageDocumentation\n * @since 0.0.0")
     expect(data).toContain('import { IdentityAuthority } from "../../Authority.ts";')
     expect(data).toContain('  "vitest-terms": {\n    iri: `${IdentityAuthority}vitest/`,')
     expect(data).toContain('  empty: {\n    iri: "https://example.test/empty/",\n    terms: [],\n  },')
