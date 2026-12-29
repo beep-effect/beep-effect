@@ -22,7 +22,7 @@ A summary is the first sentence of the module's leading documentation comment in
 | streaming | [streaming.md](streaming.md) | 17 |
 | files, processes & terminal | [files-processes.md](files-processes.md) | 24 |
 | network, HTTP & RPC | [network.md](network.md) | 114 |
-| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 45 |
+| storage (sql, persistence, eventlog) | [storage.md](storage.md) | 46 |
 | config & secrets | [config.md](config.md) | 10 |
 | crypto | [crypto.md](crypto.md) | 25 |
 | observability | [observability.md](observability.md) | 27 |

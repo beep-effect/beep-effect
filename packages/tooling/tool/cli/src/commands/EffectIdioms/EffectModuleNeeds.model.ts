@@ -43,6 +43,7 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
   "@effect/platform-node": ["wiring", "files-processes", "network", "storage", "distributed", "crypto"],
   "@effect/sql-pglite": ["storage"],
   "@effect/sql-sqlite-bun": ["storage"],
+  "@effect/sql-sqlite-node": ["storage"],
   "@effect/vitest": ["testing"],
   "effect/ai/AgUi": ["ai"],
   "effect/ai/AgUiSchema": ["ai"],
