@@ -49,6 +49,31 @@ export const OXLINT_SOURCES: {
     valid: [
       {
         filename: commandFile,
+        source: lines(
+          'import { Command as Make } from "@alchemy.run/domain"',
+          'export class Command extends (Make as typeof Make)("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 0
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, "export default function run() {}", "export { run as decide }"),
+        count: 0
+      },
+      { filename: commandFile, source: lines(verdictCommand, "export const { decide } = handlers"), count: 0 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "const { handlers: [, apply = fallback] } = model", "export { apply as evolve }"),
+        count: 0
+      },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const { update: evolve, ...others } = handlers"),
+        count: 0
+      },
+      {
+        filename: commandFile,
         source: lines(verdictCommand, decide, 'class Recorded extends D.Event("Recorded", {}) {}'),
         count: 0
       },
@@ -72,6 +97,18 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      { filename: eventFile, source: lines(verdictEvent, "export const [first, ...remaining] = handlers"), count: 1 },
+      { filename: commandFile, source: lines(verdictCommand, "export default function decide() {}"), count: 1 },
+      {
+        filename: eventFile,
+        source: lines(verdictEvent, "export const { evolve: other, ...otherHandlers } = handlers"),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(verdictCommand, "const { decide } = handlers", "export type { decide }"),
+        count: 1
+      },
       {
         filename: "packages/review/domain/src/Batch/commands/Save.command.ts",
         source: lines(verdictCommand, decide),

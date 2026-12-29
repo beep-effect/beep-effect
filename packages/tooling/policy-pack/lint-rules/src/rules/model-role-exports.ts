@@ -27,17 +27,21 @@ const bindingsFrom = (body: ESTree.Program["body"], source: string) =>
 const factoryName = (bindings: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
   A.findFirst(bindings, (binding) => {
     if (binding.kind === "named")
-      return O.contains(identifierName(callee), binding.local) ? O.some(binding.imported) : O.none()
+      return O.contains(O.flatMap(unwrapExpression(callee), identifierName), binding.local)
+        ? O.some(binding.imported)
+        : O.none()
     return O.flatMap(unwrapMemberExpression(callee), (member) =>
       O.contains(O.flatMap(member.object, identifierName), binding.local) ? getPropertyName(member.property) : O.none()
     )
   })
 
+const declarationOf = (statement: Statement) =>
+  statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
+    ? statement.declaration
+    : statement
+
 const classFactory = (statement: Statement) => {
-  const node =
-    statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
-      ? statement.declaration
-      : statement
+  const node = declarationOf(statement)
   if (node?.type !== "ClassDeclaration") return O.none()
   const base = unwrapExpression(node.superClass)
   if (O.isNone(base) || base.value.type !== "CallExpression") return O.none()
@@ -62,16 +66,35 @@ const exportsLocal = (body: ESTree.Program["body"], statement: Statement, local:
       )
   )
 
+const bindsHandler = (pattern: ESTree.BindingPattern, exported: (local: string) => boolean): boolean => {
+  switch (pattern.type) {
+    case "Identifier":
+      return exported(pattern.name)
+    case "AssignmentPattern":
+      return bindsHandler(pattern.left, exported)
+    case "ObjectPattern":
+      return A.some(pattern.properties, (property) =>
+        bindsHandler(property.type === "RestElement" ? property.argument : property.value, exported)
+      )
+    case "ArrayPattern":
+      return A.some(
+        pattern.elements,
+        (element) =>
+          element !== null && bindsHandler(element.type === "RestElement" ? element.argument : element, exported)
+      )
+  }
+}
+
 const hasHandler = (body: ESTree.Program["body"], name: string) =>
   A.some(body, (statement) => {
-    const node = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement
+    const node = declarationOf(statement)
     if (node?.type === "FunctionDeclaration" && node.id !== null)
       return exportsLocal(body, statement, node.id.name, name)
     return (
       node?.type === "VariableDeclaration" &&
       A.some(
         node.declarations,
-        ({ id, init }) => init !== null && id.type === "Identifier" && exportsLocal(body, statement, id.name, name)
+        ({ id, init }) => init !== null && bindsHandler(id, (local) => exportsLocal(body, statement, local, name))
       )
     )
   })
