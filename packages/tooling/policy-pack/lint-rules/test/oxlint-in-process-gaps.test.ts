@@ -122,7 +122,9 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
-  const checkProgram = (name: "model-role-exports" | "model-file-folder" | "no-exported-data-type-in-domain") => {
+  const checkProgram = (
+    name: "model-role-imports" | "model-role-exports" | "model-file-folder" | "no-exported-data-type-in-domain"
+  ) => {
     const { invalid, valid } = OXLINT_SOURCES[name]
     for (const { count, filename = "", scenario, source } of [...invalid, ...valid]) {
       const reports: Array<unknown> = []
@@ -133,6 +135,7 @@ describe("oxlint rules in process", () => {
   }
 
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
+  it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
   it("checks model folders in domain and contract source", () => checkProgram("model-file-folder"))
   it("reports exported data types only in the source of a domain package", () =>
     checkProgram("no-exported-data-type-in-domain"))
