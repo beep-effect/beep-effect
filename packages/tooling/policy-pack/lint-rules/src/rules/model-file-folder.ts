@@ -110,6 +110,35 @@ const internalError = (layer: string, source: string, base: string) => {
     : `Name ${base} in camelCase without a file kind or index barrel inside internal/.`
 }
 
+const ownerError = (layer: string, source: string, base: string, kind: string) => {
+  const replacement = R.get(renamed, kind)
+  if (O.isSome(replacement)) return `Replace .${kind} with .${replacement.value} in ${base}.`
+  if (layer === "host" && kind === "main" && source !== "bin.main.ts") return "Move the host entry to src/bin.main.ts."
+  const allowed = R.get(owners, kind)
+  if (O.isNone(allowed)) return `Unknown file kind .${kind} in ${base}. Choose a registered kind for ${layer}.`
+  if (!A.contains(allowed.value, layer))
+    return `Move ${base} out of ${layer}. Allowed owners: ${A.join(allowed.value, ", ")}.`
+  return undefined
+}
+
+const publicFileError = (layer: string, source: string, base: string) => {
+  const segments = Str.split(base, ".")
+  if (segments.length !== 3 || A.headNonEmpty(segments) === "")
+    return `Name ${base} with a stem and one file kind, such as Name.kind.ts.`
+  const extension = A.lastNonEmpty(segments)
+  const name = Str.slice(0, -extension.length - 1)(base)
+  const kind = A.lastNonEmpty(Str.split(name, "."))
+  const error = ownerError(layer, source, base, kind)
+  if (error !== undefined) return error
+  const expected = kind === "component" || kind === "screen" ? "tsx" : "ts"
+  if (extension !== expected) return `Rename ${base} to ${name}.${expected}.`
+  const folder = R.get(folders, kind)
+  if (O.isSome(folder) && !Str.endsWith(`/${folder.value}/${base}`)(`/${source}`)) {
+    return `Move ${base} to ${folder.value}/${base} in its module.`
+  }
+  return undefined
+}
+
 const placementError = (file: string): string | undefined => {
   const match = /(?:^|\/)packages\/[^/]+\/(?:domain|contract|web|host|local)(?=\/src\/.+\.[cm]?tsx?$)/u.exec(file)
   if (match === null) return
@@ -118,26 +147,7 @@ const placementError = (file: string): string | undefined => {
   const base = A.lastNonEmpty(Str.split(source, "/"))
   if (Str.includes("/internal/")(`/${source}`)) return internalError(layer, source, base)
   if (base === "index.ts") return
-  const segments = Str.split(base, ".")
-  if (segments.length !== 3 || A.headNonEmpty(segments) === "")
-    return `Name ${base} with a stem and one file kind, such as Name.kind.ts.`
-  const extension = A.lastNonEmpty(segments)
-  const name = Str.slice(0, -extension.length - 1)(base)
-  const kind = A.lastNonEmpty(Str.split(name, "."))
-  const replacement = R.get(renamed, kind)
-  if (O.isSome(replacement)) return `Replace .${kind} with .${replacement.value} in ${base}.`
-  if (layer === "host" && kind === "main" && source !== "bin.main.ts") return "Move the host entry to src/bin.main.ts."
-  const allowed = R.get(owners, kind)
-  if (O.isNone(allowed)) return `Unknown file kind .${kind} in ${base}. Choose a registered kind for ${layer}.`
-  if (!A.contains(allowed.value, layer))
-    return `Move ${base} out of ${layer}. Allowed owners: ${A.join(allowed.value, ", ")}.`
-  const expected = kind === "component" || kind === "screen" ? "tsx" : "ts"
-  if (extension !== expected) return `Rename ${base} to ${name}.${expected}.`
-  const folder = R.get(folders, kind)
-  if (O.isSome(folder) && !Str.endsWith(`/${folder.value}/${base}`)(file)) {
-    return `Move ${base} to ${folder.value}/${base} in its module.`
-  }
-  return undefined
+  return publicFileError(layer, source, base)
 }
 
 /**
