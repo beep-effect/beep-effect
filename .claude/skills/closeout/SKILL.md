@@ -11,20 +11,18 @@ structured prompt whose options are the concrete next steps. The law is the
 "Guided Closeout" section of `AGENTS.md`; this skill is the shape.
 
 When holding the orchestrator role, update the private handoff under
-[the orchestrate skill](../orchestrate/SKILL.md) before the ledger row and prompt.
+[the orchestrate skill](../orchestrate/SKILL.md) before the prompt.
 Record each unit's T3 thread link (or its `environmentId` plus thread id on a
 linked host) and any send whose reply is still unread. A `t3_thread_send`
 receipt confirms delivery, not completion; role takeover requires the
-successor's explicit acknowledgment and orchestrator ledger row. Do not resume
+successor's explicit acknowledgment and confirmation from `bun run beep orchestrator who`. Do not resume
 an existing Desktop task merely to deliver a closeout message.
 
 ## At session start
 
-Read `bun run beep session open` (the Claude SessionStart hook prints the
-same rows). Each live row is a resume candidate: offer them in the first
-prompt alongside whatever the operator asked for, newest first, and never
-silently take over a row another live session owns: `bun run beep session
-resolve <lane or PR>` names its owner and says whether that session is live.
+Use `t3_thread_list` or `t3_thread_search` with the PR number, branch or lane,
+then `t3_thread_read`. Check the PR provenance footer. A PR comment is a
+last resort with authorization. An unknown owner has not released the work.
 
 ## When
 
@@ -46,17 +44,12 @@ interactive orchestrator can ask. If there is no decision, write
 ## Shape
 
 Ask only when a next step needs the operator's choice. If your recommended
-option would be "Stop here", do not open a prompt: write the ledger row, give
+option would be "Stop here", do not open a prompt: give
 the three-line recap, name any optional follow-ups in one line, and end with
 "Nothing needs Benjamin."
 
-0. **Write the ledger row first.** `bun run beep session note --state
-   <open|blocked|done> --next "<one line>" [--summary "<one line>"]
-   [--pr <n>]` from the checkout you worked in. This is what the next session
-   (yours or a sibling's) sees at start through `bun run beep session open`;
-   the prompt below is for the operator, the row is for the fleet. The note
-   also records this session's message routes, so `session resolve` can find
-   it. Write a `done` row yourself after the merge.
+0. **Leave the state in this T3 thread.** Record the checkout, PR, evidence,
+   any blocker and the next action. After merge, record completion.
 1. **Recap, three lines at most, above the prompt.** What landed (PR numbers,
    commits), what is verified, what is not. Numbers in a short table if more
    than two.

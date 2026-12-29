@@ -102,7 +102,6 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "pdf-tools",
   "technical-drawing",
   "mcpb-kit",
-  "palantiri",
   "jsonc",
   "jsonl",
   "semver",
@@ -905,23 +904,6 @@ export const $PdfToolsId: Identity.IdentityComposer<"@beep/pdf-tools"> = /*#__PU
 export const $TechnicalDrawingId: Identity.IdentityComposer<"@beep/technical-drawing"> = /*#__PURE__*/ $I.create(
   "technical-drawing"
 );
-
-/**
- * Identity composer for `@beep/palantiri`.
- *
- * **Example** (Make package ID)
- *
- * ```ts import.meta.vitest name="Make package ID"
- * import { $PalantiriId } from "@beep/identity/packages"
- *
- * const id = $PalantiriId.make("Palantiri")
- * console.log(id)
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const $PalantiriId: Identity.IdentityComposer<"@beep/palantiri"> = /*#__PURE__*/ $I.create("palantiri");
 
 /**
  * Identity composer for `@beep/mcpb-kit`.

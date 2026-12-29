@@ -11,7 +11,6 @@
 
 import { $RepoCliId } from "@beep/identity/packages";
 import { ScopedPackageName } from "@beep/package-json/PackageName";
-import { PressureStats } from "@beep/palantiri/HostPressure.models";
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect";
 import { UUID } from "@beep/repo-cli-kit/schema/Uuid";
 import { LiteralKit } from "@beep/schema";
@@ -752,8 +751,7 @@ export const admissionDeadlineFields = {
   ),
 };
 
-// A pressure stall share in percent, as the host-pressure parcel decodes it.
-const PressureSome10 = PressureStats.fields.avg10.pipe(
+const PressureSome10 = S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })).pipe(
   S.OptionFromOptionalKey,
   S.withConstructorDefault(Effect.succeedNone)
 );

@@ -198,7 +198,6 @@ const COVERAGE_TASK_WEIGHT_SECONDS: Readonly<Record<string, number>> = {
   "@beep/occt": 15.2,
   "@beep/oip-web": 5.6,
   "@beep/package-json": 6.9,
-  "@beep/palantiri": 3.2,
   "@beep/pdf-tools": 2.5,
   "@beep/pglite": 4.5,
   "@beep/practice-kg-mcp": 19.1,

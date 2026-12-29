@@ -490,7 +490,6 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
       "@beep/m365",
       "@beep/managed-section",
       "@beep/occt",
-      "@beep/palantiri",
       "@beep/repo-tsconfig",
       "@beep/repo-workspaces",
       "@beep/semver",

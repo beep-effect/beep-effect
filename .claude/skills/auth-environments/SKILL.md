@@ -4,7 +4,7 @@ description: >
   Sign Claude Code in to a chosen Claude subscription, or the Codex CLI in to a
   ChatGPT plan, on every linked T3 fleet host (grok-bot, beep-worker,
   dankserver, tbk-worker, tom-pc-1-wsl). Use when an account hits its weekly
-  limit, when `bun run beep accounts` shows the fleet's Claude or Codex account
+  limit, when `machine-tools accounts status --json` shows the fleet's Claude or Codex account
   used up, when a host's Codex CLI is signed out, or on `/auth-environments`.
   Opens each host's sign-in page on the operator's desktop with the code to
   enter or a masked dialog for it, and verifies the result.
@@ -15,7 +15,7 @@ metadata:
 
 # Auth environments
 
-> **Note:** For T3 Code fleet machines, [`account-pool`](../account-pool/SKILL.md) (`bun run beep accounts pool`) replaces this skill. Use `auth-environments` only for legacy bare-CLI logins or hosts outside the account pool (such as `grok-bot`).
+> **Note:** For T3 Code fleet machines, [`account-pool`](../account-pool/SKILL.md) (`machine-tools accounts pool`) replaces this skill. Use `auth-environments` only for legacy bare-CLI logins or hosts outside the account pool (such as `grok-bot`).
 
 Moves the Claude Code login (`--provider claude`, the default) or the Codex CLI
 login (`--provider codex`, section 4) on the fleet hosts to an account with
@@ -27,7 +27,7 @@ and watch the result.
 ## 1. Pick the account
 
 ```sh
-bun run beep accounts                                           # which Claude and Codex account to use next
+machine-tools accounts status --json
 bun .claude/skills/auth-environments/scripts/auth_env.ts status
 bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 ```
@@ -36,8 +36,7 @@ bun .claude/skills/auth-environments/scripts/auth_env.ts status --provider codex
 reached within the 10 s ssh connect timeout prints `[host] unreachable:
 <reason>`, shows `unreachable` in the summary, and makes the run exit 1; the
 other hosts are still checked. Choose the account the board recommends for that
-provider (`use`, `switch to` or `stay on`), and name it by its label, not by a
-Palantiri number such as `codex #4`. When two accounts share an email the board
+provider. Use the account label. When two accounts share an email the board
 adds the plan, and when the plan may be the same too, the first six characters of
 the account id, as `status --provider codex` prints them. For Codex, section 4 says
 what to do when the recommended account is not the workstation's. Do not pick by
@@ -104,8 +103,8 @@ CLI version, for example `ChatGPT, account e3541b… (not this workstation's),
 codex 0.174.0`. The account prefix is read on the host from `auth.json`'s
 `account_id` field. Nothing else leaves the host: never print a host's
 `~/.codex/auth.json` or any token from it. The workstation's own account
-prefix, read from its local `~/.codex/auth.json`, is the reference; `bun run
-beep accounts` shows that account's headroom.
+prefix, read from its local `~/.codex/auth.json`, is the reference; `machine-tools
+accounts status --json` shows headroom.
 
 `codex login status` says `Logged in using ChatGPT` even when the host's
 refresh token has expired, so a host can read as logged in and still fail every
@@ -143,7 +142,7 @@ workstation and a host are on A. A plain `login` leaves that host on A and
 prints `unchanged`. So move the hosts like this:
 
 1. Get B's prefix: the first six characters of `usage.account.accountId` in B's
-   row of `bun run beep accounts status --json`. If the row has no `accountId`,
+   row of `machine-tools accounts status --json`. If the row has no `accountId`,
    ask the operator which prefix is B's.
 2. Run `status --provider codex`. Every host that does not show B's prefix has to
    move: a host on A, on a third account, or signed out. A line without a prefix

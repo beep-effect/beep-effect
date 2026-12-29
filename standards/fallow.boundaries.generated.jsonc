@@ -306,12 +306,6 @@
         ]
       },
       {
-        "name": "@beep/palantiri",
-        "patterns": [
-          "packages/tooling/library/palantiri/src/**"
-        ]
-      },
-      {
         "name": "@beep/pdf-tools",
         "patterns": [
           "packages/drivers/pdf-tools/src/**"
@@ -1514,23 +1508,6 @@
         ]
       },
       {
-        "from": "@beep/palantiri",
-        "allow": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/palantiri",
-          "@beep/schema"
-        ],
-        "allowTypeOnly": [
-          "@beep/fc-runs",
-          "@beep/identity",
-          "@beep/observability",
-          "@beep/palantiri",
-          "@beep/schema"
-        ]
-      },
-      {
         "from": "@beep/pdf-tools",
         "allow": [
           "@beep/commands",
@@ -1653,7 +1630,6 @@
         "from": "@beep/repo-cli",
         "allow": [
           "@beep/ai-sync",
-          "@beep/chalk",
           "@beep/cli-kit",
           "@beep/commands",
           "@beep/config-file",
@@ -1671,15 +1647,11 @@
           "@beep/jsonl",
           "@beep/lockfiles",
           "@beep/m365",
-          "@beep/managed-section",
           "@beep/markdown",
-          "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/observability",
           "@beep/occt",
           "@beep/package-json",
-          "@beep/palantiri",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",
@@ -1706,7 +1678,6 @@
         ],
         "allowTypeOnly": [
           "@beep/ai-sync",
-          "@beep/chalk",
           "@beep/cli-kit",
           "@beep/commands",
           "@beep/config-file",
@@ -1724,15 +1695,11 @@
           "@beep/jsonl",
           "@beep/lockfiles",
           "@beep/m365",
-          "@beep/managed-section",
           "@beep/markdown",
-          "@beep/mcp-kit",
           "@beep/md",
           "@beep/memfs",
-          "@beep/observability",
           "@beep/occt",
           "@beep/package-json",
-          "@beep/palantiri",
           "@beep/pdf-tools",
           "@beep/repo-cli",
           "@beep/repo-cli-kit",

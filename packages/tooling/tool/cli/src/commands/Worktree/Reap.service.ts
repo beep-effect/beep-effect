@@ -24,7 +24,6 @@ import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import { scanProcessAttachments } from "../../internal/repo-run/ProcessAttachment.ts";
 import { runRepoCommandCapture } from "../../internal/repo-run/RepoRun.executor.ts";
-import { recordSweepDone } from "../Session/SessionLedger.service.ts";
 import { classifyFleetLiveness } from "./Fleet.service.ts";
 import { worktreeRemovalRoots } from "./internal/RemovalRoots.ts";
 import { WorktreeReapCandidate, WorktreeReapClass, WorktreeReapReport } from "./Reap.schemas.ts";
@@ -634,17 +633,6 @@ const applyCandidate = Effect.fn("WorktreeReap.applyCandidate")(function* (
         authorizedHead: authorized,
       }),
   });
-  // A reaped checkout can never be resumed, including one Git removed before a
-  // follow-up cleanup failed, so close its live session-ledger row the way
-  // `worktree remove` and `yeet sweep --retire` do; best effort.
-  if (outcome.candidate.retired) {
-    yield* recordSweepDone({
-      gitCwd: mainCheckout,
-      checkout: entry.path,
-      branch: O.getOrElse(O.fromNullishOr(entry.branch), () => "HEAD"),
-      next: `reaped worktree ${ctx.path.basename(entry.path)}`,
-    });
-  }
   return outcome;
 });
 

@@ -24,9 +24,6 @@
       "path": "../../../drivers/pdf-tools/tsconfig.json"
     },
     {
-      "path": "../../../foundation/capability/chalk/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/capability/cli-kit/tsconfig.json"
     },
     {
@@ -34,12 +31,6 @@
     },
     {
       "path": "../../../foundation/capability/file-processing/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/capability/mcp-kit/tsconfig.json"
-    },
-    {
-      "path": "../../../foundation/capability/observability/tsconfig.json"
     },
     {
       "path": "../../../foundation/capability/runtime-env/tsconfig.json"
@@ -78,9 +69,6 @@
       "path": "../../../foundation/modeling/lockfiles/tsconfig.json"
     },
     {
-      "path": "../../../foundation/modeling/managed-section/tsconfig.json"
-    },
-    {
       "path": "../../../foundation/modeling/markdown/tsconfig.json"
     },
     {
@@ -112,9 +100,6 @@
     },
     {
       "path": "../../library/ai-sync/tsconfig.json"
-    },
-    {
-      "path": "../../library/palantiri/tsconfig.json"
     },
     {
       "path": "../../library/repo-cli-kit/tsconfig.json"

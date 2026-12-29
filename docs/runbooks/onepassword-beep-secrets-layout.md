@@ -13,27 +13,10 @@ resolving. Laid out 2026-09-22.
 - **Sections:** `AI`, `CLOUD`, `CRM`, `CRYPTO`, `DEV`, `DMS`, `DNS`, `LEGAL`,
   `PAYMENTS`, `RESEARCH`, `SOCIAL`, in that (A-Z) order. Fields sort A-Z inside
   each section. The note body stays at the top, outside any section.
-- **New field:** give it one of those prefixes and it routes itself. A label
-  with no recognised prefix makes the layout script fail rather than create a
-  catch-all section. Either add a prefix or map it in `unprefixed` in
-  `AccountsSecretsLayout.service.ts`, which also records its future prefix (see the rename table).
+- **New field**. Choose a listed prefix and place the field in that section.
 - **References use the three-part form** `op://BEEP_SECRETS/BEEP_SECRETS/<LABEL>`.
   Never the section-qualified four-part form: sections are layout, not
   identity, and the layout may change.
-
-## Applying the layout
-
-The typed command only changes section membership and field order. It hashes every
-field's id, label, type and value before and after the transform and refuses
-to write if they differ.
-
-```sh
-bun run beep accounts secrets-layout            # dry run, prints the layout
-bun run beep accounts secrets-layout --apply
-```
-
-Apply uses the workstation service account through PATH `op` and sends the
-updated template on stdin. 1Password keeps item history for recovery.
 
 ## Proving references still resolve
 

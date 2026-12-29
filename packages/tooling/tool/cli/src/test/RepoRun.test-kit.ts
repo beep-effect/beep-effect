@@ -21,6 +21,7 @@ export * from "../internal/repo-run/GitExec.ts";
 export * from "../internal/repo-run/GitWorktree.ts";
 export * from "../internal/repo-run/JournalFile.ts";
 export { CgroupMemoryReading } from "../internal/repo-run/MemoryStats.schemas.ts";
+export { parsePressureFile } from "../internal/repo-run/MemoryStats.service.ts";
 export * from "../internal/repo-run/PatientGit.ts";
 export * from "../internal/repo-run/ProcessAttachment.ts";
 export * from "../internal/repo-run/ProcessIdentity.ts";

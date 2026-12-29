@@ -13,13 +13,6 @@
  */
 
 /**
- * Subscription account usage command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { accountsCommand } from "./commands/Accounts/index.ts";
-/**
  * Turbo cache command group.
  *
  * @category cli-commands
@@ -184,28 +177,6 @@ export {
   lintCommand,
 } from "./commands/Lint/index.ts";
 /**
- * Model routing sync command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export {
-  /**
-   * Model routing sync command group.
-   *
-   * @category cli-commands
-   * @since 0.0.0
-   */
-  modelsCommand,
-} from "./commands/Models/index.ts";
-/**
- * Agent-facing Palantiri parcel command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { palantiriCommand } from "./commands/Palantiri/index.ts";
-/**
  * Purge command for removing root/workspace build artifacts.
  *
  * @category cli-commands
@@ -257,13 +228,6 @@ export {
  * @since 0.0.0
  */
 export { runnersCommand } from "./commands/Runners/index.ts";
-/**
- * Workstation session ledger command group.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export { sessionCommand } from "./commands/Session/index.ts";
 /**
  * Patched TypeScript toolchain maintenance command group.
  *

@@ -19,9 +19,8 @@ Resolution order, first match wins:
    entry whose last segment ends in `*` is a prefix root: `/p/beep-effect*`
    means root `/p`, children named `beep-effect…`.
 2. `~/.local/state/beep/fleet/<repo-key>/roots.json`. `<repo-key>` is the
-   session ledger's key, `host__owner__name`
-   (`github.com__beep-effect__beep-effect`), so `beep-effect-private` keeps its
-   own fleet. `BEEP_FLEET_STATE_ROOT` relocates the `fleet/` directory.
+   shared `host__owner__name` key. Each repository has its own fleet.
+   `BEEP_FLEET_STATE_ROOT` relocates the `fleet/` directory.
 3. Unset: the single root derived from the invoking checkout (the git common
    dir's grandparent, normally `$HOME/YeeBois/projects`). In this mode
    `beep worktree fleet --json` is byte-identical to its output before the list
@@ -111,10 +110,6 @@ Every write (adoption and `register`) holds `registry.json.lock` across its
 re-read, change and atomic publish, so a concurrent `register` and `--join`
 never drop each other's rows. The file is rewritten only when it changed.
 
-Lane, branch, PR and session state are never stored here; the views read them
-from the newest session-ledger row for the checkout
-(`~/.local/state/beep/sessions/<repo-key>.jsonl`).
-
 ### Adoption
 
 `fleet --join` and `fleet describe` adopt every checkout the scan sees without
@@ -129,8 +124,8 @@ Plain `fleet` and `fleet --json` never write.
 | Command | Shows |
 | --- | --- |
 | `beep worktree fleet [--json]` | The derived mirror, unchanged: liveness, conflict prediction, policy movement. |
-| `beep worktree fleet --join [--json]` | One compact row per checkout: kind, branch, liveness, dirty count, then `role`, `seat`, `drain`, then the ledger's `lane`, `pr`, `state`. |
-| `beep worktree fleet describe <checkout> [--ledger-rows N] [--json]` | One row expanded: the full mirror record, the registry row, and the newest N (default 5) ledger rows. |
+| `beep worktree fleet --join [--json]` | Kind, branch, liveness, dirty count, role, seat, drain status and retention exemption per checkout. |
+| `beep worktree fleet describe <checkout> [--json]` | Full mirror record and registry row for one checkout. |
 | `beep worktree fleet register <checkout> --role <role> [--owning-seat <path>] [--retention-exempt]` | Writes one registry row. The checkout must be one the fleet discovers. Without `--owning-seat` it keeps the row's seat, else derives it. `--retention-exempt` only sets the flag; omitting it keeps the current value. |
 
 The split follows LCM's summary, pointer and expand pattern (Ehrlich and

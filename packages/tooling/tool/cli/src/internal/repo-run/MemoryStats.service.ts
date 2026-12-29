@@ -6,7 +6,7 @@
  */
 import * as NodeOS from "node:os";
 import { $RepoCliId } from "@beep/identity/packages";
-import { parsePressureFile } from "@beep/palantiri/HostPressure";
+import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -25,7 +25,6 @@ import { CgroupBytes, CgroupMemoryBudget, CgroupMemoryReading, QualityHostBudget
 import { processIdentityStatus } from "./ProcessIdentity.ts";
 import { QualitySchedulerError } from "./QualityScheduler.schemas.ts";
 import { RunScopeCgroupPath } from "./RunScope.schemas.ts";
-import type { PressureResource } from "@beep/palantiri/HostPressure.models";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import type { ComputeMemorySource } from "./ComputeProfile.ts";
 import type { AdmissionConfig, AdmissionPressureStamp, YeetAdmissionLease } from "./QualityScheduler.schemas.ts";
@@ -307,7 +306,69 @@ const makeReservationCapacity = (
     );
   });
 
-// `some avg10` of one `/proc/pressure/<resource>` file, parsed by the host-pressure parcel's parser.
+const PressureResource = LiteralKit(["cpu", "memory", "io"]);
+type PressureResource = typeof PressureResource.Type;
+const percent = S.FiniteFromString.pipe(S.decodeTo(S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 }))));
+const PressureStats = S.Struct({
+  avg10: percent,
+  avg60: percent,
+  avg300: percent,
+  total: S.FiniteFromString.pipe(S.decodeTo(S.Finite.check(S.isGreaterThanOrEqualTo(0)))),
+});
+const PressureLine = S.Struct({ scope: S.Literals(["some", "full"]), ...PressureStats.fields });
+type PressureLine = typeof PressureLine.Type;
+const LINE = /^(\S+) avg10=(\S+) avg60=(\S+) avg300=(\S+) total=(\S+)$/;
+
+const decodeLine = S.decodeUnknownOption(PressureLine);
+
+const parsePressureLine = (line: string): O.Option<PressureLine> =>
+  pipe(
+    Str.trim(line),
+    Str.match(LINE),
+    O.flatMap((groups) =>
+      decodeLine({ scope: groups[1], avg10: groups[2], avg60: groups[3], avg300: groups[4], total: groups[5] })
+    )
+  );
+
+/**
+ * Parse a whole pressure file into its `some` and `full` lines.
+ *
+ * **Details**
+ *
+ * Blank lines are ignored. Every other line that does not parse counts as
+ * malformed. When a scope appears twice, the first line wins.
+ *
+ * **Example** (Parse a CPU pressure file)
+ *
+ * ```ts
+ * import { parsePressureFile } from "@beep/repo-cli/test/RepoRun"
+ * import * as O from "effect/Option"
+ *
+ * const reading = parsePressureFile("some avg10=2.00 avg60=1.00 avg300=0.50 total=900\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n")
+ * console.log(O.getOrUndefined(O.map(reading.some, (stats) => stats.avg10))) // 2
+ * console.log(reading.malformedLines) // 0
+ * ```
+ *
+ * @param text - Raw contents of one `/proc/pressure/<resource>` file.
+ * @returns The parsed `some` and `full` figures and the malformed-line count.
+ * @category parsing
+ * @since 0.0.0
+ */
+export const parsePressureFile = (text: string) => {
+  const lines = A.filter(A.map(Str.split(text, "\n"), Str.trim), Str.isNonEmpty);
+  const parsed = A.getSomes(A.map(lines, parsePressureLine));
+  const scoped = (scope: PressureLine["scope"]) =>
+    O.map(
+      A.findFirst(parsed, (line) => line.scope === scope),
+      ({ avg10, avg60, avg300, total }) => ({ avg10, avg60, avg300, total })
+    );
+  return {
+    some: scoped("some"),
+    full: scoped("full"),
+    malformedLines: lines.length - parsed.length,
+  };
+};
+
 const readPressureSome10 = (fs: FileSystem.FileSystem, resource: PressureResource) =>
   fs.readFileString(`${PRESSURE_DIRECTORY}/${resource}`).pipe(
     Effect.map((text) => O.map(parsePressureFile(text).some, (stats) => stats.avg10)),
@@ -398,8 +459,7 @@ const readOwnRunScopeMemory = Effect.fnUntraced(function* (unitName: string) {
  * **Details**
  *
  * The three `psi*Some10` readings are the `some avg10` share of
- * `/proc/pressure/{cpu,memory,io}`, parsed with the host-pressure parcel's
- * parser. `unadmittedSliceGib` is `agent-runs.slice` `memory.current` minus
+ * `/proc/pressure/{cpu,memory,io}`. `unadmittedSliceGib` is `agent-runs.slice` `memory.current` minus
  * the `memory.current` of each live lease owner's cgroup inside the slice,
  * rounded to 0.001 GiB. Every reading is best effort: a missing or malformed
  * pressure file, a writer outside the slice, a lease owner whose cgroup
@@ -431,9 +491,9 @@ export const readAdmissionHostPressure = Effect.fn("MemoryStats.readAdmissionHos
   const fs = yield* FileSystem.FileSystem;
   return yield* Effect.all(
     {
-      psiCpuSome10: readPressureSome10(fs, "cpu"),
-      psiMemorySome10: readPressureSome10(fs, "memory"),
-      psiIoSome10: readPressureSome10(fs, "io"),
+      psiCpuSome10: readPressureSome10(fs, PressureResource.Enum.cpu),
+      psiMemorySome10: readPressureSome10(fs, PressureResource.Enum.memory),
+      psiIoSome10: readPressureSome10(fs, PressureResource.Enum.io),
       unadmittedSliceGib: readUnadmittedSliceBytes(leases).pipe(
         Effect.map((bytes) => Num.round(bytes / GIB, 3)),
         Effect.option

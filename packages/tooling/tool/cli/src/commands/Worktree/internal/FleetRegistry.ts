@@ -2,9 +2,7 @@
  * The authored fleet registry: store, scan adoption, explicit registration,
  * and the joins behind `fleet --join` and `fleet describe`.
  *
- * The registry lives at `<state>/beep/fleet/<repo-key>/registry.json` beside
- * the session ledger. It never duplicates a ledger field: the joined views
- * read lane, PR and state from the ledger's newest rows for each checkout.
+ * The registry lives at `<state>/beep/fleet/<repo-key>/registry.json`.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -16,7 +14,6 @@ import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
@@ -31,7 +28,6 @@ import * as Semaphore from "effect/Semaphore";
 import * as Str from "effect/String";
 import { acquireJournalFileLock, releaseJournalFileLock } from "../../../internal/repo-run/AdmissionJournal.ts";
 import { publishJournalTextAtomically } from "../../../internal/repo-run/JournalFile.ts";
-import { SessionLedger } from "../../Session/SessionLedger.service.ts";
 import { FleetMirrorService } from "../Fleet.service.ts";
 import { WorktreeCommandError } from "../Worktree.errors.ts";
 import {
@@ -45,7 +41,6 @@ import {
 } from "./FleetRegistry.schemas.ts";
 import { fleetStateDirectory, readOptionalFleetStateFile } from "./FleetRoots.ts";
 import type { CheckoutRepository } from "../../../internal/state/WorkstationState.ts";
-import type { SessionLedgerRow } from "../../Session/Session.schemas.ts";
 import type { FleetCheckout, FleetScanOptions } from "../Worktree.schemas.ts";
 import type { ConfiguredFleetRoots } from "./FleetRoots.schemas.ts";
 
@@ -262,68 +257,27 @@ export const fleetAdoptionCandidates = Effect.fn("FleetRegistry.adoptionCandidat
   );
 });
 
-const newestFirst = Order.flip(Order.mapInput(DateTime.Order, (row: SessionLedgerRow) => row.recordedAt));
-
-/**
- * The newest ledger rows recorded for one checkout, newest first.
- *
- * **Example** (No history reads empty)
- *
- * ```ts
- * import { ledgerRowsForCheckout } from "@beep/repo-cli/test/Worktree"
- *
- * console.log(ledgerRowsForCheckout({ rows: [], checkout: "/p/beep-effect0", limit: 5 })) // []
- * ```
- *
- * @param input - Every ledger row of the repository, the checkout's absolute path, and how many rows to keep.
- * @returns At most `limit` rows for `checkout`, newest first.
- * @category utilities
- * @since 0.0.0
- */
-export const ledgerRowsForCheckout = ({
-  rows,
-  checkout,
-  limit,
-}: {
-  readonly rows: ReadonlyArray<SessionLedgerRow>;
-  readonly checkout: string;
-  readonly limit: number;
-}): ReadonlyArray<SessionLedgerRow> =>
-  A.take(
-    A.sort(
-      A.filter(rows, (row) => row.checkout === checkout),
-      newestFirst
-    ),
-    limit
-  );
-
-const latestLedgerByCheckout = (rows: ReadonlyArray<SessionLedgerRow>): HashMap.HashMap<string, SessionLedgerRow> =>
-  A.reduce(A.sort(rows, Order.flip(newestFirst)), HashMap.empty<string, SessionLedgerRow>(), (latest, row) =>
-    HashMap.set(latest, row.checkout, row)
-  );
-
 const fallbackRow = (row: FleetCheckout): FleetRegistryRow =>
   FleetRegistryRow.make({ checkout: row.path, seatRole: FleetSeatRole.Enum.adopted });
 
 /**
- * Join mirror rows with registry rows and each checkout's newest ledger row.
+ * Join mirror rows with registry rows.
  *
  * **Details**
  *
  * One output row per mirror row, in mirror order. A mirror row with no
  * registry row (only possible when the caller skipped adoption) reads as
- * `adopted` with defaults; a checkout with no ledger history has `null` lane,
- * PR and state.
+ * `adopted` with defaults.
  *
  * **Example** (Join an empty fleet)
  *
  * ```ts
  * import { EMPTY_FLEET_REGISTRY, joinFleetRows } from "@beep/repo-cli/test/Worktree"
  *
- * console.log(joinFleetRows({ checkouts: [], registry: EMPTY_FLEET_REGISTRY, ledger: [] })) // []
+ * console.log(joinFleetRows({ checkouts: [], registry: EMPTY_FLEET_REGISTRY })) // []
  * ```
  *
- * @param input - The mirror's checkout rows, the authored registry, and every session-ledger row of the repository.
+ * @param input - The mirror's checkout rows and the authored registry.
  * @returns One compact joined row per checkout.
  * @category utilities
  * @since 0.0.0
@@ -331,17 +285,13 @@ const fallbackRow = (row: FleetCheckout): FleetRegistryRow =>
 export const joinFleetRows = ({
   checkouts,
   registry,
-  ledger,
 }: {
   readonly checkouts: ReadonlyArray<FleetCheckout>;
   readonly registry: FleetRegistryDocument;
-  readonly ledger: ReadonlyArray<SessionLedgerRow>;
 }): ReadonlyArray<FleetJoinedRow> => {
   const registered = HashMap.fromIterable(A.map(registry.rows, (row) => [row.checkout, row] as const));
-  const latest = latestLedgerByCheckout(ledger);
   return A.map(checkouts, (row) => {
     const authored = O.getOrElse(HashMap.get(registered, row.path), () => fallbackRow(row));
-    const session = HashMap.get(latest, row.path);
     return FleetJoinedRow.make({
       path: row.path,
       kind: row.kind,
@@ -352,16 +302,12 @@ export const joinFleetRows = ({
       owningSeat: authored.owningSeat,
       drainStatus: authored.drainStatus,
       retentionExempt: authored.retentionExempt,
-      lane: O.getOrNull(O.map(session, (entry) => entry.lane)),
-      pr: O.getOrNull(O.flatMap(session, (entry) => entry.pr)),
-      state: O.getOrNull(O.map(session, (entry) => entry.state)),
     });
   });
 };
 
 /**
- * Expand one checkout into its full mirror record, registry row and newest
- * ledger rows.
+ * Expand one checkout into its full mirror record and registry row.
  *
  * **Example** (A checkout the mirror does not know)
  *
@@ -372,14 +318,12 @@ export const joinFleetRows = ({
  * const description = describeFleetCheckout({
  *   checkouts: [],
  *   registry: EMPTY_FLEET_REGISTRY,
- *   ledger: [],
  *   checkout: "/p/x",
- *   ledgerLimit: 5,
  * })
  * console.log(O.isNone(description)) // true
  * ```
  *
- * @param input - The mirror rows, registry, ledger rows, the checkout to expand, and how many ledger rows to include.
+ * @param input - The mirror rows, registry and checkout to expand.
  * @returns The description, or `O.none()` when the mirror has no such checkout.
  * @category utilities
  * @since 0.0.0
@@ -387,15 +331,11 @@ export const joinFleetRows = ({
 export const describeFleetCheckout = ({
   checkouts,
   registry,
-  ledger,
   checkout,
-  ledgerLimit,
 }: {
   readonly checkouts: ReadonlyArray<FleetCheckout>;
   readonly registry: FleetRegistryDocument;
-  readonly ledger: ReadonlyArray<SessionLedgerRow>;
   readonly checkout: string;
-  readonly ledgerLimit: number;
 }): O.Option<FleetCheckoutDescription> =>
   O.map(
     A.findFirst(checkouts, (row) => row.path === checkout),
@@ -406,7 +346,6 @@ export const describeFleetCheckout = ({
           A.findFirst(registry.rows, (entry) => entry.checkout === checkout),
           () => fallbackRow(row)
         ),
-        ledger: ledgerRowsForCheckout({ rows: ledger, checkout, limit: ledgerLimit }),
       })
   );
 
@@ -569,8 +508,7 @@ export const FleetRegistryStoreLive: Layer.Layer<
 );
 
 /**
- * Scan the fleet, adopt unregistered checkouts into the registry, and read
- * the repository's session ledger.
+ * Scan the fleet, adopt unregistered checkouts into the registry.
  *
  * **Details**
  *
@@ -588,22 +526,17 @@ export const FleetRegistryStoreLive: Layer.Layer<
  * ```
  *
  * @param options - Scan options; discovery roots resolve from them as for `fleet --json`.
- * @param repository - The repository keying the registry and the session ledger.
- * @returns The roots, snapshot, persisted registry, rows adopted by this scan, and ledger rows.
+ * @param repository - The repository keying the registry.
+ * @returns The roots, snapshot, persisted registry, rows adopted by this scan.
  * @category utilities
  * @since 0.0.0
  */
 export const loadFleetJoin = Effect.fn("FleetRegistry.loadJoin")(function* (
   options: FleetScanOptions,
   repository: CheckoutRepository
-): Effect.fn.Return<
-  FleetJoin,
-  WorktreeCommandError,
-  FleetMirrorService | FleetRegistryStore | SessionLedger | Git | Path.Path
-> {
+): Effect.fn.Return<FleetJoin, WorktreeCommandError, FleetMirrorService | FleetRegistryStore | Git | Path.Path> {
   const mirror = yield* FleetMirrorService;
   const store = yield* FleetRegistryStore;
-  const ledgerStore = yield* SessionLedger;
   const roots = yield* mirror.roots(options);
   const snapshot = yield* mirror.scan(options);
   const candidates = yield* fleetAdoptionCandidates(roots, snapshot.checkouts);
@@ -612,8 +545,5 @@ export const loadFleetJoin = Effect.fn("FleetRegistry.loadJoin")(function* (
     const result = adoptFleetRegistryRows(current, candidates);
     return [result.document, result.adopted] as const;
   });
-  const ledger = yield* ledgerStore
-    .list(repository)
-    .pipe(Effect.mapError(WorktreeCommandError.new("Failed to read the session ledger.")));
-  return FleetJoin.make({ roots, snapshot, registry: document, adopted, ledger });
+  return FleetJoin.make({ roots, snapshot, registry: document, adopted });
 });

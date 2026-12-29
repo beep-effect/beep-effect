@@ -6,7 +6,6 @@
  * @since 0.0.0
  */
 import * as Command from "effect/cli/Command";
-import { accountsCommand } from "./Accounts/index.ts";
 import { cacheCommand } from "./Cache/index.ts";
 import { ciCommand } from "./Ci/index.ts";
 import { codegenCommand } from "./Codegen/index.ts";
@@ -27,16 +26,13 @@ import { holdsCommand } from "./Holds/index.ts";
 import { identityCommand } from "./Identity/index.ts";
 import { lawsCommand } from "./Laws/index.ts";
 import { lintCommand } from "./Lint/index.ts";
-import { modelsCommand } from "./Models/index.ts";
 import { orchestratorCommand } from "./Orchestrator/index.ts";
-import { palantiriCommand } from "./Palantiri/index.ts";
 import { prCommand, pushCommand } from "./Pr/index.ts";
 import { purgeCommand } from "./Purge/index.ts";
 import { qualityCommand } from "./Quality/index.ts";
 import { reviewerCommand } from "./Reviewer/index.ts";
 import { runnersCommand } from "./Runners/index.ts";
 import { schemaIdiomsCommand } from "./SchemaIdioms/index.ts";
-import { sessionCommand } from "./Session/index.ts";
 import { skillsCommand } from "./Skills/index.ts";
 import { toolchainCommand } from "./Toolchain/index.ts";
 import { tsconfigSyncCommand } from "./TsconfigSync/index.ts";
@@ -89,14 +85,10 @@ export const rootCommand = Command.make("beep-cli").pipe(
     lintCommand,
     gateCommand,
     lawsCommand,
-    modelsCommand,
     orchestratorCommand,
-    palantiriCommand,
     qualityCommand,
     reviewerCommand,
     runnersCommand,
-    sessionCommand,
-    accountsCommand,
     createPackageCommand,
     deletePackageCommand,
     codegenCommand,

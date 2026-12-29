@@ -3,7 +3,7 @@
  *
  * Precedence: `BEEP_FLEET_ROOTS` (a `:`-separated path list, for tests and
  * timer units), then `<state>/beep/fleet/<repo-key>/roots.json`, where
- * `<repo-key>` is the session ledger's `host__owner__name` key. With neither
+ * `<repo-key>` is the shared `host__owner__name` key. With neither
  * set the resolver returns `O.none()` and every caller keeps the root it
  * derived before the list existed, so `beep worktree fleet --json` stays
  * byte-identical.
@@ -99,8 +99,7 @@ export const parseFleetRootsPathList = (
 };
 
 /**
- * The repository key every per-repository state file shares with the
- * session ledger: `host__owner__name`.
+ * The shared repository key is `host__owner__name`.
  *
  * **Example** (Key the main repository)
  *

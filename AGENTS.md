@@ -7,7 +7,7 @@ workflows in skills.
 
 ## Volume pools
 
-Check `beep accounts` first. Orchestrate in order with Antigravity
+Check `machine-tools accounts status` first. Orchestrate in order with Antigravity
 `gemini-pro-orchestrator-neon`, `gpt-6.3-astra`, `claude-fable-5-2`, then
 `claude-opus-5-6`. Direct Claude defaults to Fable 5.2 medium with Opus 5.6
 medium for native Claude children. Delegate bulk work to Astra medium.
@@ -37,11 +37,11 @@ model aliases, fast variants or silent same-provider substitutions.
 - A named `review.panel` is three independent sessions: Astra, Fable and Grok at
   xhigh, with launch argv retained as effort evidence. The panel is used only when
   assigned. Muse is opt-in and never a fallback. Junie is the preferred bounded
-  volume route while `bun run beep accounts` shows remaining JetBrains credits;
+  volume route while `machine-tools accounts status` shows remaining JetBrains credits;
   it is not a fallback. Cursor and Junie receive no out-of-repo corpus, client
   documents or secrets (D11); preserve Cursor's sandbox and git/sudo/pkexec denials
   (D21). Do not work around a failing sandbox by disabling it.
-- `bun run beep models check` verifies native and repository pins. The interactive
+- `machine-tools models check` verifies native and repository pins. The interactive
   Codex picker changes its config; leave it on the configured Astra default. Do not
   set `CLAUDE_CODE_SUBAGENT_MODEL` in proxy wrappers. Agent source changes are left
   for their owning lane to validate and commit.
@@ -82,8 +82,8 @@ file. Rulings and amendments: `goals/agent-pool-doctrine/history/`.
 superseded: claude-opus-5-5-medium, claude-opus-5-5-high, gpt-6.2-sol, gpt-6.2-astra, claude-fable-5-1, gpt-6.1-sol, gpt-6-astra, gpt-5.6-sol, gpt-6-sol, grok-4.6, gpt-5.6-luna, claude-opus-5, claude-opus-5-thinking-high, muse-spark-1.3, grok-4.5, gpt-5.4, gpt-5.4-mini
 <!-- beep-models:end volume-pools -->
 
-<!-- BEGIN asking-benjamin (rulings R14, R15 and R18, 2026-12-24). Projected by beep; edit the source in beep-effect
-     goals/agent-pool-doctrine, not this copy. -->
+<!-- BEGIN asking-benjamin (rulings R14, R15 and R18, 2026-12-24). Projected by machine-tools; edit dankstation-ops
+     machine-tools/src/models/asking-benjamin.md, not this copy. -->
 ## Asking Benjamin (every harness)
 
 When work needs Benjamin (a decision, an open question, an approval, a blocked sign-in), ask him with your harness's ask
@@ -121,7 +121,9 @@ tool in that same turn. Never end a turn with his decision left in prose ("Decis
   Delete the task when he answers. Outside T3, keep waiting.
 - **More than 50 helpers.** Ask before one job starts more than 50 helpers (sub-agents, Workflow children and
   delegated threads, at every level together). This question always waits for him.
-- **A hand-back with nothing for him** says "Nothing needs Benjamin."
+- **A hand-back with nothing for him** ends with exactly one of these: "Finished. Nothing needs Benjamin." when nothing
+  is left in this thread, or "Not finished: <what is running or left, and what starts it again>. Nothing needs
+  Benjamin."
 
 ### Sign-ins and credentials
 
@@ -311,7 +313,7 @@ standing authority for procedural work and states what requires Benjamin.
   A PR that nothing moves is reported to its owner after 30 minutes, to the
   orchestrator after 60 and to the operator after two hours.
   The role is held, run and handed over by the `orchestrate` skill
-  (register, `HANDOFF.md`); `bun run beep session open`
+  (private `HANDOFF.md`); `bun run beep orchestrator who`
   names the holder. Cross-session and cross-provider messaging runs only
   through T3 Code's MCP tools (`t3_thread_send`, `t3_thread_wait`,
   `t3_thread_read`, `delegate_task`, `t3_thread_launch`, `schedule_task`;
@@ -517,15 +519,11 @@ If you touch this, load or run this first. Do not hand-author around it.
   it short; the operator reads the prompt, not the essay. Workflow and
   option shapes: the `closeout` skill.
 - Ask only when a next step needs the operator's choice. If your recommended
-  option would be "Stop here", do not open a prompt: write the ledger row, give
+  option would be "Stop here", do not open a prompt: give
   the three-line recap, name any optional follow-ups in one line, and end with
   "Nothing needs Benjamin."
 - Direction-setting decisions go through `/grill-with-docs` first; the
   closeout prompt then carries the frontier's remaining questions.
-- Before the prompt, write the ledger row:
-  `bun run beep session note --state <open|blocked|done> --next "<one line>"
-  [--summary "<one line>"] [--pr <n>]`. It appends to the workstation ledger
-  (`~/.local/state/beep/sessions/<repo>.jsonl`), shared by every clone and
-  lane; a later note for the same checkout supersedes. At session start,
-  read `bun run beep session open` unless the harness's startup hook already
-  printed it, and offer the live rows as resume options.
+- Leave the state, evidence and next action in the T3 thread. On resuming,
+  locate it with `t3_thread_list` or `t3_thread_search` and read it with
+  `t3_thread_read` before continuing.
