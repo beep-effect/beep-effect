@@ -508,7 +508,7 @@ describe("oxlint rules in process", () => {
   })
 })
 
-describe("inline suppression migration", () => {
+describe("inline suppression enforcement", () => {
   const findings = (filename: string, lines: ReadonlyArray<string>) => {
     const reports: Array<unknown> = []
     const source = A.join(lines, "\n")
@@ -571,15 +571,15 @@ describe("inline suppression migration", () => {
     ).toBe(2)
   })
 
-  it("admits the inherited target once and rejects changed targets, rules and paths", () => {
+  it("rejects the former inherited target on every occurrence and in every path", () => {
     const directive = "// oxlint-disable-next-line no-restricted-globals -- weak keys"
     const target = "const verifiedTextAnchorSnapshots = new WeakMap<object, VerifiedTextAnchorSnapshot>()"
     const file = "packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
-    expect(findings(file, ["// @ts-expect-error wrong input", "const bad: string = 1"])).toBe(0)
+    expect(findings(file, ["// @ts-expect-error wrong input", "const bad: string = 1"])).toBe(1)
     expect(findings(file, ["/* eslint-disable */"])).toBe(1)
     expect(findings(file, ["// @ts-nocheck"])).toBe(1)
-    expect(findings(file, [directive, target])).toBe(0)
-    expect(findings(file, [directive, target, directive, target])).toBe(1)
+    expect(findings(file, [directive, target])).toBe(1)
+    expect(findings(file, [directive, target, directive, target])).toBe(2)
     expect(findings(file, [directive])).toBe(1)
     expect(findings(file, [directive, "const cache = new WeakMap()"])).toBe(1)
     expect(findings(file, ["// oxlint-disable-next-line no-console -- other", target])).toBe(1)
