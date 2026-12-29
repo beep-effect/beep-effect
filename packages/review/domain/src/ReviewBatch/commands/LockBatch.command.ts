@@ -1,6 +1,5 @@
 import { dual } from "effect/Function"
 import * as O from "effect/Option"
-import * as S from "effect/Schema"
 
 import * as Domain from "@alchemy.run/domain"
 
@@ -9,13 +8,13 @@ import { BatchEmpty } from "../BatchEmpty.rejection.ts"
 import type { State } from "../ReviewBatch.state.ts"
 import { nextRevision } from "../ReviewBatch.state.ts"
 import * as BatchLocked from "../events/BatchLocked.event.ts"
-import { BatchId } from "../values/Judgment.value.ts"
+import { BatchId, EpochMillis } from "../values/Judgment.value.ts"
 
 /** Close one sitting at a host-supplied time.
  * @category commands
  */
 export class Command extends Domain.Command("LockBatch", {
-  input: { batchId: BatchId, lockedAt: S.DateTimeUtcFromMillis },
+  input: { batchId: BatchId, lockedAt: EpochMillis },
   events: [BatchLocked.Event],
   rejects: [BatchAlreadyLocked, BatchEmpty]
 }) {}

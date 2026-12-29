@@ -4,7 +4,7 @@ import * as Num from "effect/Number"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { Judgment } from "./values/Judgment.value.ts"
+import { EpochMillis, Judgment } from "./values/Judgment.value.ts"
 
 const Revision = S.Struct({ itemId: Judgment.fields.itemId, revision: S.Int.check(S.isGreaterThan(0)) })
 
@@ -14,7 +14,7 @@ const Revision = S.Struct({ itemId: Judgment.fields.itemId, revision: S.Int.chec
 export const State = S.Struct({
   revisions: S.Array(Revision),
   closing: S.OptionFromOptionalKey(Judgment),
-  lockedAt: S.OptionFromOptionalKey(S.DateTimeUtcFromMillis)
+  lockedAt: S.OptionFromOptionalKey(EpochMillis)
 })
 
 /** An empty sitting has no closing judgment or lock.

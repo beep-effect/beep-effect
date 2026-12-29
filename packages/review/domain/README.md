@@ -17,6 +17,12 @@ for diagnostics and for ordering judgments across sittings.
 practice service still owns writes. The proof fixture below tests a smaller
 model and does not establish the full model’s invariants.
 
+The model uses integer UTC epoch milliseconds within the JavaScript date
+range. Convert legacy UTC values at the host boundary. The bounded search
+exercises all five command outcomes through three commands. Symbolic proof
+still bounds the revision list to two items, so arbitrary batch sizes remain
+unproved.
+
 ## Engine qualification
 
 Run `bun run beep:test` here. The [batch fixture](test/fixtures/Batch.aggregate.ts)

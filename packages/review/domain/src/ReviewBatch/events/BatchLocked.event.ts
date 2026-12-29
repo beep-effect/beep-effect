@@ -6,7 +6,7 @@ import * as Domain from "@alchemy.run/domain"
 
 import type { State } from "../ReviewBatch.state.ts"
 import { advance } from "../ReviewBatch.state.ts"
-import { Judgment } from "../values/Judgment.value.ts"
+import { EpochMillis, Judgment } from "../values/Judgment.value.ts"
 
 /** The closing row repeats the selected judgment and records a separate lock time.
  * @category events
@@ -14,7 +14,7 @@ import { Judgment } from "../values/Judgment.value.ts"
 export class Event extends Domain.Event("BatchLocked", {
   judgment: Judgment,
   revision: S.Int.check(S.isGreaterThan(0)),
-  lockedAt: S.DateTimeUtcFromMillis
+  lockedAt: EpochMillis
 }) {}
 
 /** Preserve the first lock when replay encounters repeated historical locks.

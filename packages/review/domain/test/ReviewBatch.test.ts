@@ -1,12 +1,14 @@
+import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as Context from "effect/Context"
-import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
+import * as S from "effect/Schema"
 
 import * as Domain from "@alchemy.run/domain"
+import * as Explore from "@alchemy.run/domain/Explore"
 
 import {
   BatchLocked,
@@ -25,11 +27,11 @@ const judgment = (itemId: string, at: number, batchId = "A") =>
   Judgment.make({
     batchId,
     itemId,
-    recordedAt: DateTime.makeUnsafe(at),
+    recordedAt: at,
     verdict: "right",
     note: O.some(itemId)
   })
-const lock = LockBatch.make({ batchId: "A", lockedAt: DateTime.makeUnsafe(400) })
+const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
 const record = (itemId: string, at: number, batchId = "A") =>
   RecordVerdict.make({ judgment: judgment(itemId, at, batchId) })
 
@@ -64,9 +66,7 @@ it.effect("lock copies the later timestamp tie but increments the highest revisi
     const closed = yield* client.send(lock)
     expect(closed.events).toEqual([BatchLocked.make({ judgment: chosen, revision: 10, lockedAt: lock.lockedAt })])
     const refused = yield* Effect.flip(client.send(record("x", 500)))
-    const repeated = yield* Effect.flip(
-      client.send(LockBatch.make({ batchId: "A", lockedAt: DateTime.makeUnsafe(600) }))
-    )
+    const repeated = yield* Effect.flip(client.send(LockBatch.make({ batchId: "A", lockedAt: 600 })))
     for (const error of [refused, repeated])
       expect(error).toMatchObject({ _tag: "BatchAlreadyLocked", batchId: "A", lockedAt: lock.lockedAt })
   })
@@ -102,7 +102,7 @@ it.effect("rejects the first inconsistent fact with its one-based position in th
     const wrong = VerdictRecorded.make({ judgment: judgment("x", 300, "B"), revision: 1 })
     const changed = BatchLocked.make({ ...closed, judgment: Judgment.make({ ...first.judgment, note: O.none() }) })
     const stale = BatchLocked.make({ ...closed, revision: 2 })
-    const again = BatchLocked.make({ ...closed, lockedAt: DateTime.makeUnsafe(100), revision: 4 })
+    const again = BatchLocked.make({ ...closed, lockedAt: 100, revision: 4 })
     expect(reconcileBatch("A", [closed, first])).toMatchObject({ failure: { _tag: "EmptyLock", ordinal: 1 } })
     expect(reconcileBatch("A", [first, wrong, closed])).toMatchObject({ failure: { _tag: "WrongBatch", ordinal: 2 } })
     expect(reconcileBatch("A", [first, changed])).toMatchObject({ failure: { _tag: "ChangedJudgment", ordinal: 2 } })
@@ -113,3 +113,31 @@ it.effect("rejects the first inconsistent fact with its one-based position in th
     })
   })
 )
+
+it.effect("accepts both UTC millisecond limits and refuses fractions and impossible dates", () =>
+  Effect.sync(() => {
+    const valid = S.is(Judgment.fields.recordedAt)
+    for (const bound of [-8640000000000000, 8640000000000000]) expect(valid(bound)).toBe(true)
+    for (const invalid of [-8640000000000001, 8640000000000001, 0.5]) expect(valid(invalid)).toBe(false)
+  })
+)
+
+it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
+  it.effect(
+    "reaches every verdict and lock outcome through three commands",
+    () =>
+      Effect.gen(function* () {
+        const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
+        const report = yield* Explore.check(ReviewBatch, { source, depth: 3, budget: 1000 })
+        expect(report.complete).toBe(3)
+        expect(report.outcomes).toHaveLength(5)
+        for (const outcome of report.outcomes) expect(outcome.story, outcome.tag).toBeDefined()
+        expect(report.invariants).toHaveLength(2)
+        for (const rule of report.invariants) expect(rule.states).toBeGreaterThan(0)
+        expect(report.undecided).toEqual([])
+        expect(report.disagreements).toEqual([])
+        expect(report.unread).toEqual([])
+      }),
+    60000
+  )
+})

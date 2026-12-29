@@ -1,5 +1,5 @@
-import * as DateTime from "effect/DateTime"
 import { dual } from "effect/Function"
+import * as Num from "effect/Number"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
@@ -26,7 +26,7 @@ export const evolve: {
 } = dual(2, (state: typeof State.Type, event: Event): typeof State.Type => ({
   ...state,
   revisions: advance(state, { itemId: event.judgment.itemId, revision: event.revision }),
-  closing: O.exists(state.closing, (current) => DateTime.isGreaterThan(current.recordedAt, event.judgment.recordedAt))
+  closing: O.exists(state.closing, (current) => Num.isGreaterThan(current.recordedAt, event.judgment.recordedAt))
     ? state.closing
     : O.some(event.judgment)
 }))
