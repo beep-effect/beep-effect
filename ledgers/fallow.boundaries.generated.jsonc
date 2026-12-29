@@ -1266,14 +1266,12 @@
         "allow": [
           "@beep/identity",
           "@beep/repo-configs",
-          "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/repo-configs",
-          "@beep/schema",
           "@beep/test-runner",
           "@beep/utils"
         ]
