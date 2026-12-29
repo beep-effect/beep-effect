@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { collectTsConfigPaths, DomainError, decodePackageJsonEffect, topologicalSort } from "@beep/repo-utils";
 import { renderBiomeJson } from "@beep/repo-utils/schemas/BiomeJson";
 import {
@@ -70,9 +70,9 @@ const referenceEntries = (paths: ReadonlyArray<string>): ReadonlyArray<{ readonl
   A.map(paths, (entry) => ({ path: entry }));
 
 const parseJsonc = Effect.fn(function* <Schema extends S.Top>(content: string, filePath: string, schema: Schema) {
-  return yield* Jsonc.bind(schema)
-    .decode(content)
-    .pipe(Effect.mapError(DomainError.newCauseMessage(`Failed to parse JSONC in "${filePath}"`)));
+  return yield* decodeJsoncText(schema)(content).pipe(
+    Effect.mapError(DomainError.newCauseMessage(`Failed to parse JSONC in "${filePath}"`))
+  );
 });
 
 const parseJsonObject = Effect.fn(function* (content: string, filePath: string) {

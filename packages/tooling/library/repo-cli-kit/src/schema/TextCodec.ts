@@ -15,6 +15,7 @@
  */
 import { Yaml } from "@beep/yaml/Yaml";
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as Toml from "effect/encoding/Toml";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
@@ -93,3 +94,32 @@ export const decodeTomlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
   (text: string): Effect.Effect<A, E | S.SchemaError, R> =>
     Effect.flatMap(parseTomlText(text), decode);
+
+/**
+ * Decode a JSONC document with comments and trailing commas. Syntax errors
+ * carry the location without retaining the source text.
+ *
+ * **Example** (Decode a configuration)
+ *
+ * ```ts
+ * import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+ * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
+ *
+ * const decode = decodeJsoncText(S.Struct({ enabled: S.Boolean }))
+ * console.log(Effect.runSync(decode('{"enabled": true,}')).enabled) // true
+ * ```
+ *
+ * @param schema - Schema for the parsed document.
+ * @returns A decoder for JSONC text.
+ * @category constructors
+ * @since 0.0.0
+ */
+export const decodeJsoncText = <Schema extends S.Top>(schema: Schema) => {
+  const decode = S.decodeUnknownEffect(schema);
+  return (text: string) =>
+    Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
+      Effect.mapError(invalidInput("JSONC")),
+      Effect.flatMap(decode)
+    );
+};

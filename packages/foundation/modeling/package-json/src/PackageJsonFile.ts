@@ -10,7 +10,6 @@
  */
 
 import { $PackageJsonId } from "@beep/identity/packages";
-import { JsoncPath } from "@beep/jsonc/JsoncNode";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -22,7 +21,6 @@ import * as S from "effect/Schema";
 import { Package } from "./Package.ts";
 import { PackageJsonFormat } from "./PackageJsonFormat.ts";
 import { PackageManifest } from "./PackageManifest.ts";
-import type { JsoncStringifyError } from "@beep/jsonc";
 import type { PackageDecodeError, PackageFormatOptions } from "./Package.ts";
 import type { PackageJsonModifyError } from "./PackageJsonFormat.ts";
 
@@ -268,9 +266,7 @@ export class PackageJsonWriteError extends S.TaggedError<PackageJsonWriteError, 
 
 /**
  * One surgical field edit for {@link PackageJsonFile}'s `modify`: set `value`
- * at `path`, or delete the key there when `value` is `undefined` (the
- * `@beep/jsonc` / `@beep/yaml` modify convention — deletion is spelled
- * with an explicit `value: undefined`, so it is always deliberate).
+ * at `path`, or delete the key there when `value` is `undefined`.
  *
  * **Example** (Construct a field edit)
  *
@@ -287,7 +283,7 @@ export class PackageJsonWriteError extends S.TaggedError<PackageJsonWriteError, 
  */
 export class PackageFieldEdit extends S.Opaque<PackageFieldEdit, { readonly brand: unique symbol }>()(
   S.Struct({
-    path: JsoncPath.pipe(
+    path: S.Array(S.Union([S.String, S.Natural])).pipe(
       $I.annoteKey("PackageFieldEdit.path", {
         description: 'The field path, e.g. `["packageManager"]` or `["devEngines", "runtime", "version"]`.',
       })
@@ -418,7 +414,6 @@ type PackageJsonModifyFailure =
   | PackageJsonNotFoundError
   | PackageJsonParseError
   | PackageJsonModifyError
-  | JsoncStringifyError
   | PackageJsonWriteError;
 
 const isPathFirst = (args: IArguments): boolean => P.isString(args[0]);

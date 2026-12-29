@@ -1,4 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import plugin, { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint";
 import { it } from "@beep/test-runner";
 import { NodeServices } from "@effect/platform-node";
@@ -6,6 +5,7 @@ import { describe, expect } from "@effect/vitest";
 import * as A from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
@@ -28,7 +28,10 @@ const RootOxlintConfig = S.Struct({
   rules: CommentRuleSeverity,
   overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: CommentRuleSeverity.pipe(S.optionalKey) })),
 });
-const decodeRootOxlintConfig = Jsonc.bind(RootOxlintConfig).decode;
+const decodeRootOxlintConfig = (text: string) =>
+  Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
+    Effect.flatMap(S.decodeUnknownEffect(RootOxlintConfig))
+  );
 
 const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"];
 

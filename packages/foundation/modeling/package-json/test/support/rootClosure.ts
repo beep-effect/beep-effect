@@ -14,14 +14,11 @@ const srcTextInlinedByVite = ImportGraph.fromGlob(
 export const runtimeClosureOf = (entry: string): ImportGraph.ImportClosure =>
   Effect.runSync(ImportGraph.closure({ sources: srcTextInlinedByVite, entry }));
 
-const siblingDependencySources = import.meta.glob<string>(
-  "../../../{identity,jsonc,npm-spec,semver,spdx}/src/**/*.ts",
-  {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }
-);
+const siblingDependencySources = import.meta.glob<string>("../../../{identity,npm-spec,semver,spdx}/src/**/*.ts", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 /** The dependency source files (keyed `<package>/src/...`) with a runtime edge into one of `specifiers`. */
 export const dependencyModulesImporting = (

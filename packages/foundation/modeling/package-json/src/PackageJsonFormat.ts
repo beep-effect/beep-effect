@@ -6,12 +6,6 @@
  *
  * **Details**
  *
- * The class shape and the `formatToString` name are the kit formatter
- * convention, already spelled the same way by `JsoncFormatter`, `YamlFormat`
- * and `TomlFormat` — a consumer who has met one kit formatter has met all
- * four. `sortValue` carries the value→value shape that only this package
- * needs.
- *
  * This is a capability distinct from `Package.toJsonString`, not a weakening of
  * it — the strict path keeps its guarantees exactly, and a caller picks between
  * them by name at the call site. Nothing here decodes, so nothing here can
@@ -24,7 +18,6 @@
  */
 
 import { $PackageJsonId } from "@beep/identity/packages";
-import { JsoncEdit, JsoncModifier } from "@beep/jsonc";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
@@ -33,8 +26,11 @@ import * as P from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { applyEdits, modify as modifyJson } from "jsonc-parser";
 import { detectIndent, renderJson, resolveIndent, sortKeys } from "./internal/format.ts";
-import type { JsoncPath, JsoncStringifyError } from "@beep/jsonc";
+import type { Edit } from "jsonc-parser";
+
+type JsoncPath = ReadonlyArray<string | number>;
 
 const $I = $PackageJsonId.create("PackageJsonFormat");
 
@@ -218,19 +214,18 @@ export class PackageJsonModifyError extends S.TaggedError<PackageJsonModifyError
       $I.annoteKey("PackageJsonModifyError.path", { description: "The field path whose navigation failed." })
     ),
     /**
-     * The underlying `JsoncModificationError`, preserved structurally.
+     * The underlying editor failure.
      *
      * @since 0.0.0
      */
     cause: S.Defect().pipe(
       $I.annoteKey("PackageJsonModifyError.cause", {
-        description: "The underlying `JsoncModificationError`, preserved structurally.",
+        description: "The underlying editor failure.",
       })
     ),
   },
   $I.annoteError<PackageJsonModifyError>("PackageJsonModifyError", {
-    description:
-      "Indicates that a surgical modification could not be applied: the value on the navigation path is not the container kind the next path segment requires. The underlying `@beep/jsonc` `JsoncModificationError` — which names the expected container and the 1-based depth of the mismatch — is preserved on the structured `cause` field, never stringified.",
+    description: "The editor could not apply the requested change at this path.",
   })
 ) {
   /**
@@ -404,13 +399,12 @@ export class PackageJsonFormat {
    *
    * **Details**
    *
-   * Built on `@beep/jsonc`'s scanner-based edit engine. Inserted content
+   * Built on `jsonc-parser`. Inserted content
    * matches the source's own style: indentation (tab vs N spaces) is detected
    * from the first indented line and the line ending from the first `\r\n`.
    *
    * Passing `value === undefined` deletes the target key (including its
-   * comma) — the `@beep/jsonc` / `@beep/yaml` modify convention. A
-   * missing insertion target appends after the last key of its container.
+   * comma). A missing insertion target appends after the last key of its container.
    *
    * **Example** (Compute an edit for one package field)
    *
@@ -427,7 +421,7 @@ export class PackageJsonFormat {
    * @param path - the field path, e.g. `["packageManager"]` or
    *   `["devEngines", "runtime", "version"]`
    * @param value - the plain JSON value to write, or `undefined` to delete
-   * @returns the edits to apply via `JsoncEdit.applyAll` — or use
+   * @returns the edits to apply via `applyEdits` — or use
    *   {@link PackageJsonFormat.modifyToString} for the applied text in one step
    * @category formatting
    * @since 0.0.0
@@ -437,13 +431,11 @@ export class PackageJsonFormat {
       source: string,
       path: JsoncPath,
       value: unknown
-    ): Effect.Effect<ReadonlyArray<JsoncEdit>, PackageJsonSyntaxError | JsoncStringifyError | PackageJsonModifyError>;
+    ): Effect.Effect<Array<Edit>, PackageJsonSyntaxError | PackageJsonModifyError>;
     (
       path: JsoncPath,
       value: unknown
-    ): (
-      source: string
-    ) => Effect.Effect<ReadonlyArray<JsoncEdit>, PackageJsonSyntaxError | JsoncStringifyError | PackageJsonModifyError>;
+    ): (source: string) => Effect.Effect<Array<Edit>, PackageJsonSyntaxError | PackageJsonModifyError>;
   } = dual(
     3,
     Effect.fn("PackageJsonFormat.modify")(function* (source: string, path: JsoncPath, value: unknown) {
@@ -459,15 +451,26 @@ export class PackageJsonFormat {
         tabSize: O.match(indent, { onNone: () => 2, onSome: (found) => (found === "\t" ? 2 : found.length) }),
         eol: Str.includes("\r\n")(source) ? "\r\n" : "\n",
       };
-      return yield* JsoncModifier.modify(source, path, value, { formattingOptions }).pipe(
-        Effect.catchTag("JsoncModificationError", (cause) => PackageJsonModifyError.make({ path, cause }))
-      );
+      return yield* Effect.try({
+        try: () => {
+          const index = path.at(-1);
+          if (value === undefined && P.isNumber(index)) {
+            const parent = A.dropRight(path, 1);
+            const list = A.reduce<string | number, unknown>(parent, parsed, (node, key) =>
+              P.hasProperty(node, key) ? node[key] : undefined
+            );
+            if (A.isArray(list)) return modifyJson(source, parent, A.remove(list, index), { formattingOptions });
+          }
+          return modifyJson(source, [...path], value, { formattingOptions });
+        },
+        catch: (cause) => PackageJsonModifyError.make({ path, cause }),
+      });
     })
   );
 
   /**
    * Modify `source` and apply the resulting edits in one step
-   * (`JsoncEdit.applyAll` composed over {@link PackageJsonFormat.modify}).
+   * (`applyEdits` composed over {@link PackageJsonFormat.modify}).
    * Text in, text out; every byte outside the edited span is preserved.
    * Inherits the modify error channel: {@link PackageJsonSyntaxError} when
    * the source is not a JSON object, {@link PackageJsonModifyError} when the
@@ -493,16 +496,16 @@ export class PackageJsonFormat {
       source: string,
       path: JsoncPath,
       value: unknown
-    ): Effect.Effect<string, PackageJsonSyntaxError | JsoncStringifyError | PackageJsonModifyError>;
+    ): Effect.Effect<string, PackageJsonSyntaxError | PackageJsonModifyError>;
     (
       path: JsoncPath,
       value: unknown
-    ): (source: string) => Effect.Effect<string, PackageJsonSyntaxError | JsoncStringifyError | PackageJsonModifyError>;
+    ): (source: string) => Effect.Effect<string, PackageJsonSyntaxError | PackageJsonModifyError>;
   } = dual(
     3,
     Effect.fn("PackageJsonFormat.modifyToString")(function* (source: string, path: JsoncPath, value: unknown) {
       const edits = yield* PackageJsonFormat.modify(source, path, value);
-      return JsoncEdit.applyAll(source, edits);
+      return applyEdits(source, edits);
     })
   );
 }

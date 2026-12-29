@@ -9,7 +9,7 @@
  * contracts. Leaf concepts (`PackageName`, `SpdxLicense`, {@link PackageManager},
  * {@link Person}, {@link DevEngine}, {@link Dependency}) carry their own
  * statics and errors and compose into `Package`'s fields; dependency
- * specifiers come from `@beep/npm-spec` and edits from `@beep/jsonc`, imported
+ * specifiers come from `@beep/npm-spec` and edits from `jsonc-parser`, imported
  * from those packages rather than re-exported here. `Package` and
  * {@link Person} are the two object-shaped models, and both carry the `rest`
  * catch-all; the remaining leaves model a single scalar or a closed shape and

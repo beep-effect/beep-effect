@@ -1,5 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
-import { JsoncFormatter } from "@beep/jsonc/JsoncFormatter";
 import {
   syncTsconfigAtRoot,
   TsconfigSyncRunOptions,
@@ -15,6 +13,8 @@ import {
   RootAliasesPlannedFileChange,
   TsconfigSyncSchemaInternals,
 } from "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas";
+import { renderPrettyCommandJson } from "@beep/repo-cli-kit/cli/Json";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A } from "@beep/utils";
@@ -94,10 +94,7 @@ const writeTextFile = Effect.fn(function* (filePath: string, content: string) {
 
 const writeJsonFile = Effect.fn(function* (filePath: string, value: unknown) {
   const encoded = yield* encodeJson(value);
-  yield* writeTextFile(
-    filePath,
-    `${JsoncFormatter.formatToString(encoded, undefined, { tabSize: 2, insertSpaces: true })}\n`
-  );
+  yield* writeTextFile(filePath, renderPrettyCommandJson(encoded));
 });
 
 const readJsonFile = Effect.fn(function* (filePath: string) {
@@ -109,7 +106,7 @@ const readJsonFile = Effect.fn(function* (filePath: string) {
 const readJsoncFile = Effect.fn(function* (filePath: string) {
   const fs = yield* FileSystem.FileSystem;
   const readFileString2 = yield* fs.readFileString(filePath);
-  return yield* Jsonc.parse(readFileString2);
+  return yield* decodeJsoncText(S.Unknown)(readFileString2);
 });
 
 const writeSyncpackConfig = (filePath: string, sources: ReadonlyArray<string>) =>

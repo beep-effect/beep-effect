@@ -6,13 +6,13 @@
  */
 
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { isCi } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { runToExit } from "@beep/repo-cli-kit/process/index";
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { DomainError, decodePackageJsonEffect, findRepoRoot } from "@beep/repo-utils";
 import { normalizePath } from "@beep/schema";
 import { PosixPath } from "@beep/schema/PosixPath";
@@ -57,7 +57,7 @@ const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown));
 
 const decodeDeletePackageManifestJson = S.decodeEffect(S.fromJsonString(DeletePackageManifest));
 
-const decodeAcknowledgementsJsonc = Jsonc.bind(DeletePackageAcknowledgements).decode;
+const decodeAcknowledgementsJsonc = decodeJsoncText(DeletePackageAcknowledgements);
 
 const $I = $RepoCliId.create("commands/DeletePackage");
 
@@ -230,24 +230,6 @@ const printPlan = Effect.fn("DeletePackage.printPlan")(function* (
 const isStringArray = (value: unknown): value is ReadonlyArray<string> =>
   A.isArray(value) && A.every(value, P.isString);
 
-const workspaceLiteralJsonPath = (workspaces: unknown, packagePath: string): ReadonlyArray<string | number> => {
-  if (isStringArray(workspaces)) {
-    return pipe(
-      A.findFirstIndex(workspaces, Str.equivalence(packagePath)),
-      O.map((index): ReadonlyArray<string | number> => ["workspaces", index]),
-      O.getOrElse(A.empty<string | number>)
-    );
-  }
-  if (P.isObject(workspaces) && P.hasProperty(workspaces, "packages") && isStringArray(workspaces.packages)) {
-    return pipe(
-      A.findFirstIndex(workspaces.packages, Str.equivalence(packagePath)),
-      O.map((index): ReadonlyArray<string | number> => ["workspaces", "packages", index]),
-      O.getOrElse(A.empty<string | number>)
-    );
-  }
-  return A.empty<string | number>();
-};
-
 const removeWorkspaceLiteral = Effect.fn("DeletePackage.removeWorkspaceLiteral")(function* (
   repoRoot: string,
   packagePath: string
@@ -262,12 +244,16 @@ const removeWorkspaceLiteral = Effect.fn("DeletePackage.removeWorkspaceLiteral")
   const manifest = yield* decodePackageJsonEffect(unknown).pipe(
     Effect.mapError(DomainError.newCause(`Failed to decode ${file}.`))
   );
-  const jsonPath = workspaceLiteralJsonPath(manifest.workspaces, packagePath);
-  if (A.isReadonlyArrayNonEmpty(jsonPath)) {
-    yield* fs.writeFileString(
-      file,
-      applyJsoncModification(JsoncModification.make({ content, path: jsonPath, value: undefined }))
-    );
+  const { workspaces } = manifest;
+  const flat = isStringArray(workspaces);
+  const list = flat ? workspaces : workspaces?.packages;
+  if (isStringArray(list) && A.contains(list, packagePath)) {
+    const request = JsoncModification.make({
+      content,
+      path: flat ? ["workspaces"] : ["workspaces", "packages"],
+      value: A.filter(list, (entry) => entry !== packagePath),
+    });
+    yield* fs.writeFileString(file, applyJsoncModification(request));
   }
 });
 

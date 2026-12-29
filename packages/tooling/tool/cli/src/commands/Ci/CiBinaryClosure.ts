@@ -29,7 +29,7 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils/Root";
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex";
 import { A, O, Str } from "@beep/utils";
@@ -72,7 +72,7 @@ class TsconfigExtends extends S.Opaque<TsconfigExtends, { readonly brand: unique
   }).pipe($I.annoteSchema("TsconfigExtends", { description: "The `extends` field of a TypeScript configuration." }))
 ) {}
 
-const decodeTsconfigExtends = S.decodeUnknownEffect(TsconfigExtends);
+const decodeTsconfigExtends = decodeJsoncText(TsconfigExtends);
 
 /**
  * One file of the CI binary closure and the sha256 of its content.
@@ -162,8 +162,7 @@ const tsconfigChain = Effect.fnUntraced(function* (tree: PolicySourceTree, start
     const text = yield* tree.read(file);
     if (O.isNone(text)) continue;
     visited = HashSet.add(visited, file);
-    const parsed = yield* Jsonc.parse(text.value);
-    const config = yield* decodeTsconfigExtends(parsed);
+    const config = yield* decodeTsconfigExtends(text.value);
     pending.push(...extendedConfigs(file, config));
   }
   return A.fromIterable(visited);

@@ -8,11 +8,11 @@
 import { Git } from "@beep/git/Git";
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { formatJsonc, readArtifact, writeArtifact } from "@beep/repo-cli-kit/artifacts/index";
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { createInMemoryTsMorphProject } from "@beep/repo-cli-kit/tsmorph/ProjectFactory";
 import { DomainError } from "@beep/repo-utils";
 import { LiteralKit } from "@beep/schema";
@@ -2088,7 +2088,7 @@ export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.co
   > {
     const previous = yield* resolveGitMergeBase(repoRoot, base, "HEAD", coverageBaselineGitAdapter).pipe(
       Effect.flatMap((mergeBase) => showCoverageBaselineAt(repoRoot, mergeBase)),
-      Effect.flatMap(Jsonc.bind(CoverageRegressionBaseline).decode),
+      Effect.flatMap(decodeJsoncText(CoverageRegressionBaseline)),
       Effect.option
     );
     const current = yield* Effect.option(readBaseline(repoRoot));
@@ -2349,7 +2349,7 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
     onNone: () => readBaseline(repoRoot).pipe(Effect.map(baseOnlyComparison)),
     onSome: Effect.fn("CoverageRegression.readBaseComparisonBaseline")(function* (base) {
       const baseBaseline = yield* showCoverageBaselineAt(repoRoot, base).pipe(
-        Effect.flatMap(Jsonc.bind(CoverageRegressionBaseline).decode),
+        Effect.flatMap(decodeJsoncText(CoverageRegressionBaseline)),
         Effect.mapError((cause) =>
           coverageConfigurationError(`Failed to read the coverage comparison baseline from ${base}`, cause)
         )
@@ -2377,7 +2377,7 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
       });
       const mergeBase = yield* resolveGitMergeBase(repoRoot, base, "HEAD", coverageBaselineGitAdapter).pipe(
         Effect.flatMap((mergeBaseCommit) => showCoverageBaselineAt(repoRoot, mergeBaseCommit)),
-        Effect.flatMap(Jsonc.bind(CoverageRegressionBaseline).decode),
+        Effect.flatMap(decodeJsoncText(CoverageRegressionBaseline)),
         Effect.option
       );
       const selfJudge = yield* collectChangedFiles(repoRoot, base, "HEAD").pipe(

@@ -1,6 +1,6 @@
 # @beep/lockfiles
 
-Lockfile parsing for [Effect](https://effect.website) v4: bun (`bun.lock`), npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`) and yarn Berry (`yarn.lock`) all normalized into one `Lockfile` schema model. Four formats, one model, no IO and no third-party runtime dependencies (the JSONC and YAML engines are `@beep/jsonc` and `@beep/yaml`).
+Lockfile parsing for [Effect](https://effect.website) v4: bun (`bun.lock`), npm (`package-lock.json`), pnpm (`pnpm-lock.yaml`) and yarn Berry (`yarn.lock`) all normalized into one `Lockfile` schema model. Four formats, one model, no IO and no third-party runtime dependencies (Effect reads JSONC and `@beep/yaml` reads YAML).
 
 ## Why this package
 

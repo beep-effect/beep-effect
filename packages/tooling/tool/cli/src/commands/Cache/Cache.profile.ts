@@ -5,9 +5,9 @@
  * @since 0.0.0
  */
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { writeContainedFileString } from "@beep/repo-cli-kit/cli/FsGuards";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as R from "effect/Record";
@@ -19,7 +19,7 @@ import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
 
 const $I = $RepoCliId.create("commands/Cache/Cache.profile");
-const decodeJsonObjectText = Jsonc.bind(S.JsonObject).decode;
+const decodeJsonObjectText = decodeJsoncText(S.JsonObject);
 const SupportedIncludes = S.TupleWithRest(S.Tuple([S.Literal("**")]), [S.String.check(S.isPattern(/^!.+/))]).pipe(
   $I.annoteSchema("SupportedIncludes", {
     description: "Reviewed root scanner selection: one universal positive selector followed only by exclusions.",

@@ -1,9 +1,9 @@
 import { $LockfilesId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc";
 import * as O from "@beep/utils/Option";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Jsonc from "effect/encoding/Jsonc";
 import { dual } from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
@@ -186,7 +186,9 @@ const decodeBunLockfileRaw = S.decodeUnknownEffect(BunLockfileRaw);
 export const parseBun = Effect.fn("BunLockfile.parse")(function* (
   content: string
 ): Effect.fn.Return<LockfileFields, ParseFailure> {
-  const parsed = yield* Jsonc.parse(content).pipe(Effect.mapError(syntaxFailure));
+  const parsed = yield* Effect.fromResult(Jsonc.parse(content, { allowTrailingComma: true })).pipe(
+    Effect.mapError(({ message }) => syntaxFailure(message))
+  );
   const validated = yield* decodeBunLockfileRaw(parsed).pipe(Effect.mapError(validationFailure));
   return yield* toFields(validated);
 });

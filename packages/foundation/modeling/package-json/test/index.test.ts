@@ -60,7 +60,7 @@ describe("@beep/package-json root barrel", () => {
   it.effect("depends only on packages whose sources never import the IO surface", () =>
     Effect.sync(() => {
       const { scanned, offending } = dependencyModulesImporting(IO_MODULES);
-      for (const name of ["identity", "jsonc", "npm-spec", "semver", "spdx"]) {
+      for (const name of ["identity", "npm-spec", "semver", "spdx"]) {
         assert.isTrue(A.some(scanned, Str.startsWith(`${name}/src/`)), `${name}: the glob must match its sources`);
       }
       assert.deepStrictEqual(offending, []);

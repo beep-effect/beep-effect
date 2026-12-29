@@ -20,9 +20,9 @@
  * @since 0.0.0
  */
 
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { qualityStepOutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { A, Str } from "@beep/utils";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -58,7 +58,7 @@ const DOCS_PLUGIN_BUNDLE = `${DOCS_PLUGIN_BUNDLE_DIR}/docs.index.js`;
 const DOCS_PLUGIN_EXTERNALS = ["@microsoft/*", "comment-parser", "are-docs-informative"];
 
 const DocsOxlintConfigDocument = S.Record(S.String, S.Unknown);
-const decodeDocsOxlintConfig = Jsonc.bind(DocsOxlintConfigDocument).decode;
+const decodeDocsOxlintConfig = decodeJsoncText(DocsOxlintConfigDocument);
 const encodeDocsOxlintConfig = JsonStringCodec(DocsOxlintConfigDocument).encode;
 const isSourcePluginList = S.is(S.Tuple([S.Literal(DOCS_PLUGIN_SOURCE)]));
 

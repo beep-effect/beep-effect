@@ -24,12 +24,12 @@ const roundTrips = <T, E>(name: string, schema: S.Codec<T, E>): void => {
   );
 };
 
-import { JsoncEdit } from "@beep/jsonc/JsoncEdit";
 import {
   PackageJsonFormat,
   PackageJsonModifyError,
   PackageJsonSyntaxError,
 } from "@beep/package-json/PackageJsonFormat";
+import { applyEdits } from "jsonc-parser";
 
 const ObjectJson = S.Record(S.String, S.Json);
 const Json = S.fromJsonString(S.Unknown);
@@ -74,7 +74,7 @@ describe("formatting property floor", () => {
         const expected = `{\r\n\t"private": true,\r\n\t"custom": ${encoded}\r\n}\r\n`;
         const edits = yield* PackageJsonFormat.modify(source, ["custom"], value);
         const text = yield* PackageJsonFormat.modifyToString(source, ["custom"], value);
-        assert.strictEqual(text, JsoncEdit.applyAll(source, edits));
+        assert.strictEqual(text, applyEdits(source, edits));
         assert.strictEqual(
           text,
           expected,

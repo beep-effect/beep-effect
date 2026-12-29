@@ -7,10 +7,10 @@
 
 import { GitCommand } from "@beep/git/GitCommand";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig";
 import { hashFileSha256, readContainedFileBytesNoFollow } from "@beep/repo-cli-kit/cli/FsGuards";
 import { OutputBound, runCaptured } from "@beep/repo-cli-kit/process/index";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { Sha256HexFromBytes } from "@beep/schema";
 import { HostProcessArchitecture, HostProcessPlatform } from "@beep/utils";
 import * as Duration from "effect/Duration";
@@ -64,7 +64,7 @@ class NativeSigningRoot extends S.Opaque<NativeSigningRoot, { readonly brand: un
     })
   )
 ) {}
-const decodeNativeSigningRootText = Jsonc.bind(NativeSigningRoot).decode;
+const decodeNativeSigningRootText = decodeJsoncText(NativeSigningRoot);
 
 /**
  * Read the checkout's bounded native signing requirement without retaining configuration values.

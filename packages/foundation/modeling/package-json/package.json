@@ -59,11 +59,11 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/npm-spec": "workspace:^",
     "@beep/semver": "workspace:^",
     "@beep/spdx": "workspace:^",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "jsonc-parser": "catalog:"
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",

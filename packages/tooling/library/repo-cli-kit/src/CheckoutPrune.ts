@@ -32,7 +32,6 @@
 import { Git } from "@beep/git/Git";
 import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { $RepoCliKitId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { compileAndExpand } from "@beep/walker/Expand";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -45,6 +44,7 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+import { decodeJsoncText } from "./schema/TextCodec.ts";
 import type { GitCommandError, UnknownRefError } from "@beep/git/Git";
 import type { GlobExpansionError } from "@beep/walker/Expand";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -687,7 +687,7 @@ export const checkoutPruneFindings: {
   }
 );
 
-const decodeDeclarationText = S.decodeEffect(Jsonc.schema(CheckoutPruneDeclaration));
+const decodeDeclarationText = decodeJsoncText(S.Unknown);
 
 /**
  * Decode the text of a checkout prune declaration.
@@ -718,7 +718,8 @@ const decodeDeclarationText = S.decodeEffect(Jsonc.schema(CheckoutPruneDeclarati
 export const decodeCheckoutPruneDeclaration = (
   text: string
 ): Effect.Effect<CheckoutPruneDeclaration, CheckoutPruneDeclarationError> =>
-  decodeDeclarationText(text, { onExcessProperty: "error" }).pipe(
+  decodeDeclarationText(text).pipe(
+    Effect.flatMap(S.decodeUnknownEffect(CheckoutPruneDeclaration, { onExcessProperty: "error" })),
     Effect.mapError((cause) =>
       CheckoutPruneDeclarationError.make({ path: CHECKOUT_PRUNE_DECLARATION_PATH, message: cause.message })
     )

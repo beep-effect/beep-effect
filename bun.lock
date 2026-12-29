@@ -741,7 +741,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/npm-spec": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
@@ -750,6 +749,7 @@
       },
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
+        "@beep/jsonc": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -797,11 +797,11 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/npm-spec": "workspace:^",
         "@beep/semver": "workspace:^",
         "@beep/spdx": "workspace:^",
         "effect": "catalog:",
+        "jsonc-parser": "catalog:",
       },
       "devDependencies": {
         "@beep/fc-runs": "workspace:^",
@@ -917,7 +917,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "effect": "catalog:",
@@ -1297,7 +1296,6 @@
         "@beep/git": "workspace:^",
         "@beep/glob": "workspace:^",
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/package-json": "workspace:^",
         "@beep/repo-utils": "workspace:^",
         "@beep/repo-workspaces": "workspace:^",
@@ -1310,6 +1308,7 @@
         "@effect/platform-node": "catalog:",
         "@noble/hashes": "catalog:",
         "effect": "catalog:",
+        "jsonc-parser": "catalog:",
         "ts-morph": "catalog:",
       },
       "devDependencies": {
@@ -1367,7 +1366,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/tsconfig": "workspace:^",
         "@beep/walker": "workspace:^",
@@ -1433,7 +1431,6 @@
       "version": "0.1.0",
       "devDependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/test-runner": "workspace:^",
         "@beep/test-utils": "workspace:^",
@@ -1456,7 +1453,6 @@
       "version": "0.1.1",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/jsonc": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
         "@effect/platform-node": "catalog:",
@@ -1471,6 +1467,7 @@
         "@serwist/next": "catalog:",
         "@types/node": "catalog:",
         "@typescript/native": "catalog:",
+        "jsonc-parser": "catalog:",
         "next": "catalog:",
       },
       "peerDependencies": {

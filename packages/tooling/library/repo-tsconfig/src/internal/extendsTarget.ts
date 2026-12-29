@@ -17,10 +17,10 @@
  * @since 0.0.0
  */
 
-import { Jsonc } from "@beep/jsonc";
 import { Walker } from "@beep/walker/Walker";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as FileSystem from "effect/FileSystem";
 import { dual, pipe } from "effect/Function";
 import * as HashSet from "effect/HashSet";
@@ -231,7 +231,7 @@ const readManifest = Effect.fnUntraced(function* (
 ): Effect.fn.Return<UntrustedRecord, PlatformError.PlatformError> {
   if (!(yield* fs.exists(manifestPath))) return {};
   const text = yield* fs.readFileString(manifestPath);
-  const parsed = yield* Effect.option(Jsonc.parse(text));
+  const parsed = yield* Effect.option(Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })));
   return O.getOrElse(O.filter(parsed, P.isObject), (): UntrustedRecord => ({}));
 });
 

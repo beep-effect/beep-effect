@@ -10,7 +10,7 @@ This package refuses both. Known fields are typed and validated; everything else
 
 The package is ESM-only and `private` to this workspace. Import it from the `@beep/package-json` root or from a `@beep/package-json/<Module>` leaf. `PackageJsonFile` is a leaf only: the root barrel never loads the file IO module.
 
-`effect` v4 is the only third-party runtime dependency. The rest are workspace packages: `@beep/semver` backs the `version` field, `@beep/npm-spec` owns the dependency-specifier vocabulary and the resolver contracts, `@beep/spdx` validates SPDX license expressions, and `@beep/jsonc` makes the byte-preserving edits.
+The package uses Effect v4 and `jsonc-parser` for editing. `@beep/semver` backs the `version` field, `@beep/npm-spec` owns the dependency-specifier vocabulary and the resolver contracts, and `@beep/spdx` validates SPDX license expressions.
 
 Reading and writing files needs a `FileSystem` and a `Path` implementation, provided once at the edge, from `@effect/platform-node` on Node. Everything except `PackageJsonFile` is pure and needs no platform layer at all.
 
@@ -264,7 +264,7 @@ One entry per class of change (law- or ruling-forced) and one per behavioural di
 
 - **native-runtime** — The lab replaces native membership, record and sorting operations with Effect helpers while preserving formatting and null-prototype storage. (test/Format.test.ts:167; test/LenientManifest.test.ts:127; test/Package.test.ts:174)
 - **identity-keys** — The lab stores wire provenance and Funding arity in private instance fields instead of upstream WeakMaps and WeakSet. (test/Funding.test.ts:92; test/Person.test.ts:77; test/Person.test.ts:109; test/Repository.test.ts:355,394)
-- **tagged-errors** — The lab propagates typed JsoncStringifyError failures through modify APIs whose upstream error channels lacked that member. (test/Modify.test.ts:127; module suite test/**)
+- **tagged-errors** — The editor reports an invalid path or value through `PackageJsonModifyError` (test/Modify.test.ts).
 - **schema-first** — The lab uses schema-owned models, an S.Opaque PackageName and JSON codecs whose SchemaError failures and undefined-output rejection replace upstream native JSON behavior. (test/PackageName.test.ts:45,55; test/PackageJsonFormat.test.ts:220; test/LenientManifest.test.ts:228)
 - **numeric-domains** — The lab rejects non-finite numeric error-path segments through S.Finite where upstream Schema.Number accepted them. (test/Modify.test.ts:127; module suite test/**)
 - **type-safety** — The lab removes unsafe assertions with generic codecs, schema guards and typed tests, retaining only the approved deliberatelyInvalid helper cast. (test/Package.test.ts:107,118,227; test/PackageJsonFormat.test.ts:83; test/Funding.test.ts; test/support/deliberatelyInvalid.ts)

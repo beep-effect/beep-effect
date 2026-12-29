@@ -63,7 +63,6 @@
     "@beep/git": "workspace:^",
     "@beep/glob": "workspace:^",
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/package-json": "workspace:^",
     "@beep/repo-utils": "workspace:^",
     "@beep/repo-workspaces": "workspace:^",
@@ -76,6 +75,7 @@
     "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
     "effect": "catalog:",
+    "jsonc-parser": "catalog:",
     "ts-morph": "catalog:"
   },
   "devDependencies": {

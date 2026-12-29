@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
     "@effect/platform-node": "catalog:",
@@ -39,6 +38,7 @@
     "@serwist/next": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
+    "jsonc-parser": "catalog:",
     "next": "catalog:"
   },
   "peerDependencies": {

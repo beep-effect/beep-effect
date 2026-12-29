@@ -1,7 +1,6 @@
 import { GlobPattern, GlobPatternOptions } from "@beep/glob/GlobPattern";
 import { GlobSet } from "@beep/glob/GlobSet";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { StepExec } from "@beep/repo-cli/test/PackageScripts";
 import {
   checkLeadsWithBuild,
@@ -19,6 +18,7 @@ import {
   scaffoldPackageScripts,
 } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils";
 import { fcRuns } from "@beep/test-utils";
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
@@ -72,7 +72,7 @@ const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeSer
 const readBaseTsconfig = Effect.fn("BuildTurboOutputsTest.readBaseTsconfig")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem;
   const readFileString4 = yield* fs.readFileString(`${repoRoot}/tsconfig.base.json`);
-  const parsed = yield* Jsonc.parse(readFileString4);
+  const parsed = yield* decodeJsoncText(S.Unknown)(readFileString4);
   return yield* decodeBaseTsconfig(parsed);
 });
 
@@ -408,7 +408,7 @@ const rootCheckDependsOn = Effect.fn("BuildTurboOutputsTest.rootCheckDependsOn")
 const readTsconfig = Effect.fn("BuildTurboOutputsTest.readTsconfig")(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
   const text = yield* fs.readFileString(file);
-  const parsed = yield* Jsonc.parse(text);
+  const parsed = yield* decodeJsoncText(S.Unknown)(text);
   const record = yield* decodeTsconfigRecord(parsed);
   const keys = R.keys(record);
   const program = yield* decodeProgramTsconfig(parsed);

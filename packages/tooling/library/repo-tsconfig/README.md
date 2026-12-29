@@ -8,7 +8,7 @@ Resolving an `extends` chain takes more than `JSON.parse` and a recursive read. 
 
 This package replaces `get-tsconfig` in `@beep/repo-cli`. It follows `tsc` itself rather than another resolver.
 
-The document model (`TsconfigJson`, `CompilerOptions`, `ResolvedTsconfig` and the rest) lives in `@beep/tsconfig`, which has no IO. This package is the IO half. It is ESM-only. Its runtime dependencies are `effect` v4 and the workspace packages `@beep/identity`, `@beep/jsonc`, `@beep/schema`, `@beep/tsconfig` and `@beep/walker`.
+The document model (`TsconfigJson`, `CompilerOptions`, `ResolvedTsconfig` and the rest) lives in `@beep/tsconfig`, which has no IO. This package is the IO half. It is ESM-only. Its runtime dependencies are `effect` v4 and the workspace packages `@beep/identity`, `@beep/schema`, `@beep/tsconfig` and `@beep/walker`.
 
 ## Usage
 

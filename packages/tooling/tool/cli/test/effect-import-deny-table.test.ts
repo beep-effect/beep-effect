@@ -1,5 +1,5 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { BEEP_MODULE_OVERLAY, EFFECT_MODULE_NEEDS } from "@beep/repo-cli/commands/EffectIdioms";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { describe, expect } from "@effect/vitest";
@@ -76,7 +76,7 @@ const readJsonc = Effect.fn("EffectImportDenyTableTest.readJsonc")(function* (re
   const path = yield* Path.Path;
   const root = yield* findRepoRoot();
   const text = yield* fs.readFileString(path.join(root, relative));
-  return yield* Jsonc.parse(text);
+  return yield* decodeJsoncText(S.Unknown)(text);
 });
 
 const readConfig = (relative: string) => Effect.flatMap(readJsonc(relative), decodeConfig);

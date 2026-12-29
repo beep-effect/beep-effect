@@ -1,5 +1,4 @@
 import * as NodeURL from "node:url";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { RULE_NAMES, RULES, RuleRegistrySchema, rulePath, rulesDir } from "@beep/lint-rules";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -9,6 +8,7 @@ import { assertNone, assertTrue } from "@effect/vitest/utils";
 import * as Arbitrary from "effect/Arbitrary";
 import * as A from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Jsonc from "effect/encoding/Jsonc";
 import * as FileSystem from "effect/FileSystem";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
@@ -21,7 +21,10 @@ const BiomePluginConfig = S.Struct({
   ...BiomePluginSection.fields,
   overrides: S.Array(BiomePluginSection).pipe(S.optionalKey),
 });
-const decodeBiomePluginConfig = Jsonc.bind(BiomePluginConfig).decode;
+const decodeBiomePluginConfig = (text: string) =>
+  Effect.fromResult(Jsonc.parse(text, { allowTrailingComma: true })).pipe(
+    Effect.flatMap(S.decodeUnknownEffect(BiomePluginConfig))
+  );
 
 const sortedRuleNames = [...RULE_NAMES].sort();
 const RuleRegistryArbitrary = Arbitrary.schema(RuleRegistrySchema);

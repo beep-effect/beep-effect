@@ -1,4 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { CI_LANE_PARTITIONS, proveCiLanePartition } from "@beep/repo-cli/commands/Ci";
 import { createPackageCommand } from "@beep/repo-cli/commands/CreatePackage";
 import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration";
@@ -7,6 +6,7 @@ import { syncTsconfigAtRoot, TsconfigSyncRunOptionsCheck } from "@beep/repo-cli/
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject";
 import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { FsUtilsLive, findRepoRoot, TSMorphServiceLive } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { fcRuns } from "@beep/test-utils";
@@ -281,7 +281,7 @@ it.layer(CommandTestLayer, { concurrent: false, timeout: "30 seconds" })((it) =>
   const readJsoncFile = Effect.fn(function* (filePath: string) {
     const fs = yield* FileSystem.FileSystem;
     const readFileString2 = yield* fs.readFileString(filePath);
-    return yield* Jsonc.parse(readFileString2);
+    return yield* decodeJsoncText(S.Unknown)(readFileString2);
   });
 
   const toFailureMessage = (error: unknown): string =>

@@ -12,13 +12,13 @@
 
 import * as NodeURL from "node:url";
 import { $RepoCliId } from "@beep/identity/packages";
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json";
 import { applyJsoncModification, JsoncModification } from "@beep/repo-cli-kit/cli/Jsonc";
 import { printLines } from "@beep/repo-cli-kit/cli/Printer";
 import { RETIRED_REGISTRY_PATH, readRetiredPackageNames } from "@beep/repo-cli-kit/cli/RetiredPackages";
 import { scaffoldPackageScripts } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas";
 import { runToExit } from "@beep/repo-cli-kit/process/StepExec";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import {
   DomainError,
   encodePackageJsonCanonicalPrettyEffect,
@@ -154,11 +154,9 @@ const readLanguageServicePluginProfiles = Effect.fn("CreatePackage.readLanguageS
   const content = yield* fs
     .readFileString(filePath)
     .pipe(Effect.mapError(DomainError.newCause(`Failed to read "${filePath}"`)));
-  const config = yield* Jsonc.bind(TypeScriptPluginsConfig)
-    .decode(content)
-    .pipe(
-      Effect.mapError(DomainError.newCauseMessage(`Failed to decode canonical TypeScript plugins in "${filePath}"`))
-    );
+  const config = yield* decodeJsoncText(TypeScriptPluginsConfig)(content).pipe(
+    Effect.mapError(DomainError.newCauseMessage(`Failed to decode canonical TypeScript plugins in "${filePath}"`))
+  );
   const effectLanguageServicePlugins = A.filter(config.compilerOptions.plugins, isEffectLanguageServicePlugin);
 
   if (!A.isReadonlyArrayNonEmpty(effectLanguageServicePlugins)) {

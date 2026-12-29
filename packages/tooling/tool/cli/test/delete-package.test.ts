@@ -1405,6 +1405,10 @@ it.layer(commandLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           yield* seedLiveCourtlistener("@beep/retired-fixture");
           yield* seedPrefixSibling();
           yield* fs.writeFileString(
+            "package.json",
+            '{ "name": "fixture", "private": true, "workspaces": { "packages": ["packages/drivers/courtlistener-identity", "packages/drivers/courtlistener"] } }\n'
+          );
+          yield* fs.writeFileString(
             "tsconfig.json",
             '{ "compilerOptions": { "paths": { "@beep/courtlistener": ["./packages/drivers/courtlistener/src/index.ts"], "@beep/courtlistener-identity": ["./packages/drivers/courtlistener-identity/src/index.ts"] } } }\n'
           );

@@ -6,9 +6,10 @@ import {
 import { assert, describe, it } from "@effect/vitest";
 import { assertTrue } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
+
+const decodeDocument = S.decodeEffect(S.fromJsonString(S.Unknown));
 
 const UNSORTED =
   "{\n" +
@@ -63,6 +64,21 @@ describe("PackageJsonFormat.modifyToString (byte preservation: only the edited s
       const source = '{\n\t"private": true\n}\n';
       const output = yield* PackageJsonFormat.modifyToString(source, ["packageManager"], "pnpm@11.2.0");
       assert.strictEqual(output, '{\n\t"private": true,\n\t"packageManager": "pnpm@11.2.0"\n}\n');
+    })
+  );
+
+  it.effect("deletes a complete item from an inline array", () =>
+    Effect.gen(function* () {
+      const output = yield* PackageJsonFormat.modifyToString('{"files":[1,23]}', ["files", 1], undefined);
+      const decoded = yield* decodeDocument(output);
+      assert.deepStrictEqual(decoded, { files: [1] });
+    })
+  );
+
+  it.effect("reports a missing array parent", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(PackageJsonFormat.modifyToString("{}", ["files", 1], undefined));
+      assertTrue(S.is(PackageJsonModifyError)(error));
     })
   );
 
@@ -133,8 +149,8 @@ describe("PackageJsonFormat.modifyToString (byte preservation: only the edited s
         ["name", "sub"],
         "name is a string, so descending into it as an object is a mismatch"
       );
-      assertTrue(P.hasProperty(error.cause, "_tag"));
-      assert.strictEqual(error.cause._tag, "JsoncModificationError");
+      assertTrue(error.cause instanceof Error);
+      assert.include(error.cause.message, "parent of type string");
     })
   );
 });

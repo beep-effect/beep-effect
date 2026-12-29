@@ -1081,7 +1081,6 @@
         "from": "@beep/lint-rules",
         "allow": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/lint-rules",
           "@beep/schema",
           "@beep/test-runner",
@@ -1090,7 +1089,6 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/lint-rules",
           "@beep/schema",
           "@beep/test-runner",
@@ -1338,7 +1336,6 @@
         "allow": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/npm-spec",
           "@beep/package-json",
@@ -1349,7 +1346,6 @@
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/npm-spec",
           "@beep/package-json",
@@ -1573,7 +1569,6 @@
           "@beep/git",
           "@beep/glob",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/package-json",
           "@beep/repo-cli-kit",
@@ -1594,7 +1589,6 @@
           "@beep/git",
           "@beep/glob",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/package-json",
           "@beep/repo-cli-kit",
@@ -1613,7 +1607,6 @@
         "from": "@beep/repo-configs",
         "allow": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
           "@beep/test-runner",
@@ -1622,7 +1615,6 @@
         ],
         "allowTypeOnly": [
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/repo-configs",
           "@beep/schema",
           "@beep/test-runner",
@@ -1694,7 +1686,6 @@
         "allow": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
@@ -1704,7 +1695,6 @@
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/memfs",
           "@beep/repo-tsconfig",
           "@beep/schema",
@@ -1976,7 +1966,6 @@
         "allow": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/schema",
           "@beep/tsconfig",
           "@beep/utils"
@@ -1984,7 +1973,6 @@
         "allowTypeOnly": [
           "@beep/fc-runs",
           "@beep/identity",
-          "@beep/jsonc",
           "@beep/schema",
           "@beep/tsconfig",
           "@beep/utils"

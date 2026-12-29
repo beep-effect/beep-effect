@@ -1,4 +1,3 @@
-import { Jsonc } from "@beep/jsonc/Jsonc";
 import {
   checkSkills,
   decodeSkillsLockDocumentJson,
@@ -14,6 +13,7 @@ import {
 } from "@beep/repo-cli/commands/Skills";
 import { checkInstalledSkills } from "@beep/repo-cli/test/SharedInternals";
 import { readSkillTree } from "@beep/repo-cli/test/Skills";
+import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec";
 import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { A, O, Str } from "@beep/utils";
@@ -774,9 +774,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("vendored skill trees in
       const repoRoot = yield* findRepoRoot();
       const readFileString23 = yield* fs.readFileString(path.join(repoRoot, "skills-lock.json"));
       const lock = yield* decodeSkillsLockDocumentJson(readFileString23);
-      const argument2 = Jsonc.bind(BiomeFileIncludes);
+      const decodeBiome = decodeJsoncText(BiomeFileIncludes);
       const readFileString7 = yield* fs.readFileString(path.join(repoRoot, "biome.jsonc"));
-      const biome = yield* argument2.decode(readFileString7);
+      const biome = yield* decodeBiome(readFileString7);
       const vendoredTargets = A.flatMap(R.toEntries(lock.skills), ([name, entry]) =>
         entry._tag === "vendored" ? [`.claude/skills/${name}`, `.agents/skills/${name}`] : A.empty<string>()
       );

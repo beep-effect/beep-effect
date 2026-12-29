@@ -59,7 +59,6 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
-    "@beep/jsonc": "workspace:^",
     "@beep/npm-spec": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/utils": "workspace:^",
@@ -68,6 +67,7 @@
   },
   "devDependencies": {
     "@beep/fc-runs": "workspace:^",
+    "@beep/jsonc": "workspace:^",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"
