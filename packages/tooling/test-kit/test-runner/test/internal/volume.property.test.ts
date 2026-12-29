@@ -27,10 +27,15 @@ describe("volume path and byte fidelity", () => {
         assert.strictEqual(realPath2, parsed)
         const readFile3 = yield* fs.readFile(parsed)
         assert.deepStrictEqual(readFile3, bytes)
-        yield* fs.symlink(`/tree/navigation-dir`, "/link")
-        const realPath4 = yield* fs.realPath(`/link/../${name}`)
-        assert.strictEqual(realPath4, parsed)
-        assert.strictEqual(engine.lookup(`/link/${name}`), undefined)
+        yield* fs.makeDirectory("/lexical")
+        yield* fs.symlink("/tree/navigation-dir", "/lexical/link")
+        const throughLink = `/lexical/link/../${name}`
+        const nestedBytes = yield* fs.readFile(throughLink)
+        assert.deepStrictEqual(nestedBytes, bytes)
+        yield* fs.writeFile(`/lexical/${name}`, bytes)
+        const lexical = yield* fs.realPath(throughLink)
+        assert.strictEqual(lexical, `/lexical/${name}`)
+        assert.strictEqual(engine.lookup(`/lexical/link/${name}`), undefined)
       }),
     runs
   )

@@ -62,6 +62,7 @@ import * as Str from "effect/String"
 
 import type { ErrnoCode } from "./errno.ts"
 import { ErrnoException, errnoError } from "./errno.ts"
+import { normalizeAbsolute } from "./seed.ts"
 
 const LocaleNameOrder = Order.make<string>((left, right) => {
   const unnormalizedComparison = Str.localeCompare(right)(left)
@@ -1237,7 +1238,13 @@ const readLink = (volume: Volume) =>
 
 const realPath = (volume: Volume) =>
   Effect.fnUntraced(function* (path: string) {
-    return yield* volume.withState((state) => Effect.map(resolve(state, path, { method: "realPath" }), (_) => _.path))
+    if (Str.includes("\0")(path)) return yield* nullBytePath("realPath")
+    const absolute = normalizeAbsolute(path)
+    return yield* volume.withState((state) =>
+      resolve(state, absolute, { method: "realPath" }).pipe(
+        Effect.mapBoth({ onSuccess: (entry) => entry.path, onFailure: withSystemErrorPath("realPath", path) })
+      )
+    )
   })
 
 const isRootSpelling = (path: string): boolean => path.length > 0 && Str.replace(/\/+$/, "")(path).length === 0
@@ -1465,6 +1472,14 @@ const rename = (volume: Volume) =>
     const method = "rename"
     return yield* volume.mutate(
       Effect.fnUntraced(function* (state) {
+        if (isRootSpelling(oldPath) || isRootSpelling(newPath)) {
+          const rootIsSource = isRootSpelling(oldPath)
+          const other = rootIsSource ? newPath : oldPath
+          if (!isRootSpelling(other)) {
+            yield* resolveParent(state, Str.replace(/\/+$/, "")(other), method, other)
+          }
+          return yield* errnoError(method, rootIsSource ? oldPath : newPath, "EBUSY", "Resource busy")
+        }
         const source = yield* resolveEntry(state, oldPath, method)
         const destinationParent = yield* resolveRenameDestinationParent(state, source, newPath, method)
         // decision: case-folding-in-lookup-entry
