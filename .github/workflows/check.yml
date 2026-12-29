@@ -89,36 +89,6 @@ jobs:
         shell: bash
         run: beep ci change-profile
 
-  pr-size:
-    name: PR Size Label
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - *connect-limit
-      - name: Checkout repository
-        id: checkout
-        continue-on-error: true
-        env:
-          GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
-          GIT_HTTP_LOW_SPEED_TIME: "20"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - *checkout-again
-
-      - name: Setup monorepo CI
-        uses: ./.github/actions/setup-monorepo-ci
-      - name: Replace PR size label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: bun run beep ci pr-size "$PR_NUMBER"
-
   heavy:
     name: Heavy
     needs: [change-profile]
@@ -536,7 +506,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn
@@ -1495,7 +1465,7 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turbo-summary-${{ github.job }}-${{ matrix.id || matrix.partition || 'single' }}
+          name: turbo-summary-${{ github.job }}-${{ matrix.partition || 'single' }}
           path: .turbo/runs/*.json
           retention-days: 7
           if-no-files-found: warn

@@ -1,7 +1,7 @@
 /**
  * Gate run history on the repo CLI's task path: labels and the delta in the
  * console, ingest after the console (AC-H10 replay), the degrade causes
- * (AC-H8), the history queries (AC-H13), the flake-quarantine reconciliation
+ * (AC-H8), the flake-quarantine reconciliation
  * (AC-H11) and resolving where the store lives. The main suites run under
  * Node and Bun on an in-memory store provided through `HistoryStoreBackend`;
  * only a locked and an unreadable SQLite file need Bun (`bun:sqlite`).
@@ -14,22 +14,16 @@ import {
   EventRun,
   GateHistoryTarget,
   GateServicesConfig,
-  gateCommand,
   HistorySetting,
   HistoryStoreBackend,
-  HistoryWhere,
-  historyRunLines,
   historyStoreLayer,
-  itemSeriesLines,
-  listHistoryLines,
   recordEventRun,
   resolveHistoryTarget,
-  showSeriesLines,
 } from "@beep/repo-cli/commands/Gate";
 import { FlakeQuarantineIncident, quarantineHistoryReport, recordQuarantineHistory } from "@beep/repo-cli/test/Quality";
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths";
 import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole";
-import { HistoryItemQuery, HistoryItemSeries, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
+import { HistoryItemQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord";
 import { GateHistoryStore, makeGateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -37,7 +31,6 @@ import { assertNone, assertSome } from "@effect/vitest/utils";
 import * as A from "effect/Array";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
-import * as Command from "effect/cli/Command";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -225,23 +218,6 @@ describe("gate run history on the task path", () => {
         const replay = yield* record(run("r2", 2000, ["adds", "subtracts"])).pipe(backedBy(store));
         assert.strictEqual(replay.output.text, second.output.text);
         assert.strictEqual(replay.exitCode, second.exitCode);
-        const listed = yield* listHistoryLines(
-          "test",
-          HistoryWhere.make({ dir: O.some(PACKAGE_DIR), history: historyAt() })
-        ).pipe(backedBy(store));
-        assert.strictEqual(A.length(listed), 2);
-        // A directory inside the package reads the package's runs, and one in no package reads its own.
-        const nested = yield* listHistoryLines(
-          "test",
-          HistoryWhere.make({ dir: O.some(`${PACKAGE_DIR}/src/internal`), history: historyAt() })
-        ).pipe(backedBy(store));
-        assert.deepStrictEqual(nested, listed);
-        const unpackaged = yield* listHistoryLines(
-          "test",
-          HistoryWhere.make({ dir: O.some("standards"), history: historyAt() })
-        ).pipe(backedBy(store));
-        assert.deepStrictEqual(unpackaged, historyRunLines([]));
-        assert.isTrue(Str.startsWith("r2 feature/a local ")(listed[0] ?? ""), A.join(listed, "\n"));
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
 
@@ -293,67 +269,6 @@ describe("gate run history on the task path", () => {
         assert.deepStrictEqual(
           A.map(errors, (line) => `${line}`),
           ["gate history: run not recorded: Error: store vanished"]
-        );
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("AC-H13: lists a subject's history and shows one item's series by branch", () =>
-      Effect.gen(function* () {
-        const { repoRoot } = yield* workspace();
-        const store = yield* memoryStore;
-        const record = recordEventRun(servicesFor(repoRoot, historyAt()));
-        const where = HistoryWhere.make({
-          dir: O.some(PACKAGE_DIR),
-          branch: O.some("feature/a"),
-          history: historyAt(),
-        });
-        const { listed, series, none } = yield* Effect.gen(function* () {
-          yield* record(run("r1", 1000, ["adds"]));
-          yield* record(run("r2", 2000, []));
-          return {
-            listed: yield* listHistoryLines("test", where),
-            series: yield* showSeriesLines("test", "adds", where),
-            none: yield* showSeriesLines("test", "nothing-matches", where),
-          };
-        }).pipe(backedBy(store));
-        assert.deepStrictEqual(
-          A.map(listed, (line) => A.headNonEmpty(Str.split(line, " "))),
-          ["r2", "r1"]
-        );
-        assert.strictEqual(series[0], `${FILE} > math > adds on feature/a (local)`);
-        assert.isTrue(Str.endsWith("attempt 0: passed; input input-r2")(series[1] ?? ""), A.join(series, "\n"));
-        assert.isTrue(Str.endsWith("attempt 0: failed; input input-r1")(series[2] ?? ""), A.join(series, "\n"));
-        assert.deepStrictEqual(none, itemSeriesLines([]));
-        const off = yield* listHistoryLines(
-          "test",
-          HistoryWhere.make({ history: HistorySetting.cases.HistoryOff.make({}) })
-        );
-        assert.deepStrictEqual(off, ["no history store for this checkout"]);
-        assert.deepStrictEqual(historyRunLines([]), ["no recorded runs"]);
-        const flaky = itemSeriesLines([
-          HistoryItemSeries.make({
-            fingerprint: "k",
-            title: "adds",
-            branch: "feature/a",
-            origin: "local",
-            flaky: true,
-            observations: [],
-          }),
-        ]);
-        assert.isTrue(Str.endsWith(" [flaky]")(flaky[0] ?? ""));
-      }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
-    );
-
-    it.effect("prints through the `gate history` and `gate series` commands", () =>
-      Effect.gen(function* () {
-        const command = Command.runWith(gateCommand, { version: "0.0.0" });
-        yield* command(["history", "test", "--dir", PACKAGE_DIR, "--branch", "feature/a"]);
-        yield* command(["series", "test", "adds", "--dir", PACKAGE_DIR]);
-        const printed = yield* TestConsole.logLines;
-        // Inside Vitest the automatic setting resolves no store.
-        assert.deepStrictEqual(
-          A.map(printed, (line) => `${line}`),
-          ["no history store for this checkout", "no history store for this checkout"]
         );
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     );
@@ -450,7 +365,7 @@ describe("gate run history on the task path", () => {
       })
     );
 
-    it.effect("resolves nothing outside a git checkout, and reads workspace runs outside a package", () =>
+    it.effect("resolves nothing outside a git checkout", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const plain = yield* fs.makeTempDirectoryScoped({ prefix: "gate-history-plain-" });
@@ -463,13 +378,6 @@ describe("gate run history on the task path", () => {
           HistorySetting.cases.HistoryAt.make({ filename: STORE_FILE, config: HistoryConfig.make({}) })
         );
         assertNone(unscoped);
-        const store = yield* memoryStore;
-        const lines = yield* listHistoryLines(
-          "test",
-          HistoryWhere.make({ dir: O.some("."), history: historyAt() })
-        ).pipe(backedBy(store));
-        assert.deepStrictEqual(lines, ["no recorded runs"]);
-        assert.strictEqual(HistoryWhere.make({}).history._tag, "HistoryAuto");
         const defaults = GateServicesConfig.make({
           repoRoot: plain,
           settings: ConsoleSettings.make({ audience: "agent" }),

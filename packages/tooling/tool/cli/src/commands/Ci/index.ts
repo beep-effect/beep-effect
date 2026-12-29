@@ -123,13 +123,6 @@ export * from "./CiLaneRecording.ts";
  */
 export * from "./CiLptAssign.ts";
 /**
- * The main feed lookup: main's newest gate reports at a merge base.
- *
- * @category cli-commands
- * @since 0.0.0
- */
-export * from "./CiMainFeed.ts";
-/**
  * Operational CI schemas and platform service.
  *
  * @category cli-commands

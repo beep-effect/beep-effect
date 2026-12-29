@@ -136,7 +136,7 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     import("../../commands/Lint/index.ts").then((module) => module.lintCommand)
   ),
   groupRoute(
-    { name: "gate", description: "Gate reports: run a gate, print its console from the record, and read its history" },
+    { name: "gate", description: "Gate reports: run a gate, print its console from the record" },
     []
   )(() => import("../../commands/Gate/index.ts").then((module) => module.gateCommand)),
   groupRoute({ name: "laws", description: "Effect governance validation and migration commands" }, ["ts-morph"])(() =>

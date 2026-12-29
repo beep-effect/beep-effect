@@ -5,8 +5,8 @@
  *
  * **Details**
  *
- * The main-feed lookup and `beep ci failures` both download a job's artifact
- * through `GitHubClient` and read it here. Only JSON entries up to 1 MiB
+ * `beep ci failures` downloads a job's artifact
+ * through `GitHubClient` and reads it here. Only JSON entries up to 1 MiB
  * inflate, 8 MiB in all, each counted at the larger of its compressed and
  * declared sizes: an archive declaring more is refused before an entry past
  * the limit inflates, and so is a stored entry whose two sizes differ. A raw

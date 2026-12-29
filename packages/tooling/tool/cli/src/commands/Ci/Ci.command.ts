@@ -28,7 +28,7 @@ import { ciBootstrapCommands } from "./CiBootstrap.command.ts";
 import { ciCompileBinaryCommand } from "./CiCompileBinary.ts";
 import { ciFailuresCommand } from "./CiFailures.ts";
 import { ciGovernanceCommands } from "./CiGovernance.ts";
-import { ciLaneCommand, ciLocalCommand } from "./CiLane.ts";
+import { ciLaneCommand } from "./CiLane.ts";
 import { ciPartitionsCommand } from "./CiPartitions.command.ts";
 import { ciRerunRunnerLossCommand } from "./CiRerunRunnerLoss.ts";
 import { appendStepSummary, CiRunnerOutputsLive } from "./CiRunnerOutputs.ts";
@@ -366,14 +366,12 @@ export const ciCommand = Command.make("ci", {}, () =>
     "- bun run beep ci job-env",
     "- bun run beep ci partitions rebalance [--check] [--write --run <id> [--run <id>...]]",
     "- bun run beep ci patterns [--write]",
-    "- bun run beep ci pr-size <number>",
     "- bun run beep ci prune-apt [sources-dir]",
     "- bun run beep ci runner-resources <lane> <command> [args...]",
     "- bun run beep ci shard-overflow --partitions <json> --callee local|pinned",
     "- bun run beep ci shard-overflow-preflight --webhook-url <url>",
     "- bun run beep ci workflow-lint",
     "- bun run beep ci lane <id> [flags] (or --list)",
-    "- bun run beep ci local [--lanes ids] [--fast] [--affected]",
     "- bun run beep ci rerun-runner-loss --run-id <id> [--attempt n] [--max-attempt n] [--dry-run]",
     "- bun run beep ci task-outcomes --job-name <name> --out <file>",
     "- bun run beep ci unit-timings --partition <id> --coverage-output <dir> --out <file>",
@@ -393,7 +391,6 @@ export const ciCommand = Command.make("ci", {}, () =>
     ciFleetMissedEventCheckCommand,
     ciJobBudgetCommand,
     ciLaneCommand,
-    ciLocalCommand,
     ciPartitionsCommand,
     ciRerunRunnerLossCommand,
     ciShardOverflowPreflightCommand,
