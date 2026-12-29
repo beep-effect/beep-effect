@@ -132,14 +132,9 @@ export default function Home({ searchParams }: HomeProps) {
 
       return (
         <>
-          <script
-            id="oip-json-ld"
-            nonce={nonce}
-            suppressHydrationWarning
-            type="application/ld+json"
-            // oxlint-disable-next-line react/no-danger -- JSON-LD is generated server-side and escaped before injection. Owner: @beep/oip-web. Exit: Next.js ships a JSON-LD script primitive that escapes its payload.
-            dangerouslySetInnerHTML={{ __html: safeJsonScript(makeJsonLdGraph(content)) }}
-          />
+          <script id="oip-json-ld" nonce={nonce} suppressHydrationWarning type="application/ld+json">
+            {safeJsonScript(makeJsonLdGraph(content))}
+          </script>
           <OipHomePage
             contactStatus={contactStatus}
             content={content}
