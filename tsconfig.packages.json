@@ -73,9 +73,6 @@
       "path": "packages/foundation/capability/cli-kit"
     },
     {
-      "path": "packages/foundation/capability/config-file"
-    },
-    {
       "path": "packages/foundation/capability/file-processing"
     },
     {
@@ -103,9 +100,6 @@
       "path": "packages/foundation/modeling/github-commands"
     },
     {
-      "path": "packages/foundation/modeling/github-reporting"
-    },
-    {
       "path": "packages/foundation/modeling/glob"
     },
     {
@@ -119,9 +113,6 @@
     },
     {
       "path": "packages/foundation/modeling/lockfiles"
-    },
-    {
-      "path": "packages/foundation/modeling/managed-section"
     },
     {
       "path": "packages/foundation/modeling/markdown"
@@ -149,9 +140,6 @@
     },
     {
       "path": "packages/foundation/modeling/text"
-    },
-    {
-      "path": "packages/foundation/modeling/toml"
     },
     {
       "path": "packages/foundation/modeling/tsconfig"

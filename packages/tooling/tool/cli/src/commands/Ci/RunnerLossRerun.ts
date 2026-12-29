@@ -13,7 +13,7 @@
  *
  * @since 0.0.0
  */
-import { GitHubMarkdown } from "@beep/github-reporting/GitHubMarkdown";
+
 import { $RepoCliId } from "@beep/identity/packages";
 import { LiteralKit } from "@beep/schema";
 import * as A from "effect/Array";
@@ -25,6 +25,7 @@ import * as Order from "effect/Order";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
 import { classifyNormalizedLog, KnownFailedJobStepConclusion, YeetMonitorFlakeClass } from "./FlakeClass.ts";
+import { summaryTable } from "./internal/SummaryTable.ts";
 import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts";
 import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./WorkflowJobs.ts";
 
@@ -980,7 +981,7 @@ export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): str
     ...A.map(decision.otherFailedJobs, (job) => jobRow(job, "not chosen: not runner loss")),
   ];
   const table = A.isReadonlyArrayNonEmpty(rows)
-    ? ["", GitHubMarkdown.table(["Job", "Id", "Runner", "Failure", "Reruns", "Action"], rows)]
+    ? ["", summaryTable(["Job", "Id", "Runner", "Failure", "Reruns", "Action"], rows)]
     : A.empty<string>();
   const lines = [
     "## Runner-loss rerun",

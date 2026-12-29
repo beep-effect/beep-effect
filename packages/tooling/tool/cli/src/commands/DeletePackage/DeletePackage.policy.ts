@@ -293,34 +293,20 @@ const REFUSAL_RULES: ReadonlyArray<RefusalRule> = [
       })
     ),
   (_target, _report, policy) =>
-    refuseWhen(policy.cascade && !policy.cascadeClosureAllowed, () =>
-      DeletePackageRefusal.cases.hard.make({
-        kind: "cascade-boundary",
-        detail: "Cascade closure includes a target outside the allowed explicit set.",
-      })
-    ),
-  (_target, _report, policy) =>
     refuseWhen(policy.skipBaselines && policy.inCi, () =>
       DeletePackageRefusal.cases.hard.make({
         kind: "ci-skip-baselines",
         detail: "--skip-baselines is forbidden in CI.",
       })
     ),
-  (_target, _report, policy) =>
-    refuseWhen(policy.pruneCatalog && !policy.catalogUniquenessProven, () =>
-      DeletePackageRefusal.cases.hard.make({
-        kind: "catalog-uniqueness",
-        detail: "--prune-catalog requires proof that no survivor lists the dependency.",
-      })
-    ),
   (_target, report, policy) =>
     pipe(
       A.findFirst(report.hits, (hit) => Str.equivalence(hit.kind, "packet")),
-      O.filter(() => !policy.rewritePackets && !policy.allowStalePackets),
+      O.filter(() => !policy.allowStalePackets),
       O.map((packetHit) =>
         DeletePackageRefusal.cases.soft.make({
           kind: "packet-claim",
-          detail: `Packet reference remains at ${packetHit.file}; pass --rewrite-packets or --allow-stale-packets.`,
+          detail: `Packet reference remains at ${packetHit.file}; pass --allow-stale-packets.`,
         })
       )
     ),

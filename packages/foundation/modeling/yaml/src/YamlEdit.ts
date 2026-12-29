@@ -10,7 +10,7 @@
  *
  * `YamlEdit`, `YamlRange`, `YamlPath`, `YamlSegment` and
  * `YamlFormattingOptions` are bound by the cross-package parity convention:
- * they are structurally identical to their `Jsonc*`, `Toml*` and `Markdown*`
+ * they are structurally identical to their `Jsonc*` and `Markdown*`
  * counterparts (same field names, types, optionality and semantics) so
  * consumer code can be written once over "a document codec's Edit/Range/Path".
  *
@@ -98,8 +98,8 @@ export class YamlRange extends S.Opaque<YamlRange, { readonly brand: unique symb
 /**
  * **Details**
  *
- * Structurally identical to the edit shape of `@beep/jsonc`,
- * `@beep/toml` and `@beep/markdown` (same field names, types and
+ * Structurally identical to the edit shape of `@beep/jsonc` and
+ * `@beep/markdown` (same field names, types and
  * semantics), so consumer code can be written once over "a document codec's
  * Edit/Range/Path".
  *

@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `d93b0e7169d2ab0b8fa2b40c8e1e482c49ea874522c510f45afc1386b6923114`
+Corpus admission SHA-256: `e710c3f1ea3a24b6308d59aa5e564270a22a358c04cef888a167c087fee75bca`
 
 ## Documentation-only heads
 
@@ -54,3 +54,15 @@ dependency and the two model suites leave their shards. This changes the law-pra
 repo-cli-1 through repo-cli-14 and unit-a through unit-h rows. Only unit-h has
 more disagreements, since the Markdown suite no longer selects that shard.
 Coverage, integration and security rows stay the same.
+
+## TOML package ownership
+
+Head c4562ef4ec31 includes the former TOML date-time source. Its path no longer has a workspace
+owner, so the test plan now includes the law-practice shard as the route already did. This removes
+one disagreement from that shard. All other groups are unchanged.
+
+## Retired foundation packages
+
+Config-file belonged to unit-b and managed-section to unit-e. Removing those owners
+and their dependency edges changes which historical paths select unit tests. The
+eight unit partitions and law-practice move. CLI, integration and security rows stay fixed.

@@ -1437,10 +1437,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "A fresh service app",
             ]);
 
-            const check = yield* syncTsconfigAtRoot(
-              rootDir,
-              TsconfigSyncRunOptionsCheck.make({ mode: "check", filter: undefined, verbose: false })
-            );
+            const check = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" }));
             expect(check.changedFiles).toBe(0);
             const readJsoncFile58 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"));
             const rootPaths = yield* decodeTsconfigPaths(readJsoncFile58);

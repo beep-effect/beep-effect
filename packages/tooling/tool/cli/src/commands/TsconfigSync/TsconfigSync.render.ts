@@ -24,7 +24,6 @@ const renderChanges = Effect.fn(function* (
   if (A.isReadonlyArrayEmpty(changes)) {
     yield* TsconfigSyncModeMatch(mode, {
       check: () => Console.log("tsconfig-sync: no drift detected"),
-      "dry-run": () => Console.log("tsconfig-sync: dry-run found no changes"),
       sync: () => Console.log("tsconfig-sync: all files already in sync"),
     });
     return;
@@ -32,7 +31,6 @@ const renderChanges = Effect.fn(function* (
 
   const prefix = TsconfigSyncModeMatch(mode, {
     check: () => "tsconfig-sync: drift detected",
-    "dry-run": () => "tsconfig-sync: dry-run planned changes",
     sync: () => "tsconfig-sync: applied changes",
   });
 

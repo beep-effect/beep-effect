@@ -11,8 +11,8 @@ Upstream paths map onto this package as follows: `packages/markdown/` is
 package and exported as the `@beep/markdown/conformance/*` JSON subpaths; each
 corpus directory's `VENDORED.md` is the pin file the Testing section mentions,
 and the pathological cases stay test-only at `test/support/pathological/`) and
-`__test__/tools/` at `scripts/`. `@effected/markdown` is `@beep/markdown`, and `@effected/yaml`,
-`@effected/toml` and `@effected/jsonc` are `@beep/yaml`, `@beep/toml` and
+`__test__/tools/` at `scripts/`. `@effected/markdown` is `@beep/markdown`, and `@effected/yaml`
+and `@effected/jsonc` are `@beep/yaml` and
 `@beep/jsonc`.
 The upstream `pnpm` commands below do not apply; run `bun run test` and
 `bun run check` in this directory, or

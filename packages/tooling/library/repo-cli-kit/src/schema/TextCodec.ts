@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * The `decode*TextWith` helpers parse text with the `@beep/yaml` and `@beep/toml`
+ * The `decode*TextWith` helpers parse text with the `@beep/yaml` and `effect/encoding/Toml`
  * engines, the one parser each format has in this repo, and decode
  * the parsed value into a target schema; a parse failure surfaces as the same
  * `SchemaError` a schema codec would raise. Workflow files, docker-compose
@@ -13,9 +13,9 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import { Toml } from "@beep/toml/Toml";
 import { Yaml } from "@beep/yaml/Yaml";
 import * as Effect from "effect/Effect";
+import * as Toml from "effect/encoding/Toml";
 import * as S from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
@@ -32,7 +32,7 @@ const parseYamlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
   Yaml.parse(text).pipe(Effect.mapError(invalidInput("YAML")));
 
 const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
-  Toml.parse(text).pipe(Effect.mapError(invalidInput("TOML")));
+  Effect.fromResult(Toml.parse(text)).pipe(Effect.mapError(invalidInput("TOML")));
 
 /**
  * Build a decoder from YAML text through a target decoder.
@@ -69,7 +69,7 @@ export const decodeYamlTextWith =
  *
  * **Details**
  *
- * Parses with `@beep/toml`, then runs `decode` on the parsed value.
+ * Parses with `effect/encoding/Toml`, then runs `decode` on the parsed value.
  * Malformed TOML fails with a `SchemaError` whose message starts with
  * `Invalid TOML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *

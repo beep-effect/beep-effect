@@ -480,24 +480,10 @@
   "@beep/glob/internal/*": [
     "./packages/foundation/modeling/glob/src/internal/*"
   ],
-  "@beep/managed-section": [
-    "./packages/foundation/modeling/managed-section/src/index.ts"
-  ],
-  "@beep/managed-section/*": [
-    "./packages/foundation/modeling/managed-section/src/*"
-  ],
-  "@beep/managed-section/internal/*": [
-    "./packages/foundation/modeling/managed-section/src/internal/*"
-  ],
   "@beep/memfs": ["./packages/tooling/test-kit/memfs/src/index.ts"],
   "@beep/memfs/*": ["./packages/tooling/test-kit/memfs/src/*"],
   "@beep/memfs/internal/*": [
     "./packages/tooling/test-kit/memfs/src/internal/*"
-  ],
-  "@beep/toml": ["./packages/foundation/modeling/toml/src/index.ts"],
-  "@beep/toml/*": ["./packages/foundation/modeling/toml/src/*"],
-  "@beep/toml/internal/*": [
-    "./packages/foundation/modeling/toml/src/internal/*"
   ],
   "@beep/yaml": ["./packages/foundation/modeling/yaml/src/index.ts"],
   "@beep/yaml/*": ["./packages/foundation/modeling/yaml/src/*"],
@@ -528,15 +514,6 @@
   "@beep/markdown/internal/*": [
     "./packages/foundation/modeling/markdown/src/internal/*"
   ],
-  "@beep/github-reporting": [
-    "./packages/foundation/modeling/github-reporting/src/index.ts"
-  ],
-  "@beep/github-reporting/*": [
-    "./packages/foundation/modeling/github-reporting/src/*"
-  ],
-  "@beep/github-reporting/internal/*": [
-    "./packages/foundation/modeling/github-reporting/src/internal/*"
-  ],
   "@beep/repo-tsconfig": [
     "./packages/tooling/library/repo-tsconfig/src/index.ts"
   ],
@@ -550,13 +527,6 @@
   "@beep/package-json/*": ["./packages/foundation/modeling/package-json/src/*"],
   "@beep/package-json/internal/*": [
     "./packages/foundation/modeling/package-json/src/internal/*"
-  ],
-  "@beep/config-file": [
-    "./packages/foundation/capability/config-file/src/index.ts"
-  ],
-  "@beep/config-file/*": ["./packages/foundation/capability/config-file/src/*"],
-  "@beep/config-file/internal/*": [
-    "./packages/foundation/capability/config-file/src/internal/*"
   ],
   "@beep/lockfiles": ["./packages/foundation/modeling/lockfiles/src/index.ts"],
   "@beep/lockfiles/*": ["./packages/foundation/modeling/lockfiles/src/*"],
