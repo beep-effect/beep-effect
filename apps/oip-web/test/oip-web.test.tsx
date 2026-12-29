@@ -60,6 +60,7 @@ import {
 import { OipAtomProvider } from "@/runtime/OipAtomProvider"
 
 import { HeroClipMedia } from "../src/components/HeroVideo.tsx"
+import { MediaQueryListFixture } from "./MediaQueryList.fixture"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -155,21 +156,8 @@ const formContactRequest = (formData = contactFormData()) =>
     method: "POST"
   })
 
-const mockMediaQueryList = (matches: boolean): MediaQueryList => ({
-  addEventListener: vi.fn(),
-  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-  addListener: vi.fn(),
-  dispatchEvent: vi.fn(),
-  matches,
-  media: "(prefers-reduced-motion: reduce)",
-  onchange: null,
-  removeEventListener: vi.fn(),
-  // oxlint-disable-next-line typescript/no-deprecated -- MediaQueryList compatibility mock must implement its legacy DOM members. Owner: @beep/oip-web. Exit: lib.dom drops the deprecated MediaQueryList listener members.
-  removeListener: vi.fn()
-})
-
 const mockMatchMedia = (matches: boolean) => {
-  const spy = vi.spyOn(window, "matchMedia").mockImplementation(() => mockMediaQueryList(matches))
+  const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => new MediaQueryListFixture(query, matches))
   return () => spy.mockRestore()
 }
 
