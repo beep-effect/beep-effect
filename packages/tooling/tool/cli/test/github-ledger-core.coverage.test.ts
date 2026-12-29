@@ -1,6 +1,5 @@
 import { RateLimitObservation, RateLimitSnapshot } from "@beep/github/Resilience";
 import { MemoryFileSystem } from "@beep/memfs/MemoryFileSystem";
-import { writePrivateFile } from "@beep/repo-cli/test/Palantiri";
 import {
   BucketKey,
   ConfiguredGithubIdentity,
@@ -35,6 +34,7 @@ import {
   tokenHashLabel,
   UNRESOLVED_IDENTITY,
   withGithubLedger,
+  writePrivateFile,
 } from "@beep/repo-cli/test/SharedInternals";
 import { describe, expect, it } from "@effect/vitest";
 import { assertSome, deepStrictEqual } from "@effect/vitest/utils";
@@ -509,13 +509,13 @@ describe("writePrivateFile", () => {
     it.effect("writes an owner-only file in an owner-only directory", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        yield* writePrivateFile("/state/palantiri/hot.json", "{}");
-        const written = yield* fs.readFileString("/state/palantiri/hot.json");
+        yield* writePrivateFile("/state/github/hot.json", "{}");
+        const written = yield* fs.readFileString("/state/github/hot.json");
         expect(written).toBe("{}");
-        const file = yield* fs.stat("/state/palantiri/hot.json");
-        const directory = yield* fs.stat("/state/palantiri");
+        const file = yield* fs.stat("/state/github/hot.json");
+        const directory = yield* fs.stat("/state/github");
         expect([file.mode & 0o777, directory.mode & 0o777]).toStrictEqual([0o600, 0o700]);
-        const entries = yield* fs.readDirectory("/state/palantiri");
+        const entries = yield* fs.readDirectory("/state/github");
         expect(entries).toStrictEqual(["hot.json"]);
       })
     );
@@ -525,9 +525,9 @@ describe("writePrivateFile", () => {
     it.effect("removes its temporary file when the rename fails", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const error = yield* Effect.flip(writePrivateFile("/state/palantiri/hot.json", "{}"));
+        const error = yield* Effect.flip(writePrivateFile("/state/github/hot.json", "{}"));
         expect(error.reason._tag).toBe("PermissionDenied");
-        const entries = yield* fs.readDirectory("/state/palantiri");
+        const entries = yield* fs.readDirectory("/state/github");
         expect(entries).toStrictEqual([]);
       })
     );

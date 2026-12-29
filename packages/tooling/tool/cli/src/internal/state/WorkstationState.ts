@@ -2,7 +2,7 @@
  * Where workstation-scoped, repository-partitioned agent state lives: one
  * directory under the beep state root per store, one JSON Lines file per
  * checkout repository inside it, on any Git host. Shared by the PR-session
- * registry, the session stores and the fleet state.
+ * registry, the review log and the fleet state.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -16,7 +16,6 @@ import * as Effect from "effect/Effect";
 import { identity, pipe } from "effect/Function";
 import * as O from "effect/Option";
 import * as S from "effect/Schema";
-import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
 import type * as PlatformError from "effect/PlatformError";
 
@@ -218,46 +217,6 @@ export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutR
 };
 
 /**
- * Codec between the `host/owner/name` spelling and a {@link CheckoutRepository}.
- *
- * **Details**
- *
- * Decoding lower-cases the text; a spelling without exactly three non-empty
- * segments fails. Encoding writes `host/owner/name`.
- *
- * **Example** (Decode a slug)
- *
- * ```ts
- * import { CheckoutRepositorySlug } from "@beep/repo-cli/test/SharedInternals"
- * import * as O from "effect/Option"
- * import * as S from "effect/Schema"
- *
- * const decoded = S.decodeUnknownOption(CheckoutRepositorySlug)("GitLab.example.com/team/app")
- * console.log(O.getOrNull(decoded)?.host) // "gitlab.example.com"
- * console.log(O.isNone(S.decodeUnknownOption(CheckoutRepositorySlug)("team/app"))) // true
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const CheckoutRepositorySlug = S.String.pipe(
-  S.decodeTo(
-    CheckoutRepository,
-    SchemaTransformation.transform({
-      decode: (slug: string): CheckoutRepositoryKey => {
-        const [host, ...path] = Str.split(Str.toLowerCase(Str.trim(slug)), "/");
-        return { host, owner: O.getOrElse(A.head(path), () => ""), name: A.join(A.drop(path, 1), "/") };
-      },
-      encode: (repository: CheckoutRepositoryKey): string =>
-        `${repository.host}/${repository.owner}/${repository.name}`,
-    })
-  ),
-  $I.annoteSchema("CheckoutRepositorySlug", {
-    description: "The host/owner/name spelling of a checkout repository.",
-  })
-);
-
-/**
  * Resolve a store's directory: an explicit override variable first, then
  * `$XDG_STATE_HOME/beep/<store>`, then `$HOME/.local/state/beep/<store>`.
  *
@@ -273,7 +232,7 @@ export const CheckoutRepositorySlug = S.String.pipe(
  * import { resolveWorkstationStateDir } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(resolveWorkstationStateDir({ override: "BEEP_SESSION_STATE_ROOT", store: "sessions" }))) // true
+ * console.log(Effect.isEffect(resolveWorkstationStateDir({ override: "BEEP_EFFECT_ADVICE_STATE_ROOT", store: "effect-advice" }))) // true
  * ```
  *
  * @param options - The override environment variable and the store name under the beep root.
@@ -291,32 +250,11 @@ export const resolveWorkstationStateDir = Effect.fn("WorkstationState.resolveDir
   return `${stateHome}/beep/${options.store}`;
 });
 
-/**
- * A per-repository state file kept beside the plain `<key>.jsonl` file in the
- * same directory, named `<key>.<variant>.jsonl`.
- *
- * **Example** (List the variants)
- *
- * ```ts
- * import { StateFileVariant } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(StateFileVariant.literals) // ["presence", "rulings"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const StateFileVariant = LiteralKit(["presence", "rulings"]).pipe(
+const StateFileVariant = LiteralKit(["presence", "rulings"]).pipe(
   $I.annoteSchema("StateFileVariant", {
     description: "A per-repository state file named <key>.<variant>.jsonl beside the plain <key>.jsonl file.",
   })
 );
-
-/**
- * @category models
- * @since 0.0.0
- */
-export type StateFileVariant = typeof StateFileVariant.Type;
 
 const delimiterAmbiguous = (segment: string): boolean =>
   Str.includes("__")(segment) || Str.startsWith("_")(segment) || Str.endsWith("_")(segment);
@@ -340,7 +278,7 @@ const stateKeySegment = (segment: string): string =>
  * A segment that could blur the `__` delimiter (one containing `__`, or
  * starting or ending with `_`) has each `_` written as `%5F`, so
  * `team__app/repo` and `team/app__repo` get different keys. A segment ending
- * in a {@link StateFileVariant} suffix (`.presence`, `.rulings`) has each `.`
+ * in a reserved suffix (`.presence`, `.rulings`) has each `.`
  * written as `%2E`, so the plain file of `team/repo.presence` is not the
  * presence file of `team/repo`. Segments cannot contain `%`, so an escaped
  * key never equals a plain one, and every other repository, GitHub's
@@ -387,31 +325,6 @@ export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): s
  */
 export const repositoryJsonLinesFileName = (repository: CheckoutRepositoryKey): string =>
   `${checkoutRepositoryStateKey(repository)}.jsonl`;
-
-/**
- * The file name of a {@link StateFileVariant} kept beside a repository's
- * plain JSON Lines file: `host__owner__name.<variant>.jsonl`. No variant
- * file of one repository shares a name with the plain or variant file of
- * another.
- *
- * **Example** (Name a presence file)
- *
- * ```ts
- * import { repositoryVariantFileName } from "@beep/repo-cli/test/SharedInternals"
- *
- * console.log(repositoryVariantFileName("presence")({ host: "github.com", owner: "beep-effect", name: "beep-effect" }))
- * // "github.com__beep-effect__beep-effect.presence.jsonl"
- * ```
- *
- * @param variant - Which variant file to name.
- * @returns A function from the repository to the file name.
- * @category formatting
- * @since 0.0.0
- */
-export const repositoryVariantFileName =
-  (variant: StateFileVariant) =>
-  (repository: CheckoutRepositoryKey): string =>
-    `${checkoutRepositoryStateKey(repository)}.${variant}.jsonl`;
 
 /**
  * Treat a missing state file as empty history and map every other platform

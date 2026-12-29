@@ -830,11 +830,6 @@
       "classification": "production"
     },
     {
-      "path": "packages/tooling/library/palantiri/package.json",
-      "source": "dependency-graph",
-      "classification": "production"
-    },
-    {
       "path": "packages/tooling/library/qa-capture/package.json",
       "source": "dependency-graph",
       "classification": "production"

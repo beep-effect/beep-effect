@@ -217,9 +217,6 @@
       "path": "packages/tooling/library/mcpb-kit"
     },
     {
-      "path": "packages/tooling/library/palantiri"
-    },
-    {
       "path": "packages/tooling/library/repo-cli-kit"
     },
     {

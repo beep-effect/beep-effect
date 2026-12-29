@@ -12,6 +12,7 @@ import { findRepoRoot } from "@beep/repo-utils";
 import { it } from "@beep/test-runner";
 import { expect } from "@effect/vitest";
 import * as A from "effect/Array";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -216,6 +217,26 @@ it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
       expect(afterInterruption).toEqual([]);
     })
   );
+  it.effect("records Codex and unknown harnesses with the existing advice codec", () =>
+    Effect.gen(function* () {
+      const { root, advice, recordLines } = yield* fixture;
+      const service = yield* EffectReview;
+      yield* writeFixtureFile(root, "packages/demo/src/Added.ts", demoLines(12));
+      for (const env of [{ CODEX_THREAD_ID: "thread" }, {}]) {
+        yield* service.review(root, O.none()).pipe(
+          Effect.provideService(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromEnv({
+              env: { ...env, BEEP_EFFECT_ADVICE_STATE_ROOT: advice },
+            })
+          )
+        );
+      }
+      const lines = yield* recordLines;
+      const decoded = yield* Effect.forEach(lines, EffectAdviceLineJson.decode, { concurrency: 1 });
+      expect(decoded).toMatchObject([{ harness: "codex" }, { harness: "unknown" }]);
+    })
+  );
 
   it.effect("records runs, suggestions and answers without a home path, user name or session id", () =>
     Effect.gen(function* () {
@@ -391,13 +412,16 @@ it.layer(BrokenDiskLayer, { timeout: "120 seconds" })((it) => {
           outcome: { _tag: "kept" },
         })
       );
-      yield* writeFixtureFile(advice, ADVICE_FILE, `${line}\n`);
+      yield* writeFixtureFile(advice, ADVICE_FILE, `broken\n${line}\n`);
       const earlier = yield* TestConsole.warnLines;
       yield* service.answer(root, "0a1b2c3d", "left").pipe(withAdviceRecord({ advice }));
       const lines = yield* recordLines;
-      expect(lines).toEqual([line]);
+      expect(lines).toEqual(["broken", line]);
       const warnings = yield* TestConsole.warnLines;
-      expect(A.drop(warnings, A.length(earlier))).toEqual([expect.stringContaining("[effect-idioms] not recorded: ")]);
+      expect(A.drop(warnings, A.length(earlier))).toEqual([
+        "[effect-idioms] skipped 1 corrupt advice line(s)",
+        expect.stringContaining("[effect-idioms] not recorded: "),
+      ]);
     })
   );
 });

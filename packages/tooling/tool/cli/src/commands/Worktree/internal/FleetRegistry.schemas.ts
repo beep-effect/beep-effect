@@ -2,9 +2,7 @@
  * Schema-first models for the authored fleet registry and its joined views.
  *
  * The registry authors only what git cannot derive: a checkout's seat role,
- * owning seat, drain status and retention exemption. Lane, branch, PR and
- * session state are never authored here; the joined view reads them from the
- * session ledger's latest row for the checkout.
+ * owning seat, drain status and retention exemption.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -15,7 +13,6 @@ import { GitObjectId } from "@beep/schema/Conformance";
 import { LiteralKit } from "@beep/schema/LiteralKit";
 import * as Effect from "effect/Effect";
 import * as S from "effect/Schema";
-import { SessionLedgerRow, SessionLedgerState } from "../../Session/Session.schemas.ts";
 import { FleetCheckout, FleetCheckoutKind, FleetLiveness, FleetSnapshot } from "../Worktree.schemas.ts";
 import { ConfiguredFleetRoots } from "./FleetRoots.schemas.ts";
 
@@ -163,10 +160,9 @@ export class FleetRegistryDocument extends S.Opaque<FleetRegistryDocument, { rea
 ) {}
 
 /**
- * One compact `fleet --join` row: mirror facts beside registry facts and the
- * session ledger's latest `lane`, `pr` and `state`.
+ * One compact `fleet --join` row: mirror facts beside registry facts.
  *
- * **Example** (A checkout with no ledger history)
+ * **Example** (A checkout)
  *
  * ```ts
  * import { FleetJoinedRow } from "@beep/repo-cli/test/Worktree"
@@ -181,9 +177,6 @@ export class FleetRegistryDocument extends S.Opaque<FleetRegistryDocument, { rea
  *   owningSeat: null,
  *   drainStatus: "active",
  *   retentionExempt: false,
- *   lane: null,
- *   pr: null,
- *   state: null,
  * })
  * console.log(row.seatRole) // "legacy"
  * ```
@@ -202,12 +195,9 @@ export class FleetJoinedRow extends S.Opaque<FleetJoinedRow, { readonly brand: u
     owningSeat: S.NullOr(S.String),
     drainStatus: FleetDrainStatus,
     retentionExempt: S.Boolean,
-    lane: S.NullOr(S.String),
-    pr: S.NullOr(S.Finite),
-    state: S.NullOr(SessionLedgerState),
   }).pipe(
     $I.annoteSchema("FleetJoinedRow", {
-      description: "Compact joined fleet row: mirror facts, registry facts and the latest session-ledger facts.",
+      description: "Compact joined fleet row: mirror and registry facts.",
     })
   )
 ) {}
@@ -215,7 +205,7 @@ export class FleetJoinedRow extends S.Opaque<FleetJoinedRow, { readonly brand: u
 /**
  * The `fleet describe <checkout>` expansion of one joined row.
  *
- * **Example** (A description is built from the mirror row, registry row and ledger tail)
+ * **Example** (A description is built from the mirror and registry rows)
  *
  * ```ts
  * import { FleetCheckoutDescription } from "@beep/repo-cli/test/Worktree"
@@ -230,10 +220,9 @@ export class FleetCheckoutDescription extends S.Opaque<FleetCheckoutDescription,
   S.Struct({
     checkout: FleetCheckout,
     registry: FleetRegistryRow,
-    ledger: S.Array(SessionLedgerRow),
   }).pipe(
     $I.annoteSchema("FleetCheckoutDescription", {
-      description: "Full mirror record, registry row and latest session-ledger rows for one fleet checkout.",
+      description: "Full mirror record and registry row for one fleet checkout.",
     })
   )
 ) {}
@@ -271,8 +260,7 @@ export class FleetAdoptionCandidate extends S.Opaque<FleetAdoptionCandidate, { r
 
 /**
  * Everything the joined views read from one scan: the roots, the mirror
- * snapshot, the persisted registry, the rows this scan adopted, and the
- * repository's session-ledger rows.
+ * snapshot, the persisted registry and the rows this scan adopted.
  *
  * **Example** (Reference the model)
  *
@@ -291,10 +279,9 @@ export class FleetJoin extends S.Opaque<FleetJoin, { readonly brand: unique symb
     snapshot: FleetSnapshot,
     registry: FleetRegistryDocument,
     adopted: S.Array(FleetRegistryRow),
-    ledger: S.Array(SessionLedgerRow),
   }).pipe(
     $I.annoteSchema("FleetJoin", {
-      description: "Roots, mirror snapshot, persisted registry, adopted rows and ledger rows read by one joined scan.",
+      description: "Roots, mirror snapshot, persisted registry, adopted rows read by one joined scan.",
     })
   )
 ) {}

@@ -393,7 +393,7 @@ The fleet is every checkout that shares this repository's origin: each clone
 and every linked worktree registered to it, wherever it lives (the sibling
 `-worktrees` root, `<clone>/.claude/worktrees/<name>`, and the lanes
 T3 Code and Codex create under their own home-directory worktree roots). `bun run beep worktree fleet` derives it read-only;
-`--join` adds the registry and session-ledger facts.
+`--join` adds the registry facts.
 
 - **Seat**: a long-lived checkout with an authored, workload-named role:
   `main` (the operator's editor seat), `ops` (timers), `review`, `research`
@@ -413,7 +413,7 @@ what git cannot derive: seat role, owning seat, drain status
 a draining checkout (`drainingSince`, `drainingHead`). Discovery roots come
 from `BEEP_FLEET_ROOTS`, then `roots.json` beside the registry, then the
 projects directory holding the main checkout. `fleet --join` adopts unknown
-checkouts; `fleet describe <checkout>` shows one row with its ledger tail.
+checkouts; `fleet describe <checkout>` shows the mirror record and registry row.
 
 **Cleanup.** Workstation timers run `agent-temp-clean checkouts`. Run it without
 `--apply` to preview which checkouts it would remove.

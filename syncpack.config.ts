@@ -5,9 +5,7 @@ const heldDependencies = [
   "@distilled.cloud/**",
   "@electric-sql/pglite",
   "@oxlint/plugins",
-  "detailed-xml-validator",
   "fallow",
-  "fast-xml-validator",
   "oxlint",
 ];
 

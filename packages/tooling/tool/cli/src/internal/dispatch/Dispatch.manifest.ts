@@ -154,20 +154,9 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     import("../../commands/Laws/index.ts").then((module) => module.lawsCommand)
   ),
   groupRoute(
-    { name: "models", description: "Check every routing surface against the operator model manifest" },
-    []
-  )(() => import("../../commands/Models/index.ts").then((module) => module.modelsCommand)),
-  groupRoute(
     { name: "orchestrator", description: "Show, take and pass on the orchestrator role of this workstation." },
     []
   )(() => import("../../commands/Orchestrator/index.ts").then((module) => module.orchestratorCommand)),
-  groupRoute(
-    {
-      name: "palantiri",
-      description: "Agent-facing observability parcels: quota headroom, lane reds, host pressure and more",
-    },
-    ["memory-stats"]
-  )(() => import("../../commands/Palantiri/index.ts").then((module) => module.palantiriCommand)),
   groupRoute({ name: "quality", description: "Repository operational quality commands" }, ["fs-utils", "memory-stats"])(
     () => import("../../commands/Quality/index.ts").then((module) => module.qualityCommand)
   ),
@@ -179,21 +168,6 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
     { name: "runners", description: "CI runner image operations" },
     []
   )(() => import("../../commands/Runners/index.ts").then((module) => module.runnersCommand)),
-  groupRoute(
-    {
-      name: "session",
-      description: "Record and read where harness sessions stopped across every clone on this machine",
-    },
-    []
-  )(() => import("../../commands/Session/index.ts").then((module) => module.sessionCommand)),
-  groupRoute(
-    {
-      name: "accounts",
-      description:
-        "Live screen of every Claude, Codex, SuperGrok, and Muse account: which one to use next, per provider",
-    },
-    []
-  )(() => import("../../commands/Accounts/index.ts").then((module) => module.accountsCommand)),
   groupRoute(
     { name: "create-package", description: "Create a new package or app workspace following Effect v4 conventions" },
     ["fs-utils", "ts-morph"]

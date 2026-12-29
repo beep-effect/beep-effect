@@ -24,10 +24,10 @@ import * as Random from "effect/Random";
  * **Example** (Build the write effect)
  *
  * ```ts
- * import { writePrivateFile } from "@beep/repo-cli/test/Palantiri"
+ * import { writePrivateFile } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.isEffect(writePrivateFile("/state/palantiri/hot.json", "{}"))) // true
+ * console.log(Effect.isEffect(writePrivateFile("/state/hot.json", "{}"))) // true
  * ```
  *
  * @param file - Absolute path of the file to replace.

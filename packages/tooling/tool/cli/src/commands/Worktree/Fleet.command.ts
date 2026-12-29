@@ -24,7 +24,6 @@ import * as Console from "effect/Console";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { dual } from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -34,7 +33,6 @@ import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
 import * as Str from "effect/String";
-import { layerSessionLedgerLive } from "../Session/SessionLedger.service.ts";
 import { detectCheckoutRepository } from "../Yeet/internal/ProvenanceFooter.ts";
 import { FleetMirrorService, FleetMirrorServiceLive } from "./Fleet.service.ts";
 import {
@@ -54,7 +52,6 @@ import {
 import { WorktreeCommandError } from "./Worktree.errors.ts";
 import { FleetScanOptions } from "./Worktree.schemas.ts";
 import type { CheckoutRepository } from "../../internal/state/WorkstationState.ts";
-import type { SessionLedgerRow } from "../Session/Session.schemas.ts";
 import type { ConfiguredFleetRoots } from "./internal/FleetRoots.schemas.ts";
 import type {
   FleetCheckout,
@@ -377,7 +374,7 @@ const rootsLabel = (roots: ConfiguredFleetRoots): string =>
 /**
  * Render one compact `fleet --join` row.
  *
- * **Example** (A legacy clone with no ledger history)
+ * **Example** (A legacy clone)
  *
  * ```ts
  * import { fleetJoinedRowLine, FleetJoinedRow } from "@beep/repo-cli/test/Worktree"
@@ -393,28 +390,20 @@ const rootsLabel = (roots: ConfiguredFleetRoots): string =>
  *     owningSeat: null,
  *     drainStatus: "active",
  *     retentionExempt: false,
- *     lane: null,
- *     pr: null,
- *     state: null,
  *   })
  * )
  * console.log(line.startsWith("- /p/beep-effect0")) // true
  * ```
  *
  * @param row - The joined row to render.
- * @returns One line: identity, mirror facts, registry facts, then ledger facts.
+ * @returns One line: identity, mirror facts, registry facts.
  * @category formatting
  * @since 0.0.0
  */
 export const fleetJoinedRowLine = (row: FleetJoinedRow): string =>
   `- ${row.path} [${row.kind}] ${valueOrDash(row.branch)} ${row.liveness} dirty=${countLabel(row.dirtyCount)}` +
   `  role=${row.seatRole} seat=${valueOrDash(row.owningSeat)} drain=${row.drainStatus}` +
-  `${row.retentionExempt ? " exempt" : ""}` +
-  `  lane=${valueOrDash(row.lane)} pr=${row.pr === null ? "-" : `#${row.pr}`} state=${valueOrDash(row.state)}`;
-
-const ledgerRowLine = (row: SessionLedgerRow): string =>
-  `    ${DateTime.formatIso(row.recordedAt)} ${row.state} lane=${row.lane} branch=${row.branch}` +
-  ` pr=${O.match(row.pr, { onNone: () => "-", onSome: (pr) => `#${pr}` })} next: ${row.next}`;
+  `${row.retentionExempt ? " exempt" : ""}`;
 
 /**
  * Render a `fleet describe` expansion as report lines.
@@ -428,7 +417,7 @@ const ledgerRowLine = (row: SessionLedgerRow): string =>
  * ```
  *
  * @param description - The expansion to render.
- * @returns The mirror lines, the registry line, then one line per ledger row.
+ * @returns The mirror lines and the registry line.
  * @category formatting
  * @since 0.0.0
  */
@@ -438,8 +427,6 @@ export const fleetDescriptionLines = (description: FleetCheckoutDescription): Re
     ...fleetCheckoutLines(description.checkout),
     `    registry: role=${registry.seatRole} seat=${valueOrDash(registry.owningSeat)} drain=${registry.drainStatus}` +
       ` retention-exempt=${registry.retentionExempt}`,
-    `    ledger (${description.ledger.length} newest):`,
-    ...A.map(description.ledger, ledgerRowLine),
   ];
 };
 
@@ -473,7 +460,7 @@ const printJson = (value: unknown, what: string) =>
  *
  * ```ts
  * import { FleetScanOptions, printFleetJoin } from "@beep/repo-cli/commands/Worktree"
- * import { CheckoutRepository } from "@beep/repo-cli/test/Session"
+ * import { CheckoutRepository } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
  *
  * const view = printFleetJoin(FleetScanOptions.make({}), CheckoutRepository.make({ host: "github.com", owner: "o", name: "r" }), false)
@@ -481,7 +468,7 @@ const printJson = (value: unknown, what: string) =>
  * ```
  *
  * @param options - Scan options; discovery roots resolve from them.
- * @param repository - The repository keying the registry and session ledger.
+ * @param repository - The repository keying the registry.
  * @param json - Print the joined rows as JSON instead of text.
  * @returns An effect that prints the view.
  * @category cli-commands
@@ -493,7 +480,7 @@ export const printFleetJoin = Effect.fn("Fleet.printFleetJoin")(function* (
   json: boolean
 ) {
   const join = yield* loadFleetJoin(options, repository);
-  const rows = joinFleetRows({ checkouts: join.snapshot.checkouts, registry: join.registry, ledger: join.ledger });
+  const rows = joinFleetRows({ checkouts: join.snapshot.checkouts, registry: join.registry });
   if (json) {
     const encoded = yield* encodeJoinedRows(rows).pipe(
       Effect.mapError(WorktreeCommandError.new("Failed to encode the joined fleet rows."))
@@ -539,8 +526,6 @@ const absoluteCheckout = Effect.fn("Fleet.absoluteCheckout")(function* (checkout
   return Str.replace(/\/+$/u, "")(path.resolve(checkout));
 });
 
-const DEFAULT_DESCRIBE_LEDGER_ROWS = 5;
-
 /**
  * Print the `fleet describe <checkout>` expansion of one joined row.
  *
@@ -548,20 +533,20 @@ const DEFAULT_DESCRIBE_LEDGER_ROWS = 5;
  *
  * ```ts
  * import { FleetScanOptions, printFleetCheckoutDescription } from "@beep/repo-cli/commands/Worktree"
- * import { CheckoutRepository } from "@beep/repo-cli/test/Session"
+ * import { CheckoutRepository } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
  *
  * const view = printFleetCheckoutDescription(
  *   FleetScanOptions.make({}),
  *   CheckoutRepository.make({ host: "github.com", owner: "o", name: "r" }),
- *   { checkout: "/p/beep-effect0", ledgerRows: 5, json: false }
+ *   { checkout: "/p/beep-effect0", json: false }
  * )
  * console.log(Effect.isEffect(view)) // true
  * ```
  *
  * @param options - Scan options; discovery roots resolve from them.
- * @param repository - The repository keying the registry and session ledger.
- * @param request - The checkout to expand, how many ledger rows to include, and whether to print JSON.
+ * @param repository - The repository keying the registry.
+ * @param request - The checkout to expand, and whether to print JSON.
  * @returns An effect that prints the description, failing when the fleet has no such checkout.
  * @category cli-commands
  * @since 0.0.0
@@ -569,17 +554,15 @@ const DEFAULT_DESCRIBE_LEDGER_ROWS = 5;
 export const printFleetCheckoutDescription = Effect.fn("Fleet.printFleetCheckoutDescription")(function* (
   options: FleetScanOptions,
   repository: CheckoutRepository,
-  request: { readonly checkout: string; readonly ledgerRows: number; readonly json: boolean }
+  request: { readonly checkout: string; readonly json: boolean }
 ) {
-  const { ledgerRows, json } = request;
+  const { json } = request;
   const target = yield* absoluteCheckout(request.checkout);
   const join = yield* loadFleetJoin(options, repository);
   const description = describeFleetCheckout({
     checkouts: join.snapshot.checkouts,
     registry: join.registry,
-    ledger: join.ledger,
     checkout: target,
-    ledgerLimit: ledgerRows,
   });
   if (O.isNone(description)) {
     return yield* WorktreeCommandError.make({
@@ -618,7 +601,7 @@ const derivedOwningSeat = Effect.fn("Fleet.derivedOwningSeat")(function* (checko
  *
  * ```ts
  * import { FleetScanOptions, registerFleetCheckout } from "@beep/repo-cli/commands/Worktree"
- * import { CheckoutRepository } from "@beep/repo-cli/test/Session"
+ * import { CheckoutRepository } from "@beep/repo-cli/test/SharedInternals"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
  *
@@ -683,30 +666,24 @@ export const registerFleetCheckout = Effect.fn("Fleet.registerFleetCheckout")(fu
   yield* Console.log(`Registered ${target}: role=${row.seatRole} seat=${valueOrDash(row.owningSeat)}`);
 });
 
-const fleetJoinLayer = Layer.mergeAll(FleetMirrorServiceLive, FleetRegistryStoreLive, layerSessionLedgerLive);
+const fleetJoinLayer = Layer.merge(FleetMirrorServiceLive, FleetRegistryStoreLive);
 
 const worktreeFleetDescribeCommand = Command.make(
   "describe",
   {
     checkout: Argument.String("checkout").pipe(Argument.withDescription("Checkout path to expand")),
-    ledgerRows: Flag.Int("ledger-rows").pipe(
-      Flag.withDefault(DEFAULT_DESCRIBE_LEDGER_ROWS),
-      Flag.withDescription("How many of the newest session-ledger rows to include")
-    ),
     json: jsonFlagWith("Render the checkout description as JSON"),
   },
-  Effect.fn(function* ({ checkout, ledgerRows, json }) {
+  Effect.fn(function* ({ checkout, json }) {
     yield* resolveRepository().pipe(
       Effect.flatMap((repository) =>
-        printFleetCheckoutDescription(FleetScanOptions.make({}), repository, { checkout, ledgerRows, json })
+        printFleetCheckoutDescription(FleetScanOptions.make({}), repository, { checkout, json })
       ),
       reportFleetError("worktree fleet describe")
     );
   })
 ).pipe(
-  Command.withDescription(
-    "Expand one fleet checkout: full mirror record, registry row and its newest session-ledger rows"
-  ),
+  Command.withDescription("Expand one fleet checkout: full mirror record and registry row"),
   Command.provide(fleetJoinLayer)
 );
 
@@ -763,7 +740,7 @@ export const worktreeFleetCommand = Command.make(
     json: jsonFlagWith("Render the fleet snapshot as JSON"),
     join: Flag.Boolean("join").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Join mirror rows with registry facts and the newest session-ledger row per checkout")
+      Flag.withDescription("Join mirror rows with registry facts")
     ),
   },
   Effect.fn(function* ({ json, join }) {

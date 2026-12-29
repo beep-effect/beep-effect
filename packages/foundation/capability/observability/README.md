@@ -23,8 +23,7 @@ The root entrypoint is browser-safe and only exports the sensitive-text sanitize
 
 ## Current Consumers
 
-- `@beep/repo-cli` uses sensitive-text sanitizing and the local LGTM server layer.
-- `@beep/palantiri` and `@beep/practice-kg-mcp` declare their instruments with the `/catalog` entrypoint.
+- `@beep/practice-kg-mcp` declares its instruments with the `/catalog` entrypoint.
 
 ## Development
 

@@ -12,12 +12,10 @@ import { repoRunOutputBound, runCaptured } from "@beep/repo-cli/test/Process";
 import { acquireJournalFileLock, releaseJournalFileLock } from "@beep/repo-cli/test/RepoRun";
 import {
   CheckoutRepository,
-  layerSessionLedgerMemory,
-  PrNumber,
-  SessionLedger,
-  SessionLedgerRow,
-} from "@beep/repo-cli/test/Session";
-import { checkoutRepositoryFromRemoteUrl } from "@beep/repo-cli/test/SharedInternals";
+  checkoutRepositoryFromRemoteUrl,
+  checkoutRepositoryStateKey,
+  repositoryJsonLinesFileName,
+} from "@beep/repo-cli/test/SharedInternals";
 import {
   adoptFleetRegistryRows,
   canonicalFleetOrigin,
@@ -29,6 +27,7 @@ import {
   FleetRegistryStore,
   FleetRegistryStoreLive,
   FleetRootEntry,
+  fleetRepositoryKey,
   joinFleetRows,
   loadFleetJoin,
   originUrlFromGitConfig,
@@ -38,12 +37,13 @@ import {
 } from "@beep/repo-cli/test/Worktree";
 import { CommandJsonOutput } from "@beep/repo-cli-kit/cli/Json";
 import { it } from "@beep/test-runner";
+import { fcRuns } from "@beep/test-utils";
 import { A, O, Str } from "@beep/utils";
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
+import { NodeServices } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node-shared/NodeCrypto";
 import { describe, expect } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -60,8 +60,7 @@ const platformLayer = Layer.provideMerge(Git.layer, Layer.mergeAll(NodeServices.
 const testLayer = Layer.mergeAll(
   platformLayer,
   FleetMirrorServiceLive.pipe(Layer.provide(platformLayer)),
-  FleetRegistryStoreLive.pipe(Layer.provide(platformLayer)),
-  layerSessionLedgerMemory
+  FleetRegistryStoreLive.pipe(Layer.provide(platformLayer))
 );
 
 const repository = CheckoutRepository.make({ host: "github.com", owner: "beep-effect", name: "beep-effect" });
@@ -330,13 +329,12 @@ describe("fleet discovery roots", () => {
     );
 
     it.effect(
-      "join adopts legacy clones and lanes, reads the ledger, and keeps a registered role across rescans",
+      "join adopts legacy clones and lanes, and keeps a registered role across rescans",
       () =>
         TestClock.withLive(
           Effect.gen(function* () {
             const fixture = yield* acquireFleetRootsFixture;
             const path = yield* Path.Path;
-            const ledger = yield* SessionLedger;
             const store = yield* FleetRegistryStore;
             const stateRoot = path.join(fixture.tmpDir, "fleet-state");
             const withState = Effect.provideService(
@@ -350,37 +348,11 @@ describe("fleet discovery roots", () => {
               homeDir: fixture.homeDir,
               roots: fixtureRoots(fixture),
             });
-            for (const [recordedAt, state] of [
-              [1, "open"],
-              [2, "blocked"],
-            ] as const) {
-              yield* ledger
-                .append(
-                  SessionLedgerRow.make({
-                    schemaVersion: "session-ledger/v1",
-                    repository,
-                    clone: fixture.legacy0,
-                    checkout: fixture.siblingLane,
-                    lane: "lane-a",
-                    branch: "lane-a",
-                    state,
-                    next: `step ${recordedAt}`,
-                    summary: O.none(),
-                    pr: PrNumber.makeOption(4242),
-                    harness: "claude-code",
-                    sessionId: O.none(),
-                    recordedAt: DateTime.makeUnsafe(recordedAt),
-                  })
-                )
-                .pipe(Effect.orDie);
-            }
-
             const first = yield* loadFleetJoin(options, repository).pipe(withState);
             expect(A.length(first.adopted)).toBe(6);
             const rows = joinFleetRows({
               checkouts: first.snapshot.checkouts,
               registry: first.registry,
-              ledger: first.ledger,
             });
             const byPath = (checkout: string) => O.getOrThrow(A.findFirst(rows, (row) => row.path === checkout));
             expect(A.map(rows, (row) => row.path)).toEqual(allFleetCheckouts(fixture));
@@ -392,11 +364,7 @@ describe("fleet discovery roots", () => {
             expect(byPath(fixture.siblingLane)).toMatchObject({
               owningSeat: fixture.legacy0,
               drainStatus: "active",
-              lane: "lane-a",
-              pr: 4242,
-              state: "blocked",
             });
-            expect(byPath(fixture.legacy0)).toMatchObject({ lane: null, pr: null, state: null });
 
             const registered = registerFleetRegistryRow(
               first.registry,
@@ -444,14 +412,11 @@ describe("fleet discovery roots", () => {
               describeFleetCheckout({
                 checkouts: second.snapshot.checkouts,
                 registry: second.registry,
-                ledger: second.ledger,
                 checkout: fixture.siblingLane,
-                ledgerLimit: 1,
               })
             );
             expect(description.checkout.path).toBe(fixture.siblingLane);
             expect(description.registry.owningSeat).toBe(fixture.legacy0);
-            expect(A.map(description.ledger, (row) => row.next)).toEqual(["step 2"]);
           })
         ),
       SCAN_TIMEOUT_MILLIS
@@ -464,7 +429,6 @@ describe("fleet discovery roots", () => {
           Effect.gen(function* () {
             const fixture = yield* acquireFleetRootsFixture;
             const path = yield* Path.Path;
-            const ledger = yield* SessionLedger;
             const stateRoot = path.join(fixture.tmpDir, "fleet-state");
             const json: Array<string> = [];
             const capture = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -482,26 +446,6 @@ describe("fleet discovery roots", () => {
               homeDir: fixture.homeDir,
               roots: fixtureRoots(fixture),
             });
-            yield* ledger
-              .append(
-                SessionLedgerRow.make({
-                  schemaVersion: "session-ledger/v1",
-                  repository,
-                  clone: fixture.legacy0,
-                  checkout: fixture.siblingLane,
-                  lane: "lane-a",
-                  branch: "lane-a",
-                  state: "open",
-                  next: "finish lane-a",
-                  summary: O.none(),
-                  pr: PrNumber.makeOption(77),
-                  harness: "claude-code",
-                  sessionId: O.none(),
-                  recordedAt: DateTime.makeUnsafe(5),
-                })
-              )
-              .pipe(Effect.orDie);
-
             yield* capture(printFleetJoin(options, repository, false));
             const joinLines = yield* TestConsole.logLines;
             const joinText = A.join(A.filter(joinLines, isString), "\n");
@@ -509,9 +453,9 @@ describe("fleet discovery roots", () => {
             expect(joinText).toContain("(option)");
             expect(joinText).toContain("6 row(s); 6 adopted by this scan");
             expect(joinText).toContain(`- ${fixture.siblingLane} [linked-worktree] lane-a`);
-            expect(joinText).toContain(`seat=${fixture.legacy0} drain=active  lane=lane-a pr=#77 state=open`);
+            expect(joinText).toContain(`seat=${fixture.legacy0} drain=active`);
             expect(joinText).toContain(`- ${fixture.legacy0} [clone] main`);
-            expect(joinText).toContain("role=legacy seat=- drain=active  lane=- pr=- state=-");
+            expect(joinText).toContain("role=legacy seat=- drain=active");
 
             yield* capture(printFleetJoin(options, repository, true));
             const joinedJson = json[0] ?? "";
@@ -545,20 +489,16 @@ describe("fleet discovery roots", () => {
             ).pipe(Effect.flip);
             expect(refused.message).toContain("register only a checkout the fleet discovers");
 
-            yield* capture(
-              printFleetCheckoutDescription(options, repository, { checkout: fixture.seat, ledgerRows: 5, json: false })
-            );
+            yield* capture(printFleetCheckoutDescription(options, repository, { checkout: fixture.seat, json: false }));
             yield* capture(
               printFleetCheckoutDescription(options, repository, {
                 checkout: fixture.siblingLane,
-                ledgerRows: 5,
                 json: false,
               })
             );
             yield* capture(
               printFleetCheckoutDescription(options, repository, {
                 checkout: fixture.seatLane,
-                ledgerRows: 1,
                 json: true,
               })
             );
@@ -567,8 +507,6 @@ describe("fleet discovery roots", () => {
             expect(all).toContain(`Registered ${fixture.seat}: role=main seat=-`);
             expect(all).toContain(`Registered ${fixture.seatLane}: role=impl seat=${fixture.seat}`);
             expect(all).toContain("registry: role=main seat=- drain=active retention-exempt=true");
-            expect(all).toContain("ledger (1 newest):");
-            expect(all).toContain("open lane=lane-a branch=lane-a pr=#77 next: finish lane-a");
             const describedJson = json[1] ?? "";
             expect(describedJson).toContain('"seatRole":"impl"');
             expect(describedJson).toContain(`"owningSeat":"${fixture.seat}"`);
@@ -576,7 +514,6 @@ describe("fleet discovery roots", () => {
             const missing = yield* capture(
               printFleetCheckoutDescription(options, repository, {
                 checkout: fixture.unrelated,
-                ledgerRows: 5,
                 json: false,
               })
             ).pipe(Effect.flip);
@@ -673,19 +610,16 @@ describe("fleet roots and registry documents", () => {
       policyReason: "head-unknown",
       policyPaths: [],
     });
-    const [joined] = joinFleetRows({ checkouts: [checkout], registry: EMPTY_FLEET_REGISTRY, ledger: [] });
-    expect(joined).toMatchObject({ seatRole: "adopted", owningSeat: null, drainStatus: "active", lane: null });
+    const [joined] = joinFleetRows({ checkouts: [checkout], registry: EMPTY_FLEET_REGISTRY });
+    expect(joined).toMatchObject({ seatRole: "adopted", owningSeat: null, drainStatus: "active" });
     const described = O.getOrThrow(
       describeFleetCheckout({
         checkouts: [checkout],
         registry: EMPTY_FLEET_REGISTRY,
-        ledger: [],
         checkout: checkout.path,
-        ledgerLimit: 5,
       })
     );
     expect(described.registry).toMatchObject({ checkout: checkout.path, seatRole: "adopted" });
-    expect(described.ledger).toEqual([]);
   });
   it("parses a BEEP_FLEET_ROOTS path list, prefix entries included", () => {
     const roots = O.getOrThrow(parseFleetRootsPathList(" /p/beep-effect* : /p/beep/seats ::/p/beep/lanes "));
@@ -742,5 +676,41 @@ describe("fleet roots and registry documents", () => {
       expect(adoptFleetRegistryRows(once.document, []).document.rows).toHaveLength(2);
       expect(EMPTY_FLEET_REGISTRY.rows).toEqual([]);
     })
+  );
+});
+
+describe("checkout repository partitions", () => {
+  it("keeps every GitHub store file name byte-identical", () => {
+    const repository = CheckoutRepository.make({ host: "github.com", owner: "beep-effect", name: "beep-effect" });
+    expect(repositoryJsonLinesFileName(repository)).toBe("github.com__beep-effect__beep-effect.jsonl");
+  });
+
+  it("keys repositories apart where an underscore could blur the __ delimiter", () => {
+    const key = (owner: string, name: string) =>
+      checkoutRepositoryStateKey({ host: "gitlab.example.com", owner, name });
+    expect(key("team__app", "repo")).toBe("gitlab.example.com__team%5F%5Fapp__repo");
+    expect(key("team", "app__repo")).toBe("gitlab.example.com__team__app%5F%5Frepo");
+    expect(key("team_", "_api")).toBe("gitlab.example.com__team%5F__%5Fapi");
+    expect(key("team", "__api")).toBe("gitlab.example.com__team__%5F%5Fapi");
+    expect(key("beep-effect", "beep_effect")).toBe("gitlab.example.com__beep-effect__beep_effect");
+    const split = CheckoutRepository.make({ host: "gitlab.example.com", owner: "team__app", name: "repo" });
+    expect(fleetRepositoryKey(split)).toBe(checkoutRepositoryStateKey(split));
+  });
+  it("keeps a repository named like a store suffix out of its sibling's variant file", () => {
+    const presenceNamed = CheckoutRepository.make({ host: "gitlab.example.com", owner: "team", name: "repo.presence" });
+    expect(repositoryJsonLinesFileName(presenceNamed)).toBe("gitlab.example.com__team__repo%2Epresence.jsonl");
+    expect(checkoutRepositoryStateKey({ host: "gitlab.example.com", owner: "team", name: "repo.presenced" })).toBe(
+      "gitlab.example.com__team__repo.presenced"
+    );
+  });
+  it.effect.prop(
+    "gives two repositories one state key only when they are the same repository",
+    [CheckoutRepository, CheckoutRepository],
+    ([left, right]) =>
+      Effect.sync(() => {
+        const sameRepository = left.host === right.host && left.owner === right.owner && left.name === right.name;
+        expect(checkoutRepositoryStateKey(left) === checkoutRepositoryStateKey(right)).toBe(sameRepository);
+      }),
+    { arbitrary: fcRuns(200) }
   );
 });

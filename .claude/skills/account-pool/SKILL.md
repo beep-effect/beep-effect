@@ -1,12 +1,12 @@
 ---
 name: account-pool
 description: >
-  Manage the declarative fleet account pool through `bun run beep accounts pool`
+  Manage the declarative fleet account pool through `machine-tools accounts pool`
   (plan, token, enroll, status) across the workstation and linked T3 Code fleet
   hosts. Use when capturing Claude setup-tokens into 1Password, previewing or
   enrolling provider instances, MCP servers, usage-limit failover, and per-plan
   CLI wrappers, or checking fleet instance and subscription tier status.
-compatibility: KDE Plasma with kdialog, Bun, 1Password CLI (`op` shim), and the fleet SSH wrappers on PATH.
+compatibility: KDE Plasma with kdialog, machine-tools, 1Password CLI (`op` shim), and the fleet SSH wrappers on PATH.
 metadata:
   status: active
 ---
@@ -16,26 +16,25 @@ metadata:
 Manages every paid subscription, Anthropic Console credit organization, and
 OpenAI API credit organization as its own T3 Code provider instance across the
 workstation and linked T3 Code fleet machines (excluding `grok-bot`), driven
-declaratively from the private manifest at `~/.config/beep/account-pool.yaml`
-(committed example: `docs/examples/account-pool.example.yaml`).
+declaratively from the private manifest at `~/.config/beep/account-pool.yaml`.
 
 ## Commands
 
 ```sh
 # 1. Capture each Claude subscription's one-year setup-token into 1Password
-bun run beep accounts pool token <plan>
+machine-tools accounts pool token <plan>
 
 # 2. Preview redacted changes on one host or the whole fleet
-bun run beep accounts pool plan [--host <name>]
+machine-tools accounts pool plan [--host <name>]
 
 # 3. Preview enrollment with 1Password resolution, without writing anything
-bun run beep accounts pool enroll --dry-run [--host <name> ...]
+machine-tools accounts pool enroll --dry-run [--host <name> ...]
 
 # 4. Enroll machines idempotently (backs up settings.json, writes atomically)
-bun run beep accounts pool enroll [--host <name> ...]
+machine-tools accounts pool enroll [--host <name> ...]
 
 # 5. Read back instance presence and Claude subscription tiers (no emails/orgs)
-bun run beep accounts pool status [--host <name> ...]
+machine-tools accounts pool status [--host <name> ...]
 ```
 
 ## When to run each subcommand
@@ -65,15 +64,8 @@ bun run beep accounts pool status [--host <name> ...]
 
 ## Manual steps for the operator
 
-1. **Four Claude `setup-token` sign-ins (once on the workstation):**
-   Sign the default browser into each Claude account in turn and run
-   `bun run beep accounts pool token <plan>` for `gmail`, `pm`, `oip`, and
-   `krieg`.
-2. **Two ChatGPT sign-ins per machine (in T3 Code UI):**
-   After `pool enroll` creates the managed `codex_gmail` and `codex_gmail_2`
-   instances on each machine, open **Settings → Providers** for each environment
-   in T3 Code and sign in to each managed ChatGPT connection there. `pool enroll`
-   never touches ChatGPT tokens.
+Complete any required interactive provider sign-ins on the workstation.
+Use the private manifest for plan names and managed connections.
 
 Token capture writes to an unsectioned `op://vault/item/field` reference. Enrollment can read section-qualified references. Each SSH wrapper must connect to its intended account and host. Use `pool plan` for a preview that keeps resolved credentials on the workstation. Remote `enroll --dry-run` sends the enrollment payload to the selected host for comparison.
 

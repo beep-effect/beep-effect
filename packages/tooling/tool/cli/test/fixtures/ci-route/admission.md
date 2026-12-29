@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `140d950b68dc489ed584f662b676bd339190f5eca066c8a1f1596ed5897c9171`
+Corpus admission SHA-256: `8c1d2d47ee6a577f493fa3be4308cc56ff7149120f30257631d8b7e639a13940`
 
 ## Documentation-only heads
 
@@ -33,3 +33,10 @@ shard only for it now skip it.
 
 `standards/check-census.regression-baseline.jsonc` is gone and has no owner. The 4 heads that changed it
 plan the complete tests, not only those of the CLI.
+
+## Machine commands
+
+Deleting the parcel package removes a unit shard member and the owner of its old paths.
+The CLI also drops its edges to Chalk, managed sections, MCP and observability. The historical
+path sets therefore select different dependent tests. The CLI shards move from 1,427 to 1,428
+disagreements each. Integration and security rows are unchanged.

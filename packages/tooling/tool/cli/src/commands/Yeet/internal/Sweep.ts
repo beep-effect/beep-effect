@@ -117,7 +117,6 @@ import {
   runRepoCommandCapture,
   safeOriginBranchFromBase,
 } from "../../../internal/repo-run/index.ts";
-import { recordSweepDone } from "../../Session/SessionLedger.service.ts";
 import { YeetCommandError } from "../Yeet.errors.ts";
 import { artifactDirForContext, writeTextFile } from "./ArtifactPaths.ts";
 import { optionFromNonEmpty } from "./GitExec.ts";
@@ -299,67 +298,6 @@ const holdsBranch = (held: boolean, headBranch: string, branch: string): boolean
 
 const pullRequestIsMerged = (state: SweepGitState): boolean =>
   O.exists(state.pullRequestState, (value) => value === "MERGED");
-
-/**
- * Whether a sweep writes the session ledger's `done` row.
- *
- * **Details**
- *
- * A retirement vouches outright: it names the lane it just removed as
- * `ledgerCheckout`, and its own gate already proved the lane done (a MERGED
- * pull request heading the branch, or a pull-request-less tip that
- * `origin/<main>` already contains), so the row closes without re-reading
- * the pull request. Otherwise two facts must hold. The branch's pull request
- * was observed MERGED: a sweep never fails, so a branch that did not merge
- * still sweeps (every merge-gated step records a skip) and its "resume me"
- * row must survive that. And the row being closed belongs to the checkout
- * that held the branch: `yeet sweep --branch <merged>` run from a checkout
- * parked on some third branch must not retire that checkout's own row, so
- * the sweeping checkout's HEAD must be movable ({@link headIsMovable}: on the
- * swept branch, or already back on main, which is the documented second pass
- * for a merged branch the clone no longer stands on).
- *
- * **Example** (Merged and held writes the row; parked does not; a retirement always does)
- *
- * ```ts
- * import { SweepGitState, sweepWritesLedgerDone } from "@beep/repo-cli/test/Yeet"
- * import * as O from "effect/Option"
- *
- * const base = {
- *   branch: "feat/x",
- *   mainBranch: "main",
- *   headBranch: "feat/x",
- *   worktreeDirty: false,
- *   mainCheckedOutElsewhere: false,
- *   branchCheckedOutElsewhere: false,
- *   branchMergedIntoBase: false,
- *   lockfileMovedOnMainUpdate: false,
- *   statusProbeUnreliable: false,
- *   worktreeProbeUnreliable: false,
- * }
- * const merged = SweepGitState.make({ ...base, pullRequestState: O.some("MERGED") })
- * console.log(sweepWritesLedgerDone(merged, O.none())) // true
- * console.log(sweepWritesLedgerDone(SweepGitState.make({ ...merged, headBranch: "main" }), O.none())) // true
- * console.log(sweepWritesLedgerDone(SweepGitState.make({ ...merged, headBranch: "feat/other" }), O.none())) // false
- * console.log(sweepWritesLedgerDone(SweepGitState.make({ ...merged, headBranch: "feat/other" }), O.some("/lanes/x"))) // true
- * console.log(sweepWritesLedgerDone(SweepGitState.make(base), O.none())) // false
- * console.log(sweepWritesLedgerDone(SweepGitState.make(base), O.some("/lanes/x"))) // true
- * ```
- *
- * @param state - The observed git and pull request facts; the data-last form takes it alone.
- * @param ledgerCheckout - The lane a retirement just removed, whose gate vouches for it.
- * @returns True for a retired lane, or for an observed MERGED pull request on a checkout that held the branch or stands on main.
- * @category planning
- * @since 0.0.0
- */
-export const sweepWritesLedgerDone: {
-  (state: SweepGitState, ledgerCheckout: O.Option<string>): boolean;
-  (ledgerCheckout: O.Option<string>): (state: SweepGitState) => boolean;
-} = dual(
-  2,
-  (state: SweepGitState, ledgerCheckout: O.Option<string>): boolean =>
-    O.isSome(ledgerCheckout) || (pullRequestIsMerged(state) && headIsMovable(state))
-);
 
 const unreliableProbePrecondition = (command: string): SweepPrecondition =>
   precondition(`${command} succeeded without truncation`, false);
@@ -1732,7 +1670,7 @@ export const sweepReportPath = Effect.fn("Yeet.sweepReportPath")(function* (
  */
 export const executeSweep = Effect.fn("Yeet.executeSweep")(function* (
   context: RepoRunContext,
-  options: { readonly ledgerCheckout?: string } = {}
+  _options?: { readonly ledgerCheckout?: string }
 ): Effect.fn.Return<
   SweepReport,
   YeetCommandError,
@@ -1759,18 +1697,6 @@ export const executeSweep = Effect.fn("Yeet.executeSweep")(function* (
   );
   const sweepReportPath3 = yield* sweepReportPath(context);
   yield* writeTextFile(sweepReportPath3, encoded);
-  // Every sweep entrypoint (sweep, sweep --retire, merge, monitor
-  // --until-merged) passes here, so this is where the session ledger learns
-  // the checkout's work is done: a retired lane, whose gate already proved
-  // it, or an observed MERGED pull request.
-  const ledgerCheckout = O.fromUndefinedOr(options.ledgerCheckout);
-  if (sweepWritesLedgerDone(state, ledgerCheckout)) {
-    yield* recordSweepDone({
-      gitCwd: context.repoRoot,
-      checkout: O.getOrElse(ledgerCheckout, () => context.repoRoot),
-      branch: context.branch,
-    });
-  }
   return report;
 });
 

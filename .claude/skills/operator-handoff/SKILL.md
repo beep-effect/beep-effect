@@ -1,6 +1,6 @@
 ---
 name: operator-handoff
-description: One-command orchestrator hand-over for beep-effect. Run `/operator-handoff` in a fresh session to take over the orchestrator role immediately from the on-disk handoff (read HANDOFF.md, claim the role, restore PR watches, broadcast, resume the queue). Run it in the session that currently holds the role to hand off (convert in-process units, rewrite HANDOFF.md, mark the ledger, tell the operator to start a successor).
+description: Transfer the orchestrator role using the private handoff, verified ownership, PR watches and T3 communication routes.
 ---
 
 # Operator hand-off
@@ -18,12 +18,10 @@ or commit inside another session's worktree.
 
 ## 1. Decide the mode
 
-Run `bun run beep session open` and read the orchestrator row.
+Run `bun run beep orchestrator who` and apply "Ownership before take-over" in the orchestrate skill. Unknown ownership never permits a claim.
 
-- **No live orchestrator, or the holder marked itself `handing off`**:
-  you are the successor. Go to Take-over.
-- **This session is the holder** (the row carries this session's id, or the
-  operator invoked the command inside the holding session): go to Hand-off.
+- **Released role or verified handover to you**. Follow Take-over.
+- **This session holds the role**. Follow Hand-off.
 - **Another live holder answers a `t3_thread_send`** (reply read with
   `t3_thread_wait` and `t3_thread_read`): stop and tell the operator who
   holds the role. Do not take it.
@@ -39,10 +37,9 @@ Do these in order, without asking the operator anything:
    ordered next actions,
    recipes, register rows, communication routes and broadcast text.
 2. Load the [orchestrate skill](../orchestrate/SKILL.md) and follow its
-   Take-over steps 3–5: register list, `yeet gate-table` compared with the snapshot,
-   then claim the role (`bun run beep session note --role orchestrator
-   --state open --next "<first action>"`) and append `took over from <id>`
-   to `STATE.md`. Its steps 6–8 (broadcast, restore watches, write the
+   Take-over steps 3–5. Check the register, compare the gate snapshot and
+   run `bun run beep orchestrator claim` after release or handover. Record
+   the transfer in `STATE.md`. Steps 6–8 (broadcast, restore watches, write the
    header) are steps 5, 4 and 7 below; run them once, from here.
 3. If the gate clone's CLI fails to load a module after main moved, run
    `bun install --frozen-lockfile` there first.
@@ -70,7 +67,7 @@ Do these in order, without asking the operator anything:
    skill's "Run" section: declare one `unblocks-main` PR per main red episode,
    unblock stuck PRs, merge the PRs no owner can merge, relay the operator's
    answers and retire lanes. Owners handle their own threads, reds and merges.
-7. Run `bun run beep session handoff --write` and set its `Holder thread:`
+7. Update the holder in `HANDOFF.md` by hand and set its `Holder thread:`
    line to this session's T3 thread link, then
    give the operator a five-line status: role claimed, open PRs by owner,
    the handoff's operator-hands items, main health, first action.
@@ -86,24 +83,19 @@ successor's claim appears.
 1. Record each watched PR, its owner, head SHA and pending
    condition in the handoff. Include detached non-merge job IDs and each
    one-time wake’s task ID and deadline.
-2. Render `HANDOFF.md` in
-   [the template's format](../orchestrate/HANDOFF.template.md): `bun run beep
-   yeet gate-table > ~/.cache/beep/orchestrator/gate-snapshot.txt`, then
-   `bun run beep session handoff --gate-snapshot
-   ~/.cache/beep/orchestrator/gate-snapshot.txt --write`. It backs the old
-   file up and regenerates the holder, the rulings (`session ruling add`),
-   the gate snapshot, the live register and the journal pointer. Then fill
-   the prose sections by hand: the merges this role owns (with owner
+2. Update `HANDOFF.md` by hand in
+   [the template's format](../orchestrate/HANDOFF.template.md). Record holder,
+   rulings, `bun run beep yeet gate-table` output, register, journal pointer,
+   merges this role owns (with owner
    addresses), pending operator decisions, operator-hands items, ordered
    next actions, recipes (PR watches, one-time wakes, detached jobs, workers),
    the communication routes table (thread links, pins, last
    `clientRequestId` and `runId`), and the broadcast text.
-3. Retire stale register rows you own, then run `bun run beep session note
-   --role member --state blocked --next "handing off the orchestrator role;
-   successor: next session that runs /operator-handoff"`.
+3. Mark retired units in the register. Retain the fenced handoff evidence
+   and run `bun run beep orchestrator release`.
 4. Tell the operator: start a new session in this repository and type
    `/operator-handoff`. That session claims the role and sends the
-   broadcast. After its acknowledgment and claim in `session open`, call
+   broadcast. After acknowledgment and confirmation with `bun run beep orchestrator who`, call
    `unwatch_pull_request` for each PR you watched and hand over the pending
    one-time wakes for rebinding. Go idle and forward late messages to the
    successor.

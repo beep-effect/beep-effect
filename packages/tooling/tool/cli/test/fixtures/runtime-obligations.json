@@ -48,7 +48,6 @@
     "@beep/occt",
     "@beep/oip-web",
     "@beep/package-json",
-    "@beep/palantiri",
     "@beep/pdf-tools",
     "@beep/pglite",
     "@beep/practice-kg-mcp",
