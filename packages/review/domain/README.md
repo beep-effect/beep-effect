@@ -1,42 +1,17 @@
 # @beep/review-domain
 
-Review batch decisions, events and invariants.
+This workspace qualifies the pinned Alchemy engines before moving Review
+decisions out of the practice service. It exports no runtime API yet.
 
-## Use
+Run `bun run beep:test` here. The [batch fixture](test/fixtures/Batch.aggregate.ts)
+tracks whether a verdict exists and whether the batch has been locked. A lock
+requires a previous verdict. After the lock, no command may emit an event.
+The second aggregate deliberately accepts a verdict after locking.
 
-```bash
-bun add @beep/review-domain
-```
+The [tests](test/Batch.prove.test.ts) check symbolic proofs, bounded exploration
+and native model search. The failing case must produce a concrete violation
+on the third command. Keep the fixture classes exported from their own module
+so the source reader can load them without registering tests again.
 
-```ts
-import * as Package from "@beep/review-domain"
-```
-
-## Boundaries
-
-Keep implementation details internal. Import other workspaces through their public exports.
-
-## Verify
-
-```bash
-# Build
-bun run build
-
-# Type check
-bun run check
-
-# Test
-bun run test
-
-# Integration test
-bun run test:integration
-
-# Lint
-bun run lint:fix
-```
-
-Unit tests stay outside `test/integration`; package integration tests live under `test/integration` and use `bun run test:integration`. Tests import package source through `@beep/review-domain` or other `@beep/*` aliases. Use relative imports only for local helpers, fixtures, and snapshots.
-
-## License
-
-MIT
+These fixtures use synthetic IDs. They omit verdict payloads, item revisions,
+history, access and persistence. The existing practice service still owns writes.

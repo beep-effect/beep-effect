@@ -1311,7 +1311,6 @@ export const $PracticeServiceId: Identity.IdentityComposer<"@beep/practice-servi
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $ReviewDomainId: Identity.IdentityComposer<"@beep/review-domain"> =
   /*#__PURE__*/ $I.create("review-domain")

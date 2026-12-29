@@ -1,0 +1,82 @@
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import { expect, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+
+import * as Explore from "@alchemy.run/domain/Explore"
+import * as Native from "@alchemy.run/domain/Native"
+import * as Prove from "@alchemy.run/domain/Prove"
+
+import { Batch, BrokenBatch, BrokenReview, BrokenReviewApi, Review, ReviewApi } from "./fixtures/Batch.aggregate.ts"
+const source = new URL("./fixtures/Batch.aggregate.ts", import.meta.url)
+const search = { source, depth: 3, budget: 100 }
+it.layer(NodeServices.layer)("Review batch qualification", (it) => {
+  it.effect(
+    "proves a batch must have a verdict before locking and cannot change after locking",
+    () =>
+      Effect.gen(function* () {
+        const proof = yield* Prove.report(Batch, { source })
+        expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
+        const report = yield* Explore.check(Batch, search)
+        expect(report.complete).toBe(3)
+      }),
+    60000
+  )
+
+  it.effect(
+    "finds the shortest write after lock when the verdict guard is missing",
+    () =>
+      Effect.gen(function* () {
+        const proof = yield* Prove.report(BrokenBatch, { source })
+        expect(proof.transitions, Prove.render(proof)).toMatchObject([
+          { commands: [{ verdict: { _tag: "Violated" } }, { verdict: { _tag: "Proved" } }] }
+        ])
+        const report = yield* Explore.report(BrokenBatch, search)
+        expect(report.invariants, Explore.render(report)).toMatchObject([
+          { name: "OnlyRecordedBatchesLock", broken: undefined },
+          {
+            name: "NoWritesAfterLock",
+            broken: [
+              { command: { _tag: "RecordVerdict" } },
+              { command: { _tag: "LockBatch" } },
+              { command: { _tag: "RecordVerdict" } }
+            ]
+          }
+        ])
+      }),
+    60000
+  )
+})
+
+it.effect(
+  "checks both rules with the native engine and exposes the missing guard",
+  () =>
+    Effect.gen(function* () {
+      const valid = yield* Native.check(Review, { source, apis: [ReviewApi], depth: 3 })
+      const broken = yield* Native.check(BrokenReview, { source, apis: [BrokenReviewApi], depth: 3 })
+      for (const result of [valid, broken]) {
+        expect(result.complete).toBe(true)
+        expect(result.depth).toBe(3)
+        expect(result.transitions).toBeGreaterThan(0)
+        expect(result.unread ?? []).toEqual([])
+        expect(result.notRun ?? []).toEqual([])
+        expect(result.left ?? []).toEqual([])
+      }
+      expect(valid.rules).toMatchObject([
+        { name: "Batch.OnlyRecordedBatchesLock", standing: "proved" },
+        { name: "Batch.NoWritesAfterLock", standing: "proved" }
+      ])
+      expect(broken.rules).toMatchObject([
+        { name: "BrokenBatch.OnlyRecordedBatchesLock", standing: "proved" },
+        {
+          name: "BrokenBatch.NoWritesAfterLock",
+          standing: "broken",
+          trace: [
+            expect.stringMatching(/^RecordVerdict /),
+            expect.stringMatching(/^LockBatch /),
+            expect.stringMatching(/^RecordVerdict /)
+          ]
+        }
+      ])
+    }),
+  60000
+)

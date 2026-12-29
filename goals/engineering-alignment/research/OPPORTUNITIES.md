@@ -63,3 +63,10 @@ On #4076 the check and build reports showed zero units and one error.
 Running `bun run beep:check` in the lint rules package exposed three TS2345
 diagnostics. Include the failed task name and its first compiler diagnostic
 in the gate summary when the report parser collects no units.
+
+## Generated Alchemy checksums
+
+The pre-commit spelling check read part of the Domain archive digest as
+a word. Preserve the digest verbatim. Match the generated archive cell
+and its 16 hexadecimal digits together so the same text in prose still
+gets checked.

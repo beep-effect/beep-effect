@@ -13,10 +13,17 @@ Packages the Alchemy build does not publish come from the build of Distilled com
 | `@alchemy.run/cloudflare` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-a9196b9.tgz` | `f6805c4a469394b5` |
 | `@alchemy.run/cloudflare-runtime` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-cloudflare-runtime-a9196b9.tgz` | `5213b04cfe504226` |
 | `@alchemy.run/docker` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-docker-a9196b9.tgz` | `deda301b7791fb10` |
+| `@alchemy.run/domain` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-domain-a9196b9.tgz` | `bd1f24cb127ede98` |
 | `@alchemy.run/github` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-github-a9196b9.tgz` | `9adec0bbefee5f9e` |
 | `@alchemy.run/kubernetes` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-kubernetes-a9196b9.tgz` | `631b7f03943e0506` |
 | `@alchemy.run/node-utils` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-node-utils-a9196b9.tgz` | `d090ff44b61339a6` |
 | `@alchemy.run/sql` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-sql-a9196b9.tgz` | `48510882881de8ee` |
+| `@alchemy.run/symbolic` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-a9196b9.tgz` | `2e9eb396ca8385f0` |
+| `@alchemy.run/symbolic-darwin-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-arm64-a9196b9.tgz` | `f7ce6212b7729025` |
+| `@alchemy.run/symbolic-darwin-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-darwin-x64-a9196b9.tgz` | `44cdd230b8880ca9` |
+| `@alchemy.run/symbolic-linux-arm64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-arm64-a9196b9.tgz` | `a446c19607a798b5` |
+| `@alchemy.run/symbolic-linux-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-linux-x64-a9196b9.tgz` | `ba6de988bc2867f4` |
+| `@alchemy.run/symbolic-win32-x64` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-symbolic-win32-x64-a9196b9.tgz` | `a497ca93d201780c` |
 | `@alchemy.run/test` | 2.0.0-beta.88 | Apache-2.0 | `alchemy.run-test-a9196b9.tgz` | `bf901311c4550a10` |
 | `@distilled.cloud/acme` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-acme-a9196b9.tgz` | `42dc1e0b55372058` |
 | `@distilled.cloud/anthropic` | 1.0.0-rc.25 | Apache-2.0 | `distilled.cloud-anthropic-a9196b9.tgz` | `4344c51a475a6b8e` |

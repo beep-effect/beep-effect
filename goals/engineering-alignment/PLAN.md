@@ -10,7 +10,7 @@ pass compatibility checks.
 | Reconcile enforcement | pending | Law and standards coverage, temporary finding counts, safe edit measurements, CI selection tests and documented repairs. |
 | Migrate GitHub Commands | complete | [Caller replay and isolated declarations](research/github-commands.md) cover all 11 baseline files, escaping, identity, exact exports and rejection of obsolete imports. |
 | Migrate remaining shared code | pending | Account for 571 baseline registry consumers. Compare identity snapshots, schema examples, emitted types and actual consumers. |
-| Vendor Alchemy | in-progress | [Offline install and consumer checks](research/alchemy-consumers.md) cover the infrastructure pin. Add Domain and repeat the [pin checks](decisions/2026-12-29-vendor-alchemy.md) with model verification. |
+| Vendor Alchemy | in-progress | [Offline install and consumer checks](research/alchemy-consumers.md) cover the 29 archives and synthetic Review proofs. Repeat the [pin checks](decisions/2026-12-29-vendor-alchemy.md) with the full Review model. |
 | Qualify Alchemy and implement Review | in-progress | [Storage inventory and file replay](research/practice-storage.md). Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
 | Migrate Matters and Intake | pending | Preserve access, attribution and refusals. Translate foreign contracts in hosts. Verify both practice apps. |
 | Migrate UI and sites | in-progress | [Chromium checks](research/ui-browser-2026-12-29.md) cover shared controls and the OIP contact form. Verify the remaining kit and applications in browsers. |
