@@ -4,14 +4,11 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `8f325e3eeb13dfee40d16c84f0030780801a9230420a0deb2bfbb6f1778da874`
+Corpus admission SHA-256: `804c0b8be0096b24cd6e4535fca6fdd5bf2eead92e9463c2a876f4b25461688f`
 
 ## Documentation-only heads
 
-`heavy` in the `lint-policy` group is what the heavy caller does with the head: a
-documentation-only head runs no heavy lane. The comparison used to read the lane skips alone, so
-it counted 1,121 of the 1,176 documentation-only heads as heavy runs that hosted CI never made.
-The lanes that run on each head are unchanged.
+`hosted` in the `lint-policy` group follows Laws. It runs on every code head and skips documentation-only heads.
 
 `AGENTS.md` and the yeet skill left the code route, because the test that read them is gone. That
 moves 21 heads to the documentation-only route, 1,197 in all. The deleted `yeet-inbox.sh` hook has

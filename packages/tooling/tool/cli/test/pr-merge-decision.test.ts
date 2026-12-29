@@ -655,16 +655,14 @@ describe("pr merge shadowed required checks (#3133)", () => {
 
   // The ruleset reads required contexts only, so an optional check keeps origin/main's view, its
   // newest run over every suite: a red the admitted run reported stays red after a later skip.
-  const lintPolicyRed = A.map(pr3133Runs, (run) =>
-    run.name === "Heavy / Lint Policy" ? MergeGateCheckRun.make({ ...run, conclusion: "failure" }) : run
+  const buildRed = A.map(pr3133Runs, (run) =>
+    run.name === "Heavy / Build" ? MergeGateCheckRun.make({ ...run, conclusion: "failure" }) : run
   );
 
   it("an optional red in the replaced admitted suite holds", () => {
     // On the #3133 shape itself the shadowed required lanes hold strict mode first.
-    expect(holdReason(decide(shadowRead({ checkRuns: lintPolicyRed })))).toBe("required-shadowed");
-    // With the required lanes live (Check's own heavy run reported them, and Lint Policy, green
-    // before the admitted run's newer red), strict holds the optional red where origin/main did.
-    const checkSuiteLanes = A.map([...SHADOWED_CONTEXTS, "Heavy / Lint Policy"], (name, index) =>
+    expect(holdReason(decide(shadowRead({ checkRuns: buildRed })))).toBe("required-shadowed");
+    const checkSuiteLanes = A.map([...SHADOWED_CONTEXTS, "Heavy / Build"], (name, index) =>
       MergeGateCheckRun.make({
         id: 112226500000 + index,
         name,
@@ -673,10 +671,10 @@ describe("pr merge shadowed required checks (#3133)", () => {
         checkSuiteId: O.some(CHECK_SUITE),
       })
     );
-    const strict = shadowRead({ checkRuns: [...lintPolicyRed, ...checkSuiteLanes] });
+    const strict = shadowRead({ checkRuns: [...buildRed, ...checkSuiteLanes] });
     expect(hiddenOf(strict)).toEqual([]);
     expect(renderMergeGateDecision(decide(strict))).toBe(
-      `#${pullFixture.number} HOLD red: red, attribute it before tolerating: Heavy / Lint Policy`
+      `#${pullFixture.number} HOLD red: red, attribute it before tolerating: Heavy / Build`
     );
   });
 

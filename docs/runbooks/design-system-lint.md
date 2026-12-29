@@ -267,7 +267,7 @@ Repo Sanity is the only hosted owner: the
 non-required **Shadcn Lint** job retired, and `lint:shadcn` left the Lint Policy
 state battery (`policyStateTasks` in
 `packages/tooling/tool/cli/src/commands/Quality/Tasks.ts`), so neither
-`Heavy / Lint Policy` nor `bun run lint` runs it. A unit test
+`Laws` nor `bun run lint` runs it. A unit test
 (`packages/tooling/tool/cli/test/ci-repo-sanity-owners.test.ts`) holds exactly one
 hosted owner across the `check.yml` jobs and the hosted Lint Policy plan. Run
 `bun run lint:shadcn` for the check alone; the step lives in the `repo-sanity` lane

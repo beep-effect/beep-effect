@@ -402,6 +402,7 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
 
   return [
     [check, "lint-shard", true],
+    [check, "laws", true],
     [check, "test-unit-shard", true],
     [check, "property-laws-shard", true],
     [check, "fallow-advisory", false],
@@ -650,6 +651,36 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
           )
         )
       );
+    })
+  );
+
+  it.effect(
+    "runs Laws after Change Profile with the pinned resource wrapper and policy evidence",
+    Effect.fnUntraced(function* () {
+      const { workflow, heavyWorkflow } = yield* readCredentialPolicySources();
+      const laws = yamlAt(workflow, ["jobs", "laws"]);
+      expect(laws).toMatchObject({
+        name: "Laws",
+        needs: ["change-profile"],
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 7,
+        environment: "${{ github.event_name == 'push' && 'turbo-cache-write' || null }}",
+        env: { BEEP_CI_LANE_ID: "lint-policy", BEEP_CI_LANE_NAME: "Laws" },
+      });
+      const checkJobs = yield* workflowJobs(workflow);
+      const heavyJobs = yield* workflowJobs(heavyWorkflow);
+      const steps = jobSteps(checkJobs, "laws");
+      const fleet = jobSteps(heavyJobs, "verify");
+      expect(stepByName(steps, "Fetch beep CI binary").uses).toBe(FETCH_BEEP_CI_ACTION);
+      expect(stepByName(steps, "Install typos").with).toEqual(stepByName(fleet, "Install typos").with);
+      const run = stepRun(steps, "Run Laws");
+      assert.include(run, 'beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@"');
+      assert.include(run, 'if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then');
+      assert.include(run, 'shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")');
+      assert.include(run, "shape_args+=(--summarize)");
+      assert.include(run, 'run_lane ci lane lint-policy "${shape_args[@]}"');
+      expect(stepRun(steps, "Append Turbo summary")).toBe(stepRun(fleet, "Append Turbo summary"));
+      expect(stepByName(steps, "Report gate records").with?.["job-name"]).toBe("Laws");
     })
   );
 
@@ -1724,8 +1755,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.notInclude(workflowText, "check|test-integration|coverage)");
       assert.notInclude(workflowText, "lint-policy|codegen)");
       assert.include(workflowText, "codegen)");
-      // typos runs inside Lint Policy (heavy.yml), lefthook, and check.yml's Docs
-      // Policy job for docs_only pull requests, pinned to the same release.
       const typosPins = (text: string) =>
         A.dedupe(O.getOrElse(Str.match(/typos-cli@[0-9.]+/gu)(text), () => A.empty<string>()));
       assert.deepStrictEqual(typosPins(workflowText), typosPins(heavyWorkflowText));
@@ -2405,6 +2434,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "fleet-missed-event-check.yml:Fleet Missed-Event Gap",
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         "heavy.yml:Heavy / Lane Results",
+        "heavy.yml:Heavy / Lint Policy",
         // Native Windows verification consumes only the sparse script artifact;
         // these platform-specific jobs cannot run through the local CLI lane dispatcher.
         "hub-pipe-security.yml:Collect Windows pipe scripts",
@@ -3539,6 +3569,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"]);
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
         admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
+        lane_skips: "lint-policy",
       });
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
       for (const jobId of ["verify", "check", "doctest", "build"]) {

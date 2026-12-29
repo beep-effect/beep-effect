@@ -1835,8 +1835,6 @@ describe("ciLaneStepsForTesting", () => {
       args: ["run", "beep", "ci", "workflow-lint"],
       cwd: REPO_ROOT,
     });
-    // Repo Sanity is required and Heavy / Lint Policy is not, so the home path
-    // law stays in Repo Sanity on every head.
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:private-home-paths"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "laws", "private-home-paths", "--check"],

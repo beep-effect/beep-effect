@@ -104,6 +104,7 @@ jobs:
     uses: beep-effect/beep-effect/.github/workflows/heavy.yml@main
     secrets: inherit
     with:
+      lane_skips: lint-policy
       # `false` skips every lane at job level, and each still reports its check.
       admitted: ${{ needs.change-profile.outputs.docs_only != 'true' }}
   # Repo Sanity starts for every diff and is the required gate for documentation
@@ -278,8 +279,7 @@ jobs:
           }
 
           # Only the ids declared in this job's matrix have arms; the heavy
-          # lanes (check, lint-policy) dispatch
-          # from heavy.yml.
+          # lanes dispatch from heavy.yml.
           case "${{ env.BEEP_CI_LANE_ID }}" in
             codegen)
               run_lane ci lane "${{ env.BEEP_CI_LANE_ID }}"
@@ -336,7 +336,7 @@ jobs:
           fi
 
   # Packet and Markdown policy for documentation-only pull requests. A docs_only diff
-  # never starts Heavy / Lint Policy, which runs the same tasks for code pull
+  # never starts Laws, which runs the same tasks for code pull
   # requests and main pushes. The task set and its justified exclusions live in
   # packages/tooling/tool/cli/src/commands/Ci/DocsPolicy.ts, and a completeness
   # test derives the obligation from turbo.json inputs. The job waits only on
@@ -391,6 +391,116 @@ jobs:
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: warn
+
+  laws:
+    name: Laws
+    needs: [change-profile]
+    if: ${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    environment: ${{ github.event_name == 'push' && 'turbo-cache-write' || null }}
+    permissions:
+      contents: read
+    env:
+      BEEP_CI_LANE_ID: lint-policy
+      BEEP_CI_LANE_NAME: Laws
+      BEEP_CI_LANE_USES_TURBO: "true"
+    steps:
+      - *connect-limit
+      - *checkout
+      - *checkout-again
+
+      - name: Fetch beep CI binary
+        uses: ./.github/actions/fetch-beep-ci
+
+      - name: Setup monorepo CI
+        uses: ./.github/actions/setup-monorepo-ci
+        with:
+          free-disk: "true"
+          turbo-remote-cache: "true"
+          app-secrets: "true"
+          turbo-api: ${{ vars.TURBO_CACHE_API }}
+          turbo-team: ${{ vars.TURBO_CACHE_TEAM }}
+          turbo-token: ${{ github.event_name == 'push' && secrets.TURBO_CACHE_WRITE_TOKEN || '' }}
+          turbo-read-token: ${{ secrets.TURBO_CACHE_READ_TOKEN }}
+          email-resend-api-key: ${{ github.event_name == 'push' && secrets.EMAIL_RESEND_API_KEY || '' }}
+          auth-secret: ${{ github.event_name == 'push' && secrets.AUTH_SECRET || '' }}
+          better-auth-secret: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_SECRET || '' }}
+          better-auth-url: ${{ github.event_name == 'push' && secrets.BETTER_AUTH_URL || '' }}
+          security-trusted-origins: ${{ github.event_name == 'push' && secrets.SECURITY_TRUSTED_ORIGINS || '' }}
+          liveblocks-secret-key: ${{ github.event_name == 'push' && secrets.LIVEBLOCKS_SECRET_KEY || '' }}
+
+      - name: Install typos
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        with:
+          tool: typos-cli@1.50.3
+
+      - name: Run Laws
+        run: |
+          set -euo pipefail
+          run_lane() {
+            # The fetched CI binary measures host resources around the lane
+            # and preserves its exit status.
+            local -a lane_command=(beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@")
+            setsid "${lane_command[@]}" < /dev/null &
+            local pgid=$!
+            local status=0
+            wait "$pgid" || status=$?
+            kill -TERM -- "-$pgid" 2>/dev/null || true
+            sleep 2
+            kill -KILL -- "-$pgid" 2>/dev/null || true
+            return "$status"
+          }
+
+          shape_args=()
+
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+          fi
+
+          shape_args+=(--summarize)
+
+          run_lane ci lane lint-policy "${shape_args[@]}"
+
+      - name: Append Turbo summary
+        if: always()
+        run: bun run beep ci append-turbo-summary --all
+
+      - name: Report gate records
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/gate-reports
+        with:
+          job-name: Laws
+          artifact: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+
+      - name: Upload gate reports and task outcomes
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-outcomes-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ env.BEEP_CI_LANE_ID }}
+          path: ${{ runner.temp }}/gate-reports/
+          include-hidden-files: true
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload trusted Turbo summaries
+        if: github.event_name == 'push' && hashFiles('.turbo/runs/*.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turbo-summary-verify-${{ env.BEEP_CI_LANE_ID }}
+          path: .turbo/runs/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Stop R2 cache adapter
+        if: always()
+        shell: bash
+        run: |
+          if [[ -x packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh ]]; then
+            packages/tooling/infra/turbo-cache/r2-pilot/adapter.sh stop-ci
+          fi
 
   codegen:
     name: Codegen Drift
@@ -2064,6 +2174,7 @@ jobs:
       - codegen
       - lint-shard
       - heavy
+      - laws
       - test-unit-shard
       - test-unit-overflow
       - test-integration-shard
@@ -2121,7 +2232,7 @@ jobs:
                     row($name;
                       ($heavy_found == "success" or $heavy_found == "skipped") and all($lanes[]; . == "skipped");
                       "documentation only, heavy " + $heavy_found)
-                  else row($name; $found == "success"; $found)
+                  else row($name; $found == (if $id == "lint-policy" then "skipped" else "success" end); $found)
                   end;
               [
                 row("Change Profile";
@@ -2134,6 +2245,7 @@ jobs:
                 lane("Heavy / Check"; "check"),
                 lane("Heavy / Doctest"; "doctest"),
                 lane("Heavy / Lint Policy"; "lint-policy"),
+                profiled("Laws"; "laws"; $docs | not),
                 lane("Heavy / Build"; "build"),
                 profiled("Docs Policy"; "docs-policy"; $docs),
                 profiled("Heavy / Coverage Regression"; "coverage-regression"; $docs | not),

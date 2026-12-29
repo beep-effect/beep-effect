@@ -34,7 +34,7 @@ export const SKIPPED_SUITE = 117334931047;
 export const SHADOWED_CONTEXTS = ["Heavy / Check", "Heavy / Docgen", "Heavy / Doctest"];
 
 /** The heavy matrix lanes the admitted Heavy Admit run reported (required or not). */
-const ADMITTED_LANES = [...SHADOWED_CONTEXTS, "Heavy / Build", "Heavy / Lint Policy"];
+const ADMITTED_LANES = [...SHADOWED_CONTEXTS, "Heavy / Build"];
 
 export const workflowSuite = (
   fields: Partial<Parameters<typeof HeadWorkflowSuite.make>[0]> &

@@ -93,7 +93,7 @@ const input = (values: Partial<RunnerLossRerunInput> = {}) =>
   RunnerLossRerunInput.make({
     run: run(),
     attempt: 1,
-    failedJobs: [lost(11, "Heavy / Lint Policy")],
+    failedJobs: [lost(11, "Heavy / Build")],
     head: RunnerLossHead.make({ status: "current" }),
     ...values,
   });
@@ -335,7 +335,7 @@ describe("runner-loss rerun decision", () => {
 
   it("re-runs only one lost job and leaves the real failure red and named", () => {
     const decision = decideRunnerLossRerun(
-      input({ failedJobs: [lost(11, "Heavy / Lint Policy"), red(12, "Check"), lost(13, "Heavy / Docgen")] })
+      input({ failedJobs: [lost(11, "Heavy / Build"), red(12, "Check"), lost(13, "Heavy / Docgen")] })
     );
     expect(decision.reason).toBe("runner-loss");
     assertSome(
@@ -343,18 +343,18 @@ describe("runner-loss rerun decision", () => {
       11
     );
     const summary = report(decision);
-    expect(summary).toContain("re-ran Heavy / Lint Policy with `gh run rerun --job 11`");
+    expect(summary).toContain("re-ran Heavy / Build with `gh run rerun --job 11`");
     expect(summary).toContain(
       "- Not chosen, failed for another reason (runs again only if it needs the re-run job): Check"
     );
-    expect(summary).toContain("| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | re-run requested |");
+    expect(summary).toContain("| Heavy / Build | `11` | beep-ci-i-11 | runner lost | 0 | re-run requested |");
     expect(summary).toContain(
       "| Heavy / Docgen | `13` | beep-ci-i-13 | runner lost | 0 | waits for the next attempt |"
     );
     expect(summary).toContain("| Check | `12` | unknown | failed | 0 | not chosen: not runner loss |");
     expect(summary).not.toContain("--failed");
     expect(report(decision, true)).toContain(
-      "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | would re-run |"
+      "| Heavy / Build | `11` | beep-ci-i-11 | runner lost | 0 | would re-run |"
     );
   });
 
@@ -363,7 +363,7 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 4 }),
         attempt: 4,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 0)],
+        failedJobs: [lost(11, "Heavy / Build", 3), lost(13, "Heavy / Docgen", 2), lost(14, "Heavy / Check", 0)],
       })
     );
     assertSome(
@@ -371,12 +371,12 @@ describe("runner-loss rerun decision", () => {
       14
     );
     const summary = report(decision);
-    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Lint Policy");
+    expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Build");
     expect(summary).toContain(
-      "| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 3 | left red: re-run 3 times already |"
+      "| Heavy / Build | `11` | beep-ci-i-11 | runner lost | 3 | left red: re-run 3 times already |"
     );
     const exhausted = decideRunnerLossRerun(
-      input({ run: run({ run_attempt: 4 }), attempt: 4, failedJobs: [lost(11, "Heavy / Lint Policy", 3)] })
+      input({ run: run({ run_attempt: 4 }), attempt: 4, failedJobs: [lost(11, "Heavy / Build", 3)] })
     );
     expect(exhausted.reason).toBe("job-reruns-exhausted");
     expect(report(exhausted)).toContain("every lost job was already re-run 1 times");
@@ -391,12 +391,12 @@ describe("runner-loss rerun decision", () => {
       input({
         run: run({ run_attempt: 8 }),
         attempt: 8,
-        failedJobs: [lost(11, "Heavy / Lint Policy", 0), lost(13, "Heavy / Docgen", 3)],
+        failedJobs: [lost(11, "Heavy / Build", 0), lost(13, "Heavy / Docgen", 3)],
       })
     );
     expect(ceiling.reason).toBe("attempt-cap");
     const summary = report(ceiling);
-    expect(summary).toContain("- Left red, run ceiling reached: Heavy / Lint Policy");
+    expect(summary).toContain("- Left red, run ceiling reached: Heavy / Build");
     expect(summary).toContain("- Left red, re-run 1 times already: Heavy / Docgen");
     expect(summary).toContain("the run reached attempt 8, the run ceiling");
   });
@@ -409,7 +409,7 @@ describe("runner-loss rerun decision", () => {
     assertNone(superseded.rerunJob);
     const summary = report(superseded);
     expect(summary).toContain(`- Current head: \`${NEWER_SHA}\``);
-    expect(summary).toContain("| Heavy / Lint Policy | `11` | beep-ci-i-11 | runner lost | 0 | not re-run |");
+    expect(summary).toContain("| Heavy / Build | `11` | beep-ci-i-11 | runner lost | 0 | not re-run |");
     const reasons = A.map(["no-open-pull-request", "unsupported-event", "unchecked"] as const, (status) =>
       decideRunnerLossRerun(input({ head: RunnerLossHead.make({ status }) }))
     );
@@ -908,7 +908,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   };
   const reruns = (commands: ReadonlyArray<ReadonlyArray<string>>) =>
     A.filter(endpoints(commands), (entry) => Str.startsWith("run rerun")(entry));
-  const LINT = "Heavy / Lint Policy";
+  const BUILD = "Heavy / Build";
   const COVERAGE = "Heavy / Coverage Regression";
   const DOCGEN = "Heavy / Docgen";
   const T1 = "2026-09-30T20:00:00Z";
@@ -2096,17 +2096,17 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   layerIt.effect("retries three jobs lost in one attempt one at a time across attempts 2 to 4", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
-      const attempt1 = [attemptJob(11, LINT, 1, T1), attemptJob(12, COVERAGE, 1, T1), attemptJob(13, DOCGEN, 1, T1)];
+      const attempt1 = [attemptJob(11, BUILD, 1, T1), attemptJob(12, COVERAGE, 1, T1), attemptJob(13, DOCGEN, 1, T1)];
       const lostIds = [11, 12, 13];
       const first = yield* evaluate([attempt1], lostIds, commands);
       assertSome(
         O.map(first.rerunJob, (job) => job.id),
         11
       );
-      // Attempt 2 re-ran Lint Policy (green); the other two are copies whose
+      // Attempt 2 re-ran Build (green); the other two are copies whose
       // own annotations are blank, so their verdict comes from attempt 1.
       const attempt2 = [
-        attemptJob(21, LINT, 2, "2026-09-30T21:00:00Z", "success"),
+        attemptJob(21, BUILD, 2, "2026-09-30T21:00:00Z", "success"),
         attemptJob(22, COVERAGE, 2, T1),
         attemptJob(23, DOCGEN, 2, T1),
       ];
@@ -2120,7 +2120,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         22
       );
       const attempt3 = [
-        attemptJob(31, LINT, 3, "2026-09-30T21:00:00Z", "success"),
+        attemptJob(31, BUILD, 3, "2026-09-30T21:00:00Z", "success"),
         attemptJob(32, COVERAGE, 3, "2026-09-30T22:00:00Z", "success"),
         attemptJob(33, DOCGEN, 3, T1),
       ];
@@ -2141,10 +2141,10 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
       const attempts = [
-        [attemptJob(11, LINT, 1, "2026-09-30T20:00:00Z")],
-        [attemptJob(21, LINT, 2, "2026-09-30T21:00:00Z")],
-        [attemptJob(31, LINT, 3, "2026-09-30T22:00:00Z")],
-        [attemptJob(41, LINT, 4, "2026-09-30T23:00:00Z")],
+        [attemptJob(11, BUILD, 1, "2026-09-30T20:00:00Z")],
+        [attemptJob(21, BUILD, 2, "2026-09-30T21:00:00Z")],
+        [attemptJob(31, BUILD, 3, "2026-09-30T22:00:00Z")],
+        [attemptJob(41, BUILD, 4, "2026-09-30T23:00:00Z")],
       ];
       const first = yield* evaluate(A.take(attempts, 1), [11, 21, 31, 41], commands);
       expect(first.reason).toBe("runner-loss");
@@ -2162,7 +2162,7 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([]);
       const attempts = A.makeBy(8, (index) => [
-        attemptJob(10 * (index + 1) + 1, index === 7 ? DOCGEN : LINT, index + 1, `2026-09-30T1${index}:00:00Z`),
+        attemptJob(10 * (index + 1) + 1, index === 7 ? DOCGEN : BUILD, index + 1, `2026-09-30T1${index}:00:00Z`),
       ]);
       const capped = yield* evaluate(
         attempts,

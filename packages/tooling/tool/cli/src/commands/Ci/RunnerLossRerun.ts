@@ -286,7 +286,7 @@ const JobRerunCount = S.Finite.pipe(
  *
  * const job = RunnerLossFailedJob.make({
  *   id: 110050993181,
- *   name: "Heavy / Lint Policy",
+ *   name: "Heavy / Build",
  *   runnerName: "beep-fleet-heavy-i-0747b6f71d6489e73",
  *   runnerLoss: true,
  * })
@@ -704,7 +704,7 @@ export const runnerLossJobHistory: {
  *   conclusion: "failure",
  *   created_at: "2026-09-30T19:37:00Z",
  *   id: 110050993181,
- *   name: "Heavy / Lint Policy",
+ *   name: "Heavy / Build",
  *   run_attempt: 1,
  *   run_id: 36763005302,
  *   runner_name: "beep-fleet-heavy-i-0747b6f71d6489e73",

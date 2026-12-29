@@ -24,7 +24,7 @@ const LANES = [
   { lane: "doctest", contextName: "Heavy / Doctest", workflow: "heavy", required: true },
   { lane: "fallow", contextName: "Fallow Advisory Envelopes", workflow: "check", required: true },
   { lane: "lint", contextName: "Lint", workflow: "check", required: true },
-  { lane: "lint-policy", contextName: "Heavy / Lint Policy", workflow: "heavy", required: true },
+  { lane: "lint-policy", contextName: "Laws", workflow: "check", required: true },
   { lane: "property", contextName: "Property Laws", workflow: "check", required: true },
   { lane: "repo-sanity", contextName: "Repo Sanity", workflow: "check", required: true },
   { lane: "sast", contextName: "SAST", workflow: "check", required: true },

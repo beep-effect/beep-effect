@@ -481,7 +481,7 @@ export const rulesetReadsSuite = (
  *   })
  * const suites = [run(1, 10, "2026-11-12T23:27:45Z"), run(2, 20, "2026-11-12T23:28:51Z")]
  * const counts = gateCountsCheck(suites, ["Heavy / Check"])
- * console.log(counts("Heavy / Check", O.some(10)), counts("Heavy / Lint Policy", O.some(10))) // false true
+ * console.log(counts("Heavy / Check", O.some(10)), counts("Heavy / Build", O.some(10))) // false true
  * console.log(gateCountsCheck(["Heavy / Check"])(suites)("Heavy / Check", O.some(20))) // true
  * ```
  *
