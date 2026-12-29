@@ -25,7 +25,7 @@ import * as References from "effect/References"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"

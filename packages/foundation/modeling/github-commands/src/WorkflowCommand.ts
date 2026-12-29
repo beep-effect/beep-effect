@@ -18,7 +18,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GithubCommandsId } from "@beep/identity/packages"
+import { $GithubCommandsId } from "./internal/GithubCommandsId.ts"
 
 const $I = $GithubCommandsId.create("WorkflowCommand")
 

@@ -14,7 +14,7 @@ import * as Queue from "effect/Queue"
 import * as Result from "effect/Result"
 import type * as Scope from "effect/Scope"
 
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 import { sanitize } from "../Fmt.ts"
 import { formatNdjson, passes } from "./diagnostics.ts"

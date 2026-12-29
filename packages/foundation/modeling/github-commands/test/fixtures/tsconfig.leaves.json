@@ -1,0 +1,14 @@
+{
+  "extends": "../../../../../../tsconfig.base.json",
+  "include": ["./leaf-imports.ts"],
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "incremental": false,
+    "noEmit": true,
+    "rootDir": "../../../../../..",
+    "sourceMap": false,
+    "types": []
+  }
+}

@@ -458,12 +458,6 @@
   "@beep/commands/internal/*": [
     "./packages/drivers/commands/src/internal/*"
   ],
-  "@beep/github-commands": [
-    "./packages/foundation/modeling/github-commands/src/index.ts"
-  ],
-  "@beep/github-commands/*": [
-    "./packages/foundation/modeling/github-commands/src/*"
-  ],
   "@beep/jsonc": [
     "./packages/foundation/modeling/jsonc/src/index.ts"
   ],

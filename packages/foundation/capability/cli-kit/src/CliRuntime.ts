@@ -23,7 +23,7 @@ import type * as Stdio from "effect/Stdio"
 import type * as Terminal from "effect/Terminal"
 import * as CliError from "effect/cli/CliError"
 
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { $CliKitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 

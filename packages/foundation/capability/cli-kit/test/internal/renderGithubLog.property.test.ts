@@ -15,7 +15,7 @@ import { Doc } from "@beep/cli-kit/Doc"
 import { sanitize } from "@beep/cli-kit/Fmt"
 import { Render } from "@beep/cli-kit/Render"
 import { renderGithubLog } from "@beep/cli-kit/internal/renderGithubLog"
-import { CommandNeutralizer } from "@beep/github-commands"
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 const ctx = Render.contextOf({ audience: "agent" })
 it.effect.prop(

@@ -1,6 +1,6 @@
 # @beep/github-commands
 
-The GitHub Actions workflow-command grammar as pure functions: render a command with the runner's escaping, and neutralize text so the runner cannot read it as one. Strings in, strings out. There is no service, layer, platform or IO; the only runtime dependencies are `effect` (string and array helpers, the `AnnotationProperties` schema) and `@beep/identity` (schema identifiers under `@beep/github-commands/*`).
+The GitHub Actions workflow-command grammar as pure functions: render a command with the runner's escaping, and neutralize text so the runner cannot read it as one. Strings in, strings out. There is no service, layer, platform or IO; the only runtime dependencies are `effect` (string and array helpers, the `AnnotationProperties` schema) and `@beep/identity/Root` (schema identifiers under `@beep/github-commands/*`, minted from a package-local identity leaf rather than the identity registry).
 
 ## Why
 
@@ -11,7 +11,8 @@ This package is the rule written once. `WorkflowCommand` builds the commands you
 ## Usage
 
 ```ts
-import { CommandNeutralizer, WorkflowCommand } from "@beep/github-commands";
+import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer";
+import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand";
 
 WorkflowCommand.error("build failed", { file: "src/main.ts", startLine: 12 });
 // "::error file=src/main.ts,line=12::build failed"
@@ -23,12 +24,12 @@ CommandNeutralizer.text("prefix ##[add-mask]secret\n::error::x");
 // a zero-width space inside the ##[ and before the ::, so neither parser reads a command
 ```
 
-Each module is also reachable as its own entry point:
+Each module is its own entry point, and the package has no root entry point: `@beep/github-commands` on its own does not resolve, and neither does anything under `@beep/github-commands/internal/`.
 
-```ts
-import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer";
-import { AnnotationProperties, WorkflowCommand } from "@beep/github-commands/WorkflowCommand";
-```
+| Entry point | Exports |
+| --- | --- |
+| `@beep/github-commands/CommandNeutralizer` | `CommandNeutralizer` |
+| `@beep/github-commands/WorkflowCommand` | `AnnotationProperties`, `WorkflowCommand` |
 
 - **`WorkflowCommand`**: `render(name, properties, message)` and the `debug`, `notice`, `warning`, `error`, `group`, `endGroup` and `addMask` helpers. Annotation properties use readable names (`startLine`, `startColumn`) and go out as the wire's (`line`, `col`). The message escapes `%`, CR and LF; a property value also escapes `:` and `,`; the `%` goes first so an escape is never escaped twice.
 - **`AnnotationProperties`**: the `effect/Schema` struct for annotation properties (`title`, `file`, `startLine`, `endLine`, `startColumn`, `endColumn`), for callers that decode annotation input at a boundary. The command helpers stay structural and do not decode.

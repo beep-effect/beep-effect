@@ -94,7 +94,8 @@ describe("bundle reachability", () => {
 
 const EXPECTED_PACKAGES: Readonly<Record<string, ReadonlyArray<string>>> = {
   "ActionOutputs.ts": [
-    "@beep/github-commands",
+    "@beep/github-commands/CommandNeutralizer",
+    "@beep/github-commands/WorkflowCommand",
     "@beep/identity/packages",
     "@beep/utils/Option",
     "@beep/utils/TestDouble",
