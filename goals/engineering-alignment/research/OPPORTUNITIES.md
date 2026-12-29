@@ -56,3 +56,10 @@ even though the replacement covered all four metrics fully. Include a scoped
 coverage comparison against the base in the rename checklist. Regenerate the
 affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
 and review the generated diff for unrelated changes before staging it.
+
+## 2026-12-29 · Missing compiler diagnostics
+
+On #4076 the check and build reports showed zero units and one error.
+Running `bun run beep:check` in the lint rules package exposed three TS2345
+diagnostics. Include the failed task name and its first compiler diagnostic
+in the gate summary when the report parser collects no units.
