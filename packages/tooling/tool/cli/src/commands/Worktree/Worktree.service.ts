@@ -510,7 +510,7 @@ export interface WorktreeRemovalServiceShape {
  * ```ts
  * import { WorktreeRemovalService } from "@beep/repo-cli/commands/Worktree"
  * import * as Effect from "effect/Effect";
- * console.log(Effect.isEffect(WorktreeRemovalService.asEffect())) // true
+ * console.log(Effect.isEffect(Effect.service(WorktreeRemovalService))) // true
  * ```
  *
  * @category services

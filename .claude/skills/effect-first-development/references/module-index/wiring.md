@@ -7,7 +7,6 @@ Generated from effect 4.2.2 by `bun run beep effect-idioms index --write`. Do no
 | `@effect/platform-browser` | Platform specific implementations for the browser |  |
 | `@effect/platform-bun` | Platform specific implementations for the Bun runtime |  |
 | `@effect/platform-node` | Platform specific implementations for the Node.js runtime |  |
-| `@effect/platform-node-shared` | Unified interfaces for common platform-specific services |  |
 | `effect/Context` | Stores Effect services in typed maps. |  |
 | `effect/Effect` | Describes workflows that run only when executed by the Effect runtime. |  |
 | `effect/Effectable` | Low-level helpers for making custom values behave like Effects. |  |
