@@ -62,7 +62,7 @@ import {
   oipTwitterHandle
 } from "@/content"
 import * as Content from "@/content"
-import { OipAtomProvider } from "@/runtime/OipAtomProvider"
+import { OipAtomProvider } from "@/runtime/OipAtomProvider.component"
 
 import { makeMediaQueryList } from "./MediaQueryList.fixture"
 

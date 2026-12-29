@@ -6070,7 +6070,7 @@
             "functions": 7
           }
         },
-        "apps/oip-web/src/runtime/OipAtomProvider.tsx": {
+        "apps/oip-web/src/runtime/OipAtomProvider.component.tsx": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -11542,7 +11542,7 @@
             "functions": 0
           }
         },
-        "packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx": {
+        "packages/foundation/ui-system/ui/src/themes/AppThemeInitScript.component.tsx": {
           "lines": 50,
           "statements": 50,
           "branches": 100,
@@ -11554,7 +11554,7 @@
             "functions": 1
           }
         },
-        "packages/foundation/ui-system/ui/src/themes/theme-provider.tsx": {
+        "packages/foundation/ui-system/ui/src/themes/AppThemeProvider.component.tsx": {
           "lines": 66.66,
           "statements": 66.66,
           "branches": 33.33,

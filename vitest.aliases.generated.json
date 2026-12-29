@@ -81,7 +81,7 @@
     "./packages/drivers/anthropic/src/index.ts"
   ],
   "@beep/ui/themes/theme-init-script": [
-    "./packages/foundation/ui-system/ui/src/themes/theme-init-script.tsx"
+    "./packages/foundation/ui-system/ui/src/themes/AppThemeInitScript.component.tsx"
   ],
   "@beep/hubspot": [
     "./packages/drivers/hubspot/src/index.ts"
@@ -276,7 +276,7 @@
     "./packages/drivers/m365-mcp/src/*"
   ],
   "@beep/ui/themes/theme-provider": [
-    "./packages/foundation/ui-system/ui/src/themes/theme-provider.tsx"
+    "./packages/foundation/ui-system/ui/src/themes/AppThemeProvider.component.tsx"
   ],
   "@beep/lint-rules": [
     "./packages/tooling/policy-pack/lint-rules/src/rules/index.ts"
