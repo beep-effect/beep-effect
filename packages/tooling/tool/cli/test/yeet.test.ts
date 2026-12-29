@@ -2441,7 +2441,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
             "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check\n" +
             "private-home-paths: OK\n" +
             "[github-checks] review-fix: typos\n" +
-            "error: `teh` should be `the`\n" +
+            "error: 1 misspelled word found\n" +
             "review-fix:typos failed with exit code 1.",
         })
       );

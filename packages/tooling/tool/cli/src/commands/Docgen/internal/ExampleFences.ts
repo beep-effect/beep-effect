@@ -123,6 +123,8 @@ const toExampleFence = (fence: CodeFence): ExampleFence =>
  * console.log(Result.getOrThrow(exampleFences(text)).length) // 1
  * ```
  *
+ * @param content - Markdown source text.
+ * @returns The type-checked fences in document order, or the parse error as text.
  * @category parsing
  * @since 0.0.0
  */
