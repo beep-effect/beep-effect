@@ -436,6 +436,20 @@ describe("catalog usage", () => {
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
       );
 
+      it.effect("refuses a bun.lock that is not JSONC", () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const tmpDir = yield* fs.makeTempDirectoryScoped({ prefix: "catalog-usage-test-" });
+          yield* writeFixtureRepo(tmpDir, { catalog: { effect: "4.0.4" } }, fixtureLockfile);
+          yield* writeRepoFile(tmpDir, "bun.lock", '{ "packages": ');
+
+          const error = yield* runCatalogUsageCheck(tmpDir).pipe(Effect.flip);
+
+          expect(error).toMatchObject({ _tag: "CatalogUsageError", file: "bun.lock" });
+          expect(error.message).toContain("Failed to parse bun.lock.");
+        }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+      );
+
       it.effect("reports zero unused root catalog entries and overrides in this repository", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
