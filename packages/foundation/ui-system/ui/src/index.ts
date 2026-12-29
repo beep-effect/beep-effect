@@ -9,7 +9,7 @@
  * for consistent UI across the monorepo.
  *
  * Components and utilities are available via subpath imports:
- * - `@beep/ui/components/ui/button` — Button component
+ * - `@beep/ui/components/Button` — Button component
  * - `@beep/ui/lib/utils` — cn() utility
  * - `@beep/ui/styles/globals.css` — Theme tokens
  *

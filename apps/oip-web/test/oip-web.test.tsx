@@ -22,7 +22,7 @@ import { vi } from "vitest"
 import { EmailString } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
-import { Button } from "@beep/ui/components/ui/button"
+import { Button } from "@beep/ui/components/Button"
 import { A } from "@beep/utils"
 
 import { makeOipContactHttpApiWebHandlerWithSubmit } from "@/app/api/contact/ContactHttpApiRoute"

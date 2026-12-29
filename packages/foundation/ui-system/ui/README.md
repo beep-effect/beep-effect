@@ -1,6 +1,6 @@
 # @beep/ui
 
-Shared UI component library: shadcn primitives (Base UI, not Radix) and a Tailwind v4 theme.
+Shared UI components use UI SDK and Base UI with a Tailwind v4 theme.
 
 ## Installation
 
@@ -11,13 +11,14 @@ bun add @beep/ui
 ## Usage
 
 ```ts
-import { Button } from "@beep/ui/components/button";
+import { Button } from "@beep/ui/components/Button";
 import { cn } from "@beep/ui/lib/utils";
 ```
 
-Components live at `src/components/` and are exported via the `./components/*` subpath
-(`@beep/ui/components/<name>`). A second, pristine button lives at
-`src/components/ui/button.tsx` (`@beep/ui/components/ui/button`).
+Each shared component has an explicit package export. The UI SDK Button lives in
+`src/components/Button.component.tsx`. It defaults to `type="button"`. Use
+`type="submit"` for form submission and return the action promise from `onClick`
+to prevent repeated activation while the action is pending.
 
 ## Adding a shadcn component
 

@@ -314,12 +314,6 @@
   "@beep/schema/SchemaUtils/*": [
     "./packages/foundation/modeling/schema/src/SchemaUtils/*"
   ],
-  "@beep/ui/components/*": [
-    "./packages/foundation/ui-system/ui/src/components/*"
-  ],
-  "@beep/ui/components/ui/*": [
-    "./packages/foundation/ui-system/ui/src/components/ui/*"
-  ],
   "@beep/ui/lib/*": [
     "./packages/foundation/ui-system/ui/src/lib/*"
   ],
@@ -745,5 +739,38 @@
   ],
   "@beep/repo-cli/commands/Vendor": [
     "./packages/tooling/tool/cli/src/commands/Vendor/index.ts"
+  ],
+  "@beep/ui/components/Button": [
+    "./packages/foundation/ui-system/ui/src/components/Button.component.tsx"
+  ],
+  "@beep/ui/components/badge": [
+    "./packages/foundation/ui-system/ui/src/components/badge.tsx"
+  ],
+  "@beep/ui/components/card": [
+    "./packages/foundation/ui-system/ui/src/components/card.tsx"
+  ],
+  "@beep/ui/components/collapsible": [
+    "./packages/foundation/ui-system/ui/src/components/collapsible.tsx"
+  ],
+  "@beep/ui/components/dialog": [
+    "./packages/foundation/ui-system/ui/src/components/dialog.tsx"
+  ],
+  "@beep/ui/components/input": [
+    "./packages/foundation/ui-system/ui/src/components/input.tsx"
+  ],
+  "@beep/ui/components/kbd": [
+    "./packages/foundation/ui-system/ui/src/components/kbd.tsx"
+  ],
+  "@beep/ui/components/separator": [
+    "./packages/foundation/ui-system/ui/src/components/separator.tsx"
+  ],
+  "@beep/ui/components/spinner": [
+    "./packages/foundation/ui-system/ui/src/components/spinner.tsx"
+  ],
+  "@beep/ui/components/table": [
+    "./packages/foundation/ui-system/ui/src/components/table.tsx"
+  ],
+  "@beep/ui/components/textarea": [
+    "./packages/foundation/ui-system/ui/src/components/textarea.tsx"
   ]
 }

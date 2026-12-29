@@ -11,7 +11,7 @@ import { XIcon } from "@phosphor-icons/react"
 import type * as React from "react"
 
 import { cn } from "../lib/index.ts"
-import { Button } from "./button"
+import { Button } from "./Button.component.tsx"
 
 /**
  * Dialog component, composed with its part components via `Dialog.Trigger`,

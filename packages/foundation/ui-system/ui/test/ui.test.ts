@@ -4,7 +4,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { it } from "@beep/test-runner"
-import { Button } from "@beep/ui/components/button"
+import { Button } from "@beep/ui/components/Button"
 import {
   Dialog,
   DialogClose,
