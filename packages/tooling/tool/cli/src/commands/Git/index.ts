@@ -9,15 +9,7 @@
  * @category cli-commands
  * @since 0.0.0
  */
-export { gitCommand, regenerateMergeDriverMessage } from "./Git.command.ts";
-/**
- * @category models
- * @since 0.0.0
- */
-export {
-  MergeDriverProjectionFile,
-  MergeDriverProjectionPath,
-} from "./Git.schemas.ts";
+export { gitCommand } from "./Git.command.ts";
 /**
  * @category models
  * @since 0.0.0

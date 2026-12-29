@@ -70,6 +70,10 @@ it.layer(MemoryFileSystem.layer, { timeout: "30 seconds" })("ProcessIdentity", (
   it("parses proc stat field 22 after the final closing parenthesis", () => {
     expect(O.getOrThrow(parseAdmissionProcStatStartTime(PROC_STAT))).toBe("8241991");
     parseAdmissionProcStatStartTime("malformed").pipe(assertNone);
+    parseAdmissionProcStatStartTime("1 (init) S 0 0").pipe(assertNone);
+    expect(
+      O.getOrThrow(parseAdmissionProcStatStartTime(Str.replace(PROC_STAT, "bun worker", "tmux: server (1)")))
+    ).toBe("8241991");
   });
 
   it.effect("classifies only same-source mismatches as PID reuse", () =>

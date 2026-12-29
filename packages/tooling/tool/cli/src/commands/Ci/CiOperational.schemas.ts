@@ -297,9 +297,8 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
   ),
   lanes: CiLaneRelevancePatterns.make({
     // Root dependency resolution changes the resolved generator or formatter, so the root
-    // manifest and lockfile are drift inputs. The job also verifies the regenerate merge-driver
-    // bootstrap, which reads .gitattributes and the git and worktree commands.
-    codegen: relevance("^\\.gitattributes$", REPO_CLI_RUNTIME_CLOSURE),
+    // manifest and lockfile are drift inputs.
+    codegen: relevance(REPO_CLI_RUNTIME_CLOSURE),
     // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
     // dispatches it are inputs too.
     sast: relevance(

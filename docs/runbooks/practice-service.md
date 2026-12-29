@@ -33,8 +33,7 @@ operator's approval.
 ## 2. Install from a pinned checkout
 
 Run the service from a checkout that nobody works in, detached at a known `main` commit. A merge or
-a branch switch elsewhere then cannot change what is running. `beep worktree reap` leaves such a
-worktree alone.
+a branch switch elsewhere then cannot change what is running.
 
 On a machine that runs the three older units, follow section 11. It says when to do 2a and 2b.
 

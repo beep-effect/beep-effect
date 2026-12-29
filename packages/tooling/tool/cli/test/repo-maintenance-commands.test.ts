@@ -14,8 +14,6 @@ import * as Path from "effect/Path";
 import * as Str from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 
-// The git and toolchain command groups, run in-process through their command values; the
-// spawned-CLI suites (regenerate-merge-driver, toolchain-prune-tsgo-backups) keep the end-to-end proof.
 const runGit = Command.runWith(gitCommand, { version: "0.0.0" });
 const runToolchain = Command.runWith(toolchainCommand, { version: "0.0.0" });
 
@@ -35,28 +33,11 @@ const platformWithGit = Layer.merge(NodeServices.layer, Git.layerTest());
 
 it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands in-process", (it) => {
   it.effect(
-    "lists the git groups and fails every merge-driver path closed",
+    "lists the git guard command",
     Effect.fnUntraced(function* () {
       yield* runGit([]);
-      yield* runGit(["merge-driver"]);
-      const projection = yield* runGit(["merge-driver", "regenerate", "O", "A", "B", "tsconfig.json"]).pipe(
-        Effect.flip
-      );
-      const refused = yield* runGit(["merge-driver", "regenerate", "O", "A", "B", "bun.lock"]).pipe(Effect.flip);
-      expect(projection).toMatchObject({ _tag: "CliReportedExit", exitCode: 1 });
-      expect(refused).toMatchObject({
-        _tag: "CliReportedExit",
-        message: "regenerate merge driver refused non-projection path: bun.lock",
-        exitCode: 1,
-      });
       const logged = yield* loggedLines;
-      const reported = yield* errorLines;
-      expect(logged).toContain("git commands: guard, merge-driver");
-      expect(logged).toContain("git merge-driver commands: regenerate");
-      expect(reported).toEqual([
-        "regenerate merge driver left tsconfig.json conflicted; regenerate it after Git installs the merged tree",
-        "regenerate merge driver refused non-projection path: bun.lock",
-      ]);
+      expect(logged).toContain("git commands: guard");
     })
   );
 

@@ -1,6 +1,5 @@
 import { resolveBeepCacheRoot } from "@beep/repo-cli/test/RepoRun";
-import { fleetScannerCacheRoot, selectFleetScannerDir } from "@beep/repo-cli/test/Worktree";
-import { afterEach, assert, it, vi } from "@effect/vitest";
+import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import { pipe } from "effect/Function";
@@ -103,83 +102,3 @@ matrix(
   ],
   []
 );
-
-const fleetOf = (env: Env) =>
-  Effect.succeed(
-    fleetScannerCacheRoot({
-      xdgCacheHome: O.fromUndefinedOr(env.XDG_CACHE_HOME),
-      homeDir: O.fromUndefinedOr(env.HOME),
-    }).pipe(O.getOrNull)
-  );
-
-matrix(
-  "fleetScannerCacheRoot",
-  fleetOf,
-  [
-    ["the HOME default", { HOME: "/h" }, "/h/.cache"],
-    ["XDG_CACHE_HOME wins", { XDG_CACHE_HOME: "/x", HOME: "/h" }, "/x"],
-    ["XDG_CACHE_HOME without HOME", { XDG_CACHE_HOME: "/x" }, "/x"],
-    ["nothing set", {}, null],
-  ],
-  [
-    ["an empty XDG_CACHE_HOME", { XDG_CACHE_HOME: "", HOME: "/h" }, "", "/h/.cache"],
-    ["a relative XDG_CACHE_HOME", { XDG_CACHE_HOME: "relative", HOME: "/h" }, "relative", "/h/.cache"],
-    ["a relative HOME", { HOME: "relative" }, "relative/.cache", null],
-    ["a trailing slash on HOME", { HOME: "/h/" }, "/h//.cache", "/h/.cache"],
-    ["an empty HOME", { HOME: "" }, "/.cache", null],
-  ]
-);
-
-// The production read path: `fleet` reads XDG_CACHE_HOME from the live environment at call time
-// (`configStringOptionSync`), so these rows stub the process environment instead of a ConfigProvider.
-const fleetScannerRows: ReadonlyArray<
-  readonly [name: string, xdgCacheHome: string | undefined, homeDir: string | undefined, expected: string]
-> = [
-  ["the HOME default", undefined, "/h", "/h/.cache/beep/fleet-scanner"],
-  ["XDG_CACHE_HOME wins", "/x", "/h", "/x/beep/fleet-scanner"],
-  ["nothing resolves: the fleet-root fallback", undefined, undefined, "/f/.beep-fleet-scanner"],
-  [
-    "a relative XDG_CACHE_HOME (diverges on purpose; before: relative/beep/fleet-scanner)",
-    "relative",
-    "/h",
-    "/h/.cache/beep/fleet-scanner",
-  ],
-  [
-    "a relative HOME (diverges on purpose; before: relative/.cache/beep/fleet-scanner)",
-    undefined,
-    "relative",
-    "/f/.beep-fleet-scanner",
-  ],
-];
-
-it.layer(Path.layer, { timeout: "10 seconds" })("selectFleetScannerDir (live environment)", (it) => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  for (const [name, xdgCacheHome, homeDir, expected] of fleetScannerRows) {
-    it.effect(name, () =>
-      Effect.gen(function* () {
-        vi.stubEnv("XDG_CACHE_HOME", xdgCacheHome);
-        const selected = yield* selectFleetScannerDir({
-          scannerDir: O.none(),
-          homeDir: O.fromUndefinedOr(homeDir),
-          fleetRoot: "/f",
-        });
-        assert.strictEqual(selected, expected);
-      })
-    );
-  }
-
-  it.effect("an explicit scanner directory wins", () =>
-    Effect.gen(function* () {
-      vi.stubEnv("XDG_CACHE_HOME", "/x");
-      const selected = yield* selectFleetScannerDir({
-        scannerDir: O.some("/s"),
-        homeDir: O.some("/h"),
-        fleetRoot: "/f",
-      });
-      assert.strictEqual(selected, "/s");
-    })
-  );
-});

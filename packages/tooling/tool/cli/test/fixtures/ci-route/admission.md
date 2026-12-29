@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `8c1d2d47ee6a577f493fa3be4308cc56ff7149120f30257631d8b7e639a13940`
+Corpus admission SHA-256: `1ca29ff014e3fb2b0a018867feeeaa3edfa44705fe800659df63cbc470e43879`
 
 ## Documentation-only heads
 
@@ -33,6 +33,11 @@ shard only for it now skip it.
 
 `standards/check-census.regression-baseline.jsonc` is gone and has no owner. The 4 heads that changed it
 plan the complete tests, not only those of the CLI.
+
+## Codegen inputs
+
+Four more heads skip codegen in both the profile and the workflow. Their only
+codegen input was `.gitattributes`, which the job no longer inspects.
 
 ## Machine commands
 

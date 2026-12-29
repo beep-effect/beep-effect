@@ -3538,7 +3538,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(R.keys(inputs)).toEqual(["admitted", "lane_skips"]);
       expect(yamlAt(policy.workflow, ["jobs", "heavy", "with"])).toEqual({
         admitted: "${{ needs.change-profile.outputs.docs_only != 'true' }}",
-        lane_skips: "docgen",
       });
       const jobs = yield* workflowJobs(policy.heavyWorkflow);
       for (const jobId of ["verify", "check", "doctest", "build"]) {

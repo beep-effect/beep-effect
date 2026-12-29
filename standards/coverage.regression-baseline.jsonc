@@ -11334,66 +11334,6 @@
             "functions": 0
           }
         },
-        "packages/tooling/tool/cli/src/commands/Worktree/Fleet.command.ts": {
-          "lines": 51.13,
-          "statements": 51.54,
-          "branches": 12.5,
-          "functions": 43.33,
-          "uncovered": {
-            "lines": 43,
-            "statements": 47,
-            "branches": 35,
-            "functions": 17
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Worktree/Fleet.service.ts": {
-          "lines": 92.36,
-          "statements": 90.43,
-          "branches": 84.28,
-          "functions": 84.09,
-          "uncovered": {
-            "lines": 31,
-            "statements": 42,
-            "branches": 22,
-            "functions": 21
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Worktree/Reap.command.ts": {
-          "lines": 72.41,
-          "statements": 74.19,
-          "branches": 62.5,
-          "functions": 80,
-          "uncovered": {
-            "lines": 8,
-            "statements": 8,
-            "branches": 3,
-            "functions": 3
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Worktree/Reap.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/tooling/tool/cli/src/commands/Worktree/Reap.service.ts": {
-          "lines": 90.47,
-          "statements": 90.22,
-          "branches": 85.54,
-          "functions": 86,
-          "uncovered": {
-            "lines": 16,
-            "statements": 17,
-            "branches": 12,
-            "functions": 7
-          }
-        },
         "packages/tooling/tool/cli/src/commands/Worktree/Worktree.command.ts": {
           "lines": 76.51,
           "statements": 75.56,

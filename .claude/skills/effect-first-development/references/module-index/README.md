@@ -20,18 +20,18 @@ A summary is the first sentence of the module's leading documentation comment in
 | text, formats & encoding | [text.md](text.md) | 45 |
 | comparison, hashing & identity | [comparison.md](comparison.md) | 17 |
 | streaming | [streaming.md](streaming.md) | 17 |
-| files, processes & terminal | [files-processes.md](files-processes.md) | 25 |
-| network, HTTP & RPC | [network.md](network.md) | 115 |
+| files, processes & terminal | [files-processes.md](files-processes.md) | 24 |
+| network, HTTP & RPC | [network.md](network.md) | 114 |
 | storage (sql, persistence, eventlog) | [storage.md](storage.md) | 45 |
 | config & secrets | [config.md](config.md) | 10 |
-| crypto | [crypto.md](crypto.md) | 26 |
+| crypto | [crypto.md](crypto.md) | 25 |
 | observability | [observability.md](observability.md) | 27 |
 | CLI | [cli.md](cli.md) | 16 |
 | UI (components, views, routing, kit) | [ui.md](ui.md) | 117 |
 | AI | [ai.md](ai.md) | 31 |
-| distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 59 |
+| distributed (cluster, workflow, workers) | [distributed.md](distributed.md) | 58 |
 | modeling (Schema, Brand, Match, Option, Result) | [modeling.md](modeling.md) | 41 |
-| wiring & runtime (Layer, Context, Scope) | [wiring.md](wiring.md) | 18 |
+| wiring & runtime (Layer, Context, Scope) | [wiring.md](wiring.md) | 17 |
 | testing | [testing.md](testing.md) | 33 |
 
 ## Excluded modules

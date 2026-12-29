@@ -3,23 +3,17 @@
  *
  * Precedence: `BEEP_FLEET_ROOTS` (a `:`-separated path list, for tests and
  * timer units), then `<state>/beep/fleet/<repo-key>/roots.json`, where
- * `<repo-key>` is the shared `host__owner__name` key. With neither
- * set the resolver returns `O.none()` and every caller keeps the root it
- * derived before the list existed, so `beep worktree fleet --json` stays
- * byte-identical.
+ * `<repo-key>` is the `host__owner__name` key.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages";
 import * as A from "effect/Array";
 import * as Config from "effect/Config";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { constant, flow, pipe } from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as O from "effect/Option";
 import * as Path from "effect/Path";
 import * as S from "effect/Schema";
@@ -35,23 +29,9 @@ import { ConfiguredFleetRoots, FleetRootEntry, FleetRootsDocument } from "./Flee
 import type * as PlatformError from "effect/PlatformError";
 import type { CheckoutRepository, CheckoutRepositoryKey } from "../../../internal/state/WorkstationState.ts";
 
-const $I = $RepoCliId.create("commands/Worktree/internal/FleetRoots");
+const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS";
 
-/**
- * Environment variable that overrides `roots.json`.
- *
- * @category constants
- * @since 0.0.0
- */
-export const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS";
-
-/**
- * Environment variable that relocates the fleet state directory (tests).
- *
- * @category constants
- * @since 0.0.0
- */
-export const FLEET_STATE_ROOT_ENV = "BEEP_FLEET_STATE_ROOT";
+const FLEET_STATE_ROOT_ENV = "BEEP_FLEET_STATE_ROOT";
 
 // `/p/beep-effect*` is the root `/p` with prefix `beep-effect`; any other entry is an unfiltered root.
 // Entries stay in encoded form: `readConfiguredFleetRoots` decodes them, which refuses a relative path.
@@ -117,27 +97,7 @@ export const parseFleetRootsPathList = (
  */
 export const fleetRepositoryKey: (repository: CheckoutRepositoryKey) => string = checkoutRepositoryStateKey;
 
-/**
- * Resolve `<state>/beep/fleet/<repo-key>`, honoring `BEEP_FLEET_STATE_ROOT`.
- *
- * **Example** (Build the resolver effect)
- *
- * ```ts
- * import { fleetStateDirectory } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
- *
- * const dir = fleetStateDirectory({ host: "github.com", owner: "beep-effect", name: "beep-effect" })
- * console.log(Effect.isEffect(dir)) // true
- * ```
- *
- * @param repository - The repository the fleet belongs to.
- * @returns The absolute directory holding `roots.json` and `registry.json`.
- * @category utilities
- * @since 0.0.0
- */
-export const fleetStateDirectory = Effect.fn("FleetRoots.stateDirectory")(function* (
-  repository: CheckoutRepositoryKey
-) {
+const fleetStateDirectory = Effect.fn("FleetRoots.stateDirectory")(function* (repository: CheckoutRepositoryKey) {
   const root = yield* resolveWorkstationStateDir({ override: FLEET_STATE_ROOT_ENV, store: "fleet" }).pipe(
     Effect.mapError(WorktreeCommandError.new("Failed to resolve the fleet state directory."))
   );
@@ -147,24 +107,7 @@ export const fleetStateDirectory = Effect.fn("FleetRoots.stateDirectory")(functi
 const decodeRootsDocument = S.decodeUnknownEffect(S.fromJsonString(FleetRootsDocument));
 const decodeRootEntries = S.decodeUnknownEffect(S.NonEmptyArray(FleetRootEntry));
 
-/**
- * Read a fleet state file; a missing file is `O.none()`, any other failure is typed.
- *
- * **Example** (Build the read)
- *
- * ```ts
- * import { readOptionalFleetStateFile } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(readOptionalFleetStateFile("/state/fleet/x/roots.json"))) // true
- * ```
- *
- * @param file - Absolute path of the state file.
- * @returns The file's text, or `O.none()` when it does not exist.
- * @category utilities
- * @since 0.0.0
- */
-export const readOptionalFleetStateFile = Effect.fn("FleetRoots.readOptionalStateFile")(function* (file: string) {
+const readOptionalFleetStateFile = Effect.fn("FleetRoots.readOptionalStateFile")(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
   return yield* fs.readFileString(file).pipe(
     Effect.asSome,
@@ -461,68 +404,3 @@ export const readCheckoutFleetRepository = Effect.fn("FleetRoots.readCheckoutRep
   const url = yield* readCloneOriginUrlStrict(O.getOrElse(clone, () => checkout));
   return O.flatMap(url, checkoutRepositoryFromRemoteUrl);
 });
-
-/**
- * Service contract for resolving the fleet roots list.
- *
- * @category services
- * @since 0.0.0
- */
-export interface FleetRootsStoreShape {
-  /**
-   * The configured roots for a repository, or `O.none()` when unset.
-   *
-   * @since 0.0.0
-   */
-  readonly configured: (
-    repository: O.Option<CheckoutRepository>
-  ) => Effect.Effect<O.Option<ConfiguredFleetRoots>, WorktreeCommandError>;
-}
-
-/**
- * Service tag for the fleet roots resolver.
- *
- * **Example** (Access the service)
- *
- * ```ts
- * import { FleetRootsStore } from "@beep/repo-cli/test/Worktree"
- * import * as Effect from "effect/Effect"
- * import * as O from "effect/Option"
- *
- * const program = Effect.flatMap(FleetRootsStore.asEffect(), (store) => store.configured(O.none()))
- * console.log(Effect.isEffect(program)) // true
- * ```
- *
- * @category services
- * @since 0.0.0
- */
-export class FleetRootsStore extends Context.Service<FleetRootsStore, FleetRootsStoreShape>()($I`FleetRootsStore`) {}
-
-/**
- * Live layer for {@link FleetRootsStore}: environment, then `roots.json`.
- *
- * **Example** (Reference the live layer)
- *
- * ```ts
- * import { FleetRootsStoreLive } from "@beep/repo-cli/test/Worktree"
- *
- * console.log(typeof FleetRootsStoreLive) // "object"
- * ```
- *
- * @category layers
- * @since 0.0.0
- */
-export const FleetRootsStoreLive: Layer.Layer<FleetRootsStore, never, FileSystem.FileSystem | Path.Path> = Layer.effect(
-  FleetRootsStore,
-  Effect.gen(function* () {
-    // Only the services the store uses: the caller's Clock and ConfigProvider must stay in effect, so a store
-    // built under a test clock or one environment never overrides the caller's.
-    const runtime = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
-    const context = Context.pick(FileSystem.FileSystem, Path.Path)(runtime);
-    return FleetRootsStore.of({
-      configured: Effect.fn("FleetRootsStore.configured")((repository) =>
-        readConfiguredFleetRoots(repository).pipe(Effect.provide(context))
-      ),
-    });
-  })
-);

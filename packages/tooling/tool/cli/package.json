@@ -215,7 +215,6 @@
     "@beep/test-runner": "workspace:^",
     "@beep/test-utils": "workspace:^",
     "@commitlint/is-ignored": "catalog:",
-    "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "ast-v8-to-istanbul": "catalog:",

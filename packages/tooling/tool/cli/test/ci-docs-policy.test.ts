@@ -385,7 +385,7 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/foundation/modeling/html/package.json", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/html/src/Html.meta.ts", ["codegen", "sast", "security"]],
   ["packages/tooling/library/codegen-kit/src/index.ts", ["codegen", "sast", "security"]],
-  [".gitattributes", ["codegen"]],
+  [".gitattributes", []],
   ["packages/tooling/tool/cli/src/commands/Worktree/Worktree.service.ts", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],

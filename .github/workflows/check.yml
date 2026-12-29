@@ -136,8 +136,6 @@ jobs:
     with:
       # `false` skips every lane at job level, and each still reports its check.
       admitted: ${{ needs.change-profile.outputs.docs_only != 'true' }}
-      # The reusable workflow on main can still hold the removed Docgen lane.
-      lane_skips: docgen
   # Repo Sanity starts for every diff and is the required gate for documentation
   # too. A docs_only diff (prose, packet files) skips the lane body
   # and runs only what such a diff can fail: the private home path law (the
@@ -282,16 +280,6 @@ jobs:
           else
             bun run beep ci lane repo-sanity --docs-only
           fi
-
-      - name: Verify regenerate merge-driver bootstrap
-        if: env.BEEP_CI_LANE_ID == 'codegen' && steps.lane-gate.outputs.should_run == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          bun run beep worktree prepare
-          configured="$(git config --local --get merge.regenerate.driver)"
-          [[ "$configured" == *"beep git merge-driver regenerate"* ]]
-          [[ "$(git check-attr merge -- tsconfig.json)" == "tsconfig.json: merge: regenerate" ]]
 
       - name: Run verification lane
         if: steps.lane-gate.outputs.should_run == 'true'

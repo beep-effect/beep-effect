@@ -107,7 +107,6 @@ import {
 } from "./Worktree.schemas.ts";
 import type { WorktreeEntry as GitWorktreeEntry } from "@beep/git/Git";
 import type { GitInvocation } from "@beep/git/GitCommand";
-import type { PullRequestInfo } from "@beep/github/PullRequest";
 import type { Repo } from "@beep/github/Repo";
 import type * as Digest from "effect/crypto/Digest";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
@@ -208,50 +207,11 @@ export const layerWorktreeGithub = (
   );
 
 /**
- * List the pull requests whose head branch is `branch` in one state, newest first.
- *
- * **Details**
- *
- * Reads `GET /repos/{owner}/{repo}/pulls?head=<owner>:<branch>&state=<state>` through
- * {@link layerWorktreeGithub}, every page. Any token, repository, transport or decode failure
- * answers `None`, so an unavailable or unauthenticated GitHub can only make a caller more
- * conservative. GitHub has no `merged` state: callers filter `closed` rows on `merged`.
- *
- * **Example** (Build the listing effect)
- *
- * ```ts
- * import { branchPullRequests } from "@beep/repo-cli/commands/Worktree"
- * import * as Effect from "effect/Effect"
- *
- * console.log(Effect.isEffect(branchPullRequests("/work/lane", "feat/lane", "open"))) // true
- * ```
- *
- * @param cwd - Any directory inside the repository.
- * @param branch - The pull requests' head branch name.
- * @param state - `open` or `closed` (merged pull requests are closed).
- * @returns The pull requests, or `None` when GitHub could not answer.
- * @category queries
- * @since 0.0.0
- */
-export const branchPullRequests = Effect.fn("WorktreeGithub.branchPullRequests")(function* (
-  cwd: string,
-  branch: string,
-  state: "open" | "closed"
-): Effect.fn.Return<O.Option<ReadonlyArray<PullRequestInfo>>, never, ChildProcessSpawner.ChildProcessSpawner> {
-  const listing = PullRequest.use((pulls) => pulls.list({ head: branch, state, page: PageOptions.all }));
-  return yield* Layer.build(layerWorktreeGithub(cwd)).pipe(
-    Effect.flatMap((context) => Effect.provideContext(listing, context)),
-    Effect.scoped,
-    Effect.option
-  );
-});
-
-/**
  * List the merged pull requests whose head branch is `branch`, newest first.
  *
  * **Details**
  *
- * The closed pull requests from {@link branchPullRequests} that merged, as
+ * The closed pull requests that merged, as
  * `{ number, headRefOid }` rows (the head sha GitHub recorded). Any GitHub
  * failure or undecodable row answers `None`, so an unavailable or
  * unauthenticated GitHub can only make a caller more conservative.
@@ -280,7 +240,12 @@ export const mergedPullRequestsForBranch = Effect.fn("WorktreeMergedPullRequestP
     never,
     ChildProcessSpawner.ChildProcessSpawner
   > {
-    const closed = yield* branchPullRequests(cwd, branch, "closed");
+    const listing = PullRequest.use((pulls) => pulls.list({ head: branch, state: "closed", page: PageOptions.all }));
+    const closed = yield* Layer.build(layerWorktreeGithub(cwd)).pipe(
+      Effect.flatMap((context) => Effect.provideContext(listing, context)),
+      Effect.scoped,
+      Effect.option
+    );
     return yield* O.match(closed, {
       onNone: () => Effect.succeedNone,
       onSome: (rows) =>
@@ -527,17 +492,6 @@ export const worktreeResidueReason: {
  */
 export interface WorktreeRemovalServiceShape {
   /**
-   * Inspect whether `HEAD` contains commits absent from the remote default
-   * branch or the branch upstream; a pruned upstream defers to the default
-   * branch instead of failing.
-   *
-   * @since 0.0.0
-   */
-  readonly hasUnpushedCommits: (
-    targetPath: string,
-    branch: O.Option<string>
-  ) => Effect.Effect<boolean, WorktreeCommandError>;
-  /**
    * Remove one resolved managed worktree, preserving residue first when
    * archive mode finds dirty state or unpushed commits.
    *
@@ -556,10 +510,7 @@ export interface WorktreeRemovalServiceShape {
  * ```ts
  * import { WorktreeRemovalService } from "@beep/repo-cli/commands/Worktree"
  * import * as Effect from "effect/Effect";
- * import * as O from "effect/Option"
- *
- * const program = Effect.map(WorktreeRemovalService, (service) => service.hasUnpushedCommits("/repo", O.none()))
- * console.log(Effect.isEffect(program)) // true
+ * console.log(Effect.isEffect(Effect.service(WorktreeRemovalService))) // true
  * ```
  *
  * @category services
@@ -591,7 +542,7 @@ type UpstreamProbeRequirements =
  * **Details**
  *
  * A spawn failure carries the message and the command line; a non-zero exit appends the exit code.
- * The `Git`-backed readers of the Worktree group (`Worktree.command.ts`, `Reap.service.ts`) fold the
+ * The `Git`-backed readers of the Worktree group in `Worktree.command.ts` fold the
  * kit's typed errors through it with `adaptGitKitError`, so they keep the wording the bounded
  * capture produced (repo-cli-gh-git-consolidation W2, SPEC D-10).
  *
@@ -861,8 +812,7 @@ const inspectUpstreamState = Effect.fn("WorktreeRemovalService.inspectUpstreamSt
 
 const inspectUnpushed = Effect.fn("WorktreeRemovalService.inspectUnpushed")(function* (
   targetPath: string,
-  branch: O.Option<string>,
-  judgePruned: typeof judgePrunedUpstream = judgePrunedUpstream
+  branch: O.Option<string>
 ): Effect.fn.Return<WorktreeUnpushedInspection, WorktreePreservationError, UpstreamProbeRequirements> {
   const defaultBranch = yield* resolveOriginDefaultBranch(targetPath);
   const baseExists = yield* refExists(
@@ -881,7 +831,7 @@ const inspectUnpushed = Effect.fn("WorktreeRemovalService.inspectUnpushed")(func
     onTrue: () => O.some(`origin/${defaultBranch}`),
   });
   const upstream = yield* inspectUpstreamState(targetPath, branch, (branchName) =>
-    judgePruned(targetPath, branchName, base, baseCount)
+    judgePrunedUpstream(targetPath, branchName, base, baseCount)
   );
   // A pruned upstream leaves nothing to count, so the default-branch range answers for it.
   const upstreamCount = yield* WorktreeUpstreamState.match(upstream, {
@@ -894,27 +844,6 @@ const inspectUnpushed = Effect.fn("WorktreeRemovalService.inspectUnpushed")(func
     baseRange,
     upstream,
   });
-});
-
-const inspectUnpushedAsCommandError = Effect.fn("WorktreeRemovalService.inspectUnpushedAsCommandError")(function* (
-  targetPath: string,
-  branch: O.Option<string>
-): Effect.fn.Return<WorktreeUnpushedInspection, WorktreeCommandError, UpstreamProbeRequirements> {
-  // Doctor consumes only the count-derived boolean, so it needs no remote
-  // merged-PR evidence. Removal retains the full probe for its receipt.
-  return yield* inspectUnpushed(
-    targetPath,
-    branch,
-    (): Effect.Effect<WorktreeUpstreamVerdict> => Effect.succeed({ _tag: "unverified" })
-  ).pipe(
-    Effect.mapError((error) =>
-      WorktreeCommandError.make({
-        message: error.message,
-        ...O.getSomesStruct({ path: O.fromUndefinedOr(error.path) }),
-        cause: error,
-      })
-    )
-  );
 });
 
 const archiveStamp = (dateTime: DateTime.DateTime): string => {
@@ -2734,69 +2663,49 @@ const makeWorktreeRemovalService = Effect.fn("WorktreeRemovalService.make")(func
     remove: Effect.fn("WorktreeRemovalService.remove")((request) =>
       removeImpl(request).pipe(Effect.provide(runtimeContext))
     ),
-    hasUnpushedCommits: Effect.fn("WorktreeRemovalService.hasUnpushedCommits")((targetPath, branch) =>
-      inspectUnpushedAsCommandError(targetPath, branch).pipe(
-        Effect.map((inspection) => inspection.unpushed),
-        Effect.provide(runtimeContext)
-      )
-    ),
   });
 });
 
-// Git runs merge drivers at the checkout root, so the root `beep` script resolves in every lane.
-// `--silent` keeps Bun's script echo off stderr, leaving only the driver's own diagnostic.
-const REGENERATE_MERGE_DRIVER = "bun run --silent beep git merge-driver regenerate %O %A %B %P";
-const REGENERATE_MERGE_DRIVER_SOURCE = "packages/tooling/tool/cli/src/commands/Git/Git.command.ts";
-
 /**
- * Installs the fail-closed projection driver in this clone's local Git config.
+ * Clear the legacy merge driver from the clone's local Git configuration.
  *
- * **Details**
- * The driver runs the checkout's own `beep git merge-driver regenerate`, so
- * retiring a lane cannot strand the common config on an absolute path into
- * that lane. A checkout without that command source refuses the install.
+ * **Example** (Prepare a linked checkout)
  *
- * **Example** (Prepare local Git configuration)
  * ```ts
- * import { installRegenerateMergeDriver } from "@beep/repo-cli/commands/Worktree"
+ * import { prepareWorktree } from "@beep/repo-cli/commands/Worktree"
  * import * as Effect from "effect/Effect"
- * Effect.isEffect(installRegenerateMergeDriver("/checkout")) // => true
+ *
+ * console.log(Effect.isEffect(prepareWorktree("/checkout"))) // true
  * ```
  *
- * @category commands
+ * @category utilities
  * @since 0.0.0
  */
-export const installRegenerateMergeDriver = Effect.fn("Worktree.installRegenerateMergeDriver")(
-  function* (checkout: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    if (!(yield* fs.exists(path.join(checkout, REGENERATE_MERGE_DRIVER_SOURCE)))) {
-      return yield* WorktreeCommandError.make({
-        message: "Projection merge-driver adapter is missing.",
-        cause: undefined,
-      });
-    }
-    const git = yield* Git;
-    // A plain `git config <key> <value>` writes the repository's local config, as `--local` did.
-    for (const [key, value] of R.toEntries({
-      name: "Regenerate pure repository projections",
-      driver: REGENERATE_MERGE_DRIVER,
-      recursive: "binary",
-    })) {
-      yield* git
-        .configSet(checkout, `merge.regenerate.${key}`, value)
-        .pipe(
-          Effect.mapError(
-            adaptGitKitError(
-              GitCommand.configSet(`merge.regenerate.${key}`, value),
-              worktreeGitErrorAdapter("Cannot install projection merge driver.")
-            )
+export const prepareWorktree = Effect.fn("Worktree.prepareWorktree")(function* (checkout: string) {
+  const git = yield* Git;
+  const config = yield* git
+    .configList(checkout, { scope: "local" })
+    .pipe(
+      Effect.mapError(
+        adaptGitKitError(
+          GitCommand.configList(undefined, "local"),
+          worktreeGitErrorAdapter("Cannot inspect local Git config.")
+        )
+      )
+    );
+  if (A.some(config, (entry) => Str.startsWith(entry.key, "merge.regenerate."))) {
+    yield* git
+      .configRemoveSection(checkout, "merge.regenerate")
+      .pipe(
+        Effect.mapError(
+          adaptGitKitError(
+            GitCommand.configRemoveSection("merge.regenerate"),
+            worktreeGitErrorAdapter("Cannot clear legacy merge settings.")
           )
-        );
-    }
-  },
-  Effect.mapError(WorktreeCommandError.new("Cannot install projection merge driver."))
-);
+        )
+      );
+  }
+});
 
 /**
  * Removal layer that still requires a {@link WorktreeMergedPullRequestProbe} and an attempt-journal store.
