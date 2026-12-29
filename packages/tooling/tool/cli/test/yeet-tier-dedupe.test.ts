@@ -540,18 +540,18 @@ describe("resumable final-check steps", () => {
         const planned = [
           finalCheckCommand(root, "lint-policy", "first"),
           finalCheckCommand(root, "check", "second"),
-          finalCheckCommand(root, "docgen", "third"),
+          finalCheckCommand(root, "doctest", "third"),
         ];
         const run = { repoRoot: root, mergeBase: base, planned, skips: [], resume: false };
         const fresh = yield* withVirtualTreeCount(
-          runFinalCheckGatesForTesting(run, ["lint-policy", "check", "docgen"], false)
+          runFinalCheckGatesForTesting(run, ["lint-policy", "check", "doctest"], false)
         );
         expect(fresh.hashes).toBe(4); // One initial hash plus one fence per executed command; previously six.
         expect(A.map(fresh.result.steps, (step) => step.status)).toEqual(["passed", "passed", "passed"]);
         const resumed = yield* withVirtualTreeCount(
           runFinalCheckGatesForTesting(
             { ...run, resume: true, skips: [FinalCheckSkip.make({ gate: "repo-sanity", reason: "controlled skip" })] },
-            ["lint-policy", "repo-sanity", "check", "docgen"],
+            ["lint-policy", "repo-sanity", "check", "doctest"],
             false
           )
         );
@@ -573,7 +573,7 @@ describe("resumable final-check steps", () => {
       Effect.gen(function* () {
         const { root, base } = yield* fixture();
         const fs = yield* FileSystem.FileSystem;
-        const last = finalCheckCommand(root, "docgen", "last");
+        const last = finalCheckCommand(root, "doctest", "last");
         yield* runFinalCheckStep(last, false);
         const moving = finalCheckCommand(root, "check", "moving", "printf changed > package.json");
         const run = {
@@ -589,7 +589,7 @@ describe("resumable final-check steps", () => {
           resume: true,
         };
         const checked = yield* withVirtualTreeCount(
-          runFinalCheckGatesForTesting(run, ["lint-policy", "check", "repo-sanity", "docgen"], false)
+          runFinalCheckGatesForTesting(run, ["lint-policy", "check", "repo-sanity", "doctest"], false)
         );
         expect(checked.hashes).toBe(5); // Three reusable commands in two runs; previously six hashes.
         expect(A.map(checked.result.steps, (step) => step.reason)).toEqual([
@@ -611,17 +611,17 @@ describe("resumable final-check steps", () => {
       Effect.gen(function* () {
         const { root, base } = yield* fixture();
         const fs = yield* FileSystem.FileSystem;
-        const last = finalCheckCommand(root, "docgen", "after-failure");
+        const last = finalCheckCommand(root, "doctest", "after-failure");
         yield* runFinalCheckStep(last, false);
         const failed = finalCheckCommand(root, "check", "failure", "printf changed > package.json; exit 1");
         const run = { repoRoot: root, mergeBase: base, planned: [failed, last], skips: [], resume: true };
-        const checked = yield* withVirtualTreeCount(runFinalCheckGatesForTesting(run, ["check", "docgen"], false));
-        expect(checked.hashes).toBe(3); // Initial failure snapshot, then a new start and fence for docgen.
+        const checked = yield* withVirtualTreeCount(runFinalCheckGatesForTesting(run, ["check", "doctest"], false));
+        expect(checked.hashes).toBe(3); // Initial failure snapshot, then a new start and fence for doctest.
         expect(A.map(checked.result.steps, (step) => step.status)).toEqual(["failed", "passed"]);
         expect(checked.result.steps[1]?.reason).toBeUndefined();
         const executions = yield* fs.readFileString(`${root}/.beep/executions`);
         expect(executions).toBe("xx");
-        const stopped = yield* withVirtualTreeCount(runFinalCheckGatesForTesting(run, ["check", "docgen"], true));
+        const stopped = yield* withVirtualTreeCount(runFinalCheckGatesForTesting(run, ["check", "doctest"], true));
         expect(stopped.hashes).toBe(1);
         expect(A.map(stopped.result.steps, (step) => step.status)).toEqual(["failed"]);
       })

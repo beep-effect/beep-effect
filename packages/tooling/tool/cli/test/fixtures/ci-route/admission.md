@@ -8,7 +8,7 @@ Corpus admission SHA-256: `2505c54f24e84be27e1b22b0bc58d02d84ac5cc4b79bcf79b6757
 
 ## Documentation-only heads
 
-`heavy` in the `docgen` and `lint-policy` groups is what the heavy caller does with the head: a
+`heavy` in the `lint-policy` group is what the heavy caller does with the head: a
 documentation-only head runs no heavy lane. The comparison used to read the lane skips alone, so
 it counted 1,121 of the 1,176 documentation-only heads as heavy runs that hosted CI never made.
 The lanes that run on each head are unchanged.

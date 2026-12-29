@@ -53,7 +53,6 @@ const repoSanityOptions = CiLaneRunOptions.make({
   base: "origin/main",
   head: "HEAD",
   summarize: false,
-  mode: "affected",
   to: "HEAD",
   last: false,
   validateEnvelopes: false,

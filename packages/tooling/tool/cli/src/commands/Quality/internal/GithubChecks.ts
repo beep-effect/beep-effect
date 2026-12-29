@@ -126,8 +126,7 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
  * **Details**
  *
  * `githubCheckLaneWaves` gives the canonical local order: preflight, then heavy
- * (build, lint, check), then test, then documentation. The cheap policy gates
- * fail most often, and JSDoc and docgen are the slowest, rarely failing tail.
+ * (build, lint, check), then test. The cheap policy gates fail most often.
  *
  * A lane id names the command the lane runs and doubles as its step label, so
  * the `[beep-cli] <label>` log prefix, the lane-proof store key and the
@@ -515,8 +514,8 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  * **Details**
  *
  * Every lane belongs to the same preflight wave so the caller can collect all
- * failures without scheduling any heavyweight build, lint, check, test, or
- * docgen lane. Lanes that repeat a lint-policy step or a pre-push lane carry
+ * failures without scheduling any heavyweight build, lint, check, or test
+ * lane. Lanes that repeat a lint-policy step or a pre-push lane carry
  * that step's id, so one command has one name across tiers (TTC ruling 28).
  *
  * **Example** (Inspect cheap gates)

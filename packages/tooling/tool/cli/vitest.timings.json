@@ -100,8 +100,6 @@
     "test/deploy-ci-runners-workflow.test.ts": 305,
     "test/directory-handle.test.ts": 27,
     "test/dispatch-manifest.test.ts": 366,
-    "test/docgen-stall-watchdog.test.ts": 4107,
-    "test/docgen.test.ts": 13493,
     "test/doctest-lane.test.ts": 7616,
     "test/doctest-turbo-inputs.test.ts": 10313,
     "test/doctest.test.ts": 72,

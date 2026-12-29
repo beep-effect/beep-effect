@@ -8,7 +8,7 @@ import * as S from "effect/Schema";
 import * as Str from "effect/String";
 
 // Oracles: the hand-rolled escapes `effect/RegExp` `escape` replaced. The first was exported from
-// QualityArtifactSupport.ts and copied into Quality.rubric.ts and Docgen/internal/Local.ts; the second was
+// QualityArtifactSupport.ts and copied into two other files; the second was
 // GlobPattern.ts `escapeRegexChar`, which left `*` alone because the glob compiler consumes every `*` first.
 const oracleEscape = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const oracleGlobCharEscape = Str.replace(/[.+?^${}()|[\]\\]/g, "\\$&");

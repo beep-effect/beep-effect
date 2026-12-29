@@ -815,7 +815,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         ],
         ["heavy", ["quality:build", "quality:lint", "quality:lint-policy", "quality:check"]],
         ["test", ["quality:doctest", "quality:coverage", "quality:test-unit", "quality:test-integration"]],
-        ["documentation", ["quality:docgen"]],
       ]);
       expect(findStep(plan.steps, "full:cheap-gates").waves).toEqual([
         expect.objectContaining({
@@ -1522,7 +1521,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "prepare:config-sync",
         "feedback:cheap-gates",
         "feedback:lint:fix",
-        "feedback:docgen",
         "feedback:build",
         "feedback:check",
         "feedback:lint",
@@ -1536,7 +1534,6 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         "cheap-gates",
         "--collect-all",
       ]);
-      expect(findStep(plan.steps, "feedback:docgen").args).toEqual(["run", "docgen"]);
     });
 
     it("uses the shared pre-push proof definition for Yeet parity", () => {
@@ -1607,7 +1604,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           A.filter((step) => step.phase === "feedback"),
           A.map((step) => step.label)
         )
-      ).toEqual(["feedback:cheap-gates", "feedback:lint:fix", "feedback:docgen", "feedback:build", "feedback:lint"]);
+      ).toEqual(["feedback:cheap-gates", "feedback:lint:fix", "feedback:build", "feedback:lint"]);
     });
 
     it("keeps repair feedback as a no-op instead of falling back to all packages", () => {
@@ -1625,14 +1622,13 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
       ).toEqual([
         expect.objectContaining({ label: "feedback:cheap-gates" }),
         expect.objectContaining({ label: "feedback:lint:fix" }),
-        expect.objectContaining({ label: "feedback:docgen" }),
       ]);
       expect(
         pipe(
           plan.steps,
           A.map((step) => step.label)
         )
-      ).toEqual(["prepare:config-sync", "feedback:cheap-gates", "feedback:lint:fix", "feedback:docgen"]);
+      ).toEqual(["prepare:config-sync", "feedback:cheap-gates", "feedback:lint:fix"]);
     });
 
     it("filters publish paths against the reviewed staged intent", () => {
@@ -2444,18 +2440,17 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           output:
             "[beep-cli] lint:private-home-paths: bun run beep laws private-home-paths --check\n" +
             "private-home-paths: OK\n" +
-            "[github-checks] review-fix: local docgen\n" +
-            'docgen:local: full docgen proof required; re-run with "--full" to execute it.\n' +
-            "review-fix:docgen-local failed with exit code 1.",
+            "[github-checks] review-fix: typos\n" +
+            "error: `teh` should be `the`\n" +
+            "review-fix:typos failed with exit code 1.",
         })
       );
 
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({
-        category: "docgen-jsdoc-quality",
-        message: "full:review-fix failed in docgen with exit code 1.",
-        remediation: "Run `bun run docgen:local` for edit loops or `bun run docgen` for the full proof.",
-        subCategory: "docgen",
+        category: "lint-tool",
+        message: "full:review-fix failed in typos with exit code 1.",
+        subCategory: "typos",
       });
     });
 
@@ -2676,7 +2671,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         mode: "publish",
         outcome: "failure",
         path: ".beep/yeet/runs/feature/verdict.json",
-        repairCommand: "Run `bun run docgen:local`.",
+        repairCommand: "Run `bun run lint:fix`.",
         schemaVersion: "yeet-verdict/v2",
         state: "present",
       });
@@ -2707,9 +2702,9 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
         worktree,
       });
 
-      expect(nextCommand).toBe("Run `bun run docgen:local`.");
+      expect(nextCommand).toBe("Run `bun run lint:fix`.");
       expect(renderYeetStatusSummary(snapshot)).toContain("- worktree: clean (0 staged, 0 unstaged, 0 untracked)");
-      expect(renderYeetStatusSummary(snapshot)).toContain("- next: Run `bun run docgen:local`.");
+      expect(renderYeetStatusSummary(snapshot)).toContain("- next: Run `bun run lint:fix`.");
     });
 
     it("suggests a git commit and beep push when local status sees a dirty worktree", () => {
@@ -4360,8 +4355,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
                     inputDigest: O.none(),
                   }),
                   QualityTaskLaneRun.make({
-                    id: "quality:docgen",
-                    label: "quality:docgen",
+                    id: "quality:doctest",
+                    label: "quality:doctest",
                     status: "not-run-early-stop",
                     inputDigest: O.none(),
                   }),
@@ -4395,7 +4390,7 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
           status: "failed",
         });
         expect(verdict.lanes[1]).toMatchObject({ id: "quality:lint", status: "failed" });
-        expect(verdict.lanes[2]).toMatchObject({ id: "quality:docgen", status: "not-run-early-stop" });
+        expect(verdict.lanes[2]).toMatchObject({ id: "quality:doctest", status: "not-run-early-stop" });
         expect(verdict.lanes[3]).toMatchObject({ id: "publish:01-git-push", status: "not-run" });
       })
     );
@@ -4413,8 +4408,8 @@ printf '%s\\n' '{"number":874,"headRefName":"repo-cli-yeet","state":"OPEN"}'
               inputDigest: O.none(),
             }),
             QualityTaskLaneRun.make({
-              id: "quality:docgen",
-              label: "quality:docgen",
+              id: "quality:doctest",
+              label: "quality:doctest",
               status: "not-run-early-stop",
               inputDigest: O.none(),
             }),

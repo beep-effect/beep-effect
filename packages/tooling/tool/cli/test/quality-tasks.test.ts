@@ -142,7 +142,6 @@ import {
   resolveLiveQualityConcurrencyPlan,
   resolveQualityConcurrencyPlan,
   resolveRootCoverageTaskOptionsForTesting,
-  reviewFixDocgenLocalArgsForTesting,
   rootDocsCacheKey,
   rootLintPolicyStepsForTesting,
   rootQualityStepsForTesting,
@@ -1124,9 +1123,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             );
 
             expect(spawnedLines(spawner)).toContain("bun run build -- --affected --summarize");
-            expect(spawnedLines(spawner)).toContain(
-              A.join(["bun", "run", ...reviewFixDocgenLocalArgsForTesting("origin/main", "HEAD")], " ")
-            );
           },
           Effect.provideServiceEffect(Console.Console, TestConsole.make)
         ),
@@ -1269,24 +1265,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(GithubCheckMode.is["cheap-gates"]("cheap-gates")).toBe(true);
     });
 
-    it("lets review-fix docgen escalate when docgen tooling changed", () => {
-      expect(reviewFixDocgenLocalArgsForTesting("origin/main", "HEAD")).toEqual([
-        "docgen:local",
-        "--",
-        "--base",
-        "origin/main",
-        "--head",
-        "HEAD",
-        "--parallel=3",
-        "--full",
-      ]);
-    });
-
     it("builds balanced affected local development quality steps by default", () => {
       const steps = devQualityStepsForTesting("/repo", {
         base: "origin/main",
         head: "HEAD",
-        surface: false,
       });
 
       expect(A.map(steps, (step) => step.label)).toEqual(["dev:lint", "dev:check", "dev:test"]);
@@ -1305,9 +1287,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         A.some(
           A.map(steps, (step) => step.label),
           (label) =>
-            A.some(
-              ["build", "integration", "docgen", "repo-sanity", "audit", "sast", "coverage", "fallow"],
-              (fragment) => Str.includes(fragment)(label)
+            A.some(["build", "integration", "repo-sanity", "audit", "sast", "coverage", "fallow"], (fragment) =>
+              Str.includes(fragment)(label)
             )
         )
       ).toBe(false);
@@ -1329,21 +1310,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(Effect.isEffect(helpers.runBunWithEnv("/repo", "quality:test", ["test"], { CI: "true" }))).toBe(true);
     });
 
-    it("adds surface-only docgen check when requested", () => {
-      const steps = devQualityStepsForTesting("/repo", {
-        base: "main",
-        head: "feature",
-        surface: true,
-      });
-
-      expect(A.map(steps, (step) => step.label)).toEqual(["dev:lint", "dev:check", "dev:test", "dev:docgen-local"]);
-      expect(steps[3]).toMatchObject({
-        command: "bun",
-        args: ["run", "docgen:local", "--", "--base", "main", "--head", "feature", "--parallel=3"],
-        cwd: "/repo",
-      });
-    });
-
     it("maps repo-quality github checks as independent collector lanes", () => {
       const lanes = githubCheckQualityLanesForTesting("/repo");
 
@@ -1352,7 +1318,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "quality:lint",
         "quality:lint-policy",
         "quality:check",
-        "quality:docgen",
         "quality:doctest",
         "quality:coverage",
         "quality:codegen",
@@ -1385,7 +1350,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "preflight",
         "heavy",
         "test",
-        "documentation",
       ]);
     });
 
@@ -1568,7 +1532,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "quality:coverage")).toEqual(hostedArgs("coverage"));
       expect(qualityLaneArgs(lanes, "quality:codegen")).toEqual(hostedArgs("codegen"));
       expect(qualityLaneArgs(lanes, "quality:commitlint")).toEqual(hostedArgs("commitlint"));
-      expect(qualityLaneArgs(lanes, "quality:docgen")).toEqual(hostedArgs("docgen"));
 
       expect(qualityLaneArgs(lanes, "quality:check")).toEqual([
         "run",
@@ -1594,7 +1557,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               base: "origin/main",
               head: "HEAD",
               summarize: true,
-              mode: "affected",
               to: "HEAD",
               last: false,
               validateEnvelopes: false,
@@ -1623,7 +1585,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             base: "origin/main",
             head: "HEAD",
             summarize: true,
-            mode: "affected",
             to: "HEAD",
             last: false,
             validateEnvelopes: false,
@@ -3830,7 +3791,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             base: "origin/main",
             head: "HEAD",
             summarize: false,
-            mode: "affected",
             to: "HEAD",
             last: false,
             validateEnvelopes: true,
@@ -3899,7 +3859,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toMatchObject({
         profile: "workstation",
-        config: { docgenParallel: 6, reviewFixSlots: 3 },
+        config: { reviewFixSlots: 3 },
       });
       expect(
         detectQualityProfileForTesting(
@@ -3911,7 +3871,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toMatchObject({
         profile: "current",
-        config: { docgenParallel: 3, reviewFixSlots: 1 },
+        config: { reviewFixSlots: 1 },
       });
       expect(qualityProfileConfigForTesting("workstation")).toMatchObject({
         fullProofSlots: 1,
@@ -4587,7 +4547,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     });
 
     it("runs combined root coverage tasks in ratchet mode", () => {
-      const passthroughTasks = ["build", "check", "test", "coverage", "audit", "lint", "docgen"] as const;
+      const passthroughTasks = ["build", "check", "test", "coverage", "audit", "lint"] as const;
       const steps = withEnvVar("BEEP_FC_SEED", undefined, () =>
         withEnvVar("NODE_OPTIONS", undefined, () =>
           rootQualityStepsForTesting("/repo", getInvocation(["lint", "--fix", ...passthroughTasks]))
