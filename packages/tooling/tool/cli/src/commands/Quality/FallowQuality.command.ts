@@ -2162,24 +2162,31 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
   ])
 })
 
-const runPublicDispatchProbe = Effect.fn("FallowQuality.runPublicDispatchProbe")(function* (
+const prepareDispatchProbe = Effect.fn("FallowQuality.prepareDispatchProbe")(function* (
   feature: FallowFeature,
-  options: FallowCommandOptions,
-  expectedExit: number,
-  expectedStatus: typeof FallowEnvelopeStatus.Type
-): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
+  options: FallowCommandOptions
+) {
   const fs = yield* FileSystem.FileSystem
   const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
   const paths = yield* resolveReportPath(repoRoot, options.out, feature)
-  const args = ["run", "beep", ...wrapperArgs(feature, options, options.out)]
   const probeStartedAtMillis = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis))
-
   yield* fs
     .remove(paths.absolute, { force: true })
     .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`))
   yield* fs
     .remove(paths.rawAbsolute, { force: true })
     .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`))
+  return { repoRoot, paths, probeStartedAtMillis }
+})
+
+const runPublicDispatchProbe = Effect.fn("FallowQuality.runPublicDispatchProbe")(function* (
+  feature: FallowFeature,
+  options: FallowCommandOptions,
+  expectedExit: number,
+  expectedStatus: typeof FallowEnvelopeStatus.Type
+): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
+  const { repoRoot, probeStartedAtMillis } = yield* prepareDispatchProbe(feature, options)
+  const args = ["run", "beep", ...wrapperArgs(feature, options, options.out)]
 
   const result = yield* collectProcessOutput(repoRoot, "bun", args)
   if (result.exitCode !== expectedExit) {
@@ -2212,10 +2219,7 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
   result: ProcessResult,
   expectedStatus: typeof FallowEnvelopeStatus.Type
 ): Effect.fn.Return<void, QualityScriptCommandError, FallowQualityEnvironment> {
-  const fs = yield* FileSystem.FileSystem
-  const repoRoot = yield* findRepoRoot().pipe(QualityScriptCommandError.mapError("Failed to locate repository root."))
-  const paths = yield* resolveReportPath(repoRoot, options.out, feature)
-  const probeStartedAtMillis = yield* DateTime.now.pipe(Effect.map(DateTime.toEpochMillis))
+  const { repoRoot, paths, probeStartedAtMillis } = yield* prepareDispatchProbe(feature, options)
   const generatedAt = yield* DateTime.now.pipe(Effect.map(DateTime.formatIso))
   const isDirty = yield* dirtyWorktree(repoRoot)
   const { envelope } = yield* envelopeFromProcessResult(
@@ -2228,12 +2232,6 @@ const runSyntheticProcessProbe = Effect.fn("FallowQuality.runSyntheticProcessPro
     result
   )
 
-  yield* fs
-    .remove(paths.absolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow envelope ${paths.absolute}.`))
-  yield* fs
-    .remove(paths.rawAbsolute, { force: true })
-    .pipe(QualityScriptCommandError.mapError(`Failed to remove stale Fallow raw output ${paths.rawAbsolute}.`))
   yield* writeEnvelope(paths, result.output, envelope)
   yield* checkPublicDispatchEnvelope(feature, options, options.out, expectedStatus, probeStartedAtMillis)
 })
