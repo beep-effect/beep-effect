@@ -1,0 +1,139 @@
+import * as A from "effect/Array"
+import * as O from "effect/Option"
+import * as Str from "effect/String"
+
+import type { ESTree } from "@oxlint/plugins"
+import { defineRule } from "@oxlint/plugins"
+
+import {
+  classifyImportSpecifier,
+  getPropertyName,
+  identifierName,
+  literalStringValue,
+  toRepoPath,
+  unwrapExpression,
+  unwrapMemberExpression
+} from "./utils.ts"
+
+type Statement = ESTree.Program["body"][number]
+
+const bindingsFrom = (body: ESTree.Program["body"], source: string) =>
+  A.flatMap(body, (statement) =>
+    statement.type === "ImportDeclaration" && statement.importKind !== "type" && statement.source.value === source
+      ? A.getSomes(A.map(statement.specifiers, classifyImportSpecifier))
+      : []
+  )
+
+const factoryName = (bindings: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
+  A.findFirst(bindings, (binding) => {
+    if (binding.kind === "named")
+      return O.contains(identifierName(callee), binding.local) ? O.some(binding.imported) : O.none()
+    return O.flatMap(unwrapMemberExpression(callee), (member) =>
+      O.contains(O.flatMap(member.object, identifierName), binding.local) ? getPropertyName(member.property) : O.none()
+    )
+  })
+
+const exportsLocal = (body: ESTree.Program["body"], statement: Statement, local: string, name: string) =>
+  (statement.type === "ExportNamedDeclaration" && local === name) ||
+  A.some(
+    body,
+    (item) =>
+      item.type === "ExportNamedDeclaration" &&
+      item.source === null &&
+      item.exportKind !== "type" &&
+      A.some(
+        item.specifiers,
+        (specifier) =>
+          specifier.exportKind !== "type" &&
+          O.contains(getPropertyName(specifier.local), local) &&
+          O.contains(getPropertyName(specifier.exported), name)
+      )
+  )
+
+const hasHandler = (body: ESTree.Program["body"], name: string) =>
+  A.some(body, (statement) => {
+    const node = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement
+    if (node?.type === "FunctionDeclaration" && node.id !== null)
+      return exportsLocal(body, statement, node.id.name, name)
+    return (
+      node?.type === "VariableDeclaration" &&
+      A.some(
+        node.declarations,
+        ({ id, init }) => init !== null && id.type === "Identifier" && exportsLocal(body, statement, id.name, name)
+      )
+    )
+  })
+
+/**
+ * Check the public roles and literal tags of Alchemy command and event classes.
+ *
+ * **Details**
+ *
+ * Reads direct named and namespace imports. Contract declarations leave decision
+ * and evolution handlers to the domain. A command can carry its own events.
+ *
+ * **Example** (Find the role check)
+ *
+ * ```ts
+ * import { ok } from "node:assert/strict"
+ * import plugin from "@beep/lint-rules/oxlint"
+ *
+ * ok(plugin.rules["model-role-exports"])
+ * ```
+ *
+ * @category tools
+ */
+export default defineRule({
+  meta: { type: "problem", docs: { description: "Match Alchemy command and event exports to their module" } },
+  create(context) {
+    const file = toRepoPath(context.filename, context.cwd)
+    const match =
+      /(?:^|\/)packages\/[^/]+\/(domain|contract)\/src\/(?:.*\/)?([^/]+)\.(command|event)\.(?:[cm]?ts|tsx)$/u.exec(file)
+    if (match === null) return {}
+    const [, layer, stem, kind] = match
+    const role = kind === "command" ? "Command" : "Event"
+    const handler = kind === "command" ? "decide" : "evolve"
+    return {
+      Program(program) {
+        const { body } = program
+        const domain = bindingsFrom(body, "@alchemy.run/domain")
+        const services = bindingsFrom(body, "effect/Context")
+        let found = false
+        for (const statement of body) {
+          const node =
+            statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
+              ? statement.declaration
+              : statement
+          if (node?.type !== "ClassDeclaration") continue
+          const base = unwrapExpression(node.superClass)
+          if (O.isNone(base) || base.value.type !== "CallExpression") continue
+          const { callee, arguments: args } = base.value
+          if (O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")) {
+            context.report({ node, message: "Move the Context.Service port to its own .port.ts file." })
+          }
+          const maker = factoryName(domain, callee)
+          if (O.isNone(maker)) continue
+          if (maker.value !== role) {
+            if (maker.value === "Command" && role === "Event")
+              context.report({ node, message: "Move the command to its own .command.ts file." })
+            continue
+          }
+          if (found) context.report({ node, message: `Keep one ${role} per .${kind} file.` })
+          found = true
+          if (node.id === null || !exportsLocal(body, statement, node.id.name, role))
+            context.report({ node, message: `Export this class as ${role}.` })
+          const tag = literalStringValue(args[0])
+          if (O.isNone(tag)) context.report({ node, message: `Use the literal tag "${stem}" for this ${role}.` })
+          else if (tag.value !== stem)
+            context.report({
+              node,
+              message: `Rename this file to ${tag.value}.${kind}.${A.lastNonEmpty(Str.split(file, "."))} to match its tag.`
+            })
+        }
+        if (!found) context.report({ node: program, message: `Declare and export an Alchemy ${role} in this module.` })
+        if (layer === "domain" && !hasHandler(body, handler))
+          context.report({ node: program, message: `Export ${handler} beside ${role}.` })
+      }
+    }
+  }
+})
