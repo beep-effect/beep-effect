@@ -133,3 +133,11 @@ With concurrent Vitest tests, the four-command Question enumeration took
 zero failed tests but two failed suites. Run the nightly profile with
 `--sequence.concurrent=false --hookTimeout=120000` and check the suite result
 and expected assertions. All 36 Review tests then passed, including the proof.
+
+## 2026-12-30 · Check replay validation complexity before publishing
+
+The focused tests and package audit passed while `bun run fallow:health:check`
+reported cyclomatic complexity 12 in `failedLockReplay`. Checking the isolated
+report counts and file cardinality together with a schema keeps the validation
+explicit. Running the affected health check alongside the focused tests would
+have caught this before the local commit.
