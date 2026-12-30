@@ -1,0 +1,35 @@
+import { describe, expect, it } from "@effect/vitest"
+
+import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "@beep/matters-domain"
+
+describe("Matter references", () => {
+  it("keeps a cited file name from changing the folder's family or matter number", () => {
+    const path = "Clients/Example 11111/20001US01 - 11111.00053/see 22222.20003WO01 - 22222.00001.pdf"
+    expect(extractPracticeKgPathEvidence(path)).toEqual({
+      attorneyMatterNumbers: ["11111.00053"],
+      clientNumber: "11111",
+      dockets: ["20001US01"],
+      familyKeys: ["11111.20001"]
+    })
+  })
+
+  it("prefers an explicitly keyed docket folder even without a client folder", () => {
+    const evidence = extractPracticeKgPathEvidence("Files\\33333.20002EP01\\see 22222.20003WO01.pdf")
+    expect(evidence.clientNumber).toBeNull()
+    expect(evidence.familyKeys).toEqual(["33333.20002"])
+  })
+
+  it("falls back to a keyed file name only when folders lack a docket", () => {
+    const evidence = extractPracticeKgPathEvidence("Clients/Example 11111/Misc/22222.20003WO01.pdf")
+    expect(evidence.familyKeys).toEqual(["22222.20003"])
+    expect(extractPracticeKgPathEvidence("Misc/20003WO01.pdf").familyKeys).toEqual([])
+  })
+
+  it("keeps distinct filing references without turning attorney numbers into candidates", () => {
+    expect(extractPracticeKgReferences("11111.00053 20001us01 20001US01 US 12,345,678 87/654,321")).toEqual([
+      "20001US01",
+      "87/654,321",
+      "US 12,345,678"
+    ])
+  })
+})

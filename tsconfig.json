@@ -734,6 +734,12 @@
       ],
       "@beep/intake-host/*": [
         "./packages/intake/host/src/*"
+      ],
+      "@beep/matters-domain": [
+        "./packages/matters/domain/src/index.ts"
+      ],
+      "@beep/matters-domain/*": [
+        "./packages/matters/domain/src/*"
       ]
     }
   }

@@ -9,7 +9,6 @@ import * as A from "effect/Array"
 import * as Config from "effect/Config"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
@@ -20,8 +19,8 @@ import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope"
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall } from "@beep/matters-domain"
 import type * as LawPractice from "@beep/shared-domain/identity/LawPractice"
-import type * as Shared from "@beep/shared-domain/identity/Shared"
 
 const $I = $LawPracticeServerId.create("MatterAuthority/MatterAuthority.layer")
 
@@ -83,11 +82,6 @@ const scopeBindings = (scopes: ReadonlyArray<MatterScope>): ReadonlyArray<Bindin
 const familyBindings = (scopes: ReadonlyArray<MatterScope>): ReadonlyArray<Binding> =>
   A.flatMap(scopes, (scope) =>
     A.map(A.fromIterable(scope.familyKeys), (key): Binding => [familySpelling(key), scope.matter])
-  )
-
-const bindsOneMatterPerKey = (bindings: ReadonlyArray<Binding>): boolean =>
-  A.every(bindings, ([key, matter]) =>
-    A.every(bindings, ([other, otherMatter]) => key !== other || matter === otherMatter)
   )
 
 const mailPrefixesStayApart = (scopes: ReadonlyArray<MatterScope>): boolean => {
@@ -203,41 +197,33 @@ const accessAttributes = (access: MatterAccessKind, answer: MatterAccess) =>
     })
   })
 
-const makeMatterAuthority = (config: MatterAuthorityConfig) => {
-  const scopeIndex = HashMap.fromIterable(scopeBindings(config.scopes))
-  const familyIndex = HashMap.fromIterable(familyBindings(config.scopes))
-  const staffing = A.reduce(
-    config.grants,
-    HashMap.empty<Shared.UserId, HashSet.HashSet<LawPractice.MatterId>>(),
-    (index, grant) =>
-      HashMap.modifyAt(index, grant.principal, (current) =>
-        O.some(O.match(current, { onNone: () => grant.matters, onSome: HashSet.union(grant.matters) }))
-      )
-  )
-  const staffedOn = (principal: Shared.UserId) =>
-    O.getOrElse(HashMap.get(staffing, principal), HashSet.empty<LawPractice.MatterId>)
-  const decide = (principal: Shared.UserId, bound: O.Option<LawPractice.MatterId>): MatterAccess =>
-    O.match(bound, {
-      onNone: () => MatterAccess.cases.Denied.make({ reason: "unbound-scope" }),
-      onSome: (matter) =>
-        HashSet.has(staffedOn(principal), matter)
-          ? MatterAccess.cases.Granted.make({ matter })
-          : MatterAccess.cases.Denied.make({ reason: "not-staffed" })
+const makeMatterAuthority = Effect.fn("MatterAuthority.make")(function* (config: MatterAuthorityConfig) {
+  const wall = yield* openMatterWall(
+    WallPolicy.make({
+      scopes: scopeBindings(config.scopes),
+      families: familyBindings(config.scopes),
+      grants: config.grants
     })
+  )
   const answered = (access: MatterAccessKind, answer: MatterAccess) =>
     Effect.as(Effect.annotateCurrentSpan(accessAttributes(access, answer)), answer)
   return MatterAuthority.of({
     authorize: Effect.fn("MatterAuthority.authorize")(function* (request) {
-      return yield* answered(request.access, decide(request.principal, HashMap.get(scopeIndex, request.scope)))
+      const answer = yield* wall.authorize({
+        principal: request.principal,
+        target: Target.cases.Scope.make({ key: request.scope })
+      })
+      return yield* answered(request.access, answer)
     }),
     authorizeFamily: Effect.fn("MatterAuthority.authorizeFamily")(function* (request) {
-      return yield* answered(
-        request.access,
-        decide(request.principal, HashMap.get(familyIndex, familySpelling(request.family)))
-      )
+      const answer = yield* wall.authorize({
+        principal: request.principal,
+        target: Target.cases.Family.make({ key: familySpelling(request.family) })
+      })
+      return yield* answered(request.access, answer)
     }),
     grantedScopes: Effect.fn("MatterAuthority.grantedScopes")(function* (principal) {
-      const matters = staffedOn(principal)
+      const matters = wall.staffedOn(principal)
       const granted = A.filter(config.scopes, (scope) => HashSet.has(matters, scope.matter))
       yield* Effect.annotateCurrentSpan({ "beep.law_practice.granted_matter_count": HashSet.size(matters) })
       return GrantedScopes.make({
@@ -247,7 +233,7 @@ const makeMatterAuthority = (config: MatterAuthorityConfig) => {
       })
     })
   })
-}
+})
 
 /**
  * The principal a single-user host runs as, read from
@@ -300,7 +286,8 @@ export const MatterWallLive: Layer.Layer<MatterAuthority | LawPrincipal, Config.
       onNone: () => Effect.succeed(EmptyMatterAuthorityConfig),
       onSome: () => MatterAuthorityConfigFromEnv
     })
-    return Context.make(MatterAuthority, makeMatterAuthority(config)).pipe(
+    const authority = yield* makeMatterAuthority(config)
+    return Context.make(MatterAuthority, authority).pipe(
       Context.add(LawPrincipal, { principal: O.getOrElse(principal, () => unconfiguredPrincipal) })
     )
   })

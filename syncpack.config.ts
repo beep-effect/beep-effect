@@ -64,7 +64,8 @@ const config = {
     "packages/review/host/package.json",
     "packages/review/contract/package.json",
     "packages/intake/domain/package.json",
-    "packages/intake/host/package.json"
+    "packages/intake/host/package.json",
+    "packages/matters/domain/package.json"
   ],
   customTypes: {
     catalog: {
