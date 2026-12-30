@@ -89,12 +89,6 @@ const coverageFastCheckSeed = (): string =>
 /**
  * Preserve the deterministic environment of the standalone coverage ratchet.
  *
- * **Example** (Inspect standalone ratchet mode)
- * ```ts
- * import { coverageEnvironment } from "@beep/repo-cli/commands/Quality/internal/CoverageEnvironment"
- * console.log(coverageEnvironment().VITEST_COVERAGE_RATCHET) // "1"
- * ```
- *
  * **Details**
  *
  * The return type is the {@link CoverageEnvironment} override record. An undefined
@@ -110,6 +104,12 @@ const coverageFastCheckSeed = (): string =>
  * same `EnvConfig` branches. Step environment wins over these overrides at
  * spawn time, and the prebuild step never receives this record, so main
  * pushes keep their remote-cache reads for the build graph.
+ *
+ * **Example** (Inspect standalone ratchet mode)
+ * ```ts
+ * import { coverageEnvironment } from "@beep/repo-cli/commands/Quality/internal/CoverageEnvironment"
+ * console.log(coverageEnvironment().VITEST_COVERAGE_RATCHET) // "1"
+ * ```
  *
  * @returns Deterministic hosted environment overrides with the standalone coverage ratchet enabled.
  * @internal

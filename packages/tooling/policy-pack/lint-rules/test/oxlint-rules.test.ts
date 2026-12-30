@@ -367,6 +367,23 @@ describe("root oxlint config", () => {
   )
 
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("keeps examples last in test kits and internal tooling", () =>
+      Effect.gen(function* () {
+        const misplaced =
+          "/** Size.\n * **Example** (Read size)\n * ```ts\n * console.log(size)\n * ```\n * Width.\n */\nexport const size = 1;"
+        const rows = yield* lintWithRootConfig([
+          ["packages/foundation/capability/mcp-kit/src/test/Size.test-kit.ts", misplaced],
+          ["packages/tooling/tool/cli/src/internal/Size.ts", misplaced]
+        ])
+        expect(rows).toEqual([
+          "packages/foundation/capability/mcp-kit/src/test/Size.test-kit.ts:1 beep(examples-last) error",
+          "packages/tooling/tool/cli/src/internal/Size.ts:1 beep(examples-last) error"
+        ])
+      })
+    )
+  )
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("refuses a prose comment and a blanket disable in source, tests, scripts and tools", () =>
       Effect.gen(function* () {
         const prose = "// explains the constant\nexport const x = 1;"

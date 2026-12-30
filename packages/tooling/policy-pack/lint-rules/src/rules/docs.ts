@@ -331,6 +331,32 @@ const declarationTags = (context: Context): Visitor => ({
     }
   }
 })
+const checkExamplesLast: CommentCheck = (context, comment, block) => {
+  let inExample = false
+  let fenced = false
+  let completed = false
+  for (const raw of Str.linesIterator(block.description)) {
+    const line = Str.trim(raw)
+    if (fenced) {
+      if (line === "```") {
+        fenced = false
+        completed = inExample
+      }
+    } else if (/^\*\*Example\*\*\s*\(.+\)$/u.test(line)) {
+      inExample = true
+      completed = false
+    } else if (completed && Str.isNonEmpty(line)) {
+      reportComment(
+        context,
+        comment,
+        "Move body text before the examples. Only another titled example or documentation tags may follow."
+      )
+      return
+    } else if (Str.startsWith("```")(line)) {
+      fenced = true
+    }
+  }
+}
 const checkTagNames: CommentCheck = (context, comment, block) => {
   checkInlineTags(context, comment)
   for (const tag of block.tags) {
@@ -579,6 +605,15 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
   "no-blank-block-descriptions": (context) => commentVisitor(context, checkBlankDescription),
   "check-tag-names": (context) => commentVisitor(context, checkTagNames),
   "declaration-tags": declarationTags,
+  "examples-last": (context) => ({
+    Program() {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (!isDoc(comment) || !Str.includes("**Example**")(comment.value)) continue
+        const block = parsed(comment)
+        if (O.isSome(block)) checkExamplesLast(context, comment, block.value, O.none())
+      }
+    }
+  }),
   "check-param-names": (context) => commentVisitor(context, checkParamNames),
   "match-description": (context) => commentVisitor(context, checkMatchDescription),
   "require-param": (context) => commentVisitor(context, checkRequireParam),

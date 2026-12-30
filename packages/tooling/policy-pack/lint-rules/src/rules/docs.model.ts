@@ -30,6 +30,7 @@ export const DocsRuleId = LiteralKit([
   "no-blank-block-descriptions",
   "check-tag-names",
   "declaration-tags",
+  "examples-last",
   "check-param-names",
   "require-category-tag",
   "tsdoc-syntax",
@@ -71,6 +72,8 @@ const DocsSeverity = LiteralKit(["off", "warn", "error"]).pipe(
  */
 export class DocsRuleSet extends S.Opaque<DocsRuleSet, { readonly brand: unique symbol }>()(
   S.Struct({
-    rules: S.Record(DocsRuleId, DocsSeverity)
+    rules: S.StructWithRest(S.Struct({ "examples-last": S.optionalKey(DocsSeverity) }), [
+      S.Record(DocsRuleId.omit(["examples-last"]), DocsSeverity)
+    ])
   }).pipe($I.annoteSchema("DocsRuleSet", { description: "Validated severities for every documentation rule." }))
 ) {}

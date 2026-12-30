@@ -7,6 +7,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
+import * as Record from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
@@ -15,9 +16,38 @@ import { it } from "@beep/test-runner"
 
 import { lintOxlintFixtures } from "./oxlint-harness.ts"
 
+const example = " * **Example** (Read size)\n * ```ts\n * console.log(size)\n * ```\n"
 const valid =
   "/** Build a normalized result.\n * @param value - Input value to normalize.\n * @returns Normalized value.\n * @category utilities\n */\nexport function normalize(value: string): string { return value; }"
 const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string?]; readonly count: number }> = [
+  {
+    args: [
+      "examples-last",
+      `/** Size.\n${example} * - **Result** — Width.\n * @category models\n */\nexport const size = 1`
+    ],
+    count: 1
+  },
+  {
+    args: ["examples-last", `/** Size.\n${example} * **Details**\n * Width.\n${example} */\nexport const size = 1`],
+    count: 1
+  },
+  { args: ["examples-last", `/** Size.\n${example} * A width.\n */\nexport const size = 1`], count: 1 },
+  {
+    args: [
+      "examples-last",
+      `/** Size.\n * - **Result** — Width.\n${
+        example
+      } * **Example** (Print twice)\n * \`\`\`ts\n * console.log(size, size)\n * \`\`\`\n * @deprecated Prefer width\n * in pixels.\n */\nexport const size = 1`
+    ],
+    count: 0
+  },
+  {
+    args: [
+      "examples-last",
+      "/** Size.\n * ```ts\n * **Example** (Inside code)\n * ```\n * Width.\n */\nexport const size = 1"
+    ],
+    count: 0
+  },
   { args: ["declaration-tags", valid], count: 2 },
   { args: ["declaration-tags", "/** @internal */\nexport const secret = 1"], count: 1 },
   { args: ["declaration-tags", "/** @since 0.0.0 */\nexport type Size = number"], count: 1 },
@@ -227,6 +257,13 @@ class DocsFindings extends Context.Service<DocsFindings, Effect.Success<ReturnTy
 }
 
 describe("documentation rules through oxlint", { concurrent: false }, () => {
+  it("accepts existing rule sets and validates an explicit example severity", () => {
+    const rules = Record.map(DocsRuleId.omit(["examples-last"]).Enum, () => "error")
+    const decode = S.decodeUnknownResult(DocsRuleSet)
+    assertTrue(Result.isSuccess(decode({ rules })))
+    assertTrue(Result.isSuccess(decode({ rules: { ...rules, "examples-last": "warn" } })))
+    assertTrue(Result.isFailure(decode({ rules: { ...rules, "examples-last": "invalid" } })))
+  })
   it("models finite identifiers and rejects invalid rule-set input", () => {
     expect(S.is(DocsRuleId)("check-param-names")).toBe(true)
     expect(S.is(DocsRuleId)("unknown-rule")).toBe(false)

@@ -9,6 +9,7 @@ import { definePlugin } from "@oxlint/plugins"
 
 import componentNames from "./component-names.ts"
 import directionClasses from "./direction-classes.ts"
+import { docsRule } from "./docs.ts"
 import modelFileFolder from "./model-file-folder.ts"
 import modelRoleExports from "./model-role-exports.ts"
 import modelRoleImports from "./model-role-imports.ts"
@@ -84,6 +85,7 @@ export default definePlugin({
   rules: {
     "component-names": componentNames,
     "direction-classes": directionClasses,
+    "examples-last": docsRule("examples-last"),
     "model-file-folder": modelFileFolder,
     "model-role-exports": modelRoleExports,
     "model-role-imports": modelRoleImports,

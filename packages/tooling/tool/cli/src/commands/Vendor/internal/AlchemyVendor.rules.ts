@@ -88,6 +88,10 @@ export const alchemyRepository = "https://github.com/alchemy-run/alchemy"
 /**
  * Whether a host is one of the build registry's hosts or a host under one.
  *
+ * **Details**
+ *
+ * Host names compare without case and without a final dot, as DNS resolves them.
+ *
  * **Example** (Recognise the registry)
  *
  * ```ts
@@ -97,10 +101,6 @@ export const alchemyRepository = "https://github.com/alchemy-run/alchemy"
  * console.log(isRegistryHost("PKG.Alchemy.Run.")) // true
  * console.log(isRegistryHost("registry.npmjs.org")) // false
  * ```
- *
- * **Details**
- *
- * Host names compare without case and without a final dot, as DNS resolves them.
  *
  * @param host - A host name in any case, with or without a final dot.
  * @returns `true` when the host is a registry host or a host under one.

@@ -26,7 +26,9 @@ Write these sections in order, skipping any that add nothing.
    each example and exactly one fenced TypeScript block per example.
 
 Every value export needs an example. Pure types need useful prose and may
-include an example. Keep examples last, before the tags. No standalone code
+include an example. Keep examples last, before the tags. The root lint rule
+`beep/examples-last` rejects body text after a completed example, including
+in test kits and internal tooling. No standalone code
 fences in an API block. Use [leaf imports](effect-imports.md), real values
 and explicit outcomes. Avoid assertions of type, `any`, declarations without
 implementations and empty generators. Fix an example that fails to compile.
