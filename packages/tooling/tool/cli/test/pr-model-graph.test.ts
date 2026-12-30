@@ -1,4 +1,4 @@
-import { NodeServices } from "@effect/platform-node"
+import { NodeCrypto, NodeServices } from "@effect/platform-node"
 import { expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -13,7 +13,7 @@ import { modelImpact } from "@beep/repo-cli/commands/Pr/internal/ModelImpact"
 import { commit, git, init } from "./support/YeetHeadMove.ts"
 
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
-it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) => {
+it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer))("pinned model graph", (it) => {
   it.effect("preserves transitive consumers despite checkout and candidate edits", () =>
     Effect.gen(function* () {
       const root = yield* init()
@@ -49,11 +49,11 @@ it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) =
   it.effect("refuses a listed manifest that Git cannot return", () =>
     Effect.gen(function* () {
       const oid = Str.repeat("a", 40)
-      const missing = Git.layerTest({
+      const missing = Git.makeTest({
         lsTree: () => Effect.succeed([LsTreeEntry.make({ mode: "100644", type: "blob", oid, path: "package.json" })]),
         show: () => Effect.succeedNone
       })
-      const error = yield* modelGraph("/repo", oid).pipe(Effect.provide(missing), Effect.flip)
+      const error = yield* modelGraph("/repo", oid).pipe(Effect.provideService(Git, missing), Effect.flip)
       expect(error).toMatchObject({ message: expect.stringContaining("Missing package.json") })
     })
   )
