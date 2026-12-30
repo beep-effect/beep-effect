@@ -113,7 +113,15 @@ They exercise the replacement writer without switching practice data.
   commits a withdrawal first, the next lock copies it at revision 9 and
   position 3. A new connection gets the same receipt on retry. A later
   judgment fails and leaves the position at 3. The opposite order
-  exercises the child's lock winning first.
+  exercises the child's lock winning first. Separate runs keep the previous
+  writer idle until the child commits. Its first send must fail with
+  `Fenced` before another writer opens, without a timeout closing it first.
+  The seal also times out while a write holds the transaction. Retrying
+  after the withdrawal commits exports the original bytes and exactly one
+  revision 8 withdrawal. When the child holds the seal instead, a judgment
+  times out, closing that writer. After the child commits, a new connection
+  must refuse to open a writer with `Fenced` before any second seal. The
+  export matches the original bytes. All 14 cases passed with each parent.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
   compares each prefix of an interleaved history and keeps the old queue
   usable after a partial import. It opens the sealed export with the old
@@ -163,6 +171,21 @@ While the claim is held, verdict and batch lock requests both return
 distinguish a live owner from a leftover claim. Open items remain readable.
 After each release the same client can retry. The file contains just the
 accepted verdict and lock, and a further verdict returns `locked`.
+
+## Running hub during rollback
+
+Run `bunx --bun vitest run test/Serve.test.ts` in Practice Service. The
+[service test](../../../apps/practice-service/test/Serve.test.ts) starts
+with a claimed synthetic file and forces the first server bind to fail.
+After the 30-second retry the same authenticated client requests a batch
+lock before import, after the journal accepts a withdrawal and after the
+sealed file replaces the original. Each request must return the exact
+storage error above. Sealing also fences the SQLite writer.
+
+Once the fixture releases the claim, the client retries successfully.
+The file must contain the original revision 7, the exported withdrawal at
+revision 8 and its lock at revision 9. The lock preserves the withdrawal's
+recording time. The service releases its claim after appending.
 
 ## Remaining verification
 

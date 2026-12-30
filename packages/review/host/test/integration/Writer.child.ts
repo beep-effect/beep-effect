@@ -84,7 +84,7 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
 const isCompeting = S.is(S.Literals(["hold-lock", "hold-withdraw"]))
 const isCommitted = S.is(S.Literals(["after-commit", "during-projection"]))
 const isImport = S.is(S.Literals(["during-import", "after-import"]))
-const isSeal = S.is(S.Literals(["during-seal", "after-seal"]))
+const isSeal = S.is(S.Literals(["during-seal", "after-seal", "hold-seal"]))
 const isWrite = S.is(S.Literals(["hold-lock", "hold-withdraw", "before-commit", "after-commit", "during-projection"]))
 
 const write = Effect.fn("test.write")(function* (
@@ -129,7 +129,12 @@ const run = Effect.gen(function* () {
   const input = yield* frozen
   if (isSeal(mode)) {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-    return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
+    const statement = "FROM review_actions ORDER BY attempt"
+    if (mode === "hold-seal") {
+      const io = yield* Stdio.Stdio
+      return yield* Effect.provideService(seal, Statement.CurrentTransformer, intercept(hold(io), statement))
+    }
+    return yield* interruptTransaction(seal, mode, statement)
   }
   if (!isWrite(mode)) return yield* Effect.die("Missing checkpoint")
   return yield* write(mode, sql, input)
