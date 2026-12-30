@@ -33,7 +33,7 @@ const checkStaffing = (bulk: HashSet.HashSet<MatterId>, staffed: ReadonlyArray<M
   for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
 }
 
-it.effect("checks both namespaces for every pair of two-matter staffing subsets", () =>
+it.effect("checks both namespaces for every pair of two-matter staffing subsets", ({ task }) =>
   Effect.gen(function* () {
     let reads = 0
     for (const [left, right] of A.cartesian(subsets, subsets)) {
@@ -59,5 +59,8 @@ it.effect("checks both namespaces for every pair of two-matter staffing subsets"
       }
     }
     expect(reads).toBe(576)
+    Object.assign(task.meta, {
+      modelSearch: { model: "Authorize", engine: "enumeration", staffingPairs: A.length(subsets) ** 2, reads }
+    })
   })
 )
