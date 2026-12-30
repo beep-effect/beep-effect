@@ -40,7 +40,7 @@
   "name": "@beep/root",
   "overrides": {
     "glob": "14.0.6",
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.25",
     "next": "catalog:",
     "postcss-selector-parser": "^7.1.8",
     "sharp": "catalog:",
@@ -209,6 +209,8 @@
     "apps/practice-service",
     "packages/review/domain",
     "packages/review/host",
-    "packages/review/contract"
+    "packages/review/contract",
+    "packages/intake/domain",
+    "packages/intake/host"
   ]
 }
