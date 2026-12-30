@@ -26,7 +26,6 @@ import * as HttpClient from "effect/http/HttpClient"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServer from "effect/http/HttpServer"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
@@ -42,7 +41,6 @@ import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-ki
 import { Judgment, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { LocalDate } from "@beep/schema/LocalDate"
-import * as Sqlite from "@beep/sqlite"
 import { it } from "@beep/test-runner"
 
 import { serve } from "@/Serve"
@@ -62,6 +60,7 @@ import { readStatus } from "./docket/support/StatusFile.ts"
 import { Platform, expectVerdictStoreUnavailable } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
+import { journal } from "./support/VerdictJournal.ts"
 
 const API_TOKEN = "synthetic-test-token-with-32-characters"
 const ATTORNEY = "attorney@example.test"
@@ -300,7 +299,6 @@ describe("@beep/practice-service serve", () => {
         const digest = yield* Digest.Digest
         const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
         const input = { bytes, source: { identity: "synthetic", size: bytes.length, sha256 } }
-        const sql = yield* Sqlite.make({ filename: path.join(dir, "candidate.sqlite") })
         const sealed = yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
           const writer = yield* openVerdictWriter(input)
@@ -320,7 +318,7 @@ describe("@beep/practice-service serve", () => {
           const stale = yield* Effect.flip(writer.send("late", command))
           expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
           return output
-        }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
         const staged = path.join(dir, "sealed.jsonl")
         yield* fs.writeFile(staged, sealed, { flag: "wx" })
         const frozen = yield* fs.readFileString(file)
