@@ -1,11 +1,12 @@
-import { LiteralKit } from "@beep/schema"
-
 /**
  * Schemas for Next.js subresource integrity plugin configuration.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+
+import { LiteralKit } from "@beep/schema"
+
 import { $OipWebId } from "../../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("next/models/SubresourceIntegrityPlugin.schema")
