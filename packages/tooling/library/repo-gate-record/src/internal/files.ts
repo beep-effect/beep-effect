@@ -2,6 +2,7 @@
  * The file operations the record store runs on, over a platform file system
  * or over memory, so the store's rules are written once.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as A from "effect/Array"
@@ -20,7 +21,7 @@ import * as Str from "effect/String"
 /**
  * File operations on repository-relative paths.
  *
- * @since 0.0.0
+ * @category models
  */
 export interface RecordFiles {
   readonly listNames: (dir: string) => Effect.Effect<ReadonlyArray<string>, PlatformError.PlatformError>
@@ -45,7 +46,7 @@ const isTaken = (error: PlatformError.PlatformError): boolean => error.reason._t
  * sees half a record and overlapping writes never share a temporary file; a
  * failed write removes its temporary file.
  *
- * @since 0.0.0
+ * @category constructors
  */
 export const platformFiles = Effect.fnUntraced(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem
@@ -108,7 +109,7 @@ const childName = (dir: string) => (path: string) =>
  * With `failWrites`, every write fails with a platform `Unknown` error and
  * leaves the map unchanged; reads and removals still work.
  *
- * @since 0.0.0
+ * @category constructors
  */
 export const memoryFiles = (input: {
   readonly files: Ref.Ref<HashMap.HashMap<string, ReadonlyArray<Uint8Array>>>

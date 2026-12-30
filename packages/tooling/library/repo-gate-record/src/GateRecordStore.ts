@@ -43,7 +43,6 @@ const $I = $RepoGateRecordId.create("GateRecordStore")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class WrittenFile extends S.Opaque<WrittenFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -83,7 +82,6 @@ export class WrittenFile extends S.Opaque<WrittenFile, { readonly brand: unique 
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateRecordStoreShape {
   readonly listRuns: (gate: GateName) => Effect.Effect<ReadonlyArray<RunId>, GateRecordReadError>
@@ -193,12 +191,11 @@ const emptyFiles = () => Ref.make(HashMap.empty<string, ReadonlyArray<Uint8Array
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateRecordStore extends Context.Service<GateRecordStore, GateRecordStoreShape>()($I`GateRecordStore`) {
   /**
    * Build the store over the platform file system, with paths resolved
-   * against the repository root, for a caller that holds it directly (a
+   * against the absolute repository root, for a caller that holds it directly (a
    * Vitest reporter outside a layer, or a test).
    *
    * **Example** (Build a store effect)
@@ -210,9 +207,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
    * console.log(Effect.isEffect(GateRecordStore.make("/repo"))); // true
    * ```
    *
-   * @param repoRoot - the absolute repository root
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make = (
     repoRoot: string
@@ -221,7 +216,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
 
   /**
    * The store over the platform file system, with paths resolved against the
-   * repository root.
+   * absolute repository root.
    *
    * **Details**
    *
@@ -237,9 +232,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
    * console.log(Layer.isLayer(GateRecordStore.layer("/repo"))); // true
    * ```
    *
-   * @param repoRoot - the absolute repository root
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (repoRoot: string): Layer.Layer<GateRecordStore, never, FileSystem.FileSystem | Path.Path> =>
     Layer.effect(GateRecordStore, Effect.map(GateRecordStore.make(repoRoot), GateRecordStore.of))
@@ -257,7 +250,6 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerMemory: Layer.Layer<GateRecordStore> = Layer.effect(
     GateRecordStore,
@@ -266,7 +258,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
 
   /**
    * A memory store whose writes all fail, for tests of what a caller does
-   * when nothing can be written.
+   * when nothing can be written. Each write reports the supplied reason.
    *
    * **Example** (Build a failing layer)
    *
@@ -277,9 +269,7 @@ export class GateRecordStore extends Context.Service<GateRecordStore, GateRecord
    * console.log(Layer.isLayer(GateRecordStore.layerFailingWrites("disk full"))); // true
    * ```
    *
-   * @param reason - the failure every write reports
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFailingWrites = (reason: string): Layer.Layer<GateRecordStore> =>
     Layer.effect(

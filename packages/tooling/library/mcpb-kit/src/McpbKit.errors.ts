@@ -29,7 +29,6 @@ const $I = $McpbKitId.create("McpbKit.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class McpbPackageFailure extends S.TaggedError<McpbPackageFailure, { readonly brand: unique symbol }>(
   $I`McpbPackageFailure`

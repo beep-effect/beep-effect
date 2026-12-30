@@ -25,7 +25,6 @@ const $I = $CodegenKitId.create("CodegenKit.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GeneratedModule extends S.Opaque<GeneratedModule, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -48,7 +47,6 @@ export class GeneratedModule extends S.Opaque<GeneratedModule, { readonly brand:
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export const DriftStatus = LiteralKit(["clean", "changed", "missing"]).pipe(
   $I.annoteSchema("DriftStatus", {
@@ -59,7 +57,6 @@ export const DriftStatus = LiteralKit(["clean", "changed", "missing"]).pipe(
 /**
  * @see {@link DriftStatus} for the supported values.
  * @category diagnostics
- * @since 0.0.0
  */
 export type DriftStatus = typeof DriftStatus.Type
 
@@ -76,7 +73,6 @@ export type DriftStatus = typeof DriftStatus.Type
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export class DriftReport extends S.Opaque<DriftReport, { readonly brand: unique symbol }>()(
   S.Struct({
