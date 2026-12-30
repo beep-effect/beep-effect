@@ -2,7 +2,8 @@ import { assert, describe, it } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as Str from "effect/String"
 
-import { GitHubError, GitHubValidationEntry, readRateLimitHeaders } from "@beep/github/GitHubError"
+import { GitHubError, GitHubValidationEntry } from "@beep/github/GitHubError"
+import { readRateLimitHeaders } from "@beep/github/internal/octokit"
 
 const octokitRequestError = (options: {
   status?: number

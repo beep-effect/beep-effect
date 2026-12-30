@@ -10,7 +10,6 @@
  * package would immediately have to silence) plus a second, 1.4 MB spelling of
  * the same endpoint types.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -34,11 +33,65 @@ import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"
 
-import { GitHubError, readRateLimitHeaders } from "../GitHubError.ts"
+import { GitHubError } from "../GitHubError.ts"
 import { GitHubGraphQLError } from "../GraphQL.ts"
-import type { GitHubRateLimitResource, RetryableFailure } from "../Resilience.ts"
-import { RateLimitSnapshot, RetryPolicy } from "../Resilience.ts"
+import type { RetryableFailure } from "../Resilience.ts"
+import { GitHubRateLimitResource, RateLimitSnapshot, RetryPolicy } from "../Resilience.ts"
+import { headerNumber, headerString } from "./headers.ts"
 import type { PageSource } from "./paginate.ts"
+
+/**
+ * Reads the rate-limit snapshot from successful and failed responses.
+ *
+ * **Details**
+ *
+ * Answers `Option.none()` unless all three required headers are present and
+ * numeric: a partial snapshot is never reported. `x-ratelimit-used` and
+ * `x-ratelimit-resource` are optional and appear only when present; a resource
+ * GitHub names but {@link GitHubRateLimitResource} does not list is dropped, so
+ * it can never fail the snapshot decode.
+ *
+ * **Example** (Read a complete rate-limit snapshot)
+ *
+ * ```ts
+ * import { readRateLimitHeaders } from "@beep/github/internal/octokit";
+ * import * as O from "effect/Option";
+ *
+ * const snapshot = readRateLimitHeaders({
+ *   "x-ratelimit-remaining": "42", "x-ratelimit-limit": "5000", "x-ratelimit-reset": "100",
+ *   "x-ratelimit-used": "4958", "x-ratelimit-resource": "core",
+ * });
+ * console.log(O.getOrUndefined(O.map(snapshot, (value) => value.resource))) // core
+ * ```
+ *
+ * @category parsing
+ */
+export const readRateLimitHeaders = (
+  headers: Readonly<Record<string, unknown>> | undefined
+): O.Option<{
+  readonly remaining: number
+  readonly limit: number
+  readonly resetEpochSeconds: number
+  readonly used?: number
+  readonly resource?: GitHubRateLimitResource
+}> =>
+  O.map(
+    O.all({
+      remaining: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-remaining")),
+      limit: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-limit")),
+      resetEpochSeconds: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-reset"))
+    }),
+    (required) => ({
+      ...required,
+      ...O.getSomesStruct({
+        used: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-used")),
+        resource: O.filter(
+          O.fromUndefinedOr(headerString(headers, "x-ratelimit-resource")),
+          S.is(GitHubRateLimitResource)
+        )
+      })
+    })
+  )
 
 const $I = $GithubId.create("internal/octokit")
 
@@ -57,7 +110,6 @@ const RequestMethod = LiteralKit(["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FetchFunction = S.declare((u: unknown): u is typeof globalThis.fetch => P.isFunction(u)).pipe(
   $I.annoteSchema("FetchFunction", { description: "A replacement for the global fetch." })
@@ -82,7 +134,6 @@ export const FetchFunction = S.declare((u: unknown): u is typeof globalThis.fetc
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RetryPolicySchema = RetryPolicy.pipe(
   S.is,
@@ -108,7 +159,6 @@ export const RetryPolicySchema = RetryPolicy.pipe(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class TransportOptions extends S.Opaque<TransportOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -149,14 +199,12 @@ export class TransportOptions extends S.Opaque<TransportOptions, { readonly bran
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TransportOptions {
   /**
    * The plain, unbranded options {@link makeTransport} accepts.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TransportOptions.Encoded
 }
@@ -165,7 +213,6 @@ export declare namespace TransportOptions {
  * Holds the request operations and shared rate-limit state of a client layer.
  *
  * @category type-level
- * @since 0.0.0
  */
 export interface Transport {
   /** One GraphQL call: retried and classified. */
@@ -264,7 +311,6 @@ const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
   options: TransportOptions.Encoded
@@ -428,7 +474,7 @@ const NonIdempotentMethod = LiteralKit(["POST", "PATCH"])
 
 const writeSafetyOfRoute = (route: string): WriteSafety => {
   const options = octokitRouteOptions(route)
-  return "method" in options && S.is(NonIdempotentMethod)(Str.toUpperCase(options.method))
+  return options.method !== undefined && S.is(NonIdempotentMethod)(Str.toUpperCase(options.method))
     ? WriteSafety.Enum["non-idempotent"]
     : WriteSafety.Enum.idempotent
 }

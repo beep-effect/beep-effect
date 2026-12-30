@@ -8,10 +8,11 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 
-import { GitHubClient, makeClientShape } from "@beep/github/GitHubClient"
+import { GitHubClient } from "@beep/github/GitHubClient"
 import { GitHubError } from "@beep/github/GitHubError"
 import { GraphQLDocument } from "@beep/github/GraphQL"
 import { RateLimitSnapshot } from "@beep/github/Resilience"
+import { makeClientShape } from "@beep/github/internal/client"
 
 import { scriptedFetch } from "./support/fixtures.ts"
 
