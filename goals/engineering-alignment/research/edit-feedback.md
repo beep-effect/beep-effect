@@ -94,3 +94,16 @@ or redirects the target. Each case must deny the pending write, preserve
 the competing result and leave the sibling and Git index unchanged. This
 tests the interval before the hook returns. A client still owns the final
 revision check between receiving the response and writing the file.
+
+## Diagnostic attribution
+
+On base `1865b64`, hook SHA-256
+`ba8b950f8db2c3db2dc8064905bc6c49c37139106279495122da2ee348f12924`,
+the scoped run passed all 42 samples with zero skipped checks and a peak of
+244973568 bytes. Intake took 0.66 s on the first run and 0.67 s at repeat
+p95 with peak RSS of 230788 KiB. The CLI took 0.65 s on the first run and
+0.66 s at repeat p95 with peak RSS of 255788 KiB.
+
+The sandbox rejects multiple JSON reports, a different filename and missing
+coordinates. Seven diagnostics must produce a summary naming the six shown
+and the total count.

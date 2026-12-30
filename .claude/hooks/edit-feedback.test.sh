@@ -41,7 +41,15 @@ case "$mode" in
   delete) rm "$target" ;;
   fail) exit 2 ;;
   skip) echo '{"diagnostics":[],"number_of_files":0}'; exit 0 ;;
-  violation) echo '{"diagnostics":[{"filename":"Example.ts","code":"rule","message":"violation","help":"repair","labels":[{"span":{"line":2,"column":4}}]}],"number_of_files":1}'; exit 1 ;;
+  multiple) echo '{"diagnostics":[],"number_of_files":1}' ;;
+  violation|wrong-file|missing-location|many)
+    jq -cn --arg mode "$mode" --arg file "$target" '
+      {filename:$file,code:"rule",message:"violation",help:"repair",labels:[{span:{line:2,column:4}}]} |
+      if $mode == "wrong-file" then .filename="other.ts"
+      elif $mode == "missing-location" then del(.labels)
+      else . end |
+      {number_of_files:1,diagnostics:(if $mode == "many" then [.,.,.,.,.,.,.] else [.] end)}'
+    exit 1 ;;
 esac
 echo '{"diagnostics":[],"number_of_files":1}'
 LINT
@@ -49,9 +57,10 @@ chmod +x node_modules/.bin/oxlint
 post=$(jq -cn --arg file "$file" '{hook_event_name:"PostToolUse",tool_name:"apply_patch",tool_input:{patch:("*** Begin Patch\n*** Update File: "+$file+"\n*** End Patch")}}')
 [[ -z $(mode=clean "$hook" <<<"$post") ]]
 mode=violation "$hook" <<<"$post" | grep -q 'Example.ts:2:4 rule violation repair'
-for mode in fail skip; do
+for mode in fail skip wrong-file missing-location multiple; do
   mode="$mode" "$hook" <<<"$post" | grep -q incomplete
 done
+mode=many "$hook" <<<"$post" | grep -q 'Showing 6 of 7'
 for mode in replace edit delete; do
   mode="$mode" "$hook" <<<"$post" | grep -q stale
   case "$mode" in
