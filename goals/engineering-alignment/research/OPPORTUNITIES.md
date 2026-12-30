@@ -256,3 +256,11 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+## Checking CLI subpaths before narrowing the source map
+
+Removing the CLI command wildcard in a local probe produced 276 TS2307
+diagnostics in package verification and 57 Fallow findings. A scan of
+runtime imports alone misses documentation examples and test aliases.
+Compare the doctest resolver, test project and dead-code report against
+the proposed map before changing command visibility.

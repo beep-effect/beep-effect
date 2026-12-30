@@ -135,14 +135,44 @@
       "@beep/repo-cli/test/CreatePackage": [
         "./packages/tooling/tool/cli/src/test/CreatePackage.test-kit.ts"
       ],
+      "@beep/repo-cli/test/Dispatch": [
+        "./packages/tooling/tool/cli/src/test/Dispatch.test-kit.ts"
+      ],
       "@beep/repo-cli/test/Docgen": [
         "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"
       ],
       "@beep/repo-cli/test/Laws": [
         "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts"
       ],
+      "@beep/repo-cli/test/Lint": [
+        "./packages/tooling/tool/cli/src/test/Lint.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/PackageScripts": [
+        "./packages/tooling/tool/cli/src/test/PackageScripts.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Process": [
+        "./packages/tooling/tool/cli/src/test/Process.test-kit.ts"
+      ],
       "@beep/repo-cli/test/Quality": [
         "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Ratchet": [
+        "./packages/tooling/tool/cli/src/test/Ratchet.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/RepoRun": [
+        "./packages/tooling/tool/cli/src/test/RepoRun.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/SharedInternals": [
+        "./packages/tooling/tool/cli/src/test/SharedInternals.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Skills": [
+        "./packages/tooling/tool/cli/src/test/Skills.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Vendor": [
+        "./packages/tooling/tool/cli/src/test/Vendor.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Worktree": [
+        "./packages/tooling/tool/cli/src/test/Worktree.test-kit.ts"
       ],
       "@beep/schema/FilePath": [
         "./packages/foundation/modeling/schema/src/FilePath/index.ts"
@@ -323,6 +353,18 @@
       ],
       "@beep/repo-cli/commands/Worktree": [
         "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
+      ],
+      "@beep/repo-cli/test/Artifacts": [
+        "./packages/tooling/tool/cli/src/test/Artifacts.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/BinCi": [
+        "./packages/tooling/tool/cli/src/test/BinCi.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Cache": [
+        "./packages/tooling/tool/cli/src/test/Cache.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Cli": [
+        "./packages/tooling/tool/cli/src/test/Cli.test-kit.ts"
       ],
       "@beep/schema/Port": [
         "./packages/foundation/modeling/schema/src/Port.ts"
