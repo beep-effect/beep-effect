@@ -356,9 +356,6 @@ const config: OxlintConfig = {
     {
       files: [
         "apps/oip-web/**",
-        "packages/drivers/github/**",
-        "packages/drivers/github-actions/**",
-        "packages/drivers/occt/**",
         "packages/foundation/capability/chalk/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
@@ -434,18 +431,9 @@ const config: OxlintConfig = {
       rules: { "import/no-empty-named-blocks": "off" }
     },
     {
-      files: ["packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"],
-      rules: { "typescript/no-inferrable-types": "off" }
-    },
-    {
-      files: ["packages/drivers/duckdb/src/DuckDb.service.ts"],
-      rules: { "prefer-const": "off" }
-    },
-    {
       files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
       rules: { "no-script-url": "off" }
     },
-    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
     {
       files: ["packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"],
       rules: { "no-unused-private-class-members": "off" }

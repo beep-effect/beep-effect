@@ -330,22 +330,6 @@ const normalize = (v: readonly [number, number, number]): [number, number, numbe
   return [v[0] / length, v[1] / length, v[2] / length]
 }
 
-/**
- * The point a camera's hidden-line pass runs about, when it is not the model's
- * own origin.
- *
- * **Details**
- *
- * OCCT's perspective pass finds curved faces' silhouettes, and which way
- * every face turns, from an eye `focus` along the view direction from its
- * world origin, not from the projector's origin (the camera's target). A
- * camera whose `hiddenLinePassAbout` is `target` (a two-point camera, whose
- * target stands well above or below the model) runs the pass about its own
- * target: the model is moved by −target and the projector stands at the
- * origin, so the pass's eye is the camera's own and the drawn frame is
- * unchanged. A camera left at `origin` keeps the model where it is, so its
- * renders stay byte-equal to the ones written before the field existed.
- */
 const passOrigin = (camera: Camera): O.Option<V3> =>
   HiddenLinePassAbout.match(camera.hiddenLinePassAbout, {
     origin: (): O.Option<V3> => O.none(),
@@ -368,19 +352,6 @@ const heldAbout =
       }
     })
 
-/**
- * Build the OCCT projector for a camera.
- *
- * **Details**
- *
- * OCCT's `gp_Ax2` for a projector has its origin at the view-plane point, its
- * main direction pointing from the target toward the eye, and its X direction
- * as the horizontal screen axis. The screen Y axis is then `direction × x`,
- * which is the camera's up vector. With a focus, `HLRAlgo_Projector` places
- * the eye `focus` units along the direction and projects in perspective. A
- * camera the pass runs about its own target ({@link passOrigin}) sees the
- * model moved by −target, so its projector stands at the origin.
- */
 const makeProjector = (oc: OpenCascadeInstance, camera: Camera) => {
   const direction = normalize(camera.eye)
   const up = normalize(camera.up)
@@ -642,7 +613,7 @@ const regionsOf = (options: {
     )
     const rowed: ReadonlyArray<Rowed> = A.map(group, (piece) => ({
       ...piece,
-      // Every height came from this same group; an absent row is an invariant failure, never row zero.
+      // hazard: Each height comes from this group. A missing row must fail instead of selecting row zero.
       row: O.getOrThrow(A.findFirstIndex(heights, (h) => h === piece.height))
     }))
     const graph = Graph.undirected<Rowed, null>((mutable) => {
@@ -743,8 +714,7 @@ const visibleNeighbours = (options: {
   const bounds = A.flatMap(options.solid.faces, (face, index): ReadonlyArray<Bound> =>
     options.seen(index) ? A.map(face.edges, (edge) => ({ face: index, edge })) : A.empty()
   )
-  // the bounds grouped by their edge's hash, as positions in `bounds`: a hash map compares the values it replaces,
-  // which must never reach into the kernel's objects
+  // hazard: Store indices so hash map equality never compares native kernel objects.
   const byHash = A.reduce(bounds, HashMap.empty<number, ReadonlyArray<number>>(), (acc, bound, position) =>
     HashMap.set(
       acc,

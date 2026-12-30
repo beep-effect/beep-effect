@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as NodePath from "@effect/platform-node/NodePath"
-import { assert, describe } from "@effect/vitest"
+import { assert, describe, expectTypeOf } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
@@ -8,8 +8,10 @@ import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 import * as PlatformError from "effect/PlatformError"
+import * as S from "effect/Schema"
 
 import { OutboxAttachmentPolicy, OutboxAttachmentSource } from "@beep/m365-mcp"
+import { OUTBOX_DEFAULT_MAX_ATTACHMENTS } from "@beep/m365-mcp/OutboxAttachmentSource"
 import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
@@ -72,6 +74,18 @@ const reasonWith = (policy: OutboxAttachmentPolicy, paths: ReadonlyArray<string>
   )
 
 describe("@beep/m365-mcp outbox attachment source", () => {
+  it.effect(
+    "defaults to twenty attachments in both constructed and decoded policies",
+    Effect.fnUntraced(function* () {
+      const input = { roots: ["/staging"] as const }
+      expectTypeOf(OUTBOX_DEFAULT_MAX_ATTACHMENTS).toEqualTypeOf<number>()
+      assert.strictEqual(OUTBOX_DEFAULT_MAX_ATTACHMENTS, 20)
+      assert.strictEqual(OutboxAttachmentPolicy.make(input).maxAttachments, 20)
+      const decoded = yield* S.decodeEffect(OutboxAttachmentPolicy)(input)
+      assert.strictEqual(decoded.maxAttachments, 20)
+    })
+  )
+
   it.layer(PlatformLayer, { timeout: "10 seconds" })("with a staged attachment root", (it) => {
     it.effect(
       "reads a file under the root and hashes its bytes",
