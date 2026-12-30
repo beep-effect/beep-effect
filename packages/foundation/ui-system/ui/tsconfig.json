@@ -9,13 +9,7 @@
     "rootDir": "src",
     "jsx": "react-jsx",
     "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "paths": {
-      "@beep/ui": ["./src/index.ts"],
-      "@beep/ui/*": ["./src/*"],
-      "@beep/ui/lib": ["./src/lib/index.ts"],
-      "@beep/ui/lib/*": ["./src/lib/*"]
-    }
+    "moduleResolution": "Bundler"
   },
   "references": [
     {

@@ -50,7 +50,9 @@
     "./components/Spinner": "./src/components/Spinner.component.tsx",
     "./components/Table": "./src/components/Table.component.tsx",
     "./components/Textarea": "./src/components/Textarea.component.tsx",
-    "./lib/*": "./src/lib/*.ts"
+    "./lib/index": "./src/lib/index.ts",
+    "./lib/url": "./src/lib/url.ts",
+    "./lib/utils": "./src/lib/utils.ts"
   },
   "publishConfig": {
     "exports": {
@@ -79,7 +81,9 @@
       "./components/Spinner": "./dist/components/Spinner.component.js",
       "./components/Table": "./dist/components/Table.component.js",
       "./components/Textarea": "./dist/components/Textarea.component.js",
-      "./lib/*": "./dist/lib/*.js"
+      "./lib/index": "./dist/lib/index.js",
+      "./lib/url": "./dist/lib/url.js",
+      "./lib/utils": "./dist/lib/utils.js"
     },
     "access": "public",
     "provenance": true
