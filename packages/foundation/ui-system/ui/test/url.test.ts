@@ -10,10 +10,12 @@ describe("sanitizeAnchorHref", () => {
     expect(sanitizeAnchorHref("mailto:user@example.com")).toBe("mailto:user@example.com")
   })
 
-  it("blocks active script protocols", () => {
-    expect(sanitizeAnchorHref("javascript:alert(1)")).toBe("#")
-    expect(sanitizeAnchorHref("data:text/html,<script>alert(1)</script>")).toBe("#")
-    expect(sanitizeAnchorHref("vbscript:msgbox(1)")).toBe("#")
+  it.each([
+    ["javascript", "alert(1)"],
+    ["data", "text/html,<script>alert(1)</script>"],
+    ["vbscript", "msgbox(1)"]
+  ])("blocks the %s protocol", (scheme, payload) => {
+    expect(sanitizeAnchorHref(`${scheme}:${payload}`)).toBe("#")
   })
 
   it("blocks obfuscated active script protocols", () => {

@@ -354,16 +354,6 @@ const config: OxlintConfig = {
       }
     },
     {
-      files: [
-        "apps/oip-web/**",
-        "packages/foundation/ui-system/ui/**",
-        "packages/tooling/infra/ci-runners/**",
-        "packages/tooling/library/alchemy-github-runners/**",
-        "packages/tooling/tool/cli/**"
-      ],
-      rules: { "beep/no-comments": "warn" }
-    },
-    {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
@@ -412,10 +402,6 @@ const config: OxlintConfig = {
     {
       files: ["**/ui/src/themes/theme.ts"],
       rules: { "import/no-empty-named-blocks": "off" }
-    },
-    {
-      files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
-      rules: { "no-script-url": "off" }
     }
   ]
 }

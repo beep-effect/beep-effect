@@ -150,7 +150,7 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
     RunnerFleetProps.make({
       id: "Runners",
       name: names.fleet,
-      // prod pins every composite name (a lost or moved state must not mint a second fleet); personal stages keep generated names.
+      // hazard: generated production names can create a second fleet after state loss.
       ...(production ? { namePrefix: names.fleet } : {}),
       ssmRoot: names.ssmRoot,
       runnerType: config.runnerType,
@@ -161,7 +161,6 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
       runAs: config.image.runAs,
       postInstall: yield* packPostInstall(runnerPostInstall),
       runnerManagedPolicyArns: [policies.imdsDisableArn],
-      // Every role the fleet creates carries the stage's bootstrap fleet boundary (deploy-role decision).
       permissionsBoundaryArn: fleetBoundaryPolicyArnFor(names.slug),
       launchTemplate: {
         imageId: config.image.amiId,

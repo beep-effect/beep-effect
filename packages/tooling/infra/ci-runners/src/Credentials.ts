@@ -137,14 +137,10 @@ export const placeholderCredentials = AppCredentials.make({
  */
 export const minimumWebhookSecretLength = 32
 
-// The required format: hex, base64 or base64url, the alphabets `openssl rand -hex|-base64` and GitHub generate.
 const secretAlphabet = /^[A-Za-z0-9+/=_-]+$/u
 
-// A random 32-character secret from even the hex alphabet shows at least 10 distinct characters with near
-// certainty; fewer means a pattern ("unset" repeated, a run of one character), not a random value.
 const minimumDistinctCharacters = 10
 
-// Failure messages name the problem only, never the value or its length.
 const WebhookSecret = S.String.check(
   S.makeFilter((value: string) => !Str.includes(placeholderWebhookSecret)(Str.toLowerCase(value)), {
     message: "webhook secret is a placeholder"
@@ -167,7 +163,6 @@ const WebhookSecret = S.String.check(
 const pemPrivateKey =
   /^-----BEGIN (?:RSA |EC )?PRIVATE KEY-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END (?:RSA |EC )?PRIVATE KEY-----\s*$/u
 
-// A 2048-bit RSA key in PEM is about 1,700 characters; anything under 1,000 is not a usable App key.
 const minimumPemLength = 1000
 
 const isPemPrivateKey = (base64: string): boolean =>

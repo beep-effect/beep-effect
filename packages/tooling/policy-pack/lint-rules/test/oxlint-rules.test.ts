@@ -32,14 +32,6 @@ const RootOxlintConfig = S.Struct({
 })
 const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
 
-const PATHS_WITH_OLD_COMMENTS = [
-  "apps/oip-web/**",
-  "packages/foundation/ui-system/ui/**",
-  "packages/tooling/infra/ci-runners/**",
-  "packages/tooling/library/alchemy-github-runners/**",
-  "packages/tooling/tool/cli/**"
-]
-
 const ReportedNode = S.Struct({ node: S.Unknown })
 const decodeReportedNode = S.decodeUnknownResult(ReportedNode)
 
@@ -309,7 +301,7 @@ describe("root oxlint config", () => {
   )
 
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
-    it.effect("relaxes the comment rule for no path beyond those that still hold old comments", () =>
+    it.effect("enforces the comment rule outside generated files and agent configuration", () =>
       Effect.gen(function* () {
         const source = yield* Effect.promise(() => import(rootConfigPath))
         const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default)
@@ -318,10 +310,7 @@ describe("root oxlint config", () => {
           return P.isUndefined(severity) ? [] : [{ files, severity }]
         })
         expect(config.rules["beep/no-comments"]).toBe("error")
-        expect(relaxed).toEqual([
-          { files: PATHS_WITH_OLD_COMMENTS, severity: "warn" },
-          { files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }
-        ])
+        expect(relaxed).toEqual([{ files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }])
       })
     )
   )

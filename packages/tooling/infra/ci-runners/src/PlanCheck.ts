@@ -261,14 +261,12 @@ const stripDecoration: (line: string) => string = flow(
 
 const isPlanAction = S.is(PlanAction)
 
-// Replaces the reading's last resource; callers only pass a reading that has one.
 const withLast = (reading: PlanReading, last: PlannedResource): PlanReading =>
   PlanReading.make({ ...reading, resources: A.append(A.dropRight(reading.resources, 1), last) })
 
 const flag = (reading: PlanReading, violation: PlanViolation): PlanReading =>
   PlanReading.make({ ...reading, violations: A.append(reading.violations, violation) })
 
-// A binding line names its resource's FQN plus `/<sid>`, right after that resource.
 const readBinding = (reading: PlanReading, line: string): O.Option<PlanReading> =>
   pipe(
     O.fromNullishOr(bindingPattern.exec(line)),
@@ -305,11 +303,9 @@ const readTask = (reading: PlanReading, line: string): O.Option<PlanReading> =>
     )
   )
 
-// An indented line belongs to the resource above it; before any resource it is unreadable.
 const noPropertyChanges = /^ {2}no declared property changes$/u
 const continuationPattern = /^ {4,}\S/u
 
-// A property line names a property; a continuation (4+ spaces) is readable only inside a property block.
 const readProperty = (reading: PlanReading, line: string): O.Option<PlanReading> =>
   pipe(
     A.last(reading.resources),
@@ -332,11 +328,8 @@ const readProperty = (reading: PlanReading, line: string): O.Option<PlanReading>
     )
   )
 
-// Alchemy's summary (beta.87 `formatPlanLines`): `no resources`, `no changes`, or `, `-joined parts, each
-// `N to <action>`, `N binding changes` or `N tasks`. Anything else, such as a log cut mid-header, is unreadable.
 const summaryPartPattern = /^(\d+) (?:to (create|update|adopted|replace|delete|orphaned)|(binding) changes|(tasks))$/u
 
-// The summary's counts against the rows read: per resource action, non-noop bindings and stack action tasks.
 const countViolations = (header: string, reading: PlanReading): ReadonlyArray<PlanViolation> => {
   const summaryText = Str.replace(headerPattern, "")(header)
   if (summaryText === "no resources" || summaryText === "no changes") return []
@@ -407,7 +400,6 @@ export const readPlanLog = (log: string): PlanReading => {
 const isDestructive = (action: PlanAction): boolean =>
   PlanAction.is.replace(action) || PlanAction.is.delete(action) || PlanAction.is.orphaned(action)
 
-// A binding reads `<fqn>/<sid> <action>`; replace, unbind and delete drop what it grants.
 const destructiveBindingActions = HashSet.make("replace", "unbind", "delete")
 const isDestructiveBinding = (binding: string): boolean =>
   O.exists(A.last(Str.split(" ")(binding)), (action) => HashSet.has(destructiveBindingActions, action))
