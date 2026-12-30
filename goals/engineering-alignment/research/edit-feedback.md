@@ -72,8 +72,8 @@ same order. This still excludes the editor process.
 
 ## Formatter exclusions
 
-On base , hook SHA-256
-,
+On base `1865b64`, hook SHA-256
+`ea90bc205985f83bf8262ee131868c5356e7ad62db155ef226d715f944119cfd`,
 the scoped run passed all 42 samples with a peak of **243363840 bytes**.
 Intake took 0.79 s on the first run and 0.60 s at repeat p95 with peak RSS
 of 223892 KiB on the first run and 232056 KiB overall. The CLI took 0.63 s
