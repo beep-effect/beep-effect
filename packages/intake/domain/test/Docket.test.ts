@@ -20,6 +20,7 @@ import {
   ReviewRequested,
   draftQuestion
 } from "@beep/intake-domain"
+import { atRegistration } from "@beep/test-runner/Registration"
 
 class StatusApi extends Domain.Api("StatusApi", {
   model: Intake,
@@ -28,7 +29,8 @@ class StatusApi extends Domain.Api("StatusApi", {
   streams: [],
   views: []
 }) {}
-const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+
+const nightly = atRegistration(Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false)))
 
 const source = new URL("../src/Docket/Docket.aggregate.ts", import.meta.url)
 

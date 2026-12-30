@@ -191,3 +191,9 @@ Removing the default TanStack header exposed TS6196 for the generated
 `createStart` import in `bun run beep:check` and a generated `as any` in
 Oxlint. Exercise regeneration, type checking and lint together when changing
 router versions. A build alone succeeded with the unused import.
+## Runtime calls hidden in pipelines
+
+A search for runner references found five pipeline steps in domain and CI
+runner tests that passed the direct-call lint rule. Include both standalone
+and fluent pipelines in the rule fixtures, with a runner as inert input to
+guard against reporting every reference.

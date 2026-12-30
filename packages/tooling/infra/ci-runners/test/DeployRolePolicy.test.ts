@@ -2,7 +2,6 @@ import { describe, expect, it } from "@effect/vitest"
 import { assertFalse, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as R from "effect/Record"
@@ -828,7 +827,7 @@ describe("CiRunners fleet boundary per stage", () => {
   )
 
   it.effect("matches nothing of any stage the stage guard accepts", () =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
       const stageNamesAroundProd = [
         "dev-alice",
         "staging",
@@ -844,8 +843,8 @@ describe("CiRunners fleet boundary per stage", () => {
         "product-x",
         "p-r-o-d"
       ]
-      const accepted = A.filter(stageNamesAroundProd, (stage) =>
-        Exit.isSuccess(requireDistinctStage(stage).pipe(Effect.runSyncExit))
+      const accepted = yield* Effect.filter(stageNamesAroundProd, (stage) =>
+        Effect.isSuccess(requireDistinctStage(stage))
       )
       expect(accepted).toStrictEqual([
         "dev-alice",
