@@ -72,12 +72,19 @@ const prepare = Effect.fn("test.prepare")(function* () {
 const compete = Effect.fn("test.compete")(function* (phase: string) {
   const { dir, filename, input, open, original } = yield* prepare()
   yield* original`PRAGMA busy_timeout = 0`
+  const previous = yield* open
   const child = yield* startWriter(dir, phase, "holding")
+  const stale = previous.send("stale", action)
+  const concurrent = yield* Effect.flip(stale)
+  const timeout = { _tag: "SqlError", reason: { _tag: "LockTimeoutError" } }
+  expect(concurrent).toMatchObject(timeout)
   const blocked = yield* Effect.flip(open)
-  expect(blocked).toMatchObject({ _tag: "SqlError", reason: { _tag: "LockTimeoutError" } })
+  expect(blocked).toMatchObject(timeout)
   yield* Stream.run(Stream.make(new TextEncoder().encode("commit\n")), child.stdin)
   const status = yield* child.exitCode
   expect(status).toBe(0)
+  const resumed = yield* Effect.flip(stale)
+  expect(resumed).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
   const writer = yield* open
   return { filename, input, writer, original }
 })

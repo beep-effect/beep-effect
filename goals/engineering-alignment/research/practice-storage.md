@@ -35,10 +35,12 @@ an operation and cause but discard that reason.
 
 The adapter creates directories with mode `0700` and files with `0600`,
 appends UTF-8 frames and syncs before success. Its permit belongs to one
-adapter instance. It does not repair incomplete tails. An append after a
-torn write can join two fragments into an invalid complete line. Freeze
-the bytes and report the offset before import. An unexplained tail blocks
-activation even when the old reader returns the preceding rows.
+adapter instance. Before appending to a nonempty file, the adapter checks
+that the final byte is LF. It refuses to append after an unfinished row
+and leaves the bytes intact. The rollback test removes just the final LF
+from a three-row export. The file reader returns two rows, the queue
+rejects a new verdict and the importer refuses the third row with
+`InvalidRange`. Keep the frozen bytes for reconciliation before activation.
 
 | Path | Existing contract |
 | --- | --- |
@@ -128,10 +130,44 @@ Both parent runtimes start a Bun child. In Practice Service, run
 31 host unit tests, ten recovery cases under each parent and three
 rollback cases passed.
 
+## Synthetic writer handoff
+
+The file adapter now takes a separate `verdicts.jsonl.lock` claim for each
+append. This requires every file writer to use the updated adapter. Stop
+older binaries before freezing a source. A leftover claim blocks writes
+until the owner and log have been reconciled. See the
+[server recovery instructions](../../../packages/law-practice/server/README.md).
+
+The rollback fixture opens a file queue at revision 7, takes the exclusive
+file claim and reads the frozen bytes. The queue refuses writes before
+import, after SQLite accepts a withdrawal at position 2 (revision 8) and
+after the sealed export replaces the file. The fixture compares both rows
+through the open queue before releasing the claim. That queue then writes
+revision 9. The original SQLite writer refuses a late command, and a fresh
+file reader sees all three revisions in order.
+
+In the partial import case, SQLite refuses activation with two of three
+rows committed. The file queue still refuses writes while the claim is
+held. The fixture verifies the original bytes before releasing the claim
+and resuming file writes.
+
+Removing the final line break from a rollback copy prevents both append
+and reimport. The five rollback cases passed under Bun and Node using
+temporary files.
+
+The [authenticated hub test](../../../apps/practice-service/test/hub/Hub.test.ts)
+uses the HTTP server and an MCP client against a temporary directory.
+While the claim is held, verdict and batch lock requests both return
+`store-unavailable` with the message
+`The review store failed to append (VerdictLogError).` The message cannot
+distinguish a live owner from a leftover claim. Open items remain readable.
+After each release the same client can retry. The file contains just the
+accepted verdict and lock, and a further verdict returns `locked`.
+
 ## Remaining verification
 
-Check the application boundary separately. The tests construct the
-writer directly. They do not establish that the running service selects
-one writer, refuses activation on every reconciliation discrepancy or
-restores exclusive file ownership after a failed handover. Exercise those
-conditions with synthetic state before treating the migration as complete.
+The fixture coordinates both stores directly. The running service still
+uses the file queue. Verify writer selection at the service boundary,
+refusal on each reconciliation discrepancy and recovery from interruption
+during replacement. The synthetic rename alone does not prove durability
+across power loss.

@@ -12,6 +12,7 @@ import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as O from "effect/Option"
+import * as Path from "effect/Path"
 import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
@@ -26,6 +27,7 @@ import { ReviewItem, isCurrentReviewItem } from "@beep/law-practice-domain/value
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { OpenItems, ReviewHubToolError } from "@beep/law-practice-use-cases/ReviewHub"
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
+import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
 import { JsonRpcMessage, McpHttpProtocolOptions, connect, layerProtocolHttp, postJsonRpc } from "@beep/mcp-kit/client"
 import { it } from "@beep/test-runner"
 
@@ -36,16 +38,18 @@ import { Platform } from "./Hub.fixture.ts"
 const API_TOKEN = Redacted.make("synthetic-test-token-with-32-characters")
 const ATTORNEY = "attorney@example.test"
 
+const hubIn = (dataDirectory: string) =>
+  HttpRouter.serve(makeReviewHubLayer([ATTORNEY], API_TOKEN), {
+    disableListenLog: true,
+    disableLogger: true
+  }).pipe(
+    Layer.provideMerge(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
+    Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 }))
+  )
 const HubTest = Layer.unwrap(
   Effect.gen(function* () {
     const dataDirectory = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({ prefix: "review-hub-" })
-    return HttpRouter.serve(makeReviewHubLayer([ATTORNEY], API_TOKEN), {
-      disableListenLog: true,
-      disableLogger: true
-    }).pipe(
-      Layer.provideMerge(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory }))),
-      Layer.provideMerge(BunHttpServer.layer({ hostname: "127.0.0.1", port: 0 }))
-    )
+    return hubIn(dataDirectory)
   })
 ).pipe(Layer.provideMerge(Layer.merge(FetchHttpClient.layer, Platform)))
 
@@ -66,6 +70,7 @@ const connectAs = Effect.fnUntraced(function* (login: string) {
 })
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
+const decodeRawToolResponse = S.decodeEffect(S.fromJsonString(S.Unknown))
 const decodeToolError = S.decodeUnknownEffect(S.fromJsonString(ReviewHubToolError))
 
 const codeOf = (result: CallToolResult) =>
@@ -88,6 +93,70 @@ const question = ReviewItem.cases.question.make({
 })
 
 describe("@beep/practice-service review hub", () => {
+  it.layer(Layer.merge(FetchHttpClient.layer, Platform))("writer ownership", (it) => {
+    it.effect("keeps reads available and retries verdicts and locks on the same client after release", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const claim = path.join(dir, "verdicts.jsonl.lock")
+        const services = yield* Layer.build(hubIn(dir))
+        yield* Effect.gen(function* () {
+          const finding = ReviewItem.cases["kg-answer"].make({
+            itemId: "kg-answer:ownership",
+            text: "Synthetic finding",
+            sourceRefs: []
+          })
+          yield* (yield* ReviewItemStore).upsert([finding])
+          const log = yield* VerdictLog
+          const { rpc } = yield* connectAs(ATTORNEY)
+          const batchId = "ownership"
+          const record = rpc["tools/call"]({
+            name: "review_record_verdict",
+            arguments: { itemId: finding.itemId, batchId, verdict: "right" }
+          })
+          const lock = rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId } })
+          const hold = fs.writeFileString(claim, "synthetic owner", { flag: "wx" })
+          const unavailable = Effect.fn("test.unavailable")(function* (response: CallToolResult) {
+            expect(response.isError).toBe(true)
+            expect(response.content).toHaveLength(1)
+            const content = yield* Effect.fromOption(A.findFirst(response.content, S.is(TextContent)))
+            const error = yield* decodeRawToolResponse(content.text)
+            expect(error).toStrictEqual({
+              code: "store-unavailable",
+              message: "The review store failed to append (VerdictLogError)."
+            })
+          })
+          yield* hold
+          const denied = yield* record
+          yield* unavailable(denied)
+          const open = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2026-10-14" } })
+          const result = yield* decodeOpenItems(open.structuredContent)
+          expect(result.items).toMatchObject([{ itemId: finding.itemId }])
+          const empty = yield* log.rows
+          expect(empty).toEqual([])
+          yield* fs.remove(claim)
+          const accepted = yield* record
+          expect(accepted.isError).toBe(false)
+          yield* hold
+          const refused = yield* lock
+          yield* unavailable(refused)
+          const held = yield* fs.readFileString(claim)
+          expect(held).toBe("synthetic owner")
+          const saved = yield* log.rows
+          expect(saved).toMatchObject([{ revision: 1, lockedAt: O.none() }])
+          yield* fs.remove(claim)
+          const sealed = yield* lock
+          expect(sealed.isError).toBe(false)
+          const code = yield* Effect.flatMap(record, codeOf)
+          expect(code).toBe("locked")
+          const final = yield* log.rows
+          expect(final).toMatchObject([{ revision: 1 }, { revision: 2, lockedAt: { _tag: "Some" } }])
+        }).pipe(Effect.provideContext(services))
+      })
+    )
+  })
+
   it.layer(HubTest, { timeout: "20 seconds" })("in process", (it) => {
     it.effect("answers 403 to a request without a login and to an unknown login", () =>
       Effect.gen(function* () {
