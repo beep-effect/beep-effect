@@ -159,7 +159,6 @@ export const TokenName = LiteralKit([
  */
 export type TokenName = typeof TokenName.Type
 
-/** The default style of every token. Readonly data: the record is shared. */
 const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
   success: { fg: "green" },
   failure: { fg: "red" },

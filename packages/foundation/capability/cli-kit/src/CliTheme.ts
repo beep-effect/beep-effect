@@ -274,7 +274,6 @@ export const streamThemeAt: {
       status: dual(
         (args) => P.isObjectKeyword(args[0]),
         <N extends string>(vocab: Status<N>, name: N, text?: string): string => {
-          // The glyph comes sanitised from the vocabulary; only the kit's own paint wraps it.
           const glyph = paint(vocab.def(name).token, vocab.glyph(name, glyphs))
           return text === undefined || text === "" ? glyph : `${glyph} ${text}`
         }
@@ -283,7 +282,6 @@ export const streamThemeAt: {
   }
 )
 
-/** The audience rule, shared by `CliTheme.forAudience` and the class's own docs. */
 const forAudience: {
   (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded
   (audience: AudienceKind | undefined): (theme: StreamTheme.Encoded) => StreamTheme.Encoded
@@ -304,7 +302,6 @@ const make: {
   return { ...stdout, forStream: (stream) => (stream === "stdout" ? stdout : stderr) }
 })
 
-/** The prompt glyphs that differ under ASCII; `Prompt.makeTheme` already holds the Unicode ones. */
 const ASCII_PROMPT_GLYPHS = {
   prefix: "?",
   arrowUp: "^",
@@ -412,7 +409,6 @@ export class CliTheme extends Context.Service<
       Effect.gen(function* () {
         const terminal = yield* TerminalEnv
         const choice = options?.glyphs ?? "auto"
-        // TERM is read through Config (never process) only when it can matter, and handed to the pure selection.
         const term =
           choice === "auto"
             ? yield* Effect.map(

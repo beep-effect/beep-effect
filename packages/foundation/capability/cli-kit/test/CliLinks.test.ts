@@ -15,6 +15,7 @@ import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { mixedCaseScriptTarget, scriptTarget } from "./helpers/hostileDoc.ts"
 import { linksOf } from "./helpers/renderContext.ts"
 
 const Json = S.fromJsonString(S.Unknown)
@@ -305,7 +306,7 @@ it.layer(CliLinks.layerTest("vscode"), { timeout: "30 seconds" })('CliLinks.laye
   it.effect("the service itself has no target for a disallowed scheme, so no other caller of target gets one", () =>
     Effect.gen(function* () {
       const l = yield* CliLinks
-      assert.deepStrictEqual(l.target({ url: "javascript:alert(1)" }), O.none())
+      assert.deepStrictEqual(l.target({ url: scriptTarget }), O.none())
       assert.deepStrictEqual(l.target({ url: "data:text/html,x" }), O.none())
     })
   )
@@ -373,9 +374,9 @@ describe("CliLinks.linker: the RenderContext.link policy", () => {
       Effect.gen(function* () {
         const human = yield* linker("vscode", { hyperlinks: true, audience: "human" })
         for (const url of [
-          "javascript:alert(1)",
-          "JaVaScRiPt:alert(1)",
-          " javascript:alert(1)",
+          scriptTarget,
+          mixedCaseScriptTarget,
+          ` ${scriptTarget}`,
           "java\tscript:alert(1)",
           "java script:alert(1)",
           "data:text/html,<script>x</script>",
@@ -417,7 +418,7 @@ describe("CliLinks.linker: the RenderContext.link policy", () => {
     "a custom service that hands back an unsafe URL still gets the label: the linker checks what it writes",
     () =>
       Effect.gen(function* () {
-        const hostile: CliLinksShape = { mode: "vscode", target: () => O.some("javascript:alert(1)") }
+        const hostile: CliLinksShape = { mode: "vscode", target: () => O.some(scriptTarget) }
         const out = CliLinks.linker({ links: hostile, hyperlinks: true, audience: "human" })({ file: "/a.ts" }, "label")
         assert.strictEqual(out, "label")
       })

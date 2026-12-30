@@ -72,7 +72,6 @@ export const routeHelpOnUsageError = Effect.fn("HelpRouting.routeHelpOnUsageErro
       release()
       method(...args)
     }
-  // Explicit argument types keep the console contract's permissive types out of the delegates.
   const routing = {
     assert: before((condition: boolean, ...args: ReadonlyArray<unknown>) => sink.assert(condition, ...args)),
     clear: before(() => sink.clear()),

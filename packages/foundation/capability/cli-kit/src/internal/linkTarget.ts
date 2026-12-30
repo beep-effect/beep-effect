@@ -3,9 +3,7 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
-// A lone surrogate makes `encodeURIComponent` throw, so it becomes U+FFFD first.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
-/** One code point outside printable ASCII; `encodeForOsc8` tests the string one code point at a time. */
 const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u
 
 /**
@@ -66,7 +64,6 @@ export const encodePath = (path: string): string =>
     Str.replace(LONE_SURROGATE, "�"),
     Str.split("/"),
     A.map((segment) =>
-      // The RFC 3986 sub-delims encodeURIComponent leaves bare, as their upper-case percent escapes.
       pipe(
         encodeURIComponent(segment),
         Str.replace(/!/g, "%21"),

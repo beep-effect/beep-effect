@@ -125,7 +125,6 @@ export const trimLine = (line: Line): Line => {
 const oneLine = (spans: ReadonlyArray<Span.Encoded>): ReadonlyArray<Span.Encoded> =>
   A.map(spans, (s) => ({ ...s, text: Str.replace(/\r\n|\r|\n/g, " ")(s.text) }))
 
-/** Give every span without a token of its own this one. */
 const toned: {
   (spans: ReadonlyArray<Span.Encoded>, token: Tone): ReadonlyArray<Span.Encoded>
   (token: Tone): (spans: ReadonlyArray<Span.Encoded>) => ReadonlyArray<Span.Encoded>
@@ -164,7 +163,6 @@ export const textLines = (text: string): ReadonlyArray<string> => {
   return lines.length > 1 && lines[lines.length - 1] === "" ? lines.slice(0, -1) : lines
 }
 
-/** Join chunks with a separator, skipping empty ones. */
 const joinChunks: {
   (chunks: ReadonlyArray<ReadonlyArray<Span.Encoded>>, separator: string): Line
   (separator: string): (chunks: ReadonlyArray<ReadonlyArray<Span.Encoded>>) => Line
@@ -176,7 +174,6 @@ const joinChunks: {
   )
 )
 
-/** Join table cells with a separator, keeping an empty one: a column that is empty in every row still takes its place. */
 const joinCells: {
   (cells: ReadonlyArray<ReadonlyArray<Span.Encoded>>, separator: string): Line
   (separator: string): (cells: ReadonlyArray<ReadonlyArray<Span.Encoded>>) => Line
@@ -198,7 +195,6 @@ const pad: {
   return [...(before > 0 ? [blank(before)] : []), ...spans, ...(after > 0 ? [blank(after)] : [])]
 })
 
-/** Put `first` before the first line and `rest` before the others. */
 const hang: {
   (lines: ReadonlyArray<Line>, first: Line, rest: Line): ReadonlyArray<Line>
   (first: Line, rest: Line): (lines: ReadonlyArray<Line>) => ReadonlyArray<Line>
@@ -274,7 +270,6 @@ const overflowLine: {
   )
 )
 
-/** A table cell is one line: a line break is width 0 to a measure but breaks the row, so a cell keeps its first line. */
 const cellOf: {
   (walk: Walk, inlines: ReadonlyArray<Inline> | undefined): Line
   (inlines: ReadonlyArray<Inline> | undefined): (walk: Walk) => Line
@@ -282,8 +277,6 @@ const cellOf: {
   if (inlines === undefined) return []
   const spans = inline(walk, inlines)
   const text = textOf(spans)
-  // Trailing line breaks are not content. A loop, not `/(?:\r\n|\r|\n)+$/`, which backtracks exponentially on a
-  // CRLF run followed by more text, since it can read each CRLF as one break or two.
   let end = text.length
   while (end > 0 && (text[end - 1] === "\n" || text[end - 1] === "\r")) end--
   const joined = Str.slice(0, end)(text)
@@ -336,7 +329,6 @@ const tableLines: {
   const header = A.makeBy(columns, (index) => toned(cellOf(walk, block.columns[index]?.header), "emphasis"))
   const body = A.map(shown, (row) => A.makeBy(columns, (index) => cellOf(walk, row[index])))
   const showHeader = A.some(header, (cell) => cell.length > 0)
-  // No header text and no row shown, such as a counts table over zero projects: nothing to draw but the overflow line.
   if (!showHeader && body.length === 0) return hidden > 0 ? [overflowLine(walk, block.overflow, hidden)] : []
 
   const widths = A.makeBy(columns, (index) =>
@@ -361,9 +353,6 @@ const tableLines: {
   )
 
   const pipeTable = (): ReadonlyArray<Line> => {
-    // Istanbul's shape: each cell padded and joined with " | ", and a rule of dashes meeting at "|" above and
-    // below the header and at the end.
-    // The first column's rule has the cell and the space after it; every other has a space on each side.
     const pipeRule: Line = [
       span(
         pipe(
@@ -422,7 +411,6 @@ const diffSide: {
 
 type KeptPaint = "all" | "glyph" | "none" | undefined
 
-/** What a `Counts` block's `paint` keeps: every token, only a status glyph's, or none. */
 const keepPaint: {
   (paint: KeptPaint, lines: ReadonlyArray<Line>): ReadonlyArray<Line>
   (lines: ReadonlyArray<Line>): (paint: KeptPaint) => ReadonlyArray<Line>
@@ -494,7 +482,6 @@ const countsLayout: {
   const qualifier = countsPart(walk, block.qualifier, "muted")
   const duration = block.durationMs === undefined ? "" : Fmt.duration(block.durationMs)
   const suffix = countsPart(walk, block.suffix, "muted")
-  // A counter's label is one line, like the block's own label: a line break in it would start a line of its own.
   type Counter = (typeof visible)[number]
   const nameOf: {
     (counter: Counter, count?: number): string
@@ -504,8 +491,6 @@ const countsLayout: {
     (counter: Counter, count?: number): string =>
       Str.replace(/\r\n|\r|\n/g, " ")(sanitize(counterLabel(counter, count)))
   )
-  // The first counter is the headline: it shows its share of the total, and its label reads by that total
-  // ("1/3 repos", not "1/3 repo"), as the noun counts the denominator.
   const counters = A.map(visible, (counter, index): Line => {
     const share = index === 0 && block.share !== false
     const name = nameOf(counter, share ? total : counter.n)
@@ -534,10 +519,6 @@ const countsLayout: {
   ]
 })
 
-/**
- * A block as lines. `compact` is set on a compact list's item: a section there joins its title and children with no
- * blank lines between them.
- */
 const blockLines: {
   (walk: Walk, block: Block, width: number, compact?: boolean): ReadonlyArray<Line>
   (block: Block, width: number, compact?: boolean): (walk: Walk) => ReadonlyArray<Line>
@@ -558,8 +539,6 @@ const blockLines: {
         const compactItems = block.compact === true
         const lines = A.flatMap(shown, (item) =>
           A.map(hang(blockLines(walk, item, width - 2, compactItems), [span("- ")], [span("  ")]), (line, index) =>
-            // A compact item has no separator lines, so a blank line is the content's own (a diff's): it keeps the
-            // indent, held against trimming, so the item stays one indented block.
             compactItems && index > 0 && line.length === 0 ? [{ text: "  ", hold: true as const }] : line
           )
         )
@@ -605,7 +584,6 @@ const blockLines: {
       },
       Counts: (block): ReadonlyArray<Line> => countsLines(walk, block),
       Verbatim: (block): ReadonlyArray<Line> => {
-        // Kept exactly: sanitized line by line, indented, and never wrapped or cut.
         const indent = Str.repeat(Math.max(0, Math.floor(block.indent ?? 0)))(" ")
         return A.map(textLines(block.text), (line) => [{ text: `${indent}${line}`, hold: true }])
       },
@@ -619,7 +597,6 @@ const blockLines: {
       Line: (block): ReadonlyArray<Line> => {
         const spans = oneLine(inline(walk, block.content))
         if (block.truncate === true) return [trimLine(truncateSpans(spans, width, walk.ctx.glyphs.ellipsis))]
-        // Kept atomic: one line whatever the width, so a finding stays greppable.
         if (block.wrap === false) return [trimLine(spans)]
         return spans.length === 0 ? [[]] : A.map(wrapSpans(spans, width, { hardBreak: false }), trimLine)
       },

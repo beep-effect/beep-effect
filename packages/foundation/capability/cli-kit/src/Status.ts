@@ -137,7 +137,6 @@ export type CoreStatusName = typeof CoreStatusName.Type
 export class Status<Names extends string> {
   private readonly defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>
 
-  // An explicit field, not a parameter property, so the source runs under Node's plain type stripping.
   private constructor(defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>) {
     this.defs = defs
   }

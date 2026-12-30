@@ -321,7 +321,6 @@ export abstract class CliPrompt {
    */
   static readonly gateWizard: Layer.Layer<never> = Layer.effectContext(
     Effect.gen(function* () {
-      // The ambient config, never core's full list: a consumer's own `builtIns` (from `CliConfig.layer`) survive.
       const ambient = yield* CliConfig.CliConfig
       const unchanged = Context.make(CliConfig.CliConfig, ambient)
       if ((yield* CliInteractive) || !ambient.builtIns.includes(GlobalFlag.Wizard)) return unchanged

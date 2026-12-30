@@ -146,7 +146,6 @@ export const tallyAudience = (input: AudienceFlagValues.Encoded): AudienceTally.
   return { given, conflict: given.length > 1 }
 }
 
-// The spellings core's boolean parser accepts, exactly as it accepts them (and nothing else, case included).
 const TRUE_WORDS: ReadonlyArray<string> = ["true", "yes", "on", "1", "y"]
 const FALSE_WORDS: ReadonlyArray<string> = ["false", "no", "off", "0", "n"]
 

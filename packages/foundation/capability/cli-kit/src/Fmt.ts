@@ -146,9 +146,6 @@ const takeGraphemes = (plain: string, budget: number): string => {
   return out
 }
 
-// The single-line strict pass, in this order: OSC (ESC ] to BEL or ST), CSI (ESC [ parameters, intermediates and a
-// final byte), any other ESC and the one byte after it, then every remaining C0 control (line breaks and tab
-// included), DEL and C1 control.
 const OSC_SEQUENCE = /\u001B\][\s\S]*?(?:\u0007|\u001B\\)/gu
 const CSI_SEQUENCE = /\u001B\[[0-?]*[ -/]*[@-~]/gu
 const ESC_PAIR = /\u001B[@-Z\\-_]/gu

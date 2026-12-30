@@ -236,7 +236,6 @@ export declare namespace RenderContextOfOptions {
   export type Encoded = typeof RenderContextOfOptions.Encoded
 }
 
-/** A renderer's text, with workflow commands neutralized when the context says the runner is reading it. */
 const guarded: {
   (text: string, ctx: RenderContext.Encoded): string
   (ctx: RenderContext.Encoded): (text: string) => string
@@ -386,18 +385,13 @@ export class Render {
       const theme = (yield* CliTheme).forStream(stream)
       const seen = CliTheme.forAudience(theme, kind)
       const links = yield* CliLinks
-      // Read if the environment has it, as `Doc.print` does: GitHub Actions makes every format unable to inject a
-      // workflow command, whoever the audience is.
       const underActions = yield* underGithubActions
       return {
         ...(underActions ? { neutralizeWorkflowCommands: true } : {}),
-        // A pipe or a file has no width to honour: wrapping at a guessed 80 only splits a line someone greps.
         width:
           options?.width ??
           (kind === "human" && terminal[stream].isTerminal ? terminal.width() : Number.POSITIVE_INFINITY),
         audience: kind,
-        // An agent never gets an escape of any kind, so its context is colourless whatever the terminal says: every
-        // renderer, including an explicit `ansi`, then writes none (the linker already refuses its hyperlinks).
         color: seen.color,
         paint: seen.paint,
         glyphs: theme.glyphs,
@@ -445,7 +439,6 @@ export class Render {
           ? dual(2, (_target: LinkTargetInput, label: string): string => label)
           : CliLinks.linker({ links, hyperlinks: true, audience: options.audience }),
       displayPath: options.displayPath ?? ((absolute: string) => absolute),
-      // A ci audience may be read by the Actions runner, and neutralizing is harmless anywhere else.
       ...neutralizeOptions(options),
       ...O.getSomesStruct({ linkBase: O.fromUndefinedOr(options.linkBase) })
     }

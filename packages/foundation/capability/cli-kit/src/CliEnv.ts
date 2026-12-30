@@ -353,17 +353,11 @@ export class CliEnv {
       options.audienceEnvVar === undefined ? undefined : { envVar: options.audienceEnvVar }
     ).pipe(LayerModule.provideMerge(base))
     const withTheme = CliTheme.layer(options.theme).pipe(LayerModule.provideMerge(withAudience))
-    // `FileSystem` and `Path` are read from the environment if it has them, not required, so this layer and every
-    // `CliRuntime.main` overload keep their requirements; without them `auto` is `vscode` on the terminal signal only.
     const withLinks = ambientLinksLayer({
       ...O.getSomesStruct({ editorLinks: O.fromUndefinedOr(options.editorLinks) }),
       ...O.getSomesStruct({ envVar: O.fromUndefinedOr(options.editorLinksEnvVar) })
     }).pipe(LayerModule.provideMerge(withTheme))
-    // Sets the CliInteractive reference from the audience and terminal; it has no output type of its own.
     const withInteractive = CliInteractive.layer.pipe(LayerModule.provideMerge(withLinks))
-    // The gates read CliInteractive when built, and the terminal gate wraps the REAL Terminal, which the
-    // environment layers above have already read.
-    // `promptTheme` bridges the theme to core's prompts, so they follow the terminal's colour too.
     return LayerModule.mergeAll(CliPrompt.gateTerminal, CliPrompt.gateWizard, CliTheme.promptTheme).pipe(
       LayerModule.provideMerge(withInteractive)
     )
@@ -411,7 +405,6 @@ export class CliEnv {
       TerminalEnv.layerTest({ stdinIsTerminal: tty, stdout: stream, stderr: stream }),
       Audience.layerTest(options.audience ?? AudienceKind.Enum.human)
     )
-    // Only these two builds read TERM, and only while they are built: they get it from a provider of their own.
     const term = ConfigProvider.layer(
       ConfigProvider.fromUnknown(options.term === undefined ? {} : { TERM: options.term })
     )

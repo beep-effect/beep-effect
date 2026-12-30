@@ -121,13 +121,10 @@ export declare namespace CliLogStatusOptions {
   export type Encoded = typeof CliLogStatusOptions.Encoded
 }
 
-/** The most spaces a numeric `indent` writes. */
 const MAX_INDENT = 64
 
-/** An indent as written before the glyph: spaces for a number, a string with nothing in it that is not text. */
 const indentOf = (indent: number | string | undefined): string => {
   if (indent === undefined) return ""
-  // Floored and capped: `indent: 1e12` would make `repeat` throw a RangeError inside the log call.
   if (P.isNumber(indent))
     return Number.isFinite(indent) && indent > 0 ? Str.repeat(Math.min(MAX_INDENT, Math.floor(indent)))(" ") : ""
   return Str.replace(/\r\n|\r|\n/g, "")(sanitize(indent))
@@ -394,7 +391,6 @@ export declare namespace CliLogFileOptions {
   export type Encoded = typeof CliLogFileOptions.Encoded
 }
 
-/** The accepted spellings of a level, lower-cased, to the level they mean. */
 const LEVELS: Readonly<Record<string, LogLevel.LogLevel>> = {
   all: "All",
   trace: "Trace",
@@ -416,7 +412,6 @@ const LEVEL_STYLES: Readonly<Record<string, Style.Encoded>> = {
   TRACE: { dim: true }
 }
 
-/** The diagnostics level: the option when given, else the env var, and the raw text when that is not a level. */
 const readLevel: {
   (
     explicit: LogLevel.LogLevel | undefined,
@@ -447,10 +442,6 @@ const readLevel: {
   })
 )
 
-/**
- * Whether a record's line is neutralized: the `neutralize` option when it is a boolean, else whether the logging
- * fiber's `CurrentRuntimeEnv`, or `fallback` where the fiber has none, says GitHub Actions.
- */
 const actionsDecision: {
   (neutralize: boolean | "auto", fallback: O.Option<RuntimeEnv>): (fiber: Fiber.Fiber<unknown, unknown>) => boolean
   (fallback: O.Option<RuntimeEnv>): (neutralize: boolean | "auto") => (fiber: Fiber.Fiber<unknown, unknown>) => boolean
@@ -731,14 +722,11 @@ export class CliLog {
     const format = options.format ?? "auto"
     return Layer.unwrap(
       Effect.gen(function* () {
-        // Read only what the format needs, so a fixed format never requires the rest (the overloads say so).
         const audience = format === "auto" ? yield* Audience : undefined
         const terminal = format === "json" ? undefined : yield* TerminalEnv
         const { level, invalid } = yield* readLevel(options.level, options.envVar)
         const ambient = yield* References.MinimumLogLevel
-        // Captured here, not required: the fallback for a record whose own fiber has no CurrentRuntimeEnv.
         const captured = yield* Effect.serviceOption(CurrentRuntimeEnv)
-        // The option beats the capture: a host that names its environment means it.
         const fallback = O.orElse(O.fromUndefinedOr(options.runtimeEnv), () => captured)
         const underActionsIn = actionsDecision(options.neutralize ?? "auto", fallback)
 
@@ -747,24 +735,19 @@ export class CliLog {
           if (format !== "auto") return format === "pretty"
           const inForce = Context.getOption(record.fiber.context, Audience)
           const kind = O.isSome(inForce) ? inForce.value.kind : audience?.kind
-          // The audience alone decides, as it does at build time: stderr's terminal state is never consulted.
           return kind === "human"
         }
 
-        // Effect filters on MinimumLogLevel before any logger runs: lower it just far enough for the sink.
         const lowered = LogLevel.isLessThan(level, ambient) ? level : ambient
         const isLowered = lowered !== ambient
 
         const render = (record: Logger.Options<unknown>): string => {
           const underActions = underActionsIn(record.fiber)
-          // NDJSON: JSON.stringify escapes every control character, but the runner's legacy parser reads `##[`
-          // anywhere in a line, so under Actions it is written as a JSON escape that decodes to the same text.
           if (!isPretty(record)) {
             const json = Logger.formatJson.log(record)
             return underActions ? neutralizeJson(json) : json
           }
           const annotations = record.fiber.getRef(References.CurrentLogAnnotations)
-          // The program's text is sanitised before anything is painted, and the line is neutralized last.
           const component = annotations.component === undefined ? "" : ` [${sanitize(String(annotations.component))}]`
           const message = sanitize(
             A.isArray(record.message) ? pipe(record.message, A.map(String), A.join(" ")) : String(record.message)
@@ -777,12 +760,10 @@ export class CliLog {
         }
 
         const sink = Logger.make<unknown, void>((record) => {
-          // While core's --log-level flag is in force the sink follows it: an explicit request for that level.
           if (!passes(record, lowered)) return
           record.fiber.getRef(Console.Console).error(render(record))
         })
 
-        // Every ordinary logger keeps filtering at the minimum it had, however far MinimumLogLevel was lowered.
         const floor = (inner: Logger.Logger<unknown, unknown>): Logger.Logger<unknown, unknown> =>
           isLowered
             ? Logger.make<unknown, unknown>((record) => {
@@ -791,11 +772,9 @@ export class CliLog {
                 if (LogLevel.isGreaterThanOrEqualTo(record.logLevel, threshold)) inner.log(record)
               })
             : inner
-        // The same decision as the sink's, so the plain line and the diagnostics line are neutralized alike.
         const cliLogger = floor(makeCliLogger(options.logger, underActionsIn))
         const extras = A.map(options.extraLoggers ?? [], floor)
 
-        // An invalid level warns through the CliLogger only, never through the sink.
         if (invalid !== undefined) {
           yield* Effect.scopedWith((scope) =>
             Effect.flatMap(Layer.buildWithScope(Logger.layer([cliLogger]), scope), (context) =>
@@ -958,7 +937,6 @@ const buildTimeAudience: {
   ): Effect.Effect<AudienceKind> => {
     const { given, conflict } = scanAudience(argv ?? [])
     const [flagged] = given
-    // A conflict is core's usage error later; until then the environment decides, as it does at runtime.
     if (!conflict && flagged !== undefined) return Effect.succeed(flagged)
     return Effect.map(Audience, (audience) => audience.kind).pipe(
       provideBuilt(
@@ -971,7 +949,6 @@ const buildTimeAudience: {
   }
 )
 
-/** What the build-time loggers decide from, read once: the format and the runtime environment to neutralize by. */
 const buildTimeDecision: {
   (
     options: CliLogOptions.Encoded | CliLogFileOptions.Encoded,
@@ -988,8 +965,6 @@ const buildTimeDecision: {
     options: CliLogOptions.Encoded | CliLogFileOptions.Encoded,
     audienceEnvVar: string | undefined
   ): Effect.fn.Return<{ readonly ndjson: boolean; readonly runtimeEnv: RuntimeEnv }> {
-    // No CurrentRuntimeEnv exists while the platform builds: detect it here, from the environment alone, so the
-    // build-time lines are neutralized under GitHub Actions as the program's are; `runtimeEnv` wins when given.
     const detected: RuntimeEnv = yield* Effect.scopedWith((scope) =>
       Effect.flatMap(Layer.buildWithScope(CurrentRuntimeEnv.layer, scope), (context) =>
         Effect.provideContext(CurrentRuntimeEnv, context)
@@ -1101,8 +1076,6 @@ export const envBuildLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {
     const { ndjson, runtimeEnv } = yield* buildTimeDecision(options, audienceEnvVar)
     const underActions = actionsDecision(options.neutralize ?? "auto", O.some(runtimeEnv))
-    // A configuration warning is never program output: whatever `stderrFrom` the program's logger raises, every
-    // line the environment build writes goes to stderr.
     if (!ndjson) return Logger.layer([makeCliLogger({ ...options.logger, stderrFrom: "All" }, underActions)])
     return Logger.layer([
       Logger.make<unknown, void>((record) => {

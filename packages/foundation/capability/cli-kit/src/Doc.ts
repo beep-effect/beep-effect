@@ -108,10 +108,6 @@ const inlineShape = <Children extends S.Constraint>(children: Children) =>
       label: S.suspend(() => children).pipe(
         $I.annoteKey("Inline.Link.label", { description: "The ordered link label." })
       ),
-      /**
-       * Whether plain text (and ANSI with links off, and markdown with no URL) follows the label with the target in
-       * parentheses. Unset, it does so only when the label does not already show the target's display form.
-       */
       suffix: S.optionalKey(S.Boolean).pipe(
         $I.annoteKey("Inline.Link.suffix", { description: "The suffix field of Inline.Link." })
       )
@@ -139,7 +135,6 @@ const inlineShape = <Children extends S.Constraint>(children: Children) =>
     }).pipe($I.annoteSchema("Inline.File", { description: "The Inline.File document variant." }))
   ]).pipe($I.annoteSchema("Inline", { description: "Plain tagged content flowing inside a document line." }))
 
-// Array interfaces break recursive inference without duplicating any variant's fields.
 interface InlineChildren extends ReadonlyArray<Inline> {}
 interface InlineEncodedChildren extends ReadonlyArray<InlineEncoded> {}
 type InlineEncoded = ReturnType<typeof inlineShape<S.Codec<InlineEncodedChildren>>>["Encoded"]
@@ -177,11 +172,9 @@ export const Inline = S.suspend((): S.Codec<Inline, InlineEncoded> => Inline).pi
 
 const treeNodeShape = <Children extends S.Constraint>(children: Children) =>
   S.Struct({
-    /** What the node says. */
     label: S.Array(Inline).pipe(
       $I.annoteKey("treeNodeShape.label", { description: "The label field of treeNodeShape." })
     ),
-    /** Its children, in order. */
     children: S.suspend(() => children).pipe(
       $I.annoteKey("TreeNode.children", { description: "The ordered child tree nodes." })
     )
@@ -1044,7 +1037,6 @@ export declare namespace CountsOptions {
   export type Encoded = typeof CountsOptions.Encoded
 }
 
-/** What {@link Doc.counter} counts: the counter's key, label, number and zero policy. */
 type CounterOptions = {
   readonly key: string
   readonly label: string | { readonly one: string; readonly other: string }
@@ -1052,22 +1044,18 @@ type CounterOptions = {
   readonly showZero?: boolean
 }
 
-/** One row of a {@link Doc.countsTable}: its label, its counters and an optional duration. */
 type CountsTableRowInput = {
   readonly label: InlineInput
   readonly counters: ReadonlyArray<Counter.Encoded>
   readonly durationMs?: number
 }
 
-/** One column of a {@link Doc.table}: its header and alignment. */
 type TableColumnInput = { readonly header: InlineInput; readonly align?: "left" | "right" | "center" }
 
-/** How a {@link Doc.line} is laid out: cut to the width, or kept on one line. */
 type LineOptions = { readonly truncate?: boolean; readonly wrap?: boolean }
 
 const isList = (input: InlineInput): input is ReadonlyArray<string | Inline> => A.isArray(input)
 
-/** Write a rendered document only when it has content. */
 const writeRendered = (text: string, stream: "stdout" | "stderr") =>
   text === "" ? Effect.void : stream === "stderr" ? Console.error(text) : Console.log(text)
 
@@ -1501,7 +1489,6 @@ export abstract class Doc {
       options?: TableOptions.Encoded
     ): (columns: ReadonlyArray<TableColumnInput>) => BlockOf<"Table">
   } = dual(
-    // The data-first form always has the rows, an array, second; the data-last form has the options there, or nothing.
     (args) => A.isArray(args[1]),
     (
       columns: ReadonlyArray<TableColumnInput>,
@@ -1562,7 +1549,6 @@ export abstract class Doc {
     (title: InlineInput, body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): BlockOf<"Collapsible">
     (body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): (title: InlineInput) => BlockOf<"Collapsible">
   } = dual(
-    // The data-first form always has the body, an array, second; the data-last form has the options there, or nothing.
     (args) => A.isArray(args[1]),
     (
       title: InlineInput,
@@ -1645,7 +1631,6 @@ export abstract class Doc {
     (expected: string, received: string, options?: { readonly cap?: number }): BlockOf<"Diff">
     (received: string, options?: { readonly cap?: number }): (expected: string) => BlockOf<"Diff">
   } = dual(
-    // The data-first form always has `received`, a string, second; the data-last form has the options there, or nothing.
     (args) => P.isString(args[1]),
     (expected: string, received: string, options?: { readonly cap?: number }): BlockOf<"Diff"> => ({
       _tag: "Diff",
@@ -1723,7 +1708,6 @@ export abstract class Doc {
       key: options.key,
       label: options.label,
       n: options.n,
-      // Plain fields: `counterOf` admits the status, its definition and the counter once each.
       status: { name, def: vocab.resolve(name) },
       ...O.getSomesStruct({ showZero: O.fromUndefinedOr(options.showZero) })
     })
@@ -2085,7 +2069,6 @@ export abstract class Doc {
       const requested = options?.format ?? "auto"
       const format = requested === "auto" ? yield* autoFormat(ctx.audience) : requested
       const text = Render[format](doc, ctx)
-      // An empty document prints nothing, not a blank line.
       yield* writeRendered(text, stream)
     })
   )

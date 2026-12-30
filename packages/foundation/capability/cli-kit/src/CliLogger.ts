@@ -242,24 +242,11 @@ export const makeCliLogger: {
     return Logger.make<unknown, void>(({ fiber, logLevel, message }) => {
       const console = fiber.getRef(Console.Console)
 
-      // `LogToStderr` is core's own reference and its own loggers honour it, so
-      // ignoring it here would make this logger surprising in a way nothing
-      // signals. It is an override in ONE direction: a consumer who sets it
-      // meant "this program's output is diagnostic". It must never be able to
-      // move an error back onto stdout — that is the one guarantee this logger
-      // exists to make, and a reference should not be able to revoke it.
       const forced = fiber.getRef(References.LogToStderr)
 
-      // The level ordinal rises with severity, so this catches the named level
-      // and everything above it — including any level added later, which a
-      // `logLevel === "Error" || logLevel === "Fatal"` test would miss.
       const diagnostic = forced || LogLevel.isGreaterThanOrEqualTo(logLevel, stderrFrom)
 
-      // `console.log`/`console.error` supply their own newline, which is why
-      // nothing here appends one.
       const write = diagnostic ? console.error : console.log
-      // A line the kit already rendered (the failure report) keeps the escapes it painted; everything else is a
-      // program's own text, sanitised before it is written, and the runner never reads it as a command.
       const trusted = fiber.getRef(TrustedLine)
       const rendered = trusted
         ? render(message)

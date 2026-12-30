@@ -68,9 +68,7 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
     return "cancelled; nothing written"
   }
 
-  override set message(_value: string) {
-    // Ignored by design: see the getter.
-  }
+  override set message(_value: string) {}
 
   /**
    * The process exit code: `130`.

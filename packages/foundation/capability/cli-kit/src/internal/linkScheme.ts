@@ -5,7 +5,6 @@ import * as Str from "effect/String"
 
 import { sanitize } from "../Fmt.ts"
 
-/** The URL schemes a link may have, besides a relative URL. */
 const ALLOWED = HashSet.make("http", "https", "mailto", "file", "vscode", "vscode-insiders")
 
 /**

@@ -18,22 +18,14 @@ import { capOf, isAnnotation, showsSuffix, tableWindow, targetText, textLines, t
 
 type Lines = ReadonlyArray<string>
 
-/** How a line break inside text is written: a hard break in flowing text, `<br>` in a table cell, a space in a line. */
 type Mode = "flow" | "cell" | "line"
 type Overflow = ((hidden: number) => ReadonlyArray<Inline>) | undefined
 type Aligns = ReadonlyArray<"left" | "right" | "center" | undefined>
 type Rows = ReadonlyArray<ReadonlyArray<string>>
 type CountsBlock = Extract<Block, { readonly _tag: "Counts" }>
 
-/** Marks a line break inside flowing text until the paragraph is split into lines. Sanitized text never holds NUL. */
 const BREAK = "\u0000"
 
-/**
- * Escape what markdown would read as syntax: backslash, backtick, `!`, `*`, `_`, brackets, angle brackets, `&`, `~` and
- * `|` (so text can never form a table), and the start of an autolink literal (any scheme before `://`, or `www.`), which a GFM
- * reader would otherwise turn into a link. An email address is left alone: the `mailto:` link a reader makes of it
- * is harmless, and escaping its `@` does not stop every reader.
- */
 const escapeText = (text: string): string =>
   pipe(
     text,
@@ -42,10 +34,6 @@ const escapeText = (text: string): string =>
     Str.replace(/\b(www)\./gi, "$1\\.")
   )
 
-/**
- * Escape a block marker at the start of a line: a heading or an ordered item, and always a leading `-`, `+` or `=`,
- * which would make a bullet, a setext underline or (with spaces between dashes) a thematic break.
- */
 const escapeLineStart = (line: string): string => {
   if (/^[-+=]/.test(line)) return `\\${line}`
   if (/^#{1,6}(?:\s|$)/.test(line)) return `\\${line}`
@@ -63,7 +51,6 @@ const htmlEscape = (text: string): string =>
     Str.replace(/"/g, "&quot;")
   )
 
-/** Whether some `|` in the text has an odd run of backslashes straight before it. */
 const pipeAfterOddBackslashes = (text: string): boolean => {
   let run = 0
   for (const ch of text) {
@@ -73,17 +60,6 @@ const pipeAfterOddBackslashes = (text: string): boolean => {
   return false
 }
 
-/**
- * Inline code: a backtick fence longer than any run inside, padded where a reader would strip or merge a space.
- *
- * **Details**
- *
- * In a table cell a `|` is written `\|`, which GFM unescapes before it reads the code span. GFM's row scanner reads a
- * backslash and the character after it as a pair, so a `|` survives the scanner only after an odd run of backslashes,
- * and the unescape then leaves an even run: a code span in a cell cannot hold a `|` after an odd run of backslashes at
- * all. That text is written as `<code>` around escaped text instead, which reads the same; every other `|` follows an
- * even run, which `\|` keeps.
- */
 const codeSpan: {
   (text: string, mode: Mode): string
   (mode: Mode): (text: string) => string
@@ -93,8 +69,7 @@ const codeSpan: {
   const longest = Math.max(0, ...A.map([...Str.matchAll(/`+/g)(flat)], (run) => run[0].length))
   const fence = Str.repeat(longest + 1)("`")
   const padded = /^`|`$/.test(flat) || (/^ .* $/.test(flat) && Str.trim(flat) !== "") || flat === ""
-  // Backslashes in a code span are literal, so they are not escaped: every `|` here follows an even run of them.
-  // Escaping them too would change the code a reader sees; the markdown oracle tests pin this.
+  // hazard: Escaping backslashes inside code spans changes the displayed source.
   const body = mode === "cell" ? A.join(Str.split(flat, "|"), "\\|") : flat
   const pad = padded ? " " : ""
   return `${fence}${pad}${body === "" ? " " : body}${pad}${fence}`
@@ -111,22 +86,11 @@ const textPiece: {
   )
 )
 
-/**
- * A link's URL when it has a form a reader can follow: an allowed scheme, a relative URL, or an absolute file path.
- *
- * **Details**
- *
- * The scheme is read from a normalised copy, with whitespace and control characters removed and the case folded,
- * because a browser ignores them inside a scheme (`java<tab>script:`). An entity cannot hide one either: the
- * destination escapes `&`, so what a reader decodes is the text that was checked here.
- */
 const repositoryUrl = (
   target: Extract<LinkTargetInput, { readonly file: string }>,
   ctx: RenderContext.Encoded,
   base: string
 ): string | undefined => {
-  // A repository URL in place of `file://`: the display path under the base, with the line as GitHub's anchor. A
-  // display path that is absolute or climbs out with `..` is not under the base, so it has no URL form.
   const display = Str.replace(/\\/g, "/")(sanitize(ctx.displayPath(target.file)))
   if (Str.startsWith("/")(display) || DRIVE.test(display) || A.contains(Str.split(display, "/"), "..")) return undefined
   const url = `${base}${encodePath(display)}${target.line === undefined ? "" : `#L${target.line}`}`
@@ -144,17 +108,11 @@ const linkUrl: {
   if (ctx.linkBase !== undefined) {
     return repositoryUrl(target, ctx, ctx.linkBase)
   }
-  // The same builder as `CliLinks`, so a drive path links the same way here; a UNC or relative path has no link.
   if (!Str.startsWith("/")(target.file) && !DRIVE.test(target.file)) return undefined
   const path = fileUrlPath(target.file)
   return O.getOrUndefined(O.map(path, (value) => `file://${value}`))
 })
 
-/**
- * A link destination. `&` is escaped so a reader does not decode an entity into something other than what was written.
- * `|` and the backtick are percent-encoded, which is the same URL: GFM splits a table row into cells before it reads
- * inlines, so a raw `|` would split the row however the destination is written, and a backtick can open a code span.
- */
 const destination = (raw: string): string => {
   const url = pipe(raw, Str.replace(/&/g, "&amp;"), Str.replace(/\|/g, "%7C"), Str.replace(/`/g, "%60"))
   return /^[^\s()<>\\]*$/.test(url)
@@ -162,10 +120,6 @@ const destination = (raw: string): string => {
     : `<${pipe(url, Str.replace(/[\r\n]/g, ""), Str.replace(/\\/g, "\\\\"), Str.replace(/</g, "%3C"), Str.replace(/>/g, "%3E"))}>`
 }
 
-/**
- * Spans as markdown: each piece escaped, or fenced as code, and `**` or `_` around each stretch of strong or emphasised
- * spans. The spaces at a stretch's edges stay outside its markers, where a reader would otherwise not see emphasis.
- */
 const emphasizeBody = (body: string, strong: boolean, em: boolean): string => {
   const lead = Str.slice(0, body.length - Str.trimStart(body).length)(body)
   const core = pipe(body, Str.slice(lead.length), Str.trimEnd)
@@ -173,7 +127,6 @@ const emphasizeBody = (body: string, strong: boolean, em: boolean): string => {
   if ((!strong && !em) || core === "") {
     return body
   }
-  // `*` for emphasis, not `_`: GFM opens and closes `*` inside a word, where `_` reads as literal text.
   return `${lead}${strong ? "**" : ""}${em ? "*" : ""}${core}${em ? "*" : ""}${strong ? "**" : ""}${trail}`
 }
 
@@ -200,7 +153,6 @@ const emphasized: {
   return out
 })
 
-/** Inline nodes as markdown: text escaped, code fenced, a link as `[label](url)` or, with no URL form, label and path. */
 const linkedMarkdown = (
   run: ReadonlyArray<Span.Encoded>,
   link: LinkTargetInput,
@@ -229,7 +181,6 @@ const inlineMd: {
   let out = ""
   let i = 0
   while (i < flat.length) {
-    // A run of spans sharing one link (or none): its label is marked up as a whole, so emphasis spans the run.
     const link = A.getUnsafe(flat, i).link
     const start = i
     do i++
@@ -245,7 +196,6 @@ const inlineMd: {
   return out
 })
 
-/** Flowing text as lines: blank lines dropped, each line cleared of indentation and of block markers, hard breaks between. */
 const flowLines = (markdown: string): Lines => {
   const lines = pipe(
     Str.split(markdown, BREAK),
@@ -263,14 +213,9 @@ const joinBlocks = (blocks: ReadonlyArray<Lines>): Lines =>
     A.flatMap((block, index) => (index === 0 ? block : ["", ...block]))
   )
 
-/** A line a paragraph ends on: text, rather than a heading, fence, table, quote, list item or HTML. */
 const endsText = (line: string): boolean =>
   line !== "" && !/^(?:#{1,6}(?:\s|$)|`{3,}|~{3,}|\||>|[-+*] |\d+[.)] |<)/.test(line)
 
-/**
- * Blocks joined with no blank line between them, for a compact list item. Where one block's text runs straight into
- * the next block's text they would merge into one paragraph, so a hard break keeps them apart.
- */
 const joinTight = (blocks: ReadonlyArray<Lines>): Lines => {
   const joined: Array<string> = []
   for (const block of blocks) {
@@ -355,8 +300,6 @@ type CountsParts = {
 
 const countsRow = (parts: CountsParts): ReadonlyArray<Lines> => {
   const { block, visible, total, label, qualifier, duration, suffix, headlineName } = parts
-  // Every column of the table is named: the counters by their labels and the duration as `duration`. The label,
-  // which names the row rather than a column, goes above it, and the qualifier and suffix below.
   const header = [
     ...A.map(visible, (counter, index) => headlineName(counter, index)),
     ...(duration === "" ? [] : ["duration"])
@@ -393,8 +336,7 @@ const countsColumns = (parts: CountsParts): ReadonlyArray<Lines> => {
     ...(label === "" ? [] : [flowLines(label)]),
     ...(visible.length === 0
       ? []
-      : // The name starts a list item, so it is cleared of indentation and of a block marker like any line start.
-        [
+      : [
           A.flatMap(visible, (counter) =>
             hang([`${escapeLineStart(Str.trimStart(name(counter)))}: ${counter.n}`], "- ", "  ")
           )
@@ -448,7 +390,6 @@ const countsMd: {
     (counter: (typeof visible)[number], count?: number): string =>
       escapeText(Str.replace(/\r\n|\r|\n/g, " ")(sanitize(counterLabel(counter, count))))
   )
-  // A share headline's label reads by the total it is a share of: "1/3 repos".
   const headlineName: {
     (counter: (typeof visible)[number], index: number): string
     (index: number): (counter: (typeof visible)[number]) => string
@@ -464,14 +405,6 @@ const countsMd: {
   )
 })
 
-/**
- * A heading's text with any closing run of `#` escaped, so a reader does not take it for the optional closing sequence.
- *
- * **Details**
- *
- * The text is already markdown: every backslash that came from the document was escaped as text, so a backslash can
- * never sit unescaped in front of the run.
- */
 const headingText = (markdown: string): string => {
   const text = Str.trim(markdown)
   let start = text.length
@@ -481,10 +414,6 @@ const headingText = (markdown: string): string => {
 
 const WHITESPACE = /\s/
 
-/**
- * A cell's text without the whitespace and `<br>` breaks at either edge, scanned from each end. A regex alternation
- * anchored only at the end retries from every position of an interior run, which is quadratic on a long one.
- */
 const leadingCellSpace = (text: string, start: number, end: number): number => {
   if (start < end && WHITESPACE.test(Str.slice(start, start + 1)(text))) return 1
   return start + 4 <= end && Str.startsWith("<br>", start)(text) ? 4 : 0
@@ -511,7 +440,6 @@ const trimCellEdges = (text: string): string => {
   return Str.slice(start, end)(text)
 }
 
-/** A block as markdown. `compact` is set on a compact list's item: a section there joins its parts with no blank lines. */
 const blockMd: {
   (walk: Walk, block: Block, depth: number, compact?: boolean): Lines
   (block: Block, depth: number, compact?: boolean): (walk: Walk) => Lines
@@ -526,7 +454,6 @@ const blockMd: {
       Paragraph: (block): Lines => flowLines(inlineMd(block.content, ctx, "flow")),
       List: (block): Lines => {
         const cap = O.getOrUndefined(capOf(block.cap))
-        // Annotations are skipped before the cap, so it counts what is shown, as in the other renderers.
         const listed = A.filter(block.items, (item) => !isAnnotation(item))
         const shown = cap === undefined ? listed : listed.slice(0, cap)
         const items = A.flatMap(shown, (item) => hang(blockMd(walk, item, depth, block.compact === true), "- ", "  "))
@@ -536,15 +463,12 @@ const blockMd: {
       Table: (block): Lines => {
         const { columns, shown, hidden } = tableWindow(block)
         if (columns === 0) return []
-        // A line break at the edge of a cell is not content: the cell is its trimmed text.
         const cell = (inlines: ReadonlyArray<Inline> | undefined): string =>
           inlines === undefined ? "" : trimCellEdges(inlineMd(inlines, ctx, "cell"))
         const header = A.makeBy(columns, (index) => cell(block.columns[index]?.header))
         const aligns = A.makeBy(columns, (index) => block.columns[index]?.align)
         const rows = A.map(shown, (row) => A.makeBy(columns, (index) => cell(row[index])))
         const overflow = hidden > 0 ? overflowMd(block.overflow, hidden, ctx) : []
-        // No header text and no row shown, such as a counts table over zero projects: an empty table is noise, as in
-        // the text renderers, which draw nothing for it.
         if (rows.length === 0 && A.every(header, (text) => text === "")) return overflow
         return joinBlocks([tableMd(header, aligns, rows), overflow])
       },
@@ -577,7 +501,6 @@ const blockMd: {
           )
         )
         const open = block.open === true ? " open" : ""
-        // The HTML block ends at a blank line, so the body needs one before it and the close one after it.
         const body = joinBlocks(A.map(block.body, (child) => blockMd(walk, child, depth)))
         return [
           `<details${open}><summary>${title}</summary>`,
@@ -622,15 +545,12 @@ const blockMd: {
       },
       Counts: (block): Lines => joinBlocks(countsMd(walk, block)),
       Verbatim: (block): Lines => {
-        // Fenced, so the indentation survives: markdown would drop it from text, or read four spaces as code.
         const indent = Str.repeat(Math.max(0, Math.floor(block.indent ?? 0)))(" ")
         return fenced(block.text === "" ? [] : A.map(textLines(block.text), (line) => `${indent}${line}`), "")
       },
       Annotation: (): Lines => [],
       CountsTable: (block): Lines => blockMd(walk, countsTableOf(block), depth),
       Lines: (block): Lines => {
-        // One paragraph, the entries kept apart by hard breaks, so a reader never runs them together. An empty entry
-        // between two others is an empty line, a hard break of its own; at either end it has nothing to hold it.
         const entries = A.map(block.lines, (entry) => escapeLineStart(Str.trim(inlineMd(entry, ctx, "line"))))
         let first = 0
         let last = entries.length

@@ -106,7 +106,6 @@ export type LinkTarget = typeof LinkTarget.Type
  */
 export type LinkTargetInput = typeof LinkTarget.Encoded
 
-/** A URL target has a string `url`; a file target may carry `url: undefined` and stays a file target. */
 const isUrlInput = (target: LinkTargetInput): target is UrlTarget.Encoded => "url" in target && P.isString(target.url)
 
 /**

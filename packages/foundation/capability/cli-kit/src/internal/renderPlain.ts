@@ -67,8 +67,6 @@ export const renderPlainLines: {
   (ctx: RenderContext.Encoded): (doc: Document) => ReadonlyArray<string>
   (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string>
 } = dual(2, (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string> =>
-  // Plain text is for agents whatever the context says, so the path separator is always the agent one, and the
-  // context's paint and link are never reached: a span's token and link are dropped when its line is finished.
   renderDocLines(doc, { ...ctx, audience: "agent" }, plain)
 )
 

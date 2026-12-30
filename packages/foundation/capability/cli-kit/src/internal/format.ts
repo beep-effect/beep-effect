@@ -10,20 +10,6 @@ import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/format")
 
-/**
- * Core's structured formatter, with one phrasing override.
- *
- * **Details**
- *
- * Built once: it is a pure function of the issue tree and carries no state.
- *
- * Core renders an excess property as `"Expected no excess property"`, which
- * describes the **schema's rule** rather than the **user's mistake**. The path
- * already names the key, so `unknown key at groups.g.cleanup.rulesetz` says the
- * same thing in the words someone editing a config file would use. Every other
- * leaf keeps core's phrasing, which is why this goes through `defaultLeafHook`
- * rather than a table of our own.
- */
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
   leafHook: (issue) => (issue._tag === "UnexpectedKey" ? "unknown key" : SchemaIssue.defaultLeafHook(issue))
 })
@@ -95,7 +81,6 @@ export const issueEntries = (issue: unknown): ReadonlyArray<IssueEntry.Encoded> 
   const seen = MutableHashSet.empty<IssueEntry>()
   const entries: Array<IssueEntry.Encoded> = []
   for (const entry of formatter(issue).issues) {
-    // The core formatter always emits a path, including [] for a root issue.
     const path = O.fromUndefinedOr(entry.path).pipe(O.getOrThrow, A.map(String))
     const key: IssueEntry.Encoded = { message: entry.message, path }
     if (MutableHashSet.has(seen, key)) continue
@@ -105,7 +90,6 @@ export const issueEntries = (issue: unknown): ReadonlyArray<IssueEntry.Encoded> 
   return entries
 }
 
-/** A node of the path trie an issue tree is drawn from. */
 interface PathNode {
   readonly children: MutableHashMap.MutableHashMap<string, PathNode>
   readonly messages: Array<string>

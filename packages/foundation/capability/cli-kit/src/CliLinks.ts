@@ -162,7 +162,6 @@ export declare namespace CliLinksLinkerOptions {
   export type Encoded = typeof CliLinksLinkerOptions.Encoded
 }
 
-/** The most directories the ascent climbs above the working directory, so it looks at most at 65. */
 const MAX_ASCENT = 64
 
 const isEditorLinks = S.is(EditorLinks)
@@ -172,7 +171,6 @@ const parseSetting = (raw: string): EditorLinks | undefined => {
   return isEditorLinks(normalized) ? normalized : undefined
 }
 
-/** A URL with its control characters and line breaks removed: none is legal in one, and each could end an OSC 8 early. */
 const cleanUrl = (url: string): string => Str.replace(/[\r\n]/g, "")(sanitize(url))
 
 type LinkMode = "vscode" | "file" | "off"
@@ -222,13 +220,6 @@ const exists: {
   fs.exists(path).pipe(Effect.orElseSucceed(() => false))
 )
 
-/**
- * The nearest directory, from `cwd` up, that holds `.git` or `pnpm-workspace.yaml`.
- *
- * **Details**
- *
- * Probe the current directory and at most {@link MAX_ASCENT} ancestors, skipping unreadable markers.
- */
 const findRoot: {
   (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>>
   (path: Path.Path, cwd: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>
@@ -261,7 +252,6 @@ interface Ambient {
 const resolveAbsolute =
   (path: Path.Path | undefined, cwd: string): Absolute =>
   (file: string): string | undefined => {
-    // A UNC path is not on this machine: it must not be resolved against the working directory as a filename.
     if (UNC.test(file)) return undefined
     if (DRIVE.test(file)) return file
     if (path === undefined) return Str.startsWith("/")(file) ? file : undefined
@@ -286,7 +276,6 @@ const selectMode = Effect.fnUntraced(function* (
   }
 })
 
-/** Read one configured mode and warn once for an invalid override. */
 const configuredSetting = Effect.fn("CliLinks.configuredSetting")(function* (options: CliLinksOptions.Encoded) {
   const raw =
     options.envVar === undefined
@@ -314,7 +303,6 @@ const build: {
     const runtime = yield* CurrentRuntimeEnv
     const setting = yield* configuredSetting(options)
 
-    // The working directory: the option, else PWD, else where the path service resolves ".".
     const pwd = options.cwd === undefined ? yield* readOption("PWD") : O.none<string>()
     const cwd = options.cwd ?? O.getOrUndefined(pwd) ?? (O.isSome(ambient.path) ? ambient.path.value.resolve(".") : ".")
     const path = O.getOrUndefined(ambient.path)

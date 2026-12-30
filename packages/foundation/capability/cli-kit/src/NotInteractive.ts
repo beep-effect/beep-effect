@@ -63,9 +63,7 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
     return "not interactive: run in a terminal or pass the flag"
   }
 
-  override set message(_value: string) {
-    // Ignored by design: see the getter.
-  }
+  override set message(_value: string) {}
 
   /**
    * The process exit code: `64`.

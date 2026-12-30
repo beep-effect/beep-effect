@@ -189,22 +189,12 @@ export const fallbackTarget: FailureTarget.Encoded = {
     glyphs: Glyphs.ascii,
     link: dual(2, (_target: LinkTargetInput, label: string): string => label),
     displayPath: (absolute) => absolute,
-    // Nothing is known about the runner here, so the report refuses to emit a workflow command: a zero-width space
-    // in front of a line that starts with `::` or `##` costs nothing anywhere else.
     neutralizeWorkflowCommands: true
   },
   format: "plain",
   assumed: true
 }
 
-/**
- * The target for the services in the current context, or `undefined` when it lacks any of the four.
- *
- * **Details**
- *
- * Each is read with `serviceOption`, so this never adds a requirement. `audience` overrides the one in context: an
- * audience flag is provided deeper than the environment layer, where the report cannot see it.
- */
 const build = Effect.fn("FailureTarget.build")(function* (
   audience?: AudienceShape,
   settings: FailureSettings.Encoded = {}
@@ -256,7 +246,6 @@ export const refreshFailureTarget: {
   Effect.fnUntraced(function* (audience?: AudienceShape, settings?: FailureSettings.Encoded) {
     const cell = yield* FailureTargetCell
     if (cell === undefined) return
-    // A rewrite for an audience flag keeps the settings the environment layer recorded.
     const recorded = MutableRef.get(cell)
     const target = yield* build(
       audience,
@@ -293,17 +282,12 @@ export const currentTarget: Effect.Effect<FailureTarget.Encoded> = Effect.gen(fu
   return (yield* build()) ?? fallbackTarget
 })
 
-/** Content with its leading status mark (and the space after it) removed. */
 const dropStatus = (content: ReadonlyArray<Inline>): ReadonlyArray<Inline> => {
   if (content[0]?._tag !== "StatusMark") return content
   const next = content[1]
   return next?._tag === "Text" && next.value === " " ? content.slice(2) : content.slice(1)
 }
 
-/**
- * A failure document without its status marks. A failure's status leads its first paragraph, or a schema failure's
- * tree label; nothing else in the document carries one.
- */
 const withoutStatus = (doc: Document): Document =>
   A.map(doc, (block): Block => {
     if (block._tag === "Paragraph") return { ...block, content: dropStatus(block.content) }
@@ -383,8 +367,6 @@ export const linesOf: {
  */
 export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>> =>
   Effect.map(currentTarget, (target) => {
-    // An agent or a CI gets no escape of any kind (the kit's own output for them is already escape-free); only a person
-    // keeps what the consumer wrote.
     const noEscapes = target.assumed !== true && (target.ctx.audience === "agent" || target.ctx.audience === "ci")
     const stripped = noEscapes ? A.map(lines, sanitize) : lines
     return target.ctx.neutralizeWorkflowCommands === true

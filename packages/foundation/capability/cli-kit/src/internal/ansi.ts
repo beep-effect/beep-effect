@@ -8,7 +8,6 @@ import type { ColorLevel } from "@beep/runtime-env"
 
 import type { NamedColor, Style } from "../Token.ts"
 
-/** Foreground SGR parameter for each named colour: 30 to 37, then 90 to 97. */
 const NAMED: Readonly<Record<string, number | undefined>> = {
   black: 30,
   red: 31,
@@ -29,7 +28,6 @@ const NAMED: Readonly<Record<string, number | undefined>> = {
   gray: 90
 } satisfies Record<NamedColor, number>
 
-/** The 16 ANSI colours as xterm draws them, in SGR order (0 to 7, then bright 8 to 15), for the basic fallback. */
 const PALETTE16: ReadonlyArray<readonly [number, number, number]> = [
   [0, 0, 0],
   [205, 0, 0],
@@ -49,7 +47,6 @@ const PALETTE16: ReadonlyArray<readonly [number, number, number]> = [
   [255, 255, 255]
 ]
 
-/** The six levels of each axis of the xterm 6x6x6 colour cube. */
 const CUBE = [0, 95, 135, 175, 215, 255] as const
 
 const ESC = "\x1b["
@@ -93,7 +90,6 @@ const distance: {
   (b: Rgb): (a: Rgb) => number
 } = dual(2, (a: Rgb, b: Rgb): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
 
-/** The index of the cube level nearest a channel value; the lower level wins a tie. */
 const nearestLevel = (value: number): readonly [number, number] => {
   let best: readonly [number, number] = [0, CUBE[0]]
   for (const [index, level] of CUBE.entries()) {
@@ -129,7 +125,6 @@ export const nearest256 = (rgb: Rgb): number => {
   return grayDistance < cubeDistance ? 232 + step : cubeIndex
 }
 
-/** The SGR parameter of the nearest of the 16 ANSI colours: 30 to 37 or 90 to 97. */
 const nearest16 = (rgb: Rgb): number => {
   let best = 0
   let bestDistance = distance(rgb, [0, 0, 0])
@@ -143,12 +138,10 @@ const nearest16 = (rgb: Rgb): number => {
   return best < 8 ? 30 + best : 90 + (best - 8)
 }
 
-/** The foreground SGR parameters for a colour at a level, or `undefined` for none. */
 const foreground: {
   (fg: NonNullable<Style.Encoded["fg"]>, level: ColorLevel): string | undefined
   (level: ColorLevel): (fg: NonNullable<Style.Encoded["fg"]>) => string | undefined
 } = dual(2, (fg: NonNullable<Style.Encoded["fg"]>, level: ColorLevel): string | undefined => {
-  // A name that is not a colour is ignored, as a malformed hex is, rather than printing `undefined` into an escape.
   if (!Str.startsWith("#")(fg)) return R.has(NAMED, fg) ? String(NAMED[fg]) : undefined
   const parsed = parseHex(fg)
   if (O.isNone(parsed)) return undefined
@@ -158,13 +151,11 @@ const foreground: {
   return String(nearest16(rgb))
 })
 
-/** One attribute: how it opens and how it closes. Closers are per attribute so nested paints compose. */
 interface Wrap {
   readonly close: string
   readonly open: string
 }
 
-/** The wraps for a style, innermost first: foreground, then dim, bold, italic and underline outward. */
 const wraps: {
   (style: Style.Encoded, level: ColorLevel): ReadonlyArray<Wrap>
   (level: ColorLevel): (style: Style.Encoded) => ReadonlyArray<Wrap>

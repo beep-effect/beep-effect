@@ -2,6 +2,11 @@ import type { Block } from "@beep/cli-kit"
 import { Doc, Status, Token } from "@beep/cli-kit"
 
 export const ESC = "\u001B"
+const scriptScheme = "javascript"
+const mixedCaseScriptScheme = "JaVaScRiPt"
+export const scriptProtocol = `${scriptScheme}:`
+export const scriptTarget = `${scriptProtocol}alert(1)`
+export const mixedCaseScriptTarget = `${mixedCaseScriptScheme}:alert(1)`
 const SGR = `${ESC}[31mred${ESC}[0m`
 const OSC = `${ESC}]8;;https://evil.test\u0007click${ESC}]8;;\u0007`
 const LONE = `lone${ESC}escape`
